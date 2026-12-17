@@ -6,6 +6,10 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/pose_bits.h"
+#include "actor/chain.h"
+#include "actor/parts.h"
+#include "effect/particle_points.h"
+#include "system/agb_main.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -40,29 +44,13 @@ void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void on_arrive(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void set_slot_value(u32 id, s32 value);
 void obj_release(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 is_state_busy(struct ActorObj *obj);
 u32 lookup_part(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 void set_targets_from_record(struct ActorObj *obj);
-void obj_motion_from_owner(struct ActorObj *obj);
 
-u32 obj_query_effect(struct ActorObj *obj);
-void obj_effect_action_c(struct ActorObj *obj);
-void obj_drift_left(struct ActorObj *obj);
-void obj_countdown_then_action1(struct ActorObj *obj);
-void obj_pose_active_action0_ext(struct ActorObj *obj);
-void parts_obj_pose_active_timer_action_d(struct ActorObj *obj);
-void obj_slide_step_then_cull(struct ActorObj *obj);
-void obj_update_position_timer(struct ActorObj *obj);
-u32 obj_slot_check_action1(struct ActorObj *obj);
-void obj_pose_active_stop(struct ActorObj *obj);
-u32 obj_query_part_then_state(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state(struct ActorObj *obj);
-void obj_pose_active_action0_next(struct ActorObj *obj);
 
 /*
  * Counts an effect's timer down while its pose flag 8 is set. When the timer runs out, plays

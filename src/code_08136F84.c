@@ -10,16 +10,14 @@
 #include "struct/t3d_c.h"
 #include "struct/t3d_f.h"
 #include "struct/t3d_model.h"
+#include "math/matrix.h"
+#include "system/agb_main.h"
 
 struct T3dF;
 
 extern const u8 gAppearCallback10Class[];
 extern const u8 gAppearCallback40Class[];
 
-void heap_free_b(void *p);
-void mat4_set_identity(struct Mat4 *m);
-void vec3_zero(struct Vec3 *v);
-void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
 
 /* Copies the 16 entries of matrix src into dst, and tags dst with the Mat4 callback class
  * (gAppearCallback40Class). */

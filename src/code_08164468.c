@@ -1,6 +1,11 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "structs.h"
+#include "actor/tween_groups.h"
+#include "gfx/sprite_parts.h"
+#include "math/vec3_lerp.h"
+#include "minigame/jump_rope.h"
+#include "scene/obj_blocks.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -144,22 +149,12 @@ extern const u8 gPackedGfxBufferTag[];
 extern u32 gUnk_03001028;
 extern void (*gUnk_03000C84)(const u8 *src, void *dst);
 
-void obj_set_class_38fa(struct Obj *obj, u32 mode, u32 offset);
-u32 obj_script_step(struct Obj *obj);
-void update_obj_sprite_pos(struct Obj *obj, u32 camX, u32 camY);
-void obj_release_slots(void *sprite);
-void sprite_update_cd0(void *sprite);
 void heap_free_b(void *ptr);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-void tween_groups_obj_start_move(struct Obj *obj, u32 dist, u32 target, ByteArg useRam);
-void obj_list_drain(struct ObjList *list);
-void release_obj_131c(void *sprite);
-void obj_load_record(void *sprite, s32 anim, u32 a, u32 b, u32 c);
 u32 read_varlen_plus1(const u8 *src);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void heap_free(void *ptr);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 
 static inline void obj_run_behavior(struct Obj *child)
 {
@@ -261,14 +256,14 @@ void obj_refresh_children(struct Obj *group)
 {
     struct Obj **children = (struct Obj **)group;
 
-    obj_script_step(children[0]);
-    update_obj_sprite_pos(children[0], 0, 0);
-    obj_script_step(children[1]);
-    update_obj_sprite_pos(children[1], 0, 0);
-    obj_script_step(children[2]);
-    update_obj_sprite_pos(children[2], 0, 0);
-    obj_script_step(children[3]);
-    update_obj_sprite_pos(children[3], 0, 0);
+    obj_script_step((struct BigObj *)children[0]);
+    update_obj_sprite_pos((struct BigObj *)children[0], 0, 0);
+    obj_script_step((struct BigObj *)children[1]);
+    update_obj_sprite_pos((struct BigObj *)children[1], 0, 0);
+    obj_script_step((struct BigObj *)children[2]);
+    update_obj_sprite_pos((struct BigObj *)children[2], 0, 0);
+    obj_script_step((struct BigObj *)children[3]);
+    update_obj_sprite_pos((struct BigObj *)children[3], 0, 0);
 }
 
 /* Runs the behaviour of each of the group's four children, then frees the group if bit 0 of flags is set. */
@@ -364,12 +359,12 @@ void obj_refresh_triples(struct Obj *obj)
         entry = (struct Obj **)(((twice + triple) << 2) + base);
         first = entry;
 
-        obj_script_step(*entry);
-        update_obj_sprite_pos(*entry++, 0, 0);
-        obj_script_step(*entry);
-        update_obj_sprite_pos(*entry, 0, 0);
-        obj_script_step(first[2]);
-        update_obj_sprite_pos(first[2], 0, 0);
+        obj_script_step((struct BigObj *)(*entry));
+        update_obj_sprite_pos((struct BigObj *)(*entry++), 0, 0);
+        obj_script_step((struct BigObj *)(*entry));
+        update_obj_sprite_pos((struct BigObj *)(*entry), 0, 0);
+        obj_script_step((struct BigObj *)first[2]);
+        update_obj_sprite_pos((struct BigObj *)first[2], 0, 0);
         triple = nextTriple;
         if (triple > 1)
         {
@@ -472,8 +467,8 @@ childDone:
             finishedCount++;
         else
         {
-            obj_script_step(children[i]);
-            update_obj_sprite_pos(children[i], 0, 0);
+            obj_script_step((struct BigObj *)children[i]);
+            update_obj_sprite_pos((struct BigObj *)children[i], 0, 0);
         }
     }
     if (finishedCount == 3)
@@ -503,7 +498,7 @@ void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY)
 
     while (node != 0)
     {
-        update_obj_sprite_pos(node, camX, camY);
+        update_obj_sprite_pos((struct BigObj *)node, camX, camY);
         node = node->unk8;
     }
 }
@@ -573,7 +568,7 @@ void obj_setup_move(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, 
     u32 ram = oneWay.value;
 
     obj_set_home_params(obj, homeX, homeY, homeZ, (u8)f);
-    tween_groups_obj_start_move(obj, dist, target, (u8)ram);
+    tween_groups_obj_start_move((struct BigObj *)obj, dist, target, (u8)ram);
     obj_set_class_38fa(obj, 4, target);
 }
 
@@ -587,7 +582,7 @@ void obj_setup_slot(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 offset
 /* Starts a jump tween on obj (height, length, oneWay), then switches it to class mode 2 with length as its offset. */
 void tween_start_set_cls38fa(struct Obj *obj, u32 height, u32 length, u8 oneWay)
 {
-    tween_groups_obj_start_move(obj, height, length, oneWay);
+    tween_groups_obj_start_move((struct BigObj *)obj, height, length, oneWay);
     obj_set_class_38fa(obj, 2, length);
 }
 
@@ -610,7 +605,7 @@ u32 obj_set_table_and_init(struct Obj *obj, const void *table)
     obj->unk44 = table;
     obj->unk48 = 0;
     obj->unk40 = 0;
-    return obj_script_step(obj);
+    return obj_script_step((struct BigObj *)obj);
 }
 
 /* Points the object at its table (unk44) and clears its two counters (unk40, unk48). */
@@ -1171,7 +1166,6 @@ extern u16 gUnk_02000018;
 extern u16 gUnk_0200001C;
 extern void fill_rect_4bpp_clip(void);
 extern void frame_9slice_tiles(void);
-void palette_fade16(void *obj, u32 red, u32 green, u32 blue);
 void cpu_set(const void *src, void *dst, u32 ctl);
 
 struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra)
@@ -1220,7 +1214,7 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
         for (j = 0; j < 16; j++)
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
-    palette_fade16(obj, 0x1F, 0x1F, 0x1F);
+    palette_fade16((u8 *)obj, 0x1F, 0x1F, 0x1F);
     cpu_fast_set((void *)gUnk_08213BE0, obj->charBase + 0x2000, 8);
     cpu_fast_set(obj->tiles, obj->charBase, 0x800);
     obj->unk24 = -0x38;
@@ -1266,12 +1260,8 @@ extern u32 gDriverParams[];
 extern const u8 gUnk_08002D2C[];
 void text_state_alloc(void);
 void text_stream_step(void);
-void window_build_tiles(s32 *win, u32 (*src)[8]);
 void driver_tables_init(void *block, const void *params);
 void set_03001074(void *fn);
-void lookup_or_alloc_13b4(u32 a, u32 b, s32 c, u32 d);
-void lookup_or_alloc_14b8(u32 a, u32 b, s32 c, u32 d);
-void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
 {
     u32 zero;
@@ -1426,10 +1416,8 @@ void window_build_tiles(s32 *win, u32 (*gfx)[8])
     cpu_fast_set(gfx[0], dst[8], 8);
 }
 
-void obj_release_tiles(void *obj);
 void voice_setup_params(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
 void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
-void obj_flush_tiles(void *obj);
 
 /* The window setup code indexes a DialogObj as an array of s32 words. */
 enum DialogWord
@@ -1464,7 +1452,7 @@ enum DialogWord
  */
 void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
 {
-    obj_release_tiles(win);
+    obj_release_tiles((u8 *)win);
     win[WIN_X] = x;
     if (x < WIN_MARGIN)
     {
@@ -1497,7 +1485,7 @@ void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
     obj_release_slots((void *)win[WIN_SPRITE]);
     *(s16 *)win[WIN_SCROLL_X] = -(s16)win[WIN_X];
     *(s16 *)win[WIN_SCROLL_Y] = -(s16)win[WIN_Y];
-    obj_flush_tiles(win);
+    obj_flush_tiles((u8 *)win);
 }
 
 extern void frame_9slice_tiles(void);
@@ -1515,7 +1503,7 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     s32 h;
     s32 lines;
 
-    obj_release_tiles(win);
+    obj_release_tiles((u8 *)win);
     win[WIN_X] = x;
     if (x < WIN_MARGIN)
     {
@@ -1583,10 +1571,9 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     obj_release_slots((void *)win[WIN_SPRITE]);
     *(s16 *)win[WIN_SCROLL_X] = -(s16)win[WIN_X];
     *(s16 *)win[WIN_SCROLL_Y] = -(s16)win[WIN_Y];
-    obj_flush_tiles(win);
+    obj_flush_tiles((u8 *)win);
 }
 
-void win_set_layout(s32 *win, u8 *src, s32 x, s32 y);
 /* Opens a text window for a message at the anchor (x, y) and places it beside the anchor
  * so it doesn't cover the anchor: the size comes from the message's header bytes (columns, lines),
  * flags & 0xF picks the horizontal position (1: left margin, 2: right edge, else centred on x),
@@ -1785,7 +1772,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                 c = (u16)track_run((u8 *)win + 8);
                 if (c == 0)
                 {
-                    obj_release_slots(win->sprite);
+                    obj_release_slots((struct ObjNode *)win->sprite);
                     win->state = DIALOG_DONE;
                     continue;
                 }
@@ -1809,7 +1796,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     win->unk5C = 1;
                     return DIALOG_BUSY;
                 case DLG_PAGE:
-                    obj_release_slots(win->sprite);
+                    obj_release_slots((struct ObjNode *)win->sprite);
                     ((void (*)(void *))((u32)win->unk4C + ((u32)frame_9slice_tiles_routine - (u32)frame_9slice_tiles)))((u8 *)win + 0x20);
                     win->unk14 = 0xC;
                     win->unk15 = 0x14;
@@ -1836,8 +1823,8 @@ u32 obj_dialog_step(struct DialogObj *win)
                     }
                     if (win->count == win->maxIdx)
                     {
-                        obj_load_record(win->sprite, 0, -1, 0, 0);
-                        sprite_update_cd0(win->sprite);
+                        obj_load_record((struct RecObj *)win->sprite, 0, -1, (void (*)(void *, s32))0, 0);
+                        sprite_update_cd0((struct ObjNode *)win->sprite);
                         win->sprite->xy[0] = win->pos[win->count][0];
                         win->sprite->xy[1] = win->pos[win->count][1];
                     }
@@ -1851,7 +1838,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     }
                     if (win->unk58 == 0)
                     {
-                        obj_release_slots(win->sprite);
+                        obj_release_slots((struct ObjNode *)win->sprite);
                         win->state = DIALOG_DONE;
                         return DIALOG_BUSY;
                     }
@@ -1923,13 +1910,13 @@ u32 obj_dialog_step(struct DialogObj *win)
                     }
                     if (*win->text == 1)
                     {
-                        obj_load_record(win->sprite, 6, -1, 0, 0);
+                        obj_load_record((struct RecObj *)win->sprite, 6, -1, (void (*)(void *, s32))0, 0);
                     }
                     else
                     {
-                        obj_load_record(win->sprite, 1, -1, 0, 0);
+                        obj_load_record((struct RecObj *)win->sprite, 1, -1, (void (*)(void *, s32))0, 0);
                     }
-                    sprite_update_cd0(win->sprite);
+                    sprite_update_cd0((struct ObjNode *)win->sprite);
                     // the arrow goes in the window's bottom right corner
                     win->sprite->xy[0] = win->unk28 + (win->unk30 << 3) - 8;
                     win->sprite->xy[1] = win->unk2C + (win->unk34 << 3) - 8;
@@ -1937,7 +1924,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     win->text++;
                     return DIALOG_BUSY;
                 default:
-                    obj_release_slots(win->sprite);
+                    obj_release_slots((struct ObjNode *)win->sprite);
                     win->state = DIALOG_DONE;
                     return DIALOG_BUSY;
                 }
@@ -1946,7 +1933,7 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_WAIT_KEY:
             if (input->keys & DLG_KEY_A)
             {
-                obj_release_slots(win->sprite);
+                obj_release_slots((struct ObjNode *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 continue;
             }
@@ -1975,14 +1962,14 @@ u32 obj_dialog_step(struct DialogObj *win)
             if (input->keys & DLG_KEY_A)
             {
                 set_slot_value(0x60, -1);
-                obj_release_slots(win->sprite);
+                obj_release_slots((struct ObjNode *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 return win->idx + 1;
             }
             if (input->keys & DLG_KEY_B)
             {
                 set_slot_value(0x60, -1);
-                obj_release_slots(win->sprite);
+                obj_release_slots((struct ObjNode *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;
             }

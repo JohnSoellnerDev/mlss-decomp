@@ -1,0 +1,19 @@
+#ifndef GUARD_MENU_CHAR_MENU_H
+#define GUARD_MENU_CHAR_MENU_H
+
+#include "global.h"
+
+struct WindowObj;
+
+/* Character menu gear equip and gear lists, and the window task that hosts the menu. */
+
+u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly);
+u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn);
+u8 unknown_thumb_081188a4(u8 kind, u8 idx);
+u8 sub_0811891C(u8 slot, u8 bro);
+s32 menu_cursor_pos(s32 points, s32 maxPoints, s32 amount);
+struct WindowObj *window_obj_init(struct WindowObj *obj, u8 prio, u32 arg, u32 flags);
+void screen_obj_destroy(struct WindowObj *obj, u32 flags);
+void window_obj_step(struct WindowObj *obj);
+
+#endif /* GUARD_MENU_CHAR_MENU_H */

@@ -5,6 +5,12 @@
 #include "struct/sub_obj.h"
 #include "struct/class_vt.h"
 #include "struct/sprite.h"
+#include "effect/effect_scene.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_setup.h"
+#include "scene/transition_scene.h"
+#include "scene/transition_states.h"
 
 struct ObjBit5
 {
@@ -172,22 +178,13 @@ void task_insert(void *node, u8 kind);
 void heap_free_b(void *p);
 void slot_reset(u32 id);
 void set_irq_callback(u32 kind, void *cb);
-void scene_free_objects(void *scene);
-void obj_release_children_4(void *sub, u32 mode);
 void task_remove(void *node, u32 kind);
 void heap_free(void *p);
 void set_flags_2_3(u32 v);
-void obj_run_callbacks(void);
-void obj_free_tiles(void *p, u32 n);
 extern u16 gUnk_02000004;
 extern void *gUnk_0300101C;
 extern u8 *gUnk_03001020;
 extern const u8 gClassE420[];
-void obj_reset_e400(void *obj);
-void cam_build_line_table(struct CamObj *cam, struct Pair *arg);
-void cam_pan_by_keys(struct CamObj *cam);
-void *obj_create(void *game, void *record);
-void obj_place_on_screen(void *obj, s32 *pos);
 
 struct SceneVt
 {
@@ -215,39 +212,19 @@ extern u8 gUnk_02000048[];
 extern u8 gUnk_02000050[];
 extern u8 *gUnk_03001014;
 extern struct GameVars *gGamePtr;
-void scene_teardown(struct GameVars *game, s32 mode);
-void dma3_copy_tilemap(void *obj);
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
-void obj_update_speed(struct SceneObj *obj);
 
 extern const u8 gClassE280[];
 extern const u8 gClassE2c0[];
 extern const u8 gClassE3c0[];
 
-struct Sprite *obj_get_sprite(void *obj);
-void obj_create_sprite(void *obj, u32 zero);
-void obj_init_from_record(void *obj, void *record);
-void obj_reset(void *obj, u32 arg);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void release_obj_131c(void *sub);
-void obj_set_sprite_kind(void *obj, u32 kind);
-void sprite_set_pos_rel_cam(void *obj, u32 cam);
-void obj_release_sprite(void *obj);
-void obj_move_by_speed(void *obj, s32 extra);
 void set_slot_value(u32 slot, s32 value);
-u32 view_coord(u32 a, s32 b);
-void *obj_clear_tile_ptrs(void *p);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 u32 read_varlen_plus1(const void *p);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 void heap_free_a(void *p);
-void obj_reset_e920(void *obj);
-void *sprite_group4_init(void *g);
-void *obj_init_ext_fields(void *obj);
 extern u8 gGameMode;
 
 /* gGameMode's bits 7-9 and 10-14, read as signed */
@@ -280,11 +257,11 @@ void obj_create_sprite_c0(struct SceneObj *obj)
     struct Sprite *sprite;
     u16 value;
 
-    obj_create_sprite(obj, 0);
-    sprite = obj_get_sprite(obj);
+    obj_create_sprite((struct TransObj *)obj, 0);
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     value = 0xC0;
     sprite->unk04 = value;
-    sprite = obj_get_sprite(obj);
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     sprite->unk06 = value;
 }
 
@@ -294,10 +271,10 @@ void obj_reset_e280(struct SceneObj *obj, u32 flags)
     obj->unk30 = gClassE280;
     if (obj->unk40 != 0)
     {
-        release_obj_131c(obj->unk40);
+        release_obj_131c((struct ObjNode *)obj->unk40);
         obj->unk40 = 0;
     }
-    obj_reset(obj, flags);
+    obj_reset((struct TransObj *)obj, flags);
 }
 
 /* Sets up a scene object of class gClassE280 from its record and kind, gives it a sub-sprite (bank 4,
@@ -307,7 +284,7 @@ struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
     struct SubObj *sub;
     u32 flags;
 
-    obj_init_from_record(obj, record);
+    obj_init_from_record((struct TransObj *)obj, (u32)record);
     obj->unk30 = gClassE280;
     obj->unk34 = kind;
     obj->unk24 = 0;
@@ -315,9 +292,9 @@ struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
     obj->unk40 = 0;
     obj->unk3C = 0;
     obj_create_sprite_c0(obj);
-    obj->unk40 = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->unk40, 0x1B, -1, 0, 0);
-    sprite_update_cd0(obj->unk40);
+    obj->unk40 = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->unk40);
     sub = obj->unk40;
     flags = sub->unk12;
     flags = flags | 0x20;
@@ -345,12 +322,12 @@ void obj_update_sub_pos_e2c0(struct SceneObj *obj, u32 cam)
 {
     struct Sprite *sprite;
 
-    sprite_set_pos_rel_cam(obj, cam);
+    sprite_set_pos_rel_cam((struct TransObj *)obj, (struct CamPos *)cam);
     if (obj->unk40 != 0)
     {
-        sprite = obj_get_sprite(obj);
+        sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
         obj->unk40->unk00 = sprite->unk00;
-        sprite = obj_get_sprite(obj);
+        sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
         obj->unk40->unk02 = sprite->y;
     }
 }
@@ -362,10 +339,10 @@ void obj_reset_e2c0(struct SceneObj *obj, u32 flags)
     obj->unk30 = gClassE2c0;
     if (obj->unk40 != 0)
     {
-        release_obj_131c(obj->unk40);
+        release_obj_131c((struct ObjNode *)obj->unk40);
         obj->unk40 = 0;
     }
-    obj_reset(obj, flags);
+    obj_reset((struct TransObj *)obj, flags);
 }
 
 /* Initialises a scene object from its record, sets its class and kind, creates its sprite (bank 4, 0x5008) with
@@ -375,7 +352,7 @@ struct SceneObj *obj_create_e2c0(struct SceneObj *obj, void *record, u16 kind)
     struct SubObj *sprite;
     u32 spriteFlags;
 
-    obj_init_from_record(obj, record);
+    obj_init_from_record((struct TransObj *)obj, (u32)record);
     obj->unk30 = gClassE2c0;
     obj->unk34 = kind;
     obj->unk24 = 0;
@@ -383,10 +360,10 @@ struct SceneObj *obj_create_e2c0(struct SceneObj *obj, void *record, u16 kind)
     obj->unk38 = 0;
     obj->unk40 = 0;
     obj->unk3C = 0;
-    obj_create_sprite(obj, 0);
-    obj->unk40 = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(obj->unk40, 0x1B, -1, 0, 0);
-    sprite_update_cd0(obj->unk40);
+    obj_create_sprite((struct TransObj *)obj, 0);
+    obj->unk40 = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->unk40);
     sprite = obj->unk40;
     spriteFlags = sprite->unk12;
     spriteFlags = spriteFlags | 0x20;
@@ -399,11 +376,11 @@ void obj_set_mode_flag25_de(struct SceneObj *obj)
 {
     if (obj->unk25 == 0)
     {
-        obj_set_sprite_kind(obj, 0xD);
+        obj_set_sprite_kind((struct TransObj *)obj, 0xD);
     }
     else
     {
-        obj_set_sprite_kind(obj, 0xE);
+        obj_set_sprite_kind((struct TransObj *)obj, 0xE);
     }
 }
 
@@ -412,11 +389,11 @@ void obj_set_mode_flag25_bc(struct SceneObj *obj)
 {
     if (obj->unk25 == 0)
     {
-        obj_set_sprite_kind(obj, 0xB);
+        obj_set_sprite_kind((struct TransObj *)obj, 0xB);
     }
     else
     {
-        obj_set_sprite_kind(obj, 0xC);
+        obj_set_sprite_kind((struct TransObj *)obj, 0xC);
     }
 }
 
@@ -426,7 +403,7 @@ void obj_update_pos_e3c0(struct SceneObj *obj, u32 cam)
 {
     if ((obj->unk36 & 0x800) == 0)
     {
-        sprite_set_pos_rel_cam(obj, cam);
+        sprite_set_pos_rel_cam((struct TransObj *)obj, (struct CamPos *)cam);
     }
 }
 
@@ -504,7 +481,7 @@ void obj_set_char_offset(struct SceneObj *obj)
  * is set from pos, without the step bookkeeping of obj_update_view_pos. */
 void obj_init_value_9(struct SceneObj *obj, u32 pos)
 {
-    s32 view = (s32)(view_coord(pos, obj->unk04) << 16) >> 8;
+    s32 view = (s32)(view_coord((struct TileObj *)pos, obj->unk04) << 16) >> 8;
     obj->unk44 = view;
     obj->unk08 = view;
     obj->unk24 = 9;
@@ -515,7 +492,7 @@ void obj_init_value_9(struct SceneObj *obj, u32 pos)
  * position in unk0C/unk10); otherwise it only updates the speed. */
 void obj_update_view_pos(struct SceneObj *obj, u32 pos)
 {
-    s32 view = (s32)(view_coord(pos, obj->unk04) << 16) >> 8;
+    s32 view = (s32)(view_coord((struct TileObj *)pos, obj->unk04) << 16) >> 8;
 
     obj->unk44 = view;
     if (obj->unk08 > view)
@@ -528,14 +505,14 @@ void obj_update_view_pos(struct SceneObj *obj, u32 pos)
     }
     else
     {
-        obj_update_speed(obj);
+        obj_update_speed((struct TransObj *)obj);
     }
 }
 
 /* Moves the object by its speed; `extraY` is added to its Y movement. `unused` is ignored. */
 void obj_step_by_speed(struct SceneObj *obj, u32 unused, s32 extraY)
 {
-    obj_move_by_speed(obj, extraY);
+    obj_move_by_speed((struct TransObj *)obj, extraY);
 }
 
 /* Caps obj->unk08 at limit; when it is cut down, also zeroes obj->unk18. */
@@ -558,7 +535,7 @@ void obj_teardown_e3c0(struct SceneObj *obj, u32 arg)
     obj->unk30 = gClassE3c0;
     if (obj->unk3C != 0)
     {
-        obj_release_sprite(obj->unk3C);
+        obj_release_sprite((struct TransObj *)obj->unk3C);
         child = obj->unk3C;
         if (child != 0)
         {
@@ -566,14 +543,14 @@ void obj_teardown_e3c0(struct SceneObj *obj, u32 arg)
             ((void (*)(void *, s32))vt->fn0C)((u8 *)child + vt->thisOffset, 3);
         }
     }
-    obj_reset(obj, arg);
+    obj_reset((struct TransObj *)obj, arg);
 }
 
 /* Sets up an object of the e3c0 class from its record, stores flags, clears its state and creates its
  * sprite (sprite 0). Returns obj. */
 struct SceneObj *obj_create_e3c0(struct SceneObj *obj, void *record, u16 flags)
 {
-    obj_init_from_record(obj, record);
+    obj_init_from_record((struct TransObj *)obj, (u32)record);
     obj->unk30 = gClassE3c0;
     obj->unk24 = 0;
     obj->unk34 = 0;
@@ -581,7 +558,7 @@ struct SceneObj *obj_create_e3c0(struct SceneObj *obj, void *record, u16 flags)
     *(u16 *)&obj->unk40 = 0;
     obj->unk3C = 0;
     obj->unk44 = 0;
-    obj_create_sprite(obj, 0);
+    obj_create_sprite((struct TransObj *)obj, 0);
     return obj;
 }
 
@@ -743,7 +720,7 @@ void sub_0815A054(struct GameVars *game)
     p = &pos.unk00;
     p[0] -= game->unk1CB8;
     p[1] -= game->unk1CBC;
-    obj_place_on_screen(game->unk1CB4, p);
+    obj_place_on_screen(game->unk1CB4, (struct CamXY *)p);
 }
 
 /* Runs the transition object's check (vtable slot unk14, given the object's data at unk10). When it
@@ -756,7 +733,7 @@ void transition_end_check(struct GameVars *game)
 
     if (done == 0 && game != 0)
     {
-        scene_teardown(game, 3);
+        scene_teardown((struct SceneState *)game, 3);
     }
 }
 
@@ -782,11 +759,11 @@ void irq_hblank_line(void)
 void irq_copy_tilemaps(void)
 {
     *(u16 *)0x04000040 = *(u16 *)(gUnk_03001014 + 4);
-    dma3_copy_tilemap((u8 *)gGamePtr + 0x1C);
-    dma3_copy_tilemap((u8 *)gGamePtr + 0x840);
+    dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x1C));
+    dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x840));
     if ((gGamePtr->unk1CC4 & 4) != 0)
     {
-        dma3_copy_tilemap((u8 *)gGamePtr + 0x1064);
+        dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x1064));
     }
     gSys.pressed |= 0x7FFF;
 }
@@ -823,7 +800,7 @@ void obj_free_ddec0(struct ClassObj *obj, u32 flags)
  * its counter unk14. Returns the object. */
 struct ClassObj *obj_set_class_dec0(struct ClassObj *obj)
 {
-    obj_reset_e400(obj);
+    obj_reset_e400((struct TransObj *)obj);
     obj->unk04 = gTransitionClassDec0;
     obj->unk14 = 0;
     return obj;
@@ -879,7 +856,7 @@ void obj_free_ddf20(struct ClassObj *obj, u32 flags)
  * its field unk08. Returns the object. */
 struct ClassObj *obj_set_class_df20(struct ClassObj *obj)
 {
-    obj_reset_e400(obj);
+    obj_reset_e400((struct TransObj *)obj);
     obj->unk04 = gTransitionClassDf20;
     obj->unk08 = 0;
     return obj;
@@ -918,7 +895,7 @@ void obj_free_ddf60(struct ClassObj *obj, u32 free_flag)
 /* Initializes a transition object: resets it, then tags it with the transition class (gTransitionClassDf60). */
 struct ClassObj *obj_init_class_df60(struct ClassObj *obj)
 {
-    obj_reset_e400(obj);
+    obj_reset_e400((struct TransObj *)obj);
     obj->unk04 = gTransitionClassDf60;
     return obj;
 }
@@ -1230,9 +1207,9 @@ void bg_update_wave(void)
     u16 phase;
     s32 line;
 
-    dma3_copy_tilemap(gUnk_03001020 + 0x1C);
-    dma3_copy_tilemap(gUnk_03001020 + 0x840);
-    dma3_copy_tilemap(gUnk_03001020 + 0x1064);
+    dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x1C));
+    dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x840));
+    dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x1064));
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
     gSys.pressed |= 0xF;
@@ -1438,7 +1415,7 @@ static inline void transition_phaz_create(void **slot)
 {
     struct ClassObj *obj = heap_alloc2(8, 1, gHeapTagPhaz, 0);
 
-    obj_reset_e920(obj);
+    obj_reset_e920((struct Obj *)obj);
     obj->unk04 = gClassE4c0;
     *slot = obj;
 }
@@ -1458,9 +1435,9 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind)
 
     task_insert(game, kind);
     ((struct HblankFxState *)game)->unk18 = gClassE420;
-    obj_clear_tile_ptrs(((struct HblankFxState *)game)->unk1C[0]);
-    obj_clear_tile_ptrs(((struct HblankFxState *)game)->unk1C[1]);
-    obj_clear_tile_ptrs(((struct HblankFxState *)game)->unk1C[2]);
+    obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[0]);
+    obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[1]);
+    obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[2]);
     ((struct HblankFxState *)game)->unk1EA2 = ((s32)(gGameMode << 27)) >> 27;
     zero = 0;
     ((struct HblankFxState *)game)->unk1E98 = gSceneLayerSetupTable[((struct HblankFxState *)game)->unk1EA2].unk1C;
@@ -1554,7 +1531,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(IRQ_SLOT_HBLANK, 0);
-    scene_free_objects(scene);
+    scene_free_objects((struct GameVars *)scene);
     child = scene->unk1CB8;
     if (child != 0)
     {
@@ -1575,8 +1552,8 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     ((struct ObjBit5 *)((u8 *)&gSys + 0x888))->bit5 = 0;
     set_flags_2_3(scene->unk14);
     obj_run_callbacks();
-    obj_free_tiles(scene->unk1C[2], 2);
-    obj_free_tiles(scene->unk1C[1], 2);
-    obj_free_tiles(scene->unk1C[0], 2);
+    obj_free_tiles((struct TileObj *)scene->unk1C[2], 2);
+    obj_free_tiles((struct TileObj *)scene->unk1C[1], 2);
+    obj_free_tiles((struct TileObj *)scene->unk1C[0], 2);
     task_remove(scene, task);
 }

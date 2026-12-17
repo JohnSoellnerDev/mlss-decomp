@@ -1,0 +1,49 @@
+#ifndef GUARD_MENU_PARTY_STATS_H
+#define GUARD_MENU_PARTY_STATS_H
+
+#include "global.h"
+
+struct OamAttrs;
+struct ScreenView;
+struct StatsCtx;
+struct ViewOwner;
+struct WindowObj;
+
+/* Party stats screen: tweens, window waves, stat numbers, OAM sprite helpers, and opening of party menus. */
+
+u32 screen_wave_frame(struct ScreenView *screen);
+void tween_move_to(struct ScreenView *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, u16 speed);
+u8 tween_step(struct ScreenView *screen, u8 index);
+void unknown_thumb_08121e42(struct ScreenView *screen);
+void screen_view_update(struct ViewOwner *owner);
+void unknown_thumb_081225d0(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode);
+u32 sub_08122654(u32 unused, u32 addr);
+void release_obj_slots(struct StatsCtx *ctx);
+void update_sprite_obj(struct StatsCtx *ctx);
+u32 stub_return_0(void);
+void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell);
+void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId);
+u32 unknown_thumb_08122714(void);
+void sub_08122730(struct StatsCtx *stats, u8 index, s32 resourceId);
+u32 sub_08122768(struct StatsCtx *ctx);
+void start_sub_obj(struct StatsCtx *ctx);
+void start_sub_obj_display(struct StatsCtx *ctx);
+void unknown_thumb_08122818(void *unused, s16 value, u8 index);
+u32 draw_bro_levels(void *unused, u32 oam);
+void window_irq_callback(void);
+struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind);
+u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing);
+u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
+u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value);
+u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active);
+u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst);
+u16 *draw_stat(u16 *oam, u8 member, u8 stat);
+u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
+u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force);
+u16 *draw_markers(u16 *oam, u8 prev, u8 cur);
+void refresh_hud_tiles(u32 ctx);
+u16 *draw_sprite(u16 *oam, s16 x, u16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV);
+u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x, u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette);
+void create_menu_object(u32 slot, u32 flag);
+
+#endif /* GUARD_MENU_PARTY_STATS_H */

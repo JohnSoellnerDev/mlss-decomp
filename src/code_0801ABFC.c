@@ -2,6 +2,13 @@
 #include "ram_routines.h"
 #include "struct/mode_bits.h"
 #include "struct/sys_block.h"
+#include "gfx/line_draw.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "system/save_slot.h"
+#include "system/save_slots.h"
+#include "text/text_window.h"
+#include "text/window.h"
 
 struct Bits18
 {
@@ -140,20 +147,7 @@ extern const u8 gTagCgdw[];
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagTextboxScene[];
 extern const u8 gHeapTagSceneCreate[];
-void store_save_slot(void);
-void task_remove(void *node, u32 kind);
 void cpu_set(void *src, void *dst, u32 control);
-void heap_free_a(void *p);
-void set_slot_value(u32 id, s32 value);
-void text_window_close(void);
-void alloc_flag_block(void);
-void alloc_var_block(void);
-void free_flag_block(void);
-void free_var_block(void);
-void anim_global_create(u32 prio);
-void serial_free_buffers(void);
-void anim_global_free(void);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 // A byte argument passed in its own stack slot (a one-byte aggregate, stored with strb).
 typedef union __attribute__((packed)) { u8 value; } ByteArgX __attribute__((transparent_union));
 // A BLKmode one-byte aggregate (the zero-length array keeps it out of a register), so the
@@ -165,20 +159,11 @@ struct SceneByte
 } __attribute__((packed));
 typedef union __attribute__((packed)) { struct SceneByte b; u8 value; } SceneByteArg __attribute__((transparent_union));
 void init_scene_obj();
-void textbox_open_scene(void *block, u32 n, const void *tag);
 void scene_create(void *block, u32 n, const void *tag);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-u32 read_varlen_plus1(const void *p);
-void set_blend_shadow(u32 unused, s32 mode, u32 a, u32 b);
 extern const u8 gFontGlyphParts[];
-void copy_shadow_to_io(void);
 extern const u8 gHeapTagAnimTask[];
 extern const u8 gTimerDesc[];
 extern u32 gUnk_03000C84;
-void *heap_alloc(u32 size, u32 a, const void *tag, u32 c);
-void set_flag_2_2(void *p);
-struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data);
-void task_insert(void *node, u8 kind, u32 data);
 
 struct AnimGfx
 {
@@ -412,7 +397,7 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
     }
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000050 = 0;
-    task_remove(task, kind);
+    task_remove((struct ListNode *)task, kind);
 }
 
 /* Writes the current save slot out to the save area (store_save_slot does the copy). */
@@ -489,7 +474,7 @@ void start_scene_or_textbox(void)
     {
         void *scene = heap_alloc2(0x4C, 0, gHeapTagTextboxScene, 0);
 
-        textbox_open_scene(scene, 8, gHeapTagTextboxScene);
+        textbox_open_scene(scene, 8, (u32)gHeapTagTextboxScene);
     }
     else
     {
@@ -527,7 +512,7 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u32 dat
     u32 row;
     s32 pair;
 
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     obj->unk18 = gClassD758;
     obj->unk1D = arg4;
     obj->unk1E = index >> 5;
@@ -852,7 +837,7 @@ void anim_tick(struct AnimTick *obj)
         if (obj != 0)
         {
             obj->desc = gAnimDescA;
-            task_remove(obj, 3);
+            task_remove((struct ListNode *)obj, 3);
         }
     }
 }
@@ -862,7 +847,7 @@ void anim_tick(struct AnimTick *obj)
 void anim_task_stop(struct AnimTask *obj, u32 prio)
 {
     obj->unk18 = gAnimDescA;
-    task_remove(obj, prio);
+    task_remove((struct ListNode *)obj, prio);
 }
 
 /* Starts animation task `task` in list `prio`, playing `anim`. Zero duration: set the blend
@@ -873,7 +858,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
     u8 kind = prio;
     u16 dur = duration;
 
-    task_insert(task, kind, (u32)anim);
+    task_insert((struct ListNode *)task, kind, (u8 *)anim);
     task->unk18 = gAnimDescA;
     if (dur == 0)
     {
@@ -898,7 +883,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
 void init_vt_08cdd758_remove(struct AnimTask *obj, u32 kind)
 {
     obj->unk18 = gClassD758;
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /*
@@ -1049,7 +1034,7 @@ void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette)
     timer->unk20 = firstTile;
     if (firstTile != 0xFFFF)
     {
-        size = read_varlen_plus1(gFontGlyphParts);
+        size = read_varlen_plus1((u8 *)gFontGlyphParts);
         dma_copy_or_queue(timer->unk1C, (void *)(firstTile + 0x06010000), size, 0x20, 0);
     }
     ((struct GfxBits *)&timer->unk28)->pal = palette;
@@ -1063,7 +1048,7 @@ void anim_task_free(struct AnimTask *task, u32 prio)
     {
         heap_free_a(task->unk1C);
     }
-    task_remove(task, prio);
+    task_remove((struct ListNode *)task, prio);
 }
 
 /* Adds an anim task to obj at priority prio, tagged with data. The task's unk18 is the timer
@@ -1074,10 +1059,10 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
     void *glyphs;
     struct AnimTask *task;
 
-    task_insert(obj, (u8)prio, (u32)data);
+    task_insert(obj, (u8)prio, (u8 *)data);
     task = obj;
     task->unk18 = gTimerDesc;
-    glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
+    glyphs = heap_alloc(read_varlen_plus1((u8 *)gFontGlyphParts), 1, gHeapTagAnimTask, 0);
     task->unk1C = glyphs;
     ((void (*)(const void *, void *))gUnk_03000C84)(gFontGlyphParts, glyphs);
     task->unk20 = 0;
@@ -1106,7 +1091,7 @@ void anim_global_create(u32 prio)
     if (gCurObj == 0)
     {
         gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), (u8)prio, gHeapTagAnimTask);
-        set_flag_2_2(gCurObj);
+        set_flag_2_2((u8 *)gCurObj);
     }
 }
 

@@ -1,37 +1,24 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/wave_obj.h"
+#include "actor/actor_motion.h"
+#include "actor/wave.h"
+#include "battle/battle_display.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "menu/char_menu.h"
 
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-u32 partner_link_update(struct WaveObj *obj, struct WaveObj *owner, u32 flag);
-void obj_list_remove(struct WaveObj *obj);
-void obj_release(void *obj);
 
 extern u32 gUnk_03000E3C;
 extern struct WaveWorld *gWorld;
 
-void obj_pose_idle_b(struct WaveObj *obj);
-void obj_setup_motion_slot(struct WaveObj *obj);
-void obj_counter_next_target(struct WaveObj *obj);
-void obj_pose_action_2b(struct WaveObj *obj);
-void obj_index_action_18(struct WaveObj *obj);
-void obj_idle_when_index_zero(struct WaveObj *obj);
-void start_motion(struct WaveObj *obj);
-void obj_timer_end_idle(struct WaveObj *obj);
-u32 obj_lookup_part_move(struct WaveObj *obj);
-void obj_count_down_exit(struct WaveObj *obj);
-void obj_list_push_default(struct WaveObj *obj);
-void effect_spawn_at(u32 effect, s32 x, s32 y, s32 h, struct WaveObj *owner);
 u32 lookup_link_slot(struct WaveObj *obj);
 u32 mt19937_next(void);
-void obj_index_action_1c(struct WaveObj *obj);
-void obj_index_wait_end(struct WaveObj *obj);
-s32 menu_cursor_pos(s32 x, s32 y, u32 n);
-s32 signed_byte_e4(void *part);
-void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
-void anim_bit1_chance(void *part, u32 chance);
 
 /*
  * Contact handler: what `item` does to the unit it touches depends on its phase field.
@@ -49,28 +36,28 @@ s32 wave_obj_dispatch_by_mode(struct WaveObj *item, struct WaveObj *unit)
     {
     case 0:
         hp = menu_cursor_pos(unit->part->cursorX, unit->part->cursorY, 8);
-        popupKind = signed_byte_e4(unit->part);
+        popupKind = signed_byte_e4((struct PartObj *)unit->part);
         popup_digit_spawn(hp - unit->part->cursorX, unit->baseX / 0x100, unit->baseY / 0x100, popupKind, 1);
         unit->part->cursorX = hp;
-        effect_spawn_at(0xF93, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, unit);
+        effect_spawn_at(0xF93, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, (struct ActorObj *)unit);
         break;
     case 1:
         gWorld->unk18 = kind;
-        effect_spawn_at(0x2375, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, unit);
+        effect_spawn_at(0x2375, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, (struct ActorObj *)unit);
         set_slot_value(0x2C, -1);
         break;
     case 2:
-        anim_bit1_chance(unit->part, 200);
-        effect_spawn_at(0x2396, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, unit);
+        anim_bit1_chance((struct AnimObj *)unit->part, 200);
+        effect_spawn_at(0x2396, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, (struct ActorObj *)unit);
         set_slot_value(0xA0, -1);
         break;
     default:
-        partner_link_update(item, unit, 0xFF);
-        effect_spawn_at(0x2381, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, unit);
-        obj_list_remove(item);
+        partner_link_update((struct PartnerObj *)item, (struct PartnerObj *)unit, 0xFF);
+        effect_spawn_at(0x2381, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseH / 0x100, (struct ActorObj *)unit);
+        obj_list_remove((struct SpriteObj *)item);
         break;
     }
-    obj_release(item);
+    obj_release((struct PoolObj *)item);
     return -1;
 }
 
@@ -82,11 +69,11 @@ void obj_index_wait_end(struct WaveObj *obj)
     {
         if (obj->select != 0)
         {
-            sprite_set_action(obj, 0x29, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x29, 0, 0);
         }
         else
         {
-            sprite_set_action(obj, 0x2A, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x2A, 0, 0);
         }
         obj->state = obj_pose_action_2b;
     }
@@ -98,7 +85,7 @@ void obj_pose_action_27(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0x27, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x27, 0, 0);
         obj->timer = 1;
         obj->state = obj_counter_next_target;
     }
@@ -118,7 +105,7 @@ u32 obj_lookup_part_move(struct WaveObj *obj)
     {
         return linkResult;
     }
-    sprite_set_action(obj, 0x20, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0x20, 0, 0);
     obj->targetX = obj->part->targetX;
     obj->targetY = obj->part->targetY;
     obj->phase = obj->part->targetH;
@@ -126,7 +113,7 @@ u32 obj_lookup_part_move(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = linkResult;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->state = obj_idle_when_index_zero;
     return 0;
 }
@@ -136,9 +123,9 @@ u32 obj_lookup_part_move(struct WaveObj *obj)
 u32 obj_notify_and_show(struct WaveObj *obj, struct WaveObj *other)
 {
     set_slot_value(0x12B, -1);
-    partner_link_update(obj, other, 0xFF);
-    effect_spawn_at(0x2012, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    obj->state = obj_count_down_exit;
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
+    effect_spawn_at(0x2012, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+    obj->state = (void (*)(struct WaveObj *))obj_count_down_exit;
     return 0;
 }
 
@@ -150,7 +137,7 @@ void obj_idle_when_index_zero(struct WaveObj *obj)
 {
     if (obj->index == 0)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -180,7 +167,7 @@ void obj_setup_motion_slot(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     set_slot_value(0x11C, -1);
     obj->state = obj_index_action_1c;
 }
@@ -192,10 +179,10 @@ void obj_random_pick_start(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0x1B, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x1B, 0, 0);
         obj->select = mt19937_next() & 1;
         gUnk_03000E3C = 0;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->cb60 = (void (*)(struct WaveObj *))obj_lookup_part_move;
         obj->state = obj_setup_motion_slot;
     }
@@ -220,7 +207,7 @@ u32 obj_lookup_part_setup(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = result;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->state = obj_index_action_18;
     return 0;
 }
@@ -230,10 +217,10 @@ u32 obj_lookup_part_setup(struct WaveObj *obj)
  * obj_timer_end_idle. Returns 0. */
 u32 obj_setup_wait_target(struct WaveObj *obj, struct WaveObj *partner)
 {
-    partner_link_update(obj, partner, 0xFF);
-    obj_list_remove(obj);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    obj_list_remove((struct SpriteObj *)obj);
     obj->x = obj->owner->part->targetX;
-    sprite_set_action(obj, 8, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
     obj->timer = 2;
     obj->state = obj_timer_end_idle;
     return 0;
@@ -248,7 +235,7 @@ void obj_timer_end_idle(struct WaveObj *obj)
         obj->timer--;
         if (obj->timer <= 0)
         {
-            sprite_set_action(obj, 0x15, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x15, 0, 0);
             obj->state = 0;
         }
     }
@@ -260,7 +247,7 @@ void obj_index_action_18(struct WaveObj *obj)
 {
     if (obj->index == 0)
     {
-        sprite_set_action(obj, 0x18, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x18, 0, 0);
         obj->state = obj_pose_idle_b;
     }
 }

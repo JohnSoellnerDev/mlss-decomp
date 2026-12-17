@@ -5,6 +5,13 @@
 #include "struct/record.h"
 #include "struct/owner_flags.h"
 #include "struct/sprite.h"
+#include "enemy/enemy_motion.h"
+#include "enemy/enemy_state.h"
+#include "field/obj_flags.h"
+#include "field/obj_move.h"
+#include "field/obj_state.h"
+#include "scene/zone_hits.h"
+#include "text/text_window.h"
 
 struct Owner
 {
@@ -173,92 +180,24 @@ struct Enemy
 
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
-void obj_set_state(void *obj, u32 state);
-void obj_sync_sub_slot(void *obj, u32 value);
-void obj_set_cell_coord(struct Enemy *ent, u32 cell, u32 arg);
-void flags_obj_set_mode(struct Enemy *ent, u32 mode);
-void obj_apply_state_a(void *obj);
-u8 find_active_entry(struct Owner *owner, u8 *idx);
-void run_state_handler(void);
-void tick_store(void);
-void obj_pick_next_state(void);
-void obj_random_pose(void);
-void obj_random_offset(struct Enemy *obj, u32 dir);
-void obj_random_offset_step(struct Enemy *obj);
-void obj_start_move_to_target(struct Enemy *obj, u32 mode, s32 x, s32 y);
-void obj_start_move_quarter(struct Enemy *obj, u32 mode, s32 x, s32 y);
-void obj_step_toward_target_08138FDC(struct Enemy *obj);
-void obj_pick_move_vector(struct Enemy *obj, struct Partner *entry);
-void obj_move_interp(struct Enemy *obj);
-void obj_random_facing_target(struct Enemy *obj);
-void obj_velocity_from_facing(struct Enemy *obj);
-void obj_try_start_hop(struct Enemy *obj);
 
-void obj_hop_landing_step(struct Enemy *obj);
-void obj_orbit_circle_step(struct Enemy *obj);
-u32 obj_pick_dir_toward_owner(struct Owner *owner, struct Enemy *obj);
-void load_record_fields(struct Enemy *obj, s16 index);
-void load_record_fields_scaled(struct Enemy *obj, s16 index);
-void load_hit_box(struct Enemy *obj, s16 index);
-void load_path_points(struct Enemy *obj, s16 index);
-void load_part_offsets(struct Enemy *obj, s16 index);
-u32 advance_move_step(void *ctx, struct Enemy *obj);
-u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z);
-u32 div_scaled_fixed(u32 a, u32 x, u32 b, u32 k);
-struct Partner *owner_entry(struct Owner *owner, u16 index);
-void set_timer_from_table(struct Enemy *obj, s16 index);
-void load_hit_box_bytes(struct Enemy *obj, s16 index);
-void load_hit_box_words(struct Enemy *obj, s16 index);
-void load_record_words_128(struct Enemy *obj, s16 index);
-void obj_pick_random_entry(struct Enemy *obj);
-void tick_fire_indirect(void);
-void sub_08139F08(void);
 void body_timer_tick(void *ctx, struct Enemy *ent, EnemyFn *out);
 void tick_body_timer(void *ctx, struct Enemy *ent, EnemyFn *out);
-void update_hop_phase(struct Enemy *obj);
-void obj_jump_arc_step(struct Enemy *obj);
-void stub_nop_0813A064(void);
-void start_linked_state(struct Owner *owner, struct Enemy *obj);
 void set_flags_1d6_copy(void *ctx, struct Enemy *obj, EnemyFn *out);
 void advance_handler_slot(void *ctx, struct Enemy *obj, EnemyFn *out);
 void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void move_step_handler(void *ctx, struct Enemy *obj, EnemyFn *out);
-void obj_state_run_advance(void *ctx, struct Enemy *obj);
-void enter_run_state(void *ctx, struct Enemy *obj);
 void setup_random_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void enter_idle_hop_state(void *ctx, struct Enemy *obj);
-void restart_run_state(void *ctx, struct Enemy *obj);
-void set_flag_enter_idle_hop(void *ctx, struct Enemy *obj);
 void setup_pick_next_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_owner_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void update_facing_from_motion(void *ctx, struct Enemy *obj);
 void move_handler_random_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
 void start_random_move_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
-void obj_state_run_hop_landing(void *ctx, struct Enemy *obj);
 void obj_callback_apply_and_run(void *ctx, struct Enemy *obj, EnemyFn *slot);
 void setup_random_offset_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_handler_timed_callback(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_offset_target_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_handler_timed_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_random_offset_short(void *ctx, struct Enemy *obj, EnemyFn *out);
-void obj_state_run_hop_phase(void *ctx, struct Enemy *obj);
-void obj_link_sprites(void);
-u16 angle_of_vector16(s32 x, s32 y);
-void obj_set_stage(struct Enemy *ent, u32 stage);
-void call_start_linked_state(void *ctx, struct Enemy *obj);
-void enter_run_state_a311(void *ctx, struct Enemy *obj);
-void enter_state_a6cd(void *ctx, struct Enemy *obj);
-void enter_state_a3b5(void *ctx, struct Enemy *obj);
-void enter_state_hop_landing(void *ctx, struct Enemy *obj);
-void enter_run_state_a511(void *ctx, struct Enemy *obj);
-void enter_run_state_76b5(void *ctx, struct Enemy *obj);
-void enter_run_state_a5d5(void *ctx, struct Enemy *obj);
-void enter_idle_hop_a689(void *ctx, struct Enemy *obj);
-void reset_record_fields(struct Enemy *obj);
-void obj_box_to_stack(s16 *out, struct Enemy *obj, u16 flags, u16 index);
-void obj_box_mirror_to_stack(s16 *out, struct Enemy *obj, u16 flags, u16 index);
-void load_box_oriented(s16 *out, struct Enemy *obj, u32 flags, u32 offset);
-void load_hop_entry(struct Enemy *ent, s16 index);
 void cpu_set(const void *src, void *dst, u32 ctl);
 
 struct Nibble33D
@@ -644,7 +583,6 @@ void load_part_offsets(struct Enemy *obj, s16 index)
     }
 }
 
-void obj_finish_move_step(struct Enemy *obj);
 /* One step of a move started by obj_start_move_* (unkF8 bit 0x800 set): returns 0 when no move is
  * running or when obj has reached the target (orbitRadX/Y hold it during a move; the move is then
  * finished), else 1. A move blocked on X (unk24 bits 3-6) or Y (unk25 bits 3-6) stops obj; if
@@ -659,7 +597,7 @@ u32 advance_move_step(void *ctx, struct Enemy *obj)
         return 0;
     if (obj->posX == obj->orbitRadX && obj->posY == obj->orbitRadY)
     {
-        obj_finish_move_step(obj);
+        obj_finish_move_step((struct FieldObj *)obj);
         obj->unkF8 ^= 0x800;
         return 0;
     }
@@ -824,7 +762,7 @@ struct Partner *owner_entry(struct Owner *owner, u16 index)
 
     if (index >= owner->unk10B)
     {
-        if (find_active_entry(owner, &activeIdx) == 0)
+        if (find_active_entry((u8 *)owner, &activeIdx) == 0)
         {
             goto fail;
         }
@@ -998,10 +936,10 @@ void start_linked_state(struct Owner *owner, struct Enemy *obj)
        state 1 with its sprite slot 0 synced, its cell is set from the facing's low two bits (plus 4),
        and its mode is 0x10. The next step is obj_link_sprites. */
     owner_entry(owner, ((struct HitBox *)((u8 *)obj + 0x100))->linkIndex);
-    obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, (((u32)obj->unk24 << 29) >> 30) + 4, 0);
-    flags_obj_set_mode(obj, 0x10);
+    obj_set_state((struct FieldObj *)obj, 1);
+    obj_sync_sub_slot((struct FieldObj *)obj, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, (((u32)obj->unk24 << 29) >> 30) + 4, 0);
+    flags_obj_set_mode((struct FieldObj *)obj, 0x10);
     obj->unk198 = obj_link_sprites;
 }
 
@@ -1019,7 +957,7 @@ void advance_handler_slot(void *unused, struct Enemy *enemy, EnemyFn *handlers)
 {
     if (enemy->unk214 & 0x40)
     {
-        obj_apply_state_a(enemy);
+        obj_apply_state_a((struct FieldObj *)enemy);
     }
     handlers[0] = handlers[1];
 }
@@ -1031,7 +969,7 @@ void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextSt
 {
     u8 idx;
 
-    if (find_active_entry(owner, &idx) == 0)
+    if (find_active_entry((u8 *)owner, &idx) == 0)
     {
         idx = (u32)(owner->flags208 << 29) >> 31;
     }
@@ -1157,7 +1095,7 @@ void setup_pick_next_state(void *ctx, struct Enemy *obj, EnemyFn *nextState)
 {
     struct Partner *partner = owner_entry(ctx, ((struct HitBox *)((u8 *)obj + 0x100))->linkIndex);
 
-    obj_pick_move_vector(obj, partner);
+    obj_pick_move_vector(obj, (struct Enemy *)partner);
     obj_start_move_to_target(obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_hop(obj);
     obj_step_toward_target_08138FDC(obj);
@@ -1171,7 +1109,7 @@ void setup_owner_offset_state(void *ctx, struct Enemy *enemy, EnemyFn *nextState
 {
     struct Partner *partner = owner_entry(ctx, ((struct HitBox *)((u8 *)enemy + 0x100))->linkIndex);
 
-    obj_pick_move_vector(enemy, partner);
+    obj_pick_move_vector(enemy, (struct Enemy *)partner);
     obj_start_move_to_target(enemy, 1, enemy->vecX << 8, enemy->vecY << 8);
     obj_step_toward_target_08138FDC(enemy);
     *nextState = move_handler_timed_settle;
@@ -1199,7 +1137,7 @@ void update_facing_from_motion(void *ctx, struct Enemy *obj)
     }
     if (stage != (((u32)obj->unk24 << 29) >> 29))
     {
-        obj_set_stage(obj, (u8)stage);
+        obj_set_stage((struct FieldObj *)obj, (u8)stage);
     }
     obj->vx = 1;
 }
@@ -1255,7 +1193,7 @@ void obj_callback_apply_and_run(void *ctx, struct Enemy *ent, EnemyFn *slot)
 {
     if (ent->unk214 & 0x40)
     {
-        obj_apply_state_a(ent);
+        obj_apply_state_a((struct FieldObj *)ent);
     }
     slot[1](ctx, ent, slot);
 }

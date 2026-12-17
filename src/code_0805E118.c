@@ -2,8 +2,9 @@
 #include "structs.h"
 #include "struct/area_entry.h"
 #include "struct/map_obj.h"
+#include "field/map_loader.h"
+#include "system/agb_main.h"
 
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 
 extern const struct AreaEntry gAreaEntryTable[];
 extern u8 gUnk_03000DD0[];

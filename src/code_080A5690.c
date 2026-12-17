@@ -10,6 +10,11 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "hero/bros_node_carry.h"
+#include "system/agb_main.h"
 
 extern struct KeyState gSys;
 
@@ -18,11 +23,6 @@ extern struct KeyState gSys;
 
 extern struct World *gWorld;
 
-void state_stack_advance_progress(struct HeroBody *body);
-void hero_a_drop_node_5f18(struct HeroBody *body);
-void hero_a_release_node(struct HeroBody *body);
-void sprite_entry_update(struct HeroNode *node);
-void set_slot_value(u32 id, s32 value);
 
 struct WorldModeBits
 {
@@ -92,8 +92,6 @@ done:
     return r;
 }
 
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void hero_a_node_step_with_input_b(struct HeroBody *body);
 /* Hero A holds a node: moves the node with the sprite, takes the A/B press that drops it on the
    partner, and, once the link flag (0x20) is set, releases the node and hands over to
    hero_a_node_step_with_input_b. */
@@ -111,9 +109,9 @@ void hero_a_node_step_with_input(struct HeroBody *body)
     body_a = &hero->body;
     progress_end = 0x4000;
     progress_start = 0;
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress((struct Actor *)body_a);
     node = body_a->node;
-    sprite_entry_update(node);
+    sprite_entry_update((struct SpriteEnt *)node);
     node->x = body_a->sprite->unk0 + 0x14;
     node->y = body_a->sprite->unk2 - 0xE;
     node->z = body_a->sprite->unkE - 1;
@@ -154,7 +152,7 @@ after_zero:
     set_slot_value(0x158, -1);
     {
         struct HeroSprite *spr = (struct HeroSprite *)body_a->node;
-        obj_load_record(spr, 1, -1, 0, 0);
+        obj_load_record((struct RecObj *)spr, 1, -1, (void (*)(void *, s32))0, 0);
         ((struct HeroSpriteBits *)&spr->flags)->mode = 0;
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -185,9 +183,9 @@ void hero_a_node_step_with_input_b(struct HeroBody *body)
     heroBody = &hero->body;
     windowEnd = 0x4000;
     windowStart = 0;
-    state_stack_advance_progress(heroBody);
+    state_stack_advance_progress((struct Actor *)heroBody);
     node = heroBody->node;
-    sprite_entry_update(node);
+    sprite_entry_update((struct SpriteEnt *)node);
     node->x = heroBody->sprite->unk0 + 0x14;
     node->y = heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;

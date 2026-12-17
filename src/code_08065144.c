@@ -2,6 +2,12 @@
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
 #include "struct/flags79_bits.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/parts.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "system/link_window.h"
 
 struct ActorPart
 {
@@ -17,27 +23,13 @@ struct ActorPart
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
-void obj_release(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 is_state_busy(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
 void sound_stop_song(u32 song);
-void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;
-u32 poll_spline_path(u32 buf, s32 *x, s32 *h);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void heap_free_b(u32 ptr);
-void obj_timer_start_motion(struct ActorObj *obj);
-void obj_move_step_d(struct ActorObj *obj);
-void obj_glide_step_finish(struct ActorObj *obj);
-void obj_wait_flag_then_cull(struct ActorObj *obj);
-void parts_obj_pose_active_idle(struct ActorObj *obj);
-void parts_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_active_place_then_wait(struct ActorObj *obj);
-void parts_obj_spawn_child_b(struct ActorObj *obj);
-void obj_timer_spawn_child_a(struct ActorObj *obj);
 
 /* Moves the object along its spline path: while poll_spline_path has a point (gUnk_03000E60/E64), takes it as the
    object's position and offsets the camera-relative position; when the path is done, frees its record (gUnk_03000E18)
@@ -47,7 +39,7 @@ void obj_poll_buffer_or_free(struct ActorObj *obj)
     s32 pos[3];
 
     obj->pose->unkC += 0x1000;
-    if ((u8)poll_spline_path(gUnk_03000E18, &gUnk_03000E60, &gUnk_03000E64) == 1)
+    if ((u8)poll_spline_path((struct SplinePath *)gUnk_03000E18, &gUnk_03000E60, &gUnk_03000E64) == 1)
     {
         obj->posX = gUnk_03000E60;
         obj->posH = gUnk_03000E64;
@@ -83,7 +75,7 @@ void obj_timer_start_motion(struct ActorObj *obj)
         ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x900;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_wait_flag_then_cull;
     }
 }
@@ -123,7 +115,7 @@ void obj_wait_then_slide_and_finish(struct ActorObj *obj)
         if (obj->posX > obj->targetX)
         {
             obj->part->unkB4 = 1;
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
         }
     }
 }
@@ -198,7 +190,7 @@ void obj_glide_step_finish(struct ActorObj *obj)
     if (obj->posX > obj->targetX)
     {
         obj->part->unkB4 = 1;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -209,7 +201,7 @@ void obj_wait_flag_then_cull(struct ActorObj *obj)
     if (obj->index == 0)
     {
         obj->part->unkB4 = 1;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -308,7 +300,7 @@ void parts_obj_pose_active_idle(struct ActorObj *obj)
     if (obj->pose->flags & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 

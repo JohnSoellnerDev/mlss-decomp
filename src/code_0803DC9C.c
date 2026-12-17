@@ -4,6 +4,24 @@
 #include "struct/pair_sprite.h"
 #include "struct/sprite_mode12.h"
 #include "struct/oam_shadow.h"
+#include "field/hit_block.h"
+#include "field/map_loader.h"
+#include "field/obj_boxes.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_collision.h"
+#include "field/obj_entry_update.h"
+#include "field/obj_flags.h"
+#include "field/obj_motion.h"
+#include "field/pair_steps.h"
+#include "field/pair_units.h"
+#include "gfx/sprite_parts.h"
+#include "gfx/triangle_raster.h"
+#include "hero/hero_follow.h"
+#include "menu/menu_objects.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_obj_state.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct Flag351Bits
 {
@@ -177,15 +195,6 @@ struct PointVertex
     s16 z;
 };
 
-void update_pair_facing(void *obj, u32 a, u32 b);
-void obj_set_id(void *sub, u32 id);
-void obj_init_from_table(void *table, u32 a, void *sub, u32 b);
-void set_slot_value(u32 id, s32 value);
-/* Starts a jump: height in pixels (-1: the object's default), gravity (8.8 px per frame per frame,
- * -1: default) and speed in the air (-1: default). */
-void motion_obj_set_move_target(void *obj, s32 height, s32 gravity, s32 airSpeed);
-void obj_setup_aux_1045(void *sub);
-void obj_release_oam(void *block);
 extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in status359 bits 5-7 */
 
 /* PairSub.ringFlags358: the unit has a second part (part388) that takes the same state. */
@@ -212,7 +221,7 @@ void set_unit_table_flags(struct PairObj *obj, struct PairSub *unit)
             break;
         }
     }
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
 
     ((struct StateLo3 *)&unit->stateWord214)->lo3 = 0;
     unit->state = 0x6B;
@@ -240,7 +249,7 @@ void setup_unit_move(struct PairObj *obj, struct PairSub *unit)
     void *self;
     void (*method)(void *, u32);
 
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->state = 0x48;
     ((struct Flag351Bits *)&unit->flags351)->b6 = 1;
     unit->field23B = 0;
@@ -250,14 +259,14 @@ void setup_unit_move(struct PairObj *obj, struct PairSub *unit)
         ((struct Flag351Bits *)&unit->part388->flags351)->b6 = 1;
         unit->part388->field23B = 0;
     }
-    obj_set_id(unit, 0x1002);
-    motion_obj_set_move_target(unit, 0x18, 0x75, obj->speed100);
+    obj_set_id((struct UnitObj *)unit, 0x1002);
+    motion_obj_set_move_target((struct FieldObj *)unit, 0x18, 0x75, obj->speed100);
     table = unit->table338;
     self = (u8 *)unit + table->off38;
     method = table->func3C;
     method(self, 1);
     unit->field23B = 0;
-    obj_setup_aux_1045(unit);
+    obj_setup_aux_1045((struct UnitObj *)unit);
     unit->ctl36C->frame20 = obj->fieldFB >> 3;
     set_slot_value(0x46, -1); /* plays sound 0x46 */
 }
@@ -269,7 +278,7 @@ void setup_pair_move_58(struct PairObj *obj)
 {
     u8 zero;
 
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     {
         struct PairSub *b = obj->subB;
         struct PairSub *a = obj->subA;
@@ -292,8 +301,8 @@ void setup_pair_move_58(struct PairObj *obj)
         a->field23B = zero;
         b->field23B = zero;
     }
-    obj_set_id(obj->subA, 0x1002);
-    motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->speed100);
+    obj_set_id((struct UnitObj *)obj->subA, 0x1002);
+    motion_obj_set_move_target((struct FieldObj *)obj->subA, 0x18, 0x75, obj->speed100);
     {
         struct SubTable338 *table = obj->subA->table338;
         u8 *self = (u8 *)obj->subA + table->off38;
@@ -301,7 +310,7 @@ void setup_pair_move_58(struct PairObj *obj)
         method(self, 1);
     }
     obj->word208 &= 0xFFFE7FFF;
-    obj_setup_aux_1045(obj->subA);
+    obj_setup_aux_1045((struct UnitObj *)obj->subA);
     obj->subA->ctl36C->frame20 = obj->fieldFB >> 3;
     set_slot_value(0x46, -1);
 }
@@ -317,17 +326,17 @@ void init_sub_unit_table(struct PairObj *obj, struct PairSub *unit)
     struct PairSprite *sprite;
     u8 frame;
 
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->state = 0x3A;
     ((struct Flag351Bits *)&unit->flags351)->b6 = 1;
     unit->field23B = 0;
     ((struct StateLo3 *)&unit->stateWord214)->lo3 = 4;
-    obj_set_id(unit, 0x1030);
+    obj_set_id((struct UnitObj *)unit, 0x1030);
     sprite = unit->sprite;
     frame = obj->fieldFB >> 3;
     sprite->prio20 = frame;
     unit->field239 = frame;
-    obj_init_from_table(obj->oamBlocks[0], 4, obj->subA, 0);
+    obj_init_from_table(obj->oamBlocks[0], 4, (struct TileObj *)obj->subA, 0);
     unit->field355 = 0x46;
     set_slot_value(0x56, -1); /* plays sound 0x56 */
 }
@@ -366,7 +375,7 @@ void release_unit(struct PairObj *obj, struct PairSub *unit)
                 id = 0x1001;
             else
                 id = 0x1002;
-            obj_set_id(unit, id);
+            obj_set_id((struct UnitObj *)unit, id);
         } while (0);
         sprite = unit->sprite;
         sprite->half6 = 0x100; /* scale 1.0 */
@@ -404,28 +413,11 @@ extern const u16 gSlotValueTable[]; /* rows of 6 */
 extern u8 gUnk_02000080[];
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
-void set_flag_2_2(void *p);
-void set_flags_2_3(void *p);
-void menu_obj_free(void *p, u32 flags);
 void free_effect_state(void **p);
-void free_block_if_bit0(void *p, u32 flags);
-void obj_release_parts(void *p, u32 flags);
-void task_remove(void *p, u32 flags);
-void load_dirty_blocks(void *obj, u32 hi, u16 lo);
-void set_0d80_slot(void (*fn)(void), u32 slot);
-void run_pending_obj_callbacks(void);
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
-void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u32 clear);
 void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
-void build_gradient_table(void *obj);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void fill_block_word(void *obj, u32 value);
 void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
 void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
-void obj_call_hook_14(void *obj);
-void anim_dma_upload(void *obj);
-void heap_free_b(void *p);
-void obj_dma_cancel_and_free(void *obj, u32 flags);
 
 /* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
  * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
@@ -467,10 +459,10 @@ void update_obj_gfx_state(struct PairObj *obj)
         if (obj->task310 != NULL)
         {
             obj->task310->klass = gEntryUpdateTaskClass;
-            task_remove(obj->task310, 3);
+            task_remove((struct ListNode *)obj->task310, 3);
         }
         obj->task310 = NULL;
-        load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
+        load_dirty_blocks((struct SceneObj *)obj, 0xFFFF, 0xFFFF);
         set_0d80_slot(NULL, 0);
         {
             vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
@@ -505,7 +497,7 @@ void update_obj_gfx_state(struct PairObj *obj)
         obj->gfxState++;
         break;
     case 2:
-        build_gradient_table(gUnk_03000D88);
+        build_gradient_table((struct GradObj *)gUnk_03000D88);
         ((struct Ofs9 *)(gBgRequestPtr + 0x12))->ofs = 0;
         ((struct Ofs9 *)(gBgRequestPtr + 0x10))->ofs = 0;
         gUnk_02000008 = 0x1508;
@@ -536,7 +528,7 @@ void update_obj_gfx_state(struct PairObj *obj)
         }
         else
         {
-            fill_block_word(gUnk_03000D88, 0);
+            fill_block_word((void **)gUnk_03000D88, 0);
             cpu_set(gPointModelVertices, gUnk_03000D8C, 0x3C);
             v = gUnk_03000D8C[0];
             for (vtx = 0; vtx < 20; vtx++)
@@ -618,8 +610,8 @@ void update_obj_gfx_state(struct PairObj *obj)
                                gUnk_03000D8C[face[4]][0], gUnk_03000D8C[face[4]][1], 8, cull2);
             if (++cnt < 26)
                 goto draw;
-            obj_call_hook_14(gUnk_03000D88);
-            anim_dma_upload(gUnk_03000D88);
+            obj_call_hook_14((struct HookObj14 *)gUnk_03000D88);
+            anim_dma_upload((struct DmaObj *)gUnk_03000D88);
             gUnk_03000D9E = gSys.speed8C1;
             gUnk_03000D9C += gUnk_03000D9E * 4;
             gUnk_03000D99 += gUnk_03000D9E * 4;
@@ -631,7 +623,7 @@ void update_obj_gfx_state(struct PairObj *obj)
         heap_free_b(gUnk_03000D90);
         heap_free_b(gUnk_03000D8C);
         if (gUnk_03000D88 != NULL)
-            obj_dma_cancel_and_free(gUnk_03000D88, 3);
+            obj_dma_cancel_and_free((struct DmaObj *)gUnk_03000D88, 3);
         ((struct ByteBits *)&obj->flags291)->b0 = 0;
         gSys.flags888.b4 = 0;
         obj->half2B6 = 0x3DE;
@@ -697,21 +689,12 @@ struct SubLo3
 
 u8 object_mode_check(void *obj);
 void start_effect_slot(void *owner, u32 script, u8 arg, u16 scriptId);
-u8 *find_table_entry(void *obj, u32 key);
-u8 *find_entry_containing(void *obj, u32 key);
 u8 obj_test_mode(void *obj, u32 mode);
-void pair_kind8_step(void *obj, u32 phase, u32 snapStuck);
 void apply_anim_state(void *actor, void *obj, void *src);
-void obj_clear_mask_if_timer(void *obj);
-u8 obj_apply_anim_code(void *obj, u32 arg);
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 void obj_build_message(void *obj, u32 unused, u32 kind, u32 id, u32 flag);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 u32 test_flag_stage(void *obj);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void obj_set_active(void *ent, u32 on);
-void set_flag(u8 *flags, u32 a, u32 id, u32 value);
-void save_prev_position(void *obj);
 extern u8 *gParty;
 extern u8 *gUnk_03000FC0;
 void obj_update_entry(u8 *task)
@@ -788,12 +771,12 @@ void obj_update_entry(u8 *task)
                 saved = *(u32 *)(sub + 0x18);
                 *(u32 *)(sub + 0x18) = 0;
             }
-            e = find_table_entry(sub, *(u32 *)(obj + 0xD8));
+            e = find_table_entry((struct UnitObj *)sub, (u8 *)(*(u32 *)(obj + 0xD8)));
             if (obj[0x20A] & 8)
                 *(u32 *)(sub + 0x18) = saved;
             if (e == NULL)
             {
-                e = find_entry_containing(*(void **)(obj + 0xA8), *(u32 *)(obj + 0xD8));
+                e = find_entry_containing(*(void **)(obj + 0xA8), (u8 *)(*(u32 *)(obj + 0xD8)));
                 if (e == NULL)
                     goto notfound;
             }
@@ -809,7 +792,7 @@ void obj_update_entry(u8 *task)
                 hi = e[5] >> 7;
                 if (*p368 > 2 && *p368 != 0xB && hi == 1)
                 {
-                    pair_kind8_step(obj, 0, 0);
+                    pair_kind8_step((struct PairObj *)obj, 0, 0);
                     ((struct PairFlags20A *)(obj + 0x20A))->pending = hi << i;
                 }
                 else
@@ -979,7 +962,7 @@ void obj_update_entry(u8 *task)
                 ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
                 obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
                 ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 2;
-                obj_set_active(ent, 0);
+                obj_set_active((struct FieldObj *)ent, 0);
                 set_flag(gUnk_03000FC0 + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
                 break;
             case 4:
@@ -988,7 +971,7 @@ void obj_update_entry(u8 *task)
                 ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
                 obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
                 ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 1;
-                obj_set_active(ent, 0);
+                obj_set_active((struct FieldObj *)ent, 0);
                 break;
             }
         next2:
@@ -1016,5 +999,5 @@ tail:
         ((void (*)(void *))*(u32 *)(tbl + 0x2C))(o + *(s16 *)(tbl + 0x28));
     }
     for (i = 0; i < 8; i++)
-        save_prev_position(blocks[i]);
+        save_prev_position((struct Obj *)blocks[i]);
 }

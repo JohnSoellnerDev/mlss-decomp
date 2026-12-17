@@ -12,6 +12,15 @@
 #include "struct/slot_state.h"
 #include "struct/vt_entry.h"
 #include "struct/obj_vtable.h"
+#include "field/map_loader.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_collision.h"
+#include "field/obj_flags.h"
+#include "field/obj_tile_collide.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct Bits33C
 {
@@ -142,23 +151,11 @@ struct ObjSel353
     u8 hi2 : 2;
 } __attribute__((packed));
 
-void unlink_d54(void *e);
-void obj_set_id(struct Obj *obj, u32 id);
 u32 obj_step_toward_goal(struct Obj *obj);
-void obj_step_tile_collide(struct Obj *obj, u8 a, u8 b);
-void obj_enter_stage3_unlink(struct Obj *obj);
-void obj_set_table_id(struct Obj *obj, u32 id);
-void obj_set_table_id_flag7(struct Obj *obj, u32 id);
 void motion_obj_step_motion(struct Obj *obj);
-u8 *tile_ptr_at(u8 *map, s32 x, s32 y);
 void motion_obj_set_move_target(struct Obj *obj, u32 a, u32 b, s32 c);
-void set_flag(u8 *table, u32 zero, u32 index, u32 one);
 extern u8 *gUnk_03000FC0;
 void obj_init(struct Obj *obj);
-u32 find_def_index(u32 id, u8 *found, struct Obj *obj);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-struct Obj *obj_attach_child(void *block, s32 neg, u32 b, u8 flag, struct Obj *obj);
-u8 test_flag(u8 *table, u32 zero, u32 index);
 extern u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern u8 gUnk_02000001[];
@@ -178,7 +175,6 @@ struct Nibbles
 
 /* cell_offsets as obj_snap_to_tile_walls calls it: coordinates passed as plain ints. */
 typedef u8 *(*CellOffsetsFn)(struct Obj *obj, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC);
-u8 *cell_offsets(struct Obj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC);
 /* Per facing (4 bytes each): the sides to test, -1-terminated; 4-7 are the corners. */
 extern const s8 gWallSnapCommandTable[];
 
@@ -593,7 +589,7 @@ void sweep_obj_motion(struct Obj *obj)
  * set. outB and outC are only set when bits 20-23 are non-zero; otherwise both are -1. Returns the cell. */
 u8 *cell_offsets(struct Obj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
 {
-    u8 *cell = tile_ptr_at(obj->map40, x, y);
+    u8 *cell = (u8 *)tile_ptr_at(obj->map40, x, y);
     u32 offA = (((*(u32 *)cell << 20) >> 28) << 11) << (*(u32 *)cell >> 31);
 
     *outA = offA;
@@ -625,7 +621,7 @@ void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y)
 /* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of flags0. */
 void obj_release_oam(struct Obj *obj)
 {
-    unlink_d54(obj->oam44);
+    unlink_d54((struct ObjNode *)obj->oam44);
     ((struct Bit6Bits *)&obj->flags0)->bit6 = 0;
 }
 
@@ -664,7 +660,7 @@ void update_linked_pos(struct Obj *obj, struct Obj **entries, u8 a, u8 b)
     struct Obj *link;
     s32 pos;
 
-    obj_step_tile_collide(obj, a, b);
+    obj_step_tile_collide((struct StepObj *)obj, a, b);
     link = 0;
     if (obj->unk238 != -1) {
         link = entries[obj->unk238];
@@ -735,7 +731,7 @@ void obj_start_state(struct Obj *obj)
     } else {
         spriteId = 0x1002;
     }
-    obj_set_id(obj, spriteId);
+    obj_set_id((struct UnitObj *)obj, spriteId);
     obj->unk4 = 0;
     ((struct Bit6Bits *)&obj->unk212)->bit6 = 0;
 }
@@ -753,7 +749,7 @@ void obj_start_state_4(struct Obj *obj)
         spriteId = 0x1053;
         spriteId -= 0x15;
     }
-    obj_set_id(obj, spriteId);
+    obj_set_id((struct UnitObj *)obj, spriteId);
     obj->unk35A |= 4;
 }
 
@@ -768,11 +764,11 @@ void obj_set_state_flags(struct Obj *obj, u8 table_id)
     if ((u16)(kind - 5) <= 4) {
         obj_start_state(obj);
     } else if ((u16)(kind - 10) <= 2) {
-        obj_enter_stage3_unlink(obj);
+        obj_enter_stage3_unlink((struct UnitObj *)obj);
     }
     ((struct Lo3Bits *)&obj->unk214)->lo3 = stage;
     ((struct Lo3Bits *)&obj->unk24)->lo3 = facing;
-    obj_set_table_id(obj, table_id);
+    obj_set_table_id((struct FieldObj *)obj, table_id);
 }
 
 /* Keeps the object's 3-bit state (unk214) and direction (unk24) fields, runs the start step for
@@ -786,11 +782,11 @@ void obj_set_state_flags_alt(struct Obj *obj, u8 value)
     if ((u16)(kind - 5) <= 4) {
         obj_start_state(obj);
     } else if ((u16)(kind - 10) <= 2) {
-        obj_enter_stage3_unlink(obj);
+        obj_enter_stage3_unlink((struct UnitObj *)obj);
     }
     ((struct Lo3Bits *)&obj->unk214)->lo3 = state;
     ((struct Lo3Bits *)&obj->unk24)->lo3 = dir;
-    obj_set_table_id_flag7(obj, value);
+    obj_set_table_id_flag7((struct FieldObj *)obj, value);
 }
 
 /* Moves an object that forwards to a child, while its bit 0 of unk20C is set: unless unk2B5's low three bits are set,
@@ -820,11 +816,11 @@ struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg)
     obj_init(obj);
     obj->vtable338 = (struct ObjVtable *)gObjForwardChildClass;
     ((struct Bit0 *)&obj->unk210)->b0 = 0;
-    if ((u8)find_def_index((u16)defId, &defIndex, obj) != 0) {
+    if ((u8)find_def_index((u16)defId, &defIndex, (u8 *)obj) != 0) {
         struct Obj **childSlot = &obj->child344;
         void *block = heap_alloc2(0x348, 1, gObjInitChildTag, 1);
 
-        *childSlot = obj_attach_child(block, -1, childArg, defIndex, obj);
+        *childSlot = (struct Obj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
     }
     ((struct Bits33C *)&obj->unk33C)->b0 = 1;
     ((struct Bits33C *)&obj->unk33C)->mid12 = 0;

@@ -1,6 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "point1_obj.h"
+#include "effect/point_model_decay45.h"
+#include "effect/point_model_tilt45.h"
 
 /*
  * Draws the object's eight points: each is turned 45 degrees about the vertical axis, tilted 22.5

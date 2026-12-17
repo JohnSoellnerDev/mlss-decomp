@@ -8,6 +8,10 @@
 #include "struct/tile_info.h"
 #include "struct/save_ctl.h"
 #include "struct/party_state.h"
+#include "menu/party_stats.h"
+#include "script/party_rewards.h"
+#include "system/agb_main.h"
+#include "system/save_slot.h"
 
 struct SysRam
 {
@@ -87,22 +91,13 @@ extern const struct PartyMember gPartyDefaultRecords[];
 extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
 
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void heap_free_a(void *p);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void *rom_table_entry(u32 idx, u32 flag);
 void unpack_to_block(void *src, void *dst, u32 mode);
 void window_obj_init(void *obj, u32 a, const void *tag, u32 ctx, s32 b, u32 flag);
 void menu_obj_open(void *obj, u32 a, const void *tag, s32 b);
-void save_slot_store(void);
-void sound_dma_reset(void);
-void slot_reset(u32 id);
-u32 slot_bit_test(u32 a);
-void slot_set_mode(u32 i, u32 v, u8 flag);
 u16 eeprom_write_block_wait(u16 idx, void *data);
 u32 eeprom_verify(u16 idx, void *data);
-void recalc_char_stats(u8 idx);
-void set_sys24_request(u32 value);
 extern const u8 gTimeTemplate[];
 void *memcpy(void *dst, const void *src, unsigned long n);
 
@@ -123,8 +118,6 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     return oam;
 }
 
-u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, s32 palette, s32 spacing);
-u16 *draw_markers(u16 *oam, u8 cur, u8 other);
 /* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
 #define KEY_B 2
 #define GEAR_KIND_BP_MAX 101
@@ -598,7 +591,6 @@ extern const u8 gSaveHeapTag[];
 extern const u8 *gDefaultHeaderPtr;
 extern u16 *gUnk_03001BD0;
 u16 sub_081DB7B8(u32 a);
-void *heap_alloc(u32 size, u32 pool, const u8 *tag, u32 clear);
 u16 eeprom_read_block(u16 idx, void *dst);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 u32 save_to_eeprom(void);

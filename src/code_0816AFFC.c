@@ -6,6 +6,13 @@
 #include "struct/vt_slot8.h"
 #include "struct/obj_vtable.h"
 #include "struct/lang_text.h"
+#include "gfx/sprite_parts.h"
+#include "math/vec3_lerp.h"
+#include "minigame/stack_game.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 void heap_free_b(void *p);
 void task_insert(void *node, u8 kind);
@@ -15,9 +22,7 @@ void obj_create_sprite_10(u8 *obj, u32 a, u32 b, u32 c, u32 d, u32 e);
 void obj_set_fields_18(u8 *obj, s32 x, s32 y, s32 z);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void list_insert(void *list, void *node);
-void obj_clear_class_flag50(u8 *obj);
 struct DigitPanel;
-void obj_place_children(struct DigitPanel *obj, u8 flag);
 void obj_script_step(u8 *obj);
 typedef u32 (*MathFn2)(u32, u32);
 typedef u32 (*MathFn3)(u32, u32, u32);
@@ -31,10 +36,8 @@ void obj_load_scaled_anims(u32 a, u32 b);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
-void obj_list_pass_0a8c(void);
 void obj_list_unlink(u32 flags, void *obj);
 void obj_init_big(u8 *obj, u32 a, u32 b, u32 c);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void set_slot_value(u32 id, s32 value);
 extern const u8 gClassEb80[];
 extern const u8 gClassEb98[];
@@ -117,9 +120,7 @@ void win_draw_text(void *win, u32 text, s32 x, s32 y, u32 flag);
 s32 obj_flush_anim(void *win);
 void obj_release_and_flush(void *win, u32 mode);
 void timer_set(void *timer, u32 limit);
-void anim_task_start(void *task, u32 prio, const void *data, u32 mode, u32 duration);
 void grid_lines_obj_step_motion(void *obj, void *region, void *list);
-void update_obj_list(void);
 extern const u8 gText[];
 extern const u8 gAnimTaskTag[];
 
@@ -459,11 +460,9 @@ void obj_init_children_sprites(void *obj);
 void obj_set_flag490_8(u8 *obj);
 void obj_clear_flag490_8(u8 *obj);
 void obj_init_pair(void *obj, u32 flag);
-void write_var(u32 id, u16 value);
 void tween_groups_set_flag_bit(u32 id, u32 value);
 u8 get_flag_bit(u32 id);
 void obj_set_child_table(void *obj);
-s32 rand_scaled(s32 lo, s32 hi);
 void obj_wait_children_done(void *obj);
 void obj_refresh_children(void *obj);
 void obj_counter_step(void *counter);
@@ -1330,7 +1329,7 @@ struct DigitPanel *obj_create_group(struct DigitPanel *obj, void *list, u32 arg)
         *(s32 *)(obj->digits[1][i] + 0x1C) = 0x1800;
     }
     obj->counters[1].value = arg;
-    obj_clear_class_flag50((u8 *)obj);
+    obj_clear_class_flag50((struct EffectObj *)obj);
     obj_place_children(obj, 1);
     return obj;
 }

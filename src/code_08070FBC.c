@@ -1,103 +1,36 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/wave_obj.h"
+#include "actor/actor_motion.h"
+#include "actor/speed_move.h"
+#include "actor/wave.h"
+#include "battle/battle_display.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "menu/char_menu.h"
 
 /* WavePose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-u32 partner_link_update(struct WaveObj *obj, struct WaveObj *owner, u32 flag);
-void obj_detach_active(struct WavePose *pose);
-void obj_list_remove(struct WaveObj *obj);
-void obj_release(void *obj);
-void release_object(struct WavePart *part);
-void task_list_remove(struct WavePart *part);
 
 extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 
-void obj_wave_left(struct WaveObj *obj);
-void obj_spawn_child_arc(struct WaveObj *obj);
-void obj_spawn_child_seq(struct WaveObj *obj);
-void obj_spawn_child_from_table(struct WaveObj *obj);
-void obj_launch_to_target(struct WaveObj *obj);
-void obj_countdown_place_and_setup(struct WaveObj *obj);
-void obj_timer_release(struct WaveObj *obj);
-void wave_obj_timer_spawn_effect(struct WaveObj *obj);
-void random_launch_step(struct WaveObj *obj);
 void wait_for_index(struct WaveObj *obj);
-void obj_motion_start_15(struct WaveObj *obj);
-void obj_motion_start_23(struct WaveObj *obj);
-void obj_motion_start_2(struct WaveObj *obj);
-void obj_action5_notify46(struct WaveObj *obj);
-void obj_pose_idle_b(struct WaveObj *obj);
-void obj_table_step(struct WaveObj *obj);
-void obj_setup_motion_slot(struct WaveObj *obj);
-void place_sprite_at_base(struct WaveObj *obj);
-void obj_pose_action_6_finish(struct WaveObj *obj);
-void obj_counter_next_target(struct WaveObj *obj);
-void begin_anim_1d_when_active(struct WaveObj *obj);
-void wait_slot_then_place(struct WaveObj *obj);
-void actor_speed_move_idle(struct WaveObj *obj);
-void obj_action5_next(struct WaveObj *obj);
-void obj_pose_action_2b(struct WaveObj *obj);
-void obj_pose_idle_c(struct WaveObj *obj);
-void obj_index_action_18(struct WaveObj *obj);
-void obj_idle_when_index_zero(struct WaveObj *obj);
-void obj_motion_start_24(struct WaveObj *obj);
-void obj_motion_start_prep(struct WaveObj *obj);
-void anim25_when_idle(struct WaveObj *obj);
-void start_anim_16_when_idle(struct WaveObj *obj);
-void actor_wave_steps(struct WaveObj *obj);
-void timer_then_anim5(struct WaveObj *obj);
-void obj_land_random_target(struct WaveObj *obj);
-void start_motion(struct WaveObj *obj);
-void timer_then_release_part(struct WaveObj *obj);
-void timer_then_anim7(struct WaveObj *obj);
-void obj_timer_end_idle(struct WaveObj *obj);
-void obj_gravity_bounce(struct WaveObj *obj);
-void obj_load_table_entry(struct WaveObj *obj);
-u32 obj_lookup_part_move(struct WaveObj *obj);
-void obj_start_wave_left(struct WaveObj *obj);
-void obj_count_down_exit(struct WaveObj *obj);
-void obj_list_push_default(struct WaveObj *obj);
-void effect_spawn_at(u32 effect, s32 x, s32 y, s32 h, struct WaveObj *owner);
 u32 query_contact(struct WaveObj *obj);
 u32 lookup_link_slot(struct WaveObj *obj);
 u32 mt19937_next(void);
-u32 finish_owner_pose(struct WaveObj *obj);
-u32 obj_cb_link_or_wait(struct WaveObj *obj);
 
 extern const u8 gStepSequenceTable[];
 extern u32 gUnk_03000E3C;
 extern struct WaveWorld *gWorld;
 u32 lookup_slot(struct WaveObj *obj);
-void sprite_entry_update(struct WavePose *pose);
-void wait_timer_then_move(struct WaveObj *obj);
-void wait_timer_then_place(struct WaveObj *obj);
-void obj_wave_right(struct WaveObj *obj);
-void release_part_when_idle(struct WaveObj *obj);
-void anim7_then_idle(struct WaveObj *obj);
-void accelerate_height(struct WaveObj *obj);
-void obj_index_action_1c(struct WaveObj *obj);
-void arm_slot_then_anim3(struct WaveObj *obj);
-void obj_index_wait_end(struct WaveObj *obj);
-u32 arm_wait(struct WaveObj *obj);
-void remove_child_and_move(struct WaveObj *obj);
-struct WaveObj *obj_spawn(struct WavePart *part, u32 kind, s32 x, s32 y, s32 h, s32 flag, u32 extra);
 void on_arrive(struct WaveObj *obj);
-void lookup_part_b_then_step(struct WaveObj *obj);
-void move_by_velocity(struct WaveObj *obj);
-u32 obj_setup_and_place(struct WaveObj *obj);
-void handle_group_mode(struct WaveObj *obj);
-void start_move_to_part_target(struct WaveObj *obj);
-s32 menu_cursor_pos(s32 x, s32 y, u32 n);
-s32 signed_byte_e4(void *part);
-void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
-void anim_bit1_chance(void *part, u32 chance);
-u32 query_or_arm_wait(struct WaveObj *obj);
 
 /* Queues the wave object's next step, obj_motion_start_23 (its motion start), and returns 1 (step done). */
 u32 unknown_part_steps_08070fbc(struct WaveObj *obj)
@@ -114,7 +47,7 @@ u32 obj_counter_init_5(struct WaveObj *obj)
     {
         obj->counter = 5;
     }
-    obj->state = obj_launch_to_target;
+    obj->state = (void (*)(struct WaveObj *))obj_launch_to_target;
     return 1;
 }
 
@@ -142,7 +75,7 @@ void obj_setup_part_motion(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = index;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_motion_start_prep;
     }
 }
@@ -156,13 +89,13 @@ u32 obj_lookup_slot_start(struct WaveObj *obj)
 
     if (slotStatus == 0)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->dx = obj->x / 0x100;
         obj->dy = obj->y / 0x100;
         obj->param4 = obj->part->targetX - (obj->dx << 8);
         obj->select = obj->part->targetY - (obj->dy << 8);
         obj->phase += 0x3000;
-        obj->state = obj_wave_right;
+        obj->state = (void (*)(struct WaveObj *))obj_wave_right;
         return 0;
     }
     return slotStatus;
@@ -171,8 +104,8 @@ u32 obj_lookup_slot_start(struct WaveObj *obj)
 /* Unlinks the wave from its owner (partner_link_update mode 0xFF), then moves it to obj_wave_left. */
 u32 obj_link_owner_go(struct WaveObj *obj)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
-    obj->state = obj_wave_left;
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    obj->state = (void (*)(struct WaveObj *))obj_wave_left;
     return 0;
 }
 
@@ -220,7 +153,7 @@ void obj_timer_to_f870(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        obj->state = obj_spawn_child_seq;
+        obj->state = (void (*)(struct WaveObj *))obj_spawn_child_seq;
     }
 }
 
@@ -234,7 +167,7 @@ void obj_table_step(struct WaveObj *obj)
     gUnk_03000E7D++;
     if (gUnk_03000E7D > 3 || gStepSequenceTable[gUnk_03000E7C * 6 + gUnk_03000E7D] == 0xFF)
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         next = 0;
     }
     else
@@ -252,7 +185,7 @@ void obj_load_table_entry(struct WaveObj *obj)
     obj->param4 = 0;
     obj->select = 0;
     obj->counter = gStepSequenceTable[gUnk_03000E7D + gUnk_03000E7C * 6] + 1;
-    obj->state = obj_spawn_child_seq;
+    obj->state = (void (*)(struct WaveObj *))obj_spawn_child_seq;
     set_slot_value(0xD5, -1);
 }
 
@@ -266,7 +199,7 @@ void obj_timer_table_next(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        obj_release(obj->link);
+        obj_release((struct PoolObj *)obj->link);
         gUnk_03000E7D++;
         if (gUnk_03000E7D > 3 || gStepSequenceTable[gUnk_03000E7C * 6 + gUnk_03000E7D] == 0xFF)
         {
@@ -275,7 +208,7 @@ void obj_timer_table_next(struct WaveObj *obj)
         }
         else
         {
-            nextState = obj_spawn_child_from_table;
+            nextState = (void (*)(struct WaveObj *))obj_spawn_child_from_table;
         }
         obj->state = nextState;
     }
@@ -287,7 +220,7 @@ void obj_pose_action_5(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj->state = obj_pose_action_6_finish;
     }
 }
@@ -298,7 +231,7 @@ void obj_timer_finish(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -307,7 +240,7 @@ void obj_pose_idle(struct WaveObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -319,7 +252,7 @@ u32 actor_wave_sequence_step(struct WaveObj *obj)
 {
     gUnk_03000E7C = obj->counter;
     gUnk_03000E7D = 0;
-    obj->state = obj_spawn_child_from_table;
+    obj->state = (void (*)(struct WaveObj *))obj_spawn_child_from_table;
     return 1;
 }
 
@@ -363,8 +296,8 @@ void obj_pose_action_2b(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0x2B, 0, 0);
-        effect_spawn_at(0x201C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        sprite_set_action((struct SpriteObj *)obj, 0x2B, 0, 0);
+        effect_spawn_at(0x201C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         obj->state = obj_pose_idle_c;
     }
 }
@@ -374,7 +307,7 @@ void obj_pose_action_2b(struct WaveObj *obj)
 void obj_motion_start_23(struct WaveObj *obj)
 {
     u8 *flags;
-    sprite_set_action(obj, 0x23, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0x23, 0, 0);
     obj->targetX = 0x8C << 9;
     obj->targetY = obj->baseY;
     obj->phase = obj->baseH;
@@ -382,7 +315,7 @@ void obj_motion_start_23(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->state = obj_motion_start_24;
     set_slot_value(0x11C, -1);
 }
@@ -394,7 +327,7 @@ void obj_index_action_1c(struct WaveObj *obj)
     if (obj->index == 0)
     {
         sound_stop_song(0x11C);
-        sprite_set_action(obj, 0x1C, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x1C, 0, 0);
         obj->state = begin_anim_1d_when_active;
     }
 }
@@ -405,7 +338,7 @@ void obj_pose_idle_b(struct WaveObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -422,7 +355,7 @@ void actor_wave_steps(struct WaveObj *obj)
 void obj_motion_start_15(struct WaveObj *obj)
 {
     u8 *flags;
-    sprite_set_action(obj, 0x15, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0x15, 0, 0);
     obj->targetX = 0xF0 << 7;
     obj->targetY = 0xD0 << 7;
     obj->phase = obj->baseH;
@@ -430,7 +363,7 @@ void obj_motion_start_15(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->state = start_anim_16_when_idle;
     set_slot_value(0x11C, -1);
 }
@@ -445,7 +378,7 @@ void obj_motion_start_prep(struct WaveObj *obj)
 
     if (index == 0)
     {
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->cb58 = (void (*)(struct WaveObj *))arm_wait;
         obj->cb5C = (void (*)(struct WaveObj *))query_or_arm_wait;
         obj->targetX = 0xFFFFE000;
@@ -455,7 +388,7 @@ void obj_motion_start_prep(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = index;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = release_part_when_idle;
     }
 }
@@ -463,7 +396,7 @@ void obj_motion_start_prep(struct WaveObj *obj)
 /* Plays action 5 and triggers sound 0x46 (set_slot_value with -1), then waits in place_sprite_at_base. */
 void obj_action5_notify46(struct WaveObj *obj)
 {
-    sprite_set_action(obj, 5, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
     set_slot_value(0x46, -1);
     obj->state = place_sprite_at_base;
 }
@@ -486,7 +419,7 @@ void obj_gravity_bounce(struct WaveObj *obj)
         }
         else
         {
-            obj->state = obj_start_wave_left;
+            obj->state = (void (*)(struct WaveObj *))obj_start_wave_left;
         }
     }
 }
@@ -498,11 +431,11 @@ void obj_pose_action_6_finish(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         set_slot_value(0x85, -1);
-        effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        partner_link_update(obj, obj->owner, 0xFF);
-        sprite_entry_update(obj->owner->pose);
+        effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        sprite_entry_update((struct SpriteEnt *)obj->owner->pose);
         obj->owner->state = wait_for_index;
         obj->state = anim7_then_idle;
     }
@@ -514,7 +447,7 @@ void obj_motion_start_2(struct WaveObj *obj)
 {
     u8 *flags;
 
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj->targetX = obj->owner->part->targetX + 0x5000;
     obj->targetY = obj->owner->part->targetY;
     obj->phase = obj->baseH;
@@ -522,7 +455,7 @@ void obj_motion_start_2(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     set_slot_value(0x11B, -1);
     obj->state = arm_slot_then_anim3;
 }
@@ -530,8 +463,8 @@ void obj_motion_start_2(struct WaveObj *obj)
 /* Plays sprite action 5 on the object and moves it to obj_spawn_child_arc, which throws its child. */
 void obj_action5_next(struct WaveObj *obj)
 {
-    sprite_set_action(obj, 5, 0, 0);
-    obj->state = obj_spawn_child_arc;
+    sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
+    obj->state = (void (*)(struct WaveObj *))obj_spawn_child_arc;
 }
 
 /* Once the pose's flag 8 is set, plays sprite action 0 and clears the state so the object stops acting. */
@@ -539,7 +472,7 @@ void obj_pose_idle_c(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -553,7 +486,7 @@ void obj_motion_start_24(struct WaveObj *obj)
 
     if (index == 0)
     {
-        sprite_set_action(obj, 0x24, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x24, 0, 0);
         obj->targetX = 0xA800;
         obj->targetY = 0x6800;
         obj->phase = obj->baseH;
@@ -561,7 +494,7 @@ void obj_motion_start_24(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = index;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = anim25_when_idle;
     }
 }
@@ -572,9 +505,9 @@ void begin_anim_1d_when_active(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0x1D, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x1D, 0, 0);
         obj->timer = 5;
-        obj->state = wave_obj_timer_spawn_effect;
+        obj->state = (void (*)(struct WaveObj *))wave_obj_timer_spawn_effect;
     }
 }
 
@@ -585,9 +518,9 @@ void start_anim_16_when_idle(struct WaveObj *obj)
     if (obj->index == 0)
     {
         sound_stop_song(0x11C);
-        sprite_set_action(obj, 0x16, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x16, 0, 0);
         obj->timer = 4;
-        obj->state = obj_timer_release;
+        obj->state = (void (*)(struct WaveObj *))obj_timer_release;
     }
 }
 
@@ -602,7 +535,7 @@ u32 query_or_arm_wait(struct WaveObj *obj)
         return contact;
     }
     sound_stop_song(0xA7);
-    sprite_set_action(obj, 4, 0x40E7, 0);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0x40E7, 0);
     obj->index = contact;
     obj->state = wait_slot_then_place;
     set_slot_value(0x55, -1);
@@ -614,7 +547,7 @@ u32 arm_wait(struct WaveObj *obj)
     /* Stops song 0xA7, starts sprite action 4, clears the index and moves the
        object into wait_slot_then_place, arming sound 0x55 on the way. Returns 0. */
     sound_stop_song(0xA7);
-    sprite_set_action(obj, 4, 0x40E7, 0);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0x40E7, 0);
     obj->index = 0;
     obj->state = wait_slot_then_place;
     set_slot_value(0x55, -1);
@@ -627,20 +560,20 @@ void release_part_when_idle(struct WaveObj *obj)
     if (obj->index == 0)
     {
         sound_stop_song(0xA7);
-        obj_list_remove(obj);
-        release_object(obj->part);
-        task_list_remove(obj->part);
+        obj_list_remove((struct SpriteObj *)obj);
+        release_object((struct SpriteEntry *)obj->part);
+        task_list_remove((struct RingNode *)obj->part);
     }
 }
 
 /* Puts the object's sprite down at its base: spawns effect 0x209E there, sets sprite action 2, starts the counter at 0x300 and param0 at 0x33, then hands over to obj_land_random_target. */
 void place_sprite_at_base(struct WaveObj *obj)
 {
-    effect_spawn_at(0x209E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    sprite_set_action(obj, 2, 0x40E7, 0);
+    effect_spawn_at(0x209E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0x40E7, 0);
     obj->counter = 0x300;
     obj->param0 = 0x33;
-    obj->state = obj_land_random_target;
+    obj->state = (void (*)(struct WaveObj *))obj_land_random_target;
 }
 
 /* Once obj's current animation is over (pose flag 8), plays action 7, goes back to wait_for_index and
@@ -649,7 +582,7 @@ void anim7_then_idle(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         obj->state = wait_for_index;
         obj->owner->state = 0;
     }
@@ -664,13 +597,13 @@ void arm_slot_then_anim3(struct WaveObj *obj)
     {
         sound_stop_song(0x11B);
         set_slot_value(0xD2, -1);
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->timer = 10;
         obj->counter = 10;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->cb58 = (void (*)(struct WaveObj *))finish_owner_pose;
         obj->cb60 = (void (*)(struct WaveObj *))obj_cb_link_or_wait;
-        obj->state = obj_countdown_place_and_setup;
+        obj->state = (void (*)(struct WaveObj *))obj_countdown_place_and_setup;
     }
 }
 
@@ -682,8 +615,8 @@ void anim25_when_idle(struct WaveObj *obj)
     {
         sound_stop_song(0x11C);
         obj->phase = 0x14;
-        sprite_set_action(obj, 0x25, 0, 0);
-        obj->state = random_launch_step;
+        sprite_set_action((struct SpriteObj *)obj, 0x25, 0, 0);
+        obj->state = (void (*)(struct WaveObj *))random_launch_step;
     }
 }
 
@@ -693,8 +626,8 @@ void wait_slot_then_place(struct WaveObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        effect_spawn_at(0x207A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        partner_link_update(obj, obj->owner, 0xFF);
+        effect_spawn_at(0x207A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
         obj->timer = 5;
         obj->state = timer_then_release_part;
     }
@@ -710,7 +643,7 @@ u32 obj_cb_link_or_wait(struct WaveObj *obj)
     if (slot == 0)
     {
         sound_stop_song(0xD2);
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->targetX = 0x3C;
         obj->state = timer_then_anim7;
         obj->owner->state = wait_for_index;
@@ -730,7 +663,7 @@ u32 finish_owner_pose(struct WaveObj *obj)
     }
     obj->owner->state = actor_speed_move_idle;
     obj_detach_active(obj->owner->pose);
-    obj->state = obj_countdown_place_and_setup;
+    obj->state = (void (*)(struct WaveObj *))obj_countdown_place_and_setup;
     return 0;
 }
 
@@ -740,7 +673,7 @@ void timer_then_anim7(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         obj->state = wait_for_index;
     }
 }
@@ -757,8 +690,8 @@ void timer_then_release_part(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        release_object(obj->part);
-        task_list_remove(obj->part);
+        release_object((struct SpriteEntry *)obj->part);
+        task_list_remove((struct RingNode *)obj->part);
     }
 }
 
@@ -773,15 +706,15 @@ void spawn_child_and_arm(struct WaveObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        child = obj_spawn(obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        child = (struct WaveObj *)obj_spawn((struct PoolObj *)obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->link = (struct WavePart *)child;
         child->unk74 = obj->unk74;
         child->unk75 = obj->unk75 - 1;
         childFlags = &child->flags;
         *childFlags |= 8;
         child->state = 0;
-        sprite_set_action(obj, 2, 0x40B4, 0);
-        sprite_set_action(obj->link, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0x40B4, 0);
+        sprite_set_action((struct SpriteObj *)obj->link, 2, 0, 0);
         obj_detach_active((void *)gWorld->slots[0]->x);
         obj->state = start_move_to_part_target;
     }
@@ -795,8 +728,8 @@ void start_move_to_part_target(struct WaveObj *obj)
     if (obj->pose->flags & 8)
     {
         set_slot_value(0x6C, -1);
-        sprite_set_action(obj, 3, 0x40B4, 0);
-        sprite_set_action(obj->link, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0x40B4, 0);
+        sprite_set_action((struct SpriteObj *)obj->link, 3, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0xA000;
         obj->targetY = obj->owner->part->targetY;
         obj->phase = obj->baseH;
@@ -804,7 +737,7 @@ void start_move_to_part_target(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->timer = 8;
         obj->state = wait_timer_then_move;
     }
@@ -818,12 +751,12 @@ void wait_timer_then_move(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        effect_spawn_at(0x21A6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        effect_spawn_at(0x21A6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         obj->timer = 8;
     }
     if (obj->index == 0)
     {
         obj->timer = obj->counter;
-        obj->state = timer_then_anim5;
+        obj->state = (void (*)(struct WaveObj *))timer_then_anim5;
     }
 }

@@ -3,6 +3,21 @@
 #include "struct/part_template.h"
 #include "struct/state_owner.h"
 #include "struct/world_obj.h"
+#include "actor/actor_motion.h"
+#include "battle/battle_display.h"
+#include "battle/battle_end.h"
+#include "battle/turn_states.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/tile_slots.h"
+#include "hero/bros_orbit.h"
+#include "menu/result_screen.h"
+#include "script/part_cmds.h"
+#include "script/party_rewards.h"
+#include "script/slot_values.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct ChooseBit0
 {
@@ -190,87 +205,30 @@ struct WorkResults
     u16 rewards[4];    /* kind << 7 | index; gWorld flags2BE bits 3-5 of them */
 };
 
-void sprite_set_action(struct HeroActor *actor, u32 action, u32 a2, u32 a3);
 
 static inline void hero_actor_walk(struct HeroActor *actor)
 {
     if (actor->pose[0x21] == 0)
-        sprite_set_action(actor, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)actor, 1, 0, 0);
     if (actor->pose[0x21] == 0xE)
-        sprite_set_action(actor, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)actor, 1, 0, 0);
 }
 
 static inline void hero_actor_stand(struct HeroActor *actor)
 {
     if (actor->pose[0x21] == 1)
     {
-        sprite_set_action(actor, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)actor, 0, 0, 0);
         if (actor->pose[0x21] == 1)
-            sprite_set_action(actor, 0xE, 0, 0);
+            sprite_set_action((struct SpriteObj *)actor, 0xE, 0, 0);
     }
 }
 extern u8 *gParty;
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 
-void state_apply_hero_stats(void *owner);
-u32 process_object_chain(void);
-u8 world_list_idle(void);
-void set_mark_state(u32 a, u32 b);
-void spawn_timer_child(void);
-void world_objects_tick(u32 *owner);
-void figure_pair_begin(void);
-void state_hero_fx_dispatch(struct StateOwner *owner);
-void state_effect_mode_2(void);
-void state_effect_release(void);
-void state_clear_hero_flags(void);
-void state_choose_hero(struct StateOwner *owner);
-void state_update_hero_markers(struct StateOwner *owner);
-void world_mode_step(struct StateOwner *owner);
-void draw_obj_pose(struct WorldObj *obj);
-void motion_step(struct WorldObj *obj);
-u32 is_state_busy(void);
-void set_cur_flags(u32 flags);
-void state_check_slots(struct StateOwner *owner);
-void state_queue_texts(void);
-void clear_cur_flags(u32 bits);
-u32 hero_select_index(void);
-void state_wait_menu_ready(void);
-void state_wait_free_slots(u32 *owner);
-void set_cur_flags_pending(u32 flags);
-u16 read_entry_half_1a0(void *obj, u8 idx);
-void state_place_sprite_at_obj(void);
-void load_table_entries(u32 code);
-void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
-void ensure_code_entry(u32 key);
-void alloc_code_entry(u32 id);
-void state_load_record_when_free(void);
 extern const u16 gEffectCodeTable[];
 
-u32 pick_target_by_input(struct WorldObj *obj, s32 mode);
-void show_slot4_text_centered(u8 *text);
-void place_at_active(u32 kind);
-void obj_detach_active(void *obj);
-void refresh_world_object(struct WorldObj *obj, u32 kind);
-void sprite_entry_update(void *entry);
-void hero_marker_sync(void);
-void set_slot_value(u32 id, s32 value);
-void obj_release_node(void *node);
-void state_status_release(void *status);
-void release_marker_object(void);
-void spawn_linked_children(void);
-void sprite_refresh_display(void);
-void hero_select_input(void);
-s32 slot_marker_step(u32 cursor);
-void set_world_mode_byte(u32 mode);
-void set_world_effect(u32 effect);
-void status_anim_wait(void);
-s32 set_status_entry(u32 a, u8 *b, u32 c);
-void setup_status_panel(void);
-void state_stop_menu_obj(void);
-void state_free_saved_list(void);
-void hero_select_frame(void);
 extern u8 **gHeroMenuTextA[];
 extern u8 **gStatusTextTable[];
 extern u8 gSys[];
@@ -286,7 +244,7 @@ struct WorldBits2BE
 
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
-    sprite_set_action((struct HeroActor *)&fig->sprite8, 0, action, 0);
+    sprite_set_action((struct SpriteObj *)&fig->sprite8, 0, action, 0);
 }
 
 /*
@@ -310,7 +268,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
 
     bro = gWorld->curObj;
     target = bro->target34;
-    pick_target_by_input(bro, gWorld->mode2BD);
+    pick_target_by_input((struct Fig *)bro, gWorld->mode2BD);
     if (target != bro->target34)
     {
         /* the target changed: update the help text, the cursor and the marker */
@@ -318,7 +276,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         if (target == NULL)
         {
             show_slot4_text_centered(gHeroMenuTextA[gSys[0x8C0]][0]);
-            place_at_active(0xF);
+            place_at_active((struct Obj *)0xF);
             ((struct FlagBit3 *)&gWorld->curObj->flags7F)->b3 = 0;
             if (gWorld->marker368 != NULL)
                 obj_detach_active(gWorld->marker368);
@@ -330,7 +288,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             ((struct FlagBit3 *)&gWorld->curObj->flags7F)->b3 = 1;
             if (gWorld->marker368 != NULL)
             {
-                sprite_entry_update(gWorld->marker368);
+                sprite_entry_update((struct SpriteEnt *)gWorld->marker368);
                 gWorld->marker368[0x23] = 0;
                 /* draw the marker just above the leader's sprite */
                 *(u16 *)(gWorld->marker368 + 0x2A) = *(u16 *)(gWorld->leader278->pose + 0x2A) + 1;
@@ -353,7 +311,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         gWorld->slot2D0[broIndex][0] = gWorld->slot2C4[1][0];
         if (gWorld->marker368 != NULL)
         {
-            obj_release_node(gWorld->marker368);
+            obj_release_node((struct SpriteObj *)gWorld->marker368);
             gWorld->marker368 = NULL;
         }
         bro1 = gWorld->fig1;
@@ -388,7 +346,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             /* back out to the command blocks */
             if (gWorld->marker368 != NULL)
             {
-                obj_release_node(gWorld->marker368);
+                obj_release_node((struct SpriteObj *)gWorld->marker368);
                 gWorld->marker368 = NULL;
             }
             hero_actor_stand(broActor);
@@ -398,7 +356,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             set_world_mode_byte(6);
             set_world_effect(2);
             status_anim_wait();
-            set_status_entry(gWorld->entry33E, gWorld->entry31C, 0);
+            set_status_entry(gWorld->entry33E, (u32)gWorld->entry31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
             owner->callback = (u32)state_free_saved_list;
             if (gWorld->flags342 & 0x80)
@@ -426,7 +384,7 @@ u32 process_object_chain(void)
         {
             if (obj->unkB4 != 0)
             {
-                draw_obj_pose(obj);
+                draw_obj_pose((struct SpriteObj *)obj);
                 modes |= obj_mode_bit(obj);
             }
             obj = obj->next;
@@ -443,7 +401,7 @@ u32 process_object_chain(void)
                 {
                     if (obj->anim28 != NULL && !(obj->flags79 & 0x10) && obj->handle80 != 0)
                     {
-                        motion_step(obj);
+                        motion_step((struct MotionObj *)obj);
                     }
                     ((void (*)(struct WorldObj *))obj->state4C)(obj);
                     if (obj->state4C == 0)
@@ -471,7 +429,7 @@ u32 process_object_chain(void)
             }
             else if (obj->anim28 != NULL && !(obj->flags79 & 0x10) && obj->handle80 != 0)
             {
-                motion_step(obj);
+                motion_step((struct MotionObj *)obj);
             }
             obj = obj->next;
         } while (obj != NULL);
@@ -542,10 +500,6 @@ void world_mode_step(struct StateOwner *owner)
 
 
 extern u8 *gUnk_03000FC0;
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-s32 dispatch_slot_by_flags(struct HeroActor *actor);
-s32 setup_slot_by_flags(struct HeroActor *actor);
-void state_hero_anim_begin(struct StateOwner *owner);
 /* Hero markers: while a hero can be picked (level2BF bit 0, no hero selected yet), A and B pick the figure in
  * their slot (list58[6] for A, list58[7] for B) and set it up or dispatch it. Keys on an empty or blocked slot
  * buzz. Then a frame with no busy mode resets the pick and starts the hero animation or chooses a hero. */
@@ -579,7 +533,7 @@ void state_update_hero_markers(struct StateOwner *owner)
                 {
                     if (gWorld->phase8 == 0)
                         gWorld->phase8 = 1;
-                    dispatch_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                    dispatch_slot_by_flags((struct Actor *)&hero->sprite8);
                 }
                 break;
             case 2:
@@ -588,7 +542,7 @@ void state_update_hero_markers(struct StateOwner *owner)
                     if (gWorld->phase8 == 0)
                         gWorld->phase8 = 2;
                     *(u32 *)&hero->unkB0 = 1;
-                    setup_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                    setup_slot_by_flags((struct Actor *)&hero->sprite8);
                 }
                 break;
             }
@@ -611,7 +565,7 @@ void state_update_hero_markers(struct StateOwner *owner)
                 {
                     if (gWorld->phase8 == 0)
                         gWorld->phase8 = 4;
-                    dispatch_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                    dispatch_slot_by_flags((struct Actor *)&hero->sprite8);
                 }
                 break;
             case 2:
@@ -620,7 +574,7 @@ void state_update_hero_markers(struct StateOwner *owner)
                     if (gWorld->phase8 == 0)
                         gWorld->phase8 = 8;
                     *(u32 *)&hero->unkB0 = 2;
-                    setup_slot_by_flags((struct HeroActor *)&hero->sprite8);
+                    setup_slot_by_flags((struct Actor *)&hero->sprite8);
                 }
                 break;
             }
@@ -898,10 +852,6 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
 }
 
 
-void chance_add_symbol(const struct PartTemplate *part, s32 bonus, s32 sure);
-void add_random_symbol_200(void);
-void give_reward(u32 item, u32 amount, u32 flag);
-void state_setup_status_display(struct StateOwner *owner);
 /* The results of a finished battle: the two figures that won (ctrl bits 6 == 2) give their kind and
    item, a figure of kind 10 adds to the bonus and item 0x20 makes the symbol draws sure. Each beaten
    enemy kind and each enemy object adds its symbol chances, 0x17 adds random symbols, the rewards are
@@ -950,7 +900,7 @@ void state_play_result_effects(struct StateOwner *owner)
     {
         template = &gPartTemplates[((struct WorkResults *)gWorkBuf)->enemyIds[i]];
         for (count = ((struct WorkResults *)gWorkBuf)->enemyCounts[i]; count > 0; count--)
-            chance_add_symbol(template, bonus, sure);
+            chance_add_symbol((struct Chance *)template, bonus, sure);
     }
 
     for (i = 0; i < 6; i++)
@@ -961,7 +911,7 @@ void state_play_result_effects(struct StateOwner *owner)
             gWorld->unk16 += enemy->partF0->unk24;
             gWorld->unk18 += enemy->partF0->unk26;
             if (!(enemy->flags122 & 0x180))
-                chance_add_symbol(enemy->partF0, bonus, sure);
+                chance_add_symbol((struct Chance *)enemy->partF0, bonus, sure);
         }
     }
 
@@ -1009,7 +959,7 @@ void state_fig_flags_reset(struct StateOwner *owner)
     }
     else
     {
-        state_apply_hero_stats(owner);
+        state_apply_hero_stats((struct Owner *)owner);
     }
 }
 
@@ -1066,11 +1016,6 @@ void state_setup_status_display(struct StateOwner *owner)
     owner->callback = (u32)state_load_record_when_free;
 }
 
-s32 obj_last_x(void *obj);
-void copy_map_rect_add(void *src, u32 a, u32 b, u32 c, u32 d, u32 e, void *f, u32 g);
-void set_tile_slot(void *slot, u32 idx, u32 flag, u32 value, u32 p5, u32 p6, u32 p7);
-void fill_slot(void *slot, u32 idx, u32 value);
-void state_draw_rows(void);
 void state_heroes_walk_to_end(struct StateOwner *owner)
 {
     struct World *world;
@@ -1105,20 +1050,20 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     {
         if ((gWorld->fig1->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
+                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
         if ((gWorld->fig2->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180, 0x9000);
+                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
     }
     else
     {
         anim = gWorld->fig1->animIndex;
         if (anim == -1)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
+                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
         else if (anim == -2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180, 0x9000);
+                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
     }
 
     /* Portrait and text rows; n is the number of rows, from the world's mid count (WorldBits2BE). */
@@ -1126,15 +1071,15 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     if (((struct WorldBits2BE *)gWorld)->mid != 0)
         n = (((struct WorldBits2BE *)gWorld)->mid * 11 + 1) / 8 + 2;
     copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1,
-        ({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0xE, 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0xE), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1,
-        ({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x18E, 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x18E), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 5, 0x10, 1,
-        ({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x1CE, 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x1CE), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, 0xD, 7, 4,
-        ({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x20E, 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x20E), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-        ({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C, 0x9000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x9000);
     set_tile_slot(gWorld->slot4, 2, 0, 0xF, 6, 0xF, 0xB);
     fill_slot(gWorld->slot4, 2, 0x90);
 

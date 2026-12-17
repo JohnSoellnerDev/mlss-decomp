@@ -5,6 +5,14 @@
 #include "struct/flags79_bits.h"
 #include "struct/actor_world.h"
 #include "struct/flags77_bits.h"
+#include "actor/actor_motion.h"
+#include "actor/partner_link.h"
+#include "actor/side_walk.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 #define ACTOR_HOME_OFFSET_X 0x4800 /* home point is this far left of the base position */
@@ -23,86 +31,14 @@ struct ActorPart
 
 extern struct ActorWorld *gWorld;
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void sound_stop_song(u32 song);
-void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-void start_motion(struct ActorObj *obj);
 void obj_stop(struct ActorObj *obj);
-void obj_index_zero_action4_exit(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 mt19937_next(void);
-void obj_spawn_part_child(struct ActorObj *obj);
-void obj_pose_active_move_high(struct ActorObj *obj);
-void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 query_contact(struct ActorObj *obj, struct ActorObj *other, u32 arg);
-void obj_spawn_child_by_slot(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 
-u32 actor_start_action2_then_move_high(struct ActorObj *obj);
-u32 actor_init_side_mode(struct ActorObj *obj);
-u32 actor_default_speed(struct ActorObj *obj);
-void actor_action2_then_move_high(struct ActorObj *obj);
-void actor_release_when_free(struct ActorObj *obj);
-void actor_action_from_a4_notify(struct ActorObj *obj);
-void actor_stop_when_pose_active(struct ActorObj *obj);
-void actor_action5_then_spawn_child(struct ActorObj *obj);
-void actor_side_action_when_active(struct ActorObj *obj);
-void actor_side_action_timer8_child(struct ActorObj *obj);
-void actor_spawn_motion_child(struct ActorObj *obj);
-void actor_retarget_to_owner_part(struct ActorObj *obj);
-void actor_plan_arc_path(struct ActorObj *obj);
-void actor_arc_move_step(struct ActorObj *obj);
-void actor_effect_then_wait_index(struct ActorObj *obj);
-void actor_spawn_counted_child(struct ActorObj *obj);
-void actor_finish_with_child_effect(struct ActorObj *obj);
-void actor_finish_child_effect_b(struct ActorObj *obj);
-void actor_countdown_release_child(struct ActorObj *obj);
-void actor_start_motion_to_part(struct ActorObj *obj);
-u32 actor_link_partner_then_step(struct ActorObj *obj, struct ActorObj *other);
-void actor_effect_then_clear_index(struct ActorObj *obj);
-void actor_action_a_or_12_child(struct ActorObj *obj);
-void actor_action8_or_10_timer(struct ActorObj *obj);
-u32 actor_wait_for_slot(struct ActorObj *obj, u32 slot);
-u32 actor_unlink_partners_and_release(struct ActorObj *obj);
-void actor_countdown_release_partners(struct ActorObj *obj);
-void actor_release_when_free_b(struct ActorObj *obj);
-void actor_wait_index_then_timer(struct ActorObj *obj);
-void actor_idle_when_pose_active(struct ActorObj *obj);
-u32 actor_set_home_side1(struct ActorObj *obj);
-u32 actor_set_home_side0(struct ActorObj *obj);
-u32 actor_start_action2_then_action3(struct ActorObj *obj);
-void actor_set_home_and_motion(struct ActorObj *obj);
-void actor_action2_then_action3(struct ActorObj *obj);
-void actor_action3_spawn_effect(struct ActorObj *obj);
-void actor_wait_then_side_action(struct ActorObj *obj);
-void actor_spawn_effect_set_cmd(struct ActorObj *obj);
-void actor_spawn_lift_child(struct ActorObj *obj);
-void actor_random_partner_link(struct ActorObj *obj);
-void actor_linear_wave_step(struct ActorObj *obj);
-u32 actor_vanish_if_slot_missing(struct ActorObj *obj, u32 slot);
-u32 actor_link_and_release(struct ActorObj *obj, u32 other);
-void actor_countdown_then_timer(struct ActorObj *obj);
-u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32 arg);
-u32 actor_set_speed_link(struct ActorObj *obj, u32 other);
-void obj_start_effect_by_side(struct ActorObj *obj);
-void obj_flip_side_walk(struct ActorObj *obj);
-void obj_side_action_timer(struct ActorObj *obj);
-u32 obj_pick_random_count(struct ActorObj *obj);
-u32 obj_start_count_side1(struct ActorObj *obj);
-u32 obj_start_count_side0(struct ActorObj *obj);
-void obj_timer_action15(struct ActorObj *obj);
-void obj_place_sprite_at_base(struct ActorObj *obj);
-void obj_stop_clear_state(struct ActorObj *obj);
-void obj_walk_by_side(struct ActorObj *obj);
-void obj_pose_action15(struct ActorObj *obj);
-void obj_fall_and_launch(struct ActorObj *obj);
 
 /* Actor state: once the animation has finished and the timer runs out, flags this as the last
    round (targetX = 1, read by actor_link_partner_then_step), clears slot 0x119, plays the finishing
@@ -125,14 +61,14 @@ void actor_finish_child_effect_b(struct ActorObj *obj)
             set_slot_value(0x119, -1);
             if (obj->paramA8 == 0)
             {
-                sprite_set_action(obj, 0xB, 0, 0);
-                sprite_set_action(obj->child, 0xB, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj->child, 0xB, 0, 0);
                 effectId = 0x1569;
             }
             else
             {
-                sprite_set_action(obj, 0x13, 0, 0);
-                sprite_set_action(obj->child, 0x13, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0x13, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj->child, 0x13, 0, 0);
                 effectId = 0x15D3;
             }
             gUnk_03000E3C = effect_from_table_obj(obj, effectId);
@@ -157,25 +93,25 @@ void actor_countdown_release_child(struct ActorObj *obj)
         {
             if (obj->paramA8 == 0)
             {
-                sprite_set_action(obj, 8, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
             }
             else
             {
-                sprite_set_action(obj, 0x10, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
             }
             obj->timer = 8;
             obj->state = actor_finish_with_child_effect;
         }
         else
         {
-            obj_release(obj->child);
+            obj_release((struct PoolObj *)obj->child);
             if (obj->paramA8 == 0)
             {
-                sprite_set_action(obj, 0xC, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
             }
             else
             {
-                sprite_set_action(obj, 0x14, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0x14, 0, 0);
             }
             obj->state = actor_start_motion_to_part;
         }
@@ -191,14 +127,14 @@ void actor_start_motion_to_part(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetH = obj->part->targetH;
         ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->timer = 0xA;
         obj->state = actor_effect_then_clear_index;
     }
@@ -209,7 +145,7 @@ void actor_start_motion_to_part(struct ActorObj *obj)
 u32 actor_link_partner_then_step(struct ActorObj *obj, struct ActorObj *partner)
 {
     effect_spawn_at(0x1C4A, partner->baseX / 0x100, partner->baseY / 0x100, partner->baseH / 0x100, obj);
-    partner_link_update(obj, (u32)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
     if (obj->targetX == 0)
     {
         obj->state = actor_action_a_or_12_child;
@@ -236,7 +172,7 @@ void actor_effect_then_clear_index(struct ActorObj *obj)
     }
     if (obj->index == 0)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -249,13 +185,13 @@ void actor_action_a_or_12_child(struct ActorObj *obj)
     {
         if (obj->paramA8 == 0)
         {
-            sprite_set_action(obj, 0xA, 0, 0);
-            sprite_set_action(obj->child, 0xA, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj->child, 0xA, 0, 0);
         }
         else
         {
-            sprite_set_action(obj, 0x12, 0, 0);
-            sprite_set_action(obj->child, 0x12, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x12, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj->child, 0x12, 0, 0);
         }
         obj->timer = 8;
         obj->state = actor_finish_child_effect_b;
@@ -270,11 +206,11 @@ void actor_action8_or_10_timer(struct ActorObj *obj)
     {
         if (obj->paramA8 == 0)
         {
-            sprite_set_action(obj, 8, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         }
         else
         {
-            sprite_set_action(obj, 0x10, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
         }
         obj->timer = 8;
         obj->state = actor_finish_with_child_effect;
@@ -325,14 +261,14 @@ u32 actor_unlink_partners_and_release(struct ActorObj *obj)
     heroB = entryB + PARTNER_BODY_OFFSET;
     if ((entryA[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
     {
-        partner_link_update(obj, (u32)heroA, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroA, 0xFF);
     }
     if ((entryB[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
     {
-        partner_link_update(obj, (u32)heroB, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroB, 0xFF);
     }
     obj->state = 0;
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     return 0;
 }
 
@@ -360,7 +296,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
             {
                 if (partner->part->unkF6 != 0)
                 {
-                    sprite_set_action(partner, 0, 0, 0);
+                    sprite_set_action((struct SpriteObj *)partner, 0, 0, 0);
                 }
                 else
                 {
@@ -374,7 +310,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
             {
                 if (partner->part->unkF6 != 0)
                 {
-                    sprite_set_action(partner, 0, 0, 0);
+                    sprite_set_action((struct SpriteObj *)partner, 0, 0, 0);
                 }
                 else
                 {
@@ -383,7 +319,7 @@ void actor_countdown_release_partners(struct ActorObj *obj)
             }
         }
         obj->state = 0;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -393,7 +329,7 @@ void actor_release_when_free_b(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -413,7 +349,7 @@ void actor_idle_when_pose_active(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -447,14 +383,14 @@ u32 actor_start_action2_then_action3(struct ActorObj *obj)
    the wait-and-effect state (song 0x6C) for 10 frames. */
 void actor_set_home_and_motion(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 5, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
     obj->targetX = obj->baseX - ACTOR_HOME_OFFSET_X;
     obj->targetY = obj->baseY;
     obj->targetH = obj->baseH;
     ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x180;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->timer = 0xA;
     set_slot_value(0x6C, -1);
     obj->state = actor_effect_then_wait_index;
@@ -464,7 +400,7 @@ void actor_set_home_and_motion(struct ActorObj *obj)
    that animation to finish before switching to action 3. */
 void actor_action2_then_action3(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj->state = actor_action3_spawn_effect;
 }
 
@@ -475,7 +411,7 @@ void actor_action3_spawn_effect(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         set_slot_value(0x10C, -1);
         effect_spawn_at(0x1BFE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->state = actor_spawn_motion_child;

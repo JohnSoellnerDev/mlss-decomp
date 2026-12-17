@@ -4,6 +4,11 @@
 #include "struct/owner.h"
 #include "struct/bits20_d.h"
 #include "struct/sprite.h"
+#include "enemy/enemy_state.h"
+#include "field/obj_flags.h"
+#include "field/obj_state.h"
+#include "scene/zone_hits.h"
+#include "text/text_window.h"
 
 struct Enemy;
 
@@ -169,13 +174,6 @@ u32 rand_below(u32 range, u32 rnd);
 void tick_store(void);
 void move_step_handler(void);
 void start_linked_state(void);
-void obj_apply_state_a(void *obj);
-void obj_set_sprite_link(struct Enemy *ent, u32 zero);
-void obj_set_active(struct Enemy *ent, u32 zero);
-void obj_set_stage(struct Enemy *ent, u32 stage);
-u16 angle_of_vector16(s32 x, s32 y);
-void obj_set_or_add_pos(struct Enemy *ent, s32 x, s32 y, s32 z, u32 a, u32 b);
-void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 tx, s32 ty);
 void obj_move_interp(struct Enemy *ent);
 void obj_step_toward_target_08138FDC(struct Enemy *obj);
 
@@ -205,7 +203,6 @@ void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
 }
 
 u8 advance_move_step(struct Owner *owner, struct Enemy *obj);
-u8 find_active_entry(struct Owner *owner, u8 *idx);
 extern const u8 gFrameAttrTable[];
 /* Move handler: steps the object toward its move target and stops it where it lines up with the
    hero it follows (the active one, else the leader) on the axis it walks along (gFrameAttrTable by
@@ -223,7 +220,7 @@ void obj_move_to_target(struct Owner *owner, struct Enemy *obj, u32 *out)
     if (advance_move_step(owner, obj) == 1)
     {
         obj_step_toward_target_08138FDC(obj);
-        if (find_active_entry(owner, &heroSlot) == 0)
+        if (find_active_entry((u8 *)owner, &heroSlot) == 0)
             heroSlot = ((u32)owner->flags208 << 29) >> 31;
         hero = *(struct Enemy **)((u8 *)owner + heroSlot * 4 + 0x28);
         switch (gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->unk24 << 29) >> 29) + 8])
@@ -340,9 +337,9 @@ static inline u32 obj_try_link_anchor(struct Enemy *anchor, struct Enemy *obj)
     {
         return 0;
     }
-    obj_set_sprite_link(anchor, 1);
-    obj_set_active(anchor, 1);
-    obj_set_or_add_pos(anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->unk18 + 0x1000, 1, lock);
+    obj_set_sprite_link((struct FieldObj *)anchor, 1);
+    obj_set_active((struct FieldObj *)anchor, 1);
+    obj_set_or_add_pos((struct FieldObj *)anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->unk18 + 0x1000, 1, lock);
     return 1;
 }
 
@@ -360,7 +357,7 @@ void obj_link_sprites(struct Owner *owner, struct Enemy *obj)
     fields58 = (u8 *)obj + 0x58;
     if ((obj->sprite->flags & 8) != 0)
     {
-        obj_apply_state_a(obj);
+        obj_apply_state_a((struct FieldObj *)obj);
         obj->unk198 = start_linked_state;
         if (!obj_try_link_anchor(*(struct Enemy **)((u8 *)owner + (obj->unk54 * 4) + 0x2C), obj))
         {
@@ -558,7 +555,7 @@ void obj_random_facing_target(struct Enemy *obj)
         turns[0] = DIR8_RIGHT;
         turns[1] = DIR8_LEFT;
     }
-    obj_set_stage(obj, turns[rand_below(2, mt19937_next())]);
+    obj_set_stage((struct FieldObj *)obj, turns[rand_below(2, mt19937_next())]);
     obj->unk2CC = obj->posX;
     obj->unk2D0 = obj->posY;
 

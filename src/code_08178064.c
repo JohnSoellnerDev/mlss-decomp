@@ -1,12 +1,11 @@
 #include "global.h"
+#include "effect/particle_points.h"
+#include "effect/point_model_bounce_turn.h"
+#include "effect/point_model_shrink_oam.h"
+#include "effect/point_model_zoom_accel.h"
+#include "effect/point_model_zoom_grow_spin.h"
 
-void fx_obj_spawn(u32 x, u32 y, u32 z, u32 type, void (*callback)(void), u32 attr, u32 mode,
-                  u32 unk0C, u32 points, u32 flagA, u32 flagB, const void *table, u32 count);
 
-extern void obj_zoom_grow2_3678(void);
-extern void obj_zoom_grow2_3494(void);
-extern void sprite_list_draw_copy(void);
-extern void sprite_list_draw(void);
 extern const u8 gStartObjZoomGrow23678[];
 extern const u8 gStartObjZoomGrow23494[];
 extern const u8 gStartSpriteListDrawCopy[];
@@ -20,14 +19,14 @@ extern const u8 gStartSpriteListDraw[];
 void spawn_obj_zoom_grow2_3678(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_grow2_3678, 0x2080, 3, 0, 2, flag, flag,
-                 gStartObjZoomGrow23678, 2);
+                 (u32 *)gStartObjZoomGrow23678, 2);
 }
 
 /* Spawns the zoom-grow effect (obj_zoom_grow2_3494) at x, y, z, with flag set on both of its flag bits. */
 void spawn_obj_zoom_grow2_3494(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_grow2_3494, 0x2080, 2, 0, 2, flag, flag,
-                 gStartObjZoomGrow23494, 2);
+                 (u32 *)gStartObjZoomGrow23494, 2);
 }
 
 /* Spawns the copy of sprite_list_draw (sprite_list_draw_copy, 2 points, start data gStartSpriteListDrawCopy)
@@ -35,14 +34,14 @@ void spawn_obj_zoom_grow2_3494(u32 x, u32 y, u32 z, u32 flag)
 void spawn_sprite_list_draw_copy(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, sprite_list_draw_copy, 0x2080, 1, 0, 2, flag, flag,
-                 gStartSpriteListDrawCopy, 2);
+                 (u32 *)gStartSpriteListDrawCopy, 2);
 }
 
 /* Spawns the sprite-list draw effect at the given position. */
 void spawn_sprite_list_draw(u32 posX, u32 posY, u32 posZ, u32 flag)
 {
     fx_obj_spawn(posX, posY, posZ, 0, sprite_list_draw, 0x2080, 0, 0, 2, flag, flag,
-                 gStartSpriteListDraw, 2);
+                 (u32 *)gStartSpriteListDraw, 2);
 }
 
 // One-point effect that grows: draws its sprite at the model's one point (8.8 fixed point

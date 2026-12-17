@@ -3,6 +3,14 @@
 #include "struct/sprite_entry.h"
 #include "struct/slot_sprite.h"
 #include "struct/frame_rec.h"
+#include "actor/actor_candidates.h"
+#include "actor/link_anim.h"
+#include "effect/particle_points.h"
+#include "gfx/screen_wipe.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct SpriteObj
 {
@@ -57,9 +65,6 @@ struct WipeVertex
 
 #define WIPE_VERTS(task) ((struct WipeVertex *)(task)->buffer)
 
-void stop_dma_channel(void);
-void heap_free(void *p);
-void task_remove(void *node, u32 kind);
 
 extern const u8 gShapeTaskClass[];
 
@@ -79,7 +84,7 @@ static inline void shape_task_release(struct ShapeTask *obj, u32 freeMem)
             obj->release(obj->releaseArg);
         }
     }
-    task_remove(obj, freeMem);
+    task_remove((struct ListNode *)obj, freeMem);
 }
 
 #define SCREEN_WIDTH  240
@@ -91,44 +96,6 @@ extern u32 gUnk_03000F6C;
 extern const u8 gShapeTaskClass[];
 extern const u8 gHeapTagKindSpriteBuf[];
 
-void task_insert(void *node, u8 kind, u32 data);
-u32 start_window_buffer(u32 a, u32 b);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void sprite_release(struct ShapeTask *obj, u32 freeMem);
-void iris_timer_step(struct SpriteObj *obj);
-void sprite_set_action(struct SpriteObj *obj, u32 action, u32 arg, u32 extra);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct SpriteObj *owner);
-void set_anim_10_spawn_child_random(struct SpriteObj *obj);
-void set_anim_14_spawn_child(struct SpriteObj *obj);
-void set_slot_value(u32 id, s32 value);
-void obj_release(struct SpriteObj *obj);
-void stop_dma_channel(void);
-void heap_free(void *p);
-void task_remove(void *node, u32 kind);
-void anim_15_place_2a58(struct SpriteObj *obj);
-void anim_13_place_29d2(struct SpriteObj *obj);
-void start_child_at_main(struct SpriteObj *obj);
-void place_child_and_clear(struct SpriteObj *obj);
-void wait_child_then_pass_mode(struct SpriteObj *obj);
-void set_anim_f_place(struct SpriteObj *obj);
-void random_anim_by_mode(struct SpriteObj *obj);
-void timer2_anim0(struct SpriteObj *obj);
-void anim0_count(struct SpriteObj *obj);
-void start_phase_anim_d(struct SpriteObj *obj);
-void phase_step(struct SpriteObj *obj);
-void wait_child_anim12(struct SpriteObj *obj);
-void unlink_actor_pair(struct SpriteObj *obj);
-void timer_spawn_child_402f(struct SpriteObj *obj);
-void spawn_child_4030_with_nodes(struct SpriteObj *obj);
-void set_anim_by_alt_flag(struct SpriteObj *obj);
-void timer_anim_5_or_9(struct SpriteObj *obj);
-void anim16_timer6_mode0(struct SpriteObj *obj);
-void countdown_set_anim_0b_place_part(struct SpriteObj *obj);
-void anim_d_flagged(struct SpriteObj *obj);
-void spawn_child_4059_moving(struct SpriteObj *obj);
-void toggle_mode_until_timer_done(struct SpriteObj *obj);
-void obj_list_remove(struct SpriteObj *obj);
-u32 lookup_slot(struct SpriteObj *obj, u32 arg);
 u32 mt19937_next(void);
 
 struct SlotHero
@@ -273,8 +240,6 @@ struct FrameWorld
 /* gAnimStepTable: (dx, dy, until) triples, the step to add until the frame counter passes `until`;
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
-void obj_bind_slots(struct FrameSpr *spr);
-void write_screen_entry(void *screen, struct FrameActor *actor);
 
 /* gUnk_03000BD4: bits 1-2 nonzero selects the alternate palettes */
 struct PalMode
@@ -284,7 +249,6 @@ struct PalMode
     u8 rest : 5;
 };
 
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
 extern u32 gUnk_03000FC0;
 extern u8 gUnk_03000BD4;
 extern struct SlotWorld *gWorld;
@@ -330,7 +294,7 @@ void remove_if_no_child(struct SpriteObj *obj)
 {
     if (obj->child == NULL)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -395,15 +359,15 @@ u32 check_and_place(struct SpriteObj *obj, u32 slot)
 {
     u32 result;
 
-    result = lookup_slot(obj, slot);
+    result = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
     if (result != 0)
     {
         return result;
     }
     obj_list_remove(obj);
     set_slot_value(0xE3, -1);
-    effect_spawn_at(0x2AA6, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
-    obj_release(obj);
+    effect_spawn_at(0x2AA6, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    obj_release((struct PoolObj *)obj);
     obj->main->phaseTimer = 1;
     obj->main->unk113 = 1;
     return -1;
@@ -414,8 +378,8 @@ void place_child_and_clear(struct SpriteObj *obj)
 {
     struct SpriteObj *child = obj->child;
 
-    effect_spawn_at(0x2AA6, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100, child);
-    obj_release(obj->child);
+    effect_spawn_at(0x2AA6, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100, (struct ActorObj *)child);
+    obj_release((struct PoolObj *)obj->child);
     obj->callback = NULL;
     set_slot_value(0x55, -1);
     gUnk_03000ED0 = 0;
@@ -426,7 +390,7 @@ void remove_if_active(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -472,7 +436,7 @@ void wait_child_then_pass_mode(struct SpriteObj *obj)
 void set_anim_f_place(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0xF, 0, 0);
-    effect_spawn_at(0x2A8B, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+    effect_spawn_at(0x2A8B, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
     set_slot_value(0x119, -1);
     obj->callback = set_anim_10_spawn_child_random;
 }
@@ -494,7 +458,7 @@ void anim_from_phase_plus5(struct SpriteObj *obj)
 void anim_15_place_2a58(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0x15, 0, 0);
-    effect_spawn_at(0x2A58, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+    effect_spawn_at(0x2A58, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
     obj->callback = anim16_timer6_mode0;
 }
 
@@ -503,7 +467,7 @@ void anim_15_place_2a58(struct SpriteObj *obj)
 void anim_13_place_29d2(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0x13, 0, 0);
-    effect_spawn_at(0x29D2, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+    effect_spawn_at(0x29D2, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
     set_slot_value(0x10C, -1);
     obj->callback = set_anim_14_spawn_child;
 }
@@ -552,7 +516,7 @@ void random_anim_by_mode(struct SpriteObj *obj)
         sprite_set_action(obj, 0xA, 0, 0);
         break;
     }
-    obj->callback = countdown_set_anim_0b_place_part;
+    obj->callback = (void (*)(struct SpriteObj *))countdown_set_anim_0b_place_part;
     obj->timer = 4;
     set_slot_value(0x42, -1);
 }
@@ -688,7 +652,7 @@ void phase_step(struct SpriteObj *obj)
  */
 struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u32 taskData, u8 kind, u16 duration, u32 releaseArg, u32 window, u32 windowArg, void (*release)(u32 arg))
 {
-    task_insert(obj, taskKind, taskData);
+    task_insert((struct ListNode *)obj, taskKind, (u8 *)taskData);
     obj->cls = (void *)gShapeTaskClass;
     if ((u8)start_window_buffer(window, windowArg) == 0)
     {
@@ -789,8 +753,6 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u32 task
     return obj;
 }
 
-void clip_edges_to_lines(struct WipeVertex *pts, s32 count);
-void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius);
 extern s16 gShapeTable[];
 /* Corner (a, b) rotated by the 256-step angle ang, in 1/256 pixels. */
 #define WIPE_ROT_X(a, b, ang) ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
@@ -851,7 +813,7 @@ void iris_timer_step(struct SpriteObj *self)
             WIPE_VERTS(task)[i].x = px;
             WIPE_VERTS(task)[i].y = py;
         }
-        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines((struct EdgePoint *)WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 2:
@@ -876,7 +838,7 @@ void iris_timer_step(struct SpriteObj *self)
         v[4].y = FX8(SCREEN_HEIGHT) - y;
         v[6].x = x;
         v[6].y = FX8(SCREEN_HEIGHT) - y;
-        clip_edges_to_lines(v, task->vertexCount);
+        clip_edges_to_lines((struct EdgePoint *)v, task->vertexCount);
         break;
     }
     case 4:
@@ -897,7 +859,7 @@ void iris_timer_step(struct SpriteObj *self)
         v[3].x = FX8(SCREEN_WIDTH) - x;
         v[5].y = FX8(SCREEN_HEIGHT) - y;
         v[7].x = x;
-        clip_edges_to_lines(v, task->vertexCount);
+        clip_edges_to_lines((struct EdgePoint *)v, task->vertexCount);
         break;
     }
     case 6:
@@ -915,7 +877,7 @@ void iris_timer_step(struct SpriteObj *self)
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
         v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
-        clip_edges_to_lines(v, task->vertexCount);
+        clip_edges_to_lines((struct EdgePoint *)v, task->vertexCount);
         break;
     }
     case 8:
@@ -945,7 +907,7 @@ void iris_timer_step(struct SpriteObj *self)
         a = -a;
         WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines((struct EdgePoint *)WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case 10:
@@ -1021,7 +983,7 @@ void iris_timer_step(struct SpriteObj *self)
             v->x = *++pts << 8;
             v->y = *++pts << 8;
         }
-        clip_edges_to_lines(WIPE_VERTS(task), task->vertexCount);
+        clip_edges_to_lines((struct EdgePoint *)WIPE_VERTS(task), task->vertexCount);
         break;
     }
     }
@@ -1044,7 +1006,7 @@ void sprite_release(struct ShapeTask *task, u32 freeMem)
             task->release(task->releaseArg);
         }
     }
-    task_remove(task, freeMem);
+    task_remove((struct ListNode *)task, freeMem);
 }
 
 void sprite_frame_update(void)
@@ -1075,7 +1037,7 @@ void sprite_frame_update(void)
         if (!((struct SprFlags12 *)&sprite->flags12)->hidden)
         {
             if (((struct SprFlags12 *)&sprite->flags12)->b3)
-                obj_bind_slots(sprite);
+                obj_bind_slots((struct PoolRecord *)sprite);
         }
     }
 
@@ -1223,12 +1185,12 @@ void sprite_frame_update(void)
         owner = node->owner;
         if (owner == NULL || &owner->actor != node)
         {
-            write_screen_entry(FRAME_WORLD->screen24C, node);
+            write_screen_entry(FRAME_WORLD->screen24C, (struct SpriteObj *)node);
             continue;
         }
         if (*owner->actor.stateDC == 0)
             continue;
-        write_screen_entry(FRAME_WORLD->screen24C, node);
+        write_screen_entry(FRAME_WORLD->screen24C, (struct SpriteObj *)node);
         hero = node->owner;
         if (hero == NULL || &hero->actor != node || hero->actor.sE4 < 0)
             continue;

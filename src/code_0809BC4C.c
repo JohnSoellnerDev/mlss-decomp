@@ -7,6 +7,11 @@
 #include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor_body.h"
+#include "actor/actor_candidates.h"
+#include "actor/companion_hero_seek.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorBody;
 
@@ -18,13 +23,6 @@ struct Hero
 
 extern struct World *gWorld;
 
-void sprite_set_action(struct ActorBody *body, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void state_stack_advance_progress(struct ActorBody *body);
-void rise_anim1(struct ActorBody *body);
-void choose_hero_target(struct ActorBody *body);
-void start_anim_by_partner(struct ActorBody *body);
-struct ActorBody *obj_spawn_linked(struct ActorBody *body, u32 art, struct ActorBody *partner);
 
 /* Once the motion has started (flags bit 5 set), spawns the rising child (art 0x40C2) linked
    to the partner and starts its rise. A body with an effect gives up its handle and active flag,
@@ -35,10 +33,10 @@ void spawn_child_anim(struct ActorBody *body)
     struct ActorBody *child;
     void (*riseAnim)(struct ActorBody *body);
 
-    state_stack_advance_progress(body);
+    state_stack_advance_progress((struct Actor *)body);
     if (body->flags & 0x20)
     {
-        child = obj_spawn_linked(body, 0x40C2, partner);
+        child = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x40C2, (struct PoolObj *)partner);
         riseAnim = rise_anim1;
         child->state = riseAnim;
         riseAnim(child);
@@ -48,7 +46,7 @@ void spawn_child_anim(struct ActorBody *body)
             body->handleB = 0;
             ((struct ActorFlagBits *)&body->flags)->bit5 = 0;
         }
-        body->state = choose_hero_target;
+        body->state = (void (*)(struct ActorBody *))choose_hero_target;
     }
 }
 
@@ -65,15 +63,15 @@ void follow_hero_anim(struct ActorBody *body)
         set_slot_value(0x65, -1);
         if (partner == hero_a)
         {
-            sprite_set_action(body, 3, 0x40BF, 0);
+            sprite_set_action((struct SpriteObj *)body, 3, 0x40BF, 0);
             ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-            body->state = start_anim_by_partner;
+            body->state = (void (*)(struct ActorBody *))start_anim_by_partner;
         }
         else
         {
-            sprite_set_action(body, 6, 0x40BF, 0);
+            sprite_set_action((struct SpriteObj *)body, 6, 0x40BF, 0);
             ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-            body->state = start_anim_by_partner;
+            body->state = (void (*)(struct ActorBody *))start_anim_by_partner;
         }
     }
 }

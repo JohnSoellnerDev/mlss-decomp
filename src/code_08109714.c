@@ -2,6 +2,9 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/anim_task.h"
+#include "actor/actor_candidates.h"
+#include "battle/battle_display.h"
+#include "gfx/sprite_list.h"
 
 /* the sprite id a pose's animation was loaded from, like the 0x2xxx ids sprite_set_action takes */
 #define POSE_ANIM_ID(pose) ((pose)->unk16 | ((((u32)(pose)->unk1E << 28) >> 16) + 0x1000))
@@ -144,7 +147,6 @@ enum AnimStatusBits
 #define FIGURE_KIND_OWN_BIT400 0x14
 
 void set_slot_value(u32 id, s32 value);
-void *find_lowest_order_pose(u8 *pic);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 extern struct World *gWorld;
 void sound_stop_song(u32 song);
@@ -153,18 +155,7 @@ s32 rand_below(s32 range, u32 seed);
 void ensure_code_entry(u32 key);
 u8 is_state_busy(void);
 struct AnimTask *task_create_list_40(void (*entry)(struct AnimTask *));
-void state_hero_marker_end_quiet(struct AnimTask *owner);
-void state_figure_end(struct AnimTask *owner);
-void state_figure_move(struct AnimTask *owner);
-void state_figure_limit(struct AnimTask *owner);
-void state_wait_ready(struct AnimTask *owner);
-void task_wait_control(struct AnimTask *owner);
-void state_figure_begin(struct AnimTask *owner);
-void state_figure_wait(struct AnimTask *owner);
 struct AnimTask *task_create_list_4c(void (*fn)(struct AnimTask *), void *obj);
-struct StatusSlot *obj_spawn(void *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
-void obj_release(struct StatusSlot *obj);
-void state_status_wait_slot(struct StatusTask *task);
 
 /* Called when the turns of status 0x400 / 0x800 run out: clears both statuses, gives a hero whose
    unk12C says it has one of them of its own (0x13: 0x800, 0x14: 0x400) that status back and
@@ -502,7 +493,7 @@ void anim_ensure_pose(struct AnimObj *anim)
 {
     if ((anim->flags & 0x40) == 0)
     {
-        anim->lowestPose = find_lowest_order_pose((u8 *)&anim->pic);
+        anim->lowestPose = find_lowest_order_pose((struct Actor *)&anim->pic);
         ((struct AnimFlags *)&anim->flags)->bit6 = 1;
     }
 }
@@ -750,7 +741,7 @@ void status_slots_setup(struct StatusTask *task)
                 break;
         }
         if (gWorld->slots[i] != NULL)
-            obj_release(gWorld->slots[i]);
+            obj_release((struct PoolObj *)gWorld->slots[i]);
         gWorld->slots[i] = picked;
         gWorld->held[(gWorld->lock >> 5) - 5] = NULL;
         ((struct Flags78Hi3 *)&gWorld->lock)->hi3 = i + 1;
@@ -760,7 +751,7 @@ void status_slots_setup(struct StatusTask *task)
         slot = gWorld->slots[i];
         if (slot == NULL)
         {
-            slot = obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
+            slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
             slot->listSlot = 0xFF;
             ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
             gWorld->slots[i] = slot;
@@ -779,11 +770,11 @@ void status_slots_setup(struct StatusTask *task)
     for (i = count; i < 4; i++)
     {
         if (gWorld->slots[i] != NULL)
-            obj_release(gWorld->slots[i]);
+            obj_release((struct PoolObj *)gWorld->slots[i]);
         gWorld->slots[i] = NULL;
     }
     task->shown = count;
     gWorld->counter314 = 0;
     gWorld->scroll316 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(gWorld->statusObj->index << 8, count);
-    task->state = state_status_wait_slot;
+    task->state = (void (*)(struct StatusTask *))state_status_wait_slot;
 }

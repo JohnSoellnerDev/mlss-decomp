@@ -6,6 +6,14 @@
 #include "struct/part.h"
 #include "struct/flags76_bits.h"
 #include "struct/status_obj.h"
+#include "actor/actor_motion.h"
+#include "actor/part_flight.h"
+#include "effect/particle_points.h"
+#include "field/map_loader.h"
+#include "gfx/sprite_objects.h"
+#include "menu/menu_objects.h"
+#include "menu/menu_screen.h"
+#include "scene/scene_obj.h"
 
 struct StatusChild
 {
@@ -26,38 +34,18 @@ extern void *gUnk_03001008;
 
 void heap_free_a(void *p);
 void heap_free_b(void *p);
-void run_pending_obj_callbacks(void);
-void menu_obj_free(void *obj, u32 kind);
-void destroy_map_obj_loader(void *obj, u32 kind);
 void task_remove(void *node, u32 kind);
 void task_insert(void *node, u8 kind);
 
 u8 step_motion(struct Part *obj);
 void set_motion_from_value(struct Part *obj, u32 value);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
 void set_slot_value(u32 id, s32 value);
 void set_motion_start(struct Part *obj, u32 speed);
 void place_targets(struct Part *obj, s32 x, s32 y, s32 z, s32 w);
 u8 candidates_advance_progress(struct Part *obj);
-void obj_list_push_default(struct Part *obj);
-void obj_list_remove(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Part *owner);
 void on_arrive(struct Part *obj);
 
-void motion_begin(struct Part *obj);
-void motion_step_1(struct Part *obj);
-void motion_step_2(struct Part *obj);
-void motion_step_3(struct Part *obj);
-void motion_end(struct Part *obj);
-void part_flight_a(struct Part *obj);
-void part_flight_b(struct Part *obj);
-void part_fall(struct Part *obj);
-void part_sink(struct Part *obj);
-void part_settle(struct Part *obj);
-void part_stop(struct Part *obj);
-void part_rest_idle_b(struct Part *obj);
 
 /* Destructor of the status screen task: clears its class, runs the pending callbacks, frees the
  * buffers and child objects it owns (the menu, map loader and child task when set), then removes
@@ -132,7 +120,7 @@ void motion_step_2(struct Part *obj)
     {
         place_targets(obj, obj->link->baseA / 0x100, obj->link->baseB / 0x100, 0, 0x100);
         set_motion_start(obj, 0x300);
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->state = motion_step_3;
     }
 }
@@ -146,7 +134,7 @@ void motion_step_3(struct Part *part)
     {
         place_targets(part, part->owner->unkD8 / 0x100, part->owner->unkDC / 0x100, part->owner->unkE0 / 0x100, 0x100);
         set_motion_start(part, 0x380);
-        obj_list_remove(part);
+        obj_list_remove((struct SpriteObj *)part);
         part->state = motion_end;
     }
 }
@@ -159,7 +147,7 @@ void motion_end(struct Part *obj)
 
     if (moving == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->state = 0;
     }
 }
@@ -174,9 +162,9 @@ void part_launch_a(struct Part *obj)
 
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         set_slot_value(0x85, -1);
-        effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, obj);
+        effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct ActorObj *)obj);
         shot = obj_spawn(obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x17, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
@@ -187,7 +175,7 @@ void part_launch_a(struct Part *obj)
         target = obj->link;
         shot->link = target;
         ((struct Flags76Bits *)&target->flags76)->bit7 = 0;
-        obj_list_push_default(shot);
+        obj_list_push_default((struct SpriteObj *)shot);
         shot->handler5C = 0;
         shot->handler60 = 0;
         shot->handler64 = 0;
@@ -215,9 +203,9 @@ void part_launch_b(struct Part *obj)
 
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         set_slot_value(0x62, -1);
-        effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, obj);
+        effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct ActorObj *)obj);
         shot = obj_spawn(obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x1D, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
@@ -226,7 +214,7 @@ void part_launch_b(struct Part *obj)
         shot->callback68 = on_arrive;
         shot->link6C = obj->link6C;
         shot->link = obj->link;
-        obj_list_push_default(shot);
+        obj_list_push_default((struct SpriteObj *)shot);
         shot->handler5C = 0;
         shot->handler60 = 0;
         shot->handler64 = 0;
@@ -302,7 +290,7 @@ void part_fall(struct Part *shot)
         shot->height = shot->owner->unk48;
         shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, shot->owner->baseH - 0xE900,
                                     0x500, 0x2300, 0x4000, 0x280, 0x100, 0);
-        obj_list_remove(shot);
+        obj_list_remove((struct SpriteObj *)shot);
         shot->state = part_sink;
     }
 }

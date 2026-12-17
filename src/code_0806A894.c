@@ -2,6 +2,11 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "actor/actor_motion.h"
+#include "actor/jump.h"
+#include "actor/partner_link.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -15,11 +20,9 @@ struct ActorPart
 
 extern u32 gUnk_03000E3C;
 
-void obj_release(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-void start_motion(struct ActorObj *obj);
 u32 mt19937_next(void);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
@@ -29,50 +32,10 @@ u32 query_contact(struct ActorObj *obj, u32 a, u32 b);
 u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
 void wait_for_index(struct ActorObj *obj);
-void actor_stop_when_pose_active(struct ActorObj *obj);
-void actor_wait_ready_show_sprite(struct ActorObj *obj);
-void actor_fly_then_land_ext(struct ActorObj *obj);
-void actor_move_countdown_next(struct ActorObj *obj);
-void actor_drift_left_release(struct ActorObj *obj);
-void obj_set_action2_then_state(struct ActorObj *obj);
-void jump_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_pose_active_move_to_owner(struct ActorObj *obj);
-void obj_pose_active_move_to_base(struct ActorObj *obj);
-void obj_timer_effect_then_state(struct ActorObj *obj);
-void obj_timer_arc_setup(struct ActorObj *obj);
-void obj_arc_descend(struct ActorObj *obj);
-void obj_fall_to_idle(struct ActorObj *obj);
-void obj_index_zero_timer(struct ActorObj *obj);
-void obj_index_zero_timer30(struct ActorObj *obj);
-void obj_timer_action6_idle(struct ActorObj *obj);
-void obj_wait_busy_then_state(struct ActorObj *obj);
-void obj_counter_motion_to_owner(struct ActorObj *obj);
-void obj_timer_move_then_sprite(struct ActorObj *obj);
-void obj_timer_move_part_target(struct ActorObj *obj);
-void obj_timer_move_sprite(struct ActorObj *obj);
-void obj_timer_place_sprite_then_wait(struct ActorObj *obj);
-void obj_index_zero_random_wait(struct ActorObj *obj);
-void obj_timer_place_sprite_index(struct ActorObj *obj);
-void obj_timer_place_sprite_index_zero(struct ActorObj *obj);
-void obj_spawn_part_child(struct ActorObj *obj);
-void obj_index_zero_slot_timer(struct ActorObj *obj);
-u32 obj_link_other_then_idle(struct ActorObj *obj, struct ActorObj *partner);
-u32 obj_notify_lookup_part(struct ActorObj *obj, u32 a, u32 b);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void obj_list_push_default(struct ActorObj *obj);
 s32 resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
-void actor_release_when_free(struct ActorObj *obj);
-void actor_timed_effect_then_child(struct ActorObj *obj);
-void obj_land_pose_link(struct ActorObj *obj);
-void obj_jump_arc_fly(struct ActorObj *obj);
-void jump_obj_pose_active_idle(struct ActorObj *obj);
-void obj_index_zero_clear_state(struct ActorObj *obj);
-u32 obj_link_owner_then_descend(struct ActorObj *obj);
-u32 obj_lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b);
 void obj_list_remove(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
-void jump_obj_pose_active_clear_state(struct ActorObj *obj);
 
 /* Knocked out of a hop (its child was hit): drifts right 0x133 a frame while the height follows
    the vertical speed (param9C) and the gravity (paramA0) slows it. On the ground: plays the
@@ -269,7 +232,7 @@ void obj_counter_motion_to_owner(struct ActorObj *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_index_zero_timer;
     }
 }
@@ -301,7 +264,7 @@ void obj_pose_active_move_to_owner(struct ActorObj *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_index_zero_random_wait;
         set_slot_value(0x81, -1);
     }
@@ -324,7 +287,7 @@ void obj_timer_move_then_sprite(struct ActorObj *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj_list_push_default(obj);
         obj->handler58 = (void (*)(struct ActorObj *))obj_link_other_then_idle;
         obj->handler5C = (void (*)(struct ActorObj *))obj_notify_lookup_part;
@@ -403,7 +366,7 @@ void obj_arc_descend(struct ActorObj *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_index_zero_clear_state;
         sound_stop_song(0x111);
     }
@@ -568,7 +531,7 @@ void obj_pose_active_move_to_base(struct ActorObj *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_index_zero_timer30;
         set_slot_value(0x112, -1);
     }
@@ -599,7 +562,7 @@ void unknown_code_0806b1d8(struct ActorObj *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->timer = 0xA;
         obj->state = actor_timed_effect_then_child;
     }

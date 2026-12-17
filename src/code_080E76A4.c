@@ -1,8 +1,10 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "struct/sprite_rec.h"
+#include "system/agb_main.h"
+#include "text/text_box.h"
+#include "text/text_window.h"
 
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 
 // One rectangle of a state block: tile column and row (1/8 units, scaled down by 3 later),
 // width and height in tiles. The slots are 0x4C bytes apart.
@@ -134,7 +136,6 @@ struct SysOamCursor
 #define OAM_ATTR1_SIZE_1  0x4000 // 16x16 for a square sprite
 #define OAM_ATTR2_PALETTE(n) ((n) << 12)
 
-void free_list_move(void *head, void *block);
 
 /* Fills row y of the slot map, columns x to xEnd - 1, with the fill tile. */
 static inline void fill_map_row(struct ObjWithState *obj, u16 y, u16 x, u8 xEnd)
@@ -166,7 +167,7 @@ void clear_active_slot_rects(struct ObjWithState *obj)
             row = (s16)rec->rect.y >> 3;
             colEnd = rec->rect.cols + col + 1;
             rowEnd = rec->rect.rows + row + 1;
-            free_list_move(obj->head, (void *)(rec->unk2C - st->unk194));
+            free_list_move(obj->head, rec->unk2C - st->unk194);
             rec->unk2C = 0;
             for (y = row; y < rowEnd; y++)
                 fill_map_row(obj, y, col, colEnd);
@@ -213,7 +214,7 @@ void clear_slot_rect(struct ObjWithState *obj, u16 slot)
         row = (s16)slotRec->rect.y >> 3;
         colEnd = slotRec->rect.cols + col + 1;
         rowEnd = slotRec->rect.rows + row + 1;
-        free_list_move(obj->head, (void *)(slotRec->unk2C - state->unk194));
+        free_list_move(obj->head, slotRec->unk2C - state->unk194);
         slotRec->unk2C = 0;
         for (y = row; y < rowEnd; y++)
             fill_map_row(obj, y, col, colEnd);
@@ -638,8 +639,6 @@ extern u8 tile_shift_upload[];
 extern u8 tile_column_copy[];
 extern u8 tile_shift_column[];
 extern const u8 gHeapTagTiles[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void heap_free(void *p);
 
 // One DMA3 transfer of 0x20 words (8x32 units): source, destination, control, then read the control back.
 static inline void box_dma_copy(vu32 *dma, u8 *src, u8 *dst)
@@ -717,8 +716,6 @@ extern u8 tile_shift_merge[];
 extern u8 tile_shift_copy_wide[];
 
 extern const u8 gHeapTagTiles[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void heap_free(void *p);
 
 
 

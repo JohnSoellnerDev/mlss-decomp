@@ -7,6 +7,11 @@
 #include "struct/sprite_bits11.h"
 #include "struct/big_obj.h"
 #include "struct/sprite_flags11.h"
+#include "actor/tween_groups.h"
+#include "effect/effect_scene.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "system/agb_main.h"
 struct Timer
 {
     u16 limit;   /* frames to count to */
@@ -64,8 +69,6 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
 extern u8 *gUnk_03000FC0;
 extern u8 gClassEac8[];
 extern u8 gBigObjTag[];
-void heap_free_b(void *p);
-void release_obj_131c(void *p);
 
 extern u16 gUnk_02000010[];
 extern u16 gUnk_02000014[];
@@ -74,21 +77,11 @@ extern u16 gUnk_0200001C[];
 extern u32 gObjGroup500bClasses[];
 extern u32 gObjGroup5001Classes[];
 extern u8 gTweenGroup5005Tag[];
-u32 lookup_or_alloc_13b4(u32 a, u32 key, s32 b, s32 c);
-void lookup_or_alloc_14b8(u32 a, u32 key, s32 b, s32 c);
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 extern u8 gObjScript082139ee[];
 extern s16 gAnimLangChildC[];
 extern s16 gAnimLangChildCFlagged[];
-void obj_set_class_38fa(void *obj, u32 mode, u32 offset);
 extern u8 gObjScript08213b74[];
-u32 obj_script_step(struct BigObj *obj);
 
-void obj_release_slots(void *sprite);
-void sprite_update_cd0(void *sprite);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 /* Falling effect. In state 0 gravity adds 0x14 to the vertical speed (unk10) each frame and moves the
    height (unk08). When the height passes the floor (0x4FFF) it bounces at -2/3 of its speed; once the
@@ -306,10 +299,6 @@ typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFl
 
 extern s16 gUnk_0300102C;
 void obj_set_home_params(struct BigObj *obj, u32 x, u32 y, u32 z, SlotFlagArg flag);
-void tween_groups_obj_start_move(struct BigObj *obj, s32 height, s32 length, u8 oneWay);
-void tween_groups_obj_step_move(struct BigObj *obj);
-void setup_obj_10bc(void *obj, u32 bank, u32 index, s32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
-void set_slot_value(u32 id, s32 value);
 
 /* Eased (cubic) from `from` to `to` over n frames, at frame t: from + (to - from) * (3s^2 - 2s^3)
  * with s = t / n. Each of the two terms fetches the divide routine into its own pointer. */
@@ -335,9 +324,7 @@ static inline s32 tween_ease(s32 from, s32 to, s32 n, s32 t)
     return second + first + from;
 }
 
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
-void obj_set_anim_from_offset(struct BigObj *obj);
 
 /* Shows the object's current animation frame on its sprite (unk10): the frame at step unk52 of the
  * animation at unk68 gives an index into the record table at unk64 for the animation mode (unk56),
@@ -789,7 +776,6 @@ void obj_init_pair(struct PairObj *banner, u32 level)
 }
 
 extern u8 gTweenGroup5001Tag[];
-void obj_refresh_triples(u32 *table);
 
 /* The table create_obj_group_5001 fills: 2 rows of 3 objects */
 struct ObjGroup5001
@@ -855,7 +841,7 @@ u32 *create_obj_group_5001(u32 *table)
 
   }
 
-  obj_refresh_triples(table);
+  obj_refresh_triples((struct Obj *)table);
   return table;
 }
 
@@ -893,7 +879,6 @@ void init_obj_table_classes(u32 *table)
     }
 }
 extern u8 gTweenGroup500bTag[];
-void obj_refresh_children(struct BigObj *obj);
 
 /* Builds the four-part object group 0x500B: its tables are reserved first, then each part is a heap
    object (gTweenGroup500bTag) with its own sprite (created from gObjGroup500bClasses) and record.
@@ -931,7 +916,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
   }
 
   obj_load_record((void *) ((struct BigObj *) obj->unkC)->unk10, gAnimLangChildC[gSys[0x8C0]], 0, 0, 0);
-  obj_refresh_children(obj);
+  obj_refresh_children((struct Obj *)obj);
   return obj;
 }
 
@@ -967,7 +952,7 @@ void obj_init_children_classes(struct BigObj **children, u8 flagged)
         child->unk40 = 0;
         script = (u32)gObjScript08213b74;
         obj_script_step(children[i]);
-        obj_set_class_38fa(children[i], 6, i * 8);
+        obj_set_class_38fa((struct Obj *)children[i], 6, i * 8);
         children[i]->unk44 = script;
         children[i]->unk48 = 0;
     }

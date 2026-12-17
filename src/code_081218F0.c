@@ -9,6 +9,13 @@
 #include "struct/view_owner.h"
 #include "struct/sys_view.h"
 #include "struct/party_state.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "menu/party_overview.h"
+#include "menu/party_stats.h"
+#include "menu/screen_redraw.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
 
 struct SpriteObj;
 
@@ -167,15 +174,7 @@ extern u8 gUnk_03000C80[];
 extern u32 gUnk_03000FE4;
 extern const u8 gWindowChildClass[];
 
-void obj_release_slots(void *sprite);
-void sprite_update_cd0(void *sprite);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 void task_insert(void *node, u8 kind);
-u32 sub_obj_running(void *obj);
-void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-void setup_obj_10bc(void *obj, u32 bank, s32 val, u32 one, s32 a, s32 b, s32 c, s32 d);
-u32 draw_decimal_sprites(u32 digits, u32 value, u32 oam, u32 x, u32 y, u32 mode, s32 a, s32 b);
 u32 decimal_digits(s32 x);
 
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
@@ -217,8 +216,6 @@ extern struct ObjListRootX gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 
-void menu_transition_step(struct ScreenView *screen);
-void screen_pending_redraw(struct ScreenView *screen);
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
 void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u8 gTimeTemplate[];
@@ -261,14 +258,6 @@ static inline u16 *draw_sprite_inline_s(u16 *oam, s16 x, s16 y, u8 mode, u8 shap
     return oam;
 }
 
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
-u32 obj_draw_list(struct ScreenView *screen, u32 oam);
-u32 screen_helpers_obj_draw_grid(struct ScreenView *screen, u32 oam);
-u32 draw_party_overview(struct ScreenView *screen, u32 oam);
-u32 draw_cursor_row(struct ScreenView *screen, u32 oam);
-u32 obj_draw_scroll_list(struct ScreenView *screen, u32 oam);
-u32 draw_member_status_page(struct ScreenView *screen, u32 oam);
 
 extern const u8 gWindowWaveTable[];
 extern u16 gUnk_02000050[];
@@ -525,11 +514,11 @@ void screen_view_update(struct ViewOwner *owner)
     }
     if (screen->transActive != 0)
     {
-        menu_transition_step(screen);
+        menu_transition_step((struct MenuScreen *)screen);
     }
     if (screen->transPending != 0)
     {
-        screen_pending_redraw(screen);
+        screen_pending_redraw((struct MenuScreen *)screen);
     }
     if (!(SYS_VIEW->flags888 & SYS_FLAG_NO_DRAW))
     {
@@ -537,10 +526,10 @@ void screen_view_update(struct ViewOwner *owner)
         {
             if (!(screen->cursor->flags12 & 0x20))
             {
-                obj_release_slots(screen->cursor);
+                obj_release_slots((struct ObjNode *)screen->cursor);
             }
-            obj_release_slots(screen->sideL);
-            obj_release_slots(screen->sideR);
+            obj_release_slots((struct ObjNode *)screen->sideL);
+            obj_release_slots((struct ObjNode *)screen->sideR);
             screen->slider->oam1 -= screen->slideStep;
             if (screen->slideMin > (s16)screen->slider->oam1)
             {
@@ -549,9 +538,9 @@ void screen_view_update(struct ViewOwner *owner)
         }
         else if (screen->slide->state == SLIDE_MOVE_RIGHT)
         {
-            obj_release_slots(screen->cursor);
-            obj_release_slots(screen->sideL);
-            obj_release_slots(screen->sideR);
+            obj_release_slots((struct ObjNode *)screen->cursor);
+            obj_release_slots((struct ObjNode *)screen->sideL);
+            obj_release_slots((struct ObjNode *)screen->sideR);
             screen->slider->oam1 += screen->slideStep;
             if (screen->slideMax < (s16)screen->slider->oam1)
             {
@@ -568,14 +557,14 @@ void screen_view_update(struct ViewOwner *owner)
                 screen->cursor->oam1 = screen->values[screen->index] * 0xB + 0xC;
                 if (screen->flagsTbl[screen->index] != 0)
                 {
-                    sprite_update_cd0(screen->cursor);
+                    sprite_update_cd0((struct ObjNode *)screen->cursor);
                 }
                 screen->sideL->oam0 = 0x84;
                 screen->sideR->oam0 = 0x14;
                 screen->sideL->oam1 = 0x7C;
                 screen->sideR->oam1 = 0x7C;
-                sprite_update_cd0(screen->sideL);
-                sprite_update_cd0(screen->sideR);
+                sprite_update_cd0((struct ObjNode *)screen->sideL);
+                sprite_update_cd0((struct ObjNode *)screen->sideR);
                 break;
             case SCREEN_MODE_SCROLL_LIST:
                 obj_load_record(screen->item, screen->page + 1, 0, 0, 0);
@@ -589,7 +578,7 @@ void screen_view_update(struct ViewOwner *owner)
 
                     screen->cursor->oam1 = left - (u8)flag222a * 8 - (u8)flag220 * 16 + screen->category * (0x20 - (u8)flag222b * 8);
                 }
-                sprite_update_cd0(screen->cursor);
+                sprite_update_cd0((struct ObjNode *)screen->cursor);
                 break;
             case SCREEN_MODE_MEMBER_STATUS:
                 obj_load_record(screen->item, screen->member + 1, 0, 0, 0);
@@ -623,9 +612,9 @@ void screen_view_update(struct ViewOwner *owner)
                 }
                 if (screen->pick != 0xFF)
                 {
-                    setup_obj_10bc(screen->cursor, 7, langTiles[SYS_VIEW->lang8C0], 1, -1, -1, -1, -1);
-                    obj_load_record(screen->cursor, screen->pick, -1, 0, 0);
-                    sprite_update_cd0(screen->cursor);
+                    setup_obj_10bc((struct ObjNode *)screen->cursor, 7, langTiles[SYS_VIEW->lang8C0], 1, -1, -1, -1, -1);
+                    obj_load_record((struct RecObj *)screen->cursor, screen->pick, -1, (void (*)(void *, s32))0, 0);
+                    sprite_update_cd0((struct ObjNode *)screen->cursor);
                     screen->cursor->oam0 = 0xDA;
                     screen->cursor->oam1 = 0xA;
                 }
@@ -634,20 +623,20 @@ void screen_view_update(struct ViewOwner *owner)
                 if (screen->cursor->tile16 == (langTiles[SYS_VIEW->lang8C0] & 0xFFF)
                     && screen->pick != 0xFF)
                 {
-                    setup_obj_10bc(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
+                    setup_obj_10bc((struct ObjNode *)screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }
-                obj_load_record(screen->cursor, 0, -1, 0, 0);
+                obj_load_record((struct RecObj *)screen->cursor, 0, -1, (void (*)(void *, s32))0, 0);
                 screen->cursor->oam0 = 0x18;
                 screen->cursor->oam1 = screen->cursorIdx * 0x18 + 0x46 - screen->count * 8;
-                sprite_update_cd0(screen->cursor);
+                sprite_update_cd0((struct ObjNode *)screen->cursor);
                 ((struct SprFlags12 *)&screen->cursor->flags12)->b4 = 0;
                 ((struct SprFlags12 *)&screen->cursor->flags12)->mode = 0;
                 screen->sideL->oam0 = 0xCC;
                 screen->sideR->oam0 = 0x6C;
                 screen->sideL->oam1 = 0x50;
                 screen->sideR->oam1 = 0x50;
-                sprite_update_cd0(screen->sideL);
-                sprite_update_cd0(screen->sideR);
+                sprite_update_cd0((struct ObjNode *)screen->sideL);
+                sprite_update_cd0((struct ObjNode *)screen->sideR);
                 ((struct SprFlags12 *)&screen->slider->flags12)->b4 = 0;
                 break;
             }
@@ -659,11 +648,11 @@ void screen_view_update(struct ViewOwner *owner)
         }
         if (screen->mode == SCREEN_MODE_CURSOR_ROW && !(screen->slide->state % 2))
         {
-            oam = obj_draw_list(screen, oam);
+            oam = obj_draw_list((struct ListWindow *)screen, oam);
         }
         if (screen->mode == SCREEN_MODE_GRID && !(screen->slide->state % 2))
         {
-            oam = screen_helpers_obj_draw_grid(screen, oam);
+            oam = screen_helpers_obj_draw_grid((struct GridWindow *)screen, oam);
         }
         if (screen->entryMark != 0xFF)
         {
@@ -673,11 +662,11 @@ void screen_view_update(struct ViewOwner *owner)
                 {
                     if (screen->tweens[j].flags3C & 1)
                     {
-                        sprite_update_cd0(screen->tweens[j].sprite);
+                        sprite_update_cd0((struct ObjNode *)screen->tweens[j].sprite);
                     }
                     else
                     {
-                        obj_release_slots(screen->tweens[j].sprite);
+                        obj_release_slots((struct ObjNode *)screen->tweens[j].sprite);
                     }
                 }
             }
@@ -692,16 +681,16 @@ void screen_view_update(struct ViewOwner *owner)
             switch (screen->mode)
             {
             case SCREEN_MODE_PARTY_OVERVIEW:
-                oam = draw_party_overview(screen, oam);
+                oam = draw_party_overview((u8 *)screen, oam);
                 break;
             case SCREEN_MODE_CURSOR_ROW:
-                oam = draw_cursor_row(screen, oam);
+                oam = draw_cursor_row((struct ListWindow *)screen, oam);
                 break;
             case SCREEN_MODE_SCROLL_LIST:
-                oam = obj_draw_scroll_list(screen, oam);
+                oam = obj_draw_scroll_list((struct ScrollWindow *)screen, oam);
                 break;
             case SCREEN_MODE_MEMBER_STATUS:
-                oam = draw_member_status_page(screen, oam);
+                oam = draw_member_status_page((struct StatusScreen *)screen, oam);
                 break;
             }
         }
@@ -770,7 +759,7 @@ u32 stub_return_0(void)
 /* Loads animation record animId, at frame cell, into the sprite of tween slot tweenIndex. */
 void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell)
 {
-    obj_load_record(ctx->tweens[tweenIndex].sprite, animId, cell, 0, 0);
+    obj_load_record((struct RecObj *)ctx->tweens[tweenIndex].sprite, animId, cell, (void (*)(void *, s32))0, 0);
 }
 
 /* Makes sure tween slot idx has a sprite for spriteId (bank = (spriteId >> 12) - 1). A missing sprite is created
@@ -805,7 +794,7 @@ u32 unknown_thumb_08122714(void)
 /* Gives stats tween `index` a sprite for resource id `resourceId` (bits 12-15: bank + 1, bits 0-11: entry). */
 void sub_08122730(struct StatsCtx *stats, u8 index, s32 resourceId)
 {
-    stats->tweens[index].sprite = create_obj_de4((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
+    stats->tweens[index].sprite = (struct SpriteObj *)create_obj_de4((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
 }
 
 /* Checks the palette fade that start_sub_obj started (flag156). Returns 1 while
@@ -1098,7 +1087,6 @@ u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 }
 
 extern const struct GearRow gRowTable[];
-u16 *draw_markers(u16 *oam, u8 cur, u8 other);
 
 #define PARTY ((struct PartyState *)gParty)
 

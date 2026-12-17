@@ -13,25 +13,13 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_child.h"
+#include "system/agb_main.h"
 
 extern struct World *gWorld;
 
-void step_motion(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void state_stack_advance_progress(struct HeroBody *body);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void hero_b_match_partner(struct HeroBody *body);
-void hero_b_follow_tracked_place(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 col, u32 row);
-void hero_b_anim_and_step_rate8(struct HeroBody *body);
 
 extern struct KeyState gSys;
 
@@ -183,7 +171,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     hero_b = &gWorld->heroB->body;
     partner = body->partner;
     step_end = 0x4000;
-    step_motion(hero_a->child);
+    step_motion((struct Actor *)hero_a->child);
     rate = (s16)hero_a->child->handle;
     lead24 = step_end - rate * 24;
     lead22 = step_end - (rate * 12 - rate) * 2;
@@ -209,10 +197,10 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
 
     if (step_in_window(hero_a->child, mid, step_end))
     {
-        set_body_part(hero_b, 2, 0, -0x28, 0);
+        set_body_part((struct SpriteObj *)hero_b, 2, 0, -0x28, 0);
         if ((gSys.unk3E & 2) != 0)
         {
-            obj_free_parts(hero_b);
+            obj_free_parts((struct SpriteObj *)hero_b);
             world_mode_or2();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
             {
@@ -240,7 +228,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
         else
             frames_full(hero_a, hero_b, partner);
         display_flush();
-        obj_free_parts(hero_b);
+        obj_free_parts((struct SpriteObj *)hero_b);
         goto after_zero;
     }
 
@@ -261,7 +249,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     else
         frames_full(hero_a, hero_b, partner);
     display_flush();
-    obj_free_parts(hero_b);
+    obj_free_parts((struct SpriteObj *)hero_b);
 
 after_zero:
     {
@@ -288,7 +276,7 @@ after_zero:
     if ((hero_a->child->flags & 0x20) == 0)
         return;
 
-    sprite_set_action(hero_a->child, 0, 0, 0);
+    sprite_set_action((struct SpriteObj *)hero_a->child, 0, 0, 0);
     ((struct HeroBit0 *)&hero_a->child->flags)->bit0 = 1;
     ((struct HeroSpriteBits *)&hero_a->child->sprite->flags)->mode = 0;
     hero_a->child->unk75 = hero_b->unk75 - 1;
@@ -296,7 +284,7 @@ after_zero:
     mode_bits = hero_b->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
     {
-        sprite_set_action(hero_b, 0, 0x2065, 0);
+        sprite_set_action((struct SpriteObj *)hero_b, 0, 0x2065, 0);
         ((struct HeroSpriteBits *)&hero_b->sprite->flags)->mode = 0;
     }
     mode_bits = hero_b->mode & 6;
@@ -320,13 +308,13 @@ void hero_b_follow_tracked_place(struct HeroBody *body)
     s32 x;
     s32 y;
 
-    state_stack_advance_progress(bodyB);
+    state_stack_advance_progress((struct Actor *)bodyB);
     if ((bodyB->flags & 0x20) != 0)
     {
         set_slot_value(0xA7, -1);
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {
-            sprite_set_action(bodyB, 1, 0x2065, 0);
+            sprite_set_action((struct SpriteObj *)bodyB, 1, 0x2065, 0);
             ((struct HeroSpriteBits *)&bodyB->sprite->flags)->mode = 0;
         }
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
@@ -334,8 +322,8 @@ void hero_b_follow_tracked_place(struct HeroBody *body)
             s32 ownY = bodyB->posY / 0x100;
             x = (s16)obj_last_x(tracked_obj()) - 0x10;
             y = (s16)obj_last_y(tracked_obj()) + ownY;
-            place_targets(bodyB, x, y, 0, -1);
-            set_motion_start(bodyB, 0x380);
+            place_targets((struct Actor *)bodyB, x, y, 0, -1);
+            set_motion_start((struct Actor *)bodyB, 0x380);
         }
         body->state = hero_b_match_partner;
     }

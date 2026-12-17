@@ -9,6 +9,18 @@
 #include "struct/save_screen.h"
 #include "struct/sub_obj.h"
 #include "struct/sys_view.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_parts.h"
+#include "menu/char_menu.h"
+#include "menu/menu_objects.h"
+#include "menu/party_stats.h"
+#include "menu/shop.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/script_owner.h"
+#include "scene/sprite_nodes.h"
+#include "system/save_game.h"
+#include "text/text_window.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -261,12 +273,6 @@ extern void *gLangTracksB[];
 void voice_setup_params(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 void voice_set_data_ptr(void *voice, u32 a, u8 b, void *ptr);
 u32 track_run(void *track);
-void draw_text(void *buf, u32 width, u32 x, u32 y, void *text, u32 palette);
-void *free_list_alloc(void *heap, u32 size);
-void free_list_move(void *head, void *block);
-u32 vram_tile_index(u32 addr);
-void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 first, u8 flag);
-u32 area_table_lookup_081240AC(u16 entry);
 
 /* A text track goes on while its byte isn't 0 or follows an 0xFF escape. */
 #define TRACK_MORE(text, i) (((u8 *)(text))[i] != 0 || ((u8 *)(text))[(i) - 1] == 0xFF)
@@ -299,25 +305,12 @@ extern u8 gSys[];
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
 void task_insert(void *node, u8 kind, ...);
-u32 sub_obj_running(void *menu);
-void sub_08115F54(void *child, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
-void *draw_two_values(void *ctx, u8 a, u8 b, u8 mask);
-void *text_sprites_b(void *oam, u32 a, u32 b, u32 c);
-void *draw_member_status(void *oam, u32 a, u32 b);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-struct SubObj *menu_obj_init(void *block, u32 a, const void *tag, u32 c);
 void *clear_anim_record(void *block);
 u32 dma_cancel_request(u32 dst);
-void run_pending_obj_callbacks(void);
-void owner_destroy(void *owner, u32 mode);
 void heap_free_a(void *p);
 void heap_free_b(void *p);
-void menu_obj_free(void *sub, u32 mode);
 void task_remove(void *node, u32 kind);
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
-void status_view_redraw(struct StatusView *view);
-void *member_panel_draw(struct StatusView *view, void *oam);
 extern u8 gUnk_0203FFB8[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
@@ -529,9 +522,9 @@ void status_view_redraw(struct StatusView *view)
     else if (mode == 2)
     {
         ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufA, 0xF20);
-        free_list_move(view->heap6C, view->bufA - VIEW_VRAM_BASE(view));
+        free_list_move(view->heap6C, (u32)(view->bufA - VIEW_VRAM_BASE(view)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufB, 0x8A0);
-        free_list_move(view->heap6C, view->bufB - VIEW_VRAM_BASE(view));
+        free_list_move(view->heap6C, (u32)(view->bufB - VIEW_VRAM_BASE(view)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, view->map, 0x800);
     }
     else if (mode == 3)
@@ -768,13 +761,13 @@ void status_screen_update(struct StatusCtx *ctx)
                 {
                     first = gParty[0x30];
                     second = gParty[0x6C];
-                    next = draw_two_values(oam, first, second, 2 & view->flagsAF);
+                    next = (void *)draw_two_values(oam, first, second, 2 & view->flagsAF);
                 }
                 else
                 {
                     first = view->unk84;
                     second = view->unk85;
-                    next = draw_two_values(oam, first, second, 1 & view->flagsAF);
+                    next = (void *)draw_two_values(oam, first, second, 1 & view->flagsAF);
                 }
                 oam = next;
             }
@@ -793,7 +786,7 @@ void status_screen_update(struct StatusCtx *ctx)
  * finished, clears flag69 and returns 0. */
 u32 sub_0812B634(struct SaveScreen *obj)
 {
-    u8 running = sub_obj_running(obj->sub20);
+    u8 running = sub_obj_running((struct MenuObj *)obj->sub20);
 
     if (running == 0)
     {
@@ -807,7 +800,7 @@ u32 sub_0812B634(struct SaveScreen *obj)
    (sub_08115F54, mode 4 = PALETTE_FADE_OUT), and sets flag69. */
 void sub_0812B658(struct SaveScreen *obj, u16 colour)
 {
-    sub_08115F54(obj->sub20, 4 /* PALETTE_FADE_OUT */, colour, 8, 0xFFFF, 0xFFFF, 0, 0);
+    sub_08115F54((struct MenuTable *)obj->sub20, 4 /* PALETTE_FADE_OUT */, colour, 8, 0xFFFF, 0xFFFF, 0, 0);
     obj->flag69 = 1;
 }
 
@@ -819,7 +812,7 @@ void sub_0812B68C(struct SaveScreen *obj)
 
     sys = gSys;
     *(u32 *)(sys + 0x884) = -1;
-    sub_08115F54(obj->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    sub_08115F54((struct MenuTable *)obj->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(u16 *)0x02000000 = obj->dispcntCopyA2;
     obj->flag69 = 1;
 }
@@ -837,13 +830,13 @@ void *draw_two_values_dispatch(struct StatusView *view, void *oam)
     {
         first = gParty[0x30];
         second = gParty[0x6C];
-        oam = draw_two_values(oam, first, second, 2 & view->flagsAF);
+        oam = (void *)draw_two_values(oam, first, second, 2 & view->flagsAF);
     }
     else
     {
         first = view->unk84;
         second = view->unk85;
-        oam = draw_two_values(oam, first, second, 1 & view->flagsAF);
+        oam = (void *)draw_two_values(oam, first, second, 1 & view->flagsAF);
     }
     return oam;
 }
@@ -887,7 +880,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u8 prio, const void *tag, 
     subTask->h = (s32)gSubCallbacks;
     obj->sub1C = subTask;
     menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
-    obj->sub20 = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);
+    obj->sub20 = (struct SubObj *)menu_obj_init((struct MenuTable *)menuBlock, 8, gScreenTagMenu, 8);
     obj->anim28 = clear_anim_record(heap_alloc2(0x10, 0, gScreenTagAnim, 1));
     obj->sub1C->owner14 = obj;
     obj->sub20->owner14 = obj;
@@ -970,7 +963,7 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     obj->anim28 = 0;
     if (obj->sub20 != 0)
     {
-        menu_obj_free(obj->sub20, 3);
+        menu_obj_free((struct MenuTable *)obj->sub20, 3);
     }
     obj->sub20 = 0;
     if (obj->sub1C != 0)
@@ -1004,8 +997,6 @@ extern const struct MenuItemEntry gItemTable[];
 extern const struct MenuRowEntry gRowTable[];
 extern const struct MenuRowEntry gRowTableC[];
 void sub_0800063C(void);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-void set_flag(u8 *table, u8 *tableB, u16 id, u8 value);
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void heap_free(void *p);
@@ -1013,27 +1004,15 @@ void menu_list_build(struct MenuObj *obj);
 void menu_cursor_update(struct MenuObj *obj);
 u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 flag);
 void dma_copy_or_queue(void *src, void *dst, u32 size, u32 mode, u32 flag);
-void *rom_table_entry(u32 index, s32 *len);
 s32 read_varlen_plus1(const void *src);
-s32 unpack_to_block(const void *src, void *dst, u32 mode);
 void cpu_set(const void *src, void *dst, u32 mode);
-void init_obj_09a8(u16 a, u8 b, u8 c, u8 d);
-void menu_sprites_init(struct MenuObj *obj);
-void *owner_create(void *owner, u32 prio, const u8 *tag);
-u32 owner_init_entry(void *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u32 gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
 void menu_redraw_step(struct MenuObj *obj);
 void *memcpy(void *dst, const void *src, unsigned long n);
 void sub_081302FC(struct MenuObj *obj);
 u8 sub_081302BC(struct MenuObj *obj);
 void sub_081302D4(struct MenuObj *obj);
-u8 menu_list_input(struct MenuObj *obj);
-u8 menu_amount_input(struct MenuObj *obj);
-u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj);
 u8 poll_spline_path(void *path, s32 *x, s32 *y);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *obj);
 void set_slot_value(u32 id, s32 value);
-u8 char_menu_cell(u8 kind, u8 gear, u8 bro, u8 check);
 void set_flags_2_3(void *p);
 
 extern u16 gUnk_02000080;
@@ -1213,11 +1192,11 @@ void menu_screen_state_step(struct MenuObj *obj)
         gUnk_03000C78 = 0;
         sys = gSys;
         *(u32 *)(sys + 0x884) = 0;
-        obj->data98 = rom_table_entry(0, 0);
+        obj->data98 = (const void *)rom_table_entry(0, 0);
         obj->size94 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
         gUnk_03000C84(obj->data98, obj->buf9C);
-        obj->data98 = rom_table_entry(sys[0x8C0] + 1, 0);
+        obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, 0);
         unpack_to_block(obj->data98, obj->buf9C + 0x1400, 0);
         obj->state0 = 2;
         break;
@@ -1236,7 +1215,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->state0 = 5;
         break;
     case 5:
-        obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, gMenuOwnerTag);
+        obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u32)gMenuOwnerTag);
         ((struct SubObj *)obj->owner24)->owner14 = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
         obj->entry34 = owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->block38, 0, 0x7000, 0xF, 1);
@@ -1246,7 +1225,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     case 6:
         obj->vramA4 = 0;
-        obj->data98 = rom_table_entry(0x31, 0);
+        obj->data98 = (const void *)rom_table_entry(0x31, 0);
         obj->sizeA0 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
         gUnk_03000C84(obj->data98, obj->buf9C);
@@ -1270,7 +1249,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             memcpy(ids, gMenuRowIds + 1, 9);
             for (i = 0; i < 9; i++)
             {
-                obj->data98 = rom_table_entry(ids[i], 0);
+                obj->data98 = (const void *)rom_table_entry(ids[i], 0);
                 obj->vram7C[i] = obj->vramA4;
                 ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramA4 + 0x06000000), 0x800);
                 obj->sizeA0 = unpack_to_block(obj->data98, (void *)(obj->vramA4 + 0x06000000), 0);
@@ -1291,9 +1270,9 @@ void menu_screen_state_step(struct MenuObj *obj)
             u8 *sys = gSys;
 
             if ((sys[0x888] & 6) == 0)
-                obj->data98 = rom_table_entry(0x32, &len);
+                obj->data98 = (const void *)rom_table_entry(0x32, &len);
             else
-                obj->data98 = rom_table_entry(0x33, &len);
+                obj->data98 = (const void *)rom_table_entry(0x33, &len);
         }
         cpu_set(obj->data98, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
         {
@@ -1382,8 +1361,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 u8 item;
                 u8 *owned;
 
-                obj_load_record(obj->hand30, 6, -1, 0, 0);
-                sprite_update_cd0(obj->hand30);
+                obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+                sprite_update_cd0((struct ObjNode *)obj->hand30);
                 menu_sprite_bits12(obj->hand30)->prio = 2;
                 obj->flagB8 = 1;
                 obj->modeBB = 2;
@@ -1406,7 +1385,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             if (obj->hand30->unk12 & 8)
             {
                 obj->modeBB = 0;
-                sprite_update_cd0(obj->cursor2C);
+                sprite_update_cd0((struct ObjNode *)obj->cursor2C);
                 obj->cursor2C->x = 0x24;
                 obj->cursor2C->y = obj->unkC5 * 11 + 0x1C;
             }
@@ -1440,8 +1419,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 owned[1] = gParty + 0xBA;
                 slots[0] = gParty + 0x172;
                 slots[1] = gParty + 0x13A;
-                obj_load_record(obj->hand30, 6, -1, 0, 0);
-                sprite_update_cd0(obj->hand30);
+                obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+                sprite_update_cd0((struct ObjNode *)obj->hand30);
                 if (obj->broBC != 0xFF)
                 {
                     obj->hand30->x = 0x14;
@@ -1490,7 +1469,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 obj->cursorC4 &= 0x7F;
                 gUnk_0200000A = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
                 obj->modeBB = 0;
-                sprite_update_cd0(obj->cursor2C);
+                sprite_update_cd0((struct ObjNode *)obj->cursor2C);
                 obj->cursor2C->x = 0x24;
                 obj->cursor2C->y = obj->unkC5 * 11 + 0xC;
                 obj->flagB8 = 1;

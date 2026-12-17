@@ -5,6 +5,16 @@
 #include "struct/actor_cands.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_cand.h"
+#include "actor/actor_motion.h"
+#include "actor/anim_sets.h"
+#include "actor/place_steps.h"
+#include "battle/battle_display.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "menu/char_menu.h"
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -36,78 +46,15 @@ static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *chil
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-void obj_release(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-void start_motion(struct ActorObj *obj);
-void effect_spawn_at(u32 effect, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_link_slot(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
-void add_obj_target_offset(u32 item, s32 a, s32 b);
-void set_obj_target(u32 item, s32 a, s32 b);
 void on_arrive(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
-void place_parts_by_phase_then_wait(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-s32 menu_cursor_pos(s32 x, s32 y, u32 n);
-s32 signed_byte_e4(void *part);
-void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
-void timer_place_then_fire(struct ActorObj *obj);
-void timer_place_then_fire_b(struct ActorObj *obj);
-void drift_back_then_index(struct ActorObj *obj);
-void stop_when_pose_active_c(struct ActorObj *obj);
-void stop_when_pose_active_b(struct ActorObj *obj);
-void child_gone_place_notify(struct ActorObj *obj);
-void place_steps_spawn_random_child(struct ActorObj *obj);
-void pose_action5_prep_then_effect(struct ActorObj *obj);
-s32 unlink_then_move_end(struct ActorObj *obj, u32 partner);
-s32 lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b);
-void drift_then_wait_index(struct ActorObj *obj);
-void anim_bit1_chance(void *part, u32 chance);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void step_timer_anim_then_remove(struct ActorObj *obj);
-void step_countdown_place_then_wait(struct ActorObj *obj);
-void step_countdown_notify_or_place(struct ActorObj *obj);
-void set_anim_04_place_part(struct ActorObj *obj);
 s32 mt19937_next(void);
-s32 kind_place_or_finish(struct ActorObj *obj, struct ActorObj *owner);
-void slide_step_to_target(struct ActorObj *obj);
-void phase_wait_idle(struct ActorObj *obj);
-s32 lookup_part_b_then_prep(struct ActorObj *obj);
-void keep_index_then_wait(struct ActorObj *obj);
 
-s32 step_to_anim_0a(struct ActorObj *obj);
-s32 step_to_anim_0e(struct ActorObj *obj);
-s32 sub_0807680C(struct ActorObj *obj);
-s32 sub_08076820(struct ActorObj *obj);
-s32 sub_08076834(struct ActorObj *obj);
-s32 unlink_then_step_64c8(struct ActorObj *obj, u32 partner);
-void set_anim_0a_notify_af(struct ActorObj *obj);
-void set_anim_0e_next(struct ActorObj *obj);
-void set_anim_02_place_part(struct ActorObj *obj);
-void set_anim_by_phase_a(struct ActorObj *obj);
-void set_anim_0f_start_wait(struct ActorObj *obj);
-void set_anim_by_phase_b(struct ActorObj *obj);
-void place_then_start_move(struct ActorObj *obj);
-void pose_action7_place_then_move(struct ActorObj *obj);
-void periodic_spawn_step(struct ActorObj *obj);
-void loop_targets_then_move(struct ActorObj *obj);
-void action_move_speed300_then_wait(struct ActorObj *obj);
-void move_speed280_then_wait(struct ActorObj *obj);
-void slide_fire_then_finish(struct ActorObj *obj);
-void place_then_wait_slide_a(struct ActorObj *obj);
-void place_then_wait_slide_b(struct ActorObj *obj);
-void shrink_then_finish(struct ActorObj *obj);
-void slide_finish_then_fire(struct ActorObj *obj);
-void wait_phase_world_update(struct ActorObj *obj);
-void menu_cursor_place_step(struct ActorObj *obj);
-void start_move_then_wait_slot(struct ActorObj *obj);
-void effect_timer_step(struct ActorObj *obj);
-void pose_start_move_then_wait(struct ActorObj *obj);
 
 /* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the
    base position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move
@@ -154,7 +101,7 @@ void approach_then_place_a(struct ActorObj *obj)
             obj->flags = flags;
             obj->motionSpeed = obj->paramA0;
             obj->motionStart = index;
-            start_motion(obj);
+            start_motion((struct MotionObj *)obj);
             obj->state = place_then_wait_slide_a;
         }
     }
@@ -187,7 +134,7 @@ void slide_fire_then_finish(struct ActorObj *obj)
     if (obj->posX / 0x100 <= -32)
     {
         sound_stop_song(0x8C);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -236,7 +183,7 @@ void approach_then_place_b(struct ActorObj *obj)
             obj->flags = flags;
             obj->motionSpeed = obj->paramA0;
             obj->motionStart = index;
-            start_motion(obj);
+            start_motion((struct MotionObj *)obj);
             obj->state = place_then_wait_slide_b;
         }
     }
@@ -268,7 +215,7 @@ void slide_finish_then_fire(struct ActorObj *obj)
     obj->posX -= obj->paramA0;
     if (obj->posX / 0x100 <= -32)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         sound_stop_song(0x8C);
     }
 }
@@ -331,13 +278,13 @@ void place_steps_spawn_random_child(struct ActorObj *obj)
     switch (kind)
     {
     case 0:
-        child = obj_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     case 1:
-        child = obj_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
         break;
     default:
-        child = obj_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     }
 
@@ -348,7 +295,7 @@ void place_steps_spawn_random_child(struct ActorObj *obj)
     child->handler68 = on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
-    obj_list_push_default(child);
+    obj_list_push_default((struct SpriteObj *)child);
     child->handler58 = (void (*))(s32 (*)(struct ActorObj *, u32))kind_place_or_finish;
     child->state = slide_step_to_target;
     child->targetX = sx;
@@ -402,7 +349,7 @@ void slide_step_to_target(struct ActorObj *obj)
         ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = shrink_then_finish;
     }
 }
@@ -456,10 +403,10 @@ void menu_cursor_place_step(struct ActorObj *obj)
     if (obj->pose->flags & 8)
     {
         newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
-        popupKind = signed_byte_e4(obj->part);
+        popupKind = signed_byte_e4((struct PartObj *)obj->part);
         popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupKind, 1);
         obj->part->hp = newHp;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = phase_wait_idle;
         obj->dx = 0x20;
     }
@@ -478,20 +425,20 @@ s32 kind_place_or_finish(struct ActorObj *obj, struct ActorObj *owner)
     {
     case 0:
         newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
-        popupZ = signed_byte_e4(owner->part);
+        popupZ = signed_byte_e4((struct PartObj *)owner->part);
         popup_digit_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
         effect_spawn_at(0xF93, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseH / 0x100, owner);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         return 1;
     case 1:
-        anim_bit1_chance(owner->part, 0xC8);
+        anim_bit1_chance((struct AnimObj *)owner->part, 0xC8);
         effect_spawn_at(0x2396, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseH / 0x100, owner);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         return 1;
     default:
-        partner_link_update(obj, (u32)owner, 0xFF);
-        obj_list_remove(obj);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
+        obj_list_remove((struct SpriteObj *)obj);
         return 0;
     }
 }
@@ -503,14 +450,14 @@ void start_move_then_wait_slot(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->targetX = obj->owner->part->targetX + 0x1C00;
         obj->targetY = obj->owner->part->targetY;
         obj->targetH = obj->owner->part->targetH;
         ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->timer = 8;
         set_slot_value(0x58, -1);
         obj->state = timer_place_then_fire;
@@ -532,7 +479,7 @@ void timer_place_then_fire(struct ActorObj *obj)
     {
         sound_stop_song(0x58);
         set_slot_value(0x12B, -1);
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         effect_spawn_at(0x2454, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->state = pose_action5_prep_then_effect;
     }
@@ -551,7 +498,7 @@ void effect_timer_step(struct ActorObj *obj)
         obj->timer--;
         if ((s16)obj->timer <= 0)
         {
-            sprite_set_action(obj, 6, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x2470, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             gUnk_03000E3C = effect_from_table_obj(obj, 0x183E);
@@ -570,7 +517,7 @@ void pose_start_move_then_wait(struct ActorObj *obj)
 
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         obj->timer = 8;
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
@@ -580,7 +527,7 @@ void pose_start_move_then_wait(struct ActorObj *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = timer_place_then_fire_b;
     }
 }
@@ -599,7 +546,7 @@ void timer_place_then_fire_b(struct ActorObj *obj)
     if (obj->index == 0)
     {
         set_slot_value(0x12B, -1);
-        sprite_set_action(obj, 9, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         effect_spawn_at(0x2462, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->state = stop_when_pose_active_c;
     }
@@ -657,14 +604,14 @@ void loop_targets_then_move(struct ActorObj *obj)
                     deadCand = 0;
                 }
             } while (deadCand != 0);
-            sprite_set_action(obj, 3, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
             *targetXPtr = target->part->targetX + 0x1C00;
             *targetYPtr = target->part->targetY;
             *targetHPtr = target->part->targetH;
             *flags |= 0x20;
             *motionSpeedPtr = moveSpeed;
             *motionStartPtr = 0;
-            start_motion(obj);
+            start_motion((struct MotionObj *)obj);
             *waitPtr = 8;
             obj->state = timer_place_then_fire;
         }

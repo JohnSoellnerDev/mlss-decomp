@@ -1,0 +1,48 @@
+#ifndef GUARD_FIELD_OBJ_CHILD_FORWARD_H
+#define GUARD_FIELD_OBJ_CHILD_FORWARD_H
+
+#include "global.h"
+
+struct ChildObj;
+struct Obj;
+
+/* Base object helpers (OAM, links, positions) and the forwarding of object updates to an attached child. */
+
+void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y);
+void obj_release_oam(struct Obj *obj);
+void save_prev_position(struct Obj *obj);
+u8 *set_low3_bits(u8 *field, u32 lo3);
+s32 obj_link_index(struct Obj *obj);
+void update_linked_pos(struct Obj *obj, struct Obj **entries, u8 a, u8 b);
+u8 update_if_active(struct Obj *obj);
+void update_facing_bits(struct Obj *obj);
+void obj_shift_state_slots(struct Obj *obj);
+void obj_start_state(struct Obj *obj);
+void obj_start_state_4(struct Obj *obj);
+void obj_set_state_flags(struct Obj *obj, u8 table_id);
+void obj_set_state_flags_alt(struct Obj *obj, u8 value);
+void child_forward_obj_step_motion(struct Obj *obj);
+struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg);
+void obj_reset_movement(struct Obj *obj);
+void obj_update_mode(struct Obj *obj);
+void obj_refresh_child_sprite(struct Obj *obj);
+void obj_set_mode_4(u8 *obj);
+void obj_update_flags_from_child(u8 *obj);
+u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked);
+void forward_child_70(u8 *obj, u32 a, u32 b);
+u32 forward_child_68(u8 *obj);
+void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag);
+void forward_child_58(u8 *obj);
+u32 forward_child_50(u8 *obj, u32 a, u32 b);
+void forward_child_88(u8 *obj);
+void forward_child_48(u8 *obj);
+void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs);
+void forward_child_flag_20(u8 *obj);
+void forward_child_28(u8 *obj);
+void forward_child_30(u8 *obj, u32 force);
+void forward_child_18(u8 *obj);
+void forward_child_10(u8 *obj, u32 a, u32 b, u32 d);
+void obj_update_child(struct ChildObj *obj);
+void obj_teardown(u8 *obj, u32 flags);
+
+#endif /* GUARD_FIELD_OBJ_CHILD_FORWARD_H */

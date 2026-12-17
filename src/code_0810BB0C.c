@@ -7,6 +7,12 @@
 #include "struct/bits11.h"
 #include "struct/bits7_e.h"
 #include "struct/fig.h"
+#include "actor/actor_candidates.h"
+#include "battle/battle_display.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "gfx/tile_slots.h"
 
 struct FigBody
 {
@@ -111,7 +117,6 @@ struct SlotChild
 
 extern struct World *gWorld;
 extern struct SysKeys gSys;
-struct Fig *candidate_for_slot(struct Fig *actor);
 
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
 static inline struct Fig *fig_handle(struct Fig *f)
@@ -119,12 +124,7 @@ static inline struct Fig *fig_handle(struct Fig *f)
     return (struct Fig *)((u8 *)f + 8);
 }
 
-void draw_text(void *bank, u8 maxTiles, u16 x, u16 y, u32 text, u8 pal);
-void vram_slots_draw_number(void *bank, u8 maxTiles, u16 x, u16 y, u32 value, u8 pal, u32 align, u32 font);
 u32 vcount_store(u32 *p);
-void copy_gauge_tiles(void *obj);
-void fill_slot(void *slot, u32 idx, u32 v);
-void draw_obj_display(void *obj);
 
 extern const struct ItemRow gItemTable[];
 extern u32 *gTextLangTable[];
@@ -147,32 +147,10 @@ struct EffRow
 extern vu16 gUnk_0200001A;
 extern u16 gUnk_0200001E;
 
-void draw_panel_values(struct Obj *obj);
-void clear_slot_entry(struct Obj *obj);
-void panel_slide_step(struct Obj *obj);
-void step_slot_object(struct Obj *obj);
 void obj_release_node(void *node);
-void sprite_entry_update(struct SlotChild *sub);
 struct Obj *list_add_task(void *list, void *next);
 struct Obj *raster_line_add(void *fn, u32 kind, void *arg);
 struct Obj *task_create_list_4c(void *next, void *obj);
-void release_slot4_tiles(void);
-void set_tile_slot(void *slot, u32 idx, u32 flag, u32 value, u32 p5, u32 p6, u32 p7);
-void draw_slot_frame(void *slot, u32 idx, u32 rect, u32 kind);
-void draw_slot_text(void *slot, u32 idx, u32 x, u32 y, void *text, u32 color);
-void bg_slide_out(void);
-void bg_slide_timer(struct Obj *obj);
-void bg_restore_while_busy(struct Obj *obj);
-void scroll_text_step(struct Obj *obj);
-void timer_window_setup(void);
-void update_voice_message(void);
-void retract_window_panel(struct Obj *obj);
-void release_tile_slot(void *obj, u8 idx);
-void release_slot_object(u32 idx);
-void *spawn_obj_by_id(u32 id, u32 variant, u32 attr, u32 mode);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void timer_object_state_db08(struct Obj *obj);
-void battle_bg_scroll_callback(void);
 extern u16 gUnk_02000048;
 
 static inline void *world_slot4(void)
@@ -250,7 +228,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             {
                 pal = 1;
             }
-            draw_text(bank, 9, 0, (u16)(row * 0xB + 1), gTextLangTable[gSys.lang][item], pal);
+            draw_text(bank, 9, 0, (u16)(row * 0xB + 1), (u8 *)gTextLangTable[gSys.lang][item], pal);
             break;
         }
         case 1:
@@ -279,7 +257,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 pal = 1;
             }
             y = (u16)(row * 0xB + 1);
-            draw_text(bank, 0xC, 0, y, *(u32 *)rec->names[gSys.lang], pal);
+            draw_text(bank, 0xC, 0, y, (u8 *)(*(u32 *)rec->names[gSys.lang]), pal);
             vram_slots_draw_number(bank, 0xC, 0x60, y, frame, pal, 1, 0);
             break;
         }
@@ -373,7 +351,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 pal = 3;
             }
             y = (u16)(row * 0xB + 1);
-            draw_text(bank, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
+            draw_text(bank, 0xF, 8, y, (u8 *)(*gItemTable[item].names[gSys.lang]), pal);
             vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, 0);
             break;
         }
@@ -423,11 +401,11 @@ void draw_world_effect_rows(struct EffRow *obj)
                               gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
                 draw_slot_frame(gWorld->slot4Tiles, 3, 2, 2);
                 fill_slot(gWorld->slot4Tiles, 2, 0x90);
-                obj->unk4 = copy_gauge_tiles;
+                obj->unk4 = (void (*)(void *))copy_gauge_tiles;
             }
             else
             {
-                copy_gauge_tiles(obj);
+                copy_gauge_tiles((struct Obj *)obj);
             }
             goto display;
         }
@@ -437,7 +415,6 @@ display:
     draw_obj_display(obj);
 }
 
-void set_world_effect(u32 flags);
 /* Draws the sprites of one list panel (kind 0, 1 or 2) into OAM and moves its scroll position so the
  * cursor stays in view. kind 1 draws the single cursor sprite, kind 2 draws up to five item icons. */
 void draw_obj_display(void *obj)
@@ -743,8 +720,6 @@ struct Obj *spawn_slot_marker(u32 index)
     return marker;
 }
 
-u32 to_bcd(s32 value);
-void battle_display_draw_number(u32 high, u32 low, s32 x, s32 y, u32 angle);
 
 /* Draws the BCD number `value` as 8x8 digit sprites (tiles 0x49 + 2 * digit, palette 11) ending at x. */
 static inline void draw_digits_49(u32 value, u32 x, s32 y)
@@ -1171,7 +1146,7 @@ void update_slot_display(u32 index)
         rec = (struct SlotChild *)spawn_obj_by_id(0x7001, 0, 2, 1);
         obj->unk8 = (struct Child *)rec;
     }
-    obj_load_record(rec, frame, -1, 0, 0);
+    obj_load_record((struct RecObj *)rec, frame, -1, (void (*)(void *, s32))0, 0);
     rec->unk0 = fig->unkD8 / 0x100 - 0xE;
     rec->unk2 = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
     ((struct Bits1F *)&rec->unk1F)->top = 1;
@@ -1187,7 +1162,7 @@ void update_slot_display(u32 index)
     {
         if ((s16)rec->unk4 == 0x100)
         {
-            sprite_entry_update((struct SlotChild *)rec);
+            sprite_entry_update((struct SpriteEnt *)rec);
             obj->unk4 = clear_slot_entry;
         }
         else
@@ -1295,7 +1270,7 @@ void step_slot_object(struct Obj *obj)
             ((struct Bits12 *)&child->unk12)->b4 = 0;
             obj->unk4 = clear_slot_entry;
         }
-        sprite_entry_update(child);
+        sprite_entry_update((struct SpriteEnt *)child);
     }
 }
 
@@ -1339,7 +1314,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             if (gSys.repeat & 0x80)
             {
-                target = fig_handle(candidate_for_slot(actor));
+                target = fig_handle((struct Fig *)candidate_for_slot((struct Rec *)actor));
             }
         }
         else if (gSys.repeat & 0x40)

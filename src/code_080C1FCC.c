@@ -10,6 +10,11 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "hero/jitter_place.h"
+#include "system/agb_main.h"
 
 struct WorldNode
 {
@@ -23,20 +28,10 @@ extern u8 *gParty;
 extern struct KeyState gSys;
 
 void state_stack_advance_progress(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
 void step_motion(struct HeroBody *body);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
-void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-void hero_b_slot_anim_rate_next(struct HeroBody *body);
-void hero_a_follow_partner_target(struct HeroBody *body);
-void visible_place_hero_a_active_link_partner(struct HeroBody *body);
-void hero_a_visible_place_on_target(struct HeroBody *body);
-void hero_pair_place_and_finish(struct HeroBody *body);
-void hero_a_wide_step_finish(struct HeroBody *body);
 
 /* Attack step: waits for hero B's timed progress to finish. Then plays sound 0x7E, starts hero A's
  * action 9 (art 0x2034) if it can still act, spawns effect 0 on hero A and moves on to
@@ -58,10 +53,10 @@ void hero_a_active_fx_anim_next(struct HeroBody *body)
         set_slot_value(0x7E, -1);
         if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
         {
-            sprite_set_action(body_a, 9, 0x2034, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 9, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, (struct ActorObj *)body_a);
         body->state = hero_b_slot_anim_rate_next;
     }
 }
@@ -81,7 +76,7 @@ void hero_b_slot_anim_rate_next(struct HeroBody *body)
         set_slot_value(0xAF, -1);
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            sprite_set_action(body_b, 7, 0x2063, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 7, 0x2063, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -116,7 +111,7 @@ void hero_a_follow_partner_target(struct HeroBody *body)
     if ((hero_b->body.flags & 0x20) != 0)
     {
         set_slot_value(0x7E, -1);
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, (struct ActorObj *)body_a);
         if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
         {
             place_targets(body_a, target->targetX / 0x100 + target->ofsX - 0xA,
@@ -125,7 +120,7 @@ void hero_a_follow_partner_target(struct HeroBody *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            sprite_set_action(body_a, 0xA, 0x2034, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0xA, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
         }
         body->state = visible_place_hero_a_active_link_partner;
@@ -153,18 +148,18 @@ void visible_place_hero_a_active_link_partner(struct HeroBody *body)
         set_slot_value(0x63, -1);
         ((struct HeroCcBits *)&body_a->cc)->low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action(body_a, target, 0, 0, 0x0803008B);
+        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)target, 0, 0, 0x0803008B);
         body_a->count = body_a->count + 1;
         /* still has hp, or can't be defeated */
         if (target->data->unkF6 > 0 || (target->data->flags111 & 2) != 0)
         {
             x = target->targetX / 0x100 + target->ofsX + 4;
             y = target->targetY / 0x100 + target->ofsY;
-            effect_spawn_at(0x6E3, x, y, 0x10, target);
+            effect_spawn_at(0x6E3, x, y, 0x10, (struct ActorObj *)target);
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            sprite_set_action(body_a, 0xB, 0x2034, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0xB, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
         body->state = hero_a_visible_place_on_target;

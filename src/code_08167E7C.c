@@ -6,6 +6,12 @@
 #include "struct/obj_lists.h"
 #include "struct/lang_text.h"
 #include "struct/sys_state.h"
+#include "gfx/sprite_parts.h"
+#include "math/vec3_lerp.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_setup.h"
+#include "scene/sprite_nodes.h"
+#include "text/text_window.h"
 
 extern const u8 gClassEb10[];
 extern const u8 gClassEb28[];
@@ -30,8 +36,6 @@ void heap_free(void *ptr);
 void heap_free_b(void *ptr);
 u32 arc_tan2(s32 x, s32 y);
 void obj_set_table_fields(void *obj, u32 table);
-void obj_list_pass_0a8c(void);
-void obj_load_record(void *obj, u32 record, s32 flags, u32 arg3, u32 arg4);
 void obj_update_sprites(void *obj);
 void obj_init_big(void *obj, u32 a, u32 b, u32 c);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
@@ -44,7 +48,6 @@ void obj_init_class_38fa(void *obj, u32 value);
 void obj_set_frame_table(void *obj, const void *table);
 void obj_refresh_flags(void *obj, u32 value);
 void obj_release_sprites(void *obj);
-void triple_copy(void *dst, const void *src);
 void obj_clear_buffer(void *grid);
 void obj_set_offset(void *grid, s32 x, s32 y);
 void obj_child_ram_call(void *grid, s32 *args, u32 kind);
@@ -187,9 +190,6 @@ void obj_init_triples_class(void *obj);
 void obj_start_tween_len(void *obj, u32 a, u32 b);
 void obj_init_single(void *obj);
 u8 obj_slot0_is_empty(void *obj);
-void write_var(u16 id, u16 value);
-void game_var_write(s32 index, u8 value);
-void update_obj_list(void);
 extern u16 gUnk_03000374[];
 extern const u8 gObjScript08215556[];
 extern const u8 gObjScript082157d6[];
@@ -962,7 +962,6 @@ extern u8 fill_rect_4bpp_clip[];
 extern const u8 gHeapTagRaw[];
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void triple_set(void *dst, s32 a, s32 b, s32 c);
 /* Allocates the path's copy of path_step_main (4-byte aligned) and clears its 15 entries in
  * three tables; a1..a3 are stored at unk21C..unk224. */
 struct GridObj *path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
@@ -979,9 +978,9 @@ struct GridObj *path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
     obj->path234 = (void *)code_start;
     for (i = 0; i < 15; i++)
     {
-        triple_set((u8 *)obj + i * 12, 0, 0, 0);
-        triple_set((u8 *)obj + 0xB4 + i * 12, 0, 0, 0);
-        triple_set((u8 *)obj + 0x168 + i * 12, 0, 0, 0);
+        triple_set((struct Triple *)((u8 *)obj + i * 12), 0, 0, 0);
+        triple_set((struct Triple *)((u8 *)obj + 0xB4 + i * 12), 0, 0, 0);
+        triple_set((struct Triple *)((u8 *)obj + 0x168 + i * 12), 0, 0, 0);
     }
     obj->unk21C = a1;
     obj->unk220 = a2;
@@ -1106,10 +1105,10 @@ struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, 
     group->dirZ = 0;
     group->angle = 0;
     group->dirX = 0x100;
-    triple_set(&group->centerX, x, y, z);
-    triple_set(group->unk20, 0, 0, 0);
-    triple_set(&group->endAX, 0, 0, 0);
-    triple_set(&group->endBX, 0, 0, 0);
+    triple_set((struct Triple *)(&group->centerX), x, y, z);
+    triple_set((struct Triple *)group->unk20, 0, 0, 0);
+    triple_set((struct Triple *)(&group->endAX), 0, 0, 0);
+    triple_set((struct Triple *)(&group->endBX), 0, 0, 0);
     group->unk54 = 0;
     group->unk58 = 0;
     do
@@ -1165,13 +1164,13 @@ void obj_place_pair(struct GridGroup *group, u32 mode)
         /* computed apart from side so the compiler doesn't derive one address from the other */
         follower = (side & 1) + 3;
         obj_place_child((&group->objA)[side], mode, group->angle + 0x80, &group->centerX, side * 2 + 1);
-        triple_copy(&(&group->objA)[follower]->unk18, &(&group->objA)[side]->unk18);
+        triple_copy((struct Triple *)(&(&group->objA)[follower]->unk18), (struct Triple *)(&(&group->objA)[side]->unk18));
         if (((&group->objA)[side]->flags & visibleBit) != 0)
             obj_update_sprites((&group->objA)[follower]);
         else
             obj_release_sprites((&group->objA)[follower]);
     }
-    triple_copy(&group->objC->unk18, center);
+    triple_copy((struct Triple *)(&group->objC->unk18), (struct Triple *)center);
     ((struct GridSprite *)group->objC->unk10)->word0C = group->angle << 8;
     offX = group->dirX * 18;
     centerX = group->centerX;

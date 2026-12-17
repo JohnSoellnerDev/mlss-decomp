@@ -2,6 +2,8 @@
 
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_rem_step.h"
+#include "effect/point_model_turn_step.h"
 
 
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),

@@ -1,6 +1,13 @@
 #include "global.h"
 #include "structs.h"
 #include "ram_routines.h"
+#include "gfx/sprite_parts.h"
+#include "math/vec3_lerp.h"
+#include "minigame/jump_rope.h"
+#include "minigame/stack_game.h"
+#include "scene/obj_blocks.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 struct RawKeys
 {
@@ -19,10 +26,8 @@ void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *obj_init_big(void *obj, u32 first);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
 void list_insert(void *list, void *node);
-void write_var(u16 id, u16 value);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void timer_set(void *timer, u32 limit);
-void anim_task_start(void *task, u32 a, const void *table, u32 b, u32 c);
 extern const u8 gHeapTagAnimTaskData[];
 
 struct ChildPart
@@ -198,27 +203,13 @@ struct ChildObj
 #define SPRITE_MIRROR_OFS 0x11
 #define SPRITE_MIRROR_FLIP 0x40
 
-void obj_sync_children_pos(struct ChildObj *obj);
-void obj_step_bounce(struct ChildPart *part);
-void obj_set_flag88_slot97(struct ChildObj *obj);
-void obj_clear_flag88_slot97(struct ChildObj *obj);
-void obj_aim_children(struct ChildObj *obj);
-void obj_step_stage2(struct StageObj *obj);
-void obj_spawn_phase(struct StageObj *obj);
-void obj_step_stage4(struct StageObj *obj);
-u32 rand_scaled(u32 a, u32 b);
 extern const u8 gChaseReturnTable[];
 void set_slot_value(u32 id, s32 value);
-void obj_place_children(struct PlacedObj *p, u32 mode);
-void obj_step_child_speeds(struct ChildObj *obj);
-void obj_move_child_step(struct ChildObj *obj);
 u32 timer_tick(void *timer);
 void palette_fill(u32 v);
 void slot_reset(u32 idx);
 void set_slot_target(u32 a, u32 b, u32 c);
 void obj_copy_pos_to_shadow(void *src);
-void obj_tween_state(struct StageObj *obj);
-void obj_step_children(struct ChildObj *obj);
 void obj_script_step(void *obj);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *part, s32 pos, s32 a, s32 b, s32 c, ByteArg d);
@@ -226,15 +217,9 @@ typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFl
 #define OBJ_SETUP_SLOT_FLAG ((void (*)(void *, s32, s32, s32, s32, SlotFlagArg))obj_setup_slot)
 u32 obj_is_done(void *obj);
 u32 get_flag_bit(u32 id);
-void win_draw_text(void *spr, u32 image, s32 x, s32 y, u32 flag);
-void obj_load_record(void *rec, u32 id, u32 a, u32 b, u32 c);
 void obj_init_class_38fa(void *part, u32 v);
 void obj_list_update_pos(void *children, u32 a, u32 b);
-void obj_update_anim_pair(void *anim, u32 a, u32 b);
-void update_obj_list(void);
 void sound_stop_song(u32 id);
-u32 obj_flush_anim(void *sprite);
-void obj_release_and_flush(void *sprite, u32 mode);
 extern const u8 gText[];
 
 static inline u32 sys_lang(void)
@@ -361,7 +346,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
         part->unk70 = speed;
         if (speed > 0x100)
             part->unk70 = 0x100;
-        obj_step_bounce(part);
+        obj_step_bounce((struct EffectObj *)part);
     }
     else
     {
@@ -370,7 +355,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
         part->unk70 = speed;
         if (speed < -0x200)
             part->unk70 = -0x200;
-        obj_step_bounce(part);
+        obj_step_bounce((struct EffectObj *)part);
     }
 
     if (gSys.keys & A_BUTTON)
@@ -380,7 +365,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
         part->unk70 = speed;
         if (speed > 0x100)
             part->unk70 = 0x100;
-        obj_step_bounce(part);
+        obj_step_bounce((struct EffectObj *)part);
     }
     else
     {
@@ -389,13 +374,13 @@ void obj_step_child_speeds(struct ChildObj *obj)
         part->unk70 = speed;
         if (speed < -0x200)
             part->unk70 = -0x200;
-        obj_step_bounce(part);
+        obj_step_bounce((struct EffectObj *)part);
     }
 
     if (gSys.keys & (A_BUTTON | B_BUTTON))
-        obj_set_flag88_slot97(obj);
+        obj_set_flag88_slot97((struct EffectObj *)obj);
     else
-        obj_clear_flag88_slot97(obj);
+        obj_clear_flag88_slot97((struct EffectObj *)obj);
     obj_aim_children(obj);
 }
 
@@ -776,19 +761,12 @@ s32 obj_chase_step(struct ChaseObj *ball, s32 list, s32 line, void *left, void *
 
 void task_insert(void *node, u8 kind, ...);
 void timer_init_default(void *timer);
-u32 read_var(u16 id);
 void *obj_init_empty(void *list);
-void *window_obj_setup(void *obj, u32 a, u32 b, u32 c, u32 d);
 void *obj_clear(void *obj, u32 a);
 void obj_set_pos(void *obj, s32 x, s32 y);
 void obj_tween_step(void *obj);
 void vram_load_packed(const void *src, void *dst);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
-void lookup_or_alloc_13b4(u32 bank, u32 id, s32 tiles, u32 reuse);
-void lookup_or_alloc_14b8(u32 bank, u32 id, s32 tiles, u32 reuse);
-void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
-struct PlacedObj *obj_create_group(void *obj, void *list, u32 best);
-void obj_set_wait_60(struct SpawnAnim *anim);
 extern const u8 gStageClass[];
 extern const u8 gHeapTagListBlock[];
 extern const u8 gHeapTagWindow08217bbc[];
@@ -904,7 +882,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
   list_insert(obj->children, obj->partA = (struct PartA *) obj_create_pair_children(heap_alloc2(0x8C, 0, gHeapTagPairChildren, 0), obj->children));
   list_insert(obj->children, obj->part30 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackA, 0), obj->children, 0, 0x8000, 0x80));
   list_insert(obj->children, obj->part34 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackB, 0), obj->children, 0xF000, 0x8000, -0x80));
-  obj->placed38 = obj_create_group(heap_alloc2(0x54, 0, gHeapTagTween, 0), obj->children, best);
+  obj->placed38 = (struct PlacedObj *)obj_create_group(heap_alloc2(0x54, 0, gHeapTagTween, 0), obj->children, best);
   anim = heap_alloc2(0x20, 0, gHeapTagPair, 0);
   list = obj->children;
   for (i = 0; i < 2; i++)
@@ -917,8 +895,8 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u32 data)
     child->y = 0x3000;
   }
 
-  obj_set_wait_60(anim);
-  obj_update_anim_pair(anim, 1, 0);
+  obj_set_wait_60((struct EffectObj *)anim);
+  obj_update_anim_pair((struct DigitPair *)anim, 1, 0);
   obj->anim3C = anim;
   list_insert(obj->children, obj->target = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7));
   obj_create_sprite_10(obj->target, 4, 0x5007, 0, 0xA, 2);
@@ -981,7 +959,7 @@ void obj_step_stages(struct StageObj *game)
         obj_step_stage4(game);
         break;
     case STACK_STAGE_PAUSE:
-        obj_tween_state(game);
+        obj_tween_state((struct EffectObj *)game);
         break;
     case STACK_STAGE_FADE_OUT:
         if ((u8)timer_tick(&game->timer4C))
@@ -1102,7 +1080,7 @@ void obj_step_children(struct ChildObj *obj)
     } while (node != 0);
 
 place:
-    obj_place_children(obj->placed38, 0);
+    obj_place_children((struct DigitPanel *)obj->placed38, 0);
 }
 
 void obj_step_stage2(struct StageObj *obj)
@@ -1136,17 +1114,17 @@ void obj_step_stage2(struct StageObj *obj)
     bounce->unk70 += 0x20;
     if (bounce->unk70 > 0x100)
         bounce->unk70 = 0x100;
-    obj_step_bounce(bounce);
+    obj_step_bounce((struct EffectObj *)bounce);
     bounce = obj->partA->bounce2;
     bounce->unk70 += 0x20;
     if (bounce->unk70 > 0x100)
         bounce->unk70 = 0x100;
-    obj_step_bounce(bounce);
+    obj_step_bounce((struct EffectObj *)bounce);
     obj_aim_children((struct ChildObj *)obj->partA);
     obj_script_step(obj->part30);
     obj_script_step(obj->part34);
-    obj_place_children(obj->placed38, 0);
-    obj_update_anim_pair(obj->anim3C, 0, 0);
+    obj_place_children((struct DigitPanel *)obj->placed38, 0);
+    obj_update_anim_pair((struct DigitPair *)obj->anim3C, 0, 0);
 
     switch (obj->substate)
     {
@@ -1169,7 +1147,7 @@ void obj_step_stage2(struct StageObj *obj)
         obj->part34->unk84 += 0x100;
         if (obj->part34->unk84 > 0x23FF)
         {
-            obj_load_record(obj->target->rec, 0xA, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
             OBJ_SETUP_SLOT_FLAG(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             obj->substate = 2;
         }
@@ -1181,15 +1159,15 @@ void obj_step_stage2(struct StageObj *obj)
             if (r == 0)
             {
                 off = 0x8C0;
-                win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C824))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
-                obj_load_record(obj->target->rec, 0xB, 0, 0, r);
+                win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C824))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
+                obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, r);
                 obj->substate = 3;
             }
             else
             {
                 off = 0x8C0;
-                win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
-                obj_load_record(obj->target->rec, 0xB, 0, 0, 0);
+                win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
+                obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
                 obj->substate = 4;
             }
         }
@@ -1200,8 +1178,8 @@ void obj_step_stage2(struct StageObj *obj)
         {
             obj_release_and_flush(obj->sprite, 0);
             off = 0x8C0;
-            win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
-            obj_load_record(obj->target->rec, 0xB, 0, 0, r);
+            win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
+            obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, r);
             obj->substate = 4;
         }
         break;
@@ -1210,7 +1188,7 @@ void obj_step_stage2(struct StageObj *obj)
         if (r == 0)
         {
             obj_release_and_flush(obj->sprite, 0);
-            obj_load_record(obj->target->rec, 0xA, 0, 0, r);
+            obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, r);
             OBJ_SETUP_SLOT_FLAG(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             obj->substate = 5;
         }
@@ -1366,25 +1344,23 @@ void obj_spawn_phase(struct StageObj *obj)
     if (obj->tick != 0)
     {
         obj->tick--;
-        obj_update_anim_pair(obj->anim3C, 0, 0);
+        obj_update_anim_pair((struct DigitPair *)obj->anim3C, 0, 0);
         if (obj->tick == 0)
         {
-            obj_load_record(obj->part48->sprite, 0x25, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->part48->sprite, 0x25, 0, (void (*)(void *, s32))0, 0);
             obj->part48->sprite[0x12] |= 0x10;
         }
     }
     else
     {
-        obj_update_anim_pair(obj->anim3C, 0, 1);
+        obj_update_anim_pair((struct DigitPair *)obj->anim3C, 0, 1);
     }
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
 
-void write_var(u16 id, u16 value);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void timer_set(void *timer, u32 limit);
-void anim_task_start(void *task, u32 a, const void *table, u32 b, u32 c);
 extern const u8 gHeapTagAnimTaskData[];
 /* Stage 4 of the stage object. Steps the parts and bounces, adds each chasing child's distance to
    the placed record's count (capped at 999, with its best value kept), then runs the substate
@@ -1411,13 +1387,13 @@ void obj_step_stage4(struct StageObj *obj)
     bounce->unk70 -= 0x20;
     if (bounce->unk70 < -512)
         bounce->unk70 = -512;
-    obj_step_bounce(bounce);
+    obj_step_bounce((struct EffectObj *)bounce);
     bounce = obj->partA->bounce2;
     bounce->unk70 += 0x20;
     limit = 0x100;
     if (bounce->unk70 > limit)
         bounce->unk70 = limit;
-    obj_step_bounce(bounce);
+    obj_step_bounce((struct EffectObj *)bounce);
     obj_aim_children((struct ChildObj *)obj->partA);
 
     chaseCount = 0;
@@ -1445,14 +1421,14 @@ void obj_step_stage4(struct StageObj *obj)
         }
         node = next;
     }
-    obj_place_children(obj->placed38, 0);
+    obj_place_children((struct DigitPanel *)obj->placed38, 0);
 
     switch (obj->substate)
     {
     case 0:
         zero = 0;
         obj->tick = zero;
-        obj_load_record(obj->part48->sprite, 0x25, 0, 0, zero);
+        obj_load_record((struct RecObj *)obj->part48->sprite, 0x25, 0, (void (*)(void *, s32))0, zero);
         ((u8 *)obj->part48->sprite)[0x12] |= 0x10;
         flag88_slot97_set(obj->partA);
         obj_setup_slot(obj->part30, obj->part30->x, 0x8000, 0, 0x3C, zero);
@@ -1478,7 +1454,7 @@ void obj_step_stage4(struct StageObj *obj)
         obj->part34->unk84 += 0x100;
         if (obj->part34->unk84 > 0x23FF)
         {
-            obj_load_record(obj->target->rec, 0xA, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
             obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, one);
             obj->substate = 4;
         }
@@ -1500,23 +1476,23 @@ void obj_step_stage4(struct StageObj *obj)
                 {
                     tween_groups_set_flag_bit(0x1F1, 1);
                     off = 0x8C0;
-                    win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C860))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
-                    obj_load_record(obj->target->rec, 0xB, 0, 0, r);
+                    win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C860))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
+                    obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, r);
                     obj->substate = 8;
                 }
                 else
                 {
                     off = 0x8C0;
-                    win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C9B4))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
-                    obj_load_record(obj->target->rec, 0xB, 0, 0, 0);
+                    win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C9B4))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
+                    obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
                     obj->substate = 7;
                 }
             }
             else
             {
                 off = 0x8C0;
-                win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C9A0))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
-                obj_load_record(obj->target->rec, 0xB, 0, 0, 0);
+                win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C9A0))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
+                obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
                 obj->substate = 7;
             }
         }
@@ -1526,16 +1502,16 @@ void obj_step_stage4(struct StageObj *obj)
         {
         case 1:
             obj_release_and_flush(obj->sprite, 0);
-            obj_load_record(obj->target->rec, 0xA, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
             obj_setup_slot(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)r);
             obj->substate = 5;
             break;
         case 2:
         case 0x3E7:
-            obj_load_record(obj->target->rec, 0xB, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
             obj_release_and_flush(obj->sprite, 0);
             off = 0x8C0;
-            win_draw_text(obj->sprite, ((const struct { u32 text[8]; } *)(gText + 0x11C874))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
+            win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C874))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
             obj->substate = 8;
             break;
         }

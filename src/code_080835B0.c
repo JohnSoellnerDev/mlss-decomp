@@ -8,6 +8,15 @@
 #include "struct/pose_bits11.h"
 #include "struct/bits11.h"
 #include "struct/frame_obj.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_parts.h"
+#include "gfx/tile_slots.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
+#include "system/agb_main.h"
+#include "system/driver_params.h"
 
 struct ActiveMgr
 {
@@ -34,16 +43,9 @@ extern u8 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gSys[];
 extern u8 gUnk_02000180[];
-u32 table_085213b8(u32 index);
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern const u8 gSpriteObjectTag[];
 void obj_setup_map_object(struct PartObj *obj, u32 prio, u32 arg, u32 cfg, s32 a, s32 b, u32 ptr);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void unknown_code_08084032(struct PartObj *obj, s32 x, s32 y);
 
 /* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
 struct FramePose
@@ -171,17 +173,15 @@ struct ModeBits76
     u8 hi : 2;
 };
 
-void obj_setup_load(struct SpriteRec *p, s32 image);
-void sprite_entry_update(struct SpriteRec *p);
 
 static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, s32 flip, s32 bit4, s32 anim)
 {
     u16 img = p->partImage;
-    obj_load_record(p, mode, flags, 0, 0);
+    obj_load_record((struct RecObj *)p, mode, flags, (void (*)(void *, s32))0, 0);
     p->partImage = img;
     ((struct PoseBits12 *)&p->bits12)->b3 = 0;
     ((struct PoseBits11 *)&p->flags11)->bit6 = flip;
-    sprite_entry_update(p);
+    sprite_entry_update((struct SpriteEnt *)p);
     p->anim20 = anim;
     ((struct PoseBits12 *)&p->bits12)->b4 = bit4;
 }
@@ -288,7 +288,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags)
                 case 0x2054: image = 0x206B; break;
                 }
                 if (image != 0 && image != defImage) {
-                    obj_setup_load(part, image);
+                    obj_setup_load((struct SpriteObj *)part, image);
                 }
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
@@ -351,7 +351,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags)
                     return;
                 }
                 if (image != defImage) {
-                    obj_setup_load(part, image);
+                    obj_setup_load((struct SpriteObj *)part, image);
                 }
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
                 return;
@@ -371,7 +371,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, u32 flags)
     }
 
     if (image != defImage) {
-        obj_setup_load(part, image);
+        obj_setup_load((struct SpriteObj *)part, image);
     }
     ring = obj->ring;
     if (ring == 0) {
@@ -669,7 +669,6 @@ s32 find_frame_entry(struct FrameObj *obj, s32 index)
     return -1;
 }
 
-void menu_entry_refresh(void *menu, u32 idx, u32 zero);
 extern u8 gUnk_02000280[];
 void refresh_sprite_state(void)
 {
@@ -702,7 +701,7 @@ void refresh_sprite_state(void)
                 entry = (u8 *)(i * 0x1C + *(u32 *)(table + 0x2C));
                 if ((entry[1] & 0xF) == 0xD && (entry[0] & 3) != 0)
                 {
-                    menu_entry_refresh(table, (u8)i, 0);
+                    menu_entry_refresh((struct MenuTable *)table, (u8)i, 0);
                     break;
                 }
             }
@@ -889,7 +888,7 @@ void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
     pos[0] = x;
     pos[1] = y;
     pos[2] = h;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
     unknown_code_08084032(obj, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
     obj->unk8 = packedH;
@@ -1008,7 +1007,6 @@ void list_append_active(struct PartObj *node)
 
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
-u32 table_085213b8(u32 index);
 /* Puts node at the head of the active list in gModelCtx, unless node is NULL, is already the head, or
  * its next and prev links differ (it is already on a list). */
 void list_push_active(struct PartObj *node)
@@ -1096,8 +1094,8 @@ struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
     u32 prio2;
     u32 prio4;
 
-    obj = create_obj_de4(0, id, mode, -1, -1, -1, -1);
-    obj_load_record(obj, variant, -1, 0, 0);
+    obj = (struct PartObj *)create_obj_de4(0, id, mode, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj, variant, -1, (void (*)(void *, s32))0, 0);
     prio = attr & 3;
     flags = obj->unk1F;
     flags = (flags & -4) | prio;

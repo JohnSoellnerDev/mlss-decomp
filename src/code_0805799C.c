@@ -6,6 +6,10 @@
 #include "struct/map_loader_obj.h"
 #include "struct/track_obj.h"
 #include "struct/map_obj.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_overlay.h"
+#include "scene/sprite_nodes.h"
+#include "system/save_game.h"
 
 struct SceneObj
 {
@@ -63,13 +67,9 @@ extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 void task_insert(void *node, u8 kind);
 void task_remove(void *node, u32 kind);
-void run_pending_obj_callbacks(void);
-void obj_list_pass_0a8c(void);
 extern u8 gUnk_03000DD0[];
 extern u8 gUnk_0203FFF8[];
 void set_irq_callback(u32 kind, void *cb);
-u8 *ptr_03000ffc_plus_1ff8(void);
-u32 eeprom_save_slots(void *rec, u32 mode);
 extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];

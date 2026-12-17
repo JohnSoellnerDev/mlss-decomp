@@ -5,6 +5,15 @@
 #include "struct/slot_table.h"
 #include "struct/slot_pos.h"
 #include "struct/script_thread.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
+#include "menu/result_screen.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_modes.h"
+#include "script/object_cmds.h"
+#include "script/part_cmds.h"
+#include "script/scene_task.h"
+#include "system/agb_main.h"
 
 u32 apply_obj_mode(void *, void *, void *);
 u32 binary_op_and_set_var(void *, void *, void *, void *, void *, void *);
@@ -250,18 +259,15 @@ extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
-void *init_obj_slot_table(void *block);
 void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
 extern u8 gSys[];
 extern u8 *gWorkBuf;
-void state_apply_hero_stats(struct OwnerObj *owner);
 void slot_read_pos(void *obj, s32 idx, s16 *a, s16 *b, s16 *c);
 void slot_set_pos_abs(void *obj, u32 idx, s32 x, s32 y, s32 z);
 void refresh_slot_view(void *obj, s32 idx);
 void slot_reload_record(void *obj, s32 idx, s32 value);
 void slot_set_flag6(void *obj, s32 idx, s32 flag);
 void set_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index, u32 value);
-void set_text_ptrs(u32 a);
 void start_timer_display(void);
 void voice_message_step(void);
 u32 slot_find_max_key(void *unused0, s32 threshold);
@@ -269,16 +275,10 @@ u32 slot_find_min_key(void *unused0, s32 threshold);
 u32 slot_widest_span(void *unused0, s32 threshold);
 s32 slot_get_field(void *obj, s32 idx, s32 field);
 
-void heap_free(void *p);
-void heap_free_b(void *p);
-void obj_detach_active(void *sprite);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *init_text_obj(void *mem, u32 a, u32 b, u32 c);
 u32 load_u32(void *p);
 void reset_obj_params_b(void *ctx, void *obj, u32 a, u32 b, u16 s5, u8 s6);
 u32 restore_obj_word0(void *ctx, void *obj);
-u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 idx);
-void set_targets_from_record(void *obj);
 void change_item_count(u8 item, s16 count);
 void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
 void slot_set_value(struct OwnerObj *obj, u32 idx, s32 value, u32 flag);
@@ -291,8 +291,6 @@ void update_slot_markers(void);
 void release_slot_objects(void);
 void release_timer_tiles(void);
 extern u8 *gUnk_03000FC0;
-u32 node_step(struct OwnerObj *obj, u8 *node);
-u32 run_node_command(struct OwnerObj *obj, u8 *node, u32 *buf);
 void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u8 *advanced);
 
 struct Flags110
@@ -428,7 +426,7 @@ u32 cmd_call_cf0(void *obj, u32 unused, s32 *args)
         }
         if (*(u32 *)(rec + 0x54) != 0)
         {
-            set_targets_from_record(rec + 8);
+            set_targets_from_record((struct Actor *)(rec + 8));
         }
     }
     return 1;
@@ -1175,10 +1173,10 @@ u32 cmd_node_stream(struct OwnerObj *obj, u8 *rec)
     {
         return 0;
     }
-    while ((u8)node_step(obj, rec) == 0)
+    while ((u8)node_step((u8 *)obj, rec) == 0)
     {
         decode_stream_run(rec, args, gUnk_03000FC0, obj->state + 0x1700, obj->state + 0x1794, rec + 0xA8);
-        if ((u8)run_node_command(obj, rec, args) == 0)
+        if ((u8)run_node_command((u8 *)obj, rec, args) == 0)
         {
             return 1;
         }
@@ -1332,7 +1330,7 @@ void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, u32 gfx, u16
     obj->bgEntry = entry;
     flags_vars_setup_bg_layer(entry, layer, pal, (void *)gfx, 2, bgArg, state + 0x1790, (void *)zero, (void *)zero);
     mem = heap_alloc2(4, 0, gLayerEntryTag, 0);
-    obj->slotTable = init_obj_slot_table(mem);
+    obj->slotTable = init_obj_slot_table((u8 **)mem);
 }
 
 void set_mark_callbacks(void);
@@ -1514,7 +1512,6 @@ void heap_free_owner(struct HeapOwner *owner, u32 flags)
 struct Owner;
 struct ScriptThread;
 void owner_tick_records(struct Owner *owner);
-void release_obj_131c(void *p);
 void tick_obj_timer(void *ctx, struct ScriptThread *thread);
 void toggle_on_motion_done(struct Owner *owner, struct ScriptThread *thread, u8 slot);
 void tick_slot_timer(struct Owner *owner, struct ScriptThread *thread, u8 slot);
@@ -1638,7 +1635,6 @@ void owner_step(struct Owner *owner)
     }
 }
 
-void entity_camera_offset(struct ObjList *list, u32 idx, s32 *x, s32 *y);
 u32 lang_table_pair(struct TextEntry *entry, u32 arg);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
 void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
@@ -1659,7 +1655,7 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
   attr = 9;
   idx = (((u32) ((u8 *) owner->list)[0x208]) << 29) >> 31;
   ent = ((u8 **) (((u8 *) owner->list) + 0x28))[idx];
-  entity_camera_offset(owner->list, idx, &cx, &cy);
+  entity_camera_offset((struct SceneObj *)owner->list, idx, &cx, &cy);
   if (y > 0x54)
   {
     mode = 2;

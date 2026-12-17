@@ -3,6 +3,11 @@
 #include "struct/actor_pose.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/chain.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -89,30 +94,11 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void sound_stop_song(u32 song);
-void wait_for_index(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_begin_chain(struct ActorObj *obj);
-void obj_motion_fast_start(struct ActorObj *obj);
-void chain_obj_index_wait_action4(struct ActorObj *obj);
-void obj_timer_action5(struct ActorObj *obj);
-void obj_timer_action6(struct ActorObj *obj);
-void obj_timer_place_a(struct ActorObj *obj);
-void obj_action_e_idle(struct ActorObj *obj);
-void obj_place_and_notify(struct ActorObj *obj);
-void obj_pose_action_b(struct ActorObj *obj);
-void chain_obj_wait_ready_action2(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_alloc_anim(struct ActorObj *obj);
-u32 obj_query_part3(struct ActorObj *obj);
-u32 obj_unlink_end(struct ActorObj *obj);
-void obj_idle_action8(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void set_slot_value(u32 id, s32 value);
-void start_motion(struct ActorObj *obj);
 u32 mt19937_next(void);
 
 /* Per-frame update of a chained effect object: while its owner is not hidden (unk76 bit 7) and has
@@ -124,7 +110,7 @@ void obj_chain_cull(struct ActorObj *obj)
 
     if (((obj->owner->unk76 & 0x80) == 0) && obj->owner->posH == 0)
     {
-        partner_link_update(obj, obj->owner, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
     }
     t = obj->timer;
     obj->timer = t - 1;
@@ -198,7 +184,7 @@ u32 unknown_code_0806355c(struct ActorObj *obj)
 void obj_action_e_idle(struct ActorObj *obj)
 {
     sprite_set_action(obj, 0xE, 0, 0);
-    obj->state = wait_for_index;
+    obj->state = (void (*)(struct ActorObj *))wait_for_index;
 }
 
 /* Counts the object's place timer down one frame at a time. When it runs out, plays
@@ -263,7 +249,7 @@ void obj_motion_fast_start(struct ActorObj *obj)
         set_rebuild_flag(obj);
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = chain_obj_index_wait_action4;
     }
@@ -344,7 +330,7 @@ void obj_spawn_child_11c(struct ActorObj *obj)
                           obj->baseH / 0x100 + 16, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         obj->child = child;
         obj_child_flags(obj, child, 0x20);
-        child->handler68 = on_arrive;
+        child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default(child);

@@ -4,6 +4,7 @@
 #include "struct/metatile_map_obj.h"
 #include "struct/scroll_obj.h"
 #include "struct/map_loader_obj.h"
+#include "system/agb_main.h"
 
 struct SysWords
 {
@@ -32,8 +33,6 @@ extern const u8 gHeapTagObjBuf70[];
 extern const u8 gHeapTagObjBuf78[];
 extern u8 gUnk_03000DE8[];
 
-void task_insert(void *node, u8 kind, u32 data);
-void task_remove(void *node, u32 kind);
 void free_block_if_bit0(void *ptr, u32 flags);
 void clear_byte_0a(void *p);
 void load_map_layout(u8 *obj);
@@ -44,10 +43,7 @@ void write_scroll_shadows(u8 *obj);
 void copy_map_layers_12(u8 *obj, u32 unused);
 void obj_setup_track_layouts(u8 *obj);
 void redraw_track_tiles(u8 *obj);
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
-void heap_free_a(void *p);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-u32 dma_cancel_request(u32 dst);
 void draw_metatile_2x2(u8 *obj, u32 layer, s32 col, s32 row, u16 tile);
 
 /* The map object's layer sizes as redraw_map_column reads them (struct TrackObj in code_0805799C.c). */
@@ -82,7 +78,6 @@ extern u16 gUnk_02000010[];
 void map_load_chunks(u8 *obj);
 void map_load_metatiles(u8 *obj);
 void map_blit_chunks(u8 *obj);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void map_obj_draw(u8 *obj);
 
 /* Redraws the part of one metatile layer's row that is on screen into the BG buffer: the 16-tile
@@ -421,7 +416,7 @@ u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u32 arg, u16 areaIndex, u16 extr
     u32 clear;
     u16 firstPhase;
 
-    task_insert(obj, prio, arg);
+    task_insert((struct ListNode *)obj, prio, (u8 *)arg);
     *(const u8 **)(obj + 0x18) = gMapObjLoadClass;
     clear = 0;
     firstPhase = -5;
@@ -465,8 +460,6 @@ extern const u8 gTbase[];
 extern const u8 gLoadList[];
 /* a copy request: [0] state (0 = done, 2 = queued), [1] source, [2] destination, [3] 0 */
 extern u32 gUnk_03000DC0[];
-/* queues a copy request for the interrupt handler, or runs it at once when none is installed */
-void table_register(void *entry);
 
 /*
  * One step of the map loader's loading phases (the u16 at obj + 0x1C counts up from -5 to 0):
@@ -501,7 +494,7 @@ void obj_load_step(u8 *obj)
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
             gUnk_03000DC0[2] = *(u32 *)(obj + 0x70);
             gUnk_03000DC0[3] = zero;
-            table_register(gUnk_03000DC0);
+            table_register((struct UnpackJob *)gUnk_03000DC0);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
@@ -522,7 +515,7 @@ void obj_load_step(u8 *obj)
             req[1] = (u32)(gfx + offsets[entry]);
             req[2] = *(u32 *)(obj + 0x70) + 0x2000;
             req[3] = state;
-            table_register(req);
+            table_register((struct UnpackJob *)req);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
@@ -544,7 +537,7 @@ void obj_load_step(u8 *obj)
             req[1] = (u32)(gfx + offsets[entry]);
             req[2] = *(u32 *)(obj + 0x70) + 0x4000;
             req[3] = state;
-            table_register(req);
+            table_register((struct UnpackJob *)req);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
@@ -824,7 +817,7 @@ void obj_free_buffers_and_remove(u8 *obj, u32 kind)
     {
         heap_free_a(buf);
     }
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Returns byte 1 (unk1) of the gAreaEntryTable entry for area index `areaIdx`; the flag bit of the index is not masked here. */
@@ -1042,14 +1035,14 @@ void sub_0805AA20(u8 *obj, u32 kind)
 {
     *(const u8 **)(obj + 0x18) = gClassDc68;
     free_block_if_bit0(obj + 0x20, 2);
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Sets up a task object of class gClassDc68: inserts it into task list `kind` with `data`, sets its
  * class, and clears the flag byte (+0xA) of the block embedded at obj+0x20. Returns obj. */
 u8 *init_vt_08cddc68(u8 *obj, u8 kind, u32 data)
 {
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     *(const u8 **)(obj + 0x18) = gClassDc68;
     clear_byte_0a(obj + 0x20);
     return obj;
@@ -1073,7 +1066,7 @@ struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u32
     u8 bgIndex0;
     u8 bgIndex1;
 
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     obj->desc = (void *)gMapObjDescriptor;
     obj->spriteCtx = spriteCtx;
     obj->tilemap = heap_alloc(0x2000, 1, gHeapTagMapObjBuf38, 0);
@@ -1178,7 +1171,7 @@ void map_obj_update(struct MapLoaderObj *obj)
         gUnk_03000DC0[1] = (u32)(animGfx + part);
         gUnk_03000DC0[2] = (u32)obj->gfx;
         gUnk_03000DC0[3] = 0;
-        table_register(gUnk_03000DC0);
+        table_register((struct UnpackJob *)gUnk_03000DC0);
         obj->phase++;
         break;
     case -3:
@@ -1193,7 +1186,7 @@ void map_obj_update(struct MapLoaderObj *obj)
         gUnk_03000DC0[1] = (u32)(animGfx + part);
         gUnk_03000DC0[2] = (u32)obj->gfx;
         gUnk_03000DC0[3] = status;
-        table_register(gUnk_03000DC0);
+        table_register((struct UnpackJob *)gUnk_03000DC0);
         break;
     case -2:
         if (gUnk_03000DC0[0] != 0)

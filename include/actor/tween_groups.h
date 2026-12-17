@@ -1,0 +1,91 @@
+#ifndef GUARD_ACTOR_TWEEN_GROUPS_H
+#define GUARD_ACTOR_TWEEN_GROUPS_H
+
+#include "global.h"
+
+struct BigObj;
+struct Obj;
+struct ObjList;
+struct PairObj;
+struct Timer;
+struct TweenObj;
+
+/* Tween groups: object scripts, jump tweens, child objects and their lists, sprite creation, flags and timers. */
+
+struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
+void update_obj_sprite_pos(struct BigObj *obj, u32 camX, u32 camY);
+void obj_set_anim_from_offset(struct BigObj *obj);
+void obj_update_frame_flags(struct BigObj *obj);
+u32 obj_script_step(struct BigObj *obj);
+void tween_groups_obj_start_move(struct BigObj *obj, s32 height, s32 length, u8 oneWay);
+void tween_groups_obj_step_move(struct BigObj *obj);
+u32 *create_obj_group_5005(u32 *table);
+void obj_init_pair(struct PairObj *banner, u32 level);
+u32 *create_obj_group_5001(u32 *table);
+void init_obj_table_classes(u32 *table);
+struct BigObj *create_obj_group_500b(struct BigObj *obj);
+void obj_init_children_classes(struct BigObj **children, u8 flagged);
+u32 obj_tween_step(struct TweenObj *obj);
+u32 *flag_word_ptr(u16 flagId);
+u32 get_flag_bit(u32 flagId);
+void tween_groups_set_flag_bit(u16 flag, u8 value);
+void obj_copy_pos_to_shadow(struct TweenObj *obj);
+u32 obj_is_idle(struct TweenObj *obj);
+void obj_start_tween_len(struct TweenObj *obj, u32 x, u32 y);
+void obj_start_tween(struct TweenObj *obj, u32 x, u32 y, u32 frames, u32 phase2);
+void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
+void free_if_bit0(void *mem, u32 flags);
+struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
+u32 cmp_u16_pair_ge(struct Timer *timer);
+u32 timer_tick(struct Timer *timer);
+void timer_set(struct Timer *timer, u32 frames);
+void free_if_bit0_b(void *block, u32 flags);
+void timer_init_default(struct Timer *timer);
+u32 obj_children_done(u32 *obj);
+void obj_set_child_table(struct Obj *obj);
+void obj_load_scaled_anims(struct Obj *obj, u32 value);
+void obj_init_children_sprites(struct Obj *obj);
+void obj_refresh_children(struct Obj *group);
+void obj_run_children_free(struct Obj *group, u32 flags);
+u32 obj_triples_done(struct Obj *triples);
+void obj_init_triples_class(struct Obj *triples);
+void obj_set_child_class_3a04(struct Obj *obj, u32 group, u32 slot);
+void obj_refresh_triples(struct Obj *obj);
+void obj_run_triples_free(struct Obj *obj, u32 flags);
+u32 obj_slot0_is_empty(struct Obj *obj);
+void obj_init_single(struct Obj *obj);
+void obj_wait_children_done(struct Obj *obj);
+void obj_run_children3_free(struct Obj *group, u32 flags);
+void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
+void tween_groups_obj_destroy(struct Obj *obj, u32 flags);
+void obj_init_empty(struct Obj *obj);
+void obj_set_class_38fa(struct Obj *obj, u32 mode, u32 offset);
+void tween_start_set_cls38fa(struct Obj *obj, u32 height, u32 length, u8 oneWay);
+void obj_init_class_38fa(struct Obj *obj, u32 offset);
+void obj_set_table_44(struct Obj *obj, void *table);
+u32 obj_set_table_and_init(struct Obj *obj, const void *table);
+void obj_set_table_fields(struct Obj *obj, void *table);
+u32 obj_is_done(struct Obj *obj);
+void obj_release_sprites(struct Obj *obj);
+void obj_update_sprites(struct Obj *obj);
+void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z);
+void obj_copy_mode_fields(struct Obj *obj);
+void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSize, s32 recordId, u32 prio);
+void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, s32 anim, u32 prio);
+void obj_set_frame_table(struct Obj *obj, void *table);
+void obj_destroy_sprites(struct Obj *obj, u32 flags);
+u32 gate_flag_set(u16 mask);
+void clear_gate_flags(void);
+u32 obj_list_count_value(struct ObjList *list, u32 kind);
+void obj_list_drain(struct ObjList *list);
+void obj_list_remove_call(struct ObjList *list, struct Obj *node);
+void obj_list_unlink(struct ObjList *list, struct Obj *node);
+void list_insert(struct ObjList *list, struct Obj *obj);
+void list_destroy(struct Obj *list, u32 flags);
+void init_vt_08cdead8(struct Obj *obj);
+void obj_class_eae8_free(struct Obj *obj, u32 flags);
+void init_vt_08cdeae8(struct Obj *obj, u32 value);
+void palette_fill(u16 color);
+void vram_load_packed(const u8 *src, void *dst);
+
+#endif /* GUARD_ACTOR_TWEEN_GROUPS_H */

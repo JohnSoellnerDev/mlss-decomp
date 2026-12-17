@@ -10,6 +10,17 @@
 #include "struct/effect.h"
 #include "struct/cam_target.h"
 #include "struct/spr_bits11.h"
+#include "actor/actor_motion.h"
+#include "battle/battle_display.h"
+#include "battle/turn_states.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "script/part_cmds.h"
+#include "script/party_rewards.h"
+#include "script/scene_task.h"
+#include "script/slot_cmds.h"
+#include "script/slot_values.h"
 
 struct OwnerState
 {
@@ -246,37 +257,21 @@ struct SlotSprite
 };
 
 
-void give_reward(u32 item, u32 amount, u32 flag);
-u32 change_item_count(u8 index, u16 amount);
 extern const u8 gRomMotionTable[];
-u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 s8);
 void run_slot_script(s32 index);
-void sprite_entry_update(void *obj);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 u8 is_state_busy(void);
-void pool_slot_init(u32 a, u32 b);
-void apply_offset_row(u32 value, u32 delta);
 void draw_sprite_small(u32 kind, u32 x, u32 y);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
 void display_finish(u32 a, s32 b);
 void display_pause(void);
-void update_slot_markers(void);
-void release_slot_objects(void);
-void task_slot_write(struct Owner *cur, u32 kind, u32 entry);
 void obj_detach_active(void *obj);
-void obj_release(void *obj);
-void record_slot_hit(struct Slot *slot, struct World *world);
-void state_hero_menu_plain(void);
 u8 sub_obj_running(void *menu);
 u8 world_entry_ready(void);
-void start_motion(void *obj);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, void *owner);
 void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
-void slot_set_timer(s16 idx, u32 value);
 void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void task_spawn_wait_idle(void *obj);
-u32 cmd_reset_obj_part(struct Owner *obj, u8 *state, u32 *params, u8 idx);
 
 /* Saves slot idx's current animation set and action (and, for a gWorld slot, its flip flag) in its
    object, so that slot_apply_anim can put them back later. Slots 0-7 are gWorld->slots' objects,
@@ -376,7 +371,7 @@ void slot_reload_record(void *unused0, s16 idx, u16 record)
         u32 saved5C = sprite->unk5C;
         u32 saved60 = sprite->unk60;
         u8 bit29 = sprite->bit1_29;
-        obj_load_record(sprite, sprite->action, (s16)record, 0, 0);
+        obj_load_record((struct RecObj *)sprite, sprite->action, (s16)record, (void (*)(void *, s32))0, 0);
         sprite->flip = flip;
         sprite->unkE = savedE;
         sprite->unk5C = saved5C;
@@ -851,7 +846,7 @@ void slot_start_motion(s16 index, u8 refresh_ring)
         offset += (u32)*work;
         obj = (struct SlotObj *)(offset + 0x300);
     }
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     task_spawn_wait_idle(obj);
     if (obj->ring != 0 && refresh_ring != 0)
     {
@@ -928,7 +923,7 @@ void obj_task_attach(struct TaskObj *obj)
 {
     s32 flags;
 
-    task_slot_write(gWorld->cur, obj->unkF4, obj->unkE8);
+    task_slot_write((u8 *)gWorld->cur, obj->unkF4, obj->unkE8);
     flags = gWorld->flags2BF;
     flags |= 4;
     gWorld->flags2BF = flags;
@@ -952,7 +947,7 @@ void obj_task_attach_idx(struct TaskObj *obj)
     args[0] = 1;
     args[1] = arg2;
     ((struct PartRec *)task->unk2C)[partIdx + 1].unkA0 = 0;
-    cmd_reset_obj_part(task, (u8 *)task->unk2C, args, partIdx);
+    cmd_reset_obj_part((struct OwnerObj *)task, (u8 *)task->unk2C, args, partIdx);
     flags = gWorld->flags2BF;
     flags |= 4;
     gWorld->flags2BF = flags;
@@ -1400,10 +1395,7 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
 }
 
 extern const u8 gRomMotionTable[];
-u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 s8);
 void run_slot_script(s32 index);
-void sprite_entry_update(void *obj);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 /* Script command: records a hit on slot args[0], places that slot's part at its spot in gRomMotionTable
  * for the current layout, runs the slot's script and refreshes its sprite. Returns 1. */
 u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
@@ -1525,7 +1517,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
 /* Script command: applies offset row args[1] (gOffsetRows) to the object in slot args[0]. Always returns 1. */
 u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
 {
-    apply_offset_row(gWorld->slots[args[0]]->unk10, args[1]);
+    apply_offset_row((struct PartObj *)gWorld->slots[args[0]]->unk10, args[1]);
     return 1;
 }
 
@@ -1574,7 +1566,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
         u8 *pool = gWorkBuf + (slot * 0xD0 + 0x980);
         struct SlotObj *obj = (struct SlotObj *)(pool - 0x680);
         if ((obj->state76 & 6) == 6)
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
     }
     return 1;
 }

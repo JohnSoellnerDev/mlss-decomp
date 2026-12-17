@@ -5,6 +5,17 @@
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
 #include "struct/key_ram.h"
+#include "effect/point_model_zoom_grow_spin.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_parts.h"
+#include "minigame/slot_puzzle.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_setup.h"
+#include "scene/sprite_nodes.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 struct HudObj
 {
@@ -126,19 +137,13 @@ void task_remove(void *node, u32 kind);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
 void *obj_init_big(void *obj, u32 first);
-void obj_restore_counter_tiles(void *obj);
-void obj_draw_counter(void *obj);
-void obj_list_pass_0a8c(void);
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-void write_var(u16 id, u16 value);
 void window_destroy(void *win, u32 flags);
-void obj_run_callbacks(void);
 void set_flags_2_3(u32 v);
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void obj_copy_mode_fields(void *obj);
 void obj_update_frame_flags(void *obj);
 void obj_set_table_44(void *obj, const void *table);
@@ -154,10 +159,6 @@ extern s16 gSineTable[];
 extern s16 gCosineTable[];
 extern struct ModelCtx *gModelCtx;
 
-u32 block_flag_byte(struct ObjRecord *rec);
-void oam_list_rows_b(u32 model, u32 h);
-void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
-void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
 
 // The slot HUD object (code_081702A4.c's struct SlotObj).
 struct SlideHud
@@ -227,12 +228,7 @@ static inline void slide_part_c_setup_inline(struct HudObj *obj)
     obj->unk6C = 0;
 }
 
-void obj_build_jitter_table(struct OwnerSlots *obj, const u8 *src, u8 shuffle, u8 reset);
-void obj_update_slot(struct HudObj *cursor, struct OwnerSlots *board);
-void obj_update_slot_2(struct HudObj *cursor, struct OwnerSlots *board);
-void owner_update_children(struct OwnerSlots *owner, void *list);
 void obj_tween_step(void *tween);
-void obj_update_sprite_mode(struct HudObj *obj, struct OwnerSlots *owner, u32 x, u32 y);
 s32 obj_flush_anim(const void *win);
 void obj_slide_setup(void *win, s32 x, s32 y, s32 steps);
 u8 obj_slide_advance(void *win);
@@ -241,7 +237,6 @@ u8 obj_is_done(void *obj);
 void obj_set_table_fields(void *obj, const void *table);
 void win_draw_text(void *win, u32 text, s32 x, s32 y, u32 flag);
 void obj_list_update_pos(void *list, u32 a, u32 b);
-void update_obj_list(void);
 extern const u8 gSlideOwnerJitterTableStage0[];
 extern const u8 gSlideOwnerJitterTableStage8[];
 void obj_phase_slide_a(struct SlideHud *obj)
@@ -259,15 +254,15 @@ void obj_phase_slide_a(struct SlideHud *obj)
         y = raw - 0x18;
     }
     flag = 0;
-    obj_update_slot(obj->scriptA, obj->board);
-    obj_update_slot_2(obj->scriptB, obj->board);
-    owner_update_children(obj->board, obj->list1C);
+    obj_update_slot((struct HudSprite *)obj->scriptA, (struct SlotObj *)obj->board);
+    obj_update_slot_2((struct HudSprite *)obj->scriptB, (struct SlotObj *)obj->board);
+    owner_update_children((struct HudCounter *)obj->board, obj->list1C);
     obj_tween_step(obj->tween38);
-    obj_update_sprite_mode(obj->sprites34, obj->board, obj->scriptA->unk18, obj->scriptB->unk20);
+    obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board, obj->scriptA->unk18, obj->scriptB->unk20);
     switch (obj->stage48)
     {
     case 0:
-        obj_build_jitter_table(obj->board, gSlideOwnerJitterTableStage0, 0, 1);
+        obj_build_jitter_table((struct HudCounter *)obj->board, gSlideOwnerJitterTableStage0, 0, 1);
         obj->board->unkE8 |= 0x800;
         obj->stage48 = 1;
         break;
@@ -357,7 +352,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
     case 8:
         if (!obj_slide_advance(obj->window20))
             break;
-        obj_build_jitter_table(obj->board, gSlideOwnerJitterTableStage8, 0, 0);
+        obj_build_jitter_table((struct HudCounter *)obj->board, gSlideOwnerJitterTableStage8, 0, 0);
         obj->board->unkE8 &= 0xFF7F;
         obj->scriptA->unk74 &= 0xFFFE;
         obj->board->unkD8 = 0;
@@ -435,10 +430,8 @@ void obj_phase_slide_a(struct SlideHud *obj)
 
 void window_layout_plain(void *win, u32 text, s32 x, s32 y);
 u8 obj_script_step(void *obj);
-void obj_setup_slots_6x3(struct OwnerSlots *obj);
 void timer_set(void *timer, u32 frames);
 void *heap_alloc2(u32 size, u32 pool, const void *tag, u32 clear);
-void anim_task_start(void *task, u32 a, const void *anim, u32 b, u32 c);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 extern const u8 gCountOwnerJitterTable[];
 extern const u8 gOwnerInnerScript[];
@@ -463,11 +456,11 @@ void obj_phase_count_b(struct SlideHud *obj)
     text_x = spot_pos[0];
     text_y = spot_pos[1] - 0x18;
     text_flags = 0;
-    obj_update_slot(obj->scriptA, obj->board);
-    obj_update_slot_2(obj->scriptB, obj->board);
-    owner_update_children(obj->board, obj->list1C);
+    obj_update_slot((struct HudSprite *)obj->scriptA, (struct SlotObj *)obj->board);
+    obj_update_slot_2((struct HudSprite *)obj->scriptB, (struct SlotObj *)obj->board);
+    owner_update_children((struct HudCounter *)obj->board, obj->list1C);
     obj_tween_step(obj->tween38);
-    obj_update_sprite_mode(obj->sprites34, obj->board, obj->scriptA->unk18, obj->scriptB->unk20);
+    obj_update_sprite_mode((struct SlotObj *)obj->sprites34, (struct SlotOwner *)obj->board, obj->scriptA->unk18, obj->scriptB->unk20);
     switch (obj->stage48)
     {
     case 0:
@@ -481,7 +474,7 @@ void obj_phase_count_b(struct SlideHud *obj)
         if (obj->flags50 & 2)
             obj->flags50 &= 0xFFFD;
         else
-            obj_build_jitter_table(obj->board, gCountOwnerJitterTable, 1, 1);
+            obj_build_jitter_table((struct HudCounter *)obj->board, gCountOwnerJitterTable, 1, 1);
         obj->stage48 = 1;
         break;
     case 1:
@@ -541,7 +534,7 @@ void obj_phase_count_b(struct SlideHud *obj)
                     counter->unk6C = 0;
             }
             if ((u8)counter->unk74 != 0)
-                obj_draw_counter(counter);
+                obj_draw_counter((struct EffectObj *)counter);
         }
         if (obj->counter3C->unk6C != 0)
             break;
@@ -613,7 +606,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             obj_release_and_flush(obj->window20, 0);
             obj_set_table_fields(obj->scriptA, gPartBScriptAfterARelease);
             obj_set_table_fields(obj->scriptB, gPartCScriptAfterARelease);
-            obj_setup_slots_6x3(obj->board);
+            obj_setup_slots_6x3((struct HudCounter *)obj->board);
             obj->stage48 = 9;
             break;
         case 2:
@@ -674,9 +667,9 @@ void obj_phase_count_b(struct SlideHud *obj)
         }
         if (obj->flags50 & 8)
         {
-            obj_restore_counter_tiles(obj->counter3C);
+            obj_restore_counter_tiles((struct EffectObj *)obj->counter3C);
             obj_release_and_flush(obj->window20, 0);
-            obj_setup_slots_6x3(obj->board);
+            obj_setup_slots_6x3((struct HudCounter *)obj->board);
             obj->stage48 = 9;
             break;
         }
@@ -702,8 +695,8 @@ void obj_phase_count_b(struct SlideHud *obj)
     case 12:
         if (obj_flush_anim(obj->window20) != 0)
             break;
-        obj_restore_counter_tiles(obj->counter3C);
-        obj_setup_slots_6x3(obj->board);
+        obj_restore_counter_tiles((struct EffectObj *)obj->counter3C);
+        obj_setup_slots_6x3((struct HudCounter *)obj->board);
         obj->stage48 = 9;
         break;
     case 13:
@@ -1056,7 +1049,7 @@ void obj_frame_timer_step(struct HudObj *counter)
     }
     if ((u8)counter->unk74 != 0)
     {
-        obj_draw_counter(counter);
+        obj_draw_counter((struct EffectObj *)counter);
     }
 }
 
@@ -1074,7 +1067,7 @@ struct HudObj *init_vt_08cdeca8(struct HudObj *obj)
     obj_init_big(obj, 0xD);
     obj->classPtr = gClassCounter;
     obj_init_counters(obj);
-    obj_restore_counter_tiles(obj);
+    obj_restore_counter_tiles((struct EffectObj *)obj);
     return obj;
 }
 
@@ -1127,9 +1120,9 @@ void sprite_list_draw(struct Point1Obj *self)
     scaleVel = *cursor++;
     rec = obj->rec;
     l.model = rec->model;
-    blockFlags = block_flag_byte(rec);
+    blockFlags = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     yPtr = &l.y;
     zPtr = &l.z;
     oamSlot = &l.model;
@@ -1170,7 +1163,7 @@ void sprite_list_draw(struct Point1Obj *self)
         }
         l.y = obj->posY + l.y / 0x100;
         l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera(&l.x, yPtr, zPtr, 0);
+        offset_words_camera((u32)(&l.x), (u32)yPtr, (u32)zPtr, 0);
         oam_place_points(oamSlot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
         if (!modelSaved) {
             l.model = gModelCtx->model;
@@ -1218,9 +1211,9 @@ void sprite_list_draw_copy(struct Point1Obj *self)
     scaleVel = *cursor++;
     rec = obj->rec;
     l.model = rec->model;
-    blockFlags = block_flag_byte(rec);
+    blockFlags = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     yPtr = &l.y;
     zPtr = &l.z;
     oamSlot = &l.model;
@@ -1261,7 +1254,7 @@ void sprite_list_draw_copy(struct Point1Obj *self)
         }
         l.y = obj->posY + l.y / 0x100;
         l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera(&l.x, yPtr, zPtr, 0);
+        offset_words_camera((u32)(&l.x), (u32)yPtr, (u32)zPtr, 0);
         oam_place_points(oamSlot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
         if (!modelSaved) {
             l.model = gModelCtx->model;
@@ -1310,9 +1303,9 @@ void obj_zoom_grow2_3494(struct Point1Obj *self)
     scaleVel = *cursor++;
     rec = obj->rec;
     l.model = rec->model;
-    blockFlags = block_flag_byte(rec);
+    blockFlags = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(l.model, blockFlags);
+    oam_list_rows_b((struct OamRow *)l.model, blockFlags);
     yPtr = &l.y;
     zPtr = &l.z;
     oamSlot = &l.model;
@@ -1353,7 +1346,7 @@ void obj_zoom_grow2_3494(struct Point1Obj *self)
         }
         l.y = obj->posY + l.y / 0x100;
         l.z = obj->posZ + l.z / 0x100;
-        offset_words_camera(&l.x, yPtr, zPtr, 0);
+        offset_words_camera((u32)(&l.x), (u32)yPtr, (u32)zPtr, 0);
         oam_place_points(oamSlot, blockFlags, l.x, l.y, l.z << 14, 0, 0);
         if (!modelSaved) {
             l.model = gModelCtx->model;

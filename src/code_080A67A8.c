@@ -9,19 +9,17 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "hero/bros_node_carry.h"
+#include "system/agb_main.h"
 
 #define KEY_A 1
 #define KEY_B 2
 
 extern struct World *gWorld;
 
-void state_stack_advance_progress(struct HeroBody *body);
-void hero_b_drop_node_702c(struct HeroBody *body);
-void hero_b_drop_node_6c40(struct HeroBody *body);
-void hero_b_node_input_step_b_6a3c(struct HeroBody *body);
-void set_slot_value(u32 id, s32 value);
-void sprite_entry_update(struct HeroNode *node);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 extern u8 gSys[];
 
@@ -107,9 +105,9 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
     heroBody = &hero->body;
     progressEnd = 0x4000;
     progressStart = 0;
-    state_stack_advance_progress(heroBody);
+    state_stack_advance_progress((struct Actor *)heroBody);
     node = heroBody->node;
-    sprite_entry_update(node);
+    sprite_entry_update((struct SpriteEnt *)node);
     node->x = heroBody->sprite->unk0 + 0x14;
     node->y = heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;
@@ -151,7 +149,7 @@ after_zero:
     {
         struct HeroNode *rec = heroBody->node;
 
-        obj_load_record(rec, 1, -1, 0, 0);
+        obj_load_record((struct RecObj *)rec, 1, -1, (void (*)(void *, s32))0, 0);
         ((struct HeroSpriteBits *)&((struct HeroSprite *)rec)->flags)->mode = 0;
     }
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
@@ -185,9 +183,9 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
     heroBody = &hero->body;
     progressEnd = 0x4000;
     progressStart = 0;
-    state_stack_advance_progress(heroBody);
+    state_stack_advance_progress((struct Actor *)heroBody);
     node = heroBody->node;
-    sprite_entry_update(node);
+    sprite_entry_update((struct SpriteEnt *)node);
     node->x = heroBody->sprite->unk0 + 0x14;
     node->y = heroBody->sprite->unk2 - 0xE;
     node->z = heroBody->sprite->unkE - 1;

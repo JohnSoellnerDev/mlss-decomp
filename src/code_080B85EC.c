@@ -12,27 +12,18 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_arrive.h"
+#include "hero/place_actions.h"
+#include "system/agb_main.h"
 
 extern struct World *gWorld;
 extern struct KeyState gSys;
 
-void step_motion(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct HeroBody *owner);
-u32 find_frame_entry(struct HeroBody *obj, u32 index);
-void start_action_4(struct HeroBody *body);
-void hero_a_pick_partner(struct HeroBody *body);
-s32 resolve_contact_action(struct HeroBody *body, struct HeroBody *partner, u32 a, u32 b, u32 cb);
-void obj_slot_update(struct HeroBody *obj);
-void obj_free_parts(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 a, u32 b);
 
 /* HeroBody.mode bits 1-2: 2 or 4 means the body is drawn. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -169,18 +160,7 @@ static inline u32 world_mode_bit2_or_more(void)
     return (((struct WorldMode2Bits *)&gWorld->modeByte)->g23 & ~2) != 0;
 }
 
-void hero_pair_settle(void);
-void hero_a_place_at_b(struct HeroBody *body);
-void hero_a_join_b(struct HeroBody *body);
-void hero_b_step_frames_7954(struct HeroBody *body);
-void hero_b_settle_on_partner(struct HeroBody *body);
-void hero_a_follow_b(struct HeroBody *body);
-void hero_pair_link_fx(struct HeroBody *body);
-void hero_pair_settle_b(struct HeroBody *body);
-void hero_pair_confirm_85ec(struct HeroBody *body);
 
-void hero_b_pair_finish(struct HeroBody *body);
-void hero_b_place_at_target(struct HeroBody *body);
 void hero_pair_confirm_85ec(struct HeroBody *body)
 {
     struct HeroBody *a;
@@ -196,7 +176,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
     b = &gWorld->heroB->body;
     partner = body->partner;
     end = 0x4000;
-    step_motion(b);
+    step_motion((struct Actor *)b);
 
     if ((partner->mode & 6) == 6)
     {
@@ -206,7 +186,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
             frames_full(a, b, partner);
         display_flush();
         if (HERO_MODE_ACTIVE(b->mode))
-            b->state = hero_b_pair_finish;
+            b->state = (void (*)(struct HeroBody *))hero_b_pair_finish;
         return;
     }
 
@@ -233,11 +213,11 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
 
     if (step_in_window(b, lead8, end))
     {
-        set_body_part(b, 2, 0x18, 0, 0);
+        set_body_part((struct SpriteObj *)b, 2, 0x18, 0, 0);
         if ((gSys.unk3E & 2) != 0)
         {
             body_set_pose(2, b, 0x2E, 0);
-            obj_free_parts(b);
+            obj_free_parts((struct SpriteObj *)b);
             world_mode_set_bit5();
             if (!world_mode_bit2_or_more())
             {
@@ -263,7 +243,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
         else
             frames_full(a, b, partner);
         display_flush();
-        obj_free_parts(b);
+        obj_free_parts((struct SpriteObj *)b);
         goto after_zero;
     }
 
@@ -283,7 +263,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
     else
         frames_full(a, b, partner);
     display_flush();
-    obj_free_parts(b);
+    obj_free_parts((struct SpriteObj *)b);
     body_set_pose(6, b, 0x2E, 0);
 
 after_zero:
@@ -306,17 +286,17 @@ after_zero:
                 ((struct HeroCcBits *)&b->cc)->low = 0;
                 b->scale = 0x100;
             }
-            link = resolve_contact_action(b, partner, 0, 0, cb);
+            link = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)partner, 0, 0, cb);
             b->count++;
             if (!(cb & 0x10000) && link == 1)
             {
-                obj_slot_update(b);
+                obj_slot_update((struct Actor *)b);
                 return;
             }
             if (tmode > 1)
-                effect_spawn_at(0x2E29, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
+                effect_spawn_at(0x2E29, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, (struct ActorObj *)partner);
             else
-                effect_spawn_at(0x6E3, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
+                effect_spawn_at(0x6E3, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, (struct ActorObj *)partner);
             b->unkAE &= 0xFFF;
             ((struct HeroFlagBits *)&b->flags)->active = 1;
         }
@@ -327,7 +307,7 @@ after_zero:
         set_slot_value(0x55, -1);
         if (HERO_MODE_ACTIVE(b->mode))
         {
-            sprite_set_action(b, 7, 0x204D, 0);
+            sprite_set_action((struct SpriteObj *)b, 7, 0x204D, 0);
             ((struct HeroSpriteBits *)&b->sprite->flags)->mode = 1;
         }
         body->state = hero_b_place_at_target;

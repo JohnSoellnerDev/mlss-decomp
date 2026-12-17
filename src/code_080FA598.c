@@ -7,6 +7,9 @@
 #include "struct/spr_bits1_f.h"
 #include "struct/owner_state.h"
 #include "struct/spr_bits11.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "scene/script_owner.h"
 
 struct Slot
 {
@@ -57,8 +60,6 @@ static inline void spr_set_b6(u8 *spr, u32 flag)
 }
 
 void set_tween_anim(struct ObjList *list, u32 a, u32 b, u32 c);
-void slot_load_object(struct Owner *owner, u32 index);
-void slot_store_object(struct Owner *owner, u32 index);
 void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);
 u8 flags_vars_set_obj_state(u8 *owner1C, u32 a2, u8 *obj, u32 b, u32 c);
 u32 sub_08122768(struct ObjList *list);
@@ -68,8 +69,6 @@ void release_obj_slots(struct ObjList *list);
 void update_sprite_obj(struct ObjList *list);
 u32 restore_obj_word0(u8 *obj, u32 arg);
 void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 void reset_obj_params_a(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);

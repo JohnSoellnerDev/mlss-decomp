@@ -12,6 +12,13 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "hero/bros_timing.h"
+#include "hero/bros_walk_partner.h"
+#include "script/slot_values.h"
+#include "system/agb_main.h"
 
 extern struct World *gWorld;
 
@@ -37,15 +44,6 @@ struct PartyFlags
 
 extern struct KeyState gSys;
 
-void step_motion(struct HeroBody *body);
-void set_cur_flags_both(u32 value);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 a, u32 b);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct HeroBody *owner);
-void hero_b_sprite_grow_a_place(struct HeroBody *body);
 
 static inline void world_mode_or1(void)
 {
@@ -166,17 +164,6 @@ static inline void frames_full(struct HeroBody *a, struct HeroBody *b, struct He
     }
 }
 
-void state_stack_advance_progress(struct HeroBody *body);
-void hero_a_active_anims_pair(struct HeroBody *body);
-void hero_a_sprite_place_at_b(struct HeroBody *body);
-void hero_a_step_wait_press(struct HeroBody *body);
-void hero_a_active_clear_anim(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void enter_finish_rebuild(struct HeroBody *body);
 
 /* Cutscene step: copies bit 0 of party flag sets 0 and 3 into world mode bits 6-7, then sends
    hero B to 20 px right and 16 px up of its target and hero A to 34 px left and 16 px down of its
@@ -215,19 +202,19 @@ void hero_pair_place_then_a_clear(struct HeroBody *body)
         x = data->targetX / 0x100 + 20;
         y = data->targetY / 0x100 - 16;
         z = data->targetH / 0x100;
-        place_targets(body_b, x, y, z, -1);
-        set_motion_start(body_b, 0x300);
+        place_targets((struct Actor *)body_b, x, y, z, -1);
+        set_motion_start((struct Actor *)body_b, 0x300);
     }
 
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         if (body_b->data->poseIndex == -1)
         {
-            sprite_set_action(body_b, 0, 0x2002, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
         }
         else
         {
-            sprite_set_action(body_b, 0, 0x204F, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
         }
         ((struct HeroMirrorBits *)&body_b->sprite->mirror)->flip = (span = &body_b->span.a)[0] >= span[1];
         ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
@@ -236,7 +223,7 @@ void hero_pair_place_then_a_clear(struct HeroBody *body)
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         body_b->state = NULL;
-        enter_finish_rebuild(body_b);
+        enter_finish_rebuild((struct Actor *)body_b);
     }
 
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -245,19 +232,19 @@ void hero_pair_place_then_a_clear(struct HeroBody *body)
         x = data->targetX / 0x100 - 34;
         y = data->targetY / 0x100 + 16;
         z = data->targetH / 0x100;
-        place_targets(body_a, x, y, z, -1);
-        set_motion_start(body_a, 0x400);
+        place_targets((struct Actor *)body_a, x, y, z, -1);
+        set_motion_start((struct Actor *)body_a, 0x400);
     }
 
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         if (body_a->data->poseIndex == -1)
         {
-            sprite_set_action(body_a, 0, 0x2002, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
         }
         else
         {
-            sprite_set_action(body_a, 0, 0x204F, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
         }
         ((struct HeroMirrorBits *)&body_a->sprite->mirror)->flip = (span = &body_a->span.a)[0] >= span[1];
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
@@ -292,18 +279,18 @@ void hero_a_active_anims_pair(struct HeroBody *body)
     struct HeroBody *body_a = &hero_a->body;
     struct HeroBody *body_b = &gWorld->heroB->body;
 
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x88, -1);
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
-            sprite_set_action(body_a, 0, 0x202F, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0, 0x202F, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action(body_b, 0, 0x205F, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 0, 0x205F, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
         }
         body->state = hero_a_sprite_place_at_b;
@@ -335,16 +322,16 @@ void hero_a_sprite_place_at_b(struct HeroBody *body)
             x = body_b->targetX / 0x100 + body_b->ofsX;
             y = body_b->targetY / 0x100 + body_b->ofsY;
             z = body_b->targetZ / 0x100 + body_b->ofsZ - 12;
-            place_targets(body_a, x, y, z, -1);
+            place_targets((struct Actor *)body_a, x, y, z, -1);
             {
                 u16 height = 0x2F;
                 hero_a->body.height = height;
             }
-            set_motion_offsets(body_a, 0x466);
+            set_motion_offsets((struct Actor *)body_a, 0x466);
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            sprite_set_action(body_a, 0xE, 0x2030, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0xE, 0x2030, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
         body_a->place = 0;
@@ -374,7 +361,7 @@ void hero_a_step_wait_press(struct HeroBody *body)
     partner = body->partner;
     near = 0x4000;
     full = 0x4000;
-    step_motion(heroA);
+    step_motion((struct Actor *)heroA);
     rate = (s16)heroA->handle;
     lead8 = near - (rate << 3);
     near -= rate << 2;
@@ -399,11 +386,11 @@ void hero_a_step_wait_press(struct HeroBody *body)
 
     if (step_in_window(heroA, near, end))
     {
-        set_body_part(heroA, 1, 0x18, 0, 0);
+        set_body_part((struct SpriteObj *)heroA, 1, 0x18, 0, 0);
         if ((gSys.unk3E & 1) != 0)
         {
             body_set_pose(3, heroA, 0x2E, 0);
-            obj_free_parts(heroA);
+            obj_free_parts((struct SpriteObj *)heroA);
             world_mode_or1();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
             {
@@ -429,7 +416,7 @@ void hero_a_step_wait_press(struct HeroBody *body)
         else
             frames_full(heroA, heroB, partner);
         display_flush();
-        obj_free_parts(heroA);
+        obj_free_parts((struct SpriteObj *)heroA);
         goto after_zero;
     }
 
@@ -452,7 +439,7 @@ void hero_a_step_wait_press(struct HeroBody *body)
     else
         frames_full(heroA, heroB, partner);
     display_flush();
-    obj_free_parts(heroA);
+    obj_free_parts((struct SpriteObj *)heroA);
     body_set_pose(6, heroA, 0x2E, 0);
 
 after_zero:
@@ -460,7 +447,7 @@ after_zero:
     if (tmode != 0 && step_in_window(heroA, full, end) && tmode == 2)
     {
         if (heroA->place == 0)
-            effect_spawn_at(0x2F7D, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
+            effect_spawn_at(0x2F7D, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, (struct ActorObj *)heroA);
         heroA->place = 1;
     }
 
@@ -471,7 +458,7 @@ after_zero:
     if (step_reached(heroA, 0x4000))
     {
         set_slot_value(0x7C, -1);
-        sprite_set_action(heroA, 1, 0x2030, 0);
+        sprite_set_action((struct SpriteObj *)heroA, 1, 0x2030, 0);
         {
             u8 sprFlags = heroA->sprite->flags;
             heroA->sprite->flags = sprFlags | 0x10;

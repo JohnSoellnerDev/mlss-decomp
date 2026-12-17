@@ -3,6 +3,11 @@
 #include "ram_routines.h"
 #include "struct/part.h"
 #include "struct/sprite_node.h"
+#include "actor/actor_motion.h"
+#include "actor/part_flight.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
 
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
@@ -24,32 +29,12 @@ extern u8 gSys[];
 extern struct TileMap *gModelCtx;
 
 u32 query_contact(struct Part *obj);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-s32 is_state_busy(void);
 void wait_for_index(struct Part *obj);
-void start_motion(struct Part *obj);
 void sound_stop_song(u32 id);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 void set_slot_value(u32 id, s32 value);
-void obj_list_remove(struct Part *obj);
 void obj_release(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Part *owner);
-struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 h);
-void part_setup_render(struct Part *obj);
-void part_anim_wait(struct Part *obj);
-void refresh_slot_flags(void);
-void place_layer_tile(s32 x, s32 y, s32 z, s32 flag, u32 tile);
 
-void part_land_check(struct Part *obj);
-void part_owner_watch(struct Part *obj);
-void part_owner_idle(struct Part *obj);
-void part_offscreen(struct Part *obj);
-void part_unlinked_idle(struct Part *obj);
-void part_wait_ready_2(struct Part *obj);
-void part_setup_sprite(struct Part *obj);
-void part_motion_wait(struct Part *obj);
-void part_update_nodes(struct Part *obj);
 
 /* State of the shot part_launch_c fires: each frame it moves velA left and takes the y on the line
  * from its launch point (limA4, countA8) to its target (targetA, targetB). Once it is more than 32 px
@@ -67,13 +52,13 @@ void part_track(struct Part *obj)
     screen[0] = obj->posA / 0x100;
     screen[1] = obj->posB / 0x100;
     screen[2] = obj->height / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
     if (screen[0] < -0x20)
     {
         obj->posA = 0xF600;
         obj->posB = obj->owner->unk44 - 0x600;
         obj->height = obj->owner->unk48 + 0x2A00;
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->state = part_land_check;
     }
 }
@@ -91,9 +76,9 @@ u32 part_check_contact(struct Part *obj)
         obj->velA = obj->velA / 2;
         obj->velB = contact;
         obj->velH = contact;
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         set_slot_value(0x11F, -1);
-        sprite_set_action(&obj->owner->sprite, 0xC, 0, 0);
+        sprite_set_action((struct SpriteObj *)(&obj->owner->sprite), 0xC, 0, 0);
         obj->owner->ownerState = part_owner_watch;
         obj->state = part_offscreen;
         ret = 0;
@@ -113,7 +98,7 @@ void part_land_check(struct Part *part)
     part->posA -= part->velA;
     if (part->posA <= part->owner->baseH - 0xA00)
     {
-        sprite_set_action(&part->owner->sprite, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)(&part->owner->sprite), 0xA, 0, 0);
         set_slot_value(0x2E, -1);
         part->owner->ownerState = part_owner_idle;
         obj_release(part);
@@ -150,7 +135,7 @@ void part_owner_idle(struct Part *owner)
 {
     if (owner->sprite->flags12 & 8)
     {
-        sprite_set_action(owner, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)owner, 0xD, 0, 0);
         owner->state = wait_for_index;
     }
 }
@@ -161,7 +146,7 @@ void part_owner_idle_b(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
         obj->state = part_unlinked_idle;
     }
 }
@@ -200,7 +185,7 @@ void part_offscreen(struct Part *obj)
     screenX = obj->posA / 0x100;
     screenY = obj->posB / 0x100;
     screenZ = obj->height / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
+    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenZ), 0);
     if (screenY > 0x110)
     {
         obj_release(obj);
@@ -217,7 +202,7 @@ void part_unlinked_idle(struct Part *obj)
 {
     if (obj->next == 0)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
         obj->state = wait_for_index;
     }
 }
@@ -227,7 +212,7 @@ void part_wait_ready_2(struct Part *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = part_setup_sprite;
     }
 }
@@ -247,8 +232,8 @@ void part_setup_sprite(struct Part *obj)
         *flags |= 0x20;
         obj->size7C = 0x180;
         obj->step7A = 0;
-        start_motion(obj);
-        sprite_set_action(obj, 3, 0, 0);
+        start_motion((struct MotionObj *)obj);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         set_slot_value(0x6c, -1);
         obj->state = part_motion_wait;
     }
@@ -264,11 +249,11 @@ void part_motion_wait(struct Part *obj)
         sound_stop_song(0x6C);
         if (obj->flag9C == 0)
         {
-            sprite_set_action(obj, 4, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         }
         else
         {
-            sprite_set_action(obj, 7, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         }
         obj->timer = 0xA;
         obj->sprite->frame20 = 0x10;
@@ -296,7 +281,7 @@ void part_fly_drop(struct Part *obj)
     obj->targetH -= obj->stepH;
     if (obj->height <= 0)
     {
-        effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, obj);
+        effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, (struct ActorObj *)obj);
         set_slot_value(0x8B, -1);
 
         chain = obj_spawn(obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
@@ -320,9 +305,9 @@ void part_fly_drop(struct Part *obj)
         }
         chain->state = part_update_nodes;
 
-        sprite_set_action(obj, 0xF, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
         *timer = 1;
-        obj->state = part_setup_render;
+        obj->state = (void (*)(struct Part *))part_setup_render;
     }
 }
 
@@ -412,14 +397,12 @@ void part_spawn_timed(struct Part *obj)
         }
         else
         {
-            sprite_set_action(obj, 0x10, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
             obj->state = wait_for_index;
         }
     }
 }
 
-struct SpriteNode *sprite_node_release(struct SpriteNode *node);
-void partner_link_update(struct Part *obj, struct Part *other, u32 mode);
 struct Part *active_candidate(struct Part *owner);
 /* One frame of a chain's orbit: its radius (flag9C, 8.8) grows by its speed (velA, +0x14 a frame),
    and the trail nodes are laid out on an ellipse around the orbit centre, trimmed where a node's y
@@ -466,7 +449,7 @@ void part_update_nodes(struct Part *obj)
             {
                 do
                 {
-                    node = sprite_node_release(node);
+                    node = (struct SpriteNode *)sprite_node_release(node);
                 } while (node != 0);
             }
             break;
@@ -482,7 +465,7 @@ void part_update_nodes(struct Part *obj)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA0 == 0)
     {
-        partner_link_update(obj, partner, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
         obj->limA0 = 1;
     }
     cand = active_candidate(partner->owner);
@@ -494,7 +477,7 @@ void part_update_nodes(struct Part *obj)
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA4 == 0)
         {
-            partner_link_update(obj, partner, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
             obj->limA4 = 1;
         }
     }

@@ -2,6 +2,8 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
+#include "actor/chain.h"
+#include "system/agb_main.h"
 
 struct ActorObj
 {
@@ -73,10 +75,8 @@ extern s16 gUnk_03000E48[][2];
 extern const s16 gAnimOffsetTableA[][4][2];
 extern const s16 gAnimTableSpeed[];
 extern const u8 gHeapTagAnimBuf[];
-void *heap_alloc2(u32 size, u32 a, const void *tag, u32 c);
 void *clear_anim_record(void *block);
 void init_anim_record(u32 rec, void *points, u16 count, s16 c);
-void obj_poll_anim(struct ActorObj *obj);
 /* Starts the object's animation: a new anim record (gUnk_03000E18) is set up with five points, the base
  * position (in 1/256 units) and four points offset from the owner's part target, picked by paramA8. The
  * object then polls that record in obj_poll_anim. */

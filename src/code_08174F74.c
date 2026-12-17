@@ -1,6 +1,8 @@
 #include "global.h"
 
 #include "point1_obj.h"
+#include "effect/point_model_shrink_oam.h"
+#include "effect/point_model_zoom_grow_spin.h"
 
 extern s16 gSineTable[];
 extern s16 gCosineTable[];

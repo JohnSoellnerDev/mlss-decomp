@@ -4,6 +4,10 @@
 #include "struct/actor_pose.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
+#include "actor/actor_motion.h"
+#include "actor/base_moves.h"
+#include "actor/chain.h"
+#include "effect/particle_points.h"
 
 struct ActorObj
 {
@@ -93,58 +97,17 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void obj_wait_ready_action3(struct ActorObj *obj);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
 u32 query_contact(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_wait_ready_action2_next(struct ActorObj *obj);
-void obj_action3_place_sprite(struct ActorObj *obj);
-void obj_begin_chain(struct ActorObj *obj);
-void obj_motion_fast_start(struct ActorObj *obj);
-void obj_free_place_remove(struct ActorObj *obj);
-void obj_free_clear_remove(struct ActorObj *obj);
-void chain_obj_spawn_child_launch(struct ActorObj *obj);
-void obj_begin_move_fixed_x(struct ActorObj *obj);
-void obj_notify_action5_or_7(struct ActorObj *obj);
-void obj_timer_action6_or_8(struct ActorObj *obj);
-void chain_obj_index_wait_action4(struct ActorObj *obj);
-void obj_pose_action_b(struct ActorObj *obj);
-void chain_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_begin_linked_wait(struct ActorObj *obj);
-void obj_timer_action_a_idle(struct ActorObj *obj);
-void obj_timer_action5(struct ActorObj *obj);
-void obj_timer_action6(struct ActorObj *obj);
-void obj_timer_action6_spawn(struct ActorObj *obj);
-void obj_spawn_child_11c(struct ActorObj *obj);
-void obj_wait_ready_place(struct ActorObj *obj);
-void obj_timer_place_a(struct ActorObj *obj);
-void obj_action_e_idle(struct ActorObj *obj);
-void obj_place_and_notify(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
-void obj_index_wait_action5(struct ActorObj *obj);
-void obj_motion_slow_start(struct ActorObj *obj);
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_arc_motion_step(struct ActorObj *obj);
-void obj_counter_release(struct ActorObj *obj);
-void obj_index_action5(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_alloc_anim(struct ActorObj *obj);
-u32 obj_query_part3(struct ActorObj *obj);
-u32 obj_unlink_end(struct ActorObj *obj);
-void obj_idle_action8(struct ActorObj *obj);
-s32 chain_metric(struct ActorObj *obj);
 void obj_list_push_arg(struct ActorObj *obj, u32 arg);
-void obj_chain_cull(struct ActorObj *obj);
-void chain_link_end(struct ActorObj *obj);
-u32 obj_lookup_action1(struct ActorObj *obj, struct ActorObj *partner);
-void obj_action_a_timer(struct ActorObj *obj);
-void obj_sync_target_place(struct ActorObj *obj);
 extern u8 gSys[];
 u8 poll_spline_path(u32 buf, s32 *x, s32 *h);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
@@ -154,9 +117,7 @@ void obj_stop(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
 void heap_free_b(void *p);
 extern u32 gUnk_03000E18;
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void set_slot_value(u32 id, s32 value);
-void start_motion(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 mt19937_next(void);
@@ -286,7 +247,7 @@ void obj_motion_slow_start(struct ActorObj *obj)
         set_motion_absolute(obj);
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_index_wait_action5;
     }
 }
@@ -346,7 +307,7 @@ void obj_motion_from_owner(struct ActorObj *obj)
         set_motion_absolute(obj);
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         sprite_set_action(obj, 4, 0, 0);
         if (obj->param9C == 0)
         {

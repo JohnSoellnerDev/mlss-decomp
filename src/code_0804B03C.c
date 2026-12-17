@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/step_obj.h"
+#include "field/map_loader.h"
+#include "field/obj_boxes.h"
+#include "field/obj_motion.h"
 
 /* A field object with a collision box. Positions are 8.8 fixed point. */
 struct BoxObj
@@ -90,8 +93,6 @@ struct ByteBits
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
-struct Tile *tile_ptr_at(u8 *world, s16 x, s16 y);
-void obj_init_motion(struct StepObj *obj, s32 x, s32 y, s32 z);
 u8 obj_tile_corners_check(struct StepObj *obj);
 /* Per facing: the direction to push the box out to when only corner 1, 2, 4 or 8 is blocked. */
 extern const u8 gTileFacingDirATable[];
@@ -484,7 +485,7 @@ void obj_step_tile_collide(struct StepObj *obj, u8 cellStep, u8 force)
         }
 
         /* the cell at the back edge */
-        cell = tile_ptr_at(obj->world, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & ~0xFFF) / 0x1000);
+        cell = (struct Tile *)tile_ptr_at(obj->world, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & ~0xFFF) / 0x1000);
 
         {
             s32 modeA;
@@ -899,7 +900,7 @@ void obj_step_tile_collide(struct StepObj *obj, u8 cellStep, u8 force)
         if (obj->posZB <= obj->unk23E && ((struct GroundBits *)&obj->ground26)->art)
             obj->posZB = 0;
         else
-            obj_init_motion(obj, 0, -1, obj->unk23E);
+            obj_init_motion((struct FieldObj *)obj, 0, -1, obj->unk23E);
     }
 
 corners:

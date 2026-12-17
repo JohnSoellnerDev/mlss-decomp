@@ -3,6 +3,7 @@
 #include "ram_routines.h"
 #include "struct/actor.h"
 #include "struct/pose.h"
+#include "actor/actor_candidates.h"
 
 struct Rec
 {
@@ -27,9 +28,6 @@ struct Rec
     s16 slot;
 };
 
-s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-void on_arrive(struct Actor *obj);
-void snap_to_target(struct Actor *obj);
 
 /*
  * Places the object at its base plus its offset (dx, dy, dh) and compares the squared distances (in 1/16

@@ -7,6 +7,11 @@
 #include "struct/half_bit0.h"
 #include "struct/chain_node.h"
 #include "struct/pose_bits12.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/base_moves.h"
+#include "actor/chain.h"
+#include "effect/particle_points.h"
 
 struct HalfBits1_2
 {
@@ -100,32 +105,17 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
-void wait_for_index(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void obj_wait_ready_action2_next(struct ActorObj *obj);
-void obj_action3_place_sprite(struct ActorObj *obj);
-void obj_begin_move_fixed_x(struct ActorObj *obj);
-void obj_notify_action5_or_7(struct ActorObj *obj);
-void obj_timer_action6_or_8(struct ActorObj *obj);
-void obj_begin_linked_wait(struct ActorObj *obj);
-void obj_timer_action_a_idle(struct ActorObj *obj);
 void obj_release(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_list_push_arg(struct ActorObj *obj, u32 arg);
-void obj_chain_cull(struct ActorObj *obj);
-void chain_link_end(struct ActorObj *obj);
-void chain_link_step(struct ActorObj *obj);
 extern u8 gSys[];
 void offset_three_words_camera(s32 *x, s32 *y, s32 *h, u32 mode);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 void set_slot_value(u32 id, s32 value);
-void start_motion(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, struct ActorObj *partner);
 void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 struct ChainNode *sprite_node_alloc(s32 x, s32 y, s32 h);
 struct ActorDesc *sprite_node_take(void);
-void obj_chain_wait(struct ActorObj *obj);
 extern u8 *gWorld;
 
 /* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
@@ -155,7 +145,7 @@ void obj_wait_timer_sprite_notify(struct ActorObj *obj)
    has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
 u32 obj_try_link_slot(struct ActorObj *obj, struct ActorObj *partner)
 {
-    u32 found = lookup_slot(obj, partner);
+    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)partner);
 
     if (found != 0)
     {
@@ -164,7 +154,7 @@ u32 obj_try_link_slot(struct ActorObj *obj, struct ActorObj *partner)
     sound_stop_song(0x81);
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posH / 0x100,
                            partner->part->slot != -1 ? 0x13 : 0x12);
-    obj->state = wait_for_index;
+    obj->state = (void (*)(struct ActorObj *))wait_for_index;
     return 0;
 }
 
@@ -174,7 +164,7 @@ u32 obj_release_link_idle(struct ActorObj *obj, struct ActorObj *partner)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);
-    obj->state = wait_for_index;
+    obj->state = (void (*)(struct ActorObj *))wait_for_index;
     return 0;
 }
 
@@ -189,7 +179,7 @@ void obj_timer_action_a_idle(struct ActorObj *obj)
     if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -246,7 +236,7 @@ void obj_begin_move_fixed_x(struct ActorObj *obj)
         set_rebuild_flag(obj);
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         sprite_set_action(obj, 4, 0, 0);
         obj->state = obj_notify_action5_or_7;
         set_slot_value(0x81, -1);

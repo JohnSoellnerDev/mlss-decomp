@@ -3,6 +3,10 @@
 #include "struct/obj_record.h"
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
+#include "effect/point_model_turn_rem6.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
 
 extern struct ModelCtx *gModelCtx;
@@ -10,10 +14,6 @@ extern struct ModelCtx *gModelCtx;
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
-u32 block_flag_byte(struct ObjRecord *rec);
-void oam_list_rows_b(u32 model, u32 h);
-void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
-void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
 
 /* Effect update: draws 5 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
@@ -53,9 +53,9 @@ void obj_zoom_model5_turn_rem6_ebf4(struct Point1Obj *obj)
     spriteScale = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
+    attr = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -107,7 +107,7 @@ void obj_zoom_model5_turn_rem6_ebf4(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -165,9 +165,9 @@ void obj_zoom_model2_flat_ee48(struct Point1Obj *obj)
     scaleSpeed = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
+    attr = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -219,7 +219,7 @@ void obj_zoom_model2_flat_ee48(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -274,9 +274,9 @@ void obj_zoom_model6_turn_rem6_f07c(struct Point1Obj *obj)
     spriteScale = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
+    attr = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -328,7 +328,7 @@ void obj_zoom_model6_turn_rem6_f07c(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -384,9 +384,9 @@ void obj_zoom_model4_turn45_f2d0(struct Point1Obj *obj)
     zoomVel = *state++;
     rec = obj->rec;
     pt.model = rec->model;
-    rowCount = block_flag_byte(rec);
+    rowCount = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, rowCount);
+    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -437,7 +437,7 @@ void obj_zoom_model4_turn45_f2d0(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;

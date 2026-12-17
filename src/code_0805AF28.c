@@ -4,6 +4,9 @@
 #include "struct/area_entry.h"
 #include "struct/map_anim_slot.h"
 #include "struct/map_loader_obj.h"
+#include "field/map_loader.h"
+#include "scene/scene_obj_state.h"
+#include "text/text_window.h"
 
 /* The map object's per-layer tilemap widths, in metatiles (struct MapLayers.stride in code_0805970C.c). */
 struct MapLayerStrides
@@ -23,8 +26,6 @@ extern const u32 gMetatileSets[];
 extern const u32 gSpriteTable[];
 extern u8 gUnk_03000DD0[];
 void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
-void update_scanline_offsets();
-void set_0d80_slot(void (*fn)(void), u32 slot);
 extern void *gUnk_03000E08;
 extern void *gUnk_03000E0C;
 extern const u8 gHeapTagDisplayBufA[];
@@ -49,13 +50,7 @@ u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 extern const u16 gMetatileIndexTable[][2];
 extern const u32 gLayer3Table[][2];
 extern const u16 gChunkSetTable[][2];
-void map_blit_tile(struct MapLoaderObj *obj, u16 layer, s16 col, s16 row, u32 tile);
 extern u8 *gUnk_03000FC0;
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect);
-void draw_metatile_2x2(struct MapLoaderObj *obj, u16 layer, s16 col, s16 row, u32 tile);
-void put_layer3_rect(struct MapLoaderObj *obj, void *rect);
-void set_flag(u8 *flags, u32 a, u32 b, u32 c);
 
 /* A change to the map (gLayer3Table[gUnk_03000DD0[0xA]] lists the map's): tile rectangles put on BG
    layers 0-2 and on layer 3, kept once made by the event flag in the low 15 bits of flags. */
@@ -380,7 +375,6 @@ void map_anim_slots_load(struct MapLoaderObj *obj)
     }
 }
 
-void map_blit_tile_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect);
 
 /* Advances the map's 4 tile animations by one frame. An active animation whose timer runs out moves to its
    next frame (wrapping at frameCount), blits that frame's rectangles onto layers 0 and 1 and reloads its
@@ -447,7 +441,6 @@ struct MapAnimSlotsView
     struct MapAnimSlot anim[16];
 };
 
-void map_upload_tiles(u32 unused, u16 slot, u8 count, u16 index);
 void map_anim_update(struct MapLoaderObj *obj)
 {
     u8 i;
@@ -635,7 +628,6 @@ void map_upload_tiles(u32 unused, u16 tileSlot, u8 tileCount, u16 tileset)
     dma_copy_or_queue((u8 *)gObjectTilesets + gObjectTilesets[tileset], (void *)(0x06000000 + tileSlot * 0x20), tileCount * 0x20, 0x20, 0);
 }
 
-void map_anim2_upload(void *unused, u16 slot, u8 count, u16 index);
 void map_anim2_update(struct MapLoaderObj *obj)
 {
     u8 i;
@@ -825,7 +817,6 @@ void map_anim2_start_0805BCCC(struct MapLoaderObj *obj, u16 animId)
     }
 }
 
-void map_layer3_entry(struct MapLoaderObj *obj, u32 index);
 /*
  * Reapplies the map's earlier changes when the map loads: walks the current variant's Layer3Entry list
  * (gLayer3Table, up to the entry with `last` bit 7) and calls map_layer3_entry for each entry whose event
@@ -887,7 +878,7 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
         if (entry->rect2 != NULL)
             map_put_rect(obj, 2, entry->rect2);
         if (entry->rect3 != NULL)
-            put_layer3_rect(obj, entry->rect3);
+            put_layer3_rect((u8 *)obj, entry->rect3);
         obj->layer3Flag579 = 1;
         flags = entry->flags;
         if ((flags & LAYER3_NO_FLAG) != LAYER3_NO_FLAG)
@@ -927,7 +918,7 @@ void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect)
         {
           if ((y + i) >= (by - 1) && (y + i) <= (by + 11) && (x + j) >= (bx - 1) && (x + j) <= (bx + 16))
           {
-            draw_metatile_2x2(obj, layer, x + j, y + i, ((u16 *) obj->layerTiles)[off + j]);
+            draw_metatile_2x2((struct MetatileMapObj *)obj, layer, x + j, y + i, ((u16 *) obj->layerTiles)[off + j]);
           }
         }
       }
@@ -1167,7 +1158,6 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u32 arg, u16 mapId)
     return scroll;
 }
 
-void line_scroll_frame_slot(void);
 void line_scroll_init(struct MapLoaderObj *obj)
 {
     u8 *initFlag = &obj->displayFlag584;
@@ -1203,7 +1193,7 @@ void line_scroll_init(struct MapLoaderObj *obj)
             ((u16 *)gUnk_03000E08)[i * 2] = ((u16 *)gUnk_03000E0C)[i * 2] = obj->dstA[obj->displayIndex585];
             ((u16 *)gUnk_03000E08)[i * 2 + 1] = ((u16 *)gUnk_03000E0C)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
         }
-        update_scanline_offsets(obj);
+        update_scanline_offsets((u8 *)obj);
         set_0d80_slot(line_scroll_frame_slot, 0);
     }
 }
@@ -1213,9 +1203,6 @@ extern void *gUnk_03000E0C;
 extern const u8 gHeapTagDisplayBufA[];
 extern const u8 gHeapTagDisplayBufB[];
 void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
-void update_scanline_offsets();
-void set_0d80_slot(void (*fn)(void), u32 slot);
-void bg3_line_scroll_frame(void);
 
 /*
  * One-time setup of the BG3 line-scroll display for a map loader object (only the first call does anything). It
@@ -1259,7 +1246,7 @@ void map_obj_init_display(struct MapLoaderObj *obj)
             ((u16 *)gUnk_03000E08)[i * 2] = ((u16 *)gUnk_03000E0C)[i * 2] = obj->dstA[obj->displayIndex585];
             ((u16 *)gUnk_03000E08)[i * 2 + 1] = ((u16 *)gUnk_03000E0C)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
         }
-        update_scanline_offsets(obj);
+        update_scanline_offsets((u8 *)obj);
         set_0d80_slot(bg3_line_scroll_frame, 0);
     }
 }

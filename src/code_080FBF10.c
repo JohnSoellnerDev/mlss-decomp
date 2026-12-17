@@ -2,6 +2,24 @@
 #include "struct/bit4_bits.h"
 #include "struct/scene_slot.h"
 #include "struct/world_part.h"
+#include "battle/battle_display.h"
+#include "battle/battle_end.h"
+#include "battle/status_markers.h"
+#include "battle/turn_states.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "menu/menu_objects.h"
+#include "menu/result_screen.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "scene/scene_obj.h"
+#include "scene/sprite_nodes.h"
+#include "scene/world_task.h"
+#include "scene/zone_hits.h"
+#include "script/scene_task.h"
+#include "script/slot_values.h"
+#include "system/save_slots.h"
+#include "text/text_window.h"
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
@@ -55,7 +73,6 @@ extern u8 gSys[];
 void task_insert(void *node, u8 kind, void *data);
 void mt19937_seed(u32 state, u32 seed);
 
-u32 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 
 extern u8 *gWorld;
 extern u8 *gMemRoutines;
@@ -63,26 +80,13 @@ extern void (*gUnk_03000FE0)(void);
 void vcount_store(u8 *out);
 void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
-void world_main_frame(void);
-void world_init(void);
 void load_vram_tiles(void *p);
-void set_text_ptrs(u32 value);
-void set_cur_flags_both(u32 value);
-void world_objects_tick(u32 *owner);
 void obj_list_remove(void *obj);
 void clear_list_entries(void);
-void state_wait_free_slots(void);
-void state_select_target();
-void release_timer_tiles(void);
 void set_irq_callback(u32 kind, void *cb);
-void obj_release(void *obj);
-void free_task_state(void *state, u32 kind);
 void destroy_map_obj(void *obj, u32 kind);
-void menu_obj_free(void *obj, u32 kind);
 void restore_display(void *obj, u32 kind);
-void reset_obj_hook(void *obj, u32 kind);
 void heap_free(void *p);
-void run_pending_obj_callbacks(void);
 void set_flags_2_3(void *p);
 void task_remove(void *node, u32 kind);
 extern u16 gUnk_02000010[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
@@ -219,15 +223,9 @@ struct WorldState
     u8 unk350[2];
 };
 #define WORLD ((struct WorldState *)gWorld)
-u16 angle_of_vector16(s32 x, s32 y);
-void owner_release(u8 *owner, u32 mode);
-u32 world_entry_ready(void);
 void set_slot_target(u32 idx, u32 value, u32 mode);
 u32 sys_table_898(u32 i);
 void slot_reset(u32 idx);
-u8 find_active_entry(u8 *owner, u8 *out);
-u32 boxes_overlap(s16 *bounds, struct SceneObj *a, struct SceneObj *b, s16 zAbove, s16 zBelow);
-u32 boxes_overlap_oriented(s16 *box, struct SceneObj *a, struct SceneObj *b, s16 zAbove, s16 zBelow);
 extern const u8 gFrameAttrTable[];
 
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
@@ -1125,7 +1123,7 @@ void owner_release(u8 *owner, u32 mode)
         {
             do
             {
-                obj_release(obj);
+                obj_release((struct PoolObj *)obj);
                 obj = *(u8 **)obj;
             } while (obj != NULL);
         }
@@ -1163,10 +1161,8 @@ void owner_release(u8 *owner, u32 mode)
     task_remove(owner, mode);
 }
 
-void world_tick(void);
 extern u8 gUnk_0203FFB8[];
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void init_obj_09a8(u32 a, u32 b, u32 c, u32 d);
 void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
@@ -1211,15 +1207,6 @@ void poll_keys(void);
 void set_slot_value(u32 id, s32 value);
 void sync_obj_impulse(void *mapObj);
 void free_slot_blocks(void *slotBlocks);
-void sprite_frame_update(void);
-void update_sprite_list(void);
-void obj_list_pass_0a8c(void);
-void draw_sprite_nodes(void);
-void oam_link_slot_entries(void);
-void update_world_objects(void);
-u32 emit_active_parts_oam(u32 oam);
-void update_obj_list(void);
-void update_slot_sprites(void);
 void update_active_objs(void);
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
 // runs the task lists, draws the sprites and models into OAM and, unless paused, runs the world's
@@ -1390,11 +1377,8 @@ void owner_wait_entry(u8 *owner)
     }
 }
 
-void state_prepare_world(u32 *slot);
 extern u8 *gParty;
 void serial_link_enable(void);
-s32 anim_set_motion_a(u8 *obj, u16 value, s32 extra);
-s32 anim_set_motion_b(u8 *obj, u16 value, s32 extra);
 
 /* Starts a scene: turns on the serial link, puts every world part back at its home position,
    sets the two brothers' motions for their current poses, lists the party slots that are in use
@@ -1425,16 +1409,16 @@ void world_begin_scene(u32 *task)
     {
         hero = WORLD->bro2;
         if (hero[0x12B] == 8)
-            anim_set_motion_a(hero, 0x180, 200);
+            anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
         if (hero[0x12C] == 0x16)
-            anim_set_motion_b(hero, 0x180, 200);
+            anim_set_motion_b((struct AnimObj *)hero, 0x180, 200);
         WORLD->bro2Pose = hero[0x12C] == 0xC ? 1 : hero[0x12C] == 0xD ? 2 : 0;
     }
     hero = WORLD->bro1;
     if (hero[0x12B] == 8)
-        anim_set_motion_a(hero, 0x180, 200);
+        anim_set_motion_a((struct AnimObj *)hero, 0x180, 200);
     if (hero[0x12C] == 0x16)
-        anim_set_motion_b(hero, 0x180, 200);
+        anim_set_motion_b((struct AnimObj *)hero, 0x180, 200);
     listCount = 0;
     slotList = WORLD->unk32C;
     slotFlags = gParty + 0x8A;
@@ -1521,22 +1505,17 @@ void world_objects_tick(u32 *owner)
     clear_list_entries();
     if (gWorld[4] == 0 || gWorld[5] == 0)
     {
-        next = state_wait_free_slots;
+        next = (void (*)(void))state_wait_free_slots;
     }
     else
     {
-        next = state_select_target;
+        next = (void (*)(void))state_select_target;
     }
     owner[1] = (u32)next; /* the owner task's state */
 }
 
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void anim_chance_start(void *obj, s32 chance);
-void anim_bit400_step(void *obj, s32 chance);
-void spawn_slot_markers(void);
-void release_slot_objects(void);
-void state_start(u32 *task);
 /* Picks the next acting figure for the state's turn: among the eight world parts whose ctrl bits (0x7E & 6)
    are 2 or 4 and which are not busy (0x110 bit 7), the one with the highest score (speed at 0x106 times
    0x11C / 256; a part at 0x12C == 0xE scores highest) wins, ties broken at random. The second bro can
@@ -1637,10 +1616,10 @@ void state_select_target(u32 *task)
             *(u16 *)(target + 0x11E) &= 0xF3FF;
             break;
         case 1:
-            anim_chance_start(target, 200);
+            anim_chance_start((struct AnimObj *)target, 200);
             break;
         case 2:
-            anim_bit400_step(target, 200);
+            anim_bit400_step((struct AnimObj *)target, 200);
             break;
         }
         *(u32 *)(target + 0x120) &= 0xFFFC7FFF;

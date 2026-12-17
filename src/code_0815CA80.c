@@ -9,6 +9,11 @@
 #include "struct/homing_obj.h"
 #include "struct/homing_sprite.h"
 #include "struct/spr_bits11.h"
+#include "effect/effect_scene.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "scene/transition_scene.h"
+#include "system/agb_main.h"
 
 struct MotionClass
 {
@@ -19,18 +24,8 @@ struct MotionClass
     struct VtSlot slot38;
 };
 
-void obj_init_from_record(void *obj, u32 rec);
-void obj_create_sprite(void *obj, u32 a);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 extern u8 gClassE8a0[];
 extern u8 gClassE620[];
-void sprite_update_cd0(void *sprite);
-void obj_set_sprite_kind(void *obj, u32 kind);
-void obj_release_sprite(void *obj);
-u32 view_coord(u32 a, s32 b);
-void set_slot_value(u32 id, s32 value);
-s16 obj_get_pos18(void *obj);
 
 struct SprChild
 {
@@ -130,7 +125,6 @@ struct SceneLayerSetup
 };
 
 extern const struct SceneLayerSetup gSceneLayerSetupTable[];
-void *obj_get_sprite(void *obj);
 
 enum HomingState
 {
@@ -215,11 +209,11 @@ u32 obj_cmd_follow_b(struct FallObj *obj, u32 groundCoord, u16 gravity, u32 unus
         obj->state = FALL_ARMED;
         break;
     case 4:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         obj->state = FALL_IDLE;
         break;
     default:
-        groundY = view_coord(groundCoord, obj->x);
+        groundY = view_coord((struct TileObj *)groundCoord, obj->x);
         obj->groundY = (s32)((u32)groundY << 16) >> 8;
         switch (obj->state)
         {
@@ -231,7 +225,7 @@ u32 obj_cmd_follow_b(struct FallObj *obj, u32 groundCoord, u16 gravity, u32 unus
             if (distX <= 0x81FF)
             {
                 obj->timer = 15;
-                obj_set_sprite_kind(obj, 0x19);
+                obj_set_sprite_kind((struct TransObj *)obj, 0x19);
                 obj->state = FALL_SHAKING;
             }
             else
@@ -245,7 +239,7 @@ u32 obj_cmd_follow_b(struct FallObj *obj, u32 groundCoord, u16 gravity, u32 unus
             obj->timer = timer;
             if ((s16)timer > 0)
                 break;
-            obj_set_sprite_kind(obj, 0x1A);
+            obj_set_sprite_kind((struct TransObj *)obj, 0x1A);
             obj->vx += obj->accelX;
             accel = (s16)gravity;
             accel += obj->accelY;
@@ -313,9 +307,6 @@ struct ApproachObj
     u16 bobPhase;  /* index into gCosineTable for the up-and-down bob */
 };
 
-void obj_init_state3(void *obj, s32 arg);
-void obj_set_dir_to_char_a(void *obj);
-u32 cam_target_within_range(void *iris, s32 *a, s32 *b);
 
 /* Approaching object: bobs in place until the lead character comes near, then walks at it and jumps, lands and
  * bounces, and finally goes away. Mode 3 starts it and mode 4 releases its sprite. Returns 1 once it is gone. */
@@ -331,7 +322,7 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 
         obj->state = APPROACH_BOB;
         break;
     case 4:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         obj->y = -0xA0;
         obj->state = APPROACH_GONE;
         break;
@@ -341,7 +332,7 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 
         if (obj->state == APPROACH_BOB)
         {
             obj->bobPhase += 4;
-            ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+            ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
             if (obj->unk26 == 1)
             {
                 if (obj->x - LEAD_CHAR->x > 0xB3FF)
@@ -352,7 +343,7 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 
                 if (obj->x - LEAD_CHAR->x >= -0x2800)
                     break;
             }
-            obj_init_state3(obj, (s16)gravity);
+            obj_init_state3((struct TransObj *)obj, (s16)gravity);
         }
         else if (obj->state == APPROACH_FALL)
         {
@@ -374,29 +365,29 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 
         }
         else if (obj->state == APPROACH_CHASE)
         {
-            if (cam_target_within_range(GAME_CAM1, &obj->x, &LEAD_CHAR->x) != 0)
+            if (cam_target_within_range(GAME_CAM1, (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
             {
-                obj_set_dir_to_char_a(obj);
+                obj_set_dir_to_char_a((struct TransObj *)obj);
             }
             else
             {
                 s32 fall;
 
-                if (obj_get_sprite(obj) != 0)
+                if (obj_get_sprite((struct TransObj *)obj) != (struct SpriteObj *)0)
                 {
-                    obj_set_sprite_kind(obj, 0x16);
+                    obj_set_sprite_kind((struct TransObj *)obj, 0x16);
                     if (obj->x > LEAD_CHAR->x)
-                        ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 0;
+                        ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 0;
                     else
-                        ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 1;
+                        ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 1;
                 }
-                ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                 obj->vx += obj->accelX;
                 fall = (s16)gravity + obj->accelY;
                 obj->vy = obj->vy + fall;
                 obj->x += (s16)obj->vx;
                 obj->y += (s16)obj->vy;
-                if (obj->y >= ((s32)(view_coord(ground, obj->x) << 16) >> 8) - 0x1000)
+                if (obj->y >= ((s32)(view_coord((struct TileObj *)ground, obj->x) << 16) >> 8) - 0x1000)
                 {
                     if (obj->x > LEAD_CHAR->x)
                         obj->vx = 0xFE70;
@@ -411,9 +402,9 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, u32 ground, u16 gravity, u32 
         }
         else if (obj->state == APPROACH_BOUNCE)
         {
-            if (cam_target_within_range(GAME_CAM1, &obj->x, &LEAD_CHAR->x) != 0)
+            if (cam_target_within_range(GAME_CAM1, (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
             {
-                obj_set_dir_to_char_a(obj);
+                obj_set_dir_to_char_a((struct TransObj *)obj);
             }
             else
             {
@@ -477,10 +468,10 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
             obj->vx = 0xFE00;
         obj->heading = 0;
         obj->vy = 0;
-        if (obj_get_sprite(obj) != 0)
+        if (obj_get_sprite((struct TransObj *)obj) != (struct SpriteObj *)0)
         {
-            obj_set_sprite_kind(obj, 0x16);
-            ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+            obj_set_sprite_kind((struct TransObj *)obj, 0x16);
+            ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
         }
         obj->state = HOMING_KNOCKED;
         break;
@@ -495,14 +486,14 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
                 if (obj->x - HOMING_TARGET->x < -0x3200)
                 {
                     obj->heading = 0x4000;
-                    obj_set_sprite_kind(obj, 0x16);
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj_set_sprite_kind((struct TransObj *)obj, 0x16);
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
                     obj->bobPhase += 4;
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
                 }
             }
             else
@@ -510,14 +501,14 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
                 if (obj->x - HOMING_TARGET->x < 0x6400)
                 {
                     obj->heading = 0x4000;
-                    obj_set_sprite_kind(obj, 0x16);
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = 0;
+                    obj_set_sprite_kind((struct TransObj *)obj, 0x16);
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                     obj->state = HOMING_CHASE;
                 }
                 else
                 {
                     obj->bobPhase += 4;
-                    ((struct HomingSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+                    ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
                 }
             }
             break;
@@ -552,9 +543,9 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
             obj->vy = gSineTable[obj->heading >> 8] / 64;
             /* face the character */
             if (obj->x - HOMING_TARGET->x > 0)
-                ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 0;
+                ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 0;
             else
-                ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 1;
+                ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 1;
             break;
         }
         case HOMING_KNOCKED:
@@ -581,8 +572,6 @@ u32 obj_cmd_seek_char(struct HomingObj *obj, u32 unused1, u16 gravity, s32 *view
     return 0;
 }
 
-u32 obj_overlap_box(void *a, void *b);
-void obj_step_pos18(void *pos, s32 delta);
 
 struct PickupHero
 {
@@ -653,11 +642,11 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     {
     case PICKUP_MSG_START:
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
-        *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
+        *((u8 *)obj_get_sprite((struct TransObj *)obj) + 0x20) = 8;
         obj->state = PICKUP_WAITING;
         return 0;
     case PICKUP_MSG_FREE:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         return 0;
     case PICKUP_MSG_JUMP_AWAY:
         obj->velY = PICKUP_JUMP_SPEED;
@@ -697,28 +686,28 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
     case PICKUP_WAITING:
         if (obj->collector == 0)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_A) == 0)
+            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_A) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = PICKUP_HERO_A->velX;
             obj->x = PICKUP_HERO_A->x;
-            ((struct ChildSprite *)obj_get_sprite(obj))->unkE = 0x13;
-            obj_set_sprite_kind(obj, 0x26);
+            ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->unkE = 0x13;
+            obj_set_sprite_kind((struct TransObj *)obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
         else if (obj->collector == 1)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_B) == 0)
+            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_B) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = PICKUP_HERO_B->velX;
             obj->x = PICKUP_HERO_B->x;
-            ((struct ChildSprite *)obj_get_sprite(obj))->unkE = 0x1D;
-            obj_set_sprite_kind(obj, 0x26);
+            ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->unkE = 0x1D;
+            obj_set_sprite_kind((struct TransObj *)obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
         return 0;
@@ -748,9 +737,9 @@ u32 obj_cmd_motion(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg
         obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
+        if (obj->y > (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8)
         {
-            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
+            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -769,13 +758,13 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     switch (msg)
     {
     case PICKUP_MSG_START:
-        obj_create_sprite(obj, 0);
+        obj_create_sprite((struct TransObj *)obj, 0);
         obj->klass->unk34((u8 *)obj + obj->klass->unk30);
-        *((u8 *)obj_get_sprite(obj) + 0x20) = 8;
+        *((u8 *)obj_get_sprite((struct TransObj *)obj) + 0x20) = 8;
         obj->state = PICKUP_WAITING;
         return 0;
     case PICKUP_MSG_FREE:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         return 0;
     case PICKUP_MSG_JUMP_AWAY:
         obj->velY = PICKUP_JUMP_SPEED;
@@ -815,28 +804,28 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
     case PICKUP_WAITING:
         if (obj->collector == 0)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_A) == 0)
+            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_A) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = PICKUP_HERO_A->velX;
             obj->x = PICKUP_HERO_A->x;
-            ((struct ChildSprite *)obj_get_sprite(obj))->unkE = 0x13;
-            obj_set_sprite_kind(obj, 0x26);
+            ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->unkE = 0x13;
+            obj_set_sprite_kind((struct TransObj *)obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
         else if (obj->collector == 1)
         {
-            if (obj_overlap_box(obj, PICKUP_HERO_B) == 0)
+            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_B) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = PICKUP_HERO_B->velX;
             obj->x = PICKUP_HERO_B->x;
-            ((struct ChildSprite *)obj_get_sprite(obj))->unkE = 0x1D;
-            obj_set_sprite_kind(obj, 0x26);
+            ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->unkE = 0x1D;
+            obj_set_sprite_kind((struct TransObj *)obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
         return 0;
@@ -866,9 +855,9 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, u32 ctx, u16 gravity, u32 unused3, u8
         obj->x += (s16)obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8)
+        if (obj->y > (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8)
         {
-            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
+            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return 0;
@@ -886,7 +875,7 @@ u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param)
 {
     struct ChildSprite *child;
 
-    obj_init_from_record(obj, rec);
+    obj_init_from_record((struct TransObj *)obj, rec);
     obj->cls30 = (struct MotionClass *)gClassE8a0;
     obj->unk3C = param;
     obj->unk34 = 0;
@@ -895,10 +884,10 @@ u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param)
     obj->unk41 = 0;
     obj->child38 = 0;
     obj->unk3E = 0;
-    obj_create_sprite(obj, 0);
-    child = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_create_sprite((struct TransObj *)obj, 0);
+    child = (struct ChildSprite *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj->child38 = (struct ChildSprite *)child;
-    obj_load_record(child, 0x27, -1, 0, 0);
+    obj_load_record((struct RecObj *)child, 0x27, -1, (void (*)(void *, s32))0, 0);
     obj->child38->unkE = obj->unk2C;
     obj->child38->g0 = obj->unk2D;
     obj->child38->g2 = obj->unk2D;
@@ -907,7 +896,6 @@ u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param)
     return (u32)obj;
 }
 
-u32 cam_target_within_range(void *iris, s32 *a, s32 *b);
 /* The homing object's command handler. unk24 is its state: 2 flies toward the lead character (and
    switches to 6 once the camera shows it), 6 shrinks in view and wiggles, then hands its sprite to
    child38 (state 5, which finishes and returns 1); 4 falls under gravity. Messages 3 (set up) and 4
@@ -921,7 +909,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         obj->unk24 = 2;
         return 0;
     case 4:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         return 0;
     case 1:
     case 2:
@@ -952,9 +940,9 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         break;
     }
     case 6:
-        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), &obj->x, &LEAD_CHAR->x) == 0)
+        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) == 0)
         {
-            obj_set_sprite_kind(obj, 2);
+            obj_set_sprite_kind((struct TransObj *)obj, 2);
             obj->unk24 = 2;
             return 0;
         }
@@ -967,7 +955,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
             {
                 obj->child38->unk0 = obj->sprite->unk0;
                 obj->child38->unk2 = obj->sprite->unk2;
-                sprite_update_cd0(obj->child38);
+                sprite_update_cd0((struct ObjNode *)obj->child38);
                 obj->unk24 = 5;
                 return 0;
             }
@@ -986,14 +974,14 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), &obj->x, &LEAD_CHAR->x) != 0)
+        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
         {
             obj->unk40 = 0;
-            obj_set_sprite_kind(obj, 7);
+            obj_set_sprite_kind((struct TransObj *)obj, 7);
             obj->unk24 = 6;
             return 0;
         }
-        if (obj_overlap_box(obj, LEAD_CHAR) != 0)
+        if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)LEAD_CHAR) != 0)
         {
             heroClass = LEAD_CHAR->cls30;
             heroClass->slot10.fn((u8 *)LEAD_CHAR + heroClass->slot10.offset, ctx, (s16)gravity, arg3, 5);
@@ -1049,32 +1037,32 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     u32 bits;
     s32 cur;
 
-    obj_init_from_record(obj, rec);
+    obj_init_from_record((struct TransObj *)obj, rec);
     obj->cls30 = (struct MotionClass *)gClassE620;
     zero = 0;
     obj->unk38 = param;
-    obj_create_sprite(obj, 0);
+    obj_create_sprite((struct TransObj *)obj, 0);
     obj->child34 = (struct ChildSprite *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     none = -1;
     level = &GAME_LEVEL;
     if (*level <= 3)
     {
-        obj_load_record(obj->child34, *level + 0x30, none, 0, zero);
+        obj_load_record((struct RecObj *)obj->child34, *level + 0x30, none, (void (*)(void *, s32))0, zero);
     }
     else
     {
-        obj_load_record(obj->child34, 0x30, none, 0, zero);
+        obj_load_record((struct RecObj *)obj->child34, 0x30, none, (void (*)(void *, s32))0, zero);
     }
-    sprite_update_cd0(obj->child34);
+    sprite_update_cd0((struct ObjNode *)obj->child34);
     ((struct SprBits12 *)obj->child34)->bit5 = 1;
-    sprite = obj_get_sprite(obj);
+    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
     obj->child34->unk0 = sprite->h0;
-    sprite = obj_get_sprite(obj);
+    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
     obj->child34->unk2 = sprite->h2;
     obj->child34->unkE = 0x13;
 
     /* child->g0 = sprite's g0 */
-    sprite = obj_get_sprite(obj);
+    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
     bits = sprite->flags1F;
     bits = bits << 30;
@@ -1083,21 +1071,21 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     cur = (cur & -4) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g2 */
-    sprite = obj_get_sprite(obj);
+    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
     bits = sprite->flags1F & 0xC;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -13) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g4 */
-    sprite = obj_get_sprite(obj);
+    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
     bits = sprite->flags1F & 0x30;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -0x31) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g6 */
-    sprite = obj_get_sprite(obj);
+    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
     bits = sprite->flags1F;
     bits = bits >> 6;
@@ -1129,7 +1117,7 @@ u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
         obj->state = FOLLOW_WATCH;
         break;
     case 4:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         break;
     case 0xC:
         set_slot_value(0x59, -1);
@@ -1147,7 +1135,7 @@ u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
             {
                 LEAD_CHAR->unk14 = 0;
                 hero = LEAD_CHAR;
-                if (hero->y >= (s32)(view_coord((u32)(gUnk_03001020 + 0x1C), hero->x) << 16) >> 8)
+                if (hero->y >= (s32)(view_coord((struct TileObj *)(gUnk_03001020 + 0x1C), hero->x) << 16) >> 8)
                 {
                     obj->passed++;
                     LEAD_CHAR->cls30->slot10.fn((u8 *)LEAD_CHAR + LEAD_CHAR->cls30->slot10.offset, 0, 0, 0, 0xD);
@@ -1158,7 +1146,7 @@ u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
             {
                 SECOND_CHAR->unk14 = 0;
                 hero = SECOND_CHAR;
-                if (hero->y >= (s32)(view_coord((u32)(gUnk_03001020 + 0x840), hero->x) << 16) >> 8)
+                if (hero->y >= (s32)(view_coord((struct TileObj *)(gUnk_03001020 + 0x840), hero->x) << 16) >> 8)
                 {
                     obj->passed++;
                     SECOND_CHAR->cls30->slot10.fn((u8 *)SECOND_CHAR + SECOND_CHAR->cls30->slot10.offset, 0, 0, 0, 0xD);
@@ -1166,15 +1154,15 @@ u32 obj_cmd_follow(struct FollowObj *obj, u32 ctx, u32 arg2, u32 arg3, u8 cmd)
             }
             if (obj->passed > 1)
                 obj->state = FOLLOW_WAIT;
-            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
+            obj->y = (s32)(view_coord((struct TileObj *)ctx, obj->x) << 16) >> 8;
             break;
         case FOLLOW_WAIT:
             if (LEAD_CHAR->unk24 == 8 && SECOND_CHAR->unk24 == 8)
                 return 1;
             break;
         case FOLLOW_TRIGGERED:
-            obj_set_sprite_kind(obj, 0x2F);
-            ((struct SprBits12 *)obj_get_sprite(obj))->mode = 1;
+            obj_set_sprite_kind((struct TransObj *)obj, 0x2F);
+            ((struct SprBits12 *)obj_get_sprite((struct TransObj *)obj))->mode = 1;
             break;
         }
         break;
@@ -1206,7 +1194,7 @@ u32 obj_cmd_fly(struct MotionObj *obj, u32 unused1, u16 gravity, u32 unused3, u8
         obj->unk24 = 1;
         break;
     case 4:
-        obj_release_sprite(obj);
+        obj_release_sprite((struct TransObj *)obj);
         break;
     default:
         switch (obj->unk24)
@@ -1219,12 +1207,12 @@ u32 obj_cmd_fly(struct MotionObj *obj, u32 unused1, u16 gravity, u32 unused3, u8
             obj->unk14 = gCosineTable[(u8)phase] / 64 * 2 / 3;
             obj->unk1C = (phase + 1) & 0xFF;
             if ((s16)obj->unk14 > 0)
-                ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 1;
+                ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 1;
             else
-                ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 0;
+                ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 0;
             if (LEAD_CHAR->x - obj->x > -0x2800)
             {
-                obj_set_sprite_kind(obj, 0x35);
+                obj_set_sprite_kind((struct TransObj *)obj, 0x35);
                 obj->unk1C = 0;
                 obj->unk20 = 0;
                 obj->unk18 = 0xFC18;
@@ -1240,16 +1228,16 @@ u32 obj_cmd_fly(struct MotionObj *obj, u32 unused1, u16 gravity, u32 unused3, u8
             obj->y += (s16)obj->unk18;
             if ((s16)obj->unk18 > 0)
             {
-                ((struct ChildSprite *)obj_get_sprite(obj))->g0 = 2;
-                ((struct ChildSprite *)obj_get_sprite(obj))->g2 = 2;
-                ((struct ChildSprite *)obj_get_sprite(obj))->g4 = 2;
-                ((struct ChildSprite *)obj_get_sprite(obj))->g6 = 2;
+                ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->g0 = 2;
+                ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->g2 = 2;
+                ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->g4 = 2;
+                ((struct ChildSprite *)obj_get_sprite((struct TransObj *)obj))->g6 = 2;
             }
             /* face the character */
             if (LEAD_CHAR->x - obj->x > 0)
-                ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 1;
+                ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 1;
             else
-                ((struct SprBits11 *)obj_get_sprite(obj))->bit6 = 0;
+                ((struct SprBits11 *)obj_get_sprite((struct TransObj *)obj))->bit6 = 0;
             break;
         }
         break;
@@ -1327,15 +1315,15 @@ struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
     g->unk14 = 0x1400;
     for (i = 0; i < 3; i++)
     {
-        g->digit[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-        obj_load_record(g->digit[i], SCORE_DIGIT_RECORD, -1, 0, 0);
-        sprite_update_cd0(g->digit[i]);
+        g->digit[i] = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)g->digit[i], SCORE_DIGIT_RECORD, -1, (void (*)(void *, s32))0, 0);
+        sprite_update_cd0((struct ObjNode *)g->digit[i]);
         g->digit[i]->unk0 = 0xD8 + i * 8;
         g->digit[i]->unk2 = 0x10;
     }
-    g->childC = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record(g->childC, 0x26, -1, 0, 0);
-    sprite_update_cd0(g->childC);
+    g->childC = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)g->childC, 0x26, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)g->childC);
     g->childC->unk0 = SPRITE_OFFSCREEN;
     g->childC->unk2 = SPRITE_OFFSCREEN;
     return g;
@@ -1363,21 +1351,21 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
     hundreds = (struct ChildSprite *)obj->digit[0];
     if (digit != (s32)hundreds->unk21 - SCORE_DIGIT_RECORD)
     {
-        obj_load_record(hundreds, digit + SCORE_DIGIT_RECORD, 0, 0, 0);
+        obj_load_record((struct RecObj *)hundreds, digit + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value / 10);
     tens = (struct ChildSprite *)obj->digit[1];
     if (digit != (s32)tens->unk21 - SCORE_DIGIT_RECORD)
     {
-        obj_load_record(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, 0, 0);
+        obj_load_record((struct RecObj *)tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value % 10);
     ones = (struct ChildSprite *)obj->digit[2];
     if (digit != (s32)ones->unk21 - SCORE_DIGIT_RECORD)
     {
-        obj_load_record(ones, digit + SCORE_DIGIT_RECORD, 0, 0, 0);
+        obj_load_record((struct RecObj *)ones, digit + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
     }
     switch (obj->unk1A)
     {

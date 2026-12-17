@@ -3,6 +3,10 @@
 #include "struct/oam_node.h"
 #include "struct/contact_bits.h"
 #include "struct/tile.h"
+#include "field/map_loader.h"
+#include "field/obj_motion.h"
+#include "field/obj_move.h"
+#include "field/obj_settle_on_tiles.h"
 
 struct PartShapeSrc
 {
@@ -133,8 +137,6 @@ static inline s32 contact_base_z(struct ContactObj *obj)
     return z;
 }
 
-void obj_stop_motion(void *obj);
-void obj_finish_move_step(void *obj);
 
 /* A map cell as obj_update_cell_levels reads it: the OAM priority levels of its two floors. */
 struct LevelTile
@@ -147,7 +149,6 @@ struct LevelTile
     u32 rest : 3;
 };
 
-struct LevelTile *tile_ptr_at(u8 *map, s16 x, s16 y);
 
 extern u8 gUnk_02001000[];
 
@@ -660,7 +661,7 @@ void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 
         obj->link1 = other->group54;
         if (obj->moveFlags2B5 & 8)
         {
-          obj_stop_motion(obj);
+          obj_stop_motion((struct FieldObj *)obj);
         }
         else
           if (obj->counter25C >= 0)
@@ -848,8 +849,8 @@ void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 
     {
       if (obj->axisFlags2B6 & 0x40)
       {
-        obj_finish_move_step(obj);
-        obj_stop_motion(obj);
+        obj_finish_move_step((struct FieldObj *)obj);
+        obj_stop_motion((struct FieldObj *)obj);
       }
     }
   }
@@ -886,7 +887,6 @@ struct StepSides
 
 #define STEP_SIDES(obj) ((struct StepSides *)(obj))
 
-void *obj_probe_tile_heights(struct ContactObj *obj, s32 x, s32 y, s32 *h0, s32 *h1, s32 *h2);
 extern const s8 gDirStepLists[][4];
 
 /*
@@ -1004,7 +1004,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 end = (tgtRight - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, i, row, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -1245,7 +1245,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 end = (tgtRight - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, i, row, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -1478,7 +1478,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 end = (tgtBack - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, col, i, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -1719,7 +1719,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 end = (tgtBack - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, col, i, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -1947,7 +1947,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 cy = tgtFront / 0x1000 - 1;
                 if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
                 {
-                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2001,7 +2001,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 cy = tgtFront / 0x1000 - 1;
                 if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                 {
-                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2055,7 +2055,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 cy = (tgtBack - 0x100) / 0x1000 + 1;
                 if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                 {
-                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2109,7 +2109,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
                 cy = (tgtBack - 0x100) / 0x1000 + 1;
                 if ((cx << 12) < curRight && (cy << 12) < curBack)
                 {
-                    tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2174,7 +2174,7 @@ u32 obj_step_toward_goal(struct ContactObj *obj)
     }
     }
     if (STEP_BITS(obj)->sides && (obj->moveFlags2B5 & 7) && (obj->axisFlags2B6 & 0x80))
-        obj_finish_move_step(obj);
+        obj_finish_move_step((struct FieldObj *)obj);
 done:
     return STEP_BITS(obj)->sides;
 }

@@ -9,6 +9,11 @@
 #include "struct/actor_obj.h"
 #include "struct/pose_flag_bits.h"
 #include "struct/frame_obj.h"
+#include "actor/actor_motion.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "script/slot_values.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -213,29 +218,12 @@ struct PoseBits29
 };
 
 void task_list_remove(void *node);
-void set_cur_flags_pending(u32 flags);
 void obj_detach_active(void *obj);
 void draw_sprite_small(u32 kind, u32 x, u32 y);
 struct FxScriptTask *task_create_list_40(void (*fn)(void));
-void count_down_then_stop(void);
 void display_finish(u32 a, s32 b);
-void enter_special_mode(u32 mode);
-void build_iris_rows(s32 x, s32 y, s32 z, u32 radius);
-void load_records_from_stream(s16 *stream);
 extern s16 gOffsetRows[];
-void scale_point_list(s32 a, s32 b, s32 c);
-void rotate_point_list_shifted(s32 angle);
-void rotate_point_list_y(s32 angle);
-void rotate_point_list(s32 angle);
-void add_offset_to_records(s32 dx, s32 dy, s32 dz);
-void rasterize_outline_rows(s32 x, s32 y, s32 z);
-void leave_special_mode(void);
-void show_frame_pair(u32 index);
-void frame_copy_fade_clear(void);
-void set_scroll_slot(s32 x, s32 y);
 void task_push_list_50(void (*fn)(void), void *obj);
-void upload_obj_strip(void);
-void upload_strip_from_rec(void *obj, void *rec);
 struct FxScriptTask *task_create_list_4c(void (*fn)(void), void *obj);
 void alloc_slot_refresh_for_node(void);
 void refresh_slots_for_mask(void *obj, s32 mask);
@@ -243,22 +231,17 @@ void refresh_slots_for_mask(void *obj, s32 mask);
 extern u8 gSys[];
 extern s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
-void move_record_by_table(void *obj, u32 step, u32 shape);
 struct FxSpawnList *task_create_list_44(void *next);
-void *spawn_obj_by_id(u32 id, u32 a, u32 b, u32 c);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_02000460[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
-void effect_obj_frame();
 
 void obj_release(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 void sound_stop_song(u32 song);
-void change_item_count(u32 id, s32 amount);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void on_arrive(struct ActorObj *obj);
@@ -270,39 +253,9 @@ void ensure_code_entry(u32 id);
 u32 is_state_busy(void);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void obj_spawn_linked_child_jump(struct ActorObj *obj);
-void obj_begin_move_pair(struct ActorObj *obj);
-void obj_state_spawn_child(struct ActorObj *obj);
-void obj_fall_settle_step(struct ActorObj *obj);
-void obj_wait_idle_then_action12(struct ActorObj *obj);
-void obj_pose_active_arrive_idle(struct ActorObj *obj);
-void obj_wait_not_busy_action10(struct ActorObj *obj);
-void obj_action10_pose_mode(struct ActorObj *obj);
-void obj_pair_midpoint_move_then_f3b4(struct ActorObj *obj);
-void obj_timer_pair_move_then_e640(struct ActorObj *obj);
-void obj_timer_move_to_owner_then_f358(struct ActorObj *obj);
-void obj_wait_not_busy_then_begin_pair(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorData *data, u32 kind, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_list_push_default(struct ActorObj *obj);
-void obj_begin_jump_to_data(struct ActorObj *obj);
-s32 obj_unlink_release_code(struct ActorObj *obj);
-void obj_pose_active_arrive(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
-void obj_state_idle_if_unlinked(struct ActorObj *obj);
-void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_wait_link_then_timer(struct ActorObj *obj);
-u32 part_lookup_clear_11a(struct ActorObj *obj, u32 a, u32 b);
-u32 part_unlink_clear_11a(struct ActorObj *obj, u32 a, u32 b);
-void start_motion(struct ActorObj *obj);
-void obj_load_code_entry_then_wait(struct ActorObj *obj);
-void obj_select_code_entry_world(struct ActorObj *obj);
-void obj_wait_not_busy_then_e321(struct ActorObj *obj);
-void obj_finish_now(struct ActorObj *obj);
-void obj_timer_begin_move_to_data(struct ActorObj *obj);
-void obj_timer_release_move_pair(struct ActorObj *obj);
-void obj_pose_active_action11(struct ActorObj *obj);
-void obj_pose_active_action11_notify(struct ActorObj *obj);
 static inline void copy_child_flags(struct ActorObj *obj, struct ActorObj *child)
 {
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
@@ -490,7 +443,7 @@ void obj_begin_move_pair(struct ActorObj *obj)
     ((struct ObjFlags79 *)obj)->bit5 = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     set_slot_value(0x11C, -1);
     sprite_set_action(obj, 0xD, 0, 0);
     obj->state = obj_wait_link_then_timer;
@@ -517,7 +470,7 @@ void obj_timer_begin_move_to_data(struct ActorObj *obj)
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         sprite_set_action(obj, 0x12, 0, 0);
         obj->timer = 0x30;
         obj->state = obj_timer_release_move_pair;
@@ -588,7 +541,7 @@ void obj_timer_release_move_pair(struct ActorObj *obj)
             ((struct ObjFlags79 *)obj)->bit5 = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
-            start_motion(obj);
+            start_motion((struct MotionObj *)obj);
             sprite_set_action(obj, 0xD, 0, 0);
             obj->state = obj_state_idle_if_unlinked;
         }
@@ -616,7 +569,7 @@ u32 part_lookup_clear_11a(struct ActorObj *obj, u32 a, u32 b)
 u32 part_unlink_clear_11a(struct ActorObj *obj, u32 partner, u32 mode)
 {
     sound_stop_song(0x11A);
-    return partner_link_update(obj, partner, mode);
+    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, mode);
 }
 
 /* Waits until the object is unlinked (link == 0), then stops song 0x11C, starts action 0x11 when the
@@ -975,7 +928,7 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
     task->baseH = c;
     task->delay = (u16)d;
     ((struct FxSpawnFlags1B *)task)->bit7 = bit7Arg;
-    spawned = spawn_obj_by_id((u16)keyId, recArg, 2, 1);
+    spawned = (struct ActorObj *)spawn_obj_by_id((u16)keyId, recArg, 2, 1);
     ((struct SpawnedBits11 *)spawned)->bit6 = bit6Arg;
     task->owner = spawned;
     total = count;
@@ -1014,14 +967,6 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
 
 extern void (*const gEffectRoutineTable[])();
 extern const s16 gUnk_083910F0[];
-void start_stream_state_faed();
-void start_stream_state_232d();
-void start_stream_state_fe29();
-void start_obj_from_stream();
-void fx_tick_move_records();
-void start_obj_frame();
-void stream_next_halfword();
-void flush_pending_count();
 /* Runs effect `type` at x, y, h for `owner` (may be 0). Type 0 does nothing; FX_OP_* codes
    detach or finish the owner or start a timed sprite; a type with the 0xF000 bits runs a
    routine from gEffectRoutineTable; any other type is an offset into the effect script table
@@ -1067,7 +1012,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
         break;
     case FX_OP_TIMED_SPRITE:
         draw_sprite_small(4, (u16)x, y);
-        countdown = task_create_list_40(count_down_then_stop);
+        countdown = task_create_list_40((void (*)(void))count_down_then_stop);
         countdown->delay10 = h;
         return countdown;
     case FX_OP_DISPLAY_FINISH:
@@ -1126,7 +1071,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct ActorObj *owner)
             goto start;
         case 11:
             if (owner != 0)
-                upload_strip_from_rec(owner->pose, cursor);
+                upload_strip_from_rec((struct StripObj *)owner->pose, (struct StripRec *)cursor);
             return 0;
         default:
             for (;;)
@@ -1221,7 +1166,7 @@ void fx_script_step(struct FxSpawnList *fx)
             if (!(gWorld[0xC] & 2))
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
-                task_create_list_40(count_down_then_stop)->delay10 = args[2];
+                task_create_list_40((void (*)(void))count_down_then_stop)->delay10 = args[2];
                 gWorld[0xC] |= 2;
             }
             args += 3;
@@ -1281,12 +1226,12 @@ void fx_script_step(struct FxSpawnList *fx)
             args += 2;
             break;
         case FX_OP_STRIP_UPLOAD_TASK:
-            task_push_list_50(upload_obj_strip, args);
+            task_push_list_50((void (*)(void))upload_obj_strip, args);
             args += 3;
             break;
         case FX_OP_STRIP_UPLOAD_OWNER:
             if (fx->owner != 0)
-                upload_strip_from_rec(fx->owner->pose, args);
+                upload_strip_from_rec((struct StripObj *)fx->owner->pose, (struct StripRec *)args);
             args += 3;
             break;
         case FX_OP_SOUND:
@@ -1395,7 +1340,7 @@ void fx_tick_move_records(struct FxMove *fx)
     offsetTrack = fx->x;
     sizeTrack = fx->y;
     actionTrack = fx->h;
-    move_record_by_table(owner, offsetTrack, sizeTrack);
+    move_record_by_table((struct StreamObj *)owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
     if ((struct ActorData *)owner->part != 0 && (u8 *)owner->part + 8 == (u8 *)owner)
     {
@@ -1406,7 +1351,7 @@ void fx_tick_move_records(struct FxMove *fx)
             {
                 if ((child->flags & 8) != 0)
                 {
-                    move_record_by_table(child, offsetTrack, sizeTrack);
+                    move_record_by_table((struct StreamObj *)child, offsetTrack, sizeTrack);
                 }
                 child = child->child;
             } while (child != 0);
@@ -1422,7 +1367,7 @@ void fx_tick_move_records(struct FxMove *fx)
                 {
                     if (cur->tag != owner->pose)
                     {
-                        move_record_by_table(cur->record, offsetTrack, sizeTrack);
+                        move_record_by_table((struct StreamObj *)cur->record, offsetTrack, sizeTrack);
                     }
                     cur = cur->next;
                 } while (cur != listHead);

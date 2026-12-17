@@ -10,6 +10,11 @@
 #include "struct/level_up_buf.h"
 #include "struct/display_entry.h"
 #include "struct/sprite.h"
+#include "battle/battle_display.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/tile_slots.h"
+#include "menu/result_screen.h"
 
 struct Owner;
 
@@ -137,44 +142,21 @@ extern u8 *gWorkBuf;
 #define ROULETTE_FRAME_MASK 0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 
-void state_create_result_entries(struct Owner *owner);
-void state_fx_step_counter(struct Owner *owner);
-void state_digit_input_wait(struct Owner *owner);
-void state_wait_obj_active(struct Owner *owner);
-void state_show_hero_panel(struct Owner *owner);
-void state_sprite_park(struct Owner *owner);
-void state_draw_pose_digits(struct Owner *owner);
-void state_slide_back(struct Owner *owner);
-void state_entry_countdown(struct Owner *owner);
-void task_countdown_digits(struct Owner *owner);
 struct Task *list_add_task(void *list, void (*state)(struct Owner *));
 struct Owner *task_create_list_4c(void (*state)(struct Owner *), u32 arg);
 extern const u8 gLevelExpTable[];
 void offset_three_words(void *a, s32 *x, s32 *y, s32 *z, u32 w);
 s32 obj_last_x(void *obj);
 s32 obj_last_y(void *obj);
-void set_marker_position(s32 x, s32 y, s32 z);
-void place_world_object(s32 x, s32 y, s32 z, s32 w, u32 e);
-void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s32 hero);
-u32 to_bcd(s32 value);
 struct DisplayEntry *create_display_entry(struct Owner *owner, s32 value, u32 stat, u32 c, s32 s0, s32 s1, s32 s2, s32 s3, s32 s4, s32 s5, s32 s6, s32 s7, s32 s8);
-void draw_number_rotated(s32 value, u32 digit, s32 rightEdge, s32 rowY, u32 scaled);
-void state_obj_anim_5_when_active(struct Owner *owner);
 void sprite_set_action(struct Owner *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 slot, s32 value);
 void sound_stop_song(u32 song);
-u32 draw_digit_cycle(struct Owner *owner, s32 n);
-void state_pose_draw_free(struct Owner *owner);
-s32 number_right_edge(s32 a, s32 b);
-void draw_digits_c0_p11(s32 a, s32 b, s32 c, s32 d);
-struct Sprite *spawn_obj_by_id(s32 id, u32 a, u32 b, u32 c);
-void sprite_entry_update(void *obj);
 extern const u8 gStatTable[];
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
-void state_tally_hero_stats(struct Owner *owner);
 static inline void fig_sprite_action_4(struct Figure *fig, u32 action)
 {
     sprite_set_action((struct Owner *)((u8 *)fig + 8), 4, action, 0);
@@ -185,7 +167,6 @@ static inline void fig_sprite_action_5(struct Figure *fig, u32 action)
     sprite_set_action((struct Owner *)((u8 *)fig + 8), 5, action, 0);
 }
 
-struct Owner *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* The figure lands: it eases down by its acceleration until it reaches its target height, then
    snaps to the target and shows the result panel. The panel's title label depends on the game
@@ -221,9 +202,9 @@ void state_figure_land(struct Owner *owner)
             ((struct SpriteFlags12 *)&fig->link->flags)->mode = 0;
         }
         ((struct SpriteFlags12 *)&fig->link->flags)->mode = 1;
-        widget = spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
+        widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
         gWorld->menuObj = (struct Widget *)widget;
-        sprite_entry_update(widget);
+        sprite_entry_update((struct SpriteEnt *)widget);
         widget->unk00 = 0x78;
         widget->y = 0x1C;
         language = ((u8 *)gSys)[langOffset];
@@ -248,9 +229,9 @@ void state_figure_land(struct Owner *owner)
                 break;
             }
         }
-        widget = spawn_obj_by_id((u16)labelId, 0, 0, 1);
+        widget = (struct Sprite *)spawn_obj_by_id((u16)labelId, 0, 0, 1);
         gWorld->obj36C = (struct Widget *)widget;
-        sprite_entry_update(widget);
+        sprite_entry_update((struct SpriteEnt *)widget);
         widget->unk00 = 0x78;
         widget->y = 0x40;
         ((struct SpriteFlags12 *)&widget->flags)->bit4 = 1;
@@ -371,9 +352,6 @@ void state_slide_back(struct Owner *owner)
 }
 
 extern u16 gUnk_0200001C[]; /* BG3 scroll shadow (x, y) */
-void clear_map_rect(void *map, u32 y, u32 x, u32 layer, s32 w, s32 h);
-void copy_map_rect_add(void *map, u32 y, u32 x, u32 layer, s32 w, s32 h, void *src, u32 add);
-void state_map_copy_and_list(struct Owner *owner);
 /* Level-up results, the step that builds the stat list: slides the panel and its digits in while the timer runs,
  * then, once it's done, draws the result map and creates one display entry per stat (new value, gain since
  * before the level-up), and moves on to state_map_copy_and_list. */
@@ -474,7 +452,6 @@ void task_draw_sprite_row(struct Owner *owner)
     ((struct SysOam *)gSys)->oamPtr = oam;
 }
 
-void state_scroll_entry_to_focus(struct Owner *owner);
 void state_hero_entry_timeline(struct Owner *owner)
 {
     s32 i;
@@ -544,7 +521,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         hero->c22 = *(u16 *)(wb + LEVELUP_STATS + 6);
         hero->c1E = *(u16 *)(wb + LEVELUP_STATS + 8);
         hero->c26 = *(u16 *)(wb + LEVELUP_STATS + 10);
-        arrows = obj_spawn(0, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
+        arrows = (struct Owner *)obj_spawn(0, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                            (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
         gWorld->scrollObj37C = (struct Scroll *)arrows;
         ((struct SpriteBits1F *)arrows->sprite)->a = 0;
@@ -1002,8 +979,8 @@ void state_draw_value_step(struct Owner *owner)
     owner->timer++;
     if (owner->timer > 9)
     {
-        sprite = spawn_obj_by_id(0x7003, 8, 0, 1);
-        sprite_entry_update(sprite);
+        sprite = (struct Sprite *)spawn_obj_by_id(0x7003, 8, 0, 1);
+        sprite_entry_update((struct SpriteEnt *)sprite);
         sprite->unk00 = 0xB8;
         sprite->y = rowY + 0xA;
         sprite->unkE = 0;

@@ -2,6 +2,13 @@
 #include "ram_routines.h"
 #include "struct/state_owner.h"
 #include "struct/status_row.h"
+#include "battle/battle_display.h"
+#include "battle/partner_contact.h"
+#include "battle/turn_states.h"
+#include "gfx/model_parts.h"
+#include "menu/result_screen.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct FigWorld
 {
@@ -213,38 +220,13 @@ extern u8 gUnk_02000440[];
 u8 step_motion(struct FigPart *part);
 void sprite_set_action(struct FigPart *part, u32 action, u32 arg, u32 extra);
 u8 is_state_busy(void);
-void set_slot_value(u32 slot, u32 value);
-void state_fig_active_call(void);
-void state_update_bits(struct StateOwner *owner);
-void state_obj_wait_then_select(struct Owner *owner);
 void sprite_load_active_tables(void);
-void hero_random_offset(u8 *obj);
-void figure_pair_step(struct FigObj *obj);
-void anim_bit100_release(u8 *obj);
 void place_and_start_action5(u8 *obj, u32 a, u32 b);
-void state_call_saved_if_flag(void);
-void state_call_active_callback(void);
-void figure_pair_place(struct StateOwner *owner);
 void draw_obj_pose(u8 *obj);
-void release_slot_objects(void);
 void place_targets(u8 *obj, u32 a, u32 b, u32 c, u32 d);
 void set_step_and_offsets(u8 *obj, u32 a, u32 b);
-void state_show_figs(struct StateOwner *owner);
-void state_wait_menu(struct StateOwner *owner);
-void state_ready_check(struct StateOwner *owner);
-void figure_pair_begin(struct StateOwner *owner);
-void state_select_by_status(struct StateOwner *owner);
-s32 signed_byte_e4(void *part);
 void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
-void state_restore_saved_when_flag(void);
-void refresh_sprite_state(void);
 void noop_stub_080826AC(void);
-void world_objects_tick(void);
-void state_menu_open_active(void);
-void state_select_targets();
-void create_status_objects(void);
-void hero_select_begin();
-void figure_status_enter(struct StateOwner *owner);
 void slot_set_vec(u32 idx, s32 x, s32 y, s32 z, u32 flag);
 void slot_set_timer(u32 idx, u32 value);
 void slot_start_motion(u32 idx, u32 flag);
@@ -277,7 +259,7 @@ void state_start(struct StateOwner *owner)
         ((struct ObjTimers *)battler)->timer12 = left;
         if ((left & 7) == 0)
         {
-            anim_bit100_release(battler);
+            anim_bit100_release((struct AnimObj *)battler);
             *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
             owner->callback = (u32)state_call_saved_if_flag;
         }
@@ -322,7 +304,7 @@ void state_ready_check(struct StateOwner *owner)
     }
     owner->unk12 = 2;
     owner->unk14 = 2;
-    fn = state_select_by_status;
+    fn = (void (*)(struct StateOwner *))state_select_by_status;
     owner->callback = (u32)fn;
     *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_wait_menu;
     fn(owner);
@@ -346,14 +328,14 @@ void state_move(struct StateOwner *owner)
     switch (kind)
     {
     case 1:
-        popup_digit_spawn((s16)owner->unk12, body->x / 0x100, body->y / 0x100, signed_byte_e4(bro), kind);
+        popup_digit_spawn((s16)owner->unk12, body->x / 0x100, body->y / 0x100, signed_byte_e4((struct PartObj *)bro), kind);
         break;
     case 2:
-        popup_digit_spawn((s16)owner->unk14, body->x / 0x100, body->y / 0x100, signed_byte_e4(bro), 1);
+        popup_digit_spawn((s16)owner->unk14, body->x / 0x100, body->y / 0x100, signed_byte_e4((struct PartObj *)bro), 1);
         break;
     case 3:
-        popup_digit_spawn((s16)owner->unk12, body->x / 0x100 + 0xC, body->y / 0x100 + 4, signed_byte_e4(bro), 1);
-        popup_digit_spawn((s16)owner->unk14, body->x / 0x100 - 0xC, body->y / 0x100 - 4, signed_byte_e4(bro), 1);
+        popup_digit_spawn((s16)owner->unk12, body->x / 0x100 + 0xC, body->y / 0x100 + 4, signed_byte_e4((struct PartObj *)bro), 1);
+        popup_digit_spawn((s16)owner->unk14, body->x / 0x100 - 0xC, body->y / 0x100 - 4, signed_byte_e4((struct PartObj *)bro), 1);
         break;
     }
     if (owner->unk18 & 1)
@@ -401,7 +383,7 @@ void state_wait_menu(struct StateOwner *owner)
     if ((((struct Battler *)battler)->status & 3) != 0 && (*(u8 *)(battler + 0x120) & 7) != 1)
     {
         battler += 8;
-        hero_random_offset(battler);
+        hero_random_offset((struct PartnerObj *)battler);
         draw_obj_pose(battler);
         owner->callback = (u32)state_obj_wait_then_select;
         return;
@@ -409,11 +391,6 @@ void state_wait_menu(struct StateOwner *owner)
     owner->callback = (u32)state_update_bits;
 }
 
-void anim_stop_mode(u8 *obj);
-void anim_end_mode(u8 *obj);
-void state_select_target(void);
-void state_camera(struct StateOwner *owner);
-void state_message(struct StateOwner *owner);
 /* Battle state at the start of the current battler's turn: picks the next state (state_camera, or
    state_message when flags2C0 is 1, flags0C bit 7 is clear and neither hero has status bits 8-9),
    then counts down the battler's status timers. A stat timer that runs out clears its status bits
@@ -491,7 +468,7 @@ void state_update_bits(struct StateOwner *owner)
             {
                 ((struct ObjFlags122 *)battler)->bit5 = 1;
             }
-            anim_stop_mode(battler);
+            anim_stop_mode((struct AnimObj *)battler);
         }
     }
     if (*(u32 *)(battler + 0x120) & 0x38000) // timer15
@@ -502,7 +479,7 @@ void state_update_bits(struct StateOwner *owner)
         if ((left & 7) == 0)
         {
             ((struct ObjTimers *)battler)->timer15 = 1;
-            anim_end_mode(battler);
+            anim_end_mode((struct AnimObj *)battler);
         }
     }
     if (((struct ObjTimers *)battler)->status & 0x300)
@@ -631,7 +608,7 @@ void state_setup_menu(struct StateOwner *owner)
     sprite_set_action((struct FigPart *)body, 3, images, 0);
     place_targets(body, dest_x, dest_y, 0, 0x100);
     set_step_and_offsets(body, 0x400, 0x20);
-    next = state_show_figs;
+    next = (void (*)(struct StateOwner *))state_show_figs;
     owner->callback = (u32)next;
     next(owner);
     set_slot_value(0x2B, -1);
@@ -818,10 +795,7 @@ extern struct StatusRow gStatusRowA[];
 extern struct StatusRow gStatusRowB[];
 extern u8 *gUnk_03000FC0;
 extern u8 *gParty;
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-void anim_ensure_pose(u8 *obj);
 void set_cur_flags_pending(u32 flags);
-void figure_vectors_setup(struct StateOwner *owner);
 
 /* Fills the target menus for the current battler: the two-entry status list (list0, with the
    hero-only entries), the status rows the party can pick (list1 with the affordable count) and the
@@ -857,7 +831,7 @@ void state_select_targets(struct FigObj *obj)
         other = gWorld->list[i];
         if (other + 8 != 0 && ((other[0x7E] & 6) == 2 || (other[0x7E] & 6) == 4))
         {
-            anim_ensure_pose(other);
+            anim_ensure_pose((struct AnimObj *)other);
             if (((struct Battler *)other)->slot == SLOT_HERO_B)
                 has_hero_b = 1;
             else if (((struct Battler *)other)->slot == SLOT_HERO_A)
@@ -1086,17 +1060,13 @@ void figure_status_enter(struct StateOwner *owner)
     create_status_objects();
     owner->callback = (u32)hero_select_begin;
 }
-void place_at_active(u32 kind);
-void setup_status_panel(void);
-void set_status_entry(u32 value, void *dst, u32 flag);
-void hero_select_step(struct StateOwner *owner);
 extern u8 *gParty;
 void hero_select_begin(struct StateOwner *owner)
 {
   u8 *new_var;
   s32 hero;
   s32 k;
-  place_at_active(0xF);
+  place_at_active((struct Obj *)0xF);
   hero = ~((struct Battler *) gWorld->cur)->slot;
   gWorld->unk342 = 0x80;
   {
@@ -1181,7 +1151,7 @@ void hero_select_begin(struct StateOwner *owner)
   gWorld->unk314 = 0;
   gWorld->unk316 = 0x7F;
   setup_status_panel();
-  set_status_entry(gWorld->unk33E, gWorld->status31C, 0);
+  set_status_entry(gWorld->unk33E, (u32)gWorld->status31C, 0);
   gWorld->unk3A5 = 0;
   ((struct ObjFlags7F *) gWorld->cur)->bit3 = 0;
   owner->callback = (u32) hero_select_step;

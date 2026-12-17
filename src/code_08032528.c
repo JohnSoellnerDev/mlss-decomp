@@ -12,6 +12,13 @@
 #include "struct/bit0_bits.h"
 #include "struct/bits45.h"
 #include "struct/pair_vtbl.h"
+#include "field/map_loader.h"
+#include "field/pair_frame4_step.h"
+#include "field/pair_moves.h"
+#include "field/pair_steps.h"
+#include "hero/hero_follow.h"
+#include "scene/scene_sprites.h"
+#include "text/text_window.h"
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -223,9 +230,7 @@ static inline struct Sub20CBits *sub_bits20c(struct PairSub *sub)
     return (struct Sub20CBits *)&sub->filler55[0x20C - 0x55];
 }
 
-void update_pair_facing(void *obj, u32 a, u32 b);
 void obj_shift_state_slots(void *sub);
-void advance_anim_frame(void *obj, void *sub, u32 a, u32 b);
 /* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's defaults). */
 void motion_obj_set_move_target(void *obj, u32 height, s32 gravity, s32 speed);
 /* Moves obj in a straight line to pixel (x, y, z) (by it when relative == 1); kind: enum MoveKind. */
@@ -244,13 +249,8 @@ enum MoveKind
 void obj_set_id(void *sub, u32 id);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-u32 obj_find_hit_entry(void *obj, void *sub);
 u16 drop_roll(u32 item, u32 kind, u32 group);
 void obj_draw_desc_entries(void *obj, s32 x, s32 y, s32 z, s32 w, u32 amount, ByteArg flag, ByteArg one);
-void obj_build_message(void *obj, u32 a, u32 amount, u32 item, u32 wide);
-void set_flag(u8 *flags, u32 a, u32 id, u32 value);
-u32 *tile_ptr_at(void *map, u32 x, u32 y);
-void layer3_entries_by_group(void *map, u32 group);
 void obj_reset_movement(void *ent);
 void attach_sprite_setup(void *sub);
 extern u8 *gUnk_03000FC0;
@@ -261,12 +261,12 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
     if ((which & 1) != 0)
     {
         obj_shift_state_slots(obj->subA);
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -286,7 +286,7 @@ void pair_start_state_1d(struct PairObj *obj)
     s32 maxHeight;
     s32 jumpHeight;
 
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     pair_shift_advance(obj, 1);
     ((struct Bit1Bits *)&obj->state246)->bit1 = 0;
     obj->pixX = obj->subB->posX / 0x100;
@@ -457,9 +457,7 @@ extern const s16 gDirVectors[];
 extern u8 gSys[];
 void motion_obj_step_motion(void *sub);
 void advance_obj_motion(void *sub, void *entries);
-void follow_obj_move_step(void *obj, void *keys);
 void child_forward_obj_step_motion(void *sub, void *entries);
-void pair_call_entry_routine(void *obj, void *sub);
 void obj_advance_motion(void *sub);
 void update_linked_pos(void *sub, void *entries, u32 a, u32 b);
 void obj_finish_move_step(void *sub);
@@ -467,7 +465,6 @@ u8 obj_flags_2b5_07_set(void *sub);
 u8 obj_test_mode(void *obj, u32 mode);
 void update_facing_bits(void *sub);
 s32 obj_compare_depth(void *a, void *b);
-void pair_turn_and_sample(void *obj, u32 a);
 void obj_init_motion(void *sub, u32 id, u32 a, s32 b);
 void pair_frame4_step(struct PairObj *obj)
 {
@@ -506,7 +503,7 @@ void pair_frame4_step(struct PairObj *obj)
         break;
     case 0x23:
         obj->count251--;
-        follow_obj_move_step(obj, obj->keysD0);
+        follow_obj_move_step((struct FollowObj *)obj, obj->keysD0);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->velX242 != 0 || obj->subA->velY244 != 0)
             ((struct PairState246Bits *)obj)->hi3 = obj->subA->dir2 >> 5;
@@ -541,7 +538,7 @@ void pair_frame4_step(struct PairObj *obj)
         advance_obj_motion(obj->subA, obj->entries);
         break;
     case 0x2C:
-        follow_obj_move_step(obj, obj->keysD0);
+        follow_obj_move_step((struct FollowObj *)obj, obj->keysD0);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->velX242 != 0 || obj->subA->velY244 != 0)
             ((struct PairState246Bits *)obj)->hi3 = obj->subA->dir2 >> 5;
@@ -864,7 +861,7 @@ void pair_frame4_step(struct PairObj *obj)
         obj->subB->dir2 = obj->subB->cell24 << 5;
         ((struct Bit7Bits *)&obj->select20B)->bit7 = 0;
         if (turn)
-            pair_turn_and_sample(obj, 0);
+            pair_turn_and_sample((struct SceneObj *)obj, 0);
         break;
     }
     case 0x27:
@@ -958,7 +955,7 @@ void pair_frame4_step(struct PairObj *obj)
  */
 void pair_start_state_3b(struct PairObj *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     pair_shift_advance(obj, 1);
     {
         u8 *framesB = obj->subB->frames;
@@ -1016,7 +1013,7 @@ void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
     u32 dropCount;
     u32 indexHi;
 
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     ((struct Bit4Bits *)&sub->flags35B)->bit4 = 0;
     ((struct Bit1Bits *)&sub->flags210)->bit1 = 1;
     ((struct Bit2Bits *)&sub->flags210)->bit2 = 1;
@@ -1039,7 +1036,7 @@ void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
         return;
 
     /* -1: no block; bit 7 set: near a block but not right under it */
-    blockIndex = obj_find_hit_entry(obj, sub);
+    blockIndex = obj_find_hit_entry((struct Obj *)obj, (struct Desc *)sub);
     if (blockIndex != -1 && !(blockIndex & 0x80))
     {
         block = &obj->hits[blockIndex];
@@ -1051,13 +1048,13 @@ void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
         dropCount = (drop >> 5) & 0x7F;
         obj_draw_desc_entries(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
             block->tileZ << 11, 0xC00, dropItem, dropGiven, (u8)1);
-        obj_build_message(obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
+        obj_build_message((struct Obj *)obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
         if (dropGiven)
         {
             set_flag(gUnk_03000FC0 + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);
             if (!(block->flags & 1))
             {
-                u32 *tile = tile_ptr_at(obj->map304, block->tileX, block->tileY);
+                u32 *tile = (u32 *)tile_ptr_at(obj->map304, block->tileX, block->tileY);
                 layer3_entries_by_group(obj->map304, (*tile << 1) >> 30);
             }
         }

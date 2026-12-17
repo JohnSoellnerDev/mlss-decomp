@@ -9,6 +9,9 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_child.h"
+#include "system/agb_main.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -22,15 +25,8 @@
 extern struct World *gWorld;
 
 void step_motion(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void hero_a_child_fade_b_step30(struct HeroBody *body);
-void hero_b_follow_tracked(struct HeroBody *body);
 void state_stack_advance_progress(struct HeroBody *body);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
 void set_motion_start(struct HeroBody *body, u32 speed);
-void hero_b_child_follow_partner(struct HeroBody *body);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
@@ -77,14 +73,14 @@ void hero_a_child_fade_b_step30(struct HeroBody *body)
     step_motion(body_a->child);
     if ((body_a->child->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
-        sprite_set_action(body_a->child, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, 0, 0, 0);
         ((struct HeroChildFlagBits *)&body_a->child->flags)->bit0 = 0;
         ((struct HeroSpriteBits *)&body_a->child->sprite->flags)->mode = 0;
         body_a->child->unk75 = body_b->unk75 - 1;
         set_slot_value(0x104, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action(body_b, 0, 0x2065, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 0, 0x2065, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
@@ -114,7 +110,7 @@ void hero_b_follow_tracked(struct HeroBody *body)
         set_slot_value(0xA7, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action(body_b, 1, 0x2065, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 1, 0x2065, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))

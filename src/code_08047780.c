@@ -1,6 +1,9 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/field_obj.h"
+#include "field/obj_flags.h"
+#include "gfx/sprite_parts.h"
+#include "system/agb_main.h"
 
 /* The object's main sprite */
 struct FieldSub
@@ -51,14 +54,11 @@ struct FieldBits212
 
 void obj_update_special_flag(struct FieldObj *obj);
 void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void obj_init_motion(struct FieldObj *obj, u32 value, s32 b, s32 c);
 void motion_obj_set_move_target(struct FieldObj *obj, u32 value, s32 b, s32 c);
 void menu_entry_mark_1(void *table, u32 idx);
 void menu_entry_mark_2(void *table, u32 idx);
 void menu_entry_refresh(void *table, u32 idx, u32 mode);
-void obj_alloc_entry(struct FieldObj *obj, u8 mode);
-void heap_free_b(void *p);
 void obj_queue_update();
 void obj_create_sub(struct FieldObj *obj);
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
@@ -274,7 +274,7 @@ void flags_obj_set_mode(struct FieldObj *obj, u8 mode)
  * so they follow any change to the group. */
 void obj_refresh_sub_attr(struct FieldObj *obj)
 {
-    obj_load_record(obj->sub, obj->sub->unk21, 0, 0, 0);
+    obj_load_record((struct RecObj *)obj->sub, obj->sub->unk21, 0, (void (*)(void *, s32))0, 0);
 }
 
 /* Sets the object's current move speed (unk23E, 8.8 px a frame). The target speed (unk260) is not touched. */
@@ -448,7 +448,6 @@ s32 obj_flags_2b5_07_set(struct FieldObj *obj)
 
 extern const u8 gUnk_083A1E72[];
 extern const u8 gFrameAttrTable[];
-void obj_set_sprite_link(struct FieldObj *obj, u32 zero);
 /* Sets the object's motion mode. Copies the sub-object's two motion bits into flags213, stores mode in
    flags212, points moveTable at the matching move list (mode 1 uses the other one), loads the first
    move entry into unk2B4 and re-links the sprite. */
@@ -946,8 +945,8 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj)
     if ((obj->savedAttrFlags & 1) != 0)
     {
         obj->attr = create_obj_de4(0, obj->attrSpriteId, 1, -1, -1, -1, -1);
-        obj_load_record(obj->attr, obj->savedAnim, -1, 0, 0);
-        obj_load_record(obj->attr, obj->savedAnim, obj->savedFrame, 0, 0);
+        obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, obj->savedFrame, (void (*)(void *, s32))0, 0);
         obj_queue_update(obj->attr);
         ((struct FieldBit6 *)&obj->attr->unk11)->bit6 = (((u32)obj->savedAttrFlags << 30) >> 31);
         ((struct FieldBits1F *)&obj->attr->unk1F)->lo = (((u32)obj->savedAttrFlags << 28) >> 30);
@@ -1043,7 +1042,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             extraFlag = 1;
         if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
         {
-            obj_load_record(obj->sub, frameIndex, extraFlag, 0, 0);
+            obj_load_record((struct RecObj *)obj->sub, frameIndex, extraFlag, (void (*)(void *, s32))0, 0);
             ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dirBit;
         }
     }
@@ -1254,7 +1253,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
         }
         if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
         {
-            obj_load_record(obj->sub, frameIndex, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sub, frameIndex, 0, (void (*)(void *, s32))0, 0);
             ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dirBit;
         }
     }

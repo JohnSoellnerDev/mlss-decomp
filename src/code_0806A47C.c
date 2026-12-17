@@ -3,6 +3,11 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "actor/jump.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -14,14 +19,6 @@ struct ActorPart
     s16 slot;
 };
 
-void obj_release(struct ActorObj *obj);
-void jump_obj_fall_step(struct ActorObj *obj);
-void obj_jump_setup(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_jump_arc_fly(struct ActorObj *obj);
-void jump_obj_pose_active_idle(struct ActorObj *obj);
 
 /*
  * One frame of a jump arc. If the child was hit it drops away and the jump falls
@@ -40,7 +37,7 @@ void obj_jump_arc_land(struct ActorObj *obj)
         obj->param9C = 0x300;
         obj->paramA0 = 0x66;
         obj->state = jump_obj_fall_step;
-        obj_release(child);
+        obj_release((struct PoolObj *)child);
     }
     else
     {
@@ -61,14 +58,14 @@ void obj_jump_arc_land(struct ActorObj *obj)
                 variant = 0x2000;
             else
                 variant = 0x204D;
-            sprite_set_action(obj, 6, variant, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, variant, 0);
             ((struct PoseModeBits *)&obj->pose->flags)->mode = 1;
         }
         if ((s16)obj->timer > obj->paramA0 / 2 && obj->posH < obj->owner->part->targetH + 0x1800)
         {
             register u32 variant asm("r2");
 
-            obj_release(obj->child);
+            obj_release((struct PoolObj *)obj->child);
             obj->timer = 10;
             obj->posY = obj->owner->part->targetY;
             obj->posX = obj->owner->part->targetX;
@@ -76,7 +73,7 @@ void obj_jump_arc_land(struct ActorObj *obj)
                 variant = 0x2000;
             else
                 variant = 0x204D;
-            sprite_set_action(obj, 7, variant, 0);
+            sprite_set_action((struct SpriteObj *)obj, 7, variant, 0);
             ((struct PoseModeBits *)&obj->pose->flags)->mode = 1;
             obj->state = obj_jump_setup;
         }
@@ -105,14 +102,14 @@ void obj_jump_setup(struct ActorObj *obj)
     obj->timer = timer;
     if ((timer << 16) <= 0)
     {
-        partner_link_update(obj, obj->owner, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
         if (obj->targetY == 1)
         {
-            sprite_set_action(obj, 5, 0x2000, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0x2000, 0);
         }
         else
         {
-            sprite_set_action(obj, 5, 0x204D, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0x204D, 0);
         }
         apex = 0x40;
         obj->targetH = apex;
@@ -171,20 +168,20 @@ void obj_jump_arc_fly(struct ActorObj *obj)
             animId = 0x2000;
         else
             animId = 0x204D;
-        sprite_set_action(obj, 6, animId, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, animId, 0);
         ((struct PoseModeBits *)&obj->pose->flags)->mode = 1;
     }
     if ((s16)obj->timer > obj->paramA0)
     {
         if (obj->targetY == 1)
         {
-            sprite_set_action(obj, 8, 0x4071, 0);
+            sprite_set_action((struct SpriteObj *)obj, 8, 0x4071, 0);
             part = obj->part;
             effect_spawn_at(0x1D82, part->targetX / 256, part->targetY / 256, part->targetH / 256, obj);
         }
         else
         {
-            sprite_set_action(obj, 0xA, 0x4071, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0xA, 0x4071, 0);
             part = obj->part;
             effect_spawn_at(0x1D90, part->targetX / 256, part->targetY / 256, part->targetH / 256, obj);
         }

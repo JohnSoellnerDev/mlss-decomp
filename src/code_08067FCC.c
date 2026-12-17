@@ -5,21 +5,18 @@
 #include "struct/pose.h"
 #include "struct/actor_data.h"
 #include "struct/actor.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/arc_flight.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
 
-void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
-u32 is_state_busy(void);
-void wait_for_index(struct Actor *obj);
 void obj_release(struct Actor *obj);
-void partner_link_update(struct Actor *obj, struct Actor *other, u32 kind);
-void start_motion(struct Actor *obj);
 void set_slot_value(u32 id, u32 value);
 void sound_stop_song(u32 song);
 void sprite_entry_update(struct Pose *pose);
-u32 lookup_link_slot(struct Actor *obj, u32 key);
-void obj_list_push_default(struct Actor *obj);
 struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct Actor *obj);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -36,25 +33,6 @@ static inline s32 base_to_px(s32 v)
     return v >> 8;
 }
 
-void obj_aim_at_owner_then_wait(struct Actor *obj);
-void obj_follow_owner_step(struct Actor *obj);
-void obj_drift_step(struct Actor *obj);
-u32 actor_arc_flight_callback(struct Actor *obj);
-u32 obj_find_link_or_wait(struct Actor *obj, u32 key);
-void obj_timer_remove(struct Actor *obj);
-void obj_child_lost_recover(struct Actor *obj);
-void actor_landing_idle(struct Actor *obj);
-void obj_restart_follow(struct Actor *obj);
-u32 obj_owner_slot_mode2(struct Actor *obj);
-u32 obj_owner_slot_mode1(struct Actor *obj);
-u32 obj_owner_slot_mode0(struct Actor *obj);
-void obj_count_then_wait(struct Actor *obj);
-void obj_wait_free_action2_follow(struct Actor *obj);
-void obj_fall_bounce_step(struct Actor *obj);
-void obj_spawn_arc_child(struct Actor *obj);
-void obj_child_arc_land(struct Actor *obj);
-u32 obj_owner_check_place(struct Actor *obj, struct Actor *other);
-void obj_idle_when_pose_active(struct Actor *obj);
 
 /* Flies the object back along its arc (see obj_spawn_arc_child), one frame per call with the
  * timer counting down: x and y go linearly from the start toward the target, the height follows
@@ -74,7 +52,7 @@ void obj_drift_step(struct Actor *obj)
     obj->step--;
     if ((s16)obj->step < 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         obj->state = wait_for_index;
     }
 }
@@ -89,11 +67,11 @@ u32 actor_arc_flight_callback(struct Actor *obj)
    sprite action 1, starts a 20-frame countdown in targetX (obj_count_then_wait) and returns 0. */
 u32 obj_find_link_or_wait(struct Actor *obj, u32 key)
 {
-    u32 found = lookup_link_slot(obj, key);
+    u32 found = lookup_link_slot(obj, (struct Actor *)key);
     u32 result;
     if (found == 0)
     {
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->index = found;
         obj->targetX = 0x14;
         obj->state = obj_count_then_wait;
@@ -126,9 +104,9 @@ void obj_child_lost_recover(struct Actor *obj)
         obj->owner->state = 0;
         sprite_entry_update(obj->pose);
         sprite_entry_update(obj->owner->pose);
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->step--;
-        partner_link_update(obj, obj->owner, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
         obj->state = obj_drift_step;
     }
 }
@@ -153,7 +131,7 @@ void obj_restart_follow(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = obj_follow_owner_step;
     }
 }
@@ -229,7 +207,7 @@ void obj_wait_free_action2_follow(struct Actor *obj)
 {
     if (!is_state_busy())
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = obj_aim_at_owner_then_wait;
     }
 }
@@ -264,8 +242,8 @@ void obj_spawn_arc_child(struct Actor *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         child = obj_spawn((struct ActorData *)obj->data, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0x10, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
@@ -274,7 +252,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->callback = on_arrive;
         child->anim = obj->anim;
         child->owner = obj->owner;
-        obj_list_push_default(child);
+        obj_list_push_default((struct SpriteObj *)child);
         child->cb60 = obj_owner_check_place;
         child->tag = obj->tag;
         child->step = 0;

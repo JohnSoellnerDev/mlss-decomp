@@ -6,6 +6,13 @@
 #include "struct/field_sub.h"
 #include "struct/flags216_bits.h"
 #include "struct/motion_bits.h"
+#include "field/obj_flags.h"
+#include "field/obj_move.h"
+#include "field/obj_state.h"
+#include "field/obj_tweens.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "system/link_window.h"
 
 /*
  * Sprite tweens: axis A moves sub->scaleX, B scaleY, C postScaleX, D postScaleY, E rotation
@@ -25,7 +32,6 @@ static inline u32 round_to_pixel(u32 v)
 
 extern u16 gUnk_0203FFC4[];
 extern const u8 gFrameAttrTable[];
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 void obj_update_special_flag(struct FieldObj *obj);
 void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
 
@@ -65,7 +71,6 @@ struct ObjShape2B7
     u8 hi5 : 5;
 } __attribute__((packed));
 
-void store_record(s32 *dst, s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, u16 g, u16 h, u16 i);
 /* Starts a move of the object toward a target point (coordinates in whole units, <<8 internally).
    move_mode 4 moves over a fixed duration (speed), 3 derives the duration from the distance and speed.
    relative: the target is an offset from the object's current position. angle bends the path in an
@@ -144,7 +149,6 @@ struct ShapeRef
 };
 
 void motion_obj_step_motion(struct FieldObj *obj);
-void rotate_vec(void *vec, u32 angle, s32 *out0, s32 *out1, s32 *out2);
 u32 arc_tan2(s32 x, s32 y);
 
 struct MoveBitsP
@@ -268,8 +272,6 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
     }
 }
 
-void obj_finish_move_step(struct FieldObj *obj);
-void obj_stop_motion(struct FieldObj *obj);
 /*
  * Checks whether the object's current move is over: a stepped move (mode 1) locks each axis once
  * it has reached or passed moveDest and ends when its main (fastest) axis has arrived, a swing
@@ -782,7 +784,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
-    obj_load_record(obj->sub, groupStart + index, loadFlags, 0, 0);
+    obj_load_record((struct RecObj *)obj->sub, groupStart + index, loadFlags, (void (*)(void *, s32))0, 0);
     ((struct Flags11 *)&obj->sub->unk11)->bit6 = flipped;
 }
 
@@ -885,7 +887,7 @@ void obj_set_state(struct FieldObj *obj, u8 state)
             if (mask == 3)
             {
                 struct FieldSub *sub = obj->sub;
-                obj_load_record(sub, sub->unk21, 0, 0, 0);
+                obj_load_record((struct RecObj *)sub, sub->unk21, 0, (void (*)(void *, s32))0, 0);
             }
         }
     }
@@ -1019,10 +1021,8 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     }
 }
 
-void obj_queue_update(void *sprite);
 void menu_entry_mark_1(void *table, u32 idx);
 void menu_entry_mark_2(void *table, u32 idx);
-void unlink_d54(void *ctl);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 
 struct LinkBits20F
@@ -1059,7 +1059,7 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
     {
         u32 mode = ((struct SubBits12 *)&obj->sub->unk12)->mode;
 
-        obj_queue_update(obj->sub);
+        obj_queue_update((struct ObjNode *)obj->sub);
         ((struct SubBits12 *)&obj->sub->unk12)->mode = mode;
         if (obj->flags20E & 0x40)
         {
@@ -1074,6 +1074,6 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
         if (obj->entry != 0xFF)
             menu_entry_mark_2(obj->table334, obj->entry);
         obj->unk23D = linked;
-        unlink_d54(obj->sub);
+        unlink_d54((struct ObjNode *)obj->sub);
     }
 }

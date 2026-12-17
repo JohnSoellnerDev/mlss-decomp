@@ -4,6 +4,9 @@
 #include "struct/stream_obj.h"
 #include "struct/scroll_obj.h"
 #include "struct/bits7_e.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "system/agb_main.h"
 
 struct Rec
 {
@@ -75,17 +78,10 @@ extern u8 gSys[];
 extern u8 gPaletteGrayPink[];
 extern u8 gUnk_02000180[];
 extern const u32 gTileBlock5x2Table[];
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 extern void fx_spawn_list_step();
 extern void fx_script_step();
 void run_command_stream(struct StreamObj *obj);
 void display_pause(void);
-void heap_free(void *p);
-void heap_free_b(void *p);
-void task_remove(void *node, u32 kind);
-void task_insert(void *node, u8 kind, u32 data);
-void sprite_entry_update(u32 handle);
-u32 spawn_obj_by_id(u16 id, s16 x, u32 c, u32 d);
 void obj_release_node(struct Rec *rec);
 void write_entry_offsets_camera(struct Rec *rec, s16 a, s16 b, s16 d, u32 e);
 void sprite_set_action(void *obj, u32 a, u32 b, u32 c);
@@ -177,8 +173,8 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
  * sprite, keeps it in obj->rec, and hands obj to release_or_update_rec, which it runs at once. */
 void start_obj_from_stream(struct StreamObj *obj)
 {
-    u32 handle = spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
-    sprite_entry_update(handle);
+    u32 handle = (u32)spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
+    sprite_entry_update((struct SpriteEnt *)handle);
     obj->rec = (struct Rec *)handle;
     obj->state = release_or_update_rec;
     release_or_update_rec(obj);
@@ -438,7 +434,6 @@ struct ViewModel
 
 extern const u8 gTagObj3A[];
 extern const u8 gTagObj3B[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
 static inline void model_add_vertex(s32 **verts, s32 *v, s32 *count)
@@ -1020,7 +1015,7 @@ void spin_cell_grid(struct CellObj *obj)
             {
                 *obj->unk1C = 0;
             }
-            task_remove(obj, 3);
+            task_remove((struct ListNode *)obj, 3);
         }
     }
     else
@@ -1062,7 +1057,7 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
     {
         *obj->unk1C = 0;
     }
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Initialises a cell object: inserts it into the task list, sets its vtable and
@@ -1071,7 +1066,7 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
 struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u32 data, u32 unk22arg, u32 unk24arg)
 {
     u8 *byte;
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     obj->vtable = gCellVtable;
     obj->unk20 = 0;
     obj->unk1C = 0;

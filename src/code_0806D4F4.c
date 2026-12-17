@@ -3,6 +3,11 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "actor/actor_candidates.h"
+#include "actor/side_walk.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -16,14 +21,6 @@ struct ActorPart
     u16 unk11E;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void obj_list_push_default(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-u32 obj_lookup_part_to_drift(struct ActorObj *obj, u32 arg);
-void obj_wave_drift(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_timer_clear_slot_action6_alt(struct ActorObj *obj);
 
 /*
  * Once the pose's flags bit 3 is set, counts timer down; at 0 plays action 5 and sound 0xD2,
@@ -43,12 +40,12 @@ void obj_timer_exit_left(struct ActorObj *obj)
         timer = &obj->timer;
         if (left <= 0)
         {
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             set_slot_value(0xD2, -1);
-            obj->handler68 = on_arrive;
+            obj->handler68 = (void (*)(struct ActorObj *))on_arrive;
             ((struct ActorModeBits *)&obj->flags77)->bit6 = 0;
             ((struct ActorModeBits *)&obj->flags77)->bit5 = 0;
-            obj_list_push_default(obj);
+            obj_list_push_default((struct SpriteObj *)obj);
             obj->handler58 = (void (*)(struct ActorObj *))obj_lookup_part_to_drift;
             if (obj->dx != 0)
             {

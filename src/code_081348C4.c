@@ -7,6 +7,15 @@
 #include "struct/vt_slot.h"
 #include "struct/mat4.h"
 #include "struct/rec_flags11.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/obj_appear_motion.h"
+#include "actor/part_flight.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
 struct MotionObj
 {
     u8 filler0[0x10];
@@ -26,7 +35,6 @@ struct MotionObj
 
 
 void heap_free_b(void *p);
-void release_obj_131c(void *p);
 extern const u8 gVtDe08[];
 extern const u8 gAppearSubClass[];
 extern const u8 gAppearCallback8Class[];
@@ -72,8 +80,6 @@ static inline void mat4_build(struct Mat4 *r,
     r->m[12] = m12; r->m[13] = m13; r->m[14] = m14; r->m[15] = m15;
 }
 
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
 
 struct ListNode
 {
@@ -182,48 +188,20 @@ struct Pair7A
     u16 b;
 };
 
-void init_appear_obj_base(struct AnimSub *sub);
-void list_drain(struct ObjList *list);
-s8 blend_fade_step(struct ObjCallback8 *obj);
-s8 blend_timer_done(struct ObjCallback8 *obj);
-s32 lerp_step_081359D8(s32 from, s32 to, s32 steps, s32 step);
-s32 is_state_busy(void);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void release_item_8(struct AnimSub *sub);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_release_slots(void *sprite);
-void obj_list_push_default(struct AppearObj *obj);
-void sprite_set_action(struct AppearObj *obj, u32 action, u32 arg, u32 extra);
-void start_motion(struct AppearObj *obj);
-void wait_for_index(struct AppearObj *obj);
-void obj_appear_sprite(struct AppearObj *obj);
-void part_fly_drop(struct AppearObj *obj);
-void part_fade_3(struct AppearObj *obj);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct AppearObj *owner);
-void obj_track_target(u8 *target);
 void set_slot_value(u32 id, s32 value);
 u32 mt19937_next(void);
-void anim_update_frame(struct AnimSub *sub);
-void obj_zone_update(struct AnimSub *sub);
-void obj_list_remove(struct AppearObj *obj);
 void sound_stop_song(u32 song);
-void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y);
-void sub_08135940(struct ObjCallback8 *obj, u16 a, u16 b);
 
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
 void enter_wait_index_state(struct AppearObj *obj)
 {
     if (obj->unk08->flags12 & 8)
     {
-        sprite_set_action(obj, 0x10, 0, 0);
-        obj->unk4C = wait_for_index;
+        sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
+        obj->unk4C = (void (*)(struct AppearObj *))wait_for_index;
     }
 }
 
-void task_create_list_48(void (*fn)(), struct AppearObj *obj);
-void part_refresh_tiles(struct AppearObj *obj);
-void part_spawn_timed(struct AppearObj *obj);
 // Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf + 0x3CD0, saves
 // the model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, then starts
 // part_refresh_tiles and hands the object over to part_spawn_timed.
@@ -233,7 +211,7 @@ void part_setup_render(struct AppearObj *obj)
     gModelCtx->unk28 = gModelCtx->unk2A;
     gModelCtx->unk2A |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);
-    obj->unk4C = part_spawn_timed;
+    obj->unk4C = (void (*)(struct AppearObj *))part_spawn_timed;
 }
 
 /* Fade step of an appearing part, once its record has flag 8 set (flags12 bit 3): while its counter
@@ -247,15 +225,15 @@ void part_fade_2(struct AppearObj *obj)
         if ((s16)obj->unkAC < obj->unk9C)
         {
             obj->unk18 = obj->unk18 + 0x1000;
-            sprite_set_action(obj, 0xC, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
             set_slot_value(0xD5, -1);
             obj->unk4C = part_fade_3;
         }
         else
         {
             obj->unkAC = 0;
-            sprite_set_action(obj, 0xE, 0, 0);
-            obj->unk4C = part_fly_drop;
+            sprite_set_action((struct SpriteObj *)obj, 0xE, 0, 0);
+            obj->unk4C = (void (*)(struct AppearObj *))part_fly_drop;
         }
     }
 }
@@ -275,7 +253,7 @@ void part_fade_3(struct AppearObj *obj)
         obj->unkA8 = 0;
         obj->unk18 = obj->unk18 + 0xFFFFF000;
         obj->unk4C = part_fade_2;
-        sprite_set_action(obj, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
     }
 }
 
@@ -292,7 +270,7 @@ void part_drop_wait(struct AppearObj *obj)
         obj->unk18 = obj->unk18 + 0x1000;
         obj->unkA4 = 0xC;
         obj->unkA8 = 0;
-        sprite_set_action(obj, 0xC, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         set_slot_value(0xD5, -1);
         obj->unk4C = part_fade_3;
     }
@@ -303,10 +281,10 @@ void obj_appear_sprite(struct AppearObj *obj)
 {
     if (obj->unk08->flags12 & 8)
     {
-        effect_spawn_at(0x2734, obj->unk38 / 0x100, obj->unk3C / 0x100 + 2, obj->unk40 / 0x100, obj);
+        effect_spawn_at(0x2734, obj->unk38 / 0x100, obj->unk3C / 0x100 + 2, obj->unk40 / 0x100, (struct ActorObj *)obj);
         obj->unk8C = 0x800;
         obj->unk94 = 0x80;
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         set_slot_value(0x69, -1);
         obj->unk4C = part_drop_wait;
     }
@@ -317,7 +295,7 @@ void obj_init_unindexed(struct AppearObj *obj)
 {
     if (obj->unk80 == 0)
     {
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
         obj->unk4C = obj_appear_sprite;
     }
 }
@@ -339,8 +317,8 @@ void obj_start_motion_when_idle(struct AppearObj *obj)
         obj->unk79 = flags;
         obj->unk7C = 0x280;
         obj->unk7A = busy;
-        start_motion(obj);
-        sprite_set_action(obj, 9, 0, 0);
+        start_motion((struct MotionObj *)obj);
+        sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         obj->unk4C = obj_init_unindexed;
     }
 }
@@ -360,9 +338,6 @@ u32 obj_randomize_timer(struct AppearObj *obj)
     return 1;
 }
 
-void appear_motion_obj_fall_step(struct AppearObj *obj);
-void appear_motion_obj_orbit_step(struct AppearObj *obj);
-void obj_orbit_step_fixed(struct AppearObj *obj);
 /* Gives a newly appearing object its follow mode: on first use it picks a random mode (0-3) and direction, then
  * sets its position and motion for that mode: 0 and 1 fall beside a part of the world, 2 orbits the midpoint of
  * two world objects, 3 orbits at a fixed point. Sets slot 0xDB to -1 in each case. */
@@ -390,7 +365,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
         obj->unk2C = ((struct WorldParts *)gWorld)->parts[followMode + 6] + 8;
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->unkAC = 8;
         obj->unkA4 = obj->unk38;
         obj->unkA8 = obj->unk3C;
@@ -403,7 +378,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
     case 2:
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         centreX = &obj->unk84;
         {
             u8 *first;
@@ -423,7 +398,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
     case 3:
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->unk84 = obj->unk38 / 0x100 - 0x54;
         obj->unkAC = 8;
         obj->unk98 = 0;
@@ -434,7 +409,6 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
     return 1;
 }
 
-void obj_list_push_default(struct AppearObj *obj);
 /*
  * Motion state set up by obj_pick_follow_mode (modes 0 and 1): the object flies along the line from
  * its start point (unkA4, unkA8) through the target point (unk84, unk88), moving unk9C per frame in x.
@@ -455,11 +429,11 @@ void appear_motion_obj_fall_step(struct AppearObj *obj)
     {
         if (obj->unk98 > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
         }
         obj->unkAC = 8;
     }
@@ -471,14 +445,14 @@ void appear_motion_obj_fall_step(struct AppearObj *obj)
     if (obj->unk10 / 0x100 < -0x20)
     {
         /* off the left edge: turn round */
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->unk9C = -obj->unk9C;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
     }
     else if (obj->unk10 > obj->unkA4)
     {
         /* back where it started: done */
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->unk4C = 0;
         sound_stop_song(0xDB);
     }
@@ -506,11 +480,11 @@ void appear_motion_obj_orbit_step(struct AppearObj *obj)
     {
         if (obj->unk98 > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
         }
         obj->unkAC = 8;
     }
@@ -522,13 +496,12 @@ void appear_motion_obj_orbit_step(struct AppearObj *obj)
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->unk98 + 0x10000) > 0x20000)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->unk4C = 0;
         sound_stop_song(0xDB);
     }
 }
 
-void obj_list_remove(struct AppearObj *obj);
 void sound_stop_song(u32 song);
 /*
  * Motion state set up by obj_pick_follow_mode (mode 3), like appear_motion_obj_orbit_step but
@@ -551,11 +524,11 @@ void obj_orbit_step_fixed(struct AppearObj *obj)
     {
         if (obj->unk98 > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
+            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
         }
         obj->unkAC = 8;
     }
@@ -567,7 +540,7 @@ void obj_orbit_step_fixed(struct AppearObj *obj)
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->unk98 + 0x10000) > 0x20000)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->unk4C = NULL;
         sound_stop_song(0xDB);
     }
@@ -679,14 +652,14 @@ void sub_08135290(struct AppearObj *obj)
     {
         if (*(s16 *)(part + 0x226) != 0)
         {
-            obj_track_target(part + 0x138);
+            obj_track_target((struct Actor *)(part + 0x138));
         }
     }
     else
     {
         if (*(s16 *)(part - 0x3A) != 0)
         {
-            obj_track_target(part - 0x128);
+            obj_track_target((struct Actor *)(part - 0x128));
         }
     }
 }
@@ -715,9 +688,9 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
 
     release_item_8(sub);
     sub->unk1C = anim;
-    sub->unk08 = create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
-    obj_load_record(sub->unk08, anim, -1, 0, 0);
-    sprite_update_cd0(sub->unk08);
+    sub->unk08 = (struct ObjRecord *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)sub->unk08, anim, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)sub->unk08);
     bits = (struct FxBits1FLow *)sub->unk08;
     bits->d = prio;
     bits->c = prio;
@@ -748,7 +721,7 @@ void anim_update_frame(struct AnimSub *sub)
                     u32 record = 0x7F & frame;
                     u32 mirror = frame >> 7;
 
-                    obj_load_record(sub->unk08, record + recordBases[mode], 0, sub->unk38, sub->unk3C);
+                    obj_load_record((struct RecObj *)sub->unk08, record + recordBases[mode], 0, (void (*)(void *, s32))sub->unk38, sub->unk3C);
                     ((struct RecFlags11 *)sub->unk08)->bit6 = mirror;
                     if (*((s8 *)sub + 0x1C) == 0)
                         sub->unk23 = 1;
@@ -973,7 +946,7 @@ u32 obj_is_idle_08135604(struct AnimSub *sub)
 
 static inline void item_load_record(struct ItemObj *item, s32 record, s32 b, u32 c, u32 d)
 {
-    obj_load_record(item, record, b, c, d);
+    obj_load_record((struct RecObj *)item, record, b, (void (*)(void *, s32))c, d);
 }
 
 // Picks the animation record for the zone the sub's position is in. Zones 0-2 load
@@ -989,15 +962,15 @@ void obj_zone_update(struct AnimSub *sub)
   register s32 cbArg asm("r5") = 0;
   if (pos < zoneTable[0]) {
    if (item->unk21 != zoneTable[1]) item_load_record(item, zoneTable[1], -1, 0, 0);
-   sprite_update_cd0(sub->unk0C);
+   sprite_update_cd0((struct ObjNode *)sub->unk0C);
   } else if ((zone = 1), pos < zoneTable[2]) {
    if (item->unk21 != zoneTable[3]) item_load_record(item, zoneTable[3], -1, 0, cbArg);
-   sprite_update_cd0(sub->unk0C);
+   sprite_update_cd0((struct ObjNode *)sub->unk0C);
   } else if ((zone = 2), pos < zoneTable[4]) {
    if (item->unk21 != zoneTable[5]) item_load_record(item, zoneTable[5], -1, 0, cbArg);
-   sprite_update_cd0(sub->unk0C);
+   sprite_update_cd0((struct ObjNode *)sub->unk0C);
   } else zone = 3;
-  if (zone > 2) obj_release_slots(sub->unk0C);
+  if (zone > 2) obj_release_slots((struct ObjNode *)sub->unk0C);
  }
 }
 
@@ -1118,7 +1091,7 @@ void release_item_c(struct AnimSub *sub)
 {
     if (sub->unk0C != NULL)
     {
-        release_obj_131c(sub->unk0C);
+        release_obj_131c((struct ObjNode *)sub->unk0C);
         sub->unk0C = NULL;
     }
 }
@@ -1128,21 +1101,20 @@ void release_item_8(struct AnimSub *sub)
 {
     if (sub->unk08 != NULL)
     {
-        release_obj_131c(sub->unk08);
+        release_obj_131c((struct ObjNode *)sub->unk08);
         sub->unk08 = NULL;
     }
 }
 
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 
 /* Replaces the item sprite attached to sub: releases the old one, creates a sprite from (bank, index, withSize),
    loads record recordId into it, updates it, and sets its low two flag bits from p5&3. The sprite's unkE is set to -1. */
 void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags)
 {
     release_item_c(sub);
-    sub->unk0C = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record(sub->unk0C, recordId, -1, 0, 0);
-    sprite_update_cd0(sub->unk0C);
+    sub->unk0C = (struct ItemObj *)create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)sub->unk0C, recordId, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)sub->unk0C);
     ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
     ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;
 }
@@ -1184,7 +1156,6 @@ void release_items_free(struct AnimSub *sub, u32 flags)
     }
 }
 
-void item_attach_sprite_8(struct AnimSub *sub, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5);
 /* Sets up an appear sub as an item: vtable, base fields, then an item sprite from (bank, index, with_size) that
  * plays anim at priority prio. Returns sub. */
 struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio)

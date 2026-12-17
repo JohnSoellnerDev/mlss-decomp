@@ -2,6 +2,11 @@
 #include "structs.h"
 #include "struct/bit5.h"
 #include "struct/pair_spr.h"
+#include "field/obj_collision.h"
+#include "field/pair_steps.h"
+#include "gfx/sprite_parts.h"
+#include "hero/hero_follow.h"
+#include "system/agb_main.h"
 
 struct PairSub
 {
@@ -131,12 +136,8 @@ struct VtSlot68
     void (*fn)(void *);
 };
 
-void update_pair_facing(void *obj, u32 a, u32 b);
 void obj_set_id(void *sub, u32 id);
-void obj_init_from_table(void *table, u32 a, void *sub, u32 b);
-void set_slot_value(u32 id, s32 value);
 void obj_shift_state_slots(void *sub);
-void advance_anim_frame(void *obj, void *sub, u32 a, u32 b);
 /* Moves obj in a straight line to pixel (x, y, z) (by it when relative == 1); kind: enum MoveKind. */
 void contacts_obj_start_move(void *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z, s32 speedOrFrames);
 /* Starts a jump: the launch speed that reaches `height` pixels under `gravity` (-1: the object's defaults). */
@@ -156,25 +157,23 @@ enum MoveKind
 /* Facing, slot shift and animation step for A at the start of a pair state. */
 static inline void pair_start_anim(struct PairObj *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     obj_shift_state_slots(obj->subA);
-    advance_anim_frame(obj, obj->subA, 0, 0);
+    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
 }
 
 /* Same start, then clears bit 1 of +0x246. */
 static inline void pair_start_begin(struct PairObj *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    update_pair_facing((struct FollowObj *)obj, 1, 1);
     obj_shift_state_slots(obj->subA);
-    advance_anim_frame(obj, obj->subA, 0, 0);
+    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
     ((struct Bit1Clear *)&obj->state246)->b1 = 0;
 }
 
 void motion_obj_step_motion(void *obj);
 void advance_obj_motion(void *obj, void *list);
-void follow_obj_move_step(void *obj, u32 target);
 void child_forward_obj_step_motion(void *obj, void *list);
-void pair_call_entry_routine(void *obj, void *sub);
 void obj_advance_motion(void *obj);
 void update_linked_pos(void *obj, void *list, u32 a, u32 b);
 void obj_finish_move_step(void *obj);
@@ -183,7 +182,6 @@ u8 obj_tile_corners_check(void *obj);
 u8 obj_test_mode(void *obj, u32 mode);
 void obj_init_motion(void *obj, u32 a, u32 b, s32 c);
 u32 obj_compare_depth(void *a, void *b);
-void pair_turn_and_sample(void *obj, u32 a);
 extern const s8 gHopCurveHeights[];
 extern const s16 gDirVectors[];
 void pair_b_state_10_1c(struct PairObj *obj)
@@ -225,7 +223,7 @@ void pair_b_state_10_1c(struct PairObj *obj)
         break;
     case 9:
     case 10:
-        follow_obj_move_step(obj, *(u32 *)((u8 *)obj + 0xD0));
+        follow_obj_move_step((struct FollowObj *)obj, (u16 *)(*(u32 *)((u8 *)obj + 0xD0)));
         child_forward_obj_step_motion(obj->subA, (u8 *)obj + 0x28);
         break;
     }
@@ -553,7 +551,7 @@ void pair_b_state_10_1c(struct PairObj *obj)
         ((u8 *)*pb)[2] = ((u8 *)*pb)[0x24] << 5;
         ((struct Bit7 *)&obj->select20B)->bit7 = 0;
         if (turn)
-            pair_turn_and_sample(obj, 0);
+            pair_turn_and_sample((struct SceneObj *)obj, 0);
         break;
     }
 }
@@ -704,7 +702,7 @@ void pair_start_state_3a(struct PairObj *obj)
         aSprite->value20 = value;
         a->field239 = value;
     }
-    obj_init_from_table(obj->slots[0], 4, obj->subA, 0);
+    obj_init_from_table(obj->slots[0], 4, (struct TileObj *)obj->subA, 0);
     obj->field26E = 70;
     ((struct Bit7 *)&obj->select20B)->bit7 = 1;
     set_slot_value(0x56, -1);
@@ -720,7 +718,7 @@ void pair_sub_state_3a(struct PairObj *pair, struct PairSub *sub)
     struct PairSpr *sprite;
     u8 value;
 
-    update_pair_facing(pair, 1, 1);
+    update_pair_facing((struct FollowObj *)pair, 1, 1);
     sub->state4 = 0x3A;
     ((struct Bits352 *)&sub->flags351)->bit6 = 1;
     sub->field23B = 0;
@@ -730,7 +728,7 @@ void pair_sub_state_3a(struct PairObj *pair, struct PairSub *sub)
     value = pair->flagsFB >> 3;
     sprite->value20 = value;
     sub->field239 = value;
-    obj_init_from_table(pair->slots[0], 4, pair->subA, 0);
+    obj_init_from_table(pair->slots[0], 4, (struct TileObj *)pair->subA, 0);
     sub->field355 = 70;
     ((struct Bit7 *)&pair->select20B)->bit7 = 1;
     set_slot_value(0x56, -1);
@@ -755,8 +753,6 @@ u32 pair_slot_kind(struct PairObj *pair)
 extern const u16 gSpriteAnimTable2e3a[];
 extern const u16 gStepTable2e3a[];
 void obj_release_oam(void *oam);
-u8 overlaps_entry_lists(void *obj, void *sub);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
 void pair_state_2e_3a(struct PairObj *obj)
 {
     s32 h;
@@ -805,9 +801,9 @@ void pair_state_2e_3a(struct PairObj *obj)
         obj_set_id(obj->subA, 0x1001);
         (*(u8 **)((u8 *)obj->subA + 0x368))[0x10] = (*(u8 **)((u8 *)obj->subA + 0x368))[0x12];
         (*(u8 **)((u8 *)obj->subA + 0x368))[0x12] = 0xFF;
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
         obj_release_oam(obj->slots[0]);
-        pair_turn_and_sample(obj, 0);
+        pair_turn_and_sample((struct SceneObj *)obj, 0);
         return;
     }
     if ((u16)(obj->subB->state4 - 0x37) <= 2)
@@ -835,7 +831,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                     if (((u8 *)obj->subB->sprite)[0x23] == 4)
                     {
                         ((struct Hi3 *)&obj->flags26B)->hi3--;
-                        obj_init_from_table(obj->slots[((struct Hi3 *)&obj->flags26B)->hi3], 3, obj->subA, 0);
+                        obj_init_from_table(obj->slots[((struct Hi3 *)&obj->flags26B)->hi3], 3, (struct TileObj *)obj->subA, 0);
                         set_slot_value(0x57, -1);
                     }
                 }
@@ -846,7 +842,7 @@ void pair_state_2e_3a(struct PairObj *obj)
             {
                 u8 *bSprite = (u8 *)obj->subB->sprite;
 
-                obj_load_record(bSprite, bSprite[0x21] + 5, 0, 0, 0);
+                obj_load_record((struct RecObj *)bSprite, bSprite[0x21] + 5, 0, (void (*)(void *, s32))0, 0);
             }
             {
                 struct PairSub *b = obj->subB;
@@ -879,7 +875,7 @@ void pair_state_2e_3a(struct PairObj *obj)
         {
             struct PairSub **slot = &obj->subB;
 
-            if ((overlaps_entry_lists(obj, *slot) == 0 && *(s32 *)((u8 *)*slot + 0x18) == 0)
+            if ((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slot)) == 0 && *(s32 *)((u8 *)*slot + 0x18) == 0)
                 || obj_flags_2b5_07_set(*slot) == 0)
             {
                 if (obj_flags_2b5_07_set(obj->subB) == 1)
@@ -906,7 +902,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                 ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 0;
                 ((struct Bits352 *)&obj->subB->flags20D)->bit6 = 1;
                 ((struct Bit1Clear *)&obj->subB->flags35A)->b1 = 0;
-                pair_turn_and_sample(obj, 0);
+                pair_turn_and_sample((struct SceneObj *)obj, 0);
                 ((struct Bit7 *)&obj->select20B)->bit7 = 0;
                 if (((struct Hi3 *)&obj->flags26B)->hi3 == 0)
                 {
@@ -930,7 +926,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                     ((struct Bit5 *)((u8 *)obj->subA + 0x35B))->bit5 = 0;
                     (*(u8 **)((u8 *)obj->subA + 0x368))[0x10] = (*(u8 **)((u8 *)obj->subA + 0x368))[0x12];
                     (*(u8 **)((u8 *)obj->subA + 0x368))[0x12] = 0xFF;
-                    advance_anim_frame(obj, obj->subA, 0, 0);
+                    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
                     ((struct Bit1Clear *)&obj->flags208)->b0 = 1;
                     ((struct Mid3 *)&obj->state246)->mid3 = 0;
                 }
@@ -1081,7 +1077,7 @@ void pair_state_2e_3a(struct PairObj *obj)
             }
             break;
         }
-        obj_init_from_table(obj->slots[((struct Hi3 *)&obj->flags26B)->hi3], 2, obj->subA, obj->field26E / 4);
+        obj_init_from_table(obj->slots[((struct Hi3 *)&obj->flags26B)->hi3], 2, (struct TileObj *)obj->subA, obj->field26E / 4);
         ((struct Hi3 *)&obj->flags26B)->hi3++;
         break;
     case 6:
@@ -1148,7 +1144,7 @@ void pair_state_2e_3a(struct PairObj *obj)
                 ((struct Bit5 *)((u8 *)obj->subA + 0x35B))->bit5 = 0;
                 (*(u8 **)((u8 *)obj->subA + 0x368))[0x10] = (*(u8 **)((u8 *)obj->subA + 0x368))[0x12];
                 (*(u8 **)((u8 *)obj->subA + 0x368))[0x12] = 0xFF;
-                advance_anim_frame(obj, obj->subA, 0, 0);
+                advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
                 ((struct Hi3 *)&obj->flags26B)->hi3 = 0;
                 ((struct Mid3 *)&obj->state246)->mid3 = 0;
                 turn = 1;
@@ -1175,7 +1171,7 @@ void pair_state_2e_3a(struct PairObj *obj)
             ((u8 *)obj->subB)[2] = ((u8 *)obj->subB)[0x24] << 5;
             ((struct Bit7 *)&obj->select20B)->bit7 = 0;
             if (turn)
-                pair_turn_and_sample(obj, 0);
+                pair_turn_and_sample((struct SceneObj *)obj, 0);
         }
         if (obj->flags20A & 2)
             pair_sub_state_3a(obj, obj->subA);

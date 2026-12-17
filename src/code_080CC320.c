@@ -7,6 +7,7 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "hero/pair_scan.h"
 
 extern struct World *gWorld;
 

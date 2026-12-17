@@ -3,6 +3,13 @@
 #include "struct/key_pad.h"
 #include "struct/slot_child.h"
 #include "struct/sys_pal_dirty.h"
+#include "math/vec3_lerp.h"
+#include "minigame/jump_rope.h"
+#include "minigame/slot_puzzle.h"
+#include "scene/obj_blocks.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 struct SlotLink
 {
@@ -58,32 +65,20 @@ extern struct KeyPad gSys;
 
 void obj_copy_mode_fields(struct SlotObj *obj);
 void *obj_init_big(void *obj, u32 first);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void list_insert(void *list, void *node);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
-void obj_release_child_sprites(struct SlotObj *obj);
 
 extern const u8 gClassEc78[];
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 extern u16 gUnk_02000050[];
 extern s16 gLanguageRowOffsets[];
-u32 rand_scaled(u32 a, u32 b);
 u8 timer_tick(void *timer);
 void palette_fill(u32 v);
-void set_slot_target(u32 idx, u32 value, u32 mode);
-void slot_reset(u32 idx);
 void obj_copy_pos_to_shadow(void *src);
-void obj_phase_slide_a(struct SlotObj *obj);
-void obj_phase_count_b(struct SlotObj *obj);
-void slot_hud_obj_state4_if_flag8(struct SlotObj *obj);
-void slot_hud_obj_run_stage(struct SlotObj *obj);
-void draw_two_numbers(struct SlotObj *obj);
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, ByteArg flag);
-void obj_claim_slot_97(void *obj);
-void obj_release_slot_97(void *obj);
 
 struct HudSprite
 {
@@ -121,10 +116,6 @@ void obj_script_step(void *obj);
 u8 gate_flag_set(u16 mask);
 u8 obj_is_done(void *obj);
 void obj_set_table_fields(void *obj, const void *table);
-void obj_setup_row_slots_a(struct SlotObj *obj, s32 group);
-void obj_setup_row_slots_b(struct SlotObj *obj, s32 group);
-void obj_setup_row_slots_c(struct SlotObj *obj, s32 group);
-void obj_fill_slot_group(struct SlotObj *obj, u32 group);
 extern const u8 gSlotHudUpScript[];
 extern const u8 gSlotHudDownScript[];
 extern const u8 gSlotHudLeftScript[];
@@ -191,13 +182,13 @@ void obj_setup_row_slots_a(struct SlotObj *obj, s32 group)
     }
     if (spawned != 0)
     {
-        obj_claim_slot_97(obj);
+        obj_claim_slot_97((struct HudObj *)obj);
         obj->slotsA8[group] = (void *)8;
         obj->flagsE8 |= 3;
     }
     else
     {
-        obj_release_slot_97(obj);
+        obj_release_slot_97((struct HudObj *)obj);
         obj->slotsA8[group] = (void *)spawned;
         obj->flagsE8 &= 0xFF80;
     }
@@ -254,13 +245,13 @@ void obj_setup_row_slots_b(struct SlotObj *obj, s32 group)
     }
     if (spawned != 0)
     {
-        obj_claim_slot_97(obj);
+        obj_claim_slot_97((struct HudObj *)obj);
         obj->slotsA8[group] = (void *)8;
         obj->flagsE8 |= 5;
     }
     else
     {
-        obj_release_slot_97(obj);
+        obj_release_slot_97((struct HudObj *)obj);
         obj->slotsA8[group] = (void *)spawned;
         obj->flagsE8 &= 0xFF80;
     }
@@ -310,7 +301,7 @@ void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
         u8 *counts;
         u16 flags;
 
-        obj_claim_slot_97(obj);
+        obj_claim_slot_97((struct HudObj *)obj);
         counts = (u8 *)obj + 0xC0;
         *(u32 *)(counts + ofs) = 8;
         flags = 0x18 | obj->flagsE8;
@@ -320,7 +311,7 @@ void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
     {
         u8 *counts;
 
-        obj_release_slot_97(obj);
+        obj_release_slot_97((struct HudObj *)obj);
         counts = (u8 *)obj + 0xC0;
         *(u32 *)(counts + ofs) = spawned;
         obj->flagsE8 &= 0xFF80;
@@ -371,7 +362,7 @@ void obj_fill_slot_group(struct SlotObj *obj, u32 group)
         u8 *counters;
         u16 flags;
 
-        obj_claim_slot_97(obj);
+        obj_claim_slot_97((struct HudObj *)obj);
         counters = (u8 *)obj + 0xC0;
         *(u32 *)(counters + groupOfs) = 8;
         flags = 0x28 | *(u16 *)((u8 *)obj + 0xE8);
@@ -381,7 +372,7 @@ void obj_fill_slot_group(struct SlotObj *obj, u32 group)
     {
         u8 *counters;
 
-        obj_release_slot_97(obj);
+        obj_release_slot_97((struct HudObj *)obj);
         counters = (u8 *)obj + 0xC0;
         *(u32 *)(counters + groupOfs) = spawned;
         *(u16 *)((u8 *)obj + 0xE8) &= 0xFF80;
@@ -835,7 +826,7 @@ struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
     sprite = obj->childB->sprite;
     sprite[0x12] |= 0x10;
 
-    obj_release_child_sprites(obj);
+    obj_release_child_sprites((struct HudObj *)obj);
     return obj;
 }
 
@@ -927,26 +918,15 @@ extern u8 gUnk_02000008[];
 extern u8 gUnk_02000080[];
 extern u8 gUnk_02000260[];
 
-void task_insert(void *node, u32 kind, u32 data);
 void timer_init_default(void *timer);
 void clear_gate_flags(void);
 void timer_set(void *timer, u32 limit);
-void anim_task_start(void *task, u32 a, const void *table, u32 b, u32 c);
 u8 get_flag_bit(u32 flag);
 void tween_groups_set_flag_bit(u16 index, u8 value);
-void lookup_or_alloc_13b4(s32 a, s32 b, s32 c, s32 d);
-void lookup_or_alloc_14b8(s32 a, s32 b, s32 c, s32 d);
-void find_or_alloc_obj_slots(s32 a, s32 b, s32 c, s32 d, s32 e, void *out, s32 slot);
 void *obj_init_empty(void *block);
-void *window_obj_setup(void *block, u32 a, u32 b, u32 c, u32 d);
 void vram_load_packed(const void *src, void *dst);
 void cpu_set(void *src, void *dst, u32 control);
-void obj_init_counters(void *obj);
-void obj_restore_counter_tiles(void *obj);
 void *obj_clear(void *block, u32 a);
-void *obj_create_hud_counter(void *block, void *list);
-void write_var(u16 id, u16 value);
-u32 read_var(u16 id);
 void obj_list_update_pos(void *list, u32 a, u32 b);
 void obj_set_frame_table(void *obj, const void *table);
 void obj_update_frame_flags(void *obj);
@@ -986,7 +966,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg)
     u8 *sys;
     u16 winPrio;
 
-    task_insert(scene, prio, taskArg);
+    task_insert((struct ListNode *)scene, prio, (u8 *)taskArg);
     scene->classPtr = gClassScene;
     timer_init_default(&scene->timer40);
     clear_gate_flags();
@@ -1063,7 +1043,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg)
 
     {
         struct HudTask *task = (struct HudTask *)heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
-        task_insert(task, 8, (u32)gHeapTagHudTask);
+        task_insert((struct ListNode *)task, 8, (u8 *)gHeapTagHudTask);
         task->classPtr = gClassTask;
         task->unk20 = 0;
         task->unk1C = 0;
@@ -1113,8 +1093,8 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u32 taskArg)
         struct HudSprite *counters = heap_alloc2(0x78, 0, gHeapTagHudCounters, 0);
         obj_init_big(counters, 0xD);
         counters->classPtr = gClassCounter;
-        obj_init_counters(counters);
-        obj_restore_counter_tiles(counters);
+        obj_init_counters((struct HudObj *)counters);
+        obj_restore_counter_tiles((struct EffectObj *)counters);
         scene->counters = counters;
         list_insert(list, counters);
     }
@@ -1158,13 +1138,13 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
         slot_hud_obj_run_stage(obj);
         break;
     case 3:
-        obj_phase_slide_a(obj);
+        obj_phase_slide_a((struct SlideHud *)obj);
         break;
     case 4:
-        obj_phase_count_b(obj);
+        obj_phase_count_b((struct SlideHud *)obj);
         break;
     case 5:
-        slot_hud_obj_state4_if_flag8(obj);
+        slot_hud_obj_state4_if_flag8((struct HudObj *)obj);
         break;
     case 6:
         if (timer_tick(&obj->timer40))
@@ -1195,15 +1175,7 @@ extern const u8 gPartBScriptWindowLayout[];
 extern const u8 gPartCScriptWindowLayout[];
 extern const u8 gPartBScriptModes34[];
 extern const u8 gPartCScriptModes34[];
-s32 obj_flush_anim(const void *klass);
-void obj_release_and_flush(void *obj, u32 mode);
-void win_draw_text(void *target, u32 arg, s32 dx, u32 y, u32 flag);
-void hud_update_tiles(struct SlotObj *obj);
-void obj_draw_counter(void *obj);
-void obj_reset_hud_tiles(struct SlotObj *obj);
 void timer_set(void *timer, u32 frames);
-void anim_task_start(void *task, u32 a, const void *anim, u32 b, u32 c);
-void update_obj_list(void);
 /*
  * Runs the slot HUD's message stages: each stage waits for the window and the scripts to finish,
  * draws one line of text (from the language table in gText) above the board, then moves on.
@@ -1235,7 +1207,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C590);
 
-            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
             obj->stage48 = 1;
             break;
         }
@@ -1244,14 +1216,14 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C93C);
 
-            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
         }
         else
         {
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C928);
 
-            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
             if (obj->flags50 & 0x10)
             {
                 obj->flags50 &= 0xFFEF;
@@ -1295,7 +1267,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             counters->unk6C = 0xB4;
             counters->unk70 = res;
             if ((u8)counters->unk74 != 0)
-                obj_draw_counter(counters);
+                obj_draw_counter((struct EffectObj *)counters);
             obj_draw_counter(obj->counters);
             break;
         }
@@ -1340,7 +1312,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C5E0);
 
-            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
         }
         obj->stage48 = 6;
         break;
@@ -1351,7 +1323,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C680);
 
-            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
         }
         obj->stage48 = 6;
         break;
@@ -1374,7 +1346,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C5CC);
 
-            win_draw_text(win, text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
         }
         obj->stage48 = 8;
         break;

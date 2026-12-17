@@ -5,6 +5,13 @@
 #include "struct/stage_bits.h"
 #include "struct/bit2_byte.h"
 #include "struct/bit6_byte.h"
+#include "field/obj_boxes.h"
+#include "field/obj_flags.h"
+#include "field/obj_motion.h"
+#include "field/obj_move.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
 
 struct SlotBuf
 {
@@ -221,23 +228,10 @@ struct UnitObj
     s8 auxOfs374;
 };
 
-void menu_entry_refresh(void *table, u32 idx, u32 mode);
-void setup_obj_10bc(void *obj, u32 bank, s32 val, u32 one, s32 a, s32 b, s32 c, s32 d);
-void obj_refresh_anim_state(struct UnitObj *obj, u32 a, s32 b, s32 c);
-void unlink_d54(void *ctl);
-void obj_init_motion(struct UnitObj *obj, s32 x, s32 y, s32 z);
 void set_slot_value(u32 slot, u32 value);
-void obj_copy_sub_fields(struct UnitObj *obj);
-void obj_reset_link_fields(struct UnitObj *obj);
 extern u8 *gAttachedSpriteCodePtrTable[];
 extern u8 gAuxOffsetTable[];
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void obj_queue_update(void *sprite);
-void obj_setup_aux_sprite(struct UnitObj *obj, u32 aux);
 void sound_stop_song(u32 song);
-void obj_stop_motion(struct UnitObj *obj);
-void obj_reset_move_state(struct UnitObj *obj);
-void obj_finish_move_step(struct UnitObj *obj);
 
 /* UnitObj.flags20C: bit 0 set while the unit takes part in contacts, bit 5 when it pushes the
    units it runs into, bit 6 when they can push it. */
@@ -372,9 +366,9 @@ void obj_set_id(struct UnitObj *obj, u16 spriteId)
         }
         isDefault = (u16)(obj->id218 - 0x1001) <= 1 || obj->id218 == 0x1028;
         ((struct Flag7Byte *)&obj->flags216)->bit7 = isDefault;
-        setup_obj_10bc(obj->sub, 0, obj->id218, 1, -1, -1, -1, -1);
+        setup_obj_10bc((struct ObjNode *)obj->sub, 0, obj->id218, 1, -1, -1, -1, -1);
         obj->pos21E = ((obj->sub->unk1E >> 4) + 1) << 12 | obj->sub->unk1C;
-        obj_refresh_anim_state(obj, 1, -1, -1);
+        obj_refresh_anim_state((struct FieldObj *)obj, 1, -1, -1);
     }
 }
 
@@ -455,9 +449,9 @@ void obj_enter_stage4(struct UnitObj *obj)
     else
     {
         if (obj->sub->flags12 & 0x10)
-            obj_refresh_anim_state(obj, 1, -1, -1);
+            obj_refresh_anim_state((struct FieldObj *)obj, 1, -1, -1);
     }
-    obj_init_motion(obj, obj->unk264, obj->unk266, -1);
+    obj_init_motion((struct FieldObj *)obj, obj->unk264, obj->unk266, -1);
     obj->flags355 = 1;
     obj->state4 = UNIT_STATE_4;
     set_slot_value(0xD7, -1);
@@ -562,7 +556,7 @@ void obj_enter_stage3_unlink(struct UnitObj *obj)
     u32 v;
 
     ((struct StageBits *)&obj->bits214)->stage = 3;
-    unlink_d54(obj->aux36C);
+    unlink_d54((struct ObjNode *)obj->aux36C);
     if (obj->variant54 == 0)
         spriteId = (obj->flags35B & 8) ? 0x1028 : 0x1001;
     else
@@ -590,9 +584,9 @@ void obj_setup_aux_sprite(struct UnitObj *obj, u32 offsetSet)
     u8 *offsets;
 
     obj->auxId370 = obj->variant54 == 0 ? 0x1059 : 0x105A;
-    setup_obj_10bc(obj->aux36C, 0, obj->auxId370, 1, -1, -1, -1, -1);
-    obj_load_record(obj->aux36C, 0, -1, 0, 0);
-    obj_queue_update(obj->aux36C);
+    setup_obj_10bc((struct ObjNode *)obj->aux36C, 0, obj->auxId370, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->aux36C);
     offsets = gAuxOffsetTable + offsetSet * 24;
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = offsets[((u32)obj->flags24 << 29 >> 29) * 3];
@@ -617,9 +611,9 @@ void obj_setup_aux_1045(struct UnitObj *obj)
     u32 bits23;
 
     obj->auxId370 = 0x1045;
-    setup_obj_10bc(obj->aux36C, 0, 0x1045, 1, -1, -1, -1, -1);
-    obj_load_record(obj->aux36C, 1, -1, 0, 0);
-    obj_queue_update(obj->aux36C);
+    setup_obj_10bc((struct ObjNode *)obj->aux36C, 0, 0x1045, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->aux36C, 1, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = 0;
     obj->auxOfs373 = 0;
@@ -648,9 +642,9 @@ void obj_setup_aux_1054(struct UnitObj *obj)
     u32 flags;
 
     obj->auxId370 = 0x1054;
-    setup_obj_10bc(obj->aux36C, 0, 0x1054, 1, -1, -1, -1, -1);
-    obj_load_record(obj->aux36C, 0, -1, 0, 0);
-    obj_queue_update(obj->aux36C);
+    setup_obj_10bc((struct ObjNode *)obj->aux36C, 0, 0x1054, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = 0;
     obj->auxOfs373 = -16;
@@ -680,9 +674,9 @@ void obj_setup_aux_8004(struct UnitObj *obj)
     u32 flags;
 
     obj->auxId370 = 0x8004;
-    setup_obj_10bc(obj->aux36C, 0, 0x8004, 1, -1, -1, -1, -1);
-    obj_load_record(obj->aux36C, 0, -1, 0, 0);
-    obj_queue_update(obj->aux36C);
+    setup_obj_10bc((struct ObjNode *)obj->aux36C, 0, 0x8004, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = 0;
     obj->auxOfs373 = -32;
@@ -712,9 +706,9 @@ void attach_sprite_setup(struct UnitObj *obj)
     u32 bits23;
 
     obj->auxId370 = 0x800B;
-    setup_obj_10bc(obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
-    obj_load_record(obj->aux36C, 2, -1, 0, 0);
-    obj_queue_update(obj->aux36C);
+    setup_obj_10bc((struct ObjNode *)obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->aux36C, 2, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 0;
     obj->auxOfs372 = 0;
     obj->auxOfs373 = 0;
@@ -748,9 +742,9 @@ void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim)
     {
     case 0:
         obj->auxId370 = 0x800B;
-        setup_obj_10bc(obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
-        obj_load_record(obj->aux36C, anim, -1, 0, mode);
-        obj_queue_update(obj->aux36C);
+        setup_obj_10bc((struct ObjNode *)obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->aux36C, anim, -1, (void (*)(void *, s32))0, mode);
+        obj_queue_update((struct ObjNode *)obj->aux36C);
         ((struct Bit0Byte *)&obj->flags353)->bit0 = 0;
         ((struct Bit6Byte *)&obj->aux36C->flags11)->bit6 = 0;
         aux = obj->aux36C;
@@ -762,7 +756,7 @@ void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim)
         break;
     case 1:
     {
-        obj_copy_sub_fields(obj);
+        obj_copy_sub_fields((struct FieldObj *)obj);
         obj->unk356 = obj->id218;
         facing = ((u32)obj->flags24 << 29) >> 29;
         ((struct Lo3Byte *)&obj->flags358)->lo3 = facing;
@@ -1082,7 +1076,7 @@ void obj_reset_anim_code(struct UnitObj *unit)
     u8 code;
     s32 one;
 
-    obj_reset_link_fields(unit);
+    obj_reset_link_fields((struct FieldObj *)unit);
     ((struct Flag7Byte *)&unit->unk33C)->lo7 = 0x7F;
     ((struct Bit6Byte *)&unit->flags350)->bit6 = 0;
     ((struct Flag7Byte *)&unit->unk33C)->bit7 = 0;
@@ -1242,9 +1236,9 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                                 obj->unk1 = e->variant54;
                                 best = 0;
                                 if (obj->flags2B5 & 8)
-                                    obj_stop_motion(obj);
+                                    obj_stop_motion((struct FieldObj *)obj);
                                 else if (obj->counter25C >= 0)
-                                    obj_reset_move_state(obj);
+                                    obj_reset_move_state((struct FieldObj *)obj);
                             }
                             else if (vert == 1)
                             {
@@ -1481,7 +1475,7 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
     }
     if ((obj->flags24 & 0x78) && (obj->flags2B5 & 7) && (obj->flags2B6 & 0x40))
     {
-        obj_finish_move_step(obj);
-        obj_stop_motion(obj);
+        obj_finish_move_step((struct FieldObj *)obj);
+        obj_stop_motion((struct FieldObj *)obj);
     }
 }

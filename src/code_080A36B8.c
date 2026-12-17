@@ -9,6 +9,11 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
+#include "hero/bros_pair_meet.h"
+#include "script/slot_values.h"
+#include "system/agb_main.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -20,17 +25,7 @@ extern struct World *gWorld;
 extern u8 *gParty;
 extern u8 gSys[];
 
-void state_stack_advance_progress(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void step_motion(struct HeroBody *body);
-void set_cur_flags_both(u32 value);
 
-void hero_a_begin_slow_step(struct HeroBody *body);
-void hero_a_link_to_partner(struct HeroBody *body);
-void hero_a_step_once(struct HeroBody *body);
-void hero_a_step_with_input(struct HeroBody *body);
-void hero_a_show_anim_0(struct HeroBody *body);
 
 struct WorldModeBits
 {
@@ -107,7 +102,7 @@ void hero_a_begin_step(struct HeroBody *body)
 {
     struct Hero *hero = gWorld->heroA;
 
-    step_motion(&hero->body);
+    step_motion((struct Actor *)(&hero->body));
     if ((hero->body.flags & 0x20) != 0)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
@@ -148,14 +143,14 @@ void hero_a_begin_slow_step(struct HeroBody *body)
     struct Hero *hero = gWorld->heroA;
     struct HeroBody *body_a = &hero->body;
 
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress((struct Actor *)body_a);
     if ((hero->body.flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_cur_flags_both(0x40000000);
         set_slot_value(0x7C, -1); /* plays sound 0x7C */
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
-            sprite_set_action(body_a, 1, 0x2024, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 1, 0x2024, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
@@ -187,7 +182,7 @@ void hero_a_step_with_input(struct HeroBody *body)
     hero_body = &hero->body;
     step_end = 0x4000;
     step_start = 0;
-    state_stack_advance_progress(hero_body);
+    state_stack_advance_progress((struct Actor *)hero_body);
     if (hero->body.progress < step_end)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
@@ -224,7 +219,7 @@ after_zero:
         return;
     if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
     {
-        sprite_set_action(hero_body, 3, 0x2024, 0);
+        sprite_set_action((struct SpriteObj *)hero_body, 3, 0x2024, 0);
         ((struct HeroSpriteBits *)&hero_body->sprite->flags)->mode = 1;
     }
     if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)

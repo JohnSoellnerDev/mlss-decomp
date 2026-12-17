@@ -1,6 +1,18 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "structs.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_parts.h"
+#include "menu/char_menu.h"
+#include "menu/item_use.h"
+#include "menu/menu_objects.h"
+#include "menu/menu_screen.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "system/save_game.h"
+#include "text/text_window.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -103,14 +115,7 @@ extern u8 gSys[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
 u32 draw_party_panel(struct ViewFrame *view, u32 oam);
-void menu_redraw_step(struct ViewFrame *menu);
-u32 sub_obj_running(void *menu);
-void sub_08115F54(void *sub, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
-void task_insert(void *node, u8 kind, u32 data);
-void *heap_alloc2(u32 size, u32 flags, const void *tag, u32 zero);
 void menu_screen_init(void *obj, u32 prio, const void *tag, u32 flags_bd, u32 flags_be, s32 neg);
 
 /* The status screen task (status_obj_init). */
@@ -185,7 +190,6 @@ struct StatusPos
     s16 y;
 };
 
-void *heap_alloc(u32 size, u32 flags, const void *tag, u32 zero);
 
 /* Stores the result of a call (an allocation) into a field, the field's address taken first. */
 #define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
@@ -201,7 +205,6 @@ struct MenuTileInfo
     u8 filler5[3];
 };
 
-void *menu_obj_init(void *obj, u32 a, const void *tag, u32 c);
 void *init_map_obj(void *obj, u32 a, const void *tag, u32 layout, s32 x, s32 y, void *menu);
 
 /* One language's strings for a menu screen (an entry of gLangTblA..D). */
@@ -216,12 +219,6 @@ extern struct MenuStrings *gLangTblC[];
 extern struct MenuStrings *gLangTblD[];
 extern const struct MenuTileInfo gTileInfoTbl[];
 void *memcpy(void *dst, const void *src, unsigned long n);
-void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void free_list_move(void *head, void *block);
-u32 free_list_alloc(void *list, u32 size);
-u32 vram_tile_index(u32 addr);
-void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 first, u8 flag);
 void menu_redraw_step(struct ViewFrame *menu)
 {
     struct MenuList *m = (struct MenuList *)menu;
@@ -479,11 +476,11 @@ void menu_redraw_step(struct ViewFrame *menu)
     else if (m->flagB8 == 2)
     {
         ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text5C, 0xA20);
-        free_list_move(m->heap34, m->text5C - m->view24->ref28->info->vramBase);
+        free_list_move(m->heap34, (u32)(m->text5C - m->view24->ref28->info->vramBase));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text60, 0x18C0);
-        free_list_move(m->heap34, m->text60 - m->view24->ref28->info->vramBase);
+        free_list_move(m->heap34, (u32)(m->text60 - m->view24->ref28->info->vramBase));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text64, 0xD00);
-        free_list_move(m->heap34, m->text64 - m->view24->ref28->info->vramBase);
+        free_list_move(m->heap34, (u32)(m->text64 - m->view24->ref28->info->vramBase));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, m->map38, 0x800);
     }
     else if (m->flagB8 == 3)
@@ -646,8 +643,6 @@ void menu_cursor_update(struct MenuList *menu)
 }
 
 void cpu_set(const void *src, void *dst, u32 ctl);
-u32 build_menu_list(u8 *list, u32 b, u32 c);
-u32 char_menu_list(u32 who, u8 *list, u32 c);
 /* Builds the menu's entry lists: the items (gItemTable), then the gRowTable and gRowTableC rows
    the menu shows. Each entry gets its id and its menu_item_value. */
 void menu_list_build(struct MenuList *menu)
@@ -753,7 +748,7 @@ void sub_081302FC(struct MenuSub *menu)
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class (gSubCallbacks). Returns sub. */
 void *init_menu_sub_view(void *sub, u8 prio, u32 data)
 {
-    task_insert(sub, prio, data);
+    task_insert(sub, prio, (u8 *)data);
     ((struct MenuSub *)sub)->cb18 = gSubCallbacks;
     return sub;
 }
@@ -770,12 +765,8 @@ void menu_screen_open(u32 flags_bd, u32 flags_be)
 
 extern const u8 gClassStatusObj[];
 
-void clear_anim_record(void *rec);
-void slot_reset(u32 a);
-void frame_update(void);
 extern u8 *gUnk_03001008;
 extern const u8 gTagIwramPtr[];
-void *heap_alloc(u32 size, u32 flags, const void *tag, u32 zero);
 extern u8 iwram_overlay[];
 extern const u8 gTagDriver082135c4[];
 void driver_tables_init(void *buf, const void *params);
@@ -783,12 +774,9 @@ extern const u8 gDriverParams[];
 extern const u8 gTagSmall[];
 extern const u8 gTagGfx288[];
 extern const u8 gTagTilemap[];
-void heap_free_a(void *p);
-void init_obj_09a8(u16 a, u8 b, u8 c, u8 d);
 extern u32 gUnk_03000C78;
 extern u8 *gLangPackedPtrs[];
 extern u8 gSysLang;
-u32 read_varlen_plus1(const void *p);
 extern const u8 gTagUnpack[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern const u8 gTagBanks[];
@@ -798,21 +786,15 @@ extern const u8 gRomGfxBank2[];
 extern u8 *gLangTilePtrs[];
 extern u16 gLangTileBytes[];
 extern u16 gLangEntryIds[];
-void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse);
 extern u16 gStatusLookupGroups[];
-u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot);
 extern u16 gRomObjSlotIds[];
 extern const struct StatusObjRec gRomObjRecords[];
-void *create_obj_de4(u32 bank, u32 index, s32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 extern const struct StatusPos gStatusObjPos[];
 void sub_0800063C(void);
 extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
 extern const u8 gTagMap[];
-void set_flag_2_2(void *obj);
-void *menu_obj_init(void *obj, u32 a, const void *tag, u32 c);
 void *init_map_obj(void *obj, u32 a, const void *tag, u32 layout, s32 x, s32 y, void *menu);
 extern const u8 gRomPaletteStatus[];
 extern u16 gUnk_02000260[];
@@ -838,9 +820,9 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u32 data)
     const u8 *pal;
     void (*copy)(const void *, void *, u32);
 
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     obj->classData = gClassStatusObj;
-    clear_anim_record(obj->animRecord);
+    clear_anim_record((struct AnimRec *)obj->animRecord);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000080 = 0;
     sys = gSys;
@@ -903,10 +885,10 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u32 data)
     for (i = 0; i < 0x38; i++)
     {
         if (i == 0)
-            obj->objs[0] = create_obj_de4(9, gLangEntryIds[gSys[0x8C0]], gRomObjRecords[0].withSize, -1, -1, -1, -1);
+            obj->objs[0] = (struct StatusSprite *)create_obj_de4(9, gLangEntryIds[gSys[0x8C0]], gRomObjRecords[0].withSize, -1, -1, -1, -1);
         else
-            obj->objs[i] = create_obj_de4(9, gRomObjRecords[i].id, gRomObjRecords[i].withSize, -1, -1, -1, -1);
-        obj_load_record(obj->objs[i], gRomObjRecords[i].record, -1, 0, 0);
+            obj->objs[i] = (struct StatusSprite *)create_obj_de4(9, gRomObjRecords[i].id, gRomObjRecords[i].withSize, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->objs[i], gRomObjRecords[i].record, -1, (void (*)(void *, s32))0, 0);
         obj->objs[i]->prio = gRomObjRecords[i].prio;
         obj->objs[i]->attrE = gRomObjRecords[i].attrE;
         obj->objs[i]->x = gRomObjPairs[i * 2];
@@ -919,7 +901,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u32 data)
 
     slot = &obj->child;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);
-    task_insert(child, 8, (u32)gTagChild);
+    task_insert((struct ListNode *)child, 8, (u8 *)gTagChild);
     *(const u8 **)(child + 0x18) = gClassStatusChild;
     *slot = child;
     *(struct StatusObj **)(child + 0x14) = obj;

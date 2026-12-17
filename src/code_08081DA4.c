@@ -4,6 +4,15 @@
 #include "struct/map_obj.h"
 #include "struct/sprite_record.h"
 #include "struct/sprite_part.h"
+#include "battle/battle_display.h"
+#include "battle/turn_states.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
+#include "scene/world_task.h"
+#include "system/agb_main.h"
 
 struct SpriteTask;
 struct SpriteObj;
@@ -176,50 +185,13 @@ extern struct SpriteState *gWorld;
 extern const u8 gMapObjDescriptor[];
 
 void map_loader_map_obj_destroy(struct MapObj *obj, u32 param);
-void sprite_load_active_tables(void);
-void task_state_machine(struct SpriteTask *task);
-void task_run_parts(struct SpriteTask *task);
-void state_set_flags_and_run(struct SpriteTask *task);
-void set_flags_2_3(void *flags);
-void world_begin_scene(struct SpriteTask *task);
-void release_block(void *block);
-void ensure_code_entry(u32 key);
-s32 is_state_busy(void);
-s32 set_free_list_head(void);
 void run_obj_entry();
-void move_slots_toward(struct SpriteObj *obj);
 u8 step_motion(struct SpriteObj *obj);
 void map_obj_set_impulse(struct MapObj *obj, s32 dx, s32 dy);
-u32 lookup_or_alloc_13b4(u32 a, u32 key, s32 b, s32 c);
 extern const u8 gPartTemplates[];
-void state_move_then_check(struct SpriteTask *task);
-void state_move_then_image(struct SpriteTask *task);
-void state_move_then_check_bit3(struct SpriteTask *task);
-void state_wait_mode_bit1(struct SpriteTask *task);
-void owner_wait_entry(void);
-void task_create_list_4c(void (*fn)(void), u32 arg);
-void sprite_set_action(struct SpriteObj *obj, u32 action, u32 arg, u32 extra);
-void lookup_or_alloc_14b8(u32 a, u32 key, s32 b, s32 c);
-void set_flag_2_2(void *ptr);
-void load_table_entries(u32 code);
-void *spawn_obj_by_id(u32 id, u32 a, u32 b, u32 c);
-void state_timed_motion(struct SpriteTask *task);
-void state_wait_arrival(struct SpriteTask *task);
-void state_countdown_reset(struct SpriteTask *task);
-void state_countdown_next(struct SpriteTask *task);
-void state_start_idle(struct SpriteTask *task);
-void state_countdown_start(struct SpriteTask *task);
-void task_release_obj(void);
-void state_wait_flag(struct SpriteTask *task);
-void sprite_sum_parts(struct SpriteObj *obj);
 void place_targets(struct SpriteObj *obj, s32 x, s32 y, s32 z, s32 w);
 void set_step_and_offsets(struct SpriteObj *obj, u32 a, s32 b);
-void anim_bit200_step(struct SpriteHead *head, u32 arg);
-void anim_bit100_step(struct SpriteHead *head, u32 arg);
 void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct SpriteObj *owner);
-u8 *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(u8 *obj, u32 a, s32 b, u32 c, u32 flag);
-void task_free_blocks(struct SpriteTask *task);
 u16 *load_table_value(s32 *count, u16 code);
 
 /* Resource ids (lookup_or_alloc_14b8): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
@@ -234,16 +206,10 @@ extern u16 gEffectCodeTable[];
 extern u16 gSpriteLoadList[];
 extern u8 *gWorkBuf;
 extern u8 gSys[];
-u32 read_varlen_plus1(const u8 *src);
 u32 mt19937_next(void);
-void list_remove_active(u8 *obj);
-void table_register(void *p);
-u32 sub_obj_running(void *menu);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 extern u8 gUnk_02000280[];
 extern u32 gUnk_03000C88[];
 s32 rand_below(s32 n, u32 seed);
-void number_popup(s32 value, s32 x, s32 y, s32 z, u32 a, u32 b, u32 c);
 extern const u16 gActionCodes[];
 extern u8 *gParty;
 
@@ -322,7 +288,6 @@ void move_slots_toward(struct SpriteObj *obj)
     }
 }
 
-void state_start_wait(struct SpriteTask *task);
 static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
 {
     struct SpritePart *part = gWorld->part58[index];
@@ -340,7 +305,7 @@ static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
         kind = *(s16 *)&obj->head->unkEC;
         scale = (kind == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
-        anim_bit100_step(slotObj->head, ratio);
+        anim_bit100_step((struct AnimObj *)slotObj->head, ratio);
         sprite_set_action(slotObj, 0, -1, 0);
     }
 }
@@ -378,7 +343,6 @@ void state_show_and_scale(struct SpriteTask *task)
     task->next = state_start_wait;
 }
 
-void state_start_motion(struct SpriteTask *task);
 /*
  * The object takes a random hit: 1-3 damage (doubled while gWorld->unkD bit 0 is set) comes off
  * its HP (head->timerF6, not below 0) and pops up as a number above it. It shows the hurt pose
@@ -485,7 +449,7 @@ void state_wait_arrival(struct SpriteTask *task)
     if (hp == 0)
     {
         head->flags111 |= 1;
-        task_create_list_4c(task_release_obj, (u32)obj);
+        task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = hp;
         ((struct SpriteLo2Bits *)&gWorld->unk2C0)->lo2 = 1;
@@ -518,7 +482,7 @@ void state_draw_pose(struct SpriteTask *task)
     s32 effectType;
     s32 flag;
 
-    anim_bit200_step(obj->head, 0xC8);
+    anim_bit200_step((struct AnimObj *)obj->head, 0xC8);
     flag = gWorld->unk2BE & 1;
     effectType = 0x166;
     if (flag == 0)
@@ -841,7 +805,7 @@ void run_slot_script(s32 slot)
 void state_set_flags_and_run(struct SpriteTask *task)
 {
     set_flags_2_3(gWorld->unk244);
-    task->next = world_begin_scene;
+    task->next = (TaskFunc)world_begin_scene;
     task->next(task);
 }
 
@@ -853,7 +817,7 @@ void state_wait_idle(struct SpriteTask *task)
     {
         set_free_list_head();
         sprite_load_active_tables();
-        task->next = task_state_machine;
+        task->next = (TaskFunc)task_state_machine;
     }
 }
 
@@ -882,10 +846,10 @@ void state_spawn_object(struct SpriteTask *task)
         u8 *node = gWorld->unk0;
 
         release_block(*(void **)(*(u8 **)(node + 0x48) + 8));
-        node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
-        obj_load_record(node, 0, -1, 0, busy);
+        node = (u8 *)create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)node, 0, -1, (void (*)(void *, s32))0, busy);
         gWorld->unk0 = node;
-        task->next = task_free_blocks;
+        task->next = (TaskFunc)task_free_blocks;
     }
 }
 
@@ -903,8 +867,8 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
         {
             gWorld->unk200[i] = spawn_obj_by_id(0x2084, 0, 2, 1);
         }
-        sceneObj = create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
-        obj_load_record(sceneObj, 0, -1, 0, 0);
+        sceneObj = (u8 *)create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)sceneObj, 0, -1, (void (*)(void *, s32))0, 0);
         gWorld->unk0 = sceneObj;
         task->next = state_spawn_object;
     }
@@ -924,7 +888,7 @@ void state_run_handler(struct SpriteTask *task)
             return;
         }
     }
-    task->next = task_run_parts;
+    task->next = (TaskFunc)task_run_parts;
 }
 
 /* Starts the idle phase of a sprite task: runs the common object setup, queues
@@ -1119,25 +1083,25 @@ void init_sprite_pools(void)
     partPool = gWorkBuf + 4;
     for (i = 0; i < 8; i++)
     {
-        u8 *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         sprite[0x29] |= 0x10;
         *(u8 **)(partPool + i * 0x130) = sprite;
         *(u8 **)(partPool + i * 0x130 + 0xC) = sprite;
-        list_remove_active(sprite);
+        list_remove_active((struct PartObj *)sprite);
     }
     slotPool = gWorkBuf + 0x980;
     for (i = 0; i < 8; i++)
     {
-        u8 *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
-        list_remove_active(sprite);
+        list_remove_active((struct PartObj *)sprite);
     }
     slotPool = gWorkBuf + 0x1000;
     for (i = 0; i < 16; i++)
     {
-        u8 *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
-        list_remove_active(sprite);
+        list_remove_active((struct PartObj *)sprite);
     }
 }
 
@@ -1192,7 +1156,7 @@ void refresh_sprite_display(void)
         {
             if (state == 1)
             {
-                table_register((u8 *)upload + 8);
+                table_register((struct UnpackJob *)((u8 *)upload + 8));
             }
         }
         else
@@ -1391,7 +1355,7 @@ void load_table_entries(u32 code)
                 entry--;
             }
             {
-                u32 block = lookup_or_alloc_13b4(0, key, -1, 0);
+                u32 block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
 
                 if (block != 0)
                 {
@@ -1547,7 +1511,7 @@ void ensure_code_entry(u32 key)
             entry--;
         }
         {
-            u32 block = lookup_or_alloc_13b4(0, key, -1, 0);
+            u32 block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
 
             if (block != 0)
             {

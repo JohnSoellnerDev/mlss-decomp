@@ -3,6 +3,9 @@
 #include "struct/owner.h"
 #include "struct/scene.h"
 #include "struct/sprite.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct Obj;
 
@@ -73,16 +76,11 @@ struct Obj
 extern struct World *gWorld;
 extern const u32 gSlotMotion[];
 
-void sprite_set_action(struct Obj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
 u8 step_motion(struct Obj *obj);
 void place_targets(struct Obj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct Obj *obj, u32 value);
 void set_step_and_offsets(struct Obj *obj, u32 value, u32 step);
-void obj_list_remove(struct Obj *obj);
-void obj_list_push_default(struct Obj *obj);
 void screen_helpers_obj_show_at(struct Obj *obj);
-void partner_link_update(struct Owner *owner, struct Obj *obj, u32 flags);
 void obj_clear_when_unflagged(struct Obj *obj);
 
 void callback_noop_idle(struct Obj *obj);
@@ -124,7 +122,7 @@ void obj_place_target_a(struct Obj *obj)
     {
         flags -= 0x4D;
     }
-    sprite_set_action(obj, 0xC, flags, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0xC, flags, 0);
     obj->sprite->unk20 = 0xF0;
     scene = obj->scene;
     place_targets(obj, scene->x / 0x100 - 0xC, scene->y / 0x100, scene->z / 0x100, 0x100);
@@ -148,7 +146,7 @@ void obj_place_target_b(struct Obj *obj)
     {
         actionFlags -= 0x4D;
     }
-    sprite_set_action(obj, 0xC, actionFlags, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0xC, actionFlags, 0);
     obj->sprite->unk20 = 0xF0;
     scene = obj->scene;
     place_targets(obj, scene->x / 0x100, scene->y / 0x100, scene->z / 0x100, 0x100);
@@ -165,8 +163,8 @@ void obj_remove_target(struct Obj *obj)
 
     place_targets(link, link->pixX, link->pixY, link->pixZ, 0x100);
     set_motion_start(link, 0x400);
-    sprite_set_action(link, 7, 0, 0);
-    obj_list_remove(link);
+    sprite_set_action((struct SpriteObj *)link, 7, 0, 0);
+    obj_list_remove((struct SpriteObj *)link);
     obj->callback = obj_reset_when_free;
 }
 
@@ -178,7 +176,7 @@ void obj_wait_target_anim6(struct Obj *obj)
 
     if (target->sprite->flags & 8)
     {
-        sprite_set_action(target, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)target, 6, 0, 0);
         ((struct SpriteBits *)&target->sprite->flags)->mode = 1;
         obj->callback = obj_wait_then_callback;
     }
@@ -201,7 +199,7 @@ void obj_move_to_scene_target(struct Obj *obj)
     obj->callback = obj_select_callback;
     obj = obj->chain->chain;
     scene = obj->owner->entry;
-    obj_list_push_default(obj);
+    obj_list_push_default((struct SpriteObj *)obj);
     obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
     obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
     place_targets(obj, scene->x / 0x100 + 0x1C, scene->y / 0x100 + 1, scene->z / 0x100 + 0x18, 0x100);
@@ -348,7 +346,7 @@ void obj_timer_show(struct Obj *obj)
     {
         place_targets(obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
         set_motion_start(obj, gSlotMotion[obj->slot]);
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->cb58 = obj_step_path;
         obj->cb60 = obj_partner_step;
         obj->callback = obj_release_when_motion_done;
@@ -365,7 +363,7 @@ void obj_close_if_free(struct Obj *obj)
     if (busy == 0)
     {
         ((u8 *)gWorld)[0xC] |= 0x80;
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->sprite->unk20 = 0x10;
         obj->callback = NULL;
     }
@@ -385,7 +383,7 @@ void obj_begin_when_free(struct Obj *obj)
         owner = obj->owner;
         obj->callback = obj_clear_when_unflagged;
         obj->sprite->unk20 = 0x10;
-        partner_link_update(owner, obj, 0xFF);
+        partner_link_update((struct PartnerObj *)owner, (struct PartnerObj *)obj, 0xFF);
         if (obj->scene->unkF6 == 0)
         {
             owner->entry->cb54 = obj_remove_target;

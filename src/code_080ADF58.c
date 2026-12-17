@@ -10,6 +10,11 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_regroup.h"
+#include "system/agb_main.h"
 
 struct HeroLowFlagBits
 {
@@ -23,24 +28,9 @@ extern struct KeyState gSys;
 
 extern struct World *gWorld;
 
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
-void display_flush(void);
-void obj_free_parts(struct HeroBody *body);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
 struct HeroSprite *find_lowest_order_pose(struct HeroBody *body);
-void pair_action_b_follow_a(struct HeroBody *body);
-void pair_action_b_follow_partner(struct HeroBody *body);
-void pair_action_a_hold(struct HeroBody *body);
-void pair_action_a_start(struct HeroBody *body);
-struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
-void hero_b_to_partner_slow(struct HeroBody *body);
-void pair_action_pick_partner(struct HeroBody *body);
 u32 mt19937_next(void);
 s32 rand_below(s32 a, u32 b);
-void obj_release(struct HeroBody *obj);
-void hero_b_to_partner_fast(struct HeroBody *body);
 
 static inline void copy_pose_offsets(struct HeroBody *src, struct HeroBody *dst)
 {
@@ -67,7 +57,7 @@ void pair_regroup(struct HeroBody *body)
     u32 place;
     s32 mode;
 
-    effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, body_a);
+    effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, (struct ActorObj *)body_a);
     body_b->posX = body_a->targetX;
     body_b->posY = body_a->targetY;
     body_b->posZ = body_a->targetZ;
@@ -100,7 +90,7 @@ void pair_regroup(struct HeroBody *body)
                 ((struct ObjFlags *)entry->obj)->flags = 0x10;
         }
     }
-    spawned = obj_spawn_linked(body_a, 0, 0);
+    spawned = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body_a, 0, (struct PoolObj *)0);
     ((struct HeroLowFlagBits *)&spawned->flags)->bit0 = 1;
     ((struct HeroLowFlagBits *)&spawned->flags)->bit2 = 1;
     last_place = partner->data->count;
@@ -127,13 +117,13 @@ void pair_regroup(struct HeroBody *body)
     mode = body_a->mode & 6;
     if (mode == 2 || mode == 4)
     {
-        sprite_set_action(body_a, 2, 0x2032, 0);
+        sprite_set_action((struct SpriteObj *)body_a, 2, 0x2032, 0);
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
     }
     mode = body_b->mode & 6;
     if (mode == 2 || mode == 4)
     {
-        sprite_set_action(body_b, 2, 0x2061, 0);
+        sprite_set_action((struct SpriteObj *)body_b, 2, 0x2061, 0);
         ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
     }
     body_b->place = body_a->place;
@@ -142,7 +132,7 @@ void pair_regroup(struct HeroBody *body)
     body_b->unkA8 = 0x1400;
     body_a->partner = &gWorld->slots[body_b->place]->body;
     copy_pose_offsets(body_a->partner, body_a->child);
-    sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
     body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
     body->state = pair_action_a_start;
 }
@@ -166,7 +156,7 @@ void pair_action_a_start(struct HeroBody *body)
     if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
-        obj_free_parts(body_a);
+        obj_free_parts((struct SpriteObj *)body_a);
         if ((u32)body_b->unkA4 != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
@@ -194,14 +184,14 @@ void pair_action_a_start(struct HeroBody *body)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0x1E00;
-        sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
     body_b->unkA4 = 1;
     body_b->unkA8 = 0x1400;
-    sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
     body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {
@@ -219,13 +209,13 @@ void pair_action_a_start(struct HeroBody *body)
     mode = body_a->mode & 6;
     if (mode == 2 || mode == 4)
     {
-        sprite_set_action(body_a, 3, 0x2032, 0);
+        sprite_set_action((struct SpriteObj *)body_a, 3, 0x2032, 0);
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
     }
     mode = body_b->mode & 6;
     if (mode == 2 || mode == 4)
     {
-        sprite_set_action(body_b, 3, 0x2061, 0);
+        sprite_set_action((struct SpriteObj *)body_b, 3, 0x2061, 0);
         ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
     }
     body_b->unkA0 = 2;
@@ -251,7 +241,7 @@ void pair_action_a_hold(struct HeroBody *body)
     if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
-        obj_free_parts(body_a);
+        obj_free_parts((struct SpriteObj *)body_a);
         if ((u32)body_b->unkA4 != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
@@ -278,13 +268,13 @@ void pair_action_a_hold(struct HeroBody *body)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0x1400;
-        sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     body_b->unkA4 = 1;
     body_b->unkA8 = 0xF00;
-    sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
     body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {
@@ -301,13 +291,13 @@ void pair_action_a_hold(struct HeroBody *body)
     pose_kind = body_a->mode & 6;
     if (pose_kind == 2 || pose_kind == 4)
     {
-        sprite_set_action(body_a, 4, 0x2032, 0);
+        sprite_set_action((struct SpriteObj *)body_a, 4, 0x2032, 0);
         ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
     }
     pose_kind = body_b->mode & 6;
     if (pose_kind == 2 || pose_kind == 4)
     {
-        sprite_set_action(body_b, 4, 0x2061, 0);
+        sprite_set_action((struct SpriteObj *)body_b, 4, 0x2061, 0);
         ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 0;
     }
     body_a->unk75 = body_b->unk75 - 1;
@@ -336,7 +326,7 @@ void pair_action_pick_partner(struct HeroBody *body)
     if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
-        obj_free_parts(body_a);
+        obj_free_parts((struct SpriteObj *)body_a);
         if ((u32)body_b->unkA4 != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
@@ -364,14 +354,14 @@ void pair_action_pick_partner(struct HeroBody *body)
     {
         body_b->unkA4 = 0;
         body_b->unkA8 = 0xA00;
-        sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
+        sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
     body_b->unkA4 = 1;
     body_b->unkA8 = 0x700;
-    sprite_set_action(body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
+    sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC & 0x10) ? 0 : 2, 0x2093, 0);
     body_b->place = gWorld->slots[body_b->place]->body.place;
     if (body_b->place == -1)
     {
@@ -385,9 +375,9 @@ void pair_action_pick_partner(struct HeroBody *body)
         return;
 
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
-    obj_free_parts(body_a);
+    obj_free_parts((struct SpriteObj *)body_a);
     display_flush();
-    obj_release(body_a->child);
+    obj_release((struct PoolObj *)body_a->child);
     occupied = 0;
     for (i = 0; i < 6; i++)
     {

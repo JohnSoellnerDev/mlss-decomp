@@ -1,0 +1,72 @@
+#ifndef GUARD_ACTOR_OBJ_APPEAR_MOTION_H
+#define GUARD_ACTOR_OBJ_APPEAR_MOTION_H
+
+#include "global.h"
+
+struct AnimSub;
+struct AppearObj;
+struct ListNode;
+struct MotionObj;
+struct ObjCallback8;
+struct ObjList;
+
+/* Appearing objects: follow modes, motion steps, sub-sprite animation, object lists, blend fades and interpolation. */
+
+u32 obj_pick_follow_mode(struct AppearObj *obj);
+void appear_motion_obj_fall_step(struct AppearObj *obj);
+void appear_motion_obj_orbit_step(struct AppearObj *obj);
+void obj_orbit_step_fixed(struct AppearObj *obj);
+s32 obj_step_toward_target_081350A0(struct AppearObj *obj);
+void obj_integrate_and_speed(struct MotionObj *m);
+u32 obj_step_accum_clamp(struct AppearObj *obj);
+void sub_08135290(struct AppearObj *obj);
+void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio);
+void anim_update_frame(struct AnimSub *sub);
+void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y);
+void scene_obj_list_pass(struct ObjList *head);
+u32 list_get_head_tail_count(struct ObjList *list);
+struct ListNode *sub_081354D0(struct ObjList *list);
+struct ListNode *sub_081354D4(struct ObjList *list);
+u32 list_contains_node(struct ObjList *list, struct ListNode *node);
+void list_drain(struct ObjList *list);
+void list_remove_node(struct ObjList *list, struct ListNode *node);
+void sub_08135590(struct ObjList *list, struct ListNode *node);
+void obj_list_drain_free(struct ObjList *obj, u32 flags);
+void init_obj_list_vt_de08(struct ObjList *list);
+u32 obj_is_idle_08135604(struct AnimSub *sub);
+void obj_zone_update(struct AnimSub *sub);
+u32 anim_refresh(struct AnimSub *sub);
+u32 anim_refresh_entry(struct AnimSub *sub);
+u8 obj_field_accessors_10_30(struct AnimSub *sub);
+void sub_081356D4(struct AnimSub *sub, u32 x, u32 y);
+void sub_081356DC(struct AnimSub *sub, u8 value);
+u32 sub_081356E0(struct AnimSub *sub);
+u32 sub_081356EC(struct AnimSub *sub);
+u32 sub_081356F0(struct AnimSub *sub);
+u32 sub_081356F4(struct AnimSub *sub);
+void sub_081356F8(struct AnimSub *sub, u32 *out);
+void sub_08135708(struct AnimSub *sub, u32 x, u32 y, u32 h);
+u16 sub_08135710(struct AnimSub *sub);
+u32 sub_08135714(struct AnimSub *sub);
+void sub_0813571C(struct AnimSub *sub, u16 value);
+void sub_08135720(struct AnimSub *sub, u32 value);
+void sub_08135728(struct AnimSub *sub, u32 v);
+void sub_0813572C(struct AnimSub *sub, u32 value);
+void release_item_c(struct AnimSub *sub);
+void release_item_8(struct AnimSub *sub);
+void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags);
+void init_appear_obj_base(struct AnimSub *sub);
+void release_items_free(struct AnimSub *sub, u32 flags);
+struct AnimSub *init_appear_sub_item(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio);
+struct AnimSub *init_appear_sub_base(struct AnimSub *sub);
+s8 blend_fade_step(struct ObjCallback8 *obj);
+s8 blend_timer_done(struct ObjCallback8 *obj);
+void sub_08135940(struct ObjCallback8 *obj, u16 mode, u16 frames);
+void sub_0813596C(struct ObjCallback8 *obj);
+void obj_callback_8_free(struct ObjCallback8 *obj, u32 flags);
+struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 mode, u16 frames);
+struct ObjCallback8 *init_obj_callback_8(struct ObjCallback8 *obj);
+s32 lerp_step_081359D8(s32 from, s32 to, s32 steps, s32 step);
+s32 interp_cubic_steps(s32 from, s32 to, s32 steps, s32 step);
+
+#endif /* GUARD_ACTOR_OBJ_APPEAR_MOTION_H */

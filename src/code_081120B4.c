@@ -6,6 +6,9 @@
 #include "struct/layout_node.h"
 #include "struct/layout_offsets.h"
 #include "struct/action_part.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "scene/scene_obj_states.h"
 
 struct AngleStep
 {
@@ -17,10 +20,6 @@ extern const u16 gWaveSlotTable[];
 
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-void obj_list_remove(struct ActionObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
-void obj_update_orbit_pos(struct ActionObj *obj);
-void obj_wave_step_b(struct ActionObj *obj);
 extern const u16 gLevelLimitTable[][4];
 extern u8 *gWorld;
 
@@ -49,7 +48,7 @@ void obj_wave_step_a(struct ActionObj *obj)
     u32 effect;
     s32 angle;
 
-    obj_update_orbit_pos(obj);
+    obj_update_orbit_pos((struct SceneObj *)obj);
     if (obj->scale != 0)
     {
         if (obj->dirY <= 2)
@@ -71,12 +70,12 @@ void obj_wave_step_a(struct ActionObj *obj)
         if (obj->counter > 5)
         {
             effect_spawn_at(0x2697, obj->dirX / 2 + 0x19, 0x6C, 0, NULL);
-            obj_list_remove(obj);
+            obj_list_remove((struct SpriteObj *)obj);
             obj->level = 0;
             obj->counter = 0;
             obj->accum = (obj->scale * 2 - 1) * 0x300;
             ((struct ActionFlagBits *)&gWorld[0x2BF])->bit0 = 0;
-            obj->state = obj_wave_step_b;
+            obj->state = (void (*)(struct ActionObj *))obj_wave_step_b;
             set_slot_value(0x116, -1);
         }
     }
@@ -88,7 +87,7 @@ void obj_wave_step_a(struct ActionObj *obj)
         {
             effect -= 9;
         }
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
         obj->motionSpeed = 4;
     }
     obj->motionSpeed--;

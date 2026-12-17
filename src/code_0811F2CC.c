@@ -7,6 +7,12 @@
 #include "struct/text_row12.h"
 #include "struct/tile_info.h"
 #include "struct/screen_view.h"
+#include "gfx/model_parts.h"
+#include "menu/item_use.h"
+#include "menu/screen_redraw.h"
+#include "system/agb_main.h"
+#include "system/save_game.h"
+#include "text/text_window.h"
 
 /* A background layer of a menu screen (16 bytes). The first one of a screen is its slider,
  * which uses pos and state the same way. */
@@ -137,14 +143,6 @@ extern const struct TileInfo gTileInfoTbl[];
 extern u8 gSys[];
 extern u8 gSysLang;
 
-void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
-void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, u32 value, u8 palette, u32 align, u32 font);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void free_list_move(void *head, void *block);
-void *free_list_alloc(void *heap, u32 size);
-u32 vram_tile_index(u32 addr);
-void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 first, u8 flag);
-u32 text_slot_status(u8 id);
 
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
 
@@ -161,8 +159,6 @@ extern u16 gUnk_02000044; /* WIN0V */
 extern u8 *gUnk_03000FC0;
 extern u8 window_irq_callback[];
 
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-void set_irq_callback(u32 kind, void *handler);
 
 /* One step of the screen's slider. State 1 moves it down to 0 (then state 2, result 1),
  * state 3 moves it up to 0x60 (past 0x5F: state 0, result 2). The speed grows by one per
@@ -567,7 +563,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
         else if (step == 2)
         {
             MEM_FILL(screen->textA, 0xA20);
-            free_list_move(screen->heap, screen->textA - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->tilemap, 0x800);
         }
         else if (step == 3)
@@ -585,7 +581,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
         if (screen->transPending == 2)
         {
             MEM_FILL(screen->textB, 0x1440);
-            free_list_move(screen->heap, screen->textB - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->tilemap, 0x30, 8, 0x12, 9, 0, 0);
         }
         else if (screen->transPending == 3)
@@ -681,9 +677,9 @@ void screen_pending_redraw(struct MenuScreen *screen)
         else if (step == 2)
         {
             MEM_FILL(screen->textA, 0xA20);
-            free_list_move(screen->heap, screen->textA - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->textB, 0x1440);
-            free_list_move(screen->heap, screen->textB - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->tilemap, 0x800);
         }
         else if (step == 3)
@@ -717,10 +713,10 @@ void screen_pending_redraw(struct MenuScreen *screen)
         if (step == 2)
         {
             MEM_FILL(screen->textB, 0x1980);
-            free_list_move(screen->heap, screen->textB - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->tilemap, 0x58, 0, 0x11, 0xC, 0, 0);
             MEM_FILL(screen->textC, 0x680);
-            free_list_move(screen->heap, screen->textC - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textC - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->tilemap, 0x10, 0x78, 0x1A, 2, 0, 0);
         }
         else if (step == 3)
@@ -899,11 +895,11 @@ void screen_pending_redraw(struct MenuScreen *screen)
         else if (step == 2)
         {
             MEM_FILL(screen->textA, 0xA20);
-            free_list_move(screen->heap, screen->textA - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->textB, 0x1980);
-            free_list_move(screen->heap, screen->textB - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->textC, 0x680);
-            free_list_move(screen->heap, screen->textC - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textC - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->tilemap, 0x800);
         }
         else if (step == 3)
@@ -939,7 +935,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
         if (screen->transPending == 2)
         {
             MEM_FILL(screen->textB, 0xB40);
-            free_list_move(screen->heap, screen->textB - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             fill_tile_rect(screen->tilemap, 8, 0x58, 0xF, 6, 0, 0);
         }
         else if (screen->transPending == 3)
@@ -977,9 +973,9 @@ void screen_pending_redraw(struct MenuScreen *screen)
         else if (step == 2)
         {
             MEM_FILL(screen->textA, 0xA20);
-            free_list_move(screen->heap, screen->textA - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textA - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->textB, 0xB40);
-            free_list_move(screen->heap, screen->textB - TEXT_VRAM_BASE(screen));
+            free_list_move(screen->heap, (u32)(screen->textB - TEXT_VRAM_BASE(screen)));
             MEM_FILL(screen->tilemap, 0x800);
         }
         else if (step == 3)

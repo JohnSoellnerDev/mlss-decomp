@@ -6,6 +6,10 @@
 #include "struct/tile_obj.h"
 #include "struct/sys_bg_dirty.h"
 #include "struct/obj_vtable.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 
 /* Per-column surface entry (obj_build_tile_table): the first tilemap row from the top whose
  * tile is ground, and what shape its top has. */
@@ -110,8 +114,6 @@ extern struct EffectWorld *gUnk_03001024;
 void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
 void effect_dma_callback(void);
-u32 read_varlen_plus1(const void *p);
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gUnk_08002D2C[];
 extern const u16 gScenePaletteA[];
@@ -153,30 +155,17 @@ struct EffectB
     s32 posY;
 };
 
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void task_insert(void *node, u8 kind, void *data);
-void release_obj_131c(void *p);
-void *heap_alloc2(u32 size, u32 a, void *table, u32 c);
 void *obj_list_init(void *p);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void obj_release_slots(void *sprite);
-void task_remove(void *node, u32 kind);
 s16 view_coord(struct TileObj *obj, s32 pos);
 u32 arc_tan2(s32 x, s32 y);
 u32 obj_classify_row(struct TileObj *obj, u32 index);
 u32 classify_tile_code(void *obj, u32 tile, s32 row);
 struct EffectObj *obj_init_class_ea30(struct EffectObj *obj);
-void *lookup_or_alloc_13b4(s32 a, s32 b, s32 c, s32 d);
 
 static inline void *obj_src_lookup(struct EffectObj *obj)
 {
     return lookup_or_alloc_13b4(0, ((s16 *)obj)[3], -1, 1);
 }
-void *find_or_alloc_obj_slots(s32 a, s32 b, s32 c, s32 d, s32 e, void *f, s32 g);
-void set_irq_callback(u32 kind, void *cb);
 void obj_setup_tiles(void *obj, const void *src, u32 w, u32 h, u32 x, u32 y, void *vram, u32 extra);
 void obj_scroll_tile_ring(struct TileObj *obj, s32 x, s32 y);
 extern u32 gEffectTilesATag[];
@@ -589,7 +578,7 @@ static inline void obj_task_teardown(struct EffectObj *obj)
     {
         child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
-    task_remove(obj, 3);
+    task_remove((struct ListNode *)obj, 3);
 }
 
 /* Per-frame task of a gClassE980 effect: Select (newly pressed) tears it down at once; otherwise it runs
@@ -626,8 +615,6 @@ void obj_task_update(struct EffectObj *obj)
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
 /* Per-frame object pass: updates the object list, sorts its sprite nodes, emits their OAM entries
  * and keeps the OAM write position (gSys + 0x880, SysBlock.oamCur880) for the next frame. */
 void update_objects_frame(void)
@@ -665,7 +652,7 @@ void effect_release_cls980(struct EffectObj *obj, u32 kind)
     {
         child->vtable->slot8.fn((u8 *)child + child->vtable->slot8.offset, 3);
     }
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Constructor for an effect object: links it into the task list with gClassE980, allocates a 0x1C-byte
@@ -675,14 +662,14 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
 {
     struct EffectObj *child;
 
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = (s32)gClassE980;
-    child = heap_alloc2(0x1c, 1, gHeapTagOtkdB, 0);
-    task_insert(child, 8, gHeapTagOtkdB);
+    child = heap_alloc2(0x1c, 1, (const u8 *)gHeapTagOtkdB, 0);
+    task_insert((struct ListNode *)child, 8, (u8 *)gHeapTagOtkdB);
     child->unk18 = (s32)gFrameUpdateClass;
     obj->unk1C = (s32)child;
     child->unk14 = (s32)obj;
-    obj->unk20 = (s32)obj_init_class_ea30(heap_alloc2(8, 1, gHeapTagMt7p, 0));
+    obj->unk20 = (s32)obj_init_class_ea30(heap_alloc2(8, 1, (const u8 *)gHeapTagMt7p, 0));
     obj->unk24 = 0;
     obj->unk28 = 0;
     obj->unk40 = 0;
@@ -704,7 +691,7 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
 void init_bg_gfx()
 {
     const u8 *packed = gUnk_08002D2C + 0x81F4;
-    u8 *tiles = heap_alloc(read_varlen_plus1(packed), 1, gBgDecompBufferTag, 0);
+    u8 *tiles = heap_alloc(read_varlen_plus1((u8 *)packed), 1, gBgDecompBufferTag, 0);
 
     ((void (*)(const void *, void *))gUnk_03000C84)(packed, tiles);
     cpu_fast_set(tiles, (void *)VRAM, 0x8000 / 4);
@@ -752,7 +739,7 @@ u32 pos_in_view_box(struct EffectObj *obj, struct EffectObj *other)
 /* Adds a task of the given kind with its data to an effect object, sets the object's class word (unk18) to the frame-update class, and returns the object. */
 void *obj_add_task(struct EffectObj *obj, u8 kind, void *data)
 {
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = (s32)gFrameUpdateClass;
     return obj;
 }
@@ -844,7 +831,7 @@ void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 update)
 
     if (!(sprite[0x29] & 0x40))
     {
-        obj_load_record(sprite, *(s8 *)&obj->unk08, -1, 0, 0);
+        obj_load_record((struct RecObj *)sprite, *(s8 *)&obj->unk08, -1, (void (*)(void *, s32))0, 0);
     }
     if (update != 0)
     {
@@ -869,7 +856,7 @@ void obj_create_child(struct EffectObj *obj, u32 arg)
 {
     struct SpritePos *child;
 
-    child = create_obj_de4(0, *(s16 *)((u8 *)obj + 6), arg, -1, -1, -1, -1);
+    child = (struct SpritePos *)create_obj_de4(0, *(s16 *)((u8 *)obj + 6), arg, -1, -1, -1, -1);
     obj->unk0C = child;
     child->x = obj->unk14 >> 8;
     ((struct SpritePos *)obj->unk0C)->y = obj->unk18 >> 8;
@@ -945,15 +932,15 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
             register const u8 *tilemap asm("r1");
 
             gUnk_03001024 = scene;
-            scene->tilesA = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, gEffectTilesATag, 0));
+            scene->tilesA = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesATag, 0));
             tilemap = gUnk_08002D2C + 4;
             obj_setup_tiles(scene->tilesA, tilemap, 0xE0, 0x20, state, state, (void *)0x0600B800, state);
-            scene->tilesB = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, gEffectTilesBTag, 0));
+            scene->tilesB = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesBTag, 0));
             tilemap = gUnk_08002D2C + 0x2F34;
             obj_setup_tiles(scene->tilesB, tilemap, 0xE0, 0x20, state, state, (void *)0x0600E800, state);
         }
         init_bg_gfx(scene);
-        scene->child = obj_init_ex(heap_alloc2(0x34, 1, gEffectChildTag, 0), gEffectChildInit, scene->tilesA, 0x14);
+        scene->child = obj_init_ex(heap_alloc2(0x34, 1, (const u8 *)gEffectChildTag, 0), gEffectChildInit, scene->tilesA, 0x14);
         table = scene->child->table;
         table->fn1C((u8 *)scene->child + table->ofs18, 1);
         table = scene->child->table;
@@ -1086,7 +1073,7 @@ void obj_set_class_ea78(struct EffectObj *obj, u32 flags)
 void *init_cls_ea78(struct EffectObj *obj)
 {
     obj->unk04 = (u32)gClassEa78;
-    obj->unk00 = (u32)obj_list_init(heap_alloc2(0x10, 1, gHeapTagListB, 0));
+    obj->unk00 = (u32)obj_list_init(heap_alloc2(0x10, 1, (const u8 *)gHeapTagListB, 0));
     return obj;
 }
 
@@ -1400,25 +1387,25 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
     switch (gSys[0x8C0]) // language
     {
     case 0:
-        obj_load_record(banner->sprite, 0x22, -1, 0, 0);
+        obj_load_record((struct RecObj *)banner->sprite, 0x22, -1, (void (*)(void *, s32))0, 0);
         break;
     case 1:
-        obj_load_record(banner->sprite, 0x23, -1, 0, 0);
+        obj_load_record((struct RecObj *)banner->sprite, 0x23, -1, (void (*)(void *, s32))0, 0);
         break;
     case 2:
-        obj_load_record(banner->sprite, 0x24, -1, 0, 0);
+        obj_load_record((struct RecObj *)banner->sprite, 0x24, -1, (void (*)(void *, s32))0, 0);
         break;
     case 3:
-        obj_load_record(banner->sprite, 0x25, -1, 0, 0);
+        obj_load_record((struct RecObj *)banner->sprite, 0x25, -1, (void (*)(void *, s32))0, 0);
         break;
     case 4:
-        obj_load_record(banner->sprite, 0x26, -1, 0, 0);
+        obj_load_record((struct RecObj *)banner->sprite, 0x26, -1, (void (*)(void *, s32))0, 0);
         break;
     default:
         obj_load_record(sprite, 0x21, -1, 0, 0);
         break;
     }
-    sprite_update_cd0(banner->sprite);
+    sprite_update_cd0((struct ObjNode *)banner->sprite);
     ((struct SpritePos *)banner->sprite)->x = 0x78;
     ((struct SpritePos *)banner->sprite)->y = y = 0x50;
     banner->timer = 0;

@@ -5,6 +5,12 @@
 #include "struct/sub_bits12.h"
 #include "struct/obj_a.h"
 #include "struct/big_obj.h"
+#include "gfx/sprite_parts.h"
+#include "math/vec3_lerp.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_setup.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
 
 /* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
 struct TimeBar
@@ -136,7 +142,6 @@ struct GridLinesObj
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 extern const u8 gClassEbb8[];
-u32 rand_scaled(u32 count, u32 base);
 u32 arc_tan2(s32 x, s32 y);
 void obj_set_fields_18(void *obj, s32 x, s32 y, s32 z);
 extern const u8 gClassEba8[];
@@ -144,7 +149,6 @@ extern const u8 gObjScript08217b64[];
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, ByteArg flag);
 void obj_set_table_44(void *obj, const void *table);
-void triple_set(void *dst, s32 a, s32 b, s32 c);
 extern u16 gUnk_03000374[];
 extern const s16 gKeyStepTable[];
 extern const u8 gHeapTagProjectile[];
@@ -195,8 +199,6 @@ struct ChildStatesObj
 
 extern u16 gUnk_02000050[];
 void palette_fill(u32 v);
-void slot_reset(u32 id);
-void set_slot_target(u32 a, u32 b, u32 c);
 void write_var(u16 id, u16 value);
 u8 timer_tick(void *timer);
 void obj_copy_pos_to_shadow(void *src);
@@ -208,30 +210,22 @@ void child_states_obj_state4_if_flag8(void *obj);
 void obj_update_children(void *obj);
 
 extern const u8 gClassEb68[];
-void set_irq_callback(u32 kind, void *cb);
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
-void heap_free_b(void *p);
 void obj_run_children_free(void *obj, u32 flags);
 void obj_run_children3_free(void *obj, u32 flags);
 void window_destroy(void *win, u32 flags);
-void obj_run_callbacks(void);
-void set_flags_2_3(void *p);
-void task_remove(void *node, u32 kind);
 
 extern const u8 gHeapTagProjectile[];
 extern const u8 gHeapTagCounterB[];
 extern const s16 gCounterSpriteRecordByLang[];
 extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *obj_init_big(void *obj, u32 first);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
 void obj_counter_step(struct TimeBar *bar);
 void obj_copy_mode_fields(void *obj);
 void update_obj_sprite_pos(void *obj, u32 camX, u32 camY);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-s32 lerp_step_08164EE0(s32 a, s32 b, s32 steps, s32 t);
 
 struct NodeAttr
 {
@@ -317,8 +311,6 @@ enum OrbiterState
 
 extern const u8 gHeapTagRingShotSub[];
 u8 obj_is_done(void *obj);
-void set_slot_value(u32 id, s32 value);
-u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step);
 void obj_release_sprites(void *obj);
 void obj_update_sprites(void *obj);
 void child_states_obj_orbit_step(void *obj);
@@ -482,7 +474,6 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     return obj;
 }
 
-void triple_add(void *dst, void *src);
 u8 obj_near_mark(void *obj, void *other);
 u8 obj_check_contact(struct ProjObj *obj, struct GridPart *target);
 /* One frame of a shot: moves it, then by state. Enemy shots (PROJ_ENEMY) check the pair's two parts;
@@ -502,7 +493,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
     s32 dist;
     s32 insideSegment;
 
-    triple_add(&shot->pos18, &shot->unk70);
+    triple_add((struct Triple *)(&shot->pos18), (struct Triple *)(&shot->unk70));
     switch (shot->unk6C)
     {
     case PROJ_ENEMY:
@@ -539,8 +530,8 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         {
             set_slot_value(0x36, -1);
             shot->unk80 = 120;
-            obj_load_record(shot->unk10, 8, 0, 0, 0);
-            obj_load_record(((struct SubObj *)pair->unk8->unk10), 0, 0, 0, 0);
+            obj_load_record((struct RecObj *)shot->unk10, 8, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct RecObj *)((struct SubObj *)pair->unk8->unk10), 0, 0, (void (*)(void *, s32))0, 0);
             ((struct NodeAttr *)&((struct SubObj *)pair->unk8->unk10)->unk12)->mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
@@ -693,7 +684,7 @@ u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
                 part_clear_flag(target, 1);
                 play_sound(0x4C);
                 shot->unk80 = 0x78;
-                obj_load_record(shot->unk10, 0xB, 0, 0, 0);
+                obj_load_record((struct RecObj *)shot->unk10, 0xB, 0, (void (*)(void *, s32))0, 0);
                 angle = target->unk7C;
                 shot->unk70 = -angle * (target->unk78 >> 3);
                 shot->unk78 = angle * (target->unk74 >> 3);
@@ -732,7 +723,7 @@ struct Orbiter *obj_init_bullet(struct Orbiter *obj, u32 centerX, u32 centerY, u
     obj->unk90 = 0;
     obj->hits = 0;
     obj->idleTime = rand_scaled(0, 0x80);
-    triple_set(&obj->centerX, centerX, 0, centerY);
+    triple_set((struct Triple *)(&obj->centerX), centerX, 0, centerY);
     startX = centerX + (((gSineTable[angle & 0xFF] / 0x40) * radiusX) << 1);
     startY = (((gCosineTable[angle & 0xFF] / 0x40) * radiusY) << 1) + centerY;
     obj_set_fields_18(obj, startX, 0, startY);
@@ -813,12 +804,12 @@ u32 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void 
             if (obj->hits > 1)
             {
                 obj_set_fields_18(proj, obj->pos.x + (proj->unk70 << 3), 0, obj->pos.y + (proj->unk78 << 3));
-                obj_load_record(obj->sprite, 0x11, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
             }
             else
             {
                 obj_set_fields_18(proj, obj->pos.x + (proj->unk70 << 4), 0, obj->pos.y + (proj->unk78 << 4));
-                obj_load_record(obj->sprite, 5, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
             }
             ((struct NodeAttr *)&obj->sprite->attr)->mode = 1;
             obj->state = ORBITER_FIRED;
@@ -839,9 +830,9 @@ u32 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void 
         {
             obj->idleTime = rand_scaled(0, 0x80);
             if (obj->hits > 1)
-                obj_load_record(obj->sprite, 0x11, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
             else
-                obj_load_record(obj->sprite, 5, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
             ((struct NodeAttr *)&obj->sprite->attr)->bit4 = 1;
             obj->state = ORBITER_ORBIT;
         }
@@ -852,9 +843,9 @@ u32 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void 
         hub->hitCountA++;
         hub->hitCountB++;
         if (obj->hits > 1)
-            obj_load_record(obj->sprite, 0x12, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sprite, 0x12, 0, (void (*)(void *, s32))0, 0);
         else
-            obj_load_record(obj->sprite, 6, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sprite, 6, 0, (void (*)(void *, s32))0, 0);
         // Fly out to twice the orbit's radius over 60 frames.
         obj_setup_slot(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
                        obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1), 60, zeroFlag);
@@ -914,9 +905,9 @@ u32 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void 
         obj->idleTime = rand_scaled(0, 0x80);
         obj_update_sprites(obj);
         if (obj->hits > 1)
-            obj_load_record(obj->sprite, 0x11, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
         else
-            obj_load_record(obj->sprite, 5, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
         ((struct NodeAttr *)&obj->sprite->attr)->bit4 = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
         obj_set_fields_18(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
@@ -992,10 +983,10 @@ void obj_counter_step(struct TimeBar *bar)
         switch (mode)
         {
         case 0:
-            obj_load_record(((struct SubObj *)bar->icon->unk10), 0xE, 0, 0, mode);
+            obj_load_record((struct RecObj *)((struct SubObj *)bar->icon->unk10), 0xE, 0, (void (*)(void *, s32))0, mode);
             break;
         case 1:
-            obj_load_record(((struct SubObj *)bar->icon->unk10), 0x14, 0, 0, 0);
+            obj_load_record((struct RecObj *)((struct SubObj *)bar->icon->unk10), 0x14, 0, (void (*)(void *, s32))0, 0);
             break;
         }
     }
@@ -1266,16 +1257,11 @@ void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
     pos->y = y;
 }
 
-void task_insert(void *node, u8 kind, const void *tag);
 void timer_init_default(void *timer);
 void timer_set(void *timer, u32 limit);
-void anim_task_start(void *task, u32 prio, const void *data, u32 mode, u32 duration);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 u16 read_var(u16 id);
 u8 get_flag_bit(u32 id);
-u32 lookup_or_alloc_13b4(u32 bank, u32 id, s32 size, u32 reuse);
-void lookup_or_alloc_14b8(u32 bank, u32 id, s32 size, u32 reuse);
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 void *obj_init_empty(void *obj);
 void *window_obj_setup(void *obj, u32 layer, u32 charBlock, u32 screenBlock, u32 palette);
 void *create_obj_group_5005(void *obj);
@@ -1311,7 +1297,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     u16 winPrio;
     s32 i;
 
-    task_insert(screen, prio, tag);
+    task_insert((struct ListNode *)screen, prio, (u8 *)tag);
     screen->vtbl = (void *)gClassEb68;
     timer_init_default(&screen->timer);
     timer_set(&screen->timer, 0x20);
@@ -1350,7 +1336,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
         *(u16 *)((u8 *)window + 0xA2) = winPrio;
     }
     task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
-    task_insert(task, 8, gHeapTagScreenTask);
+    task_insert((struct ListNode *)task, 8, (u8 *)gHeapTagScreenTask);
     task->vt = (void *)gClassEb80;
     task->unk20 = 0;
     task->unk1C = 0;
@@ -1464,7 +1450,7 @@ void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
     obj_run_callbacks();
     set_flags_2_3(screen->unk14);
     free_if_bit0_b(&screen->timer, 2);
-    task_remove(screen, freeMem);
+    task_remove((struct ListNode *)screen, freeMem);
 }
 
 /* Runs the screen's state machine for a frame: 0 reloads every palette and starts fading in,

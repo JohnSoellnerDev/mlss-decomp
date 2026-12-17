@@ -1,6 +1,12 @@
 #include "global.h"
 #include "structs.h"
 #include "transition.h"
+#include "minigame/jump_rope.h"
+#include "scene/obj_blocks.h"
+#include "scene/transition_scene.h"
+#include "scene/transition_states.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 extern u8 *gGamePtr;
 extern u16 gUnk_02000048[]; // WININ shadow (WIN0H/WIN0V at -8/-4, BLDCNT/BLDALPHA at +8)
@@ -9,16 +15,10 @@ extern u16 gUnk_0200000C;
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionRec[];
 extern const u8 gTransitionClassDf20[];
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 s32 transition_scene_update(u8 *game);
-void obj_reset_e400(void *obj);
-void obj_create_sprite_record(void *obj);
-s32 obj_anim_fall_step(void *obj);
 void obj_build_iris_rows(void *iris, void *rows);
-void obj_set_sprite_kind(void *obj, u32 kind);
 void game_set_chars_active(u8 *game, u32 active);
 void obj_clear_flag_01(void *obj);
-void *obj_init_find_type13(void *obj);
 
 /* Iris transition, one of two variants: state 0 sets up the window and palette (or fades it when skipping),
  * state 1 shows the iris sprite, state 2 waits for the fall animation then aims the iris at the player,
@@ -173,22 +173,12 @@ extern const u8 gHeapTagTransitionObjDea0[];
 extern const u8 gHeapTagScanPoolObj[];
 extern const u8 gHeapTagWindowObj[];
 
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void game_var_write(s32 index, u8 value);
 void sync_script_vars(void);
 s32 transition_scene_update(u8 *game);
-void obj_reset_e400(void *obj);
-void *obj_init_alloc(void *obj);
-void *transition_states_obj_init_scan_pool(void *obj, u8 *game);
-s32 obj_flush_anim(const void *klass);
-void obj_release_and_flush(void *obj, u32 mode);
-void window_destroy(void *win, u32 flags);
-void *window_obj_setup(void *a, u32 b, u32 c, u32 d, u32 e);
-void win_set_layout(void *win, const void *layout, u32 x, u32 y);
 void obj_free_tile_bufs(void *obj);
 void obj_setup_tiles(void *obj, const void *tbl, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 void dma3_copy_tilemap(void *obj);
-void set_irq_callback(u32 kind, void *cb);
 void hblank_iris_window(void);
 
 #define DISPCNT_SHADOW (*(u16 *)0x02000000)
@@ -220,7 +210,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
                 game_var_write(0x1D, 1);
                 obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
                 rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
-                obj_reset_e400(rec);
+                obj_reset_e400((struct TransObj *)rec);
                 rec->klass4 = (u32)gTransitionClassDec0;
                 rec->unk14 = 0;
                 *(void **)(game + GAME_1CAC) = rec;
@@ -229,7 +219,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
             {
                 obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
                 *(void **)(game + GAME_1CAC) =
-                    transition_states_obj_init_scan_pool(heap_alloc2(0x1C, 1, gHeapTagScanPoolObj, 0), game);
+                    transition_states_obj_init_scan_pool(heap_alloc2(0x1C, 1, gHeapTagScanPoolObj, 0), (struct TransGame *)game);
             }
         }
         else if (status == 2)
@@ -240,7 +230,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
             game_var_write(0x1D, 1);
             obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
             rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
-            obj_reset_e400(rec);
+            obj_reset_e400((struct TransObj *)rec);
             rec->klass4 = (u32)gTransitionClassDec0;
             rec->unk14 = 0;
             *(void **)(game + GAME_1CAC) = rec;
@@ -283,7 +273,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 
             ((struct TransWindow *)*win)->unkA2 = valA2;
         }
-        win_set_layout(*win, ((const struct LangText *)(gText + 0x11C518))->text[gSys[0x8C0]], 0x35, 0x3D);
+        win_set_layout(*win, (u8 *)((const struct LangText *)(gText + 0x11C518))->text[gSys[0x8C0]], 0x35, 0x3D);
         obj->state++;
         break;
 
@@ -473,9 +463,6 @@ struct TransDf00
 
 #define DDF_TEXT(ofs) (((const struct LangText *)(gText + (ofs)))->text[gSys[0x8C0]])
 
-void release_obj_131c(void *p);
-void heap_free_b(void *p);
-void obj_update_digits(void *obj);
 
 static inline struct DdfChar *ddf_find_kind_sub(struct DdfGame *game, s32 kind, s32 sub)
 {
@@ -532,7 +519,7 @@ static inline void ddf_counter_set(struct DdfCounter *c, s16 value)
         c->value.word = 0;
     else
         c->value.word = value;
-    obj_update_digits(c);
+    obj_update_digits((struct TransObj *)c);
 }
 
 /* Releases the counter's three digit records. */
@@ -563,7 +550,6 @@ static inline void ddf_counter_delete(struct DdfCounter *c, u32 flags)
         heap_free_b(c);
 }
 
-void irq_hblank_line(void);
 
 /* Switches the hblank interrupt handler to the iris window, with the interrupt off. */
 static inline void ddf_hblank_iris(void)
@@ -599,16 +585,9 @@ static inline void ddf_hblank_line(void)
 
 void obj_set_flag_08(void *obj, s32 on);
 void obj_set_flag_01(void *obj);
-s32 obj_is_ready(void *obj);
-void obj_update_scroll(void *obj, const void *text);
-void obj_slide_setup(void *win, s32 x, s32 y, s32 steps);
-u8 obj_slide_advance(void *win);
-void set_slot_value(u32 id, s32 value);
 void obj_place_on_screen(void *obj, struct DdfPos *pos);
 struct DdfPos *obj_ofs_addr(void *obj);
 s32 obj_get_base(void *obj);
-void write_var(u16 id, u16 value);
-void irq_hblank_line(void);
 
 /* Puts the camera back over character A. */
 static inline void ddf_cam_to_char(struct DdfGame *game)
@@ -650,17 +629,17 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x1E:
         if (--obj->timer > 0)
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11C43C));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C43C));
         obj->state = 0x15;
         break;
     case 0x15:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11CA54));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA54));
         obj->state++;
         break;
     case 0x16:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
         obj->timer = 0x1E;
@@ -692,11 +671,11 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x1F:
         if (--obj->timer > 0)
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11C464));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C464));
         obj->state = 0x17;
         break;
     case 0x17:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         game->flags |= 8;
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
@@ -707,7 +686,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (--obj->timer > 0)
             break;
         game->flags &= 0xFFF7;
-        obj_update_scroll(obj, DDF_TEXT(0x11C478));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C478));
         obj->state++;
         break;
     case 0x19:
@@ -736,7 +715,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy) > 0xFFF)
             break;
         game->flags &= 0xFFF7;
-        obj_update_scroll(obj, DDF_TEXT(0x11CA40));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA40));
         obj->state++;
         break;
     }
@@ -749,11 +728,11 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x1C:
         if (--obj->timer > 0)
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11C9DC));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C9DC));
         obj->state++;
         break;
     case 0x1D:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->state = 0x28;
         break;
@@ -762,11 +741,11 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         ((struct DdfGame *)gGamePtr)->charB->flags36 |= 4;
         game_set_chars_active((u8 *)game, 0);
         game_set_chars_active((u8 *)game, 1);
-        obj_update_scroll(obj, DDF_TEXT(0x11C9F0));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C9F0));
         obj->state++;
         break;
     case 0x29:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
         obj->timer = 0x1E;
@@ -781,7 +760,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         ((struct DdfGame *)gGamePtr)->charB->flags36 &= 0xFFFB;
         if (ddf_char_falling(game->charB))
         {
-            obj_update_scroll(obj, DDF_TEXT(0x11C3B0));
+            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3B0));
             game->flags &= 0xFFFE;
             obj->state = 0x32;
             break;
@@ -805,10 +784,10 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
     case 0x2C:
         obj->state++;
     case 0x2D:
-        obj_update_scroll(obj, DDF_TEXT(0x11C39C));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C39C));
         obj->state++;
     case 0x2E:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
         obj->timer = 0x1E;
@@ -822,7 +801,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         ((struct DdfGame *)gGamePtr)->charB->flags36 &= 0xFFFB;
         if (ddf_char_falling(game->charA))
         {
-            obj_update_scroll(obj, DDF_TEXT(0x11C3B0));
+            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3B0));
             game->flags &= 0xFFFE;
             obj->state++;
             break;
@@ -840,26 +819,26 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (ddf_char_falling(game->charB))
             break;
         game->flags &= 0xFFFE;
-        obj_update_scroll(obj, DDF_TEXT(0x11CA04));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA04));
         obj->state++;
     case 0x5B:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->state = 0x64;
         break;
     case 0x64:
-        obj_update_scroll(obj, DDF_TEXT(0x11C3C4));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3C4));
         obj->state++;
     case 0x65:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->state = 0x66;
         break;
     case 0x66:
-        obj_update_scroll(obj, DDF_TEXT(0x11C3D8));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3D8));
         obj->state++;
     case 0x67:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
         obj->state = 0x6E;
@@ -881,7 +860,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             game_set_chars_active((u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
-            obj_update_scroll(obj, DDF_TEXT(0x11CA18));
+            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
             obj->state = 0x71;
             break;
         }
@@ -897,7 +876,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x78;
         break;
     case 0x71:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->iris = 0;
         ((struct IrisWindow *)gUnk_03001014)->size = 0;
@@ -927,11 +906,11 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x64;
         break;
     case 0x78:
-        obj_update_scroll(obj, DDF_TEXT(0x11C3EC));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C3EC));
         obj->state++;
         break;
     case 0x79:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj_slide_setup(game->win, 0, 0xA0, 0x1E);
         obj->savedA = game->charA->pos;
@@ -947,7 +926,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             game_set_chars_active((u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
-            obj_update_scroll(obj, DDF_TEXT(0x11CA18));
+            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
             obj->state = 0x7C;
             break;
         }
@@ -956,16 +935,16 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11CA2C));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA2C));
         obj->state++;
         break;
     case 0x7B:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->state = 0x82;
         break;
     case 0x7C:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->iris = 0;
         ((struct IrisWindow *)gUnk_03001014)->size = 0;
@@ -995,12 +974,12 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x78;
         break;
     case 0x82:
-        obj_update_scroll(obj, DDF_TEXT(0x11C414));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C414));
         obj->state++;
     case 0x83:
         if (obj_flush_anim(game->win) != 0)
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11C428));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C428));
         obj->state++;
     case 0x84:
         if (obj_flush_anim(game->win) != 0)
@@ -1031,11 +1010,11 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11CA18));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
         obj->state++;
         break;
     case 0x86:
-        if (obj_is_ready(obj) != 0)
+        if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->iris = 0;
         ((struct IrisWindow *)gUnk_03001014)->size = 0;
@@ -1085,7 +1064,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x8C;
         break;
     case 0x8C:
-        obj_update_scroll(obj, DDF_TEXT(0x11C504));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C504));
         obj->mark = ddf_find_kind(game, 0x11);
         obj->state++;
         break;
@@ -1103,7 +1082,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
             game_set_chars_active((u8 *)game, 1);
             if (!ddf_char_idle(obj->focus))
                 break;
-            obj_update_scroll(obj, DDF_TEXT(0x11CA18));
+            obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11CA18));
             obj->state++;
             break;
         }
@@ -1149,7 +1128,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((u8 *)game, 1);
         if (!ddf_char_idle(obj->focus))
             break;
-        obj_update_scroll(obj, DDF_TEXT(0x11C9C8));
+        obj_update_scroll((struct TransObj *)obj, (u32)DDF_TEXT(0x11C9C8));
         obj->state++;
     case 0x97:
         if (obj_flush_anim(game->win) != 0)

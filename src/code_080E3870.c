@@ -5,6 +5,8 @@
 #include "struct/sys_block.h"
 #include "struct/dma_regs.h"
 #include "struct/obj_a.h"
+#include "menu/menu_objects.h"
+#include "system/agb_main.h"
 
 struct SpinTask
 {
@@ -94,12 +96,9 @@ extern void *gModelCtx;
 extern u8 gUnk_03000F78[];
 extern u8 gUnk_08000AF0[];
 s32 is_state_busy(void);
-u8 sub_obj_running(void *menu);
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void sub_08115F54(void *child, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
 void sub_080E377C(s32 n);
-void set_irq_callback(u32 kind, void *cb);
 void *task_create_list_4c(void (*fn)(struct SpinTask *), void *obj);
 void copy_scroll_and_start_dma(void);
 void zoom_spin_task(struct SpinTask *task);
@@ -847,7 +846,6 @@ struct SpinMesh
 
 extern const u8 gTagObj3C[];
 extern const u8 gLowBitMasks4[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the

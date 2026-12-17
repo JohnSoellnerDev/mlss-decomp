@@ -5,6 +5,10 @@
 #include "struct/slot_state.h"
 #include "struct/rec_bits.h"
 #include "struct/text_printer.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_parts.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 struct SlotObj
 {
@@ -91,9 +95,7 @@ void heap_free(void *p);
 void heap_free_b(void *p);
 void *heap_alloc_raw(u32 pool, u32 size, void *tag);
 void obj_release_slots(void *obj, u32 off, u32 a, u32 b);
-void free_engine_block(void);
 u32 arc_tan2(s32 a, s32 b);
-void text_state_free(void);
 struct VarBlock
 {
     u8 filler0[0x20];
@@ -110,18 +112,10 @@ struct VarBlock
     u16 *half;      /* gTextHalfPtrs[set]: offset of the command's args in kind/mode */
 };
 
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-void set_flag(u8 *flagsA, u8 *flagsB, u16 id, u8 value);
-u32 read_var(u16 id);
-void write_var(u16 id, u16 value);
 
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void *format_decimal(void *dst, u16 width, s32 value);
-char *text_copy_entry(char *dst, u16 idx);
 void voice_setup_params(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
 void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
 void *memcpy(void *dst, const void *src, unsigned long n);
-u32 layout_text_run();
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, u32 *out, s32 slot);
 extern u8 gTagSlots[];
@@ -175,7 +169,7 @@ u8 claim_table_slot(void *table, u8 objIndex, u8 record, u8 follow, u16 x, u16 y
         if (entry->inUse == 0)
         {
             obj = entry->obj;
-            obj_load_record(obj, record, -1, 0, 0);
+            obj_load_record((struct RecObj *)obj, record, -1, (void (*)(void *, s32))0, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = x;
@@ -533,7 +527,6 @@ extern u8 gWindowData[];
 extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
 extern void (*gUnk_03000C84)(void *a, void *b);
-void load_engine_block(void);
 void set_03001074(void *fn);
 u32 read_varlen_plus1(void *src);
 
@@ -1148,7 +1141,6 @@ void sub_080E9EC4(s16 slot, s16 field, u16 bitIndex)
     }
 }
 
-u32 get_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index);
 /* Decodes one text command's arguments from the stream into out. The command's opcode is the
  * byte at the stream's position; its table entries give the argument count, the bit width of
  * each argument (0x80 bit: a 4-byte literal) and whether it's signed. Arguments whose bit is set
@@ -1561,7 +1553,6 @@ void alloc_flag_block(void)
     gMemRoutines(0, block, size);
 }
 
-u32 lang_table_pair(u32 unused0, u8 **table);
 /* Draws one text item from its record: args[0] slot, args[1] top, args[2] the size index (height from
    gTextWidthTable, width in the high byte, or from the language table when 0), args[3] flags, args[4]
    sound, args[5] the language table. The item is kept on screen (left 10..0xE8, top 10..0x94). */
@@ -1592,7 +1583,6 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
 /* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
 extern u8 *gCurObj;
 
-void anim_set_gfx(u8 *obj, u32 half, u32 field);
 void set_flags_2_3(u8 *p);
 void set_flag_2_2(u8 *p);
 
@@ -1615,7 +1605,7 @@ u32 apply_obj_mode(u32 unused0, u32 unused1, s32 *args)
         break;
     case 1:
         ((struct ObjFlags28 *)gCurObj)->bit0 = 1;
-        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
+        anim_set_gfx((struct AnimTask *)gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
         set_flags_2_3(gCurObj);
         break;
     case 2:

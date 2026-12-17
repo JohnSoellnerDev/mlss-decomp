@@ -9,6 +9,13 @@
 #include "struct/bits33_c.h"
 #include "struct/bits246.h"
 #include "struct/bits24.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_flags.h"
+#include "field/obj_motion.h"
+#include "field/pair_moves.h"
+#include "gfx/sprite_parts.h"
+#include "scene/entity_update.h"
+#include "scene/obj_blocks.h"
 
 struct FollowFrame
 {
@@ -95,11 +102,9 @@ extern s16 gDirVectors[];
 extern u8 gNibbleDirTable[];
 u32 arc_tan2(s32 x, s32 y);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-u32 obj_test_mode(struct FollowObj *obj, u32 mode);
 void reset_slot_50(struct FollowObj *obj);
 void advance_anim_frame(void *obj, void *sub, u32 a, u32 b);
 void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub);
-void unlink_d54(void *ctl);
 void pair_turn_and_sample(void *obj, u32 mode);
 void update_pair_facing(struct FollowObj *obj, u8 reset, u8 enable);
 u8 anchor_tile_matches(struct FollowObj *obj, u32 mode);
@@ -556,14 +561,7 @@ void update_pair_facing(struct FollowObj *obj, u8 stopLead, u8 stopFollower)
     }
 }
 
-void obj_enter_stage4(struct FollowObj *obj);
-void obj_enter_stage4_slot(struct FollowObj *obj, u8 flag);
-void obj_enter_stage4_aux(struct FollowObj *obj);
-void obj_init_motion(struct FollowObj *obj, s32 x, s32 y, s32 z);
 void set_slot_value(u32 id, s32 value);
-void sub_08034710(struct FollowObj *obj, struct FollowObj *sub);
-void sub_08033BAC(struct FollowObj *obj, struct FollowObj *sub);
-void sub_08034884(struct FollowObj *obj, struct FollowObj *sub);
 /* Per-frame state update for a follower: the sub-object's frame kind picks which entry routine runs (start the motion, the slot or aux stage, or the sub-object's own tick). Kind 0 plays the start sound unless the follower is already in its idle mode. */
 void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
 {
@@ -577,12 +575,12 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         if ((moveMode == 0 || moveMode == 8) && (obj->flagsFB & 4))
         {
             sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-            obj_enter_stage4(sub);
+            obj_enter_stage4((struct UnitObj *)sub);
         }
         else
         {
             sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-            obj_init_motion(sub, sub->unk264, sub->unk266, -1);
+            obj_init_motion((struct FieldObj *)sub, sub->unk264, sub->unk266, -1);
             sub->rate4 = 2;
             if (sub->bank54 == 0)
                 sfxId = (sub->flags35B & 8) ? 0x2F : 0x2B;
@@ -593,22 +591,22 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         break;
     case 1:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-        obj_enter_stage4_slot(sub, (obj->flagsFB >> 2) & 1);
+        obj_enter_stage4_slot((struct UnitObj *)sub, (obj->flagsFB >> 2) & 1);
         break;
     case 2:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-        obj_enter_stage4_aux(sub);
+        obj_enter_stage4_aux((struct UnitObj *)sub);
         break;
     case 8:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
         if (sub->unk33E != -1 && (obj->subs[sub->unk33E]->unk20E & 0x38) == 0x20)
-            sub_08034710(obj, sub);
+            sub_08034710((struct PairObj *)obj, (struct PairPart *)sub);
         else
-            sub_08033BAC(obj, sub);
+            sub_08033BAC((struct PairObj *)obj, (struct PairSub *)sub);
         break;
     case 10:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-        sub_08034884(obj, sub);
+        sub_08034884((struct PairObj *)obj, (struct PairPart *)sub);
         break;
     case 13:
         reset_slot_50(obj);
@@ -629,15 +627,7 @@ u8 find_obj_contact(void *sub, u32 mode, void *entries, u32 range);
 u8 probe_obj_cells(void *sub, u32 mode);
 u32 test_flag_stage(void *obj);
 void serial_schedule(u32 a, u32 b, u32 c);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void obj_start_state(void *sub);
-void obj_enter_stage3_unlink(void *sub);
 void sound_stop_song(u32 song);
-void obj_set_id(void *sub, u32 id);
-void obj_release_oam(void *oam);
-void motion_obj_step_motion(void *obj);
-void motion_obj_set_move_target(void *obj, u32 height, s32 gravity, s32 speed);
-void update_linked_pos(void *sub, void *entries, u8 a, u8 b);
 void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub);
 
 void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
@@ -664,7 +654,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((u8 *)obj)[0x20B] &= 0x7F;
         obj->unk208 |= 1;
         ((struct Bits214 *)sub)->low3 = 3;
-        obj_set_id(sub, 0x1001);
+        obj_set_id((struct UnitObj *)sub, 0x1001);
         obj_release_oam(obj->oamA8);
         pair_turn_and_sample(obj, 0);
         break;
@@ -755,7 +745,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             else
                 record += 5;
         }
-        obj_load_record(sub->ptr294, record, 0, 0, 0);
+        obj_load_record((struct RecObj *)sub->ptr294, record, 0, (void (*)(void *, s32))0, 0);
         sub->count355 = 20;
         break;
     }
@@ -767,7 +757,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             sub->rate4 -= 2;
         if (sub->count355 != 0 && --sub->count355 == 0)
         {
-            obj_start_state(sub);
+            obj_start_state((struct Obj *)sub);
             ((struct Bits351 *)sub->ptr388)->bit6 = 0;
         }
         break;
@@ -782,7 +772,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             {
                 if (rec->count == sub->count355)
                 {
-                    obj_load_record(sub->aux36C, rec->record, 0, 0, 0);
+                    obj_load_record((struct RecObj *)sub->aux36C, rec->record, 0, (void (*)(void *, s32))0, 0);
                     if (sub->count355 == 0x3B)
                     {
                         sound_stop_song(sub->bank54 == 0 ? 0x157 : 0x87);
@@ -791,13 +781,13 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
                 }
             }
         }
-        motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->subs, 0, 0);
+        motion_obj_step_motion((struct FieldObj *)sub);
+        update_linked_pos((struct Obj *)sub, (struct Obj **)obj->subs, 0, 0);
         if ((*obj->keysD0 & sub->frame->half4) && sub->unk25C == -1)
             break;
         if (sub->unk25C != -1 || sub->count355 <= 0x3B)
         {
-            obj_enter_stage3_unlink(sub);
+            obj_enter_stage3_unlink((struct UnitObj *)sub);
             ((struct Bits351 *)sub->ptr388)->bit6 = 0;
             break;
         }
@@ -816,15 +806,15 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             sub->count355 = 0x28;
         ((struct Bits214 *)sub)->low3 = 0;
         sub->rate4 = 0xC;
-        obj_load_record(sub->aux36C, 5, 0, 0, 0);
+        obj_load_record((struct RecObj *)sub->aux36C, 5, 0, (void (*)(void *, s32))0, 0);
         ((struct SpriteMode12 *)sub->aux36C)->mode_2 = 1;
         break;
     case 12:
         if (sub->aux36C->unk21 == 5 && (sub->aux36C->flags12 & 8))
-            obj_load_record(sub->aux36C, 6, 0, 0, 0);
+            obj_load_record((struct RecObj *)sub->aux36C, 6, 0, (void (*)(void *, s32))0, 0);
         if (sub->count355 != 0 && --sub->count355 == 0)
         {
-            obj_enter_stage3_unlink(sub);
+            obj_enter_stage3_unlink((struct UnitObj *)sub);
             ((struct Bits351 *)sub->ptr388)->bit6 = 0;
         }
         break;
@@ -833,8 +823,8 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             break;
         ((struct Bits214 *)sub)->low3 = 2;
         ((struct Bits24 *)sub)->low3 = 5;
-        motion_obj_set_move_target(sub, 0xC, 0x75 >> ((struct BitsFB *)obj)->bit2, -1);
-        obj_set_id(sub, 0x1002);
+        motion_obj_set_move_target((struct FieldObj *)sub, 0xC, 0x75 >> ((struct BitsFB *)obj)->bit2, -1);
+        obj_set_id((struct UnitObj *)sub, 0x1002);
         ((struct Bits20D *)sub)->bit5 = 0;
         sub->count355 = 0;
         sub->rate4 = 0x3F;
@@ -848,10 +838,10 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         zero = 0;
         if (sub->count355 & ((2 << ((struct BitsFB *)obj)->bit2) >> ((struct Bits20A *)obj)->bit1))
             ((struct Bits24 *)sub)->low3++;
-        motion_obj_step_motion(sub);
+        motion_obj_step_motion((struct FieldObj *)sub);
         if (((u8 *)obj)[0x20A] & 2)
-            motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->subs, 0, 0);
+            motion_obj_step_motion((struct FieldObj *)sub);
+        update_linked_pos((struct Obj *)sub, (struct Obj **)obj->subs, 0, 0);
         if (sub->unk25C != -1)
             break;
         update_pair_facing(obj, 1, 1);
@@ -893,13 +883,13 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
     case 0x46:
         if (--sub->count355 != 0)
             break;
-        obj_set_id(sub, 0x1046);
-        motion_obj_set_move_target(sub, 0x10, 0x64, (s16)obj->unk100);
+        obj_set_id((struct UnitObj *)sub, 0x1046);
+        motion_obj_set_move_target((struct FieldObj *)sub, 0x10, 0x64, (s16)obj->unk100);
         sub->rate4 = 0x47;
         break;
     case 0x47:
-        motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->subs, 0, 0);
+        motion_obj_step_motion((struct FieldObj *)sub);
+        update_linked_pos((struct Obj *)sub, (struct Obj **)obj->subs, 0, 0);
         if (sub->unk25C != -1)
             break;
         sub->rate4 = 0;
@@ -914,10 +904,10 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         pair_turn_and_sample(obj, 0);
         break;
     case 0x48:
-        motion_obj_step_motion(sub);
+        motion_obj_step_motion((struct FieldObj *)sub);
         if (((u8 *)obj)[0x20A] & 2)
-            motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->subs, 0, 0);
+            motion_obj_step_motion((struct FieldObj *)sub);
+        update_linked_pos((struct Obj *)sub, (struct Obj **)obj->subs, 0, 0);
         if ((obj->unk208 & 0x10) && (sub->flags352 & 0x80))
         {
             s32 dx = sub->posX - sub->ptr388->posX;
@@ -947,7 +937,7 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
 {
     u16 baseSpeed;
 
-    unlink_d54(sub->aux36C);
+    unlink_d54((struct ObjNode *)sub->aux36C);
     ((u8 *)obj)[0x20B] &= 0x7F; /* unk20A bit 15 */
     ((u8 *)obj)[0x208] |= 1;
     ((struct Bits246 *)obj)->mid3_2 = 0;
@@ -1018,7 +1008,7 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
         if (leadAgain->rate4 > 1)
             goto advance;
     }
-    pressed = obj_test_mode(obj, 0);
+    pressed = obj_test_mode((struct Obj *)obj, 0);
     if (((u32)pressed << 24) == 0)
         goto advance;
     lead = obj->partA;

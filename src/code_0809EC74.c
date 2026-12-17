@@ -5,29 +5,19 @@
 #include "struct/body_data.h"
 #include "struct/sprite.h"
 #include "struct/body.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/companion_jump_land.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 extern struct Body *obj_spawn(struct BodyData *data, s32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
-extern void contact_effect(void);
-extern void slot_contact_effect(void);
-extern void spawn_hero_children(void);
-extern void stop_anim_when_shown(struct Body *body);
-extern void companion_jump_land_step_toward_partner(struct Body *body);
-extern void obj_list_push_default(struct Body *body);
-extern void set_state_when_shown(struct Body *body);
-extern void on_arrive(void);
-extern s32 step_motion(struct Body *body);
 extern void obj_release(struct Body *body);
-extern void start_motion(struct Body *body);
-extern void sprite_set_action(struct Body *body, s32 action, s32 a, s32 b);
-extern void set_slot_value(s32 slot, s32 value);
-extern void reset_to_counter_state(struct Body *body);
-extern void move_step(s16 *x, s16 *y, s16 *z, s32 dx, s32 dy, s32 dz, s32 speed);
-extern void start_timed_motion_if_free(struct Body *body);
 
 /* Advances the body's motion one step; once step_motion reports it has finished (returns 0), the body is released. */
 void step_motion_or_remove(struct Body *body)
 {
-    if ((u8)step_motion(body) == 0)
+    if ((u8)step_motion((struct Actor *)body) == 0)
     {
         obj_release(body);
     }
@@ -43,7 +33,7 @@ void anim_b_then_wait(struct Body *body)
         s32 flags;
         struct Sprite *spr;
 
-        sprite_set_action(body, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 0xB, 0, 0);
         spr = (struct Sprite *)body->sprite;
         flags = spr->flags;
         bits = -7;
@@ -66,7 +56,7 @@ void stop_anim_when_shown(struct Body *body)
 {
     if ((((struct Sprite *)body->sprite)->flags & 8) != 0)
     {
-        sprite_set_action(body, 0, -1, 0);
+        sprite_set_action((struct SpriteObj *)body, 0, -1, 0);
         body->state = 0;
     }
 }
@@ -114,8 +104,8 @@ void move_between_poses(struct Body *body)
     *((u8 *)body + 0x79) |= 0x20;
     body->speed = 0x600;
     body->rate = 0;
-    start_motion(body);
-    sprite_set_action(body, 0xF, 0, 0);
+    start_motion((struct MotionObj *)body);
+    sprite_set_action((struct SpriteObj *)body, 0xF, 0, 0);
     body->state = (u32)(void *)start_timed_motion_if_free;
 }
 
@@ -161,7 +151,7 @@ void spawn_child_part(struct Body *body)
         child->unk68 = (void *)on_arrive;
         child->unk54 = (void *)reset_to_counter_state;
         child->unk6C = body->unk6C;
-        obj_list_push_default(child);
+        obj_list_push_default((struct SpriteObj *)child);
         child->unk5C = (void *)contact_effect;
         child->unk60 = (void *)slot_contact_effect;
         child->unk9C = body->unk9C;
@@ -181,7 +171,7 @@ void spawn_child_part(struct Body *body)
         divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
         child->jumpDY = divide(-jumpDX * jumpDX + span / 2, span);
         set_slot_value(0x89, minusOne);
-        sprite_set_action(body, 0x12, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 0x12, 0, 0);
         body->unk6C = 0;
         body->state = 0;
         body->unk68 = 0;
@@ -219,7 +209,7 @@ void companion_jump_land_step_toward_partner(struct Body *body)
         owner->state = (u32)(void *)set_state_when_shown;
         owner->unk68 = (void *)on_arrive;
         owner->unk6C = body->unk6C;
-        sprite_set_action(owner, 0x13, 0, 0);
+        sprite_set_action((struct SpriteObj *)owner, 0x13, 0, 0);
         body->unk6C = 0;
         obj_release(body);
     }

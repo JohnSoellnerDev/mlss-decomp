@@ -1,0 +1,33 @@
+#ifndef GUARD_GFX_SPRITE_LIST_H
+#define GUARD_GFX_SPRITE_LIST_H
+
+#include "global.h"
+
+struct PoolObj;
+struct PoolRecord;
+struct SpriteEnt;
+struct SpriteEntry;
+struct SpriteNode;
+
+/* Sprite nodes and object pool: per-frame sprite updates, slot allocation, object spawn and release, and OAM output of active parts. */
+
+void sprite_frame_update(void);
+void update_slot_sprites(void);
+void update_sprite_list(void);
+u32 place_part_in_slot(s32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
+void release_object(struct SpriteEntry *obj);
+u32 place_from_table(s32 slot, s32 mode, s32 flag);
+void alloc_slot_for_node(struct SpriteNode *task);
+void alloc_slot_refresh_for_node(struct SpriteNode *task);
+void refresh_slots_for_mask(struct SpriteEnt *ent, u32 mode);
+void sprite_entry_update(struct SpriteEnt *ent);
+void obj_bind_slots(struct PoolRecord *rec);
+struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra);
+struct PoolObj *obj_spawn_linked(struct PoolObj *src, u32 type, struct PoolObj *at);
+struct PoolObj *pool_slot_init(s32 slot, u32 height);
+void obj_release(struct PoolObj *obj);
+void draw_sprite_nodes(void);
+void oam_place_points(u32 *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
+u32 emit_active_parts_oam(u32 oam);
+
+#endif /* GUARD_GFX_SPRITE_LIST_H */

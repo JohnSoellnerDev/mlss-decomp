@@ -5,6 +5,13 @@
 #include "struct/obj_list.h"
 #include "struct/bits12.h"
 #include "struct/bits1_f.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_cursor.h"
+#include "menu/menu_objects.h"
+#include "menu/party_overview.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 
 extern u8 *gParty;
 extern u8 *gUnk_03000FF8;
@@ -47,12 +54,6 @@ struct SlotGroup
 };
 
 void *memcpy(void *dst, const void *src, unsigned long n);
-void obj_release_slots(void *slots);
-void sub_08115F54(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void set_slot_value(u32 id, s32 value);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *obj);
-void set_irq_callback(u32 kind, void *cb);
 extern u16 gUnk_02000040[];
 extern u16 gUnk_0200000C[];
 
@@ -70,7 +71,7 @@ u32 obj_sprite_state_step(u8 *obj)
   {
     if ((*state) == 2)
     {
-      sub_08115F54(*((u32 *) (obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+      sub_08115F54((struct MenuTable *)(*((u32 *) (obj + 0x20))), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
       ((struct { u8 filler0[0x156]; u8 f[1]; } *) obj)->f[0] = 1;
       obj[0x14F] = 10;
       ((struct 
@@ -216,11 +217,6 @@ u32 obj_sprite_state_step(u8 *obj)
   return 0;
 }
 
-void obj_release_slots(void *slots);
-void sub_08115F54(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void set_slot_value(u32 id, s32 value);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *obj);
 s32 obj_sprite_refresh(u8 *obj)
 {
     u16 *keys;
@@ -241,7 +237,7 @@ s32 obj_sprite_refresh(u8 *obj)
         for (i = 0; i < 9; i++)
         {
             if (slots[i] != 0)
-                obj_release_slots(slots[i]);
+                obj_release_slots((struct ObjNode *)slots[i]);
         }
         if (group->lists[0] != 0)
             obj_release_slots(group->lists[0]);
@@ -253,7 +249,7 @@ s32 obj_sprite_refresh(u8 *obj)
             obj_release_slots(group->lists[3]);
         if (group->lists[4] != 0)
             obj_release_slots(group->lists[4]);
-        sub_08115F54(*(u32 *)(obj + 0x20), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        sub_08115F54((struct MenuTable *)(*(u32 *)(obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj[0x156] = 1;
         obj[0x14F] = 0xC;
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
@@ -395,12 +391,7 @@ extern const struct LayoutPos gLayoutTable[];
 extern const struct SymbolEntry gSymbolTable[];
 extern u32 gUnk_03000D48;
 extern u8 gUnk_0203FFB8[];
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
-u32 *rom_table_ptr(u32 bank, u32 index);
 u16 read_var(u16 id);
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
 
 // Creates the sprites of the save/status window: the cursor and page sprites, then (when the
 // save has the extra items on) the key marks, the beans and the item sprite, the brother
@@ -413,9 +404,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
     party = obj->party;
     find_or_alloc_obj_slots(5, 0x6000, 0, 0, 0, obj->slots, -1);
-    obj->cursor = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record(obj->cursor, 0, -1, 0, 0);
-    sprite_update_cd0(obj->cursor);
+    obj->cursor = (struct SpriteObj *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->cursor, 0, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->cursor);
     if (obj->mode151 != 0xFF)
     {
         if (obj->page14F == 0)
@@ -442,12 +433,12 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     bits29(obj->cursor)->b1 = 0;
     bits29(obj->cursor)->b5 = 0;
 
-    obj->page = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj->page = (struct SpriteObj *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
     if (obj->mode151 != 0xFF && obj->page14F != 0)
-        obj_load_record(obj->page, obj->page14F + 1, -1, 0, 0);
+        obj_load_record((struct RecObj *)obj->page, obj->page14F + 1, -1, (void (*)(void *, s32))0, 0);
     else
-        obj_load_record(obj->page, 1, -1, 0, 0);
-    sprite_update_cd0(obj->page);
+        obj_load_record((struct RecObj *)obj->page, 1, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->page);
     obj->page->x = 0x18;
     if (obj->mode151 != 0xFF && obj->page14F != 0)
     {
@@ -467,8 +458,8 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     bits29(obj->page)->b1 = 0;
     bits29(obj->page)->b5 = 0;
 
-    obj->badge = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record(obj->badge, 6, -1, 0, 0);
+    obj->badge = (struct SpriteObj *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->badge, 6, -1, (void (*)(void *, s32))0, 0);
     obj->badge->x = 0x6C;
     obj->badge->y = 0x10;
     obj->badge->attr2 = 0xEFFF;
@@ -486,11 +477,11 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         find_or_alloc_obj_slots(7, 0x80B2, 0, 0, 0, obj->slots, -1);
         for (i = 0; i < 2; i++)
         {
-            obj->marks[i] = create_obj_de4(7, 0x80D8, 1, -1, -1, -1, -1);
+            obj->marks[i] = (struct SpriteObj *)create_obj_de4(7, 0x80D8, 1, -1, -1, -1, -1);
             if ((read_var(0x1BC8) == 0x16 || read_var(0x1BC8) == 0x19) && i == 0)
-                obj_load_record(obj->marks[i], 2, -1, 0, 0);
+                obj_load_record((struct RecObj *)obj->marks[i], 2, -1, (void (*)(void *, s32))0, 0);
             else
-                obj_load_record(obj->marks[i], i, -1, 0, 0);
+                obj_load_record((struct RecObj *)obj->marks[i], i, -1, (void (*)(void *, s32))0, 0);
             if (read_var(0x1BC8) == 0x16 && i == 0)
             {
                 obj->marks[i]->x = gLayoutTable[21].x;
@@ -541,8 +532,8 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
                 if ((read_var(0x1B9A) & bit) == 0)
                 {
-                    obj->keys[j] = create_obj_de4(7, 0x80DA, 1, -1, -1, -1, -1);
-                    obj_load_record(obj->keys[j], j, -1, 0, 0);
+                    obj->keys[j] = (struct SpriteObj *)create_obj_de4(7, 0x80DA, 1, -1, -1, -1, -1);
+                    obj_load_record((struct RecObj *)obj->keys[j], j, -1, (void (*)(void *, s32))0, 0);
                     if (j == 0 && (read_var(0x1B9A) & 0x40))
                     {
                         obj->keys[j]->x = gLayoutTable[slot + 4].x;
@@ -566,8 +557,8 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
         else if (read_var(0x1BC8) != 0 && read_var(0x1BC8) != 0x19)
         {
-            obj->mark = create_obj_de4(7, 0x80DB, 1, -1, -1, -1, -1);
-            obj_load_record(obj->mark, 0, -1, 0, 0);
+            obj->mark = (struct SpriteObj *)create_obj_de4(7, 0x80DB, 1, -1, -1, -1, -1);
+            obj_load_record((struct RecObj *)obj->mark, 0, -1, (void (*)(void *, s32))0, 0);
             obj->mark->x = gLayoutTable[read_var(0x1BC8)].x;
             obj->mark->y = gLayoutTable[read_var(0x1BC8)].y;
             bits1F(obj->mark)->b01 = 1;
@@ -592,8 +583,8 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
                 if ((read_var(0x1B9E) & bit) == 0)
                 {
-                    obj->beans[j] = create_obj_de4(7, 0x80D9, 1, -1, -1, -1, -1);
-                    obj_load_record(obj->beans[j], j, -1, 0, 0);
+                    obj->beans[j] = (struct SpriteObj *)create_obj_de4(7, 0x80D9, 1, -1, -1, -1, -1);
+                    obj_load_record((struct RecObj *)obj->beans[j], j, -1, (void (*)(void *, s32))0, 0);
                     obj->beans[j]->x = gLayoutTable[slot].x;
                     obj->beans[j]->y = gLayoutTable[slot].y;
                     bits1F(obj->beans[j])->b01 = 1;
@@ -613,15 +604,15 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     if ((party[0x208] & 0x50) == 0)
     {
         if ((party[0x208] & 4) == 0)
-            obj->bro = create_obj_de4(5, 0x6003, 1, -1, -1, -1, -1);
+            obj->bro = (struct SpriteObj *)create_obj_de4(5, 0x6003, 1, -1, -1, -1, -1);
         else
-            obj->bro = create_obj_de4(5, 0x6004, 1, -1, -1, -1, -1);
+            obj->bro = (struct SpriteObj *)create_obj_de4(5, 0x6004, 1, -1, -1, -1, -1);
     }
     else
     {
-        obj->bro = create_obj_de4(5, 0x6002, 1, -1, -1, -1, -1);
+        obj->bro = (struct SpriteObj *)create_obj_de4(5, 0x6002, 1, -1, -1, -1, -1);
     }
-    obj_load_record(obj->bro, 1, -1, 0, 0);
+    obj_load_record((struct RecObj *)obj->bro, 1, -1, (void (*)(void *, s32))0, 0);
     obj->bro->x = 0x28;
     obj->bro->y = 0x2E;
     obj->bro->attr2 = 0xEFFF;
@@ -635,8 +626,8 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
     if (obj->hasItem192 != 0)
     {
-        obj->item = create_obj_de4(7, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].sprite, 1, -1, -1, -1, -1);
-        obj_load_record(obj->item, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].record, -1, 0, 0);
+        obj->item = (struct SpriteObj *)create_obj_de4(7, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].sprite, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->item, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].record, -1, (void (*)(void *, s32))0, 0);
         obj->item->x = 0xC8;
         obj->item->y = 0x34;
         obj->item->attr2 = 0xEFFF;
@@ -655,9 +646,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             || ((party[0x208] & 0x50) == 0 && ((struct PartyBits208 *)&party[0x208])->row != k))
         {
             find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, obj->slots, -1);
-            obj->bros[k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-            obj_load_record(obj->bros[k], k, -1, 0, 0);
-            sprite_update_cd0(obj->bros[k]);
+            obj->bros[k] = (struct SpriteObj *)create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+            obj_load_record((struct RecObj *)obj->bros[k], k, -1, (void (*)(void *, s32))0, 0);
+            sprite_update_cd0((struct ObjNode *)obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->attr2 = 0xEFFF;
@@ -672,10 +663,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         else
         {
             find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, ((struct BroSprite *)gUnk_03000FF8)[k].kind))->tiles, 0, 0, 0, obj->slots, -1);
-            obj->bros[k] = create_obj_de4(0, ((struct BroSprite *)gUnk_03000FF8)[k].kind, 1, -1, -1, -1, -1);
-            obj_load_record(obj->bros[k], ((struct BroSprite *)gUnk_03000FF8)[k].record, -1, 0, 0);
-            obj_load_record(obj->bros[k], ((struct BroSprite *)gUnk_03000FF8)[k].record, ((struct BroSprite *)gUnk_03000FF8)[k].frame, 0, 0);
-            sprite_update_cd0(obj->bros[k]);
+            obj->bros[k] = (struct SpriteObj *)create_obj_de4(0, ((struct BroSprite *)gUnk_03000FF8)[k].kind, 1, -1, -1, -1, -1);
+            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gUnk_03000FF8)[k].record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gUnk_03000FF8)[k].record, ((struct BroSprite *)gUnk_03000FF8)[k].frame, (void (*)(void *, s32))0, 0);
+            sprite_update_cd0((struct ObjNode *)obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->attr2 = 0xEFFF;
@@ -691,9 +682,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
     }
 
-    obj->title = create_obj_de4(5, 0x6001, 1, -1, -1, -1, -1);
-    obj_load_record(obj->title, 0, -1, 0, 0);
-    sprite_update_cd0(obj->title);
+    obj->title = (struct SpriteObj *)create_obj_de4(5, 0x6001, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->title, 0, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->title);
     obj->title->x = 0x78;
     obj->title->y = 0x20;
     obj->title->attr2 = 0xEFFF;

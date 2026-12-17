@@ -1,0 +1,112 @@
+#ifndef GUARD_ACTOR_COMPANION_AI_H
+#define GUARD_ACTOR_COMPANION_AI_H
+
+#include "global.h"
+
+struct BoxVol;
+struct CompanionObj;
+struct Enemy;
+struct Obj;
+struct Owner;
+struct OwnerObj;
+
+/* Companion AI and the object behaviour state machine (set_state, timers, hops and falls), with the companion's follow, chase, strike and dash states. */
+
+void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
+u8 entry_box_check(struct Owner *owner, struct Enemy *ent);
+void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_aim_at_entry(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_tile_move(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot);
+void enemy_pose_move(struct Obj *parent, struct Obj *obj, u32 *slot);
+void enemy_axis_limit_step(struct Obj *parent, struct Obj *obj, u32 *slot);
+void enemy_hop_phase(struct Obj *parent, struct Obj *obj, u32 *slot);
+void enemy_approach_target_step(struct Obj *parent, struct Obj *obj);
+void enemy_land_wait_sprite(struct Obj *parent, struct Obj *obj);
+void aim_ahead_step(struct Obj *parent, struct Obj *obj);
+void wait_then_box_check(struct Obj *parent, struct Obj *obj);
+void idle_wander(struct Obj *parent, struct Obj *obj);
+void chase_active_entry(struct Obj *parent, struct Obj *obj);
+void sidestep_drift(struct Obj *parent, struct Obj *obj);
+void hop_fall(struct Obj *parent, struct Obj *obj);
+void behavior_set_obj_state(struct Obj *parent, struct Obj *obj, u8 state);
+void state_change_hook(struct Obj *parent, struct Obj *obj, u8 state);
+void set_state_timers(struct Obj *parent, struct Obj *obj, u8 state);
+void set_state(struct Obj *parent, struct Obj *obj, u8 state);
+u32 target_in_box(struct Obj *owner, struct Obj *other);
+void vertical_step(struct Obj *parent, struct Obj *obj);
+void walk_step_or_restart(struct Obj *parent, struct Obj *obj);
+void save_home_and_wander(struct Obj *parent, struct Obj *obj);
+void set_idle_slot(struct Obj *parent, struct Obj *obj, u32 *handlers);
+void start_vertical_move(struct Obj *parent, struct Obj *obj, u32 *slot);
+void start_drop_slot(struct Obj *parent, struct Obj *obj, u32 *slot);
+void behavior_fall_step(struct Obj *parent, struct Obj *obj, u32 *slot);
+void step_xyz_or_set_handler(struct Obj *parent, struct Obj *obj, u32 *slot);
+void start_handler_acfd(struct Obj *parent, struct Obj *obj, u32 *stateOut);
+void reset_to_home(struct Obj *parent, struct Obj *obj, u32 *slot);
+void entity_mode_36(struct Enemy *parent, struct Enemy *obj);
+void advance_and_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void walk_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void start_axis_wander(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void setup_idle_handlers(struct Enemy *parent, struct Enemy *obj);
+void advance_and_step_z_alt(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void fall_landing_active(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void walk_step_z_plain(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void start_axis_wander_alt(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot);
+void reset_phase_handlers(struct Enemy *parent, struct Enemy *obj);
+void hit_active_entry(struct Enemy *owner, struct Enemy *ent, u32 *out);
+void start_fall_to_target(struct Enemy *parent, struct Enemy *obj, u32 *stateOut);
+void fall_landing_state(struct Enemy *parent, struct Enemy *obj, u32 *nextState);
+void start_fall_to_target_alt(struct Enemy *parent, struct Enemy *ent, u32 *nextState);
+void fall_landing_active_state(struct Enemy *parent, struct Enemy *ent, u32 *nextState);
+void fall_landing_check_1d8(struct Enemy *parent, struct Enemy *obj, u32 *slot);
+void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler);
+void fall_landing_check_1d8_alt(struct Enemy *parent, struct Enemy *ent, u32 *stateOut);
+void snap_to_linked(struct Enemy *ent);
+void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot);
+void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot);
+void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot);
+void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot);
+void face_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler);
+void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi);
+void ai_start_dash(struct Enemy *unused, struct Enemy *obj, u32 *slot);
+void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot);
+void ai_start_hop(struct Enemy *parent, struct Enemy *obj, u32 *slot);
+void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot);
+void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot);
+void ai_hop_fall(u32 unused, struct Enemy *obj, u32 *slot);
+void obj_enter_ai(void *parent, struct CompanionObj *obj);
+void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot);
+void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot);
+void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
+void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
+void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *nextHandler);
+void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *nextHandler);
+void ai_hold_at_home(void *parent, struct CompanionObj *obj, u32 *slot);
+void obj_load_anim_table(struct CompanionObj *obj);
+void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj *obj);
+void ai_reload_sprite_mirrored(void *parent, struct CompanionObj *obj);
+void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode);
+void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *nextState);
+u32 obj_inside_area(struct CompanionObj *obj);
+void run_e93c_then_handler(void *parent, struct CompanionObj *obj, u32 *nextHandler);
+void step_xy_or_handler(void *parent, struct CompanionObj *obj, u32 *next_handler);
+void entity_mode_42_noop(void);
+void setup_linked_d3cd(void *parent, struct CompanionObj *obj);
+void setup_linked_ced5(void *parent, struct CompanionObj *obj);
+void pick_next_handler(struct CompanionObj *parent, struct CompanionObj *obj, u32 *nextHandler);
+void enter_owner_follow(void *parent, struct CompanionObj *obj);
+void companion_chase_tick(void *owner, struct CompanionObj *companion);
+void entry_switch_handler(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot);
+void random_pose(void *owner, struct CompanionObj *obj, u32 *slot);
+void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32 *handler);
+void load_anim_tables(struct CompanionObj *obj);
+void enter_idle_wait(struct CompanionObj *obj, u32 *handlers);
+void init_size_and_pose(struct CompanionObj *obj);
+void spawn_random_offset(struct CompanionObj *obj, u8 kind);
+u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol *box);
+u32 entry_within_reach(struct CompanionObj *obj, struct CompanionObj *other);
+
+#endif /* GUARD_ACTOR_COMPANION_AI_H */

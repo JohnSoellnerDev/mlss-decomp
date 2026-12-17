@@ -7,6 +7,26 @@
 #include "struct/part_flag_bits.h"
 #include "struct/bg_req_bits.h"
 #include "struct/obj_flags28.h"
+#include "field/map_loader.h"
+#include "field/obj_flags.h"
+#include "hero/hero_follow.h"
+#include "menu/menu_objects.h"
+#include "menu/menu_screen.h"
+#include "menu/party_stats.h"
+#include "scene/entity_update.h"
+#include "scene/obj_blocks.h"
+#include "scene/pair_frame.h"
+#include "scene/scene_modes.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_obj_state.h"
+#include "scene/scene_overlay.h"
+#include "scene/world_task.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "system/save_game.h"
+#include "system/save_slots.h"
+#include "text/text_window.h"
+#include "text/window.h"
 
 struct Bits2A8
 {
@@ -287,8 +307,6 @@ struct BattlePart
 };
 
 extern const u8 gTagBtl[];
-void effect_start(void *p, u32 size, const void *tag, void *arg);
-void slot_reset(u32 id);
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 extern u8 gSys[];
@@ -303,33 +321,9 @@ extern u8 *gMemRoutines;
 extern u8 *gUnk_03000FC0;
 extern u8 gUnk_03000D40;
 
-void serial_link_disable(void);
-void set_flag_2_2(void *obj);
-void pair_set_mode(void *list, u32 mode, u32 flag);
-void set_slot_fields(u32 idx, u8 level, u8 period);
-void object_teardown(struct SceneObj *obj);
-void obj_clear_vram(void *obj);
-void set_irq_callback(u32 kind, void *cb);
-void create_menu_object(s32 a, u32 b);
-void obj_release_parts(void *parts, u32 mode);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void window_create(void *block, u32 a, const void *tag, u32 timer);
-void menu_screen_open(u32 a, u32 b);
-u32 read_var(u16 id);
-void overlay_init(void *block, u32 a, const void *tag, u32 b);
-void state_free(void);
-void state_load(void);
-u32 save_slot_in_use(void);
-void load_save_slot(void);
-void link_window_open(u32 a);
-void open_screen(void *block, u32 a, const void *tag, u32 c);
-void obj_teardown_subs(struct SceneObj *obj, u32 mode);
 
 extern u8 *const gBgRequestPtr;
 extern u16 gUnk_02000008;
-void set_flags_2_3(void *p);
-void anim_set_gfx(void *obj, u32 half, u32 field);
-void pair_ring_pair_step(struct SceneObj *obj);
 
 struct Bit1Of291
 {
@@ -397,7 +391,7 @@ void apply_display_state(struct SceneObj *obj)
         {
             if ((((struct SysFlags78 *)gSys)->low10 & 0xF0) == 0xF0)
             {
-                pair_ring_pair_step(obj);
+                pair_ring_pair_step((struct PairObj *)obj);
             }
             else if ((obj->flags246 & 0x1C) == 0x14)
             {
@@ -433,7 +427,6 @@ void apply_display_state(struct SceneObj *obj)
     set_flags_2_3(gCurObj);
 }
 
-void apply_display_state(struct SceneObj *obj);
 struct FcModeBits
 {
     u8 low3 : 3;
@@ -447,9 +440,6 @@ struct SysHalf
     u16 h2;
 };
 
-void sync_and_draw_obj(struct SceneObj *obj, u32 load, u32 p2, u32 p3, u32 p5, u32 p6);
-void flush_dirty_blocks(struct SceneObj *obj);
-u32 init_bg_view(u8 *obj, u8 mode);
 extern u16 gUnk_02000272;
 
 /* Switches the scene object to a display mode (kept in flagsFC bits 3-6).
@@ -506,7 +496,6 @@ void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB,
 extern u8 *gMathRoutines;
 extern const u8 gTagWipe[];
 void refresh_bg_layer(void *layer);
-void clear_bd4_bit6(void *obj);
 struct ShapeTask *spawn_kind_sprite(void *task, u8 taskKind, const void *taskData, u8 shape, u16 duration, void *releaseArg, s32 window, u32 windowArg, void (*release)(void *));
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
@@ -564,7 +553,7 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
         obj->half106 = ((s32 (*)(s32))gMathRoutines)((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
         *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8, duration,
-                                       &obj->half102, 3, 0x3E, clear_bd4_bit6);
+                                       &obj->half102, 3, 0x3E, (void (*)(void *))clear_bd4_bit6);
         obj->half128 = 0;
         break;
     }
@@ -577,8 +566,6 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
     ((struct FcModeBits *)&obj->flagsFC)->mode = mode;
 }
 
-u32 sub_obj_running(void *menu);
-u32 task_is_linked(void *task);
 /* Reports whether the object's current mode is still busy: modes 0-2 wait on its menu,
    modes 3-5 on the flag at byte 0xA of its bg view, modes 6-7 on its linked task. */
 u32 object_mode_check(struct SceneObj *obj)
@@ -607,14 +594,7 @@ u32 object_mode_check(struct SceneObj *obj)
 }
 
 void reset_pair_slots(struct SceneObj *obj);
-void obj_update_entities(struct SceneObj *obj);
-void process_obj_entries(struct SceneObj *obj);
-void free_block_if_bit0(void *block, u32 flags);
-void map_view_map_obj_destroy(void *obj, u32 arg);
-void task_remove(void *node, u32 flags);
 void free_effect_state(void *p);
-void run_pending_obj_callbacks(void);
-void menu_obj_free(void *obj, u32 kind);
 extern const u8 gEntryUpdateTaskClass[];
 
 /* flags at +0x120, copied from the system flags at +0x78 */
@@ -685,8 +665,8 @@ void object_teardown(struct SceneObj *obj)
     s32 i;
 
     reset_pair_slots(obj);
-    obj_update_entities(obj);
-    process_obj_entries(obj);
+    obj_update_entities((struct EntObj *)obj);
+    process_obj_entries((struct EntObj *)obj);
     ((struct ObjFlags120 *)obj)->low10 = ((struct SysFlags78 *)gSys)->low10;
     ((struct ObjFlags120 *)obj)->b10 = ((struct SysFlags78 *)gSys)->b10;
     ((struct ObjFlags120 *)obj)->b12 = ((struct SysFlags78 *)gSys)->b12;
@@ -726,7 +706,7 @@ void object_teardown(struct SceneObj *obj)
     // each of these holds its task node first
     set_flag_2_2(*(void **)obj->sub31C);
     set_flag_2_2(*(void **)obj->sub320);
-    set_flag_2_2(obj);
+    set_flag_2_2((u8 *)obj);
     for (i = 0; i < obj->childCount; i++)
     {
         struct ChildEntity *child;
@@ -835,7 +815,7 @@ void object_start_sign(struct SceneObj *obj)
     if (gUnk_03000C78 == 0)
         gUnk_03000C78 = (u32)sub_0800063C; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
-    window_create(window, 8, gTagSign, obj->half124);
+    window_create(window, 8, (u32)gTagSign, obj->half124);
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
@@ -873,9 +853,6 @@ void obj_start_scene_mode2(struct SceneObj *obj)
     menu_screen_open((request << 30) >> 31, (request << 28) >> 30);
 }
 
-void sound_stop_all(void);
-void unlink_d54(struct SpriteEntry *sprite);
-void set_slot_value(u32 id, s32 value);
 void set_sub_pair_action(struct SceneObj *obj, u32 unused, u32 flag);
 extern const u16 gSlotValueByMode[];
 
@@ -898,7 +875,7 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
     for (i = 0; i < 4; i++, entry++)
     {
         if ((entry->sprite->flags & 0x20) == 0)
-            unlink_d54(entry->sprite);
+            unlink_d54((struct ObjNode *)entry->sprite);
     }
     obj->byte10A = 0;
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;
@@ -1006,10 +983,9 @@ void obj_start_battle(struct SceneObj *obj)
     gFlowState = 1;
     if (gUnk_03000C78 == 0)
         gUnk_03000C78 = (u32)sub_0800063C;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, gTagBtl, &obj->half2AC);
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (u32)gTagBtl, (u8 *)(&obj->half2AC));
 }
 
-void pair_set_mode(void *list, u32 mode, u32 flag);
 
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
 static inline void obj_destroy_children(struct SceneObj *obj)
@@ -1095,8 +1071,6 @@ void draw_entity_sprite(struct SceneObj *obj)
     obj->sub0E4 = 0;
 }
 
-void heap_free_b(void *p);
-void text_window_close(void);
 void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
     struct SceneObj *obj;
     u16 id;
@@ -1215,7 +1189,7 @@ void scene_transition_step(struct SceneObj *obj)
     gameOverKind = read_var(0x1BE5);
     if (gameOverKind != 0)
     {
-        set_flag_2_2(obj);
+        set_flag_2_2((u8 *)obj);
         obj->state = 2;
         block = heap_alloc2(0x68, 0, gTagOver, 0);
         overlay_init(block, 8, gTagOver, gameOverKind);
@@ -1236,17 +1210,13 @@ void scene_transition_step(struct SceneObj *obj)
         else
         {
             block = heap_alloc2(0x164, 0, gTagLoad, 0);
-            open_screen(block, 8, gTagLoad, 0);
+            open_screen(block, 8, (u32)gTagLoad, 0);
         }
     }
 }
 
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
-void follow_anchor(struct SceneObj *obj, u32 mode);
-void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
-void obj_set_sprite_link(void *ent, u32 link);
-void obj_set_active(void *ent, u32 on);
 // Copies the scene object's position, layer and flags into the entity it drives and refreshes
 // the entity's sprite. A fixed height (unk2C4 >= 0) is used as is; otherwise the height comes
 // from the tile under the position. A partner entity follows the object's anchor, and two
@@ -1314,14 +1284,14 @@ void update_entity_render(struct SceneObj *obj)
             {
                 if (obj->half2DA == obj->half124)
                 {
-                    obj_set_or_add_pos(partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
+                    obj_set_or_add_pos((struct FieldObj *)partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
                     ((struct Low3Bits *)&partner->byte24)->low3 = obj->flags2D8 >> 5;
                     obj->flags2D8 |= 0x1F;
                 }
                 else
                 {
-                    obj_set_sprite_link(partner, 0);
-                    obj_set_active(partner, 0);
+                    obj_set_sprite_link((struct FieldObj *)partner, 0);
+                    obj_set_active((struct FieldObj *)partner, 0);
                 }
             }
         }
@@ -1337,9 +1307,6 @@ void update_entity_render(struct SceneObj *obj)
     }
 }
 
-void camera_update(struct SceneObj *obj, s32 mode);
-void clamp_camera_to_map(void *map, s32 x, s32 y);
-void obj_set_scroll_target(void *map, u16 x, u16 y);
 void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
 {
   struct Entity *ent;

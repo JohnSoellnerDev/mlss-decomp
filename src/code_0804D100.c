@@ -3,6 +3,12 @@
 #include "struct/sprite_flags12.h"
 #include "struct/tile_obj.h"
 #include "struct/sprite_flags11.h"
+#include "field/map_loader.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_collision.h"
+#include "field/obj_tile_collide.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
 
 /* TileObj.unk0: bit 6 set when the object has a real sprite; bits 3-5 its kind
    (kind - 2 indexes gAttachedSpriteProtoTable). TileObj.unk1 bits 3-5: its facing. */
@@ -168,17 +174,8 @@ struct ProbeTile
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
-u32 tile_ptr_at(u8 *obj, s16 x, s16 y);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
-void obj_queue_update(void *sprite);
 extern const u16 gAttachedSpriteProtoTable[];
 extern const u8 gFrameAttrTable[];
-void resolve_obj_overlap();
-u32 obj_snap_to_tile_walls(struct TileObj *obj);
-void sweep_obj_motion(struct TileObj *obj);
-void obj_release_oam(void *obj);
 
 /* Returns 1 when the object (with unk54 0 and flags35B bit 3 set) stands on a map tile of kind 0x18,
    either the one at its spot (unk34, unk38) or the one at the far edge of its box (unk38 - unk27C).
@@ -764,18 +761,18 @@ void attached_sprite_obj_setup_sprite(struct TileObj *obj)
     flags = obj->unk0;
     if ((flags & TILE_OBJ_HAS_SPRITE) == 0)
     {
-        obj->unk44 = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
+        obj->unk44 = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         return;
     }
     spriteId = gAttachedSpriteProtoTable[((flags << 26) >> 29) - 2];
     find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &paletteSlots, 0xc);
-    sprite = create_obj_de4(0, spriteId, 1, -1, -1, -1, -1);
+    sprite = (u8 *)create_obj_de4(0, spriteId, 1, -1, -1, -1, -1);
     obj->unk44 = sprite;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + ((((u32)obj->unk1) << 26) >> 29)];
     anim = attr & 0x7F;
     flipped = attr >> 7;
-    obj_load_record(sprite, anim, -1, 0, 0);
-    obj_queue_update(obj->unk44);
+    obj_load_record((struct RecObj *)sprite, anim, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->unk44);
     if (obj->unk3E != 0)
     {
         frame = obj->unk3E;
@@ -783,7 +780,7 @@ void attached_sprite_obj_setup_sprite(struct TileObj *obj)
         {
             frame -= obj->unk44[SPRITE_FRAME_COUNT];
         }
-        obj_load_record(obj->unk44, anim, frame, 0, 0);
+        obj_load_record((struct RecObj *)obj->unk44, anim, frame, (void (*)(void *, s32))0, 0);
     }
     ((struct SpriteFlags11 *)obj->unk44)->mirror = flipped;
 }
@@ -795,7 +792,6 @@ extern const s16 gDirectionStepVectors[];
 extern const s16 gAttachedSpriteLimitTable[];
 extern const s16 gAttachedSpriteOffsetTable[];
 extern const u8 gSpriteFlipTable[];
-void setup_obj_10bc(void *obj, u32 bank, s32 val, u32 one, s32 a, s32 b, s32 c, s32 d);
 // Sets up an attached object of the given kind from the table entries for that kind and its
 // facing: its sprite and animation, its start position (copied from src, offset by the kind's
 // tables), its speed and limit, its hit box from the part shape table, and its priority and flip.
@@ -813,20 +809,20 @@ void obj_init_from_table(struct TileObj *obj, u32 kind, struct TileObj *src, s32
     ((struct AttachedObjHead *)obj)->kind = kind;
     kind -= 2;
     spriteId = gAttachedSpriteProtoTable[kind];
-    setup_obj_10bc(obj->unk44, 0, spriteId, 1, -1, -1, -1, -1);
+    setup_obj_10bc((struct ObjNode *)obj->unk44, 0, spriteId, 1, -1, -1, -1, -1);
     sprite = obj->unk44;
     ((struct AttachedObjHead *)obj)->facing = ((u32)src->unk24 << 29) >> 29;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + ((struct AttachedObjHead *)obj)->facing];
     anim = attr & 0x7F;
     flipped = attr >> 7;
-    obj_load_record(sprite, anim, -1, 0, 0);
-    obj_queue_update(obj->unk44);
+    obj_load_record((struct RecObj *)sprite, anim, -1, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)obj->unk44);
     if (frame != 0)
     {
         obj->unk3E = frame;
         while (frame >= obj->unk44[SPRITE_FRAME_COUNT])
             frame -= obj->unk44[SPRITE_FRAME_COUNT];
-        obj_load_record(obj->unk44, anim, frame, 0, 0);
+        obj_load_record((struct RecObj *)obj->unk44, anim, frame, (void (*)(void *, s32))0, 0);
     }
     ((struct SpriteFlags11 *)obj->unk44)->mirror = flipped;
 
@@ -886,7 +882,7 @@ void obj_advance_step(struct TileObj *obj, void *list, u32 count)
         }
         else if ((obj->unk0 & 0x38) == 0x20)
         {
-            obj_load_record(sprite, sprite[0x21] + 5, 0, 0, 0);
+            obj_load_record((struct RecObj *)sprite, sprite[0x21] + 5, 0, (void (*)(void *, s32))0, 0);
             resolve_obj_overlap(obj, list, count);
         }
         else
@@ -898,14 +894,14 @@ void obj_advance_step(struct TileObj *obj, void *list, u32 count)
             obj->unk2E = travelled;
             if ((u16)travelled > obj->unk30)
             {
-                obj_release_oam(obj);
+                obj_release_oam((struct Obj *)obj);
             }
             else
             {
                 resolve_obj_overlap(obj, list, count);
-                if ((u8)obj_snap_to_tile_walls(obj) != 0 || (obj->unk2 & 0xF) != 0)
+                if ((u8)obj_snap_to_tile_walls((struct Obj *)obj) != 0 || (obj->unk2 & 0xF) != 0)
                 {
-                    obj_load_record(obj->unk44, obj->unk44[0x21] + 5, 0, 0, 0);
+                    obj_load_record((struct RecObj *)obj->unk44, obj->unk44[0x21] + 5, 0, (void (*)(void *, s32))0, 0);
                     if (obj->unk3E != 0)
                     {
                         /* start offset unk3E, wrapped to the animation's frame count */
@@ -914,11 +910,11 @@ void obj_advance_step(struct TileObj *obj, void *list, u32 count)
                         {
                             frame -= obj->unk44[0x25];
                         }
-                        obj_load_record(obj->unk44, obj->unk44[0x21], frame, 0, 0);
+                        obj_load_record((struct RecObj *)obj->unk44, obj->unk44[0x21], frame, (void (*)(void *, s32))0, 0);
                     }
                     ((struct SpriteFlags12 *)obj->unk44)->unk12 = 2;
                 }
-                sweep_obj_motion(obj);
+                sweep_obj_motion((struct Obj *)obj);
             }
         }
     }

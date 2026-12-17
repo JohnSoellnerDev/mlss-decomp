@@ -4,6 +4,11 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor_obj.h"
+#include "actor/map_obj_orbit.h"
+#include "actor/pose_steps.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -37,33 +42,11 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
     copy_flags77_bits(obj, child);
 }
 
-s32 is_state_busy(void);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
 void obj_release(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
-void map_obj_wait_action2(struct ActorObj *obj);
-void map_obj_place_at_base(struct ActorObj *obj);
-void map_obj_action4_wait(struct ActorObj *obj);
-void map_obj_action5_spawn(struct ActorObj *obj);
-void map_obj_spawn_child(struct ActorObj *obj);
-void map_obj_settle_count(struct ActorObj *obj);
-void obj_move_and_cull(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
 s32 query_contact(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void obj_list_remove(struct ActorObj *obj);
-void obj_advance_x_until_param(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
-s32 obj_query_part_start_motion(struct ActorObj *obj);
-void obj_part_ba_zero_finish(struct ActorObj *obj);
-void obj_slide_step_then_wrap(struct ActorObj *obj);
-void obj_drift_fast(struct ActorObj *obj);
-void obj_drift_slow(struct ActorObj *obj);
-s32 obj_query_part_settle(struct ActorObj *obj);
-void obj_pose_active_action5_then_spawn(struct ActorObj *obj);
 
 /* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
    the next index when param9C is 0; otherwise it counts down from paramA0 (0 for param9C 1, 0x96
@@ -72,7 +55,7 @@ void map_obj_settle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         if (obj->param9C == 0)
         {
             obj->state = wait_for_index;
@@ -133,7 +116,7 @@ void map_obj_wait_action2(struct ActorObj *obj)
 {
     if (!is_state_busy())
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         set_slot_value(0x118, -1);
         obj->state = map_obj_place_at_base;
     }
@@ -148,7 +131,7 @@ void map_obj_place_at_base(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         effect_spawn_at(0x12D5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->state = map_obj_action4_wait;
     }
@@ -159,8 +142,8 @@ void map_obj_action4_wait(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        obj->state = map_obj_action5_spawn;
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        obj->state = (void (*)(struct ActorObj *))map_obj_action5_spawn;
     }
 }
 
@@ -171,7 +154,7 @@ void map_obj_place_owner_sprite(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         set_slot_value(0x3A, -1);
         if (obj->dy == 0)
         {
@@ -199,7 +182,7 @@ void map_obj_spawn_child(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         effect_spawn_at(0xE64, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         // PoseBits6.bit6: the pose is mirrored
         shot = obj_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
@@ -209,7 +192,7 @@ void map_obj_spawn_child(struct ActorObj *obj)
         shot->handler68 = on_arrive;
         shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
-        obj_list_push_default(shot);
+        obj_list_push_default((struct SpriteObj *)shot);
         shot->handler5C = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_settle;
         shot->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_settle;
         shot->byte74 = obj->byte74;
@@ -247,9 +230,9 @@ void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->dh = 1;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->handler5C = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_start_motion;
         obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_start_motion;
         ((struct ObjFlags77 *)obj)->bit5 = 1;
@@ -301,7 +284,7 @@ void obj_slide_step_then_wrap(struct ActorObj *obj)
     }
     if (obj->posX < -0x20)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->posX = 0x11000;
         obj->posY = obj->paramA0;
         obj->state = obj_advance_x_until_param;
@@ -324,7 +307,7 @@ void obj_drift_fast(struct ActorObj *obj)
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posH / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
     {
         s32 frames = obj->timer;
 
@@ -359,7 +342,7 @@ void obj_drift_slow(struct ActorObj *obj)
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posH / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
     {
         s32 frames = obj->timer;
 
@@ -390,7 +373,7 @@ s32 obj_query_part_settle(struct ActorObj *obj)
         obj->dx = obj->dx / 2;
         obj->dy = 0;
         obj->dh = 0;
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->state = obj_move_and_cull;
         result = 0;
     }

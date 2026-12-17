@@ -12,6 +12,11 @@
 #include "struct/t3d_c.h"
 #include "struct/t3d_f.h"
 #include "struct/t3d_model.h"
+#include "enemy/enemy_state.h"
+#include "field/obj_state.h"
+#include "math/matrix.h"
+#include "menu/fade_prompt.h"
+#include "scene/zone_hits.h"
 
 struct Enemy
 {
@@ -116,7 +121,6 @@ struct Bit01Byte
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;
 extern u16 gSys[];
-void fade_end(struct Fade *obj);
 extern const u8 gAppearCallback10Class[];
 extern const u8 gAppearCallback40Class[];
 extern const u8 gFadeClass[];
@@ -131,34 +135,15 @@ void heap_free_a(void *p);
 void heap_free_b(void *p);
 void task_insert(void *node, u8 kind);
 void task_remove(void *node, u32 kind);
-void mat4_mul(struct Mat4 *out, struct Mat4 *a, struct Mat4 *b);
-void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_zxy(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_set_identity(struct Mat4 *m);
-void vec3_zero(struct Vec3 *v);
-void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
-void tree_walk_children(struct T3dNode *node);
-void t3d_node_free(struct T3dNode *node, u32 flags);
-struct T3dF *t3d_f_init(struct T3dF *f);
-void t3d_node_update(struct T3dNode *node, struct Mat4 *m);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 u8 advance_move_step(void *ctx, struct Enemy *obj);
 void obj_step_toward_target_08138FDC(struct Enemy *obj);
 void obj_hop_landing_step(struct Enemy *obj);
-void obj_set_state(void *obj, u32 state);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
 void tick_store(void);
 void tick_fire(void);
 void advance_handler_slot(void);
-void obj_sync_sub_slot(void *obj, u32 slot);
-void obj_set_cell_coord(void *obj, u32 cell, u32 arg);
-u8 find_active_entry(void *ctx, u8 *idx);
-void obj_start_move_to_target(struct Enemy *obj, u32 mode, s32 x, s32 y);
-void obj_move_to_target(void);
-void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 tx, s32 ty);
 void obj_move_interp(struct Enemy *ent);
 void move_handler_timed_callback(void);
 extern const u8 gFrameAttrTable[];
@@ -432,7 +417,7 @@ void obj_pick_next_state(void *ctx, struct Enemy *obj, u32 *handlers)
         obj->unk1D2 = obj->unk128[pick];
         if (obj->unk1D2 != 0)
         {
-            obj_set_state(obj, ((u32)obj->unk137 << 29) >> 29);
+            obj_set_state((struct FieldObj *)obj, ((u32)obj->unk137 << 29) >> 29);
             next = (u32)tick_store;
         }
         else
@@ -530,9 +515,9 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     clearBit1Mask = -3;
     sprite = obj->sprite;
     bit6 = ((u32)sprite->unk11 << 25) >> 31;
-    obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, 0);
-    obj_set_cell_coord(obj, sprite->unk21 + 4, 0);
+    obj_set_state((struct FieldObj *)obj, 1);
+    obj_sync_sub_slot((struct FieldObj *)obj, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, sprite->unk21 + 4, 0);
     set_bit6_flag(sprite, bit6);
     obj->unk1D2 = obj->unk128[rand_below(4, mt19937_next())];
     if (obj->unk1D2 != 0)

@@ -2,6 +2,21 @@
 #include "structs.h"
 #include "struct/key_state.h"
 #include "struct/lo3_bits.h"
+#include "field/hit_block.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_collision.h"
+#include "field/obj_flags.h"
+#include "field/obj_motion.h"
+#include "field/obj_move.h"
+#include "field/obj_script_init.h"
+#include "gfx/sprite_parts.h"
+#include "scene/entity_update.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "scene/scene_entries.h"
+#include "scene/scene_sprites.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct Obj;
 
@@ -149,11 +164,9 @@ struct Desc
 
 extern struct SysRam gSys;
 extern const u16 gInputSequenceKeys[];
-u8 *bank_data_5bit(u16 bank, u8 *out);
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
 // Writes the mask of the slots used to *slotMask.
-void find_or_alloc_obj_slots(u32 bank, u32 palId, u32 skipMatch, u32 noCopy, u32 flag, u32 *slotMask, s32 slot);
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
@@ -241,9 +254,6 @@ struct EntObj
     u8 state246;
 };
 
-void obj_set_sprite_link(void *ent, u32 zero);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void obj_update_flags_from_child(void *ent);
 
 struct Word22C
 {
@@ -330,17 +340,6 @@ extern const u8 gSceneObjKind6Tag[];
 extern const u8 gSceneObjKind7Tag[];
 extern const u8 gSceneObjItemTag[];
 
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-u32 object_def_mode(u16 bank, u8 index);
-u8 bank_byte1_high(u16 bank, u8 *out);
-void *obj_init_defaults(void *rec, u32 def, u32 i);
-void *obj_init(void *rec, u32 def, u32 i);
-void *obj_init_with_child(void *rec, u32 def, u32 i);
-void *obj_init_flags(void *rec, u32 def, u32 i);
-void *obj_init_state(void *rec, u32 def, u32 i);
-void obj_set_motion_params(void *item, u32 a, u32 b, u32 c, u32 d);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-u32 set_low3_bits(void *h, u32 idx);
 
 void obj_update_entities(struct EntObj *obj)
 {
@@ -438,7 +437,7 @@ void obj_update_entities(struct EntObj *obj)
         struct EntDesc *d = &e->info->desc;
         d->cb(((u8 *) e) + d->viewOff, &obj->entries[sel], count, 0);
       }
-      obj_update_flags_from_child(*slot);
+      obj_update_flags_from_child((u8 *)(*slot));
       remaining--;
       slot++;
     }
@@ -465,9 +464,9 @@ void obj_update_entities(struct EntObj *obj)
       struct EntEntity *e = *slot;
       if ((e->record->kind21 == 1) && ((e->record->flags12 & 8) != 0))
       {
-        obj_set_sprite_link(e, 0);
+        obj_set_sprite_link((struct FieldObj *)e, 0);
         ((struct Lo3Bits *) (&(*slot)->flags214))->lo3 = 0;
-        obj_load_record((*slot)->record, 0, 0, 0, 0);
+        obj_load_record((struct RecObj *)(*slot)->record, 0, 0, (void (*)(void *, s32))0, 0);
         ((struct RecBits12 *) (&(*slot)->record->flags12))->b12 = 0;
         ((struct RecBits12 *) (&(*slot)->record->flags12))->b3 = 0;
       }
@@ -477,8 +476,6 @@ void obj_update_entities(struct EntObj *obj)
   }
 }
 
-void obj_advance_motion(void *sub);
-void obj_update_state(void *obj);
 // Updates every entity from the first one of the first non-empty group (P, A, C, B1, B2, E; group D
 // is not checked) to the end of obj->entries: advances its motion, calls its class's two update
 // methods (+0x68, then +0x70 with the entity list) and updates its state.
@@ -509,7 +506,7 @@ void process_obj_entries(struct EntObj *obj)
         remaining = obj->entryCount - first;
         while (remaining != 0)
         {
-            obj_advance_motion(*slot);
+            obj_advance_motion((struct FieldObj *)(*slot));
             {
                 /* virtual call: the method gets the entity adjusted by viewOff */
                 struct EntEntity *ent = *slot;
@@ -521,7 +518,7 @@ void process_obj_entries(struct EntObj *obj)
                 struct EntDesc3 *method = &ent->info->desc70;
                 method->cb((u8 *)ent + method->viewOff, obj->entries, 0);
             }
-            obj_update_state(*slot);
+            obj_update_state((struct FieldObj *)(*slot));
             remaining--;
             slot++;
         }
@@ -879,8 +876,6 @@ struct DescHolder
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 extern u8 gSlotByCount[];
-void obj_queue_update(void *sprite);
-void set_slot_value(s32 slot, s32 value);
 
 /* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose record has flags12 bit 5 set,
  * or else the one with the highest draw order (order23). It loads record count - 1 into that slot, places it at
@@ -920,8 +915,8 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
     }
     x /= 256;
     y = (y - z - h) / 256;
-    obj_load_record(slot->rec, recordId, 0, 0, 0);
-    obj_queue_update(slot->rec);
+    obj_load_record((struct RecObj *)slot->rec, recordId, 0, (void (*)(void *, s32))0, 0);
+    obj_queue_update((struct ObjNode *)slot->rec);
     ((struct DescFlags12 *)&slot->rec->flags12)->mode = 2;
     slot->rec->unkE = 0x800 - y;
     ((struct DescFlags1F *)&slot->rec->flags1F)->mode = 1;
@@ -1047,8 +1042,6 @@ void obj_load_resources(struct Obj *obj, u16 id)
     find_or_alloc_obj_slots(0, 0x8001, 0, 0, 0, &slotMask, 0xF);
 }
 
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void attached_sprite_obj_setup_sprite(u32 slot);
 /* Sets up the scene object's sprites: creates its 4 sprite records, then runs each entry's view
  * callback, the active bro first, then the other bro, then the rest of the entries. Finally it
  * sets up the 8 attached sprites. */
@@ -1088,7 +1081,7 @@ void sprites_obj_setup_sprites(struct SceneObj *obj)
         desc->cb((u8 *)entry + desc->viewOff, obj->unkC8, obj->unkCC, obj->child314);
     }
     for (i = 0; i < 8; i++)
-        attached_sprite_obj_setup_sprite(obj->slotsA8[i]);
+        attached_sprite_obj_setup_sprite((struct TileObj *)obj->slotsA8[i]);
 }
 
 // Creates the scene's entries from object definition `def`. Kind 0 are the bros (entries
@@ -1126,28 +1119,28 @@ void build_scene_children(struct SceneObj *obj, u32 def)
         switch (kind)
         {
         case 0:
-            entry = obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
+            entry = (struct SceneItem *)obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
             if (obj->flagsFB & 4)
-                obj_set_motion_params(entry, 0x100, 0x100, 0xD2, 0xD);
+                obj_set_motion_params((struct FieldObj *)entry, 0x100, 0x100, 0xD2, 0xD);
             else
-                obj_set_motion_params(entry, 0x200, 0x200, 0x52C, 0x75);
+                obj_set_motion_params((struct FieldObj *)entry, 0x200, 0x200, 0x52C, 0x75);
             entry->ptr368 = (u32)&obj->slots20C[index];
             obj->entries[index] = entry;
             break;
         case 1:
-            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind1, 1), def, index);
+            obj->entries[index] = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind1, 1), def, index);
             if (obj->first1 == 0)
                 obj->first1 = index;
             obj->count1++;
             break;
         case 2:
-            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind2, 1), def, index);
+            obj->entries[index] = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind2, 1), def, index);
             if (obj->first2 == 0)
                 obj->first2 = index;
             obj->count2++;
             break;
         case 3:
-            obj->entries[index] = obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
+            obj->entries[index] = (struct SceneItem *)obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
             if (obj->entries[index]->child != 0)
                 obj->entries[index]->child->index54 = index;
             if (obj->first3 == 0)
@@ -1155,13 +1148,13 @@ void build_scene_children(struct SceneObj *obj, u32 def)
             obj->count3++;
             break;
         case 4:
-            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
+            obj->entries[index] = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
             if (obj->first4 == 0)
                 obj->first4 = index;
             obj->count4++;
             break;
         case 5:
-            entry = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
+            entry = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
             // Its story flag (0x1160 + id) set: start with these bits cleared.
             if (test_flag(gUnk_03000FC0 + 0x38C, 0, entry->bits22C.id + 0x1160) == 1)
             {
@@ -1175,13 +1168,13 @@ void build_scene_children(struct SceneObj *obj, u32 def)
             obj->count5++;
             break;
         case 6:
-            obj->entries[index] = obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
+            obj->entries[index] = (struct SceneItem *)obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
             if (obj->first6 == 0)
                 obj->first6 = index;
             obj->count6++;
             break;
         case 7:
-            obj->entries[index] = obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
+            obj->entries[index] = (struct SceneItem *)obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
             if (obj->first7 == 0)
                 obj->first7 = index;
             obj->count7++;
@@ -1207,11 +1200,10 @@ void build_scene_children(struct SceneObj *obj, u32 def)
     obj->sum11D = obj->count1 + obj->count2 + obj->count3;
 
     for (slot = 0; slot < 8; slot++)
-        obj->slotsA8[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
+        obj->slotsA8[slot] = (u32)set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
 }
 
 extern const u8 gTagSblk[];
-void *obj_init_from_entry(void *rec, u8 *entry, u16 blockId, s32 a, s32 b);
 /*
  * Fills the object's entries from its block table: the header holds the block count, the first
  * block id and the offset back to the 8-byte block entries. Object blocks (type 0, 0x20 or 0x40,
@@ -1242,7 +1234,7 @@ void build_object_table(struct Obj *obj)
         case 0:
         case 0x20:
         case 0x40:
-            item = obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
+            item = (struct SceneItem *)obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
             if ((type & 0x10) && (item->flags33C & 1))
                 item->bits20F.b1 = 0;
             item->index54 = obj->entryTotal;

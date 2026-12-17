@@ -5,19 +5,14 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
+#include "hero/object_states.h"
+#include "hero/pair_tracked.h"
 
 extern struct World *gWorld;
 extern u8 gSys[];
 
-void step_motion(struct HeroBody *body);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 x, u32 y);
-void hero_a_mode_place_finish(struct HeroBody *body);
-void hero_b_window_d5114(struct HeroBody *body);
-void hero_b_step_keys_d4a18(struct HeroBody *body);
 
 static inline void world_mode_or1(void)
 {
@@ -161,7 +156,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
     body_b = &gWorld->heroB->body;
     partner = body->partner;
     end = 0x4000;
-    step_motion(body_b);
+    step_motion((struct Actor *)body_b);
     child = body_b->child;
     child->posX = body_b->posX;
     child->posY = body_b->posY;
@@ -197,13 +192,13 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
     {
         side_mode = gWorld->modeByte & 0xC0;
         if (side_mode == 0x80)
-            set_body_part(body_a, 1, -22, 0, 0);
+            set_body_part((struct SpriteObj *)body_a, 1, -22, 0, 0);
         else if (side_mode == 0x40)
-            set_body_part(body_a, 0xFF000000, -22, 0, 0);
+            set_body_part((struct SpriteObj *)body_a, 0xFF000000, -22, 0, 0);
         if ((((struct HeroSysKeys *)gSys)->keys & 1) != 0)
         {
             body_set_pose(7, body_a, 8, -0x28);
-            obj_free_parts(body_a);
+            obj_free_parts((struct SpriteObj *)body_a);
             world_mode_or1();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~1) == 0)
             {
@@ -229,7 +224,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
         else
             frames_full(body_a, body_b, partner);
         display_flush();
-        obj_free_parts(body_a);
+        obj_free_parts((struct SpriteObj *)body_a);
         goto after_zero;
     }
 
@@ -250,7 +245,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
     else
         frames_full(body_a, body_b, partner);
     display_flush();
-    obj_free_parts(body_a);
+    obj_free_parts((struct SpriteObj *)body_a);
     body_set_pose(6, body_a, 8, -0x28);
 
 after_zero:

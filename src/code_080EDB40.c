@@ -13,6 +13,12 @@
 #include "struct/bits24.h"
 #include "struct/method_entry.h"
 #include "struct/owner_obj.h"
+#include "effect/effect_state.h"
+#include "field/obj_entry_update.h"
+#include "field/obj_state.h"
+#include "gfx/sprite_parts.h"
+#include "script/entity_cmds.h"
+#include "text/text_window.h"
 
 /* View of the halfword parameter groups at Entity+0x100; fields are named by their Entity offset. */
 struct EntityParams
@@ -170,17 +176,11 @@ struct CmdTestArgs
     u32 value;
 };
 
-void obj_set_state(void *obj, u32 state);
 void obj_finish_move_step(void *obj);
 void obj_stop_motion(void *obj);
 void obj_set_stage(void *obj, u32 stage);
-u32 direction_octant(void *root, s32 x0, s32 y0, s32 x1, s32 y1);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void obj_sync_sub_slot(void *obj, u32 value);
-void obj_set_cell_coord(void *obj, u32 cell, u32 arg);
-u32 flags_vars_set_obj_state(void *root, void *dst, void *obj, u32 state, u32 zero);
 void set_half_23e(void *obj, s32 v);
 /* Starts a move of obj to (x, y, z) in pixels (relative to its position if `relative`). mode is
    MOTION_BY_SPEED or MOTION_BY_TIME. skip_* = 0x100 leaves an axis out of the distance used for the
@@ -189,8 +189,6 @@ void set_half_23e(void *obj, s32 v);
 u8 cell_motion_obj_move_toward_target(void *obj, u32 mode, u32 relative, s32 x, s32 y, s32 z, u32 skip_x, u32 skip_y, u32 skip_z, u16 scale_x, u16 scale_y, u16 scale_z, u16 unk12, u16 speed, s32 sign, u32 target_slot);
 #define MOTION_BY_SPEED 3
 #define MOTION_BY_TIME 4
-/* Sets bit 1 of the script record's flags at 0xA0: a move is running (apply_stage_command finishes it). */
-void set_flag_a0_2(void *a, void *b, u8 *p, u32 c);
 extern u8 *gEffectState;
 extern const u32 gRecordPtrTable[];
 void obj_set_sprite_link(struct Entity *ent, u32 link);
@@ -412,8 +410,8 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
     struct ObjList *list = owner->list;
     struct Entity *entry = *(struct Entity **)((u8 *)list + 0x28 + (index << 2));
 
-    obj_set_state(entry, 0);
-    obj_load_record(entry->sub294, entry->sub294->unk21, args[1], 0, 0);
+    obj_set_state((struct FieldObj *)entry, 0);
+    obj_load_record((struct RecObj *)entry->sub294, entry->sub294->unk21, args[1], (void (*)(void *, s32))0, 0);
     ((struct Flags8 *)&entry->unk214)->bit7 = 0;
     ((struct Flags8 *)&entry->unk215)->bit1 = 0;
     ((struct SubFlags *)&entry->sub294->unk12)->mid = 0;
@@ -433,8 +431,8 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
 u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *rec, struct ObjStateArgs *args)
 {
     struct MethodEntry *method;
-    obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, args->wait);
+    obj_set_state((struct FieldObj *)obj, 1);
+    obj_sync_sub_slot((struct FieldObj *)obj, args->wait);
     if (args->wait != 0)
     {
         obj->unk21C = obj->unk218;
@@ -446,9 +444,9 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *r
     }
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
     ((ObjMethod)method->fn)((u8 *)obj + method->offset, args->methodArg);
-    obj_set_cell_coord(obj, args->cell, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, obj->sub294, *(u8 *)&args->wait, args->flip);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)obj->sub294, *(u8 *)&args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -472,8 +470,8 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     struct MethodEntry *method;
     u32 slot = args->slot;
     struct Entity *obj = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
-    obj_set_state(obj, 1);
-    obj_sync_sub_slot(obj, 0);
+    obj_set_state((struct FieldObj *)obj, 1);
+    obj_sync_sub_slot((struct FieldObj *)obj, 0);
     if (args->wait != 0)
     {
         obj->unk21C = obj->unk218;
@@ -485,9 +483,9 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     }
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
     ((ObjMethod)method->fn)((u8 *)obj + method->offset, args->methodArg);
-    obj_set_cell_coord(obj, args->cell, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     obj->unkF8 = obj->unkF8 | 0x200; /* flags of the script record at +0x58 */
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (u8 *)obj + 0x58, obj->sub294, *(u8 *)&args->wait, args->flip);
+    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, *(u8 *)&args->wait, args->flip);
 }
 
 /* One of the two 8-byte sprite records gUnk_03000FF8 points at (the party block's unk78). */
@@ -504,7 +502,6 @@ struct PartySpriteRec
 
 extern u32 gUnk_03000FF8; /* -> struct PartySpriteRec[2] */
 extern const u32 gRecordPtrTable[];
-void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip);
 
 /* gEffectState's key filters (+0x554) and the flag byte after them (+0x55A). */
 struct EffectKeyState
@@ -1298,7 +1295,6 @@ u32 set_effect_flags(void *unused0, void *unused1, s32 *args)
 
 extern u8 gTextWidthTable[];
 extern u8 *gUnk_03000FCC;
-u32 lang_table_pair(void *obj, u32 table);
 void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
  * the tail points to, keeps the box inside the screen, then draws it in the text holder gUnk_03000FCC. */
@@ -1422,7 +1418,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     }
     tiles = ((s32)args[2] >> 8) & 0xFF;
     if (tiles == 0)
-        tiles = (lang_table_pair(gUnk_03000FCC, args[5]) >> 16) & 0xFF;
+        tiles = (lang_table_pair((u32)gUnk_03000FCC, (u8 **)args[5]) >> 16) & 0xFF;
     if ((flags & 3) == 2)
     {
         tiles = ((tiles + 2) / 3) * 3;

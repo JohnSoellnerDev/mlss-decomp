@@ -7,6 +7,18 @@
 #include "struct/sprite.h"
 #include "struct/obj.h"
 #include "struct/work.h"
+#include "battle/battle_display.h"
+#include "battle/battle_end.h"
+#include "battle/status_markers.h"
+#include "battle/turn_states.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "gfx/tile_slots.h"
+#include "hero/partner_chase.h"
+#include "menu/result_screen.h"
+#include "system/agb_main.h"
 
 struct ModeBlock
 {
@@ -222,20 +234,8 @@ extern s8 gTable800X2[];
 extern u8 gTable800Flip[];
 extern u8 gTable800Tile[];
 
-void update_slot_markers(void);
 void *find_lowest_order_pose(u8 *pic);
 void display_pause(void);
-void draw_digits_49_p11(s32 a, s32 b, s32 c, s32 d);
-void state_hero_select_confirm(struct Owner *owner);
-void state_menu_scroll_stop(struct Owner *owner);
-void state_hero_anim_then_notify(struct Owner *owner);
-void state_obj_release_when_free(struct Owner *owner);
-void state_place_sprite_at_obj(struct Owner *owner);
-void state_wait_result_then_close(struct Owner *owner);
-void state_fig_flags_reset(struct Owner *owner);
-void state_update_hero_markers(struct Owner *owner);
-void state_marker_text_place(struct Owner *owner);
-void state_apply_hero_stats(struct Owner *owner);
 void obj_detach_active(struct Sprite *sprite);
 void set_cur_flags_pending(u32 flags);
 void set_cur_flags_both(u32 flags);
@@ -245,27 +245,9 @@ u8 is_state_busy(void);
 void candidate_dispatch(void);
 s32 rand_below(s32 n, u32 value);
 u32 mt19937_next(void);
-void symbol_add(u32 key, u32 count);
-void state_wait_free_then_2199(struct Owner *owner);
 void draw_fixed_labels(void);
-void release_marker_object(void);
-void obj_release(void *obj);
 void offset_three_words(void *a, s32 *x, s32 *y, s32 *z, u32 w);
-void state_init_map_tiles(struct Owner *owner);
-void state_hero_entry_timeline(struct Owner *owner);
-void copy_map_rect_add(void *src, u32 a, u32 b, u32 c, u32 d, u32 e, void *f, u32 g);
-void state_marker_show(struct Owner *owner);
-void state_scroll_clamp_then_finish(struct Owner *owner);
-void state_clear_menu_flag_and_end(struct Owner *owner);
-void state_add_points_to_hero(struct Owner *owner);
-void state_update_bits(struct Owner *owner);
-void state_choose_hero(struct Owner *owner);
-void state_move(struct Owner *owner);
-void state_menu_build(struct Owner *owner);
-void state_marker_gfx_place(struct Owner *owner);
-void figure_sync_step(struct Owner *owner);
 u8 step_motion(void *obj);
-void effect_spawn_at(u32 kind, s32 x, s32 y, s32 z, void *sprite);
 void ensure_code_entry(u32 id);
 void alloc_code_entry(u32 id);
 struct Owner *task_create_list_4c(void (*state)(struct Owner *), u32 arg);
@@ -278,42 +260,16 @@ extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
 extern const u16 gGlyphIndexTable[];
 extern const u32 gMapTable[];
-void *spawn_obj_by_id(s32 id, u32 a, u32 b, u32 c);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void state_heroes_walk_to_end(struct Owner *owner);
 s32 sprite_node_release(void);
 void obj_release_node(void *node);
-u8 world_list_idle(void);
-void set_mark_state(u32 a, u32 b);
-void world_objects_tick(struct Owner *owner);
 void reset_entry_part(u32 a, u32 b, u32 c);
-void pair_begin(void *obj);
 void change_item_count(u32 a, s32 b);
 void set_cur_flags(u32 flags);
-s32 number_right_edge(s32 a, s32 b);
-void draw_digits_c0_p11(s32 a, s32 b, s32 c, s32 d);
 u8 sub_obj_running(void *menu);
 struct Cand *active_candidate(void *target);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
-void state_wait_menu_ready(struct Owner *owner);
-void state_cursor_anim_step(struct Owner *owner);
-void state_wait_then_clear(struct Owner *owner);
-void state_camera(struct Owner *owner);
-void state_select_pose(struct Owner *owner);
-void state_menu_slide_in(struct Owner *owner);
-void state_play_result_effects(struct Owner *owner);
-void state_menu_scroll_begin(struct Owner *owner);
 void sprite_set_action(struct Owner *obj, u32 action, u32 a2, u32 a3);
-void set_mark_callbacks(void);
-void release_slot_objects(void);
-void set_slot_target(u32 slot, u32 target, s32 value);
-void set_slot_value(u32 slot, s32 value);
-u32 draw_digit_cycle(struct Owner *obj, s32 n);
 struct Entry *list_add_task(void *list, void (*state)(struct Owner *));
-void state_figure_jump_start(struct Owner *owner);
-void state_heroes_anim_stop(struct Owner *owner);
-void state_draw_value_step(struct Owner *owner);
-void world_mode_step(struct Owner *owner);
 void noop_stub_080826AC(void);
 void run_sequence_of_obj_b(void *obj);
 
@@ -796,7 +752,7 @@ void state_load_record_when_free(struct Owner *owner)
 
             obj_load_record(obj, 0, -1, 0, busy);
             display_pause();
-            owner->state = state_heroes_walk_to_end;
+            owner->state = (void (*)(struct Owner *))state_heroes_walk_to_end;
         }
     }
 }
@@ -853,7 +809,7 @@ void state_effect_release(struct Owner *owner)
     set_mark_callbacks();
     release_slot_objects();
     set_slot_target(1, 0xB, -1);
-    owner->state = state_play_result_effects;
+    owner->state = (void (*)(struct Owner *))state_play_result_effects;
     set_cur_flags_pending(0x400000);
 }
 
@@ -872,7 +828,7 @@ void state_wait_menu_ready(struct Owner *owner)
                 set_mark_state(0, 0);
                 set_mark_state(1, 0);
             }
-            owner->state = world_objects_tick;
+            owner->state = (void (*)(struct Owner *))world_objects_tick;
         }
     }
 }
@@ -888,7 +844,7 @@ void state_countdown_then_clear(struct Owner *owner)
         if (!is_state_busy())
         {
             update_slot_markers();
-            owner->state = state_update_hero_markers;
+            owner->state = (void (*)(struct Owner *))state_update_hero_markers;
         }
     }
 }
@@ -905,7 +861,7 @@ void state_active_obj_release(struct Owner *owner)
 
         noop_stub_080826AC();
         run_sequence_of_obj_b(curObj + 8);
-        owner->state = world_mode_step;
+        owner->state = (void (*)(struct Owner *))world_mode_step;
         set_cur_flags_both(4);
     }
 }
@@ -919,10 +875,10 @@ void state_obj_release_when_free(struct Owner *owner)
     {
         if ((gWorld->flags0B & 4) == 0)
         {
-            pair_begin(gWorld->curObj + 8);
+            pair_begin((struct HeroBody *)(gWorld->curObj + 8));
             change_item_count(gWorld->unk349, -1);
             gWorld->unk349 = 0xFF;
-            owner->state = state_update_hero_markers;
+            owner->state = (void (*)(struct Owner *))state_update_hero_markers;
             set_cur_flags(8);
         }
     }
@@ -1001,7 +957,7 @@ void state_show_figs(struct Owner *owner)
         selected = (struct Owner *)((u8 *)*(struct Obj **)(figs + selOffset) + 8);
         sprite_set_action(moving, 4, 0, 0);
         sprite_set_action(selected, 9, 0, 0);
-        owner->state = figure_sync_step;
+        owner->state = (void (*)(struct Owner *))figure_sync_step;
     }
 }
 
@@ -1018,7 +974,7 @@ void state_fig_active_call(struct Owner *owner)
     fig = world->fig80[figIndex];
     if (((struct Sprite *)fig->y)->flags & 8)
     {
-        owner->state = state_camera;
+        owner->state = (void (*)(struct Owner *))state_camera;
         owner->state(owner);
     }
 }
@@ -1073,12 +1029,12 @@ void state_obj_wait_then_select(struct Owner *owner)
     {
         if ((curObj[0x7E] & 0x38) == 0)
         {
-            owner->state = state_update_bits;
+            owner->state = (void (*)(struct Owner *))state_update_bits;
         }
     }
     else if (!is_state_busy())
     {
-        owner->state = state_choose_hero;
+        owner->state = (void (*)(struct Owner *))state_choose_hero;
     }
 }
 
@@ -1113,8 +1069,8 @@ void state_place_sprite_at_obj(struct Owner *owner)
     {
         obj = gWorld->curObj;
         pos = (struct Pos *)obj;
-        effect_spawn_at(gEffectCodeTable[(u16)owner->index], pos->x / 0x100, pos->y / 0x100 + 2, pos->z / 0x100 - 2, obj + 8);
-        owner->state = state_move;
+        effect_spawn_at(gEffectCodeTable[(u16)owner->index], pos->x / 0x100, pos->y / 0x100 + 2, pos->z / 0x100 - 2, (struct ActorObj *)(obj + 8));
+        owner->state = (void (*)(struct Owner *))state_move;
     }
 }
 
@@ -1190,7 +1146,7 @@ void state_wait_free_then_2199(struct Owner *owner)
         if (!is_state_busy())
         {
             candidate_dispatch();
-            owner->state = state_fig_flags_reset;
+            owner->state = (void (*)(struct Owner *))state_fig_flags_reset;
         }
     }
 }
@@ -1223,7 +1179,7 @@ void state_scroll_clamp_then_finish(struct Owner *owner)
     if (screenX > 0x103)
     {
         release_marker_object();
-        obj_release(arrows);
+        obj_release((struct PoolObj *)arrows);
         gWorld->scrollObj37C = 0;
         owner->state = 0;
     }
@@ -1246,12 +1202,6 @@ void state_wait_then_clear(struct Owner *owner)
     }
 }
 
-void marker_flag1_update(struct MarkerObj *obj);
-void marker_flag2_update(struct MarkerObj *obj);
-void marker_flag100_update(struct MarkerObj *obj);
-void marker_cursor_update(struct MarkerObj *obj);
-void marker_flag400_update(struct MarkerObj *obj);
-void marker_flag800_update(struct MarkerObj *obj);
 /*
  * Animates and draws the status markers over the battle's units, picked by each unit's flags11E:
  * the six enemy slots of gWorld->list58 (mode bits == 4) first, then the two heroes (== 2).

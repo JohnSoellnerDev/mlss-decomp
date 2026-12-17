@@ -10,6 +10,10 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "effect/particle_points.h"
+#include "hero/bros_walk_partner.h"
+#include "system/agb_main.h"
 
 extern struct World *gWorld;
 extern struct KeyState gSys;
@@ -23,19 +27,8 @@ extern struct KeyState gSys;
 /* HeroBody.flags bit: the body's motion (step_motion etc.) has reached its target. */
 #define BODY_FLAG_MOTION_DONE 0x20
 
-void state_stack_advance_progress(struct HeroBody *body);
 void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_slot_value(u32 id, s32 value);
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
-void start_action_4(struct HeroBody *body);
-void hero_b_active_hand_over(struct HeroBody *body);
 
-void hero_b_active_start_step(struct HeroBody *body);
-void hero_a_active_follow_b(struct HeroBody *body);
-void hero_pair_follow_step(struct HeroBody *body);
 
 /* Waits for hero A's animation to end, then sends hero B home in an arc 0x28 above its home target
    and starts B's action 4; plays sound 0x2B and does the same for hero A. */
@@ -71,17 +64,17 @@ void hero_pair_place_action_both(void)
             if (tz < 0)
                 tz += 0xFF;
             z = tz >> 8;
-            place_targets(body_b, x, y, z, -1);
+            place_targets((struct Actor *)body_b, x, y, z, -1);
             tz = body_b->targetZ;
             if (tz < 0)
                 tz += 0xFF;
             body_b->height = (tz >> 8) + 0x28;
-            set_motion_offsets(body_b, 0x7CC);
+            set_motion_offsets((struct Actor *)body_b, 0x7CC);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             body_b->state = 0;
-            start_action_4(body_b);
+            start_action_4((struct Actor *)body_b);
         }
         set_slot_value(0x2B, -1);
         if (HERO_MODE_ACTIVE(body_a->mode))
@@ -99,17 +92,17 @@ void hero_pair_place_action_both(void)
             if (tz < 0)
                 tz += 0xFF;
             z = tz >> 8;
-            place_targets(body_a, x, y, z, -1);
+            place_targets((struct Actor *)body_a, x, y, z, -1);
             tz = body_a->targetZ;
             if (tz < 0)
                 tz += 0xFF;
             body_a->height = (tz >> 8) + 0x28;
-            set_motion_offsets(body_a, 0x7CC);
+            set_motion_offsets((struct Actor *)body_a, 0x7CC);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             body_a->state = 0;
-            start_action_4(body_a);
+            start_action_4((struct Actor *)body_a);
         }
     }
 }
@@ -150,12 +143,12 @@ void hero_b_active_place_at_a_pose(struct HeroBody *body)
                 z += 0xFF;
             z >>= 8;
             z -= 0x1E;
-            place_targets(body_b, x, y, z, -1);
+            place_targets((struct Actor *)body_b, x, y, z, -1);
             tz = body_a->targetZ;
             if (tz < 0)
                 tz += 0xFF;
             body_b->height = (tz >> 8) + 0x14;
-            set_motion_offsets(body_b, 0x800);
+            set_motion_offsets((struct Actor *)body_b, 0x800);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -181,11 +174,11 @@ void hero_b_active_start_step(struct HeroBody *body)
     struct HeroBody *body_b = &hero_b->body;
     struct HeroSprite *sprite_a;
 
-    step_motion(body_b);
+    step_motion((struct Actor *)body_b);
     if ((body_b->flags & BODY_FLAG_MOTION_DONE) != 0)
     {
         effect_spawn_at(0x2F7D, body_a->posX / 0x100, body_a->posY / 0x100,
-                        body_a->posZ / 0x100, body_a);
+                        body_a->posZ / 0x100, (struct ActorObj *)body_a);
         set_slot_value(0x54, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -199,7 +192,7 @@ void hero_b_active_start_step(struct HeroBody *body)
         sprite_set_action(body_a, sprite_a->unk21,
                           sprite_a->unk16 | (((((u32)sprite_a->unk1E) << 28) >> 16) + 0x1000),
                           sprite_a->unk23);
-        body->state = hero_b_active_hand_over;
+        body->state = (void (*)(struct HeroBody *))hero_b_active_hand_over;
     }
 }
 
@@ -233,7 +226,7 @@ void hero_a_snap_to_b_target(struct HeroBody *body)
             holdBack += 0x7F;
         *progress -= holdBack >> 7;
     }
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     // A's position and its target are no longer on the same side of B's target X.
     if ((body_a->posX - body_b->targetX) * (body_a->targetX - body_b->targetX) <= 0)
     {
@@ -272,7 +265,7 @@ void hero_a_active_follow_b(struct HeroBody *body)
     s32 y;
     s32 z;
 
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress((struct Actor *)body_a);
     if ((hero_a->body.flags & BODY_FLAG_MOTION_DONE) != 0)
     {
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
@@ -291,12 +284,12 @@ void hero_a_active_follow_b(struct HeroBody *body)
                 z += 0xFF;
             z >>= 8;
             z += body_b->ofsZ;
-            place_targets(body_a, x, y, z - 8, -1);
+            place_targets((struct Actor *)body_a, x, y, z - 8, -1);
             tz = body_a->targetZ;
             if (tz < 0)
                 tz += 0xFF;
             body_a->height = (tz >> 8) + 0x20;
-            set_motion_offsets(body_a, 0x300);
+            set_motion_offsets((struct Actor *)body_a, 0x300);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {

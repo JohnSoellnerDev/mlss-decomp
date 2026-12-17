@@ -4,6 +4,13 @@
 #include "struct/spr_bits12.h"
 #include "struct/owner_state.h"
 #include "struct/spr_bits11.h"
+#include "gfx/sprite_parts.h"
+#include "menu/party_stats.h"
+#include "scene/obj_blocks.h"
+#include "scene/script_owner.h"
+#include "system/agb_main.h"
+#include "text/text_box.h"
+#include "text/text_window.h"
 
 struct Slot
 {
@@ -31,19 +38,6 @@ extern u8 *gMemRoutines;
 extern u8 gUnk_03000C80[];
 extern u8 gClaimKindTable[];
 
-void clear_command_records(struct Owner *owner);
-void owner_reset(struct Owner *owner);
-void owner_release_handles(struct Owner *owner);
-void clear_slot_rect(u8 *rect, u32 n);
-void task_insert(struct Owner *owner, u32 prio, u32 arg);
-void task_remove(struct Owner *owner, u32 arg);
-u8 *heap_alloc_raw(u32 a, u32 size, u8 *tag);
-void heap_free(u8 *p);
-void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
-void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, u32 v2, s32 v3);
-void release_obj_131c(u32 handle);
-u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
-void update_slot_bounds(u32 table, u32 index);
 
 // Sets the mirror bit (bit 6 of the sprite byte at +0x11).
 static inline void spr_set_b6(u8 *spr, u32 flag)
@@ -51,29 +45,13 @@ static inline void spr_set_b6(u8 *spr, u32 flag)
     ((struct SprBits11 *)(spr + 0x11))->b6 = flag;
 }
 
-void set_tween_anim(struct ObjList *list, u32 a, u32 b, u32 c);
-void slot_load_object(struct Owner *owner, u32 index);
-void slot_store_object(struct Owner *owner, u32 index);
-void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);
-u8 flags_vars_set_obj_state(u8 *owner1C, u32 a2, u8 *obj, u32 b, u32 c);
-u32 tween_step(struct ObjList *list, u32 id);
-void start_sub_obj(struct ObjList *list);
-void start_sub_obj_display(struct ObjList *list);
-void release_obj_slots(struct ObjList *list);
-void update_sprite_obj(struct ObjList *list);
-u32 restore_obj_word0(u8 *obj, u32 arg);
-void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
-u32 record_advance(struct Owner *owner, u8 *rec);
-u32 record_dispatch(struct Owner *owner, u8 *rec, u32 *buf);
-void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u32 advanced);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 /* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the object's
  * +0x24 value) and sets the tween argument to cmd[1], sets the mirror bit from cmd[2], and marks bit 0x10 of
  * its flag byte at 0x12. Returns 1. */
 u32 cmd_set_object_flags_list(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    set_tween_anim(owner->list, (u8)cmd[0], owner->list->slots[cmd[0]].obj[0x24], cmd[1]);
+    set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], owner->list->slots[cmd[0]].obj[0x24], cmd[1]);
     spr_set_b6(owner->list->slots[cmd[0]].obj, cmd[2]);
     owner->list->slots[cmd[0]].obj[0x12] |= 0x10;
     return 1;
@@ -83,7 +61,7 @@ u32 cmd_set_object_flags_list(struct Owner *owner, u32 unused, u32 *cmd)
  * b6 flag from cmd[3], and sets bit 4 of the slot object's byte 0x12. Returns 1. */
 u32 cmd_set_obj_flags_list2(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    set_tween_anim(owner->list, (u8)cmd[0], cmd[1], cmd[2]);
+    set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[1], cmd[2]);
     spr_set_b6(owner->list->slots[cmd[0]].obj, cmd[3]);
     owner->list->slots[cmd[0]].obj[0x12] |= 0x10;
     return 1;
@@ -96,11 +74,11 @@ u8 cmd_obj_op_ae49(struct Owner *owner, u32 rec, u32 *cmd)
 {
     u8 *spr;
 
-    set_tween_anim(owner->list, (u8)cmd[0], cmd[1], 0);
+    set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[1], 0);
     spr = owner->list->slots[cmd[0]].obj;
     spr_set_b6(spr, cmd[2]);
     ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, spr, (u8)cmd[3], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
 }
 
 /* Script command: loads slot cmd[0] into the owner's working object, makes sure it has a tween sprite,
@@ -109,8 +87,8 @@ u8 cmd_obj_op_ae49(struct Owner *owner, u32 rec, u32 *cmd)
 u32 cmd_place_slot_flags(struct Owner *owner, u32 unused, u32 *cmd)
 {
     slot_load_object(owner, (u8)cmd[0]);
-    ensure_tween_sprite(owner->list, (u8)cmd[0], cmd[1]);
-    set_tween_anim(owner->list, (u8)cmd[0], cmd[2], cmd[3]);
+    ensure_tween_sprite((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[1]);
+    set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[2], cmd[3]);
     slot_store_object(owner, (u8)cmd[0]);
     spr_set_b6(owner->list->slots[cmd[0]].obj, cmd[4]);
     owner->list->slots[cmd[0]].obj[0x12] |= 0x10;
@@ -123,7 +101,7 @@ u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
 
-    set_tween_anim(owner->list, slot, cmd[0], cmd[1]);
+    set_tween_anim((struct StatsCtx *)owner->list, slot, cmd[0], cmd[1]);
     spr_set_b6(owner->list->slots[slot].obj, cmd[2]);
     owner->list->slots[slot].obj[0x12] |= 0x10;
     return 1;
@@ -136,11 +114,11 @@ u8 cmd_object_op_cur(struct Owner *owner, u32 rec, u32 *cmd)
     u8 slot = owner->unk24->cur9A0 - 1;
     u8 *spr;
 
-    set_tween_anim(owner->list, slot, cmd[0], 0);
+    set_tween_anim((struct StatsCtx *)owner->list, slot, cmd[0], 0);
     spr = owner->list->slots[slot].obj;
     ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
     spr_set_b6(spr, cmd[1]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, spr, (u8)cmd[2], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)spr, (u8)cmd[2], 0);
 }
 
 /* Places the current slot's object at the position and animation given by cmd[0..3]: loads it, sets up
@@ -150,8 +128,8 @@ u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
     u8 index = owner->unk24->cur9A0 - 1;
 
     slot_load_object(owner, index);
-    ensure_tween_sprite(owner->list, index, cmd[0]);
-    set_tween_anim(owner->list, index, cmd[1], cmd[2]);
+    ensure_tween_sprite((struct StatsCtx *)owner->list, index, cmd[0]);
+    set_tween_anim((struct StatsCtx *)owner->list, index, cmd[1], cmd[2]);
     slot_store_object(owner, index);
     spr_set_b6(owner->list->slots[index].obj, cmd[3]);
     owner->list->slots[index].obj[0x12] |= 0x10;
@@ -166,19 +144,19 @@ u8 cmd_place_obj_flags3(struct Owner *owner, u32 rec, u32 *cmd)
     u8 *spr;
 
     slot_load_object(owner, slot);
-    ensure_tween_sprite(owner->list, slot, cmd[0]);
-    set_tween_anim(owner->list, slot, cmd[1], 0);
+    ensure_tween_sprite((struct StatsCtx *)owner->list, slot, cmd[0]);
+    set_tween_anim((struct StatsCtx *)owner->list, slot, cmd[1], 0);
     slot_store_object(owner, slot);
     spr = owner->list->slots[slot].obj;
     ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
     spr_set_b6(spr, cmd[2]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, spr, (u8)cmd[3], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
 }
 
 /* Script command: resets the global effect slot at gEffectState + 0x1F8 with the object word cmd[1] (flags 1, mask 0xFF). */
 u32 cmd_obj_setup_global(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    reset_obj_params_b((u8 *)owner + 0x1C, gEffectState + 0x1F8, cmd[1], 0, 1, 0xFF);
+    reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)(gEffectState + 0x1F8), cmd[1], 0, 1, 0xFF);
     return 1;
 }
 

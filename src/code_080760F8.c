@@ -5,6 +5,11 @@
 #include "struct/actor_obj.h"
 #include "struct/actor_flags77.h"
 #include "struct/actor_cand.h"
+#include "actor/actor_motion.h"
+#include "actor/place_steps.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -28,39 +33,11 @@ struct ActorPart
 
 extern struct ActorCands *gWorld;
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-void start_motion(struct ActorObj *obj);
-void effect_spawn_at(u32 effect, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_link_slot(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
-void add_obj_target_offset(u32 item, s32 a, s32 b);
-void set_obj_target(u32 item, s32 a, s32 b);
 void on_arrive(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
-s32 lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b);
-s32 unlink_then_move_end(struct ActorObj *obj, u32 partner);
-void drift_then_wait_index(struct ActorObj *obj);
-void drift_back_then_index(struct ActorObj *obj);
-void stop_when_pose_active_c(struct ActorObj *obj);
-void stop_when_pose_active_b(struct ActorObj *obj);
-void child_gone_place_notify(struct ActorObj *obj);
-void pose_action5_prep_then_effect(struct ActorObj *obj);
-void phase_wait_idle(struct ActorObj *obj);
-s32 lookup_part_b_then_prep(struct ActorObj *obj);
-void keep_index_then_wait(struct ActorObj *obj);
-s32 unlink_then_step_64c8(struct ActorObj *obj, u32 partner);
-void place_then_start_move(struct ActorObj *obj);
-void pose_action7_place_then_move(struct ActorObj *obj);
-void loop_targets_then_move(struct ActorObj *obj);
-void action_move_speed300_then_wait(struct ActorObj *obj);
-void move_speed280_then_wait(struct ActorObj *obj);
-void menu_cursor_place_step(struct ActorObj *obj);
-void effect_timer_step(struct ActorObj *obj);
-void pose_start_move_then_wait(struct ActorObj *obj);
 
 /* State: once obj's animation ends (pose flag 8), lifts it 12 px (posH += 0xC00), starts action 0xB
  * and sound 0x8C (stopped again in drift_then_wait_index), and starts a move at speed 0x380 to its
@@ -73,7 +50,7 @@ void place_then_start_move(struct ActorObj *obj)
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
         obj->posH += 0xC00;
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         set_slot_value(0x8C, -1); /* plays sound 0x8C */
         obj->targetX = obj->owner->part->targetX;
         obj->targetY = obj->owner->part->targetY;
@@ -81,8 +58,8 @@ void place_then_start_move(struct ActorObj *obj)
         ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
-        start_motion(obj);
-        obj_list_push_default(obj);
+        start_motion((struct MotionObj *)obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*))unlink_then_move_end;
         obj->handler5C = (void (*))lookup_part_then_wait;
         obj->param9C = 0;
@@ -130,7 +107,7 @@ void move_speed280_then_wait(struct ActorObj *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->timer = 0xA;
         obj->state = drift_back_then_index;
     }
@@ -157,7 +134,7 @@ void drift_back_then_index(struct ActorObj *obj)
     {
         obj->posH = index;
         obj->pose->unkC = index;
-        sprite_set_action(obj, 0xC, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         obj->state = stop_when_pose_active_b;
     }
 }
@@ -171,7 +148,7 @@ void action_move_speed300_then_wait(struct ActorObj *obj)
     obj->timer--;
     if ((s16)obj->timer <= 0)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetH = obj->part->targetH;
@@ -180,7 +157,7 @@ void action_move_speed300_then_wait(struct ActorObj *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->state = keep_index_then_wait;
     }
 }
@@ -190,7 +167,7 @@ void keep_index_then_wait(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -208,7 +185,7 @@ s32 lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b)
     sound_stop_song(0x8C);
     obj->posH = slot;
     obj->pose->unkC = slot;
-    sprite_set_action(obj, 1, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->timer = 0x1E;
     obj->state = action_move_speed300_then_wait;
     return 0;
@@ -219,7 +196,7 @@ s32 lookup_part_then_wait(struct ActorObj *obj, u32 a, u32 b)
 s32 unlink_then_move_end(struct ActorObj *obj, u32 partner)
 {
     sound_stop_song(0x8C);
-    partner_link_update(obj, partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
     obj->timer = 0;
     obj->state = move_speed280_then_wait;
     return 0;
@@ -231,7 +208,7 @@ void stop_when_pose_active_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -246,8 +223,8 @@ s32 lookup_part_b_then_prep(struct ActorObj *obj)
     {
         return slot;
     }
-    obj_list_remove(obj);
-    sprite_set_action(obj, 1, 0, 0);
+    obj_list_remove((struct SpriteObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->timer = 0x1E;
     obj->state = loop_targets_then_move;
     return 0;
@@ -257,7 +234,7 @@ s32 lookup_part_b_then_prep(struct ActorObj *obj)
  * pose_action7_place_then_move. */
 s32 unlink_then_step_64c8(struct ActorObj *obj, u32 partner)
 {
-    partner_link_update(obj, partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
     obj->state = pose_action7_place_then_move;
     return 0;
 }
@@ -267,7 +244,7 @@ void stop_when_pose_active_c(struct ActorObj *obj)
     /* Waits until the current pose animation has finished; then stops the sprite and returns the object to idle (state 0). */
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -278,7 +255,7 @@ void pose_action7_place_then_move(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         set_slot_value(0x12B, -1);
         effect_spawn_at(0x2479, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->state = pose_start_move_then_wait;
@@ -291,12 +268,12 @@ void pose_action5_prep_then_effect(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj->timer = 4;
         ((struct ActorFlags77 *)&obj->flags77)->bit6 = 0;
         ((struct ActorFlags77 *)&obj->flags77)->bit5 = 0;
         obj->handler68 = on_arrive;
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->handler60 = (void (*))lookup_part_b_then_prep;
         obj->state = effect_timer_step;
     }
@@ -306,11 +283,11 @@ void pose_action5_prep_then_effect(struct ActorObj *obj)
  * down. When the count runs out it puts the item back at the origin and clears obj's state. */
 void phase_wait_idle(struct ActorObj *obj)
 {
-    add_obj_target_offset(gWorld->item, 1, 0);
+    add_obj_target_offset((struct MapObj *)gWorld->item, 1, 0);
     obj->dx--;
     if (obj->dx <= 0)
     {
-        set_obj_target(gWorld->item, 0, 0);
+        set_obj_target((struct MapObj *)gWorld->item, 0, 0);
         obj->state = 0;
     }
 }
@@ -322,7 +299,7 @@ void child_gone_place_notify(struct ActorObj *obj)
 {
     if (obj->child == 0)
     {
-        sprite_set_action(obj, 0x10, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
         obj->state = menu_cursor_place_step;
         effect_spawn_at(0x23DE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         set_slot_value(0x46, -1);

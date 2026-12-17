@@ -3,6 +3,10 @@
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_flags77.h"
+#include "actor/actor_candidates.h"
+#include "actor/anim_sets.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -27,11 +31,6 @@ struct ActorPart
     s16 cursorY;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void on_arrive(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void step_timer_anim_then_remove(struct ActorObj *obj);
-void step_countdown_place_then_wait(struct ActorObj *obj);
 
 /* Once the actor's animation is done: plays action 5 and spawns a countdown digit 0x40 above its part's
  * target, starting at obj->paramA0 and linked into obj's children; it counts down once a second
@@ -48,19 +47,19 @@ void spawn_child_8031(struct ActorObj *obj)
 
     if ((obj->pose->flags & POSE_ANIM_DONE) != 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         part = obj->part;
         x = part->targetX / 0x100;
         y = part->targetY / 0x100;
         h = part->targetH / 0x100;
-        digit = obj_spawn(part, digitType, x, y, h + 0x40, 0, 1);
-        sprite_set_action(digit, obj->paramA0, 0, 0);
+        digit = (struct ActorObj *)obj_spawn((struct PoolObj *)part, digitType, x, y, h + 0x40, 0, 1);
+        sprite_set_action((struct SpriteObj *)digit, obj->paramA0, 0, 0);
         digit->child = obj->child;
         obj->child = digit;
         ((struct ActorFlags79 *)&digit->flags)->bit0 = 1;
         ((struct ActorFlags77 *)&digit->flags77)->bit6 = 0;
         ((struct ActorFlags77 *)&digit->flags77)->bit5 = 0;
-        digit->handler68 = on_arrive;
+        digit->handler68 = (void (*)(struct ActorObj *))on_arrive;
         digit->unk6C = obj->unk6C;
         digit->owner = obj->owner;
         digit->timer = obj->paramA0;

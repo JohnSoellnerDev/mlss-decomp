@@ -6,6 +6,15 @@
 #include "struct/flag_bit0.h"
 #include "struct/owner_state.h"
 #include "struct/spr_bits11.h"
+#include "field/obj_flags.h"
+#include "gfx/sprite_parts.h"
+#include "menu/party_stats.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "scene/script_owner.h"
+#include "system/agb_main.h"
+#include "text/text_box.h"
+#include "text/text_window.h"
 
 struct Slot
 {
@@ -63,22 +72,6 @@ extern u8 *gMemRoutines;
 extern u8 gUnk_03000C80[];
 extern u8 gClaimKindTable[];
 
-void clear_command_records(struct Owner *owner);
-void owner_reset(struct Owner *owner);
-void owner_release_handles(struct Owner *owner);
-void clear_slot_rect(u8 *rect, u32 n);
-void copy_map_rects(u8 *rects, u32 n);
-void task_insert(struct Owner *owner, u32 prio, u32 arg);
-void task_remove(struct Owner *owner, u32 arg);
-u8 *heap_alloc_raw(u32 a, u32 size, u8 *tag);
-void heap_free(u8 *p);
-void free_ptr_pair(u8 *p, u32 n);
-void release_obj_parts(u8 *p, u32 n);
-void unpack_stream_values(u8 *a, u32 *stream, u32 *p1, u32 *p2, u32 *p3);
-void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, u32 v2, s32 v3);
-void release_obj_131c(u32 handle);
-u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
-void update_slot_bounds(u32 table, u32 index);
 
 struct ObjBits20F
 {
@@ -140,24 +133,6 @@ static inline void spr_set_b6(u8 *spr, u32 flag)
     ((struct SprBits11 *)(spr + 0x11))->b6 = flag;
 }
 
-void set_tween_anim(struct ObjList *list, u32 a, u32 b, u32 c);
-void slot_load_object(struct Owner *owner, u32 index);
-void slot_store_object(struct Owner *owner, u32 index);
-void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);
-u8 flags_vars_set_obj_state(u8 *owner1C, u32 a2, u8 *obj, u32 b, u32 c);
-u32 sub_08122768(struct ObjList *list);
-u32 tween_step(struct ObjList *list, u32 id);
-void start_sub_obj(struct ObjList *list);
-void start_sub_obj_display(struct ObjList *list);
-void release_obj_slots(struct ObjList *list);
-void update_sprite_obj(struct ObjList *list);
-u32 restore_obj_word0(u8 *obj, u32 arg);
-void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
-u32 record_advance(struct Owner *owner, u8 *rec);
-u32 record_dispatch(struct Owner *owner, u8 *rec, u32 *buf);
-void decode_stream_run(u8 *rec, u32 *buf, u8 *block, u8 *p3, u8 *p4, u32 advanced);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 /* Script command "set slot flag": cmd[0] is the slot's index in the owner's object list, cmd[1] the
  * value for the slot's flag0 bit. */
@@ -232,11 +207,11 @@ u32 run_record(struct Owner *owner, u8 *rec)
 
     if (((rec[0xA0] ^ 1) & 1) != 0)
         return 0;
-    while ((advanced = (u8)record_advance(owner, rec)) == 0)
+    while ((advanced = (u8)record_advance(owner, (struct ScriptThread *)rec)) == 0)
     {
         decode_stream_run(rec, words, gUnk_03000FC0, (u8 *)owner->state + 0x908,
                           (u8 *)owner->state + 0x99C, advanced);
-        if ((u8)record_dispatch(owner, rec, words) == 0)
+        if ((u8)record_dispatch((u8 *)owner, rec, words) == 0)
             break;
     }
     return 1;
@@ -255,7 +230,7 @@ void owner_release_handles(struct Owner *owner)
         {
             if (*handle != 0)
             {
-                release_obj_131c(*handle);
+                release_obj_131c((struct ObjNode *)(*handle));
                 *handle = 0;
             }
             remaining--;
@@ -301,7 +276,7 @@ void tick_slot_timer(struct Owner *owner, struct SlotTimer *timer, u8 index)
 /* Flips bit 1 of the word at +0xA0 of the script thread once the tween of object slot `slot` has finished. */
 void toggle_on_motion_done(struct Owner *owner, u8 *thread, u8 slot)
 {
-    if ((u8)tween_step(owner->list, slot) == 1)
+    if ((u8)tween_step((struct ScreenView *)owner->list, slot) == 1)
         *(u16 *)(thread + 0xA0) ^= 2;
 }
 
@@ -353,7 +328,7 @@ void owner_reset_commands(struct Owner *owner)
  * then sets the state's mode to 2. */
 void begin_state_mode(struct Owner *owner, u32 arg)
 {
-    reset_obj_params_b((u8 *)owner + 0x1C, (u8 *)owner->state, arg, 0, 1, 0xFF);
+    reset_obj_params_b((u8 *)owner + 0x1C, (struct ScriptObj *)owner->state, arg, 0, 1, 0xFF);
     owner->state->mode9A1 = 2;
 }
 
@@ -361,8 +336,8 @@ void begin_state_mode(struct Owner *owner, u32 arg)
    selected by mask 0x10 are copied. */
 void owner_clear_entries(struct Owner *owner)
 {
-    clear_slot_rect(owner->entry, 4);
-    copy_map_rects(owner->entry, 0x10);
+    clear_slot_rect((struct ObjWithState *)owner->entry, 4);
+    copy_map_rects((struct ObjWithState *)owner->entry, 0x10);
 }
 
 /* Destructor of the Owner task (the counterpart of owner_create): stops it, releases its aux pair,
@@ -376,12 +351,12 @@ void owner_destroy(struct Owner *owner, u32 arg)
     owner_stop(owner);
     if (owner->aux != 0)
     {
-        free_ptr_pair((u8 *)owner->aux, 3);
+        free_ptr_pair((void **)owner->aux, 3);
         owner->aux = 0;
     }
     if (owner->entry != 0)
     {
-        release_obj_parts(owner->entry, 3);
+        release_obj_parts((struct TextHolder *)owner->entry, 3);
         owner->entry = 0;
     }
     heap_free((u8 *)owner->state);
@@ -391,7 +366,7 @@ void owner_destroy(struct Owner *owner, u32 arg)
     vars->kind = gTextKindPtrs[0];
     vars->mode = gTextModePtrs[0];
     vars->half = gTextHalfPtrs[0];
-    task_remove(owner, arg);
+    task_remove((struct ListNode *)owner, arg);
 }
 
 /* Constructor of the Owner task (the counterpart of owner_destroy): inserts it in the task list,
@@ -402,7 +377,7 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u32 arg)
     u8 *state;
     struct VarBlockText *vars;
 
-    task_insert(owner, (u8)prio, arg);
+    task_insert((struct ListNode *)owner, (u8)prio, (u8 *)arg);
     owner->type = (u32)gOwnerTypeCreateDestroy;
     owner->entry = 0;
     owner->aux = 0;
@@ -419,7 +394,6 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u32 arg)
 }
 
 extern const u32 gRecordPtrTable[];
-void obj_set_or_add_pos(void *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
 /* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8 fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
 struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
 {
@@ -442,7 +416,7 @@ struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
     y = ((entry[1] << 4) + ((entry[4] & 0x10) ? (frac_y | ~0x1F) : frac_y)) << 8;
     frac_z = ((entry[4] >> 2) & 0x18) | (entry[3] >> 5);
     z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
-    obj_set_or_add_pos(obj, x, y, z, 1, 0);
+    obj_set_or_add_pos((struct FieldObj *)obj, x, y, z, 1, 0);
     enabled = entry[0x10] & 1;
     obj->active = enabled;
     obj->f20F_1 = enabled;

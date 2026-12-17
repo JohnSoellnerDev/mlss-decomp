@@ -7,6 +7,13 @@
 #include "struct/gear8_row.h"
 #include "struct/sys_bg_dirty.h"
 #include "struct/menu_table.h"
+#include "gfx/sprite_parts.h"
+#include "menu/char_menu.h"
+#include "menu/item_use.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
@@ -38,8 +45,6 @@ extern struct ItemRec gItemTable[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void give_reward(u32 item, u32 amount, u32 flag);
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
 
 /* unk34: the menu's running counter. unk44: its saved copy while the menu is paused (menu_pause's sub_08117380). */
 struct MenuObj
@@ -79,23 +84,13 @@ struct EntryBits
 
 extern u8 gScreenObjClass[];
 extern u8 gMenuTableVtable[];
-void heap_free_a(void *p);
-void heap_free_b(void *p);
 extern u8 gScreenChildClass[];
-void task_insert(void *node, u8 kind, u32 data);
-void task_remove(void *node, u32 kind);
-void run_pending_obj_callbacks(void);
 void menu_obj_free(struct MenuTable *obj, u32 flags);
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 void menu_entry_refresh(void *ctx, u32 id, u32 value);
 void sub_08115F54(void *child, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void init_obj_09a8(u32 a, u32 b, u32 c, u32 d);
 void *menu_obj_init(void *block, u32 a, const void *tag, u32 c);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gScreenChildTag[];
@@ -349,7 +344,7 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
     {
         heap_free_a(menu->buf1C);
     }
-    task_remove(menu, taskKind);
+    task_remove((struct ListNode *)menu, taskKind);
 }
 
 struct SprHead { u16 w0; u16 w2; };
@@ -364,14 +359,14 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u32 arg)
     void *sprite;
     s32 spriteAttr;
 
-    task_insert(obj, prio, arg);
+    task_insert((struct ListNode *)obj, prio, (u8 *)arg);
     obj->unk18 = gScreenObjClass;
     obj->unk20 = 0;
     obj->unk46 = 0;
     obj->unk24 = 0;
     obj->unk22 = 0;
     child = heap_alloc2(0x20, 0, gScreenChildTag, 0);
-    task_insert(child, 8, (u32)gScreenChildTaskTag);
+    task_insert((struct ListNode *)child, 8, (u8 *)gScreenChildTaskTag);
     child->unk18 = gScreenChildClass;
     child->unk1C = 0;
     obj->unk4C = child;
@@ -473,9 +468,9 @@ cursor_done:
             }
             if (screen->unk4C != 0)
             {
-                task_remove(screen->unk4C, 3);
+                task_remove((struct ListNode *)screen->unk4C, 3);
             }
-            task_remove(screen, 3);
+            task_remove((struct ListNode *)screen, 3);
         }
     }
 }
@@ -520,16 +515,16 @@ void screen_obj_release(struct ScreenObj *obj, u32 kind)
     }
     if (obj->unk4C != 0)
     {
-        task_remove(obj->unk4C, 3);
+        task_remove((struct ListNode *)obj->unk4C, 3);
     }
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gScreenChildClass and clears unk1C. Returns obj. */
 struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u32 data)
 {
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     obj->unk18 = gScreenChildClass;
     obj->unk1C = 0;
     return obj;
@@ -741,8 +736,6 @@ u32 text_block_busy(void)
     return result;
 }
 
-u32 text_block_state(void);
-u32 text_block_busy(void);
 /* Which bro an owned item can be used on, by item kind (item[0]): 0 or 1, 0xFD or 0xFE when either
  * bro can take it, 0xFF when it is not owned or would have no effect. Case 10 picks the first bro whose
  * six base stats are not all at 999. */

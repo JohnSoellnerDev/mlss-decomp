@@ -5,6 +5,11 @@
 #include "struct/sys_block.h"
 #include "struct/sys_flags888.h"
 #include "struct/overlay_obj.h"
+#include "gfx/sprite_parts.h"
+#include "menu/party_stats.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/sprite_nodes.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -52,9 +57,7 @@ void task_insert(void *node, u8 kind, ...);
 void task_remove(void *node, u32 kind);
 void heap_free_a(void *p);
 void heap_free_b(void *p);
-void run_pending_obj_callbacks(void);
 void serial_link_disable(void);
-void obj_list_pass_0a8c(void);
 extern const u8 gTaskDescrBox[];
 extern const u8 gDescChild[];
 extern const u8 gTextboxTaskClass[];
@@ -108,10 +111,6 @@ extern u16 gLangVoiceId[];
 extern u16 gLangBoxSize[];
 extern u32 gLangTrackPtrs[];
 void cpu_set(const void *src, void *dst, u32 ctl);
-void init_obj_09a8(u32 a, u32 b, u32 c, u32 d);
-void *create_obj_de4(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-void obj_load_record(void *obj, u32 a, u32 b, u32 c, u32 d);
-void sprite_update_cd0(void *obj);
 
 struct VoiceTrack
 {
@@ -521,11 +520,9 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
 #define LANG_RESET 7
 
 void set_slot_value(u32 slot, u32 value);
-void obj_release_slots(void *obj);
 u16 save_blocks_write(u16 first, u16 size);
 void init_save_buffer(void);
 void dma_copy_or_queue(const void *src, void *dst, u32 count, u32 mode, u32 extra);
-void update_obj_list(void);
 void scene_create(void *scene, u32 kind, const void *tag);
 
 /* TextboxObj of the save screen (textbox_step): unk3C is the next save block to write */
@@ -1147,8 +1144,6 @@ extern vu16 gUnk_0200001C;
 void sub_0800063C(void);
 void *rom_table_entry(u32 idx, s32 *size);
 u8 save_slot_in_use(void);
-void refresh_hud_tiles(void *tiles);
-void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 u32 area_table_lookup_081240AC(u16 entry);
 void set_slot_target(u32 idx, u32 value, u32 mode);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
@@ -1227,7 +1222,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1(gGameOverTextEnEs) / 4) & 0x1FFFFF);
     src = rom_table_entry(6, NULL);
     gUnk_03000C84(src, gfx);
-    refresh_hud_tiles(gfx);
+    refresh_hud_tiles((u32)gfx);
     cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
     gUnk_03000C78 = 0;
     if (gfx != NULL)
@@ -1235,9 +1230,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     init_obj_09a8(0x4000, 0, 0, 0);
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &slots, -1);
     find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &slots, -1);
-    obj->cursor44 = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-    obj_load_record(obj->cursor44, 0, -1, 0, 0);
-    sprite_update_cd0(obj->cursor44);
+    obj->cursor44 = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->cursor44, 0, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->cursor44);
     obj->cursor44->x = 0x20;
     obj->cursor44->y = obj->sel36 * 28 + 0x31;
     zero = 0;
@@ -1267,9 +1262,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         else
             id = 0x6006;
-        obj->sprites48[i] = create_obj_de4(0, id, 1, -1, -1, -1, -1);
-        obj_load_record(obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1, 0, 0);
-        obj_load_record(obj->sprites48[i], obj->sprites48[i]->anim21, !hide ? member->looks[i & 1].frame : 0, 0, 0);
+        obj->sprites48[i] = (struct OverlaySprite *)create_obj_de4(0, id, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->sprites48[i], !hide ? member->looks[i & 1].anim : (i & 1), -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct RecObj *)obj->sprites48[i], obj->sprites48[i]->anim21, !hide ? member->looks[i & 1].frame : 0, (void (*)(void *, s32))0, 0);
         {
             struct OverlaySprite *s = obj->sprites48[i];
             u32 flip = member->looks[i & 1].flipH;
@@ -1293,13 +1288,13 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         }
         obj->unk39[i] = member->looks[i & 1].unk7C;
     }
-    sprite_update_cd0(obj->sprites48[obj->notFirst * 2]);
-    sprite_update_cd0(obj->sprites48[obj->notFirst * 2 + 1]);
+    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->notFirst * 2]);
+    sprite_update_cd0((struct ObjNode *)obj->sprites48[obj->notFirst * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
-        obj->sprites58[j] = create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
-        obj_load_record(obj->sprites58[j], j + 3, -1, 0, 0);
-        sprite_update_cd0(obj->sprites58[j]);
+        obj->sprites58[j] = (struct OverlaySprite *)create_obj_de4(5, 0x6005, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)obj->sprites58[j], j + 3, -1, (void (*)(void *, s32))0, 0);
+        sprite_update_cd0((struct ObjNode *)obj->sprites58[j]);
         obj->sprites58[j]->x = ((const u16 *)gOverlayOamTemplate)[j * 2];
         obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
         obj->sprites58[j]->flags12 |= 0x10;

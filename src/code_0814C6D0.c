@@ -2,6 +2,10 @@
 #include "structs.h"
 #include "struct/cell.h"
 #include "struct/bits33_e.h"
+#include "actor/companion_ai.h"
+#include "enemy/enemy_fall_landing.h"
+#include "enemy/enemy_motion.h"
+#include "scene/zone_hits.h"
 
 struct Enemy
 {
@@ -75,34 +79,6 @@ struct Bits1D8
     u8 rest : 5;
 };
 
-void wander_to_edge(struct Enemy *ent, s32 steps, s32 dist);
-void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-s32 advance_move(struct Enemy *ent);
-s32 step_z(struct Enemy *ent);
-u8 step_pos_xy_c(struct Enemy *ent);
-void load_record_fields(struct Enemy *ent, u32 mode);
-void load_hit_box_words(struct Enemy *ent, u32 mode);
-void reset_record_fields(struct Enemy *ent);
-void run_state_handler(void);
-void enemy_move_axis(void);
-void enemy_check_owner_box(void);
-void enemy_start_fall(void);
-void enemy_start_fall_alt(void);
-void reset_to_home(void);
-void fall_landing_pick_1d8(void);
-s32 find_active_entry(struct Enemy *owner, u8 *idx);
-void enemy_seek_partner_axis(void);
-void enemy_seek_partner_axis_alt(void);
-u8 entry_box_check(struct Enemy *parent, struct Enemy *obj);
-void start_axis_wander(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void start_axis_wander_alt(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void fall_landing_state(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void fall_landing_active_state(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void start_fall_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void start_fall_to_target_alt(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void fall_landing_entry(void);
-void fall_landing_check_1d8(struct Enemy *parent, struct Enemy *obj, u32 *slot);
-void fall_landing_check_1d8_alt(struct Enemy *parent, struct Enemy *obj, u32 *slot);
 
 /* Enemy mode 36: the enemy takes its current position as its home (homeX/Y/Z, and homeDZ from dz), clears bit 4 of
  * unk33E, and then runs with run_state_handler, its handler at 0x1A0 being reset_to_home (back to that home). */
@@ -126,8 +102,8 @@ void advance_and_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlo
     {
         ((struct BitsMode *)&obj->unk214)->low = 5;
     }
-    advance_move(obj);
-    if ((step_z(obj) << 24) == 0)
+    advance_move((struct Obj *)obj);
+    if ((step_z((struct Obj *)obj) << 24) == 0)
     {
         ((struct Bits1D8 *)&obj->unk1D8)->b2 = 0;
         *handlerSlot = (u32)start_fall_to_target;
@@ -144,7 +120,7 @@ void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
     obj->dz -= obj->unk2DC;
     if (obj->unk24 & 0x18000)
     {
-        if (entry_box_check(parent, obj))
+        if (entry_box_check((struct Owner *)parent, obj))
             *handlerSlot = (u32)enemy_seek_partner_axis_alt;
         else
             *handlerSlot = (u32)start_axis_wander;
@@ -164,8 +140,8 @@ void walk_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
             ((struct BitsMode *)&obj->unk214)->low = 5;
         }
     }
-    step_pos_xy_c(obj);
-    if ((step_z(obj) << 24) == 0)
+    step_pos_xy_c((struct Obj *)obj);
+    if ((step_z((struct Obj *)obj) << 24) == 0)
     {
         *handlerSlot = (u32)enemy_start_fall_alt;
     }
@@ -178,8 +154,8 @@ void start_axis_wander(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot
 {
     struct BitsFlag1D6 *bits;
 
-    wander_to_edge(obj, 0x40, 0x200);
-    start_axis_move(obj, 0x6C00, 0, 1);
+    wander_to_edge((struct Obj *)obj, 0x40, 0x200);
+    start_axis_move((struct Actor *)obj, 0x6C00, 0, 1);
     ((struct BitsMode *)&obj->unk214)->low = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
     bits->b0 = 0;
@@ -215,8 +191,8 @@ void advance_and_step_z_alt(struct Enemy *parent, struct Enemy *obj, u32 *handle
     {
         ((struct BitsMode *)&obj->unk214)->low = 5;
     }
-    advance_move(obj);
-    if ((step_z(obj) << 24) == 0)
+    advance_move((struct Obj *)obj);
+    if ((step_z((struct Obj *)obj) << 24) == 0)
     {
         ((struct Bits1D8 *)&obj->unk1D8)->b2 = 0;
         *handlerSlot = (u32)start_fall_to_target_alt;
@@ -245,7 +221,7 @@ void fall_landing_active(struct Enemy *parent, struct Enemy *obj, u32 *handlerSl
     if (obj->unk24 & 0x18000)
     {
         if ((obj->unk1D8 << 31) != 0 && (s32)(obj->unk1D8 << 30) < 0
-            && (find_active_entry(parent, &local.idx) << 24))
+            && (find_active_entry((u8 *)parent, &local.idx) << 24))
         {
             *handlerSlot = (u32)enemy_seek_partner_axis;
         }
@@ -268,8 +244,8 @@ void walk_step_z_plain(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot
     {
         ((struct BitsMode *)&obj->unk214)->low = 5;
     }
-    step_pos_xy_c(obj);
-    if ((step_z(obj) << 24) == 0)
+    step_pos_xy_c((struct Obj *)obj);
+    if ((step_z((struct Obj *)obj) << 24) == 0)
     {
         *handlerSlot = (u32)enemy_start_fall;
     }
@@ -282,8 +258,8 @@ void start_axis_wander_alt(struct Enemy *parent, struct Enemy *obj, u32 *handler
 {
     struct BitsFlag1D6 *bits;
 
-    wander_to_edge(obj, 0x40, 0x200);
-    start_axis_move(obj, 0x6C00, 0, 1);
+    wander_to_edge((struct Obj *)obj, 0x40, 0x200);
+    start_axis_move((struct Actor *)obj, 0x6C00, 0, 1);
     ((struct BitsMode *)&obj->unk214)->low = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
     bits->b0 = 0;

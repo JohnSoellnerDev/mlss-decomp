@@ -8,6 +8,14 @@
 #include "struct/sprite_node.h"
 #include "struct/actor_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "actor/companion_hero_seek.h"
+#include "actor/float_parts.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorBody;
 
@@ -18,72 +26,6 @@ static inline void *world_focus(struct World *world)
     return world->focus24C;
 }
 
-void obj_release(void *obj);
-void release_object(void *obj);
-void task_list_remove(void *obj);
-void sprite_set_action(struct ActorBody *body, u32 action, u32 arg, u32 extra);
-void step_motion_d(struct ActorBody *body);
-void apply_pose_to_parts(struct ActorBody *body);
-void set_slot_value(u32 id, s32 value);
-void state_stack_advance_progress(struct ActorBody *body);
-void partner_link_update(struct ActorBody *body, struct ActorBody *partner, u32 mask);
-void place_targets(struct ActorBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct ActorBody *body, u32 speed);
-void start_anim_by_hero(struct ActorBody *body);
-void fx_anim8(struct ActorBody *body);
-void set_anim_0b_mode1(struct ActorBody *body);
-void anim_0c_fx_at_pos(struct ActorBody *body);
-void start_child_chain(struct ActorBody *body);
-void spawn_five_children(struct ActorBody *body);
-void anim_stop_if_sprite_active(struct ActorBody *body);
-void draw_if_visible_b(struct ActorBody *body);
-void draw_if_visible_c(struct ActorBody *body);
-void draw_if_visible_d(struct ActorBody *body);
-void fx_at_partner_a(struct ActorBody *body);
-void fx_at_partner_b(struct ActorBody *body);
-void fx_at_partner_link(struct ActorBody *body);
-void float_above_focus(struct ActorBody *body);
-void start_anim10(struct ActorBody *body);
-void start_pose_4(struct ActorBody *body);
-void start_pose_2(struct ActorBody *body);
-void stop_after_index_bump(struct ActorBody *body);
-void place_beside_partner(struct ActorBody *body);
-void rise_anim1(struct ActorBody *body);
-void link_anim3_a(struct ActorBody *body);
-void link_anim3_b(struct ActorBody *body);
-void start_anim1_b(struct ActorBody *body);
-void start_anim9(struct ActorBody *body);
-void start_wander_timers(struct ActorBody *body);
-void attach_to_heroes(struct ActorBody *body);
-void choose_hero_target(struct ActorBody *body);
-void start_anim_by_partner(struct ActorBody *body);
-struct ActorBody *obj_spawn_linked(struct ActorBody *body, u32 art, struct ActorBody *partner);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct ActorBody *owner);
-void step_motion(struct ActorBody *body);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
-void follow_focus_while_effect(struct ActorBody *body);
-void place_on_focus_a(struct ActorBody *body);
-void place_on_focus_b(struct ActorBody *body);
-void place_on_focus_c(struct ActorBody *body);
-void release_fx_a(struct ActorBody *body);
-void release_fx_b(struct ActorBody *body);
-void remove_when_expired(struct ActorBody *body);
-void start_anim3_c(struct ActorBody *body);
-void fx_only_a(struct ActorBody *body);
-void fx_only_b(struct ActorBody *body);
-void fx_only_c(struct ActorBody *body);
-void check_offscreen_b(struct ActorBody *body);
-void check_offscreen(struct ActorBody *body);
-void obj_list_push_arg(struct ActorBody *obj, u32 arg);
-void obj_detach_active(struct ActorSprite *sprite);
-void wander_step(struct ActorBody *body);
-void set_focus_pos_a(struct ActorBody *body);
-struct ActorBody *obj_spawn(struct ActorData *data, u32 art, s32 x, s32 y, s32 z, u32 a, u32 b);
-void *sprite_node_take(void);
-void *sprite_node_alloc(s32 x, s32 y, s32 h);
-void orbit_parts_falling(struct ActorBody *body);
-void pose_update_b(struct ActorBody *body);
 
 /* Pushes a new sprite part, placed at the body's target, onto the front of its part list. */
 static inline void body_push_part(struct ActorBody *body)
@@ -93,21 +35,8 @@ static inline void body_push_part(struct ActorBody *body)
     node->next = head;
     body->parts = node;
 }
-void set_focus_pos_b(struct ActorBody *body);
-void set_focus_pos_c(struct ActorBody *body);
-void free_data_done(struct ActorBody *body);
-void rise_stop_b(struct ActorBody *body);
-void wait_child_idle(struct ActorBody *body);
-void step_motion_scaled(struct ActorBody *body);
-void enter_start_pose_4(struct ActorBody *body);
-void clear_state_if_sprite_active(struct ActorBody *body);
 extern const s8 gChildChainOffsetTable[];
 u32 mt19937_next(void);
-void approach_contact(struct ActorBody *body);
-void approach_slot(struct ActorBody *body);
-void obj_list_push_default(struct ActorBody *obj);
-void set_motion_speed_aux(struct ActorBody *body, u32 speed, u32 aux);
-void draw_while_group_busy(struct ActorBody *body);
 s32 rand_below(s32 range, u32 seed);
 
 /* Per-frame update while the actor is being released: steps its motion and, once its release
@@ -118,19 +47,19 @@ void release_fx_a(struct ActorBody *body)
     struct World **world = &gWorld;
     struct ActorBody *partner = body->partner;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (partner != NULL)
         {
-            obj_list_push_arg(body, 0);
+            obj_list_push_arg((struct SpriteObj *)body, 0);
         }
         if (body->data->effect != 0)
         {
             s32 fx_x = (s16)obj_last_x(world_focus(*world)) + 0x36;
             s32 fx_y = (s16)obj_last_y(world_focus(*world)) + 0x5c;
-            place_targets(body, fx_x, fx_y, 10, -1);
-            set_motion_start(body, 0x2c0);
+            place_targets((struct Actor *)body, fx_x, fx_y, 10, -1);
+            set_motion_start((struct Actor *)body, 0x2c0);
         }
         body->state = check_offscreen_b;
     }
@@ -156,8 +85,8 @@ void set_focus_pos_b(struct ActorBody *body)
     {
         x = (s16)obj_last_x(gWorld->focus24C) + 0xD2;
         y = (s16)obj_last_y(gWorld->focus24C) + 0x7C;
-        place_targets(body, x, y, 0x3C, -1);
-        set_motion_start(body, 0x140);
+        place_targets((struct Actor *)body, x, y, 0x3C, -1);
+        set_motion_start((struct Actor *)body, 0x140);
     }
     keepVolume = -1;
     set_slot_value(0x88, keepVolume);
@@ -171,19 +100,19 @@ void release_fx_b(struct ActorBody *body)
     struct ActorBody *partner = body->partner;
 
     /* Steps the effect. Once its release flag (0x20) is set, it notifies the partner if there is one, moves to the spot over the focus if it has an effect, then hands over to check_offscreen. */
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (partner != NULL)
         {
-            obj_list_push_arg(body, 0);
+            obj_list_push_arg((struct SpriteObj *)body, 0);
         }
         if (body->data->effect != 0)
         {
             s32 spotX = (s16)obj_last_x(world_focus(*world)) + 0x28;
             s32 spotY = (s16)obj_last_y(world_focus(*world)) + 0x7c;
-            place_targets(body, spotX, spotY, 10, -1);
-            set_motion_start(body, 0x2c0);
+            place_targets((struct Actor *)body, spotX, spotY, 10, -1);
+            set_motion_start((struct Actor *)body, 0x2c0);
         }
         body->state = check_offscreen;
     }
@@ -209,8 +138,8 @@ void set_focus_pos_c(struct ActorBody *body)
     {
         x = (s16)obj_last_x(gWorld->focus24C) + 0xD9;
         y = (s16)obj_last_y(gWorld->focus24C) + 0x6C;
-        place_targets(body, x, y, 0x3C, -1);
-        set_motion_start(body, 0xC0);
+        place_targets((struct Actor *)body, x, y, 0x3C, -1);
+        set_motion_start((struct Actor *)body, 0xC0);
     }
     keepVolume = -1;
     set_slot_value(0x88, keepVolume);
@@ -224,15 +153,15 @@ void fx_only_a(struct ActorBody *body)
 {
     struct World **world = &gWorld;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             s32 x = (s16)obj_last_x(world_focus(*world)) + 0xb1;
             s32 y = (s16)obj_last_y(world_focus(*world)) + 0x6c;
-            place_targets(body, x, y, 0x18, -1);
-            set_motion_start(body, 0x100);
+            place_targets((struct Actor *)body, x, y, 0x18, -1);
+            set_motion_start((struct Actor *)body, 0x100);
         }
         body->state = follow_focus_while_effect;
     }
@@ -242,10 +171,10 @@ void fx_only_a(struct ActorBody *body)
    positive (the sprite has gone off screen). */
 void check_offscreen(struct ActorBody *body)
 {
-    step_motion_d(body);
+    step_motion_d((struct Actor *)body);
     if (body->sprite->unk0 + body->unk45 <= 0)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -257,15 +186,15 @@ void fx_only_b(struct ActorBody *body)
     s32 focusX;
     s32 focusY;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             focusX = (s16)obj_last_x(world_focus(*world)) + 0xaa;
             focusY = (s16)obj_last_y(world_focus(*world)) + 0x7c;
-            place_targets(body, focusX, focusY, 0x18, -1);
-            set_motion_start(body, 0x180);
+            place_targets((struct Actor *)body, focusX, focusY, 0x18, -1);
+            set_motion_start((struct Actor *)body, 0x180);
         }
         body->state = place_on_focus_a;
     }
@@ -275,10 +204,10 @@ void fx_only_b(struct ActorBody *body)
    at or past the screen edge (<= 0). Same as check_offscreen. */
 void check_offscreen_b(struct ActorBody *body)
 {
-    step_motion_d(body);
+    step_motion_d((struct Actor *)body);
     if (body->sprite->unk0 + body->unk45 <= 0)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -291,15 +220,15 @@ void fx_only_c(struct ActorBody *body)
     s32 focusX;
     s32 focusY;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             focusX = (s16)obj_last_x(world_focus(*world)) + 0xb8;
             focusY = (s16)obj_last_y(world_focus(*world)) + 0x5c;
-            place_targets(body, focusX, focusY, 0x18, -1);
-            set_motion_start(body, 0x180);
+            place_targets((struct Actor *)body, focusX, focusY, 0x18, -1);
+            set_motion_start((struct Actor *)body, 0x180);
         }
         body->state = place_on_focus_b;
     }
@@ -310,8 +239,8 @@ void free_data_done(struct ActorBody *body)
 {
     if (body->child == 0)
     {
-        release_object(body->data);
-        task_list_remove(body->data);
+        release_object((struct SpriteEntry *)body->data);
+        task_list_remove((struct RingNode *)body->data);
     }
 }
 
@@ -333,15 +262,15 @@ void follow_focus_while_effect(struct ActorBody *body)
     s32 spotX;
     s32 spotY;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             spotX = (s16)obj_last_x(world_focus(*world)) + 0x89;
             spotY = (s16)obj_last_y(world_focus(*world)) + 0x6c;
-            place_targets(body, spotX, spotY, 10, -1);
-            set_motion_start(body, 0x140);
+            place_targets((struct Actor *)body, spotX, spotY, 10, -1);
+            set_motion_start((struct Actor *)body, 0x140);
         }
         body->state = place_on_focus_c;
     }
@@ -355,15 +284,15 @@ void place_on_focus_a(struct ActorBody *body)
     s32 x;
     s32 y;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             x = (s16)obj_last_x(world_focus(*worldRef)) + 0x82;
             y = (s16)obj_last_y(world_focus(*worldRef)) + 0x7c;
-            place_targets(body, x, y, 10, -1);
-            set_motion_start(body, 0x200);
+            place_targets((struct Actor *)body, x, y, 10, -1);
+            set_motion_start((struct Actor *)body, 0x200);
         }
         body->state = release_fx_b;
     }
@@ -378,15 +307,15 @@ void place_on_focus_b(struct ActorBody *body)
     s32 targetX;
     s32 targetY;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             targetX = (s16)obj_last_x(world_focus(*world)) + 0x90;
             targetY = (s16)obj_last_y(world_focus(*world)) + 0x5c;
-            place_targets(body, targetX, targetY, 10, -1);
-            set_motion_start(body, 0x200);
+            place_targets((struct Actor *)body, targetX, targetY, 10, -1);
+            set_motion_start((struct Actor *)body, 0x200);
         }
         body->state = release_fx_a;
     }
@@ -396,7 +325,7 @@ void place_on_focus_b(struct ActorBody *body)
  * body to anim_0c_fx_at_pos, which waits for the animation to end. */
 void set_anim_0b_mode1(struct ActorBody *body)
 {
-    sprite_set_action(body, 0xB, 0x40BF, 0);
+    sprite_set_action((struct SpriteObj *)body, 0xB, 0x40BF, 0);
     ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
     body->state = anim_0c_fx_at_pos;
 }
@@ -409,15 +338,15 @@ void place_on_focus_c(struct ActorBody *body)
     s32 focusX;
     s32 focusY;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body->data->effect != 0)
         {
             focusX = (s16)obj_last_x(world_focus(*worldPtr)) + 0x2F;
             focusY = (s16)obj_last_y(world_focus(*worldPtr)) + 0x6C;
-            place_targets(body, focusX, focusY, 10, -1);
-            set_motion_start(body, 0x14C);
+            place_targets((struct Actor *)body, focusX, focusY, 10, -1);
+            set_motion_start((struct Actor *)body, 0x14C);
         }
         body->state = remove_when_expired;
     }
@@ -430,10 +359,10 @@ void anim_0c_fx_at_pos(struct ActorBody *body)
        position, then goes on to start_wander_timers. */
     if (body->sprite->flags & 0x8)
     {
-        sprite_set_action(body, 0xC, 0x40BF, 0);
+        sprite_set_action((struct SpriteObj *)body, 0xC, 0x40BF, 0);
         ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
         set_slot_value(0xD5, -1);
-        effect_spawn_at(0x1B78, body->x / 0x100, body->y / 0x100, body->z / 0x100, body);
+        effect_spawn_at(0x1B78, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
         body->state = start_wander_timers;
     }
 }
@@ -442,10 +371,10 @@ void anim_0c_fx_at_pos(struct ActorBody *body)
  * unk45 (its remaining lifetime) is 0 or less. */
 void remove_when_expired(struct ActorBody *body)
 {
-    step_motion_d(body);
+    step_motion_d((struct Actor *)body);
     if (body->sprite->unk0 + body->unk45 <= 0)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -455,23 +384,23 @@ void spawn_five_children(struct ActorBody *body)
 {
     struct ActorBody *part;
 
-    part = obj_spawn_linked(body, 0x40EA, NULL);
+    part = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x40EA, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->index = body->index - 1;
-    part = obj_spawn_linked(body, 0x40EB, NULL);
+    part = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x40EB, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->index = body->index - 2;
-    part = obj_spawn_linked(body, 0x40EC, NULL);
+    part = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x40EC, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->index = body->index - 3;
-    part = obj_spawn_linked(body, 0x40ED, NULL);
+    part = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x40ED, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->index = body->index - 4;
-    part = obj_spawn_linked(body, 0x40EE, NULL);
+    part = (struct ActorBody *)obj_spawn_linked((struct PoolObj *)body, 0x40EE, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->index = body->index - 5;
@@ -510,9 +439,9 @@ void start_child_chain(struct ActorBody *body)
         }
         else
         {
-            sprite_set_action(body, 3, -1, 0);
+            sprite_set_action((struct SpriteObj *)body, 3, -1, 0);
             ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-            apply_pose_to_parts(body);
+            apply_pose_to_parts((struct SpriteObj *)body);
             child = body->child;
             srcTime = &body->timeLink;
             srcA0 = &body->unkA0;
@@ -534,10 +463,10 @@ void start_child_chain(struct ActorBody *body)
                     child->y = y;
                     z = child->z + (b3 << 8);
                     child->z = z;
-                    effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
+                    effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, (struct ActorObj *)child);
                     set_slot_value(0x86, -1);
                     ((struct ActorFlagByte *)&child->flags)->bit3 = 0;
-                    sprite_set_action(child, 0, 0x40EF, 0);
+                    sprite_set_action((struct SpriteObj *)child, 0, 0x40EF, 0);
                     ((struct SpriteFlagBits *)&child->sprite->flags)->mode = 0;
                     child->partner = body->partner;
                     child->timeLink = *srcTime;
@@ -572,17 +501,17 @@ void float_above_focus(struct ActorBody *body)
     s32 destX;
     s32 toFocus;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->tick++ > 5)
     {
         body->tick = 0;
-        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, body);
+        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
     }
     if (body->flags & 0x20)
     {
-        obj_list_push_default(body);
-        body->unk5C = approach_contact;
-        body->unk60 = approach_slot;
+        obj_list_push_default((struct SpriteObj *)body);
+        body->unk5C = (void (*)(struct ActorBody *))approach_contact;
+        body->unk60 = (void (*)(struct ActorBody *))approach_slot;
         body->vspeed = 0xFE00;
         if (body->data->effect != 0)
         {
@@ -590,8 +519,8 @@ void float_above_focus(struct ActorBody *body)
             focusX = (s16)obj_last_x(world_focus(gWorld));
             toFocus = focusX - body->targetX / 0x100;
             destX = body->targetX / 0x100 + toFocus;
-            place_targets(body, destX, body->targetY / 0x100, body->targetZ / 0x100, -1);
-            set_motion_speed_aux(body, 0x100, 0xC);
+            place_targets((struct Actor *)body, destX, body->targetY / 0x100, body->targetZ / 0x100, -1);
+            set_motion_speed_aux((struct Actor *)body, 0x100, 0xC);
         }
         body->state = draw_while_group_busy;
     }
@@ -604,11 +533,11 @@ void draw_while_group_busy(struct ActorBody *body)
 {
     struct ActorBody *member;
 
-    step_motion_scaled(body);
+    step_motion_scaled((struct Actor *)body);
     if (body->tick++ > 5)
     {
         body->tick = 0;
-        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, body);
+        effect_spawn_at(0xE89, body->x / 0x100, body->y / 0x100, body->z / 0x100, (struct ActorObj *)body);
     }
     if (body->flags & 0x20)
     {
@@ -617,7 +546,7 @@ void draw_while_group_busy(struct ActorBody *body)
         {
             if (member == 0)
             {
-                sprite_set_action((struct ActorBody *)((u8 *)body->data + 8), 0, 0, 0);
+                sprite_set_action((struct SpriteObj *)((u8 *)body->data + 8), 0, 0, 0);
                 break;
             }
             if (member != body && member->state != 0)
@@ -626,7 +555,7 @@ void draw_while_group_busy(struct ActorBody *body)
             }
             member = member->child;
         }
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -657,8 +586,8 @@ void place_beside_partner(struct ActorBody *body)
 
     if (body->data->effect != 0)
     {
-        place_targets(body, partner->targetX / 0x100 + 0x48, partner->targetY / 0x100, 0x14, -1);
-        set_motion_start(body, 0x200);
+        place_targets((struct Actor *)body, partner->targetX / 0x100 + 0x48, partner->targetY / 0x100, 0x14, -1);
+        set_motion_start((struct Actor *)body, 0x200);
     }
     body->tick = 0;
     body->state = float_above_focus;
@@ -704,9 +633,9 @@ void start_pose_4(struct ActorBody *body)
 
     spawn_five_children(body);
     minusOne = -1;
-    sprite_set_action(body, 4, minusOne, 0);
+    sprite_set_action((struct SpriteObj *)body, 4, minusOne, 0);
     ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
-    apply_pose_to_parts(body);
+    apply_pose_to_parts((struct SpriteObj *)body);
     set_slot_value(0x122, minusOne);
     body->state = anim_stop_if_sprite_active;
 }
@@ -715,7 +644,7 @@ void start_pose_4(struct ActorBody *body)
    and hands over to start_child_chain. */
 void start_pose_2(struct ActorBody *body)
 {
-    sprite_set_action(body, 2, -1, 0);
+    sprite_set_action((struct SpriteObj *)body, 2, -1, 0);
     ((struct SpriteFlagBits *)&body->sprite->flags)->mode = 1;
     body->state = start_child_chain;
 }
@@ -725,7 +654,7 @@ void stop_after_index_bump(struct ActorBody *body)
 {
     body->index += 5;
     spawn_five_children(body);
-    sprite_set_action(body, 0, 0, 0);
+    sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
     body->state = 0;
 }
 
@@ -734,7 +663,7 @@ void anim_stop_if_sprite_active(struct ActorBody *body)
     /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action and clears the state. */
     if (body->sprite->flags & 0x8)
     {
-        sprite_set_action(body, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
         body->state = 0;
     }
 }
@@ -751,9 +680,9 @@ void float_parts_spawn_part_child(struct ActorBody *body)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
-        sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0x1E47, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
-        child = obj_spawn(body->data, 0x410C, body->targetX / 0x100 - 0x15, body->targetY / 0x100 + 1, body->targetZ / 0x100, 1, 1);
+        sprite_set_action((struct SpriteObj *)body, 7, 0, 0);
+        effect_spawn_at(0x1E47, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        child = (struct ActorBody *)obj_spawn((struct PoolObj *)body->data, 0x410C, body->targetX / 0x100 - 0x15, body->targetY / 0x100 + 1, body->targetZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
         *((u8 *)child + 0x79) |= 1; /* child->flags */

@@ -4,6 +4,12 @@
 #include "struct/actor_obj.h"
 #include "struct/actor_world.h"
 #include "struct/pose_bits.h"
+#include "actor/actor_motion.h"
+#include "actor/wave.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -25,28 +31,9 @@ struct ActorPart
 
 extern struct ActorWorld *gWorld;
 
-void obj_release(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-void obj_list_push_default(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void obj_link_owner_go(struct ActorObj *obj);
-void obj_lookup_slot_start(struct ActorObj *obj);
-void obj_setup_wait_target(struct ActorObj *obj);
-void obj_lookup_part_setup(struct ActorObj *obj);
-void obj_fall_to_ground(struct ActorObj *obj);
-void obj_wave_left(struct ActorObj *obj);
-void obj_timer_to_move(struct ActorObj *obj);
-void obj_wave_left_to_target(struct ActorObj *obj);
-void obj_wave_rise_stop(struct ActorObj *obj);
-void obj_wave_fall_stop(struct ActorObj *obj);
-void obj_move_by_path(void);
-void obj_setup_part_motion(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 
 /*
  * Waits on the partner in party slot targetX + 5 (its actor body, 8 bytes into the slot's entry): once that
@@ -61,7 +48,7 @@ void obj_link_then_finish(struct ActorObj *obj)
     {
         if (obj->dx == 0)
         {
-            partner_link_update(obj, partner, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
             obj->dx = 1;
         }
     }
@@ -69,7 +56,7 @@ void obj_link_then_finish(struct ActorObj *obj)
     if ((s16)obj->timer <= 0)
     {
         effect_spawn_at(0x2071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -82,11 +69,11 @@ void obj_start_wave_left(struct ActorObj *obj)
     obj->dy = obj->posY / 0x100;
     obj->paramA4 = obj->owner->part->targetX - (obj->dx << 8);
     obj->paramA8 = obj->owner->part->targetY - (obj->dy << 8);
-    sprite_set_action(obj, 4, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     obj->posH = 0x1000;
-    obj_list_push_default(obj);
-    obj->handler58 = obj_link_owner_go;
-    obj->handler60 = obj_lookup_slot_start;
+    obj_list_push_default((struct SpriteObj *)obj);
+    obj->handler58 = (void (*)(struct ActorObj *))obj_link_owner_go;
+    obj->handler60 = (void (*)(struct ActorObj *))obj_lookup_slot_start;
     set_slot_value(0x6C, -1);
     obj->state = obj_wave_left;
 }
@@ -115,7 +102,7 @@ void obj_wave_left(struct ActorObj *obj)
     obj->pose->unkC = obj->targetH;
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->posX = 0x10000;
         obj->posY = obj->part->targetY;
         obj->state = obj_wave_left_to_target;
@@ -163,7 +150,7 @@ void obj_wave_rise_stop(struct ActorObj *obj)
     obj->posH = 0xE00 - (sine / 0x40) * 2;
     if ((obj->targetH & 0xFF00) <= prevHeight)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->posH = 0;
         obj->pose->unkC = 0;
         obj->state = 0;
@@ -216,7 +203,7 @@ void obj_wave_fall_stop(struct ActorObj *obj)
     obj->posH = 0xE00 - (sine / 0x40) * 2;
     if ((obj->targetH & 0xFF00) >= prevHeight)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->posH = 0;
         obj->pose->unkC = 0;
         obj->state = 0;
@@ -237,7 +224,7 @@ void obj_land_random_target(struct ActorObj *obj)
     if (obj->posH <= 0)
     {
         obj->posH = 0;
-        sprite_set_action(obj, 3, 0x40E7, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0x40E7, 0);
         /* gWorld->partners[6] and [7] are the two heroes; their actor body sits 8 bytes in */
         heroA = (struct ActorObj *)(gWorld->partners[6] + 8);
         heroB = (struct ActorObj *)(gWorld->partners[7] + 8);
@@ -254,9 +241,9 @@ void obj_land_random_target(struct ActorObj *obj)
         obj->motionSpeed = 0x280;
         *(u8 *)&obj->flags |= 0x20;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         set_slot_value(0xA7, -1);
-        obj->state = obj_setup_part_motion;
+        obj->state = (void (*)(struct ActorObj *))obj_setup_part_motion;
     }
 }
 
@@ -273,11 +260,11 @@ void obj_timer_release(struct ActorObj *obj)
         {
             if (obj->owner->part->slot == -1)
             {
-                sprite_set_action(obj, 3, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
             }
             else
             {
-                sprite_set_action(obj, 0x21, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0x21, 0, 0);
             }
             ((struct PoseBits *)&obj->pose->unk11)->bit6 = 0;
             obj->timer = 0x3C;
@@ -298,16 +285,16 @@ void obj_timer_to_move(struct ActorObj *obj)
     {
         *(u8 *)&obj->pose->unk11 |= 0x40;
         set_slot_value(0x11C, -1);
-        sprite_set_action(obj, 0x17, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x17, 0, 0);
         obj->param9C = obj->baseX;
         obj->paramA0 = obj->baseY;
         obj->paramA4 = 0;
         obj->targetX = obj->baseX - obj->owner->posX;
         obj->targetY = obj->owner->posY - obj->baseY;
-        obj_list_push_default(obj);
-        obj->handler58 = obj_setup_wait_target;
-        obj->handler60 = obj_lookup_part_setup;
-        obj->state = obj_fall_to_ground;
+        obj_list_push_default((struct SpriteObj *)obj);
+        obj->handler58 = (void (*)(struct ActorObj *))obj_setup_wait_target;
+        obj->handler60 = (void (*)(struct ActorObj *))obj_lookup_part_setup;
+        obj->state = (void (*)(struct ActorObj *))obj_fall_to_ground;
     }
 }
 
@@ -324,7 +311,7 @@ void obj_launch_to_target(struct ActorObj *obj)
     s32 halfFrames;
     s32 arcFactor;
 
-    sprite_set_action(obj, 0x19, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0x19, 0, 0);
     obj->targetH = obj->param9C;
     obj->targetX = 0x70 << 8;
     obj->targetY = 0x68 << 8;

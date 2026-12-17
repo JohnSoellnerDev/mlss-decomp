@@ -5,6 +5,11 @@
 #include "struct/action_bits.h"
 #include "struct/hold_actor.h"
 #include "struct/pose_flag_bits.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "hero/bros_jump_arc.h"
+#include "system/agb_main.h"
 
 extern struct KeyState gSys;
 
@@ -12,39 +17,23 @@ extern struct WorldMode *gWorld;
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 
-void sprite_set_action(struct HoldActor *obj, u32 action, u32 arg, u32 extra);
 void hold_orbit_start_jump_arc_a(struct HoldActor *obj);
 void hold_orbit_start_jump_arc_b(struct HoldActor *obj);
 void jump_orbit_spawn_orbit_child_c(struct HoldActor *obj);
 void hold_orbit_spawn_orbit_child_a(struct HoldActor *obj);
 void end_action(struct HoldActor *obj);
-void on_arrive(struct HoldActor *obj);
-void random_jump_setup_list_slot_a(struct HoldActor *obj);
-void random_jump_setup_list_slot_b(struct HoldActor *obj);
 s32 slot_begin_a(struct HoldActor *obj);
 s32 slot_begin_b(struct HoldActor *obj);
-s32 slot_begin_c(struct HoldActor *obj);
-s32 slot_begin_d(struct HoldActor *obj);
 void timer_wait_a(struct HoldActor *obj);
 void timer_wait_b(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_c(struct HoldActor *obj);
-void hold_orbit_start_jump_arc_d(struct HoldActor *obj);
 void dispatch_slot_orbit(struct HoldActor *obj);
-void set_slot_value(u32 id, s32 value);
 void hold_orbit_arc_rise_a(struct HoldActor *obj);
 void hold_orbit_arc_rise_b(struct HoldActor *obj);
-void hold_orbit_arc_rise_c(struct HoldActor *obj);
-void hold_orbit_arc_rise_d(struct HoldActor *obj);
 void jump_orbit_arc_land_c(struct HoldActor *obj);
 void jump_orbit_arc_land_d(struct HoldActor *obj);
 void hold_orbit_arc_land_a(struct HoldActor *obj);
 void hold_orbit_arc_land_b(struct HoldActor *obj);
-void hold_orbit_arc_land_c(struct HoldActor *obj);
-void hold_orbit_arc_land_d(struct HoldActor *obj);
 u8 try_park_in_slot(struct HoldActor *obj);
-void fall_a(struct HoldActor *obj);
-void fall_b(struct HoldActor *obj);
-struct HoldActor *obj_spawn(struct HoldData *data, u32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
 void orbit_step_e(struct HoldActor *obj);
 void orbit_start_a(struct HoldActor *obj);
 void orbit_wait_c(struct HoldActor *obj);
@@ -63,10 +52,6 @@ void jump_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
 void jump_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
 void hold_orbit_finish_if_pose_visible_a(struct HoldActor *obj);
 void hold_orbit_finish_if_pose_visible_b(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_c(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_d(struct HoldActor *obj);
-void hold_orbit_finish_if_pose_visible_e(struct HoldActor *obj);
-void finish_if_pose_visible_f(struct HoldActor *obj);
 
 /* The buttons were let go during the wind-up (orbit_start_a): plays the wind-up frames of
  * animation 0x2054 back to frame 0, two steps a frame (only frames the pose has already
@@ -82,7 +67,7 @@ void hold_countdown_a(struct HoldActor *obj)
     }
     if ((s16)obj->step < 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->pose->result = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 6);
         ((struct PoseHoldBit *)&obj->pose->flags)->hold = 0;
         obj->state = hold_release;
@@ -92,21 +77,21 @@ void hold_countdown_a(struct HoldActor *obj)
     {
         if (obj->pose->count != 0)
         {
-            sprite_set_action(obj, 0, 0x2054, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 0);
         }
     }
     else if ((s16)obj->step <= 3)
     {
         if (obj->pose->count > 1)
         {
-            sprite_set_action(obj, 0, 0x2054, 1);
+            sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 1);
         }
     }
     else if ((s16)obj->step <= 5)
     {
         if (obj->pose->count > 2)
         {
-            sprite_set_action(obj, 0, 0x2054, 2);
+            sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 2);
         }
     }
     ((struct PoseHoldBit *)&obj->pose->flags)->hold = 1;
@@ -135,7 +120,7 @@ void hold_wait_b(struct HoldActor *obj)
         child = obj->child;
         child->childAngle = 0xB400;
         child->childSpeed = 0xA00;
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         ((struct PoseHoldBit *)&obj->pose->flags)->hold = 1;
         obj->state = hold_orbit_circle_b;
         obj->step = heldButtons;
@@ -147,7 +132,7 @@ void hold_wait_b(struct HoldActor *obj)
         {
             if ((gWorld->mode & 0xF0) == 0x10)
             {
-                sprite_set_action(obj, 4, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
                 ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
                 obj->pose->result = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 6);
             }
@@ -159,7 +144,7 @@ void hold_wait_b(struct HoldActor *obj)
         }
         else
         {
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         }
         ((struct PoseHoldBit *)&obj->pose->flags)->hold = 0;
         obj->state = hold_release;
@@ -205,28 +190,28 @@ void hold_orbit_circle_b(struct HoldActor *obj)
     }
     if ((s16)obj->step == 3)
     {
-        sprite_set_action(obj, 2, 0x2054, 1);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0x2054, 1);
     }
     if ((s16)obj->step == 5)
     {
-        sprite_set_action(obj, 2, 0x2054, 2);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0x2054, 2);
     }
     if ((s16)obj->step == 6)
     {
-        sprite_set_action(obj, 2, 0x2054, 3);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0x2054, 3);
     }
     if ((s16)obj->step == 7)
     {
-        sprite_set_action(obj, 2, 0x2054, 4);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0x2054, 4);
     }
     if ((s16)obj->step == 8)
     {
-        sprite_set_action(obj, 2, 0x2054, 5);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0x2054, 5);
     }
     if ((s16)obj->step == 9)
     {
         ((struct ActionBits *)&child->action)->mode = 3;
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         ((struct PoseHoldBit *)&obj->pose->flags)->hold = 0;
         obj->step = 0;
         obj->state = orbit_end_wait_b;
@@ -337,7 +322,7 @@ s32 dispatch_slot_hold(struct HoldActor *obj)
     {
         slot_begin_a(obj);
     }
-    obj->callback = on_arrive;
+    obj->callback = (void (*)(struct HoldActor *))on_arrive;
     return 1;
 }
 
@@ -366,7 +351,7 @@ s32 slot_begin_a(struct HoldActor *obj)
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     obj->data->slotValue = *(u16 *)(member + 0x2A);
-    sprite_set_action(obj, 4, 0x204D, 0);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0x204D, 0);
     obj->pose->result = 0x10;
     obj->timer = 6;
     obj->state = timer_wait_a;
@@ -385,7 +370,7 @@ s32 slot_begin_b(struct HoldActor *obj)
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     obj->data->slotValue = *(u16 *)(party + 0x2A);
-    sprite_set_action(obj, 4, 0x2000, 0);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
     obj->pose->result = 0x30;
     obj->timer = 2;
     obj->state = timer_wait_b;
@@ -431,7 +416,7 @@ void hold_orbit_start_jump_arc_a(struct HoldActor *obj)
     length = isqrt(0x002E4559);
     obj->dh = (length - 0x25) / 2;
     obj->speed = -0x25;
-    sprite_set_action(obj, 5, 0x204D, 0);
+    sprite_set_action((struct SpriteObj *)obj, 5, 0x204D, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
     obj->state = hold_orbit_arc_rise_a;
 }
@@ -450,7 +435,7 @@ void hold_orbit_start_jump_arc_b(struct HoldActor *obj)
     start = fn(0x00318790);
     obj->dh = (start - 0x2C) / 2;
     obj->speed = -0x2C;
-    sprite_set_action(obj, 5, 0x2000, 0);
+    sprite_set_action((struct SpriteObj *)obj, 5, 0x2000, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
     obj->state = hold_orbit_arc_rise_b;
 }
@@ -469,7 +454,7 @@ void hold_orbit_arc_rise_a(struct HoldActor *obj)
         obj->state = hold_orbit_arc_land_a;
         if (!try_park_in_slot(obj))
         {
-            sprite_set_action(obj, 6, 0x204D, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0x204D, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
             ((struct FlagsPhase *)&obj->flags)->phase = 1;
         }
@@ -488,7 +473,7 @@ void hold_orbit_arc_rise_b(struct HoldActor *obj)
         obj->state = hold_orbit_arc_land_b;
         if (!try_park_in_slot(obj))
         {
-            sprite_set_action(obj, 6, 0x2000, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0x2000, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
             ((struct FlagsPhase *)&obj->flags)->phase = 1;
         }
@@ -507,7 +492,7 @@ void hold_orbit_arc_land_a(struct HoldActor *obj)
     {
         ((struct FlagsPhase *)&obj->flags)->phase = 0;
         obj->height = obj->data->ground;
-        sprite_set_action(obj, 8, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
         obj->state = hold_orbit_finish_if_pose_visible_a;
     }
 }
@@ -526,7 +511,7 @@ void hold_orbit_arc_land_b(struct HoldActor *obj)
     {
         ((struct FlagsPhase *)&obj->flags)->phase = 0;
         obj->height = obj->data->ground;
-        sprite_set_action(obj, 8, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0x2000, 0);
         obj->state = hold_orbit_finish_if_pose_visible_b;
     }
 }
@@ -536,7 +521,7 @@ void hold_orbit_finish_if_pose_visible_a(struct HoldActor *obj)
     /* Once the pose's animation is done, plays sprite action 0 with image 0x204D (the standing pose) and clears the state. */
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
@@ -546,7 +531,7 @@ void hold_orbit_finish_if_pose_visible_b(struct HoldActor *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2000, 0);
         obj->state = 0;
     }
 }
@@ -569,7 +554,7 @@ void enter_fall_a(struct HoldActor *obj)
     }
     if ((s16)obj->dh <= 0)
     {
-        sprite_set_action(obj, 6, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0x2000, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         ((struct FlagsPhase *)&obj->flags)->phase = 1;
         obj->state = fall_a;
@@ -595,7 +580,7 @@ void fall_a(struct HoldActor *obj)
     {
         ((struct FlagsPhase *)&obj->flags)->phase = 0;
         obj->height = obj->data->ground;
-        sprite_set_action(obj, 8, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0x2000, 0);
         obj->state = hold_orbit_finish_if_pose_visible_d;
     }
 }
@@ -618,7 +603,7 @@ void enter_fall_b(struct HoldActor *obj)
     }
     if ((s16)obj->dh <= 0)
     {
-        sprite_set_action(obj, 6, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0x204D, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
         ((struct FlagsPhase *)&obj->flags)->phase = 1;
         obj->state = fall_b;
@@ -645,7 +630,7 @@ void fall_b(struct HoldActor *obj)
     {
         ((struct FlagsPhase *)&obj->flags)->phase = 0;
         obj->height = obj->data->ground;
-        sprite_set_action(obj, 8, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
         obj->state = hold_orbit_finish_if_pose_visible_c;
     }
 }
@@ -655,7 +640,7 @@ void hold_orbit_finish_if_pose_visible_c(struct HoldActor *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
@@ -666,7 +651,7 @@ void hold_orbit_finish_if_pose_visible_d(struct HoldActor *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2000, 0);
         obj->state = 0;
     }
 }
@@ -683,7 +668,7 @@ s32 dispatch_slot_jump(struct HoldActor *obj)
     {
         slot_begin_c(obj);
     }
-    obj->callback = on_arrive;
+    obj->callback = (void (*)(struct HoldActor *))on_arrive;
     return 1;
 }
 
@@ -730,7 +715,7 @@ void hold_orbit_start_jump_arc_c(struct HoldActor *obj)
     len = isqrt(0x003F1440);
     obj->dh = (len - 0x48) / 2;
     obj->speed = -0x48;
-    sprite_set_action(obj, 5, 0x204D, 0);
+    sprite_set_action((struct SpriteObj *)obj, 5, 0x204D, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
     obj->state = hold_orbit_arc_rise_c;
 }
@@ -748,7 +733,7 @@ void hold_orbit_start_jump_arc_d(struct HoldActor *obj)
     startHeight = isqrt(0x004D1E40);
     obj->dh = (startHeight - 0x58) / 2;
     obj->speed = -0x58;
-    sprite_set_action(obj, 5, 0x2000, 0);
+    sprite_set_action((struct SpriteObj *)obj, 5, 0x2000, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
     obj->state = hold_orbit_arc_rise_d;
 }
@@ -765,7 +750,7 @@ void hold_orbit_arc_rise_c(struct HoldActor *obj)
         obj->state = hold_orbit_arc_land_c;
         if (!try_park_in_slot(obj))
         {
-            sprite_set_action(obj, 6, 0x204D, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0x204D, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
             ((struct FlagsPhase *)&obj->flags)->phase = 1;
         }
@@ -784,7 +769,7 @@ void hold_orbit_arc_rise_d(struct HoldActor *obj)
         obj->state = hold_orbit_arc_land_d;
         if (!try_park_in_slot(obj))
         {
-            sprite_set_action(obj, 6, 0x2000, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0x2000, 0);
             ((struct PoseFlagBits *)&obj->pose->flags)->mode = 1;
             ((struct FlagsPhase *)&obj->flags)->phase = 1;
         }
@@ -805,7 +790,7 @@ void hold_orbit_arc_land_c(struct HoldActor *obj)
     {
         ((struct FlagsPhase *)&obj->flags)->phase = 0;
         obj->height = obj->data->ground;
-        sprite_set_action(obj, 8, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
         obj->state = hold_orbit_finish_if_pose_visible_e;
     }
 }
@@ -824,7 +809,7 @@ void hold_orbit_arc_land_d(struct HoldActor *obj)
     {
         ((struct FlagsPhase *)&obj->flags)->phase = 0;
         obj->height = obj->data->ground;
-        sprite_set_action(obj, 8, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0x2000, 0);
         obj->state = finish_if_pose_visible_f;
     }
 }
@@ -835,7 +820,7 @@ void hold_orbit_finish_if_pose_visible_e(struct HoldActor *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0x204D, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x204D, 0);
         obj->state = 0;
     }
 }
@@ -846,7 +831,7 @@ void finish_if_pose_visible_f(struct HoldActor *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0x2000, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2000, 0);
         obj->state = 0;
     }
 }
@@ -858,12 +843,12 @@ s32 dispatch_slot_list(struct HoldActor *obj)
 {
     if (obj->data->slot == -1)
     {
-        random_jump_setup_list_slot_b(obj);
+        random_jump_setup_list_slot_b((struct Actor *)obj);
     }
     else if (obj->data->slot == -2)
     {
-        random_jump_setup_list_slot_a(obj);
+        random_jump_setup_list_slot_a((struct Actor *)obj);
     }
-    obj->callback = on_arrive;
+    obj->callback = (void (*)(struct HoldActor *))on_arrive;
     return 1;
 }

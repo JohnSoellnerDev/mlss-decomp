@@ -3,17 +3,15 @@
 #include "struct/metatile_map_obj.h"
 #include "struct/map_anim_slot.h"
 #include "struct/map_loader_obj.h"
+#include "field/map_loader.h"
+#include "scene/scene_obj_state.h"
+#include "system/agb_main.h"
 struct SysHeadPal
 {
     u8 filler0[2];
     u16 palDirty;
 };
-void heap_free_b(void *p);
 void menu_entry_refresh(void *ctx, u32 id, u32 value);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void heap_free_a(void *p);
-void set_0d80_slot(void (*fn)(void), u32 slot);
-void task_remove(void *node, u32 kind);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 typedef u32 MetatileId;
 void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg);
@@ -44,14 +42,10 @@ extern const u32 gSpriteTable[];
 u32 sprite_alloc(void *ctx, u32 a, u32 b, u32 c, u32 d, u32 e);
 extern u8 gUnk_03000DD0[];
 extern const u32 gLayer3Table[];
-void map_layer3_entry(u8 *obj, u32 index);
-void update_scanline_offsets();
-void bg3_line_scroll_frame(void);
 extern const void *gAnimListTable[];
 extern const u8 gHeapTagBgViewSmall[];
 extern const u8 gHeapTagBgViewLarge[];
 extern u16 gUnk_02000010[];
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 extern const u8 gHeapTagDisplayBufA[];
 extern const u8 gHeapTagDisplayBufB[];
 
@@ -329,7 +323,7 @@ void map_view_map_obj_destroy(u8 *scroll, u32 taskKind)
         heap_free_a(gUnk_03000E04);
     if (gUnk_03000E00 != NULL)
         heap_free_a(gUnk_03000E00);
-    task_remove(scroll, taskKind);
+    task_remove((struct ListNode *)scroll, taskKind);
 }
 
 /* Refreshes one of the map object's state-sprite menu entries (slot 0-3) with the given value, using the menu table the sprites were allocated in. */
@@ -401,7 +395,7 @@ void layer3_entries_by_group(u8 *obj, u16 group)
         {
             cur = index;
             if ((((u32)*(u16 *)(list + cur * 20 + 0x12)) << 17) >> 24 == group)
-                map_layer3_entry(obj, cur);
+                map_layer3_entry((struct MapLoaderObj *)obj, cur);
             index = (u16)(index + 1);
         } while ((list[cur * 20 + 0x13] & 0x80) == 0);
     }
@@ -424,7 +418,7 @@ void layer3_entries_by_attr(u8 *obj, u16 attr)
         {
             entryIndex = i;
             if ((((u32)*(u32 *)(entries + entryIndex * 20 + 0x10)) << 9) >> 24 == attr)
-                map_layer3_entry(obj, entryIndex);
+                map_layer3_entry((struct MapLoaderObj *)obj, entryIndex);
             i = (u16)(i + 1);
         } while ((entries[entryIndex * 20 + 0x13] & 0x80) == 0);
     }
@@ -599,9 +593,6 @@ void clear_byte_0a(u8 *block)
     block[0xA] = 0;
 }
 
-void task_insert(void *node, u8 kind, ...);
-void map_view_load_map_state(struct MapLoaderObj *obj, u16 sel);
-void anim_slots_clear(struct MapLoaderObj *obj);
 extern const u8 gMapObjLoaderClass[];
 extern const u8 gHeapTagMapBuf94[];
 extern const u8 gHeapTagMapBuf98[];
@@ -624,7 +615,7 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
     u16 bg2Priority;
     u16 bg3Priority;
 
-    task_insert(obj, kind, data);
+    task_insert((struct ListNode *)obj, kind, (u8 *)data);
     obj->desc = (void *)gMapObjLoaderClass;
     *(u32 *)((u8 *)obj + 0xA3C) = extra;
     buf94 = (void **)((u8 *)obj + 0x94);
@@ -648,7 +639,7 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
     obj->selector = selector;
     obj->impulseY = y;
     obj->baseX = x;
-    map_view_load_map_state(obj, obj->selector);
+    map_view_load_map_state((struct MapObj *)obj, obj->selector);
     anim_slots_clear(obj);
     layerOrder = gUnk_03000DD0[2] & 0x60;
     bg1Priority = 0;
@@ -682,14 +673,9 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
     return obj;
 }
 
-void upload_map_palettes(u8 *obj);
-void anim_slots_load(struct MapLoaderObj *obj);
-void map_anim_slots_update(u8 *obj);
 extern const u8 gTbase[];
 extern const u8 gLoadList[];
 extern u32 gUnk_03000DC0[];
-void table_register(void *entry);
-void load_map_view(struct MapLoaderObj *obj);
 void map_obj_loader_step(struct MapLoaderObj *obj)
 {
     const u8 *gfx;
@@ -723,7 +709,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
             gUnk_03000DC0[2] = *(u32 *)((u8 *)obj + 0xA4);
             gUnk_03000DC0[3] = zero;
-            table_register(gUnk_03000DC0);
+            table_register((struct UnpackJob *)gUnk_03000DC0);
         }
         obj->phase++;
         break;
@@ -751,7 +737,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
             gUnk_03000DC0[2] = *(u32 *)((u8 *)obj + 0xA4);
             gUnk_03000DC0[3] = state;
-            table_register(gUnk_03000DC0);
+            table_register((struct UnpackJob *)gUnk_03000DC0);
         }
         obj->phase++;
         break;
@@ -780,7 +766,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
             gUnk_03000DC0[2] = *(u32 *)((u8 *)obj + 0xA4);
             gUnk_03000DC0[3] = state;
-            table_register(gUnk_03000DC0);
+            table_register((struct UnpackJob *)gUnk_03000DC0);
             obj->phase++;
         }
         else
@@ -801,7 +787,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         obj->phase++;
         break;
     case 4:
-        load_map_view(obj);
+        load_map_view((struct MapObj *)obj);
         anim_slots_load(obj);
         obj->phase++;
         break;
@@ -991,7 +977,6 @@ void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg)
     ((struct MetatileMapObj *)obj)->bgBuf[bottom] = metatiles[tile][2];
     ((struct MetatileMapObj *)obj)->bgBuf[bottom + 1] = metatiles[tile][3];
 }
-void map_anim_upload(struct MapLoaderObj *obj, u16 slot, u8 count, u16 index);
 void map_anim_slots_update(u8 *obj)
 {
     struct MapLoaderObj *o = (struct MapLoaderObj *)obj;
@@ -1020,7 +1005,7 @@ void map_anim_slots_update(u8 *obj)
                 if (++o->anim[i].index >= o->anim[i].limit)
                     o->anim[i].index = zero;
                 o->anim[i].timer = o->anim[i].offsets[o->anim[i].index];
-                map_anim_upload(o, o->anim[i].value, o->anim[i].sub, o->anim[i].tiles[o->anim[i].index]);
+                map_anim_upload((struct MapObj *)o, o->anim[i].value, o->anim[i].sub, o->anim[i].tiles[o->anim[i].index]);
                 break;
             case 1:
                 if (o->anim[i].flags & 1)
@@ -1040,7 +1025,7 @@ void map_anim_slots_update(u8 *obj)
                     }
                 }
                 o->anim[i].timer = o->anim[i].offsets[o->anim[i].index];
-                map_anim_upload(o, o->anim[i].value, o->anim[i].sub, o->anim[i].tiles[o->anim[i].index]);
+                map_anim_upload((struct MapObj *)o, o->anim[i].value, o->anim[i].sub, o->anim[i].tiles[o->anim[i].index]);
                 break;
             case 2:
                 if (++o->anim[i].index >= o->anim[i].limit)
@@ -1050,7 +1035,7 @@ void map_anim_slots_update(u8 *obj)
                 else
                 {
                     o->anim[i].timer = o->anim[i].offsets[o->anim[i].index];
-                    map_anim_upload(o, o->anim[i].value, o->anim[i].sub, o->anim[i].tiles[o->anim[i].index]);
+                    map_anim_upload((struct MapObj *)o, o->anim[i].value, o->anim[i].sub, o->anim[i].tiles[o->anim[i].index]);
                 }
                 break;
             }

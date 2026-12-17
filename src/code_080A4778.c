@@ -9,14 +9,13 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
+#include "hero/bros_pair_meet.h"
 
 extern struct World *gWorld;
 extern u8 gSys[];
 
-void state_stack_advance_progress(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void hero_b_step_once(struct HeroBody *body);
-void hero_b_link_to_partner(struct HeroBody *body);
 
 struct WorldModeBits
 {
@@ -102,7 +101,7 @@ void hero_b_step_with_input(struct HeroBody *body)
     heroBody = &hero->body;
     stepEnd = 0x4000;
     stepStart = 0;
-    state_stack_advance_progress(heroBody);
+    state_stack_advance_progress((struct Actor *)heroBody);
     if (hero->body.progress < stepEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
@@ -141,7 +140,7 @@ after_zero:
         return;
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
     {
-        sprite_set_action(heroBody, 3, 0x2053, 0);
+        sprite_set_action((struct SpriteObj *)heroBody, 3, 0x2053, 0);
         ((struct HeroSpriteBits *)&heroBody->sprite->flags)->mode = 1;
     }
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)

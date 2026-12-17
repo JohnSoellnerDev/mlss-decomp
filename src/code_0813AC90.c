@@ -3,6 +3,9 @@
 #include "ram_routines.h"
 #include "struct/flags8.h"
 #include "struct/obj.h"
+#include "enemy/enemy_motion.h"
+#include "field/obj_state.h"
+#include "text/text_window.h"
 
 struct Box6
 {
@@ -29,14 +32,6 @@ struct State
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
-void probe_then_move(void);
-void route_or_move_ac90(void);
-void route_or_move_ad10(void);
-void step_move_set_state_4(void);
-void step_move_set_state_8(void);
-s8 wander_to_edge(struct Obj *obj, u16 steps, s32 dist);
-s8 wander_diag(struct Obj *obj, u16 dist, s32 speed);
-u32 angle_of_vector16(s32 x, s32 y);
 /* Direction bits collide_boxes returns: the axes obj may step along (each rolled against its
  * percent chance, with `margin` room left inside obj's box), or COLLIDE_DIR_NONE. */
 enum CollideDir
@@ -48,7 +43,6 @@ enum CollideDir
     COLLIDE_DIR_NONE = 0xFF
 };
 
-u8 collide_boxes(struct Obj *obj, struct Obj *other, u16 margin, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
 
 /* Which of the owner's two targets (tgtA, tgtB) box_hit_kind tests a hit box against. */
 enum BoxHitKind
@@ -60,17 +54,12 @@ enum BoxHitKind
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
 void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
-void random_cell_setup(struct Obj *obj, u32 callback);
 u8 point_in_box(s16 *bounds, struct Obj *entry, s32 zMax, s32 zMin);
 u32 boxes_overlap(s16 *bounds, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
 u32 boxes_overlap_oriented(s16 *box, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
-void obj_box_to_stack(s16 *out, struct Obj *obj, u16 flags, u16 index);
-void load_box_oriented(s16 *out, struct Obj *obj, u32 flags, u32 offset);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-u32 tile_blocks_move(struct Obj *obj, s32 x, s32 y, s32 pos, s32 span, u8 dir, u16 *flags);
 extern u8 gFrameAttrTable[];
-void obj_set_cell_coord(struct Obj *obj, u32 cell, u32 arg);
 
 /* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (unk272 wide, centred
  * on x), y (unk276 deep, towards -y) and z (unk274 tall, from z + dz up). Ends count as overlap. */
@@ -173,7 +162,7 @@ s8 zone_overlap_code(struct Obj *obj, struct Obj *zone, s32 margin)
     }
 
     result = ZONE_HIT_NONE;
-    obj_box_to_stack(box, zone, 0x28, 8);
+    obj_box_to_stack(box, (struct Enemy *)zone, 0x28, 8);
     box[0] = -box[0];
     box[3] = -box[3];
     if ((u8)boxes_overlap(box, zone, (struct Obj *)obj->scene, 0, 0))
@@ -196,7 +185,7 @@ u32 box_hit_kind(struct Obj *owner, struct Obj *other, u16 boxFmt, u16 boxOffset
 
     if (kind == BOX_HIT_NONE)
         return 0;
-    load_box_oriented(box, other, boxFmt, boxOffset);
+    load_box_oriented(box, (struct Enemy *)other, boxFmt, boxOffset);
     switch (kind)
     {
     case BOX_HIT_A:
@@ -234,27 +223,27 @@ u8 probe_body_hit(struct Obj *ctx, struct Obj *obj, s32 x, s32 y, s32 z, u8 dir,
     s32 cornerX;
     u32 hit;
 
-    hit = tile_blocks_move(ctx, x, y, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Actor *)ctx, x, y, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = x - cornerX;
-    hit = tile_blocks_move(ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = cornerX + x;
-    hit = tile_blocks_move(ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y - obj->bodyDepth, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = x - cornerX;
-    hit = tile_blocks_move(ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->bodyWidth, 2);
     cornerX = cornerX + x;
-    hit = tile_blocks_move(ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
+    hit = tile_blocks_move((struct Actor *)ctx, cornerX, y, z, obj->bodyHeight, dir, flags);
     return (u8)hit;
 }
 
@@ -810,7 +799,7 @@ u8 collide_boxes(struct Obj *obj, struct Obj *other, u16 margin, s8 chanceX, s8 
 
     step = margin * 0x100;
     roll = rand_below(100, mt19937_next());
-    obj_box_to_stack(box, obj, boxFlags, boxIndex);
+    obj_box_to_stack(box, (struct Enemy *)obj, boxFlags, boxIndex);
     xMin = box[0] * 0x100;
     xMax = box[1] * 0x100;
     yMin = box[3] * 0x100;
@@ -866,7 +855,7 @@ void random_cell_setup(struct Obj *obj, u32 callback)
         rec[0x20] = frame;
     }
     cell = gFrameAttrTable[(((u32)obj->flags216 << 28) >> 30 << 4) + (((u32)obj->flags24 << 29) >> 29) + 8];
-    obj_set_cell_coord(obj, cell, 0);
+    obj_set_cell_coord((struct FieldObj *)obj, cell, 0);
     ((struct Lo3 *)&obj->mode)->lo3 = 3;
 }
 
@@ -930,8 +919,6 @@ void tick_fire(void *ctx, struct State *state, u32 *out)
 u8 point_in_box(s16 *bounds, struct Obj *entry, s32 zMax, s32 zMin);
 u32 boxes_overlap(s16 *bounds, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
 u32 boxes_overlap_oriented(s16 *box, struct Obj *a, struct Obj *b, s32 zAbove, s32 zBelow);
-void obj_box_to_stack(s16 *out, struct Obj *obj, u16 flags, u16 index);
-void load_box_oriented(s16 *out, struct Obj *obj, u32 flags, u32 offset);
 /* Counts the wait timer at +0x1D2 down. When it runs out, sets the lined-up flag (flags at +0x1D6, bit 0),
    clears the moving flag (bit 1) and stores the next handler from +0x1AC in *out for the caller to run. */
 void tick_store(void *ctx, struct State *state, u32 *out)
@@ -948,7 +935,6 @@ void tick_store(void *ctx, struct State *state, u32 *out)
     }
 }
 
-u32 angle_of_vector16(s32 x, s32 y);
 void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 /* Behaviour step: turns the actor towards its owner's target, starts it moving there at its own speed
  * and remembers where it set out from; the move is then run by step_move_set_state_8 (mode 3). */

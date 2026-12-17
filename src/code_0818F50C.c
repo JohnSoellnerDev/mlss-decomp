@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "point1_obj.h"
+#include "effect/point_model_turn_rem6.h"
 
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn

@@ -5,6 +5,11 @@
 #include "struct/sub_bits12.h"
 #include "struct/seq_bits.h"
 #include "struct/move_obj.h"
+#include "field/map_loader.h"
+#include "field/obj_flags.h"
+#include "field/obj_motion.h"
+#include "field/obj_move.h"
+#include "field/obj_settle_on_tiles.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -108,9 +113,6 @@ struct SettleObj
 
 extern s16 gTableLedge[];
 void *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, ByteArg flag);
-void *tile_ptr_at(u8 *obj, s16 x, s16 y);
-void obj_set_sprite_link(struct LedgeObj *obj, u32 value);
-void obj_init_motion(struct SettleObj *obj, u32 a, s32 b, s32 c);
 
 void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 {
@@ -312,7 +314,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
         }
 
         /* the cell at the back edge */
-        cell = tile_ptr_at(obj->world, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & ~0xFFF) / 0x1000);
+        cell = (struct Tile *)tile_ptr_at(obj->world, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & ~0xFFF) / 0x1000);
 
         {
             s32 modeA;
@@ -692,7 +694,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
         if (obj->posZB <= obj->unk23E && ((struct GroundBits *)&obj->ground26)->art)
             obj->posZB = 0;
         else
-            obj_init_motion(obj, 0, -1, obj->unk23E);
+            obj_init_motion((struct FieldObj *)obj, 0, -1, obj->unk23E);
     }
 }
 
@@ -795,7 +797,7 @@ void obj_step_sequence(struct LedgeObj *obj)
         {
             if (obj->flags20F & OBJ_FLAG20F_LINKED)
             {
-                obj_set_sprite_link(obj, 0);
+                obj_set_sprite_link((struct FieldObj *)obj, 0);
                 cur = obj->seqPtr;
                 if ((*seqFlags & SEQ_DIR_MASK) == SEQ_DIR_BACKWARD)
                     next = cur - 2;
@@ -806,7 +808,7 @@ void obj_step_sequence(struct LedgeObj *obj)
             }
             else
             {
-                obj_set_sprite_link(obj, 1);
+                obj_set_sprite_link((struct FieldObj *)obj, 1);
                 *timer = obj->seqPtr[1];
             }
         }
@@ -815,7 +817,7 @@ void obj_step_sequence(struct LedgeObj *obj)
             link = 0;
             if (((struct SeqBits *)&obj->seqLo212)->dir == 1)
                 link = 1;
-            obj_set_sprite_link(obj, link);
+            obj_set_sprite_link((struct FieldObj *)obj, link);
             ((struct SeqBits *)&obj->seqLo212)->dir = 0;
             ((struct SubBits12 *)&obj->sub->unk12)->mode = obj->change213 >> 6;
         }

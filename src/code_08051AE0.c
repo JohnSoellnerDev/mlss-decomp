@@ -1,5 +1,14 @@
 #include "global.h"
 #include "structs.h"
+#include "field/map_loader.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_overlay.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
+#include "system/save_game.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -9,17 +18,10 @@ void thunk_set_r0_91_jump(void);
 #include "struct/bg_req_bits.h"
 #include "struct/save_opts.h"
 
-void task_insert(void *node, u8 kind, u32 data);
-void task_remove(void *node, u32 kind);
-void run_pending_obj_callbacks(void);
-void obj_release_parts(void *parts, u32 mode);
-void menu_obj_free(void *obj, u32 mode);
-void clamp_camera_to_map(u8 *obj, s16 x, s16 y);
 void voice_setup_params(void *track, void *src, u32 pitch, u32 a3, u32 a4, u32 a5, u32 a6,
                         u32 a7, u32 a8, u32 a9);
 u32 voice_set_data_ptr(void *track, u32 a1, u32 a2, u32 ptr);
 u32 track_run(void *track);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
@@ -28,35 +30,16 @@ extern u32 gVoiceListTable[];
 extern u8 *gBgRequestPtr;
 struct WinObj;
 struct TextBox;
-void frame_update(void);
-void serial_link_enable(void);
-void *heap_alloc(u32 size, u32 mode, const void *tag, u32 flags);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void heap_free_a(void *p);
-u32 read_varlen_plus1(const void *src);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *sprite, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void init_obj_09a8(u32 a, u32 b, u32 c, u32 d);
 void driver_tables_init(void *block, const void *params);
-void set_slot_target(u32 a, u32 b, s32 c);
-void set_slot_fields(u32 a, u32 b, u32 c);
 void load_tiles_and_voice(struct WinObj *obj, u32 flag);
 void textbox_draw_rows(struct TextBox *tb, s32 row);
 extern u32 *gRowPtrTable[];
 extern u16 gBoxTileTable[];
 void window_place(void *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram);
 u32 apply_display_flags(struct TextBox *tb);
-void update_obj_list(void);
-void set_slot_value(u32 a, s32 b);
 void textbox_setup_tiles(struct TextBox *tb);
 void textbox_place(struct TextBox *tb);
 void textbox_place_anchor(struct TextBox *tb, u32 a, u32 b);
-void serial_schedule(u32 a, u32 b, u32 c);
-void serial_link_disable(void);
-void heap_free_b(void *p);
-void obj_release_slots(void *sprite);
-void scene_start_task(void *node, u32 kind, const void *tag, u32 arg);
 extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
 extern u8 iwram_overlay[];
@@ -241,7 +224,7 @@ keep_x:
     }
     w->unk1E = clamped;
 keep_y:
-    clamp_camera_to_map(w->unk44, w->unk1C, w->unk1E);
+    clamp_camera_to_map((struct TrackObj *)w->unk44, w->unk1C, w->unk1E);
 }
 
 /* Frees a window: marks it as a window-state object, releases its parts, sub-block and menu object
@@ -252,18 +235,18 @@ void window_free(struct WinObj *w, u32 kind)
     run_pending_obj_callbacks();
     if (w->unk44 != 0)
     {
-        obj_release_parts(w->unk44, 3);
+        obj_release_parts((struct MapObj *)w->unk44, 3);
     }
     if (w->unk40 != 0)
     {
         *(u32 *)(w->unk40 + 0x18) = (u32)gWindowSubBlockClass;
-        task_remove(w->unk40, 3);
+        task_remove((struct ListNode *)w->unk40, 3);
     }
     if (w->unk48 != 0)
     {
-        menu_obj_free(w->unk48, 3);
+        menu_obj_free((struct MenuTable *)w->unk48, 3);
     }
-    task_remove(w, kind);
+    task_remove((struct ListNode *)w, kind);
 }
 
 /* Sets a window sub-block's class (+0x18) to gWindowSubBlockClass, then removes it from its task list with the given kind. */
@@ -276,7 +259,7 @@ void window_sub_block_remove(void *block, u32 kind)
 /* Inserts obj as a task of the given kind, then sets its class at +0x18 to the window sub-block class. */
 void *window_sub_block_init(void *obj, u8 kind, u32 data)
 {
-    task_insert(obj, kind, data);
+    task_insert(obj, kind, (u8 *)data);
     *(u32 *)((u8 *)obj + 0x18) = (u32)gWindowSubBlockClass;
     return obj;
 }
@@ -412,7 +395,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
   vu16 *ofs;
   u32 aligned;
   u32 zeroWord;
-  task_insert(tb, prio, tag);
+  task_insert((struct ListNode *)tb, prio, (u8 *)tag);
   tb->unk18 = gDescTextbox;
   gUnk_02000050 = 0xBF;
   gUnk_02000054 = 0x10;
@@ -422,7 +405,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
   ((struct BoxOpts *) (&tb->unk3C))->mode = mode;
   serial_link_enable();
   child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
-  task_insert(child, 8, (u32) gTagOtdr);
+  task_insert((struct ListNode *)child, 8, (u8 *) gTagOtdr);
   child->desc = gDescChild;
   tb->unk20 = child;
   child->owner = tb;
@@ -435,9 +418,9 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u32 tag, u32 mode)
   ((void (*)(u32, u8 *, u32)) gMemRoutines)(0, tb->unk48, 8);
   buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
   gUnk_03000C84(gSharedBg083a26d4, buf);
-  cpu_fast_set(buf, (void *) 0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
+  cpu_fast_set(buf, (void *) 0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) >> 2) & 0x1FFFFF);
   gUnk_03000C84(gOptionsMenuSheet, buf);
-  cpu_fast_set(buf, (void *) 0x06010000, (read_varlen_plus1(gOptionsMenuSheet) >> 2) & 0x1FFFFF);
+  cpu_fast_set(buf, (void *) 0x06010000, (read_varlen_plus1((u8 *)gOptionsMenuSheet) >> 2) & 0x1FFFFF);
   if (mode == 0)
   {
     u16 *row;
@@ -632,7 +615,7 @@ static inline void tb_teardown(struct TextBox *tb, u32 scene_arg, u16 *bldcnt)
         run_pending_obj_callbacks();
         if (tb->unk20 != 0)
         {
-            task_remove(tb->unk20, 3);
+            task_remove((struct ListNode *)tb->unk20, 3);
         }
         if (tb->unk40 != 0)
         {
@@ -658,10 +641,10 @@ static inline void tb_teardown(struct TextBox *tb, u32 scene_arg, u16 *bldcnt)
         gSys[0x31] = 2;
         *(u16 *)0x02000000 = 0; /* DISPCNT shadow */
         *bldcnt = 0x10;
-        task_remove(tb, 3);
+        task_remove((struct ListNode *)tb, 3);
     }
     scene = heap_alloc2(0xE4, 0, gTagSceneObj, 0);
-    scene_start_task(scene, 8, gTagSceneObj, scene_arg);
+    scene_start_task(scene, 8, (u32)gTagSceneObj, scene_arg);
 }
 
 void textbox_task_step(struct TextBox *tb)
@@ -999,7 +982,7 @@ void textbox_task_step(struct TextBox *tb)
                 tb->unk18 = gDescTextbox;
                 run_pending_obj_callbacks();
                 if (tb->unk20 != 0)
-                    task_remove(tb->unk20, 3);
+                    task_remove((struct ListNode *)tb->unk20, 3);
                 if (tb->unk40 != 0)
                     heap_free_a(tb->unk40);
                 if (tb->unk24 != 0)
@@ -1014,9 +997,9 @@ void textbox_task_step(struct TextBox *tb)
                 gSys[0x31] = 2;
                 *(u16 *)0x02000000 = 0;
                 *(u16 *)0x02000050 = 0x10;
-                task_remove(tb, 3);
+                task_remove((struct ListNode *)tb, 3);
             }
-            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 3);
+            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 3);
             return;
         }
         window_anim_step((struct AnimWin *)&tb->unk48);
@@ -1027,7 +1010,7 @@ void textbox_task_step(struct TextBox *tb)
             tb->unk18 = gDescTextbox;
             run_pending_obj_callbacks();
             if (tb->unk20 != 0)
-                task_remove(tb->unk20, 3);
+                task_remove((struct ListNode *)tb->unk20, 3);
             if (tb->unk40 != 0)
                 heap_free_a(tb->unk40);
             if (tb->unk24 != 0)
@@ -1042,15 +1025,14 @@ void textbox_task_step(struct TextBox *tb)
             gSys[0x31] = 2;
             *(u16 *)0x02000000 = 0;
             gUnk_02000050 = 0x10;
-            task_remove(tb, 3);
+            task_remove((struct ListNode *)tb, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 0);
+        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 0);
         return;
     }
     update_obj_list();
 }
 
-u32 save_to_eeprom(void);
 /* Copies the option bits of a text box (its BoxOpts at unk3C) into the system settings
    (gSys: language at 0x8C0, opt0/opt1 at 0x88A/0x88B) and the EEPROM save image's byte 8
    (gUnk_03000FFC + 8: language, opt0..opt2), then writes the save image to EEPROM. */

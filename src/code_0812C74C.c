@@ -7,6 +7,13 @@
 #include "struct/menu_keys.h"
 #include "struct/party_bro.h"
 #include "struct/menu_item_entry.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_screen.h"
+#include "menu/shop.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
 
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
@@ -65,21 +72,11 @@ extern u16 gUnk_0200000A; /* BG1CNT shadow */
 extern u16 gUnk_0200000C; /* BG2CNT shadow */
 extern const struct MenuItemEntry gItemTable[];
 
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
-void set_slot_value(u32 id, s32 value);
-void init_anim_record(void *rec, void *points, u16 count, s16 speed);
-void obj_release_slots(void *obj);
-u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode);
 u32 draw_sprite(u32 oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV);
 u32 draw_decimal_sprites(u8 flags, u32 value, u32 oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 void *memcpy(void *dst, const void *src, unsigned long n);
-void menu_cursor_update(struct MenuObj *obj);
 
 /* The shop's sell list: items, then gRowTable rows, then gRowTableC rows. Without the amount
  * cursor (bit 7 of cursorC4), A starts it with the amount carried as the most (worn gear left
@@ -161,7 +158,7 @@ u8 menu_list_input(struct MenuObj *obj)
             }
             if (obj->countA8 == 0)
             {
-                obj_release_slots(obj->cursor2C);
+                obj_release_slots((struct ObjNode *)obj->cursor2C);
                 return 2;
             }
             if (total == 7 && obj->countA8 == 6)
@@ -285,7 +282,7 @@ u8 menu_list_input(struct MenuObj *obj)
     }
     obj->cursor2C->y = obj->rowC5 * 11 + 0x1C;
     set_slot_value(0x5F, -1);
-    menu_cursor_update(obj);
+    menu_cursor_update((struct MenuList *)obj);
     obj->flagB8 = 1;
     obj->stepB9 = 1;
     return 0;
@@ -315,11 +312,11 @@ u8 menu_amount_input(struct MenuObj *obj)
             obj->points70[5] = 0x2C;
             obj->points70[2] = 0xC0;
             obj->points70[3] = obj->rowC5 * 11 + 0x18;
-            init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
+            init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
             obj->path68 = 0x1C00;
             obj->path6C = (obj->rowC5 * 11 + 0x18) << 8;
             set_slot_value(0x60, -1);
-            obj_release_slots(obj->cursor2C);
+            obj_release_slots((struct ObjNode *)obj->cursor2C);
         }
         input = obj->keys3C;
         if (input->newKeys2 & B_BUTTON)
@@ -509,10 +506,10 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->points70[3] = obj->rowC5 * 11 + 8;
                     set_slot_value(0x61, -1);
                 }
-                init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
+                init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
                 obj->path68 = 0x1C00;
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
-                obj_release_slots(obj->cursor2C);
+                obj_release_slots((struct ObjNode *)obj->cursor2C);
             }
             else if (obj->keys3C->newKeys2 & B_BUTTON)
             {
@@ -524,10 +521,10 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 obj->points70[5] = 0x2C;
                 obj->points70[2] = 0xC0;
                 obj->points70[3] = obj->rowC5 * 11 + 8;
-                init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
+                init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
                 obj->path68 = 0x1C00;
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
-                obj_release_slots(obj->cursor2C);
+                obj_release_slots((struct ObjNode *)obj->cursor2C);
                 set_slot_value(0x61, -1);
             }
             else if (obj->keys3C->newKeys2 & DPAD_LEFT)
@@ -621,10 +618,10 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                         obj->points70[5] = 0x2C;
                         obj->points70[2] = 0xC0;
                         obj->points70[3] = obj->rowC5 * 11 + 8;
-                        init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
+                        init_anim_record(obj->anim28, (u32)obj->points70, 3, 0xA00);
                         obj->path68 = 0x1C00;
                         obj->path6C = (obj->rowC5 * 11 + 8) << 8;
-                        obj_release_slots(obj->cursor2C);
+                        obj_release_slots((struct ObjNode *)obj->cursor2C);
                     }
                     else
                     {
@@ -826,9 +823,9 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
  * 0xC0, 0x2C. Then runs the object list passes once. */
 void menu_sprites_init(struct MenuObj *obj)
 {
-    obj->cursor2C = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record(obj->cursor2C, 0, -1, 0, 0);
-    sprite_update_cd0(obj->cursor2C);
+    obj->cursor2C = (struct MenuSprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->cursor2C, 0, -1, (void (*)(void *, s32))0, 0);
+    sprite_update_cd0((struct ObjNode *)obj->cursor2C);
     if (obj->flagsBD == 0 || !(obj->flagsBE & 1))
     {
         obj->cursor2C->x = 0x24;
@@ -848,8 +845,8 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->cursor2C->b1_29 = 0;
     obj->cursor2C->b5_29 = 0;
 
-    obj->hand30 = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record(obj->hand30, 6, -1, 0, 0);
+    obj->hand30 = (struct MenuSprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
     obj->hand30->x = 0xC0;
     obj->hand30->y = 0x2C;
     obj->hand30->attrE = 0xEFFF;

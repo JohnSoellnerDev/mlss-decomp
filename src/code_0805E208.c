@@ -3,39 +3,29 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/map_obj.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/map_obj_orbit.h"
+#include "effect/particle_points.h"
+#include "field/map_loader.h"
+#include "gfx/sprite_objects.h"
 
-void map_obj_begin_move(struct MapObj *obj);
-void map_obj_wait_index(struct MapObj *obj);
-void map_obj_wait_ready(struct MapObj *obj);
-void map_obj_place_and_count(struct MapObj *obj);
-void map_obj_count_down(struct MapObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct MapObj *owner);
-void sprite_set_action(struct MapObj *obj, u32 action, u32 arg, u32 extra);
-void start_motion(struct MapObj *obj);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-s32 is_state_busy(void);
-void wait_for_index(struct MapObj *obj);
-void load_layer_columns(struct MapObj *obj);
-void load_layer12_tiles(struct MapObj *obj, u32 unused);
-void draw_layer_metatiles(struct MapObj *obj);
-void map_view_load_map_state(struct MapObj *obj, u16 sel);
 void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 void task_remove(void *node, u32 kind);
 void heap_free_a(void *p);
 u32 dma_cancel_request(u32 dst);
 void obj_release(struct MapObj *obj);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void slide_out_step(struct MapObj *obj);
 
 extern const u8 gMapObjLoaderClass[];
 
 /* Loads the map's layer data and tiles, draws its metatiles, then DMAs the background map to VRAM 0x06000000. */
 void load_map_view(struct MapObj *obj)
 {
-    load_layer_columns(obj);
+    load_layer_columns((u8 *)obj);
     load_layer12_tiles(obj, 0);
-    draw_layer_metatiles(obj);
+    draw_layer_metatiles((u8 *)obj);
     dma_copy_or_queue(obj->bgMap, (void *)0x06000000, 0x3000, 0x20, 0);
 }
 
@@ -79,10 +69,6 @@ static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)parent)->bit5;
 }
 
-void slide_in_step(struct MapObj *obj);
-void map_obj_hide_step(struct MapObj *obj);
-void on_arrive(struct MapObj *obj);
-void obj_list_push_default(struct MapObj *obj);
 struct MapObj *obj_spawn(struct MapPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* Once the countdown animation has finished: play action 6 with effect 0x10EE at the object, hand
@@ -95,8 +81,8 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
+        effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         obj->state = map_obj_hide_step;
         upper = obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
@@ -104,10 +90,10 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         ((struct Flags78Bits *)&upper->mode78)->kind = 2;
         inherit_flags_77(obj, upper);
         upper->state = slide_in_step;
-        upper->handler68 = on_arrive;
+        upper->handler68 = (void (*)(struct MapObj *))on_arrive;
         upper->link = obj->link;
         upper->owner = obj->owner;
-        obj_list_push_default(upper);
+        obj_list_push_default((struct SpriteObj *)upper);
         upper->dx = 0x100;
         upper->timer = 0;
         upper->param9C = obj->param9C;
@@ -123,10 +109,10 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         ((struct Flags78Bits *)&lower->mode78)->kind = 2;
         inherit_flags_77(obj, lower);
         lower->state = slide_in_step;
-        lower->handler68 = on_arrive;
+        lower->handler68 = (void (*)(struct MapObj *))on_arrive;
         lower->link = obj->link;
         lower->owner = obj->owner;
-        obj_list_push_default(lower);
+        obj_list_push_default((struct SpriteObj *)lower);
         lower->dx = 0x100;
         lower->timer = 0;
         lower->param9C = obj->param9C;
@@ -159,7 +145,7 @@ void slide_in_step(struct MapObj *obj)
         camX = obj->posX / 0x100;
         camY = obj->posY / 0x100;
         camH = obj->posH / 0x100;
-        offset_three_words_camera(&camX, &camY, &camH, 0);
+        offset_three_words_camera((u32)(&camX), (u32)(&camY), (u32)(&camH), 0);
     }
     else
     {
@@ -186,7 +172,7 @@ void slide_out_step(struct MapObj *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posH / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
     if (screenX < -0x10)
     {
         obj_release(obj);
@@ -198,8 +184,8 @@ void map_obj_hide_step(struct MapObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 2, 0, 0);
-        obj->state = wait_for_index;
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+        obj->state = (void (*)(struct MapObj *))wait_for_index;
     }
 }
 
@@ -225,8 +211,8 @@ void map_obj_begin_move(struct MapObj *obj)
     *flags79 |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 2, 0, 0);
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj->state = map_obj_wait_index;
     set_slot_value(0x11B, -1);
 }
@@ -248,7 +234,7 @@ void map_obj_wait_ready(struct MapObj *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = map_obj_place_and_count;
     }
 }
@@ -260,10 +246,10 @@ void map_obj_place_and_count(struct MapObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->timer = obj->wait;
         obj->state = map_obj_count_down;
-        effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         set_slot_value(0x120, -1);
     }
 }
@@ -278,7 +264,7 @@ void map_obj_count_down(struct MapObj *obj)
         obj->timer--;
         if ((s16)obj->timer <= 0)
         {
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             obj->state = map_view_map_obj_setup_sprites;
         }
     }

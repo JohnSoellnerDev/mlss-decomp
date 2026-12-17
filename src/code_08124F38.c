@@ -7,6 +7,18 @@
 #include "struct/sys_bits888.h"
 #include "struct/save_file.h"
 #include "struct/sys_flags888.h"
+#include "menu/menu_objects.h"
+#include "menu/party_stats.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_overlay.h"
+#include "scene/script_owner.h"
+#include "scene/sprite_nodes.h"
+#include "script/party_rewards.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "system/save_slots.h"
+#include "text/text_window.h"
 
 struct ByteBit1
 {
@@ -132,24 +144,10 @@ extern u8 gUnk_03000388[];
 #define KEY_REPEAT_DELAY 8
 #define KEY_REPEAT_RATE 9
 
-void owner_destroy(void *obj, u32 kind);
-void run_pending_obj_callbacks(void);
-void heap_free_a(void *p);
-void menu_obj_free(void *obj, u32 kind);
-void task_remove(void *node, u32 kind);
-void task_insert(void *node, u8 kind, u32 data);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *create_child_task(void *task, u8 kind, const void *data);
-void *menu_obj_init(void *obj, u32 kind, const void *tag, u32 flag);
-void frame_update(void);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 u8 *ptr_03000ffc_plus_1ff8(void);
 
-void slot_set_mode(u32 i, u32 v, u8 flag);
-void slot_reset(u32 id);
-u32 slot_bit_test(u32 a);
-void set_slot_fields(u32 a, u32 b, u32 c);
-void sound_dma_reset(void);
 void sound_driver_init(void);
 u16 eeprom_write_block_wait(u16 idx, void *data);
 u32 eeprom_verify(u16 idx, void *data);
@@ -867,7 +865,7 @@ struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u32 arg, u16 flags
     struct ScreenObj **taskSlot;
     struct ScreenObj **menuSlot;
 
-    task_insert(obj, kind, arg);
+    task_insert((struct ListNode *)obj, kind, (u8 *)arg);
     obj->cls18 = gSaveScreenClass;
     obj->flagsE4 = flags;
     obj->settings50 = gUnk_03000388;
@@ -878,7 +876,7 @@ struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u32 arg, u16 flags
     taskSlot = &obj->childTask158;
     *taskSlot = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, gOpenScreenTaskTag);
     menuSlot = &obj->childObj15C;
-    menu = menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8, gOpenScreenObjTag, 8);
+    menu = (struct ScreenObj *)menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8, gOpenScreenObjTag, 8);
     *menuSlot = menu;
     (*taskSlot)->unk14 = obj;
     menu->unk14 = obj;
@@ -908,10 +906,10 @@ void close_screen(struct ScreenObj *screen, u32 kind)
     if (screen->heapBlock54 != 0)
         heap_free_a(screen->heapBlock54);
     if (screen->childObj15C != 0)
-        menu_obj_free(screen->childObj15C, 3);
+        menu_obj_free((struct MenuTable *)screen->childObj15C, 3);
     if (screen->childTask158 != 0)
-        task_remove(screen->childTask158, 3);
-    task_remove(screen, kind);
+        task_remove((struct ListNode *)screen->childTask158, 3);
+    task_remove((struct ListNode *)screen, kind);
 }
 
 extern const u8 gSaveTileBufTag[];
@@ -925,41 +923,19 @@ extern u16 gUnk_02000080;
 void sub_0800063C(void);
 
 void update_entry_flags(struct ScreenObj *obj);
-void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void heap_free(void *p);
 void *rom_table_entry(u32 index, s32 *len);
-u32 read_varlen_plus1(const void *src);
 s32 unpack_to_block(const void *src, void *dst, u32 mode);
-void refresh_hud_tiles(void *tiles);
-void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3);
-void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse);
 void obj_build_sprite_list(struct ScreenObj *obj);
-void text_window_open(void);
-void text_window_close(void);
-void *owner_create(void *owner, u32 prio, const u8 *tag);
-u32 owner_init_entry(void *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, u32 gfx, u16 bgArg, u32 curWord20, u8 curMid4, u8 keep_slots);
 void obj_redraw_box(struct ScreenObj *obj);
 void reset_child_anim(struct ScreenObj *obj);
 void start_child_anim(struct ScreenObj *obj, u32 arg);
 u8 child_busy(struct ScreenObj *obj);
 u8 obj_anim_step(struct ScreenObj *obj);
 u16 eeprom_store_blocks(u16 first, u32 count);
-void release_obj_131c(void *obj);
 void save_slot(u32 mode);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 void fill_tile_rect(void *map, s32 x, s32 y, s32 width, s32 height, u16 first, u8 flag);
-void free_list_move(void *head, void *block);
-void serial_free_buffers(void);
-void scene_start_task(void *node, u32 kind, const void *tag, u32 arg);
-void load_save_slot(void);
 void state_load(void);
-void set_sys24_request(u32 value);
-void link_window_open(u32 mode);
-void init_party_state(void);
 
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
@@ -1006,7 +982,7 @@ void save_screen_task(struct ScreenObj *obj)
         break;
     }
     case 2:
-        refresh_hud_tiles(obj->bufCC);
+        refresh_hud_tiles((u32)obj->bufCC);
         cpu_set(obj->bufCC, (void *)0x06010400, (obj->sizeD0 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->bufCC);
         obj->state = 3;
@@ -1122,7 +1098,7 @@ void save_screen_task(struct ScreenObj *obj)
             break;
         }
         owner = &obj->auxObj160;
-        *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, gSaveScreenOwnerTag);
+        *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u32)gSaveScreenOwnerTag);
         ((struct ScreenObj *)*owner)->unk14 = obj;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x20);
         obj->entry60 = owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, (u32)obj->heapBlock54, 0, 0x7000, 0xF, 1);
@@ -1181,7 +1157,7 @@ void save_screen_task(struct ScreenObj *obj)
                 if (obj->modeF0 == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
+                        release_obj_131c((struct ObjNode *)obj->slotSprites20[obj->slotFA * 2 + i]);
                 }
                 if (obj->modeF0 == 2)
                 {
@@ -1214,12 +1190,12 @@ void save_screen_task(struct ScreenObj *obj)
                 u8 *sys;
 
                 for (i = 0; i < 2; i++)
-                    release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
+                    release_obj_131c((struct ObjNode *)obj->slotSprites20[obj->slotFA * 2 + i]);
                 ((struct SaveCtl *)&gUnk_03000D40)->slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
-                sprite_update_cd0(obj->cursor1C);
+                sprite_update_cd0((struct ObjNode *)obj->cursor1C);
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
@@ -1246,13 +1222,13 @@ void save_screen_task(struct ScreenObj *obj)
                             || obj->rows100[obj->order154[obj->unkFB - 1]].mode == i))
                     {
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]
-                            = create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].kind, 1, -1, -1, -1, -1);
+                            = (struct SlotSprite *)create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].kind, 1, -1, -1, -1, -1);
                         obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record, -1, 0, 0);
                         obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record,
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, 0, 0);
-                        sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
+                        sprite_update_cd0((struct ObjNode *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b4_12 = 1;
@@ -1261,9 +1237,9 @@ void save_screen_task(struct ScreenObj *obj)
                     else
                     {
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = (struct SlotSprite *)create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
                         obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, 0, 0);
-                        sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
+                        sprite_update_cd0((struct ObjNode *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
                     }
@@ -1280,7 +1256,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
-                sprite_update_cd0(obj->cursor1C);
+                sprite_update_cd0((struct ObjNode *)obj->cursor1C);
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
@@ -1342,7 +1318,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->timerEC = 0;
         obj->modeF0 = 0;
         obj->unkEE = 1;
-        sprite_update_cd0(obj->cursor1C);
+        sprite_update_cd0((struct ObjNode *)obj->cursor1C);
         obj->cursor1C->x = obj->slotFA * 32 + 32;
         obj->cursor1C->y = 0x16;
         obj->state = 13;
@@ -1364,7 +1340,7 @@ void save_screen_task(struct ScreenObj *obj)
         if (child_busy(obj))
             break;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
-        free_list_move((void *)obj->entry60, obj->tiles58 - OWNER_VRAM_BASE(obj));
+        free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
         gUnk_02000080 = 0;
         sys = gSys;
@@ -1379,7 +1355,7 @@ void save_screen_task(struct ScreenObj *obj)
             if (obj != NULL)
                 close_screen(obj, 3);
             serial_free_buffers();
-            scene_start_task(heap_alloc2(0xE4, 0, gSaveFinishSceneTag, 0), 8, gSaveFinishSceneTag, 1);
+            scene_start_task(heap_alloc2(0xE4, 0, gSaveFinishSceneTag, 0), 8, (u32)gSaveFinishSceneTag, 1);
             break;
         }
         if ((obj->slotsUsedF1 >> obj->slotFA) & 1)

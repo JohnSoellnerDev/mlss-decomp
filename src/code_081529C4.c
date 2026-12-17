@@ -5,39 +5,23 @@
 #include "struct/sprite_bits1_f.h"
 #include "struct/cam_target.h"
 #include "struct/sprite_flags11.h"
+#include "actor/hero_chasers.h"
+#include "actor/leaper.h"
+#include "actor/light_chaser.h"
+#include "minigame/jump_rope.h"
+#include "scene/digit_counter.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "scene/transition_scene.h"
+#include "scene/transition_states.h"
+#include "system/agb_main.h"
 
-void obj_clear_offset_14(void *obj);
-void obj_set_char_offset(void *obj);
 void cam_update(void *obj, u32 mode);
-void obj_set_sprite_kind(void *obj, u32 kind);
 void obj_place_on_screen(void *obj, s32 *pos);
-void obj_release_all(void *obj, u32 mode);
-void obj_release_child(void *obj, u32 mode);
 void obj_release_two_children(void *obj, u32 mode);
-void window_destroy(void *win, u32 flags);
 void obj_free_tile_bufs(void *obj);
-void set_slot_value(u32 id, s32 value);
 s32 view_coord(void *ctx, s32 pos);
 void obj_set_vy_if_free(void *obj, s32 vy);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void *obj_create_e3c0(void *obj, void *record, u32 zero);
-void *obj_init_e380(void *obj, void *record, u32 zero);
-void *set_class_e300_ex(void *obj, void *record, u32 zero);
-void transition_states_obj_setup_sprites(void *obj);
-void *obj_create_e2c0(void *obj, void *record, u32 zero);
-void *obj_create_e280(void *obj, void *record, u32 zero);
-void *obj_create_e240_random(void *obj, void *record, u32 zero);
-void *obj_create_e200(void *obj, void *record, u32 zero);
-void *set_class_e1c0_ex(void *obj, void *record, u32 zero);
-void *set_class_e180_ex(void *obj, void *record, u32 zero);
-void *set_class_e140_ex(void *obj, void *record, u32 zero);
-void *obj_init_e100(void *obj, void *record, u32 zero);
-void *set_class_e0c0_ex(void *obj, void *record, u32 zero);
-void *obj_init_e080(void *obj, void *record, u32 zero);
-void *set_class_e040_ex(void *obj, void *record, u32 zero);
-void *set_class_e000_ex(void *obj, void *record, u32 zero);
-void *set_class_dfc0_ex(void *obj, void *record, u32 zero);
-void *set_class_df80_ex(void *obj, void *record, u32 zero);
 
 struct CharObj
 {
@@ -330,14 +314,10 @@ struct BobSprite
 };
 
 u32 obj_point_in_iris(void *iris, s32 *a, s32 *b);
-void obj_enter_state2(void *obj);
-void obj_start_fall(void *obj, s32 speed);
 
 extern const struct SceneStateRow gSceneStateTable_083CCAC0[];
 extern struct GameState *gGamePtr;
 
-void *obj_get_sprite(void *obj);
-void obj_add_value(void *obj, s32 value);
 u32 obj_tick_state(struct HeroObj *obj, void *ctx, s16 speed, u32 arg3);
 
 // Destroys and frees everything the scene holds: its 256 objects (through each one's virtual
@@ -399,15 +379,9 @@ struct SceneObj
     s16 unk34;
 };
 
-void game_countdown_1f2a(struct GameState *game);
-void game_set_1f28(struct GameState *game, s32 value);
 u32 mt19937_next(void);
-void obj_update_view_pos(void *obj, void *pos);
 u32 hitboxes_overlap(void *a, void *b);
-s32 obj_get_value(void *obj);
-void obj_clear_field20(void *obj);
 void obj_set_value_steps(void *obj, s32 value);
-void obj_shake_or_countdown(void *obj);
 void game_update_camera(struct GameState *game);
 void game_clamp_camera(struct GameState *game);
 
@@ -419,7 +393,7 @@ u32 transition_scene_update(struct GameState *game)
     s32 j;
 
     result = 0;
-    game_countdown_1f2a(game);
+    game_countdown_1f2a((struct GameVars *)game);
     cam = *(struct Vec2 *)&game->camX;
     if (!(game->flags & 0x10))
     {
@@ -443,14 +417,14 @@ u32 transition_scene_update(struct GameState *game)
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
             result = 3;
         game_update_camera(game);
-        obj_update_view_pos(*hero, game->tileBufs[0]);
+        obj_update_view_pos((struct SceneObj *)(*hero), (u32)game->tileBufs[0]);
     }
     {
         struct CharObj **hero = &game->charB;
 
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0))
             result = 3;
-        obj_update_view_pos(*hero, game->tileBufs[1]);
+        obj_update_view_pos((struct SceneObj *)(*hero), (u32)game->tileBufs[1]);
     }
 
     for (i = 2; i < 0x100; i++)
@@ -515,7 +489,7 @@ u32 transition_scene_update(struct GameState *game)
 
                 if (hitboxes_overlap(obj, *hero) && !(game->flags & 0x10))
                 {
-                    game_set_1f28(game, 0x46);
+                    game_set_1f28((struct GameVars *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 }
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
@@ -528,7 +502,7 @@ u32 transition_scene_update(struct GameState *game)
 
                 if (hitboxes_overlap(obj, *hero) && !(game->flags & 0x10))
                 {
-                    game_set_1f28(game, 0x46);
+                    game_set_1f28((struct GameVars *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 5);
                 }
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
@@ -713,19 +687,19 @@ void game_update_camera(struct GameState *game)
             lightX = game->camTarget->ofsX >> 8;
             if (lightX > 10)
             {
-                obj_set_sprite_kind(game->charA, 0);
+                obj_set_sprite_kind((struct TransObj *)game->charA, 0);
             }
             else if (lightX > 4)
             {
-                obj_set_sprite_kind(game->charA, 4);
+                obj_set_sprite_kind((struct TransObj *)game->charA, 4);
             }
             else if (lightX > -5)
             {
-                obj_set_sprite_kind(game->charA, 5);
+                obj_set_sprite_kind((struct TransObj *)game->charA, 5);
             }
             else
             {
-                obj_set_sprite_kind(game->charA, 6);
+                obj_set_sprite_kind((struct TransObj *)game->charA, 6);
             }
         }
     }
@@ -800,10 +774,10 @@ void *obj_create(void *unused, struct ObjRecord *record)
         klass->fn14((u8 *)obj + klass->off10, 0, 0, 0, 1);
         return obj;
     case 2:
-        obj = obj_init_e380(heap_alloc2(0x44, 1, gHeapTagObjKind2, 0), record, 0);
+        obj = obj_init_e380(heap_alloc2(0x44, 1, gHeapTagObjKind2, 0), (u32)record, 0);
         return obj;
     case 4:
-        obj = set_class_e300_ex(heap_alloc2(0x40, 1, gHeapTagObjKind4, 0), record, 0);
+        obj = set_class_e300_ex(heap_alloc2(0x40, 1, gHeapTagObjKind4, 0), (u32)record, 0);
         transition_states_obj_setup_sprites(obj);
         return obj;
     case 5:
@@ -813,41 +787,41 @@ void *obj_create(void *unused, struct ObjRecord *record)
         obj = obj_create_e280(heap_alloc2(0x44, 1, gHeapTagObjKind6, 0), record, 0);
         return obj;
     case 7:
-        obj = obj_create_e240_random(heap_alloc2(0x3C, 1, gHeapTagObjKind7, 0), record, 0);
+        obj = obj_create_e240_random(heap_alloc2(0x3C, 1, gHeapTagObjKind7, 0), (u32)record, 0);
         return obj;
     case 9:
-        obj = obj_create_e200(heap_alloc2(0x3C, 1, gHeapTagObjKind9, 0), record, 0);
+        obj = obj_create_e200(heap_alloc2(0x3C, 1, gHeapTagObjKind9, 0), (u32)record, 0);
         return obj;
     case 8:
-        obj = set_class_e1c0_ex(heap_alloc2(0x38, 1, gHeapTagObjKind8, 0), record, 0);
+        obj = set_class_e1c0_ex(heap_alloc2(0x38, 1, gHeapTagObjKind8, 0), (u32)record, 0);
         return obj;
     case 16:
         /* shares kind 8's heap tag */
-        obj = set_class_e180_ex(heap_alloc2(0x38, 1, gHeapTagObjKind8, 0), record, 0);
+        obj = set_class_e180_ex(heap_alloc2(0x38, 1, gHeapTagObjKind8, 0), (u32)record, 0);
         return obj;
     case 11:
-        obj = set_class_e140_ex(heap_alloc2(0x38, 1, gHeapTagObjE140, 0), record, 0);
+        obj = set_class_e140_ex(heap_alloc2(0x38, 1, gHeapTagObjE140, 0), (u32)record, 0);
         return obj;
     case 12:
-        obj = obj_init_e100(heap_alloc2(0x3C, 1, gHeapTagObjE100, 0), record, 0);
+        obj = obj_init_e100(heap_alloc2(0x3C, 1, gHeapTagObjE100, 0), (u32)record, 0);
         return obj;
     case 13:
-        obj = set_class_e0c0_ex(heap_alloc2(0x38, 1, gHeapTagObjE0c0, 0), record, 0);
+        obj = set_class_e0c0_ex(heap_alloc2(0x38, 1, gHeapTagObjE0c0, 0), (u32)record, 0);
         return obj;
     case 14:
-        obj = obj_init_e080(heap_alloc2(0x40, 1, gHeapTagObjE080, 0), record, 0);
+        obj = obj_init_e080(heap_alloc2(0x40, 1, gHeapTagObjE080, 0), (u32)record, 0);
         return obj;
     case 17:
-        obj = set_class_e000_ex(heap_alloc2(0x40, 1, gHeapTagObjE000, 0), record, 0);
+        obj = set_class_e000_ex(heap_alloc2(0x40, 1, gHeapTagObjE000, 0), (u32)record, 0);
         return obj;
     case 15:
-        obj = set_class_e040_ex(heap_alloc2(0x3C, 1, gHeapTagObjE040, 0), record, 0);
+        obj = set_class_e040_ex(heap_alloc2(0x3C, 1, gHeapTagObjE040, 0), (u32)record, 0);
         return obj;
     case 18:
-        obj = set_class_dfc0_ex(heap_alloc2(0x38, 1, gHeapTagObjDfc0, 0), record, 0);
+        obj = set_class_dfc0_ex(heap_alloc2(0x38, 1, gHeapTagObjDfc0, 0), (u32)record, 0);
         return obj;
     case 19:
-        obj = set_class_df80_ex(heap_alloc2(0x3C, 1, gHeapTagObjDf80, 0), record, 0);
+        obj = set_class_df80_ex(heap_alloc2(0x3C, 1, gHeapTagObjDf80, 0), (u32)record, 0);
         return obj;
     case 3:
     case 10:
@@ -866,19 +840,17 @@ void game_set_chars_active(struct GameState *game, u32 active)
     if (active != 0)
     {
         game->flags = (game->flags & 0xFFF6) | 0x10;
-        obj_clear_offset_14(game->charA);
-        obj_clear_offset_14(game->charB);
+        obj_clear_offset_14((struct SceneObj *)game->charA);
+        obj_clear_offset_14((struct SceneObj *)game->charB);
     }
     else
     {
         game->flags = (game->flags | setMask) & clearMask;
-        obj_set_char_offset(game->charA);
-        obj_set_char_offset(game->charB);
+        obj_set_char_offset((struct SceneObj *)game->charA);
+        obj_set_char_offset((struct SceneObj *)game->charB);
     }
 }
 
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
 void obj_scroll_tile_ring(u8 *bufs, s32 x, s32 y);
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
@@ -990,15 +962,15 @@ u32 obj_mode_switch(struct HeroObj *hero, void *ctx, u16 speed, u32 arg3, u8 msg
         hurtFlag = CHAR_FLAG_HURT;
         hero->flags = hero->flags | hurtFlag;
         hero->hurtTimer = 100;
-        sprite = obj_get_sprite(hero);
+        sprite = obj_get_sprite((struct TransObj *)hero);
         hero->savedSpriteByte21 = ((u8 *) sprite)[0x21];
         if (hero->heroId == 0)
         {
-          obj_set_sprite_kind(hero, 0x28);
+          obj_set_sprite_kind((struct TransObj *)hero, 0x28);
         }
         else
         {
-          obj_set_sprite_kind(hero, 0x29);
+          obj_set_sprite_kind((struct TransObj *)hero, 0x29);
         }
         obj_add_value(gGamePtr->mainObj, -3);
       }
@@ -1023,7 +995,6 @@ u32 obj_mode_switch(struct HeroObj *hero, void *ctx, u16 speed, u32 arg3, u8 msg
 }
 
 s32 view_angle(void *ctx, s32 a, s32 b);
-void obj_step_by_speed(void *obj, void *ctx, s16 speed);
 // Per-frame update of a scene hero's body: it jumps when the jump key is down and it stands on the
 // floor, falls back to the floor, slides down a slope too steep to stand on, and flashes while hurt.
 // It moves the hero by its speed and ticks the child object the hero carries.
@@ -1075,7 +1046,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
                 angle = -view_angle(view, hero->x - 0x800, hero->x + 0x800);
             else if (hero->heroId == 1)
                 angle = -view_angle(view, hero->x - 0x400, hero->x + 0x400);
-            ((struct HeroSprite *)obj_get_sprite(hero))->rotation = angle << 8;
+            ((struct HeroSprite *)obj_get_sprite((struct TransObj *)hero))->rotation = angle << 8;
         }
         break;
     case HERO_STATE_AIR:
@@ -1107,7 +1078,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         hero->unk14 = 0;
         hero->unk1C = 0;
         hero->unk20 = 0;
-        ((struct HeroSprite *)obj_get_sprite(hero))->rotation = hero->baseSprite->rotation - 0x100;
+        ((struct HeroSprite *)obj_get_sprite((struct TransObj *)hero))->rotation = hero->baseSprite->rotation - 0x100;
         break;
     case 5:
         hero->state = 6;
@@ -1116,7 +1087,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
     {
         s32 floorY;
 
-        ((struct HeroSprite *)obj_get_sprite(hero))->rotation = 0;
+        ((struct HeroSprite *)obj_get_sprite((struct TransObj *)hero))->rotation = 0;
         hero->unk14 = 0;
         floorY = hero->floorY;
         if (hero->y > floorY)
@@ -1127,8 +1098,8 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         break;
     }
     }
-    obj_step_by_speed(hero, view, speed);
-    if (obj_get_sprite(hero) != 0 && (hero->flags & CHAR_FLAG_HURT))
+    obj_step_by_speed((struct SceneObj *)hero, (u32)view, speed);
+    if (obj_get_sprite((struct TransObj *)hero) != (struct SpriteObj *)0 && (hero->flags & CHAR_FLAG_HURT))
     {
         if (hero->child != 0)
         {
@@ -1155,15 +1126,15 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         if (timer < 0)
         {
             hero->flags &= ~CHAR_FLAG_HURT;
-            ((struct HeroSprite *)obj_get_sprite(hero))->bit5 = 0;
+            ((struct HeroSprite *)obj_get_sprite((struct TransObj *)hero))->bit5 = 0;
         }
         else if (timer <= 0x45)
         {
-            obj_set_sprite_kind(hero, hero->savedSpriteByte21);
+            obj_set_sprite_kind((struct TransObj *)hero, hero->savedSpriteByte21);
             if (hero->hurtTimer & 8)
-                ((struct HeroSprite *)obj_get_sprite(hero))->bit5 = 0;
+                ((struct HeroSprite *)obj_get_sprite((struct TransObj *)hero))->bit5 = 0;
             else
-                ((struct HeroSprite *)obj_get_sprite(hero))->bit5 = 1;
+                ((struct HeroSprite *)obj_get_sprite((struct TransObj *)hero))->bit5 = 1;
         }
     }
     return 0;
@@ -1212,7 +1183,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             if (dist_x <= 0x81FF)
             {
                 obj->timer = 15;
-                obj_set_sprite_kind(obj, 0x19);
+                obj_set_sprite_kind((struct TransObj *)obj, 0x19);
                 obj->state = DROP_STATE_SHAKING;
             }
             break;
@@ -1224,7 +1195,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             {
                 break;
             }
-            obj_set_sprite_kind(obj, 0x1A);
+            obj_set_sprite_kind((struct TransObj *)obj, 0x1A);
             obj->vx += obj->accelX;
             accel = (s16)gravity;
             accel += obj->accelY;
@@ -1234,9 +1205,9 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             if (obj->y > obj->groundY)
             {
                 set_slot_value(0x38, -1);
-                ((struct SpriteBits1F *)obj_get_sprite(obj))->a = obj->landedBits;
-                ((struct SpriteBits1F *)obj_get_sprite(obj))->b = obj->landedBits;
-                ((struct SpriteBits1F *)obj_get_sprite(obj))->c = obj->landedBits;
+                ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->a = obj->landedBits;
+                ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->b = obj->landedBits;
+                ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->c = obj->landedBits;
                 obj->sub->bit5 = 0;
                 obj_set_vy_if_free(gGamePtr->camTarget, (s16)obj->vy);
                 obj->timer = 20;
@@ -1305,7 +1276,7 @@ u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 
             if (dist_x <= 0x81FF)
             {
                 obj->timer = 15;
-                obj_set_sprite_kind(obj, 0x19);
+                obj_set_sprite_kind((struct TransObj *)obj, 0x19);
                 obj->state = DROP_STATE_SHAKING;
             }
             break;
@@ -1317,7 +1288,7 @@ u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 
             {
                 break;
             }
-            obj_set_sprite_kind(obj, 0x1A);
+            obj_set_sprite_kind((struct TransObj *)obj, 0x1A);
             obj->vx += obj->accelX;
             accel = (s16)gravity;
             accel += obj->accelY;
@@ -1378,15 +1349,15 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         if (obj->state == 3)
         {
             obj->bobPhase += 4;
-            ((struct BobSprite *)obj_get_sprite(obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
+            ((struct BobSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = (gCosineTable[obj->bobPhase & 0xFF] / 512) << 8;
             if (obj->unk26 == 1)
             {
                 if (obj->x - gGamePtr->charA->x <= 0xB3FF)
-                    obj_start_fall(obj, (s16)grav);
+                    obj_start_fall((struct TransObj *)obj, (s16)grav);
             }
             else if (obj->x - gGamePtr->charA->x < 0)
             {
-                obj_start_fall(obj, (s16)grav);
+                obj_start_fall((struct TransObj *)obj, (s16)grav);
             }
         }
         else if (obj->state == 2)
@@ -1428,21 +1399,21 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         {
             if (obj_point_in_iris(gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
             {
-                obj_enter_state2(obj);
+                obj_enter_state2((struct TransObj *)obj);
             }
             else
             {
                 s32 fall;
 
-                if (obj_get_sprite(obj) != 0)
+                if (obj_get_sprite((struct TransObj *)obj) != (struct SpriteObj *)0)
                 {
-                    obj_set_sprite_kind(obj, 4);
+                    obj_set_sprite_kind((struct TransObj *)obj, 4);
                     if (obj->x > gGamePtr->charA->x)
-                        ((struct BobSprite *)obj_get_sprite(obj))->bit6 = 0;
+                        ((struct BobSprite *)obj_get_sprite((struct TransObj *)obj))->bit6 = 0;
                     else
-                        ((struct BobSprite *)obj_get_sprite(obj))->bit6 = 1;
+                        ((struct BobSprite *)obj_get_sprite((struct TransObj *)obj))->bit6 = 1;
                 }
-                ((struct BobSprite *)obj_get_sprite(obj))->offsetY = 0;
+                ((struct BobSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;
                 obj->vx += obj->accelX;
                 fall = (s16)grav + obj->accelY;
                 obj->vy = obj->vy + fall;
@@ -1465,7 +1436,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         {
             if (obj_point_in_iris(gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
             {
-                obj_enter_state2(obj);
+                obj_enter_state2((struct TransObj *)obj);
             }
             else
             {

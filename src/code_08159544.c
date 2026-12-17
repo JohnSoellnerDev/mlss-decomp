@@ -3,6 +3,9 @@
 #include "ram_routines.h"
 #include "struct/class_vt.h"
 #include "struct/obj_class.h"
+#include "scene/obj_blocks.h"
+#include "scene/transition_scene.h"
+#include "scene/transition_states.h"
 
 struct SpriteObj
 {
@@ -100,14 +103,7 @@ extern const u8 gClassE300[];
 extern const u8 gClassE340[];
 extern const u8 gClassE380[];
 
-void sprite_set_pos_rel_cam(struct TransObj *obj, void *cam);
-void obj_reset(struct TransObj *obj, u32 flags);
-void obj_init_from_record(struct TransObj *obj, u32 arg);
-void obj_create_sprite(struct TransObj *obj, u32 zero);
-void release_obj_131c(void *p);
 u32 mt19937_next(void);
-struct SpriteObj *obj_get_sprite(struct TransObj *obj);
-void obj_set_sprite_kind(struct TransObj *obj, u32 kind);
 u32 rand_below(u32 n, u32 r);
 
 extern u8 *gGamePtr;
@@ -158,7 +154,7 @@ void set_class_e100(struct TransObj *obj, u32 flags)
     obj->klass30 = gClassE100;
     if (obj->unk34.child != 0)
     {
-        release_obj_131c(obj->unk34.child);
+        release_obj_131c((struct ObjNode *)obj->unk34.child);
         obj->unk34.child = 0;
     }
     obj_reset(obj, flags);

@@ -2,6 +2,10 @@
 #include "structs.h"
 #include "struct/anim_task.h"
 #include "struct/world.h"
+#include "actor/actor_candidates.h"
+#include "battle/battle_display.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct AnimObj
 {
@@ -80,45 +84,19 @@ enum AnimStatusBits
     ANIM_STATUS_BIT8000 = 0x8000
 };
 
-void set_slot_value(u32 id, s32 value);
-void *find_lowest_order_pose(u8 *pic);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 extern struct World *gWorld;
 extern u8 *gParty;
-void sound_stop_song(u32 song);
 extern s8 gPoseKindPct[];
 extern s8 gPoseChancePct[];
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void ensure_code_entry(u32 key);
-u8 is_state_busy(void);
-struct AnimTask *task_create_list_40(void (*entry)(struct AnimTask *));
-void state_hero_marker_end_quiet(struct AnimTask *owner);
-void state_hero_marker_begin(struct AnimTask *owner);
-void state_figure_end(struct AnimTask *owner);
-void state_figure_limit(struct AnimTask *owner);
-void state_wait_ready(struct AnimTask *owner);
-void task_wait_control(struct AnimTask *owner);
-s32 anim_bit1_chance(struct AnimObj *obj, s32 value);
-s32 anim_bit2_chance(struct AnimObj *obj, s32 value);
-s32 anim_bit100_step(struct AnimObj *obj, s32 value);
-s32 anim_bit200_step(struct AnimObj *obj, s32 value);
-s32 anim_bit400_step(struct AnimObj *obj, s32 value);
-s32 anim_chance_start(struct AnimObj *obj, s32 value);
-s32 anim_set_motion_a(struct AnimObj *obj, u16 value, s32 extra);
-s32 anim_set_motion_b(struct AnimObj *obj, u16 value, s32 extra);
-s32 anim_set_motion_c(struct AnimObj *obj, u16 value, s32 extra);
-s32 anim_roll_bit1000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit2000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit4000(struct AnimObj *obj, s32 chance);
-s32 anim_roll_bit8000(struct AnimObj *obj, s32 chance);
 
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
 static inline void anim_cache_lowest_pose(struct AnimObj *obj)
 {
     if ((obj->flags & 0x40) == 0)
     {
-        obj->lowestPose = find_lowest_order_pose((u8 *)obj + 8);
+        obj->lowestPose = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
         ((struct AnimFlags *)&obj->flags)->bit6 = 1;
     }
 }

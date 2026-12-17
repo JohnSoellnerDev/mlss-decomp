@@ -6,19 +6,13 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_scan.h"
 
 extern struct World *gWorld;
 extern u8 gSys[];
 
-void state_stack_advance_progress(struct HeroBody *body);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
-void obj_free_parts(struct HeroBody *body);
-void display_flush(void);
-void sprite_objects_draw_obj_tiles(u32 x, u32 y);
-void hero_b_anim_start_step2(struct HeroBody *body);
-void hero_b_active_fx_a_anim(struct HeroBody *body);
 
 static inline void world_mode_or2(void)
 {
@@ -156,7 +150,7 @@ void hero_b_step_c94a0(struct HeroBody *body)
     partner = body->partner;
     step_end = 0x4000;
     step_start = 0;
-    state_stack_advance_progress(b_body);
+    state_stack_advance_progress((struct Actor *)b_body);
 
     if (b_body->progress < step_end)
     {
@@ -177,11 +171,11 @@ void hero_b_step_c94a0(struct HeroBody *body)
 
     if (step_in_window(b_body, step_start, step_end))
     {
-        set_body_part(b_body, 2, 0, 0x14, 0);
+        set_body_part((struct SpriteObj *)b_body, 2, 0, 0x14, 0);
         if ((((struct HeroSysKeys *)gSys)->keys & 2) != 0)
         {
             body_set_pose(3, b_body, 0, -0x28);
-            obj_free_parts(b_body);
+            obj_free_parts((struct SpriteObj *)b_body);
             world_mode_or2();
             if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->m2 & ~2) == 0)
             {
@@ -207,7 +201,7 @@ void hero_b_step_c94a0(struct HeroBody *body)
         else
             frames_full(a_body, b_body, partner);
         display_flush();
-        obj_free_parts(b_body);
+        obj_free_parts((struct SpriteObj *)b_body);
         goto after_zero;
     }
 
@@ -227,7 +221,7 @@ void hero_b_step_c94a0(struct HeroBody *body)
     else
         frames_full(a_body, b_body, partner);
     display_flush();
-    obj_free_parts(b_body);
+    obj_free_parts((struct SpriteObj *)b_body);
     body_set_pose(6, b_body, 0, -0x28);
 
 after_zero:
@@ -250,7 +244,7 @@ after_zero:
     mode_bits = b_body->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
     {
-        sprite_set_action(b_body, 6, 0x2063, 0);
+        sprite_set_action((struct SpriteObj *)b_body, 6, 0x2063, 0);
         ((struct HeroSpriteBits *)&b_body->sprite->flags)->mode = 1;
     }
     mode_bits = b_body->mode & 6;

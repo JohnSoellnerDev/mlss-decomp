@@ -6,6 +6,16 @@
 #include "struct/sub_bits12.h"
 #include "struct/field_sub.h"
 #include "struct/flags216_bits.h"
+#include "effect/effect_state.h"
+#include "field/map_loader.h"
+#include "field/obj_entry_update.h"
+#include "field/obj_flags.h"
+#include "field/obj_motion.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "scene/sprite_nodes.h"
 
 extern const u8 gEntryUpdateTaskClass[];
 extern const u8 gObjUpdateOamTaskClass[];
@@ -218,18 +228,10 @@ extern const u8 gFrameAttrTable[];
 void task_insert(void *node, u8 kind);
 void task_remove(void *node, u32 kind);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void obj_reset_move_state(struct FieldObj *obj);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void obj_set_motion_params(struct FieldObj *obj, u16 a, u32 b, u32 d, u32 e);
-void load_object_def(u16 def, u8 index, struct FieldObj *obj);
 extern const u8 gObjBaseClass[];
 extern const u8 gSpriteFacingTable[];
 extern u8 gUnk_02000001[];
-void setup_obj_10bc(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
 
-void update_effect_slots(u32 effect);
-void obj_list_pass_0a8c(void);
-u32 build_sprite_oam(u8 *ent, u32 oam, u32 idx, u32 flip);
 extern u8 gSys[];
 extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;
@@ -283,7 +285,7 @@ void obj_update_oam(u8 *ent)
     s32 i;
 
     obj = *(u8 **)(ent + 0x14);
-    update_effect_slots(*(u32 *)(obj + 0x31C));
+    update_effect_slots((u8 **)(*(u32 *)(obj + 0x31C)));
     oam = ((struct SysKeysOam *)gSys)->oamCur;
     if (*(s16 *)(obj + 0x244) > -0x38)
     {
@@ -409,7 +411,6 @@ struct MapTile
     u8 doubled : 1;
 };
 
-struct MapTile *tile_ptr_at(u8 *map, s16 x, s16 y);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 /* What build_sprite_oam reads of a pair member's sprite description. */
@@ -526,7 +527,7 @@ struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *o
     long adjust = adjustArg.value;
     u32 flag = flagArg.value;
 
-    tile = tile_ptr_at(world, x / 0x1000, y / 0x1000);
+    tile = (struct MapTile *)tile_ptr_at(world, x / 0x1000, y / 0x1000);
     *outA = (tile->floor << 11) << tile->doubled;
     if (tile->top != 0 || (tile->high & flag))
     {
@@ -740,7 +741,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj_set_motion_params(obj, 0x200, 0x200, 0x52C, 0x75);
     if (def != -1)
     {
-        load_object_def(def, index, obj);
+        load_object_def(def, index, (struct DefObj *)obj);
     }
     return obj;
 }
@@ -964,10 +965,7 @@ void obj_update_state(struct FieldObj *obj)
     }
 }
 
-u32 find_entry_code(void *table, u32 key);
 u32 read_varlen_plus1(const void *src);
-void obj_load_part_shape(struct FieldObj *obj);
-struct FieldSub *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
 
 void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
@@ -987,19 +985,19 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->table334 = table;
     if (((struct SubSpriteSave *)obj)->valid)
     {
-        sub = create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
-        obj->spriteId = find_entry_code(table, obj->id218);
+        sub = (struct FieldSub *)create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
+        obj->spriteId = find_entry_code((u32)table, obj->id218);
     }
     else if (obj->unk222 != 0xFF)
     {
         obj->id218 = ids[obj->unk222];
         obj->extra21E = extras[obj->unk223];
-        sub = create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
-        obj->spriteId = find_entry_code(table, obj->id218);
+        sub = (struct FieldSub *)create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
+        obj->spriteId = find_entry_code((u32)table, obj->id218);
     }
     else
     {
-        sub = create_obj_de4(0, 0x8006, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, -1);
+        sub = (struct FieldSub *)create_obj_de4(0, 0x8006, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, -1);
         obj->id218 = 0x8006;
         obj->extra21E = (((sub->unk1E >> 4) + 1) << 12) | sub->unk1C;
     }
@@ -1035,9 +1033,9 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         record = obj->unk55;
         flip = 0;
     }
-    obj_load_record(sub, record, -1, 0, 0);
+    obj_load_record((struct RecObj *)sub, record, -1, (void (*)(void *, s32))0, 0);
     if (frame != -1)
-        obj_load_record(sub, record, frame, 0, 0);
+        obj_load_record((struct RecObj *)sub, record, frame, (void (*)(void *, s32))0, 0);
     if (sub->gfx48 != NULL)
     {
         s32 width = read_varlen_plus1(*(void **)(sub->gfx48 + 4)) >> 5;
@@ -1076,7 +1074,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->sub = sub;
     if (!(obj->flags212 & 0x20))
     {
-        obj_load_part_shape(obj);
+        obj_load_part_shape((struct ContactObj *)obj);
         ((struct ByteBits *)&obj->flags212)->b5 = 1;
     }
 }
@@ -1098,14 +1096,10 @@ void obj_update_special_flag(struct FieldObj *obj)
     isDefault <<= 7;
     flags = (*pf & 0x7F) | isDefault;
     *pf = flags;
-    setup_obj_10bc(obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
+    setup_obj_10bc((struct ObjNode *)obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
 }
 
-u32 find_entry_code(void *table, u32 key);
 u32 read_varlen_plus1(const void *src);
-void obj_queue_update(void *sprite);
-void obj_alloc_entry(struct FieldObj *obj, u8 mode);
-void obj_load_part_shape(struct FieldObj *obj);
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
    entry table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens
    the sub's width field to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3,
@@ -1117,7 +1111,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
     if (mode == 0)
     {
-        obj->spriteId = find_entry_code(obj->table334, (u16)(((((u32)obj->sub->unk1E << 28) >> 16) + 0x1000) | obj->sub->unk16));
+        obj->spriteId = find_entry_code((u32)obj->table334, (u16)(((((u32)obj->sub->unk1E << 28) >> 16) + 0x1000) | obj->sub->unk16));
         ((struct Flags216Bits *)obj)->bit6 = 0;
     }
     {
@@ -1133,7 +1127,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         record = attr & 0x7F;
     if (flip == -1)
         flip = attr >> 7;
-    obj_load_record(obj->sub, record, mode == 1 ? -1 : 0, 0, 0);
+    obj_load_record((struct RecObj *)obj->sub, record, mode == 1 ? -1 : 0, (void (*)(void *, s32))0, 0);
     if (mode == 1 && obj->sub->gfx48 != NULL)
     {
         s32 width = read_varlen_plus1(*(void **)(obj->sub->gfx48 + 4)) / 32;
@@ -1150,12 +1144,12 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     {
         u32 pair = ((struct SubBits12 *)obj->sub)->pair12;
 
-        obj_queue_update(obj->sub);
+        obj_queue_update((struct ObjNode *)obj->sub);
         ((struct SubBits12 *)obj->sub)->pair12 = pair;
         if (mode != 0 && (obj->flags20E & 0x40))
             obj_alloc_entry(obj, 0xFF);
     }
-    obj_load_part_shape(obj);
+    obj_load_part_shape((struct ContactObj *)obj);
 }
 
 /* Saves the sub sprite's state (mirror and flag bits, animation, frame and fields) into the
@@ -1308,15 +1302,12 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     }
     if (obj->sub->unk21 != record || ((struct SubBits11 *)obj->sub)->bit6 != flip || force != 0)
     {
-        obj_load_record(obj->sub, record, 0, 0, 0);
+        obj_load_record((struct RecObj *)obj->sub, record, 0, (void (*)(void *, s32))0, 0);
         ((struct SubBits11 *)obj->sub)->bit6 = flip;
     }
 }
 
 extern const s8 gMovementModeYOffsetTable[];
-void menu_entry_mark_1(void *table, u8 idx);
-void menu_entry_mark_2(void *table, u8 idx);
-void unlink_d54(void *ctl);
 /* Places an object on screen from its world position minus the camera (camX, camY), with a y offset
    for its movement mode, and puts that position and depth on its sub. An object linked to another
    (unk238) takes its height from that object. An object still in view is queued for the sub update
@@ -1368,7 +1359,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         {
             ((struct ByteBits *)&obj->flags217)->b0 = 1;
             pair = ((struct SubBits12 *)obj->sub)->pair12;
-            obj_queue_update(obj->sub);
+            obj_queue_update((struct ObjNode *)obj->sub);
             ((struct SubBits12 *)obj->sub)->pair12 = pair;
             if ((u8)obj->spriteSlot != 0xFF)
                 menu_entry_mark_1(obj->table334, obj->spriteSlot);
@@ -1385,7 +1376,7 @@ offscreen:
             if ((u8)obj->spriteSlot != 0xFF)
                 menu_entry_mark_2(obj->table334, obj->spriteSlot);
             obj->unk23D = unlinked;
-            unlink_d54(obj->sub);
+            unlink_d54((struct ObjNode *)obj->sub);
         }
     }
 }

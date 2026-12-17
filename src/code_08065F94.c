@@ -3,6 +3,9 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor_obj.h"
+#include "actor/actor_candidates.h"
+#include "actor/glide.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -31,10 +34,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
 }
 
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_list_push_default(struct ActorObj *obj);
-void on_arrive(struct ActorObj *obj);
-void obj_lift_step_finish(struct ActorObj *obj);
-u32 obj_lookup_slot_or_finish(struct ActorObj *obj);
 
 /* Spawns object 0x40A4 just above this one and throws it in an arc to the owner's target X: the arc
    lasts one frame per 2 pixels of distance and peaks 0x3000 (48 pixels) above its start. The child
@@ -61,10 +60,10 @@ void obj_spawn_linked_child(struct ActorObj *obj)
         } while (walk != NULL);
     }
     obj_child_flags(obj, child, 0x20);
-    child->handler68 = on_arrive;
+    child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
-    obj_list_push_default(child);
+    obj_list_push_default((struct SpriteObj *)child);
     child->handler60 = (void (*))(s32 (*))obj_lookup_slot_or_finish;
     child->byte74 = obj->byte74;
     child->targetX = obj->owner->part->targetX;

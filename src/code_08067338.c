@@ -5,22 +5,18 @@
 #include "struct/pose.h"
 #include "struct/actor_data.h"
 #include "struct/actor.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/arc_flight.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
 
-void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
-u32 is_state_busy(void);
-void wait_for_index(struct Actor *obj);
 void obj_release(struct Actor *obj);
-void partner_link_update(struct Actor *obj, struct Actor *other, u32 kind);
-void start_motion(struct Actor *obj);
 void set_slot_value(u32 id, u32 value);
 void sound_stop_song(u32 song);
 u32 mt19937_next(void);
-void obj_spawn_part_start(struct Actor *obj);
-void obj_list_push_default(struct Actor *obj);
 struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct Actor *obj);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
-void obj_detach_active(struct Pose *pose);
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -37,22 +33,6 @@ static inline s32 base_to_px(s32 v)
     return v >> 8;
 }
 
-void obj_countdown_step(struct Actor *obj);
-void obj_wait_free_action2_drop(struct Actor *obj);
-void obj_action11_then_idle(struct Actor *obj);
-void obj_begin_drop_motion(struct Actor *obj);
-void obj_wait_index_then_action(struct Actor *obj);
-void obj_timer_random_jump(struct Actor *obj);
-void obj_reset_to_spawn(struct Actor *obj);
-void obj_wait_slot_then_follow(struct Actor *obj);
-void obj_follow_owner_step(struct Actor *obj);
-void part_arc_land_spawn(struct Actor *obj);
-u32 actor_arc_flight_callback(struct Actor *obj);
-u32 obj_find_link_or_wait(struct Actor *obj, u32 key);
-void obj_timer_remove(struct Actor *obj);
-void obj_child_lost_recover(struct Actor *obj);
-void actor_landing_idle(struct Actor *obj);
-void obj_restart_follow(struct Actor *obj);
 
 /* Flies the part along a parabolic arc (paramA0 frames, paramA4/paramA8 the total X/Y travel,
    param9C the curve, targetH the apex height). On landing it plays sound 0x7C and either
@@ -108,11 +88,11 @@ u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
     s32 x;
     s32 y;
     s32 h;
-    partner_link_update(obj, other, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
     x = base_to_px(obj->baseX);
     y = base_to_px(obj->baseY);
     h = base_to_px(obj->baseH);
-    effect_spawn_at(id, x, y, h, obj);
+    effect_spawn_at(id, x, y, h, (struct ActorObj *)obj);
     obj_release(obj);
     return 0;
 }
@@ -123,7 +103,7 @@ void obj_start_countdown_action9(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 9, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         obj->step = 2;
         obj->state = obj_countdown_step;
     }
@@ -160,12 +140,12 @@ void obj_countdown_step(struct Actor *obj)
             obj->paramA4--;
             if (obj->paramA4 > 0)
             {
-                sprite_set_action(obj, 7, 0, 0);
-                obj->state = obj_spawn_part_start;
+                sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
+                obj->state = (void (*)(struct Actor *))obj_spawn_part_start;
             }
             else
             {
-                sprite_set_action(obj, 0xA, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
                 obj->state = obj_action11_then_idle;
             }
         }
@@ -178,7 +158,7 @@ void obj_wait_free_action2_drop(struct Actor *obj)
 {
     if (!is_state_busy())
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = obj_begin_drop_motion;
     }
 }
@@ -188,7 +168,7 @@ void obj_action11_then_idle(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         obj->state = wait_for_index;
     }
 }
@@ -208,8 +188,8 @@ void obj_begin_drop_motion(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
-        sprite_set_action(obj, 3, 0, 0);
+        start_motion((struct MotionObj *)obj);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = obj_wait_index_then_action;
     }
 }
@@ -222,11 +202,11 @@ void obj_wait_index_then_action(struct Actor *obj)
     {
         if (obj->param9C == 0)
         {
-            sprite_set_action(obj, 4, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         }
         else
         {
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         }
         obj->step = 4;
         obj->state = obj_timer_random_jump;
@@ -244,7 +224,7 @@ void obj_timer_random_jump(struct Actor *obj)
         obj->step--;
         if ((s16)obj->step <= 0)
         {
-            sprite_set_action(obj, 6, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
             obj->paramA0 = obj->param9C;
             obj->paramA4 = (mt19937_next() & 1) + 3;
             obj->state = obj_reset_to_spawn;
@@ -258,8 +238,8 @@ void obj_reset_to_spawn(struct Actor *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 7, 0, 0);
-        obj->state = obj_spawn_part_start;
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
+        obj->state = (void (*)(struct Actor *))obj_spawn_part_start;
     }
 }
 
@@ -277,8 +257,8 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
         *flagsPtr |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion(obj);
-        sprite_set_action(obj, 3, 0, 0);
+        start_motion((struct MotionObj *)obj);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = obj_wait_slot_then_follow;
         set_slot_value(0x11C, -1);
     }
@@ -294,7 +274,7 @@ void obj_wait_slot_then_follow(struct Actor *obj)
     {
         u8 *flags;
         sound_stop_song(0x11C);
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->targetX = ((struct ActorData *)obj->owner->data)->targetX + 0x1600;
         obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
         obj->targetH = obj->baseH;
@@ -302,8 +282,8 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         *flags |= 0x20; /* target is absolute, not relative to the current position */
         obj->motionSpeed = 0x200;
         obj->motionStart = framesLeft;
-        start_motion(obj);
-        obj_list_push_default(obj);
+        start_motion((struct MotionObj *)obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->field58 = (s32)actor_arc_flight_callback;
         obj->cb60 = obj_find_link_or_wait;
         obj->step = (mt19937_next() & 3) + 1;
@@ -329,7 +309,7 @@ void obj_follow_owner_step(struct Actor *obj)
             s32 halfDist;
             s32 curve;
 
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             obj->targetH = obj->param9C;
             obj->targetX = ((struct ActorData *)obj->owner->data)->targetX;
             obj->targetY = ((struct ActorData *)obj->owner->data)->targetY;
@@ -371,7 +351,7 @@ void obj_follow_owner_step(struct Actor *obj)
             *flagsPtr |= 0x20;
             obj->motionSpeed = 0x200;
             obj->motionStart = index;
-            start_motion(obj);
+            start_motion((struct MotionObj *)obj);
             obj->state = obj_restart_follow;
         }
     }
@@ -389,7 +369,7 @@ static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
     s32 x = base_to_px(child->baseX);
     s32 y = base_to_px(child->baseY);
     s32 h = base_to_px(child->baseH);
-    effect_spawn_at(id, x, y, h, obj);
+    effect_spawn_at(id, x, y, h, (struct ActorObj *)obj);
 }
 
 // Flies the part along a parabolic arc (timer frames out of paramA0, apex 0x3000 above

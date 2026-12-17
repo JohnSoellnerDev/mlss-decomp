@@ -2,6 +2,11 @@
 #include "structs.h"
 #include "struct/key_ram.h"
 #include "struct/effect_obj.h"
+#include "math/vec3_lerp.h"
+#include "minigame/jump_rope.h"
+#include "minigame/stack_game.h"
+#include "scene/scene_setup.h"
+#include "scene/sprite_nodes.h"
 
 extern const u8 gParticleClass[];
 extern const u8 gStackClass[];
@@ -30,15 +35,11 @@ void task_insert(void *node, u8 kind);
 void heap_free_b(void *p);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-void obj_list_pass_0a8c(void);
 u8 obj_is_done(void *obj);
 void *obj_init_big(void *obj, u32 first);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
-u32 rand_scaled(u32 count, u32 base);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void list_insert(void *list, void *node);
-void obj_update_anim_pair(struct EffectObj *obj, u32 a, u32 b);
-void obj_set_wait_60(struct EffectObj *obj);
 void obj_set_fields_18(void *obj, u32 a, u32 b, u32 c);
 extern const u8 gHeapTagHudCounterA[];
 extern const u8 gHeapTagHudCounterB[];
@@ -50,8 +51,6 @@ void obj_start_tween(u32 anim, u32 a, u32 b, u32 c, u32 d);
 void obj_tween_step(u32 anim);
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
-void window_destroy(void *window, u32 flags);
-void obj_run_callbacks(void);
 void set_flags_2_3(u32 hook);
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
@@ -477,7 +476,7 @@ struct EffectObj *obj_init_pair_e990(struct EffectObj *countdown, void *list)
         digit->unk1C = 0x3000;
     }
     obj_set_wait_60(countdown);
-    obj_update_anim_pair(countdown, 1, 0);
+    obj_update_anim_pair((struct DigitPair *)countdown, 1, 0);
     return countdown;
 }
 

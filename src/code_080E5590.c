@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "effect/particle_points.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -9,11 +10,8 @@ void thunk_set_r0_91_jump(void);
 void heap_free(void *p);
 void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void set_irq_callback(u32 kind, void *cb);
-void start_dma0_line_copy(void);
-void start_dma_window(void);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void driver_tables_init(u8 *block, u32 *params);
-u8 *set_text_buffer(u8 *buf);
 extern const u8 gTagYwav[];
 extern u8 *gUnk_03000F90;
 extern u8 *gUnk_03000FA4;
@@ -68,7 +66,6 @@ struct EdgePoint
     s32 y;
 };
 
-void sub_080E57D4(struct ListNode *head, void *key);
 
 /* gUnk_03000F90: the OBJ palettes (start..end-1) sub_080E5590 hands out, with the source palette
  * (0 when free) and shade each was loaded with. */

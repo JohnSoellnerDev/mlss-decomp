@@ -10,6 +10,21 @@
 #include "struct/word20_c.h"
 #include "struct/sys_keys28.h"
 #include "struct/bits33_c.h"
+#include "enemy/enemy_motion.h"
+#include "field/hit_block.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_motion.h"
+#include "field/obj_script_init.h"
+#include "field/obj_settle_on_tiles.h"
+#include "gfx/sprite_parts.h"
+#include "menu/item_use.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "scene/scene_obj.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
+#include "text/window.h"
 
 struct ObjVtable
 {
@@ -181,7 +196,6 @@ struct ObjAnimHalf33C
     u16 rest : 6;
 };
 
-u32 drop_roll(u16 index, u8 kind, u8 flag);
 
 /* a hit block's repeat hits (obj_apply_anim_code) */
 struct ObjTimers340
@@ -200,9 +214,6 @@ struct SpriteW28
     u16 rest : 7;
 };
 
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-u32 read_varlen_plus1(const void *src);
-void obj_load_part_shape(u8 *obj);
 
 /* window task header: state, linked block and class pointer */
 struct WinHead
@@ -216,17 +227,11 @@ struct WinHead
 extern u8 gUnk_03000C80[];
 extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
-void set_flags_2_3(void *p);
 void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
-void scroll_clamp(struct MapWindow *window);
 void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
 u8 sub_obj_running(void *menu);
-void set_slot_value(u32 id, s32 value);
-void run_pending_obj_callbacks(void);
 void obj_release_parts(void *parts, u32 mode);
-void task_remove(void *node, u32 kind);
 void menu_obj_free(void *obj, u32 kind);
-void update_obj_list(void);
 
 void obj_set_or_add_pos(u8 *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
 
@@ -271,48 +276,17 @@ extern u8 *gUnk_03000FC0;
 /* game flag set once the map's hit block `id` has been hit */
 #define BLOCK_HIT_FLAG(id) ((u16)((id) + 0x1360))
 extern const u16 gSpriteSelectAnimTable[];
-void set_flag(u8 *flags, u32 a, u32 b, u32 c);
-void reset_record_fields(u8 *obj);
-void obj_random_pick(u32 r0, u8 *obj, u32 *state);
-void obj_bind_callbacks(u32 arg, u8 *obj);
-void obj_call_hook_1a0(u32 a0, u8 *obj);
-void obj_create_sub(u8 *obj, u32 a, u32 b, u32 d);
-void obj_copy_sub_fields(u8 *obj);
-void obj_refresh_dirty(u8 *obj);
-void obj_refresh_motion_state(u8 *obj, u32 a);
-void obj_update_screen_pos(u8 *obj, u32 a, u32 b, u32 d);
-void obj_update_cell_levels(u8 *obj);
-u32 obj_emit_entry(u8 *obj, u32 a, u32 b);
 void obj_reset_link_fields(u8 *obj);
-void obj_resolve_contacts(u8 *obj, u32 a, u32 b, u32 d);
-u32 obj_step_toward_goal(u8 *obj);
 void obj_update_link_pos(u8 *obj, u32 a, u32 b);
-void obj_step_sequence(u8 *obj);
 void obj_sync_sprite_link(u8 *obj);
-void obj_queue_update(struct SpriteObj *sprite);
-void obj_list_pass_0a8c(void);
-void obj_init(u8 *obj, u32 a, u32 b);
-void init_object_from_def(u32 d, u8 *child, u8 *obj);
-void heap_free_b(void *p);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void wander_to_edge(u8 *obj, u16 a, s32 b);
-u32 angle_of_vector16(s32 x, s32 y);
-void obj_random_enter(u32 owner, u8 *obj, u32 *state);
-void obj_release_slots(u32 sprite);
-void sprite_update_cd0(u32 sprite);
-u8 step_pos_xy_c(u8 *obj);
-u32 zone_overlap_code(u32 owner, u8 *obj, u32 c);
-void tick_store(void);
-void unlink_d54(void *ctl);
-void obj_load_record(void *rec, u32 a, u32 b, u32 c, u32 d);
 
 extern const u8 gObjBaseClass[];
 extern const u8 gObjForwardChildClass[];
 extern const u8 gObjAttachedChildClass[];
 extern const u8 gObjFlagsClass[];
 extern const u8 gObjStateClass[];
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
@@ -410,9 +384,9 @@ u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked)
     u8 d8;
 
     d8 = defIndex;
-    obj_init(obj, a, b);
+    obj_init((struct FieldObj *)obj, a, b);
     ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjAttachedChildClass;
-    init_object_from_def(d8, linked, obj);
+    init_object_from_def(d8, (struct DefObj *)linked, (struct DefObj *)obj);
     ((struct Bit0 *)(obj + 0x20C))->b0 = 0;
     ((struct Bit1 *)(obj + 0x20F))->b1 = 0;
     ((struct ChildObj *)obj)->child = (struct ChildObj *)linked;
@@ -445,7 +419,7 @@ u32 forward_child_68(u8 *obj)
     struct VtSlot *slot;
     u32 result;
 
-    result = obj_step_toward_goal(obj);
+    result = obj_step_toward_goal((struct ContactObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -464,7 +438,7 @@ void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
     u8 flag8;
 
     flag8 = flag;
-    obj_resolve_contacts(obj, list, count, flag8);
+    obj_resolve_contacts((struct ContactObj *)obj, (struct ContactObj **)list, count, flag8);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -497,7 +471,7 @@ u32 forward_child_50(u8 *obj, u32 a, u32 b)
     struct VtSlot *entry;
     u32 result;
 
-    result = obj_emit_entry(obj, a, b);
+    result = (u32)obj_emit_entry((struct ContactObj *)obj, (struct OamNode *)a, (struct ContactObj **)b);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -514,7 +488,7 @@ void forward_child_88(u8 *obj)
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_step_sequence(obj);
+    obj_step_sequence((struct LedgeObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -530,7 +504,7 @@ void forward_child_48(u8 *obj)
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_update_cell_levels(obj);
+    obj_update_cell_levels((struct ContactObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -550,7 +524,7 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
 
     x = (s16)camX;
     y = (s16)camY;
-    obj_update_screen_pos(obj, x, y, objs);
+    obj_update_screen_pos((struct FieldObj *)obj, x, y, (struct FieldObj **)objs);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -583,7 +557,7 @@ void forward_child_28(u8 *obj)
     struct ChildObj *child;
     struct ObjVtable *vtable;
 
-    obj_refresh_dirty(obj);
+    obj_refresh_dirty((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -599,7 +573,7 @@ void forward_child_30(u8 *obj, u32 force)
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_refresh_motion_state(obj, force);
+    obj_refresh_motion_state((struct FieldObj *)obj, force);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -614,7 +588,7 @@ void forward_child_18(u8 *obj)
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_copy_sub_fields(obj);
+    obj_copy_sub_fields((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -629,7 +603,7 @@ void forward_child_10(u8 *obj, u32 a, u32 b, u32 d)
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_create_sub(obj, a, b, d);
+    obj_create_sub((struct FieldObj *)obj, (const u16 *)a, (const u16 *)b, (void *)d);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -691,7 +665,7 @@ u32 obj_init_state(u8 *obj, u32 def, u32 index)
     struct ObjInitS *self;
     u16 mask;
 
-    obj_init(obj, def, index);
+    obj_init((struct FieldObj *)obj, def, index);
     self = (struct ObjInitS *)obj;
     self->vtable = (struct ObjVtable *)gObjStateClass;
     ((struct Bits33C *)&self->flags)->b0 = 1;
@@ -722,7 +696,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
     u32 animSet;
     u16 mask;
 
-    obj_init(obj, a, b);
+    obj_init((struct FieldObj *)obj, a, b);
     ((struct ObjInitS *)obj)->vtable = (struct ObjVtable *)gObjStateClass;
 
     /* tile position * 16 (z: * 8) plus a signed 5-bit offset packed into bytes 3-5 */
@@ -809,13 +783,13 @@ void obj_replace_sprite(u8 *obj, u32 sprite_ids, u32 anim_ids, u32 codes)
     replace_now = (f = *flags) & 4;
     if (replace_now == 0)
     {
-        obj_create_sub(obj, sprite_ids, anim_ids, codes);
+        obj_create_sub((struct FieldObj *)obj, (const u16 *)sprite_ids, (const u16 *)anim_ids, (void *)codes);
         if (*(u16 *)(obj + 0x218) == 0x8000)
         {
             return;
         }
-        OBJ_PENDING_SPRITE(obj) = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
-        obj_load_record(OBJ_PENDING_SPRITE(obj), 3, -1, 0, replace_now);
+        OBJ_PENDING_SPRITE(obj) = (struct SpriteObj *)create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)OBJ_PENDING_SPRITE(obj), 3, -1, (void (*)(void *, s32))0, replace_now);
         if (*flags & 1)
         {
             return;
@@ -840,10 +814,10 @@ void obj_replace_sprite(u8 *obj, u32 sprite_ids, u32 anim_ids, u32 codes)
         sel = 0x8000;
         anim = 3;
     }
-    spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
+    spr = (struct SpriteObj *)create_obj_de4(2, sel, 0, -1, -1, -1, -1);
     ((struct Lo4Bits *)(obj + 0x216))->b23 = 0;
     ((struct Bits8 *)(obj + 0x216))->b4 = 0;
-    obj_load_record(spr, anim, -1, 0, 0);
+    obj_load_record((struct RecObj *)spr, anim, -1, (void (*)(void *, s32))0, 0);
     /* widen the sprite to its graphics' size */
     gfx = *(u8 **)((u8 *)spr + 0x48);
     if (gfx != NULL)
@@ -866,7 +840,7 @@ void obj_replace_sprite(u8 *obj, u32 sprite_ids, u32 anim_ids, u32 codes)
     }
     ((struct MainObj *)obj)->sprite = spr;
     ((struct ObjShadow298 *)obj)->active = 0;
-    obj_load_part_shape(obj);
+    obj_load_part_shape((struct ContactObj *)obj);
 }
 
 /* Saves a sprite's attributes into the object's shadow (ObjShadow298): those of the pending
@@ -899,7 +873,7 @@ void obj_apply_pending_sprite(u8 *obj)
             return;
         }
     }
-    obj_copy_sub_fields(obj);
+    obj_copy_sub_fields((struct FieldObj *)obj);
 }
 
 /* A hit block was hit: rolls its drop (drop_roll on its map entry) and keeps what the drop looks
@@ -980,8 +954,8 @@ void obj_activate_sprite(u8 *obj)
     {
         ((struct Bits33C *)blockFlags)->mid3 = 0;
         current = (struct SpriteObj **)(obj + 0x294);
-        unlink_d54(*current);
-        obj_queue_update(*pending);
+        unlink_d54((struct ObjNode *)(*current));
+        obj_queue_update((struct ObjNode *)(*pending));
         (*pending)->unkE = (*current)->unkE;
         ((struct SpriteFlags *)*pending)->lo2 = ((struct SpriteFlags *)*current)->lo2;
         ((struct SpriteFlags *)*pending)->b23 = ((struct SpriteFlags *)*current)->b23;
@@ -994,7 +968,7 @@ void obj_activate_sprite(u8 *obj)
         {
             return;
         }
-        unlink_d54(swap);
+        unlink_d54((struct ObjNode *)swap);
     }
     else
     {
@@ -1030,8 +1004,8 @@ void obj_commit_sprite(u8 *obj)
     if (*pending != NULL)
     {
         current = (struct SpriteObj **)(obj + 0x294);
-        unlink_d54(*current);
-        obj_queue_update(*pending);
+        unlink_d54((struct ObjNode *)(*current));
+        obj_queue_update((struct ObjNode *)(*pending));
         (*pending)->unkE = (*current)->unkE;
         ((struct SpriteFlags *)*pending)->lo2 = ((struct SpriteFlags *)*current)->lo2;
         ((struct SpriteFlags *)*pending)->b23 = ((struct SpriteFlags *)*current)->b23;
@@ -1049,8 +1023,6 @@ void obj_commit_sprite(u8 *obj)
 }
 
 extern const u16 gSpriteSelectAnimTable[];
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-void obj_commit_sprite(u8 *obj);
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
@@ -1139,7 +1111,7 @@ void script_init_obj_refresh_sprite(u8 *obj)
     flags = o->flags20F;
     flags = flags | 2;
     o->flags20F = flags;
-    obj_queue_update(o->sprite);
+    obj_queue_update((struct ObjNode *)o->sprite);
     o->unk23D = 7;
 }
 
@@ -1148,7 +1120,7 @@ void script_init_obj_refresh_sprite(u8 *obj)
  * 4-bit field unk214_13 (which goes to bits 12-15 of the sprite's unkE). Returns obj. */
 u32 obj_init_flags(u8 *obj, u32 def, u32 index)
 {
-    obj_init(obj, def, index);
+    obj_init((struct FieldObj *)obj, def, index);
     ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjFlagsClass;
     ((struct Bits8 *)(obj + 0x20C))->b5 = 0;
     ((struct Bits8 *)(obj + 0x20C))->b6 = 0;
@@ -1182,7 +1154,7 @@ void script_init_obj_setup_sprite(u8 *obj, u32 spriteIds, u32 animIds, u32 codes
 {
     struct SpriteObj *sprite;
 
-    obj_create_sub(obj, spriteIds, animIds, codes);
+    obj_create_sub((struct FieldObj *)obj, (const u16 *)spriteIds, (const u16 *)animIds, (void *)codes);
     sprite = ((struct MainObj *)obj)->sprite;
     ((struct Lo4Bits *)&sprite->flags1F)->b23 = 0;
     ((struct Lo4Bits *)&sprite->flags1F)->lo2 = 0;
@@ -1238,7 +1210,7 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
     dists = obj + 0x130;
     dist = *(u16 *)(dists + distOfs);
     speed = *(s16 *)(speeds + (rand_below(4, mt19937_next()) << 1));
-    wander_to_edge(obj, dist, speed);
+    wander_to_edge((struct Obj *)obj, dist, speed);
     vx = (u16 *)(obj + 0x242);
     vy = (u16 *)(obj + 0x244);
     vxRaw = *vx;
@@ -1266,8 +1238,8 @@ void obj_random_enter(u32 owner, u8 *obj, u32 *state)
     u16 *waitTimes;
     u16 wait;
 
-    moving = step_pos_xy_c(obj);
-    if ((u8)zone_overlap_code(owner, obj, 0) != 0)
+    moving = step_pos_xy_c((struct Obj *)obj);
+    if ((u8)zone_overlap_code((struct Obj *)owner, (struct Obj *)obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }
@@ -1288,7 +1260,7 @@ void obj_random_enter(u32 owner, u8 *obj, u32 *state)
  * and hook1A0 is the random-wait state obj_random_pick. */
 void obj_bind_callbacks(u32 owner, u8 *obj)
 {
-    reset_record_fields(obj);
+    reset_record_fields((struct Enemy *)obj);
     ((struct HookObj *)obj)->hook198 = obj_call_hook_1a0;
     ((struct HookObj *)obj)->hook1A0 = obj_random_pick;
 }
@@ -1308,12 +1280,8 @@ void obj_call_hook_1a0(u32 arg, u8 *obj)
     handler(arg, obj, slot);
 }
 
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void task_insert(void *node, u8 kind, u32 data);
-void set_flag_2_2(void *obj);
 void *menu_obj_init(void *obj, u32 a, const void *table, u32 c);
 void *map_obj_start(void *obj, u32 a, const void *table, u32 c, s32 x, s32 y, void *d);
-void init_obj_09a8(u16 a, u8 b, u8 c, u8 d);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
 extern u8 gWindowCreateBlockTag[];
@@ -1330,7 +1298,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u32 taskData,
     u8 *map;
     u8 *sys;
 
-    task_insert(window, kind, taskData);
+    task_insert((struct ListNode *)window, kind, (u8 *)taskData);
     ((struct WinHead *)window)->class18 = (u32)gWindowStateClass;
     *(u16 *)0x02000000 = 0; /* display control: everything off */
     sys = gSys;
@@ -1355,7 +1323,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u32 taskData,
         }
     }
     block = heap_alloc2(0x1C, 0, gWindowCreateBlockTag, 1);
-    task_insert(block, 8, (u32)gWindowCreateBlockTag);
+    task_insert((struct ListNode *)block, 8, gWindowCreateBlockTag);
     ((struct WinHead *)block)->class18 = (u32)gWindowSubBlockClass;
     window->block = block;
     *(struct MapWindow **)(block + 0x14) = window;
@@ -1372,7 +1340,6 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u32 taskData,
     return window;
 }
 
-void scene_update_sprites(u8 *obj);
 /* Task of the map screen: once the map is loaded, creates the edge arrows and the marker,
    scrolls so the marker is in the middle, fades in, scrolls with the d-pad until B is
    pressed, fades out and frees everything. */
@@ -1405,8 +1372,8 @@ void window_state_step(struct MapWindow *window)
             ((struct FramePos *)arrows[i])->x = points[i].x;
             ((struct FramePos *)arrows[i])->y = points[i].y;
         }
-        window->marker = create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
-        obj_load_record(window->marker, 0, -1, 0, 0);
+        window->marker = (u8 *)create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
+        obj_load_record((struct RecObj *)window->marker, 0, -1, (void (*)(void *, s32))0, 0);
         ((struct SpriteFlags *)window->marker)->lo2 = 2;
         set_flags_2_3(window->block);
         copy_track_limits(window->map, 2, width, height);
@@ -1418,10 +1385,10 @@ void window_state_step(struct MapWindow *window)
             break;
         }
         set_flags_2_3(window->fader);
-        sprite_update_cd0((u32)window->marker);
+        sprite_update_cd0((struct ObjNode *)window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
-        scroll_clamp(window);
+        scroll_clamp((struct WinObj *)window);
         scene_update_sprites((u8 *)window);
         ((struct WinHead *)window)->state = 2;
         break;
@@ -1457,7 +1424,7 @@ void window_state_step(struct MapWindow *window)
             window->scrollX += gWindowScrollTable[dir * 2];
             window->scrollY += gWindowScrollTable[dir * 2 + 1];
         }
-        scroll_clamp(window);
+        scroll_clamp((struct WinObj *)window);
         scene_update_sprites((u8 *)window);
         break;
     case 5:
@@ -1477,13 +1444,13 @@ void window_state_step(struct MapWindow *window)
             if (window->block != NULL)
             {
                 *(u32 *)(window->block + 0x18) = (u32)gWindowSubBlockClass;
-                task_remove(window->block, 3);
+                task_remove((struct ListNode *)window->block, 3);
             }
             if (window->fader != NULL)
             {
                 menu_obj_free(window->fader, 3);
             }
-            task_remove(window, 3);
+            task_remove((struct ListNode *)window, 3);
         }
         break;
     }
@@ -1504,35 +1471,35 @@ void scene_update_sprites(u8 *obj)
     ((struct FramePos *)window->marker)->y = window->markerY - window->scrollY;
     if (window->scrollY == 0)
     {
-        obj_release_slots(window->arrowUp);
+        obj_release_slots((struct ObjNode *)window->arrowUp);
     }
     else
     {
-        sprite_update_cd0(window->arrowUp);
+        sprite_update_cd0((struct ObjNode *)window->arrowUp);
     }
     if (window->scrollX == window->mapWidth - SCREEN_WIDTH)
     {
-        obj_release_slots(window->arrowRight);
+        obj_release_slots((struct ObjNode *)window->arrowRight);
     }
     else
     {
-        sprite_update_cd0(window->arrowRight);
+        sprite_update_cd0((struct ObjNode *)window->arrowRight);
     }
     if (window->scrollY == window->mapHeight - SCREEN_HEIGHT)
     {
-        obj_release_slots(window->arrowDown);
+        obj_release_slots((struct ObjNode *)window->arrowDown);
     }
     else
     {
-        sprite_update_cd0(window->arrowDown);
+        sprite_update_cd0((struct ObjNode *)window->arrowDown);
     }
     if (window->scrollX == 0)
     {
-        obj_release_slots(window->arrowLeft);
+        obj_release_slots((struct ObjNode *)window->arrowLeft);
     }
     else
     {
-        sprite_update_cd0(window->arrowLeft);
+        sprite_update_cd0((struct ObjNode *)window->arrowLeft);
     }
 }
 

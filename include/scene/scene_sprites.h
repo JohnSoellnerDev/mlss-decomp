@@ -1,0 +1,18 @@
+#ifndef GUARD_SCENE_SCENE_SPRITES_H
+#define GUARD_SCENE_SCENE_SPRITES_H
+
+#include "global.h"
+
+struct Desc;
+struct Obj;
+struct SceneObj;
+
+/* Scene object sprites: sprite entries, hit lookup, description entries, the item message, palettes and sprite setup. */
+
+void obj_fill_sprite_entry(struct Obj *obj);
+u32 obj_find_hit_entry(struct Obj *obj, struct Desc *desc);
+void obj_build_message(struct Obj *obj, u32 unused, u32 kind, u32 id, u32 flag);
+void obj_load_resources(struct Obj *obj, u16 id);
+void sprites_obj_setup_sprites(struct SceneObj *obj);
+
+#endif /* GUARD_SCENE_SCENE_SPRITES_H */

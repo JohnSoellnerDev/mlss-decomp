@@ -7,35 +7,21 @@
 #include "struct/layout_offsets.h"
 #include "struct/angle_step.h"
 #include "struct/action_part.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "scene/scene_obj_states.h"
 
 extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
 u8 step_motion(struct ActionObj *obj);
-void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
-void obj_release(struct ActionObj *obj);
 void set_slot_value(u32 id, s32 value);
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
 void set_motion_from_value(struct ActionObj *obj, s32 value);
-void obj_anim_4_or_7_if_active(struct ActionObj *obj);
-void obj_anim_10_or_11_if_active(struct ActionObj *obj);
-void obj_anim_15_or_16(struct ActionObj *obj);
-void obj_anim_11_or_12(struct ActionObj *obj);
-void obj_stop_anim_if_active(struct ActionObj *obj);
-void obj_spawn_part_chain(struct ActionObj *obj);
-void obj_motion_then_place_part(struct ActionObj *obj);
-void obj_place_at_scene_offset(struct ActionObj *obj);
-void node_chain_obj_release_when_idle(struct ActionObj *obj);
-u32 callback_return_1(void);
-u32 callback_return_0(void);
-void obj_link_or_cancel(struct ActionObj *obj);
-void obj_wait_motion_then_flags(struct ActionObj *obj);
-void obj_wave_step_a(struct ActionObj *obj);
-void obj_list_push_default(struct ActionObj *obj);
 u8 candidates_advance_progress(struct ActionObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
 
 /* Places the object on its owner's part target (whole pixels, lifted 4 units), starts a motion at speed 0x300,
  * sets the wait timer from the part's unk7D, and moves on to the state that plays the part once it has arrived. */
@@ -46,7 +32,7 @@ void obj_place_at_owner_target(struct ActionObj *obj)
     place_targets(obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100 + 4, 0x100);
     set_motion_start(obj, 0x300);
     obj->timer = part->unk7D - 1;
-    obj_list_push_default(obj);
+    obj_list_push_default((struct SpriteObj *)obj);
     obj->callback5C = (void *)callback_return_1;
     obj->state = obj_motion_then_place_part;
     set_slot_value(0x89, -1);
@@ -65,7 +51,7 @@ void obj_anim_6_or_9_unless_held(struct ActionObj *obj)
         {
             anim = 9;
         }
-        sprite_set_action(obj, anim, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, anim, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         obj->state = obj_stop_anim_if_active;
     }
@@ -104,7 +90,7 @@ void obj_motion_then_place_part(struct ActionObj *obj)
 
     if (step_motion(obj) == 0)
     {
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         set_motion_from_value(obj, 4);
         partKind = -obj->owner->part->kind;
         effectId = 0x20CD;
@@ -112,7 +98,7 @@ void obj_motion_then_place_part(struct ActionObj *obj)
         {
             effectId += 8;
         }
-        effect_spawn_at(effectId, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(effectId, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
         obj->state = obj_place_at_scene_offset;
         sound_stop_song(0x89);
         set_slot_value(0x41, -1);
@@ -130,7 +116,7 @@ void obj_anim_11_or_12(struct ActionObj *obj)
     {
         anim = 0x12;
     }
-    sprite_set_action(obj, anim, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, anim, 0, 0);
     ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
     obj->state = obj_anim_10_or_11_if_active;
 }
@@ -141,7 +127,7 @@ void obj_stop_anim_if_active(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->state = 0;
     }
 }
@@ -158,7 +144,7 @@ void obj_anim_15_or_16(struct ActionObj *obj)
     {
         anim = 0x10;
     }
-    sprite_set_action(obj, anim, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, anim, 0, 0);
     ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
     obj->state = obj_anim_4_or_7_if_active;
     set_slot_value(0x89, -1);
@@ -174,7 +160,7 @@ void obj_place_at_scene_offset(struct ActionObj *obj)
         src = (struct ActionObj *)((u8 *)obj->part + 8);
         place_targets(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
         set_motion_start(obj, 0x600);
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = node_chain_obj_release_when_idle;
         sound_stop_song(0x41);
     }
@@ -193,7 +179,7 @@ void obj_anim_10_or_11_if_active(struct ActionObj *obj)
         {
             anim = 0xB;
         }
-        sprite_set_action(obj, anim, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, anim, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         obj->state = obj_stop_anim_if_active;
     }
@@ -212,7 +198,7 @@ void obj_anim_4_or_7_if_active(struct ActionObj *obj)
         {
             anim = 7;
         }
-        sprite_set_action(obj, anim, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, anim, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         obj->state = obj_spawn_part_chain;
         sound_stop_song(0x89);
@@ -224,8 +210,8 @@ void node_chain_obj_release_when_idle(struct ActionObj *obj)
 {
     if (step_motion(obj) == 0)
     {
-        obj_release(obj->child);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj->child);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -240,8 +226,8 @@ void obj_place_at_slot_offset(struct ActionObj *obj)
         obj->dirY = 0;
         place_targets(obj, 0x60 - obj->dirX / 2, 0x6C, 0, 0x100);
         set_motion_start(obj, 0x300);
-        sprite_set_action(obj, 0xA, 0, 0);
-        effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
+        effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, (struct ActorObj *)obj);
         obj->state = obj_wait_motion_then_flags;
     }
 }
@@ -257,9 +243,9 @@ void obj_wait_motion_then_flags(struct ActionObj *obj)
 
     if (inMotion == 0)
     {
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->callback58 = (void *)callback_return_0;
-        obj->handler = obj_link_or_cancel;
+        obj->handler = (void (*)(struct ActionObj *))obj_link_or_cancel;
         obj->effectTimer = 0;
         accum = &obj->accum;
         angleStep = gAngleStepTable[obj->variant].step;

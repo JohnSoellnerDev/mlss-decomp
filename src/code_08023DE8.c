@@ -1,6 +1,23 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/vt_slot.h"
+#include "effect/effect_state.h"
+#include "field/hit_block.h"
+#include "field/map_loader.h"
+#include "field/obj_collision.h"
+#include "field/obj_motion.h"
+#include "field/obj_move.h"
+#include "field/pair_ab_step.h"
+#include "field/pair_moves.h"
+#include "field/pair_steps.h"
+#include "field/pair_sub_actions.h"
+#include "hero/hero_follow.h"
+#include "scene/obj_blocks.h"
+#include "scene/pair_frame.h"
+#include "scene/scene_obj_update.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 struct AttrBits
 {
@@ -287,20 +304,9 @@ void sprites_obj_step_move(struct SceneObj *obj);
    caller that only tests it narrows it to u8 first */
 u16 obj_has_pending_bits(struct SceneObj *obj);
 u8 object_mode_check(struct SceneObj *obj);
-void update_link_slot(void);
 void obj_sequence_step(struct SceneObj *obj);
 u8 obj_test_mode(struct SceneObj *obj, u32 mode);
-void advance_pair_frames(struct SceneObj *obj, u32 mask);
-void entity_update_obj_update_stage(struct SceneObj *obj, u16 *stage);
-void obj_step_if_ready(struct SceneObj *obj, u16 *stage);
-void advance_obj_motion(struct ScenePart *part, struct ScenePart **entities);
 u8 obj_flags_2b5_07_set(struct ScenePart *part);
-void pair_turn_and_sample(struct SceneObj *obj, u32 mode);
-void sub_08035988(struct SceneObj *obj);
-void sub_08033BAC(struct SceneObj *obj, struct ScenePart *part);
-void sub_08034884(struct SceneObj *obj, struct ScenePart *part);
-void advance_anim_frame(struct SceneObj *obj, struct ScenePart *part, u32 a, u32 b);
-void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag);
 void set_0d80_slot(void (*fn)(void), u32 slot);
 void draw_entity_sprite(struct SceneObj *obj);
 void set_scene_slot(struct SceneObj *obj, s32 slot);
@@ -311,36 +317,17 @@ void set_scene_state(struct SceneObj *obj, u32 flag, u32 mode);
 void set_scene_loaded(struct SceneObj *obj);
 void set_scene_flag_20(struct SceneObj *obj);
 void obj_reinit(struct SceneObj *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
-void update_obj_pair_anim(struct SceneObj *obj);
 u8 obj_flag_291_bit0(struct SceneObj *obj);
 void obj_set_draw_attrs(struct SceneObj *obj, u16 id, u8 index, u8 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
-void update_sub_objects(struct SceneObj *obj);
-void step_offset_244(struct SceneObj *obj);
 s32 obj_compare_depth(struct ScenePart *a, struct ScenePart *b);
-void set_slot_value(u32 id, s32 value);
-void swap_sub_pair(struct SceneObj *obj, s32 mode);
-void start_sub_pair_step(struct SceneObj *obj, s32 mode);
 void reset_slot_50(struct SceneObj *obj);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
 void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB, u16 blockMaskLo, u16 blockMaskHi);
-void obj_step_anim(struct ScenePart *part, u32 frame);
-void motion_obj_step_motion(struct ScenePart *part);
-void refresh_sub_pair_lists(struct SceneObj *obj);
-void step_sub_pair(struct SceneObj *obj);
-void obj_pair_tick(struct SceneObj *obj);
-void pair_frame_update(struct SceneObj *obj);
-void update_sub_pair_layers(struct SceneObj *obj);
 void obj_select_state_code(struct ScenePart *part, u32 mode);
 void obj_update_mode(struct ScenePart *part);
-void obj_advance_step(struct ScenePart *part, struct ScenePart **list, u32 count);
 void camera_update(struct SceneObj *obj, s32 mode);
 void write_oam_entry(struct ScenePart *part, s32 x, s32 y);
-void update_footprint_level(struct ScenePart *part);
 void sync_levels_with_list(struct ScenePart *part, struct ScenePart **list, s32 count);
 void update_entry_sprites(struct SceneObj *obj);
-void update_obj_list(void);
-void clamp_camera_to_map(void *map, s32 x, s32 y);
-void show_text_window(void *window, u16 y, u8 *text, u16 width);
 
 /* Per-frame update of the scene object. */
 void scene_obj_update(struct SceneObj *obj)
@@ -430,14 +417,14 @@ void scene_obj_update(struct SceneObj *obj)
         update_link_slot();
         obj_sequence_step(obj);
         if (!(obj->sub200->flags358 & 8) && obj_test_mode(obj, 6))
-            advance_pair_frames(obj, 3);
+            advance_pair_frames((struct PairObj *)obj, 3);
         if (*(u32 *)&obj->flags208 & 0x10000100)
             break;
-        entity_update_obj_update_stage(obj, obj->stageD0);
-        obj_step_if_ready(obj, obj->stageD0);
+        entity_update_obj_update_stage(obj, (u32)obj->stageD0);
+        obj_step_if_ready((struct FollowObj *)obj, (u32)obj->stageD0);
         break;
     case 3:
-        advance_obj_motion(obj->sub204, obj->entities);
+        advance_obj_motion((struct FieldObj *)obj->sub204, (struct ShapeRef **)obj->entities);
         if (obj_flags_2b5_07_set(obj->sub204))
             break;
         obj->sub200->half242 = obj->sub200->half244 = obj->sub204->half242 = obj->sub204->half244 = 0;
@@ -453,21 +440,21 @@ void scene_obj_update(struct SceneObj *obj)
             if (obj->sub204->byte54 == 0)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08035988(obj);
+                sub_08035988((struct PairObj *)obj);
             }
             break;
         case 3:
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08033BAC(obj, obj->sub204);
+                sub_08033BAC((struct PairObj *)obj, (struct PairSub *)obj->sub204);
             }
             break;
         case 4:
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08034884(obj, obj->sub204);
+                sub_08034884((struct PairObj *)obj, (struct PairPart *)obj->sub204);
                 MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 1;
             }
             break;
@@ -505,8 +492,8 @@ void scene_obj_update(struct SceneObj *obj)
         obj->sub204->sprite368->half6 = 0x200;
         MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 0;
         MEMBER(obj->sub204, 0x351, SceneBits8).b6 = 0;
-        advance_anim_frame(obj, obj->sub200, 0, 0);
-        advance_anim_frame(obj, obj->sub204, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->sub200, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->sub204, 0, 0);
         {
             u32 t = obj->unkE8;
             obj->unkE8 = obj->unkEC;
@@ -593,8 +580,8 @@ void scene_obj_update(struct SceneObj *obj)
         {
             u8 one[1];
 
-            advance_anim_frame(obj, obj->sub200, 0, 0);
-            advance_anim_frame(obj, obj->sub204, 0, 0);
+            advance_anim_frame(obj, (struct SubPart *)obj->sub200, 0, 0);
+            advance_anim_frame(obj, (struct SubPart *)obj->sub204, 0, 0);
             one[0] = 1;
             MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
             *(u32 *)(gEffectState + 0x528) = MEMBER(obj, 0x208, SceneBitsW).b2;
@@ -628,7 +615,7 @@ void scene_obj_update(struct SceneObj *obj)
     case 10:
         if (obj->flagsF9 & 0x40)
             break;
-        update_obj_pair_anim(obj);
+        update_obj_pair_anim((struct PairObj *)obj);
         if (obj_flag_291_bit0(obj))
             break;
         MEMBER(obj, 0xF9, SceneBits8).b6 = 1;
@@ -642,8 +629,8 @@ void scene_obj_update(struct SceneObj *obj)
         return;
     }
 
-    update_sub_objects(obj);
-    step_offset_244(obj);
+    update_sub_objects((struct SyncPair *)obj);
+    step_offset_244((struct FollowObj *)obj);
     if (obj->flags12A == 2)
     {
         if (obj_test_mode(obj, 4) && !(obj->flags209 & 1)
@@ -724,7 +711,7 @@ void scene_obj_update(struct SceneObj *obj)
             for (; j != 0; j--, list++)
             {
                 if (!((*list)->flags216 & 0x20))
-                    obj_step_anim(*list, obj->frame4);
+                    obj_step_anim((u8 *)(*list), obj->frame4);
             }
         }
         if (obj->motionStart != 0)
@@ -736,21 +723,21 @@ void scene_obj_update(struct SceneObj *obj)
             for (; j != 0; j--, parts++)
             {
                 if (!((*parts)->flags2B5 & 8))
-                    motion_obj_step_motion(*parts);
+                    motion_obj_step_motion((struct FieldObj *)(*parts));
             }
         }
         if (obj->flags209 & 1)
-            refresh_sub_pair_lists(obj);
+            refresh_sub_pair_lists((struct PairObj *)obj);
         if (!(obj->flags2A9 & 0x40))
         {
             if (obj->flags291 & 1)
-                step_sub_pair(obj);
+                step_sub_pair((struct PairObj *)obj);
             else if (obj->sub200->flags358 & 8)
-                obj_pair_tick(obj);
+                obj_pair_tick((struct PairObj *)obj);
             else
-                pair_frame_update(obj);
+                pair_frame_update((struct CtPair *)obj);
         }
-        update_sub_pair_layers(obj);
+        update_sub_pair_layers((struct PairObj *)obj);
         obj_select_state_code(obj->sub200, MEMBER(obj, 0x246, SceneField246).field);
         obj_select_state_code(obj->sub204, MEMBER(obj, 0x246, SceneField246).field);
         if (obj->modeCount != 0)
@@ -766,7 +753,7 @@ void scene_obj_update(struct SceneObj *obj)
 
             p = obj->sub0A8;
             for (i = 0; i < 8; i++, p++)
-                obj_advance_step(*p, obj->entities, obj->childCount);
+                obj_advance_step((struct TileObj *)(*p), obj->entities, obj->childCount);
         }
     }
 
@@ -832,7 +819,7 @@ void scene_obj_update(struct SceneObj *obj)
             for (; j != 0; j--, p++)
             {
                 write_oam_entry(*p, obj->camX, obj->camY);
-                update_footprint_level(*p);
+                update_footprint_level((struct TileObj *)(*p));
             }
         }
     }
@@ -912,7 +899,7 @@ void scene_obj_update(struct SceneObj *obj)
     {
         u8 *text = obj->table + 0x27C;
 
-        show_text_window(obj->sub31C, !(obj->flagsFC & 2) ? 4 : 0x74, text, 0);
+        show_text_window((u32)obj->sub31C, !(obj->flagsFC & 2) ? 4 : 0x74, text, 0);
         MEMBER(obj, 0xFC, SceneBits8).b2 = 0;
     }
 }

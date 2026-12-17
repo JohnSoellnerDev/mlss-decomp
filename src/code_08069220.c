@@ -2,6 +2,8 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "actor/slide_drop.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -15,8 +17,6 @@ struct ActorPart
     u8 flags111;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void actor_wait_then_action_d(struct ActorObj *obj);
 
 /* When the actor's pose has flag 0x8 set, starts its action: action 0xC when paramA8 (the jump's
  * distance in Y) is 0, else action 0xF. The timer is set to 1 and the next state waits for it. */
@@ -26,12 +26,12 @@ void actor_begin_action_c_or_f(struct ActorObj *obj)
     {
         if (obj->paramA8 == 0)
         {
-            sprite_set_action(obj, 0xC, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
             obj->timer = 1;
         }
         else
         {
-            sprite_set_action(obj, 0xF, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
             obj->timer = 1;
         }
         obj->state = actor_wait_then_action_d;

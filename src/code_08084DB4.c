@@ -2,24 +2,19 @@
 #include "ram_routines.h"
 #include "tile_window.h"
 #include "struct/move_obj.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "gfx/model_parts.h"
+#include "gfx/tile_slots.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 #define DISPCNT_SHADOW 0x02000000
 
 extern u32 gSavedDispcnt;
 extern u16 gUnk_02000018;
-s32 distance_step(s32 x, s32 y, s32 z);
 
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags);
-void heap_free(void *p);
-void heap_free_b(void *p);
-void alloc_tile_slot(u8 *obj, u8 idx, u8 palette);
-void release_tile_slot(u8 *obj, u8 idx);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void free_list_move(void *head, void *block);
-u32 free_list_alloc(void *list, u32 size);
-void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
-void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, u32 value, u8 palette, u32 align, u32 font);
 
 static inline struct TileSlot *slot_at(u8 *obj, u32 idx)
 {
@@ -122,7 +117,6 @@ alloc:
 }
 
 extern u8 *gMemRoutines;
-void insert_span(u8 *obj, s32 start, s32 len);
 void alloc_tile_slot(u8 *obj, u8 idx, u8 palette)
 {
     struct TileSlot *slot = (struct TileSlot *)(obj + idx * 0x14);
@@ -527,7 +521,7 @@ void release_tile_slot(u8 *obj, u8 idx)
             map = ((struct TileSlotFlags *)slot)->bit6;
             off = map * sizeof(void *);
             heaps = ((struct TileWindow *)obj)->tileHeaps;
-            free_list_move(*(void **)((u8 *)heaps + off), block);
+            free_list_move(*(void **)((u8 *)heaps + off), (u32)block);
         }
         else
         {
@@ -586,7 +580,7 @@ void free_slot_blocks(u8 *obj)
         ((struct TileSlotFlags *)slot)->bit7 = 0;
         if (slot->spare != NULL)
         {
-            free_list_move(window->tileHeaps[((struct TileSlotFlags *)slot)->bit6], slot->spare);
+            free_list_move(window->tileHeaps[((struct TileSlotFlags *)slot)->bit6], (u32)slot->spare);
             slot->spare = NULL;
         }
     }
@@ -749,7 +743,6 @@ s32 unknown_code_08085f6c(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s3
     return gravity;
 }
 
-s32 distance_step(s32 x, s32 y, s32 z);
 /* Plans a jump (like jump_velocity, along one axis): it covers `distance` at `speed` per frame,
    rises over `peak` and lands `height` above the start. Returns the gravity per frame, with the
    starting vertical speed in *outVelH and the frame it reaches `height` again (distance_step)

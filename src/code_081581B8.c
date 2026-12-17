@@ -4,6 +4,15 @@
 #include "struct/class_vt.h"
 #include "struct/obj_class.h"
 #include "struct/trans_char.h"
+#include "effect/effect_scene.h"
+#include "gfx/sprite_parts.h"
+#include "minigame/jump_rope.h"
+#include "scene/char_walker.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_setup.h"
+#include "scene/transition_scene.h"
+#include "scene/transition_states.h"
+#include "system/agb_main.h"
 
 struct SpriteObj
 {
@@ -119,35 +128,13 @@ extern const u8 gTransitionClassDea0[];
 extern const u8 gTransitionClassDf00[];
 extern const u8 gHeapTagObjInitBuf[];
 extern u8 gGameMode;
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-s32 effect_init_sprites_b(void *p);
-s32 effect_init_sprites(void *p);
 
-void sprite_set_pos_rel_cam(struct TransObj *obj, void *cam);
-void obj_reset(struct TransObj *obj, u32 flags);
-void obj_init_from_record(struct TransObj *obj, u32 arg);
-void obj_create_sprite(struct TransObj *obj, u32 zero);
-s32 obj_flush_anim(const void *klass);
-void release_obj_131c(void *p);
 u32 mt19937_next(void);
-void heap_free_b(void *p);
-struct SpriteObj *obj_get_sprite(struct TransObj *obj);
-void obj_set_sprite_kind(struct TransObj *obj, u32 kind);
-void obj_update_digits(struct TransObj *obj);
-u32 view_coord(u32 a, s32 b);
-void obj_release_sprite(struct TransObj *obj);
-void effect_init_sprite_pair(void *p);
 extern const u8 gTransitionClassDee0[];
-void obj_state_load_step(struct TransObj *obj);
-void obj_track_char_a(struct TransObj *obj);
 u32 rand_below(u32 n, u32 r);
-void obj_release_child_free(void *p, u32 mode);
-void obj_release_child_free_c(void *p, u32 mode);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 extern u8 *gGamePtr;
 extern s16 *gUnk_03001014;
-void win_draw_text(void *target, u32 arg, s32 dx, u32 y, u32 flag);
 
 struct TransCamObj
 {
@@ -188,13 +175,6 @@ struct GameModeSigned
     s8 mode : 5;
 };
 
-u32 effect_step_a(void *obj);
-u32 effect_step_d(void *obj);
-void obj_set_behavior_table(struct TransCamObj *obj, s32 value);
-void obj_place_on_screen(struct TransCamObj *obj, s32 *pos);
-void *effect_create_sprites(void *obj);
-u32 effect_step_c(void *obj);
-void obj_release_child_free_b(void *obj, u32 flags);
 
 struct TransRec
 {
@@ -260,14 +240,6 @@ extern vu16 gUnk_02000080;
 
 extern const u8 gHeapTagTransitionObjDf60[];
 extern const u8 gTransitionClassDf60[];
-void slot_reset(u32 id);
-void scene_release_objects(void *state);
-void set_irq_callback(u32 kind, void *cb);
-void hblank_iris_window(void);
-s32 effect_step_b(void *p);
-void obj_move_by_speed(struct TransChar *o, s32 speed);
-void obj_update_speed(struct TransChar *o);
-void obj_reset_e400(struct TransObj *obj);
 
 static inline void trans_reset_char(struct TransChar *o)
 {
@@ -279,7 +251,7 @@ static inline void trans_reset_char(struct TransChar *o)
 
 static inline void trans_track_view(struct TransChar *o, void *view)
 {
-    s32 vy = (s32)(view_coord((u32)view, o->posX) << 16) >> 8;
+    s32 vy = (s32)(view_coord(view, o->posX) << 16) >> 8;
     o->groundY = vy;
     if (o->posY > vy)
     {
@@ -291,7 +263,7 @@ static inline void trans_track_view(struct TransChar *o, void *view)
     }
     else
     {
-        obj_update_speed(o);
+        obj_update_speed((struct TransObj *)o);
     }
 }
 
@@ -422,7 +394,7 @@ u32 transition_state_step(struct TransRec *trans, struct TransGame *scene)
         reg = &REG_BLDY;
         *reg = gUnk_02000054;
         gUnk_02000080 = 0;
-        scene_release_objects(scene);
+        scene_release_objects((struct GameState *)scene);
         slot_reset(0);
         scene->state++;
         if (scene->state > 5)
@@ -449,12 +421,12 @@ move:
     {
         s32 speed = scene->speed;
 
-        obj_move_by_speed(scene->charA, speed);
+        obj_move_by_speed((struct TransObj *)scene->charA, speed);
     }
     {
         s32 speed = scene->speed;
 
-        obj_move_by_speed(scene->charB, speed);
+        obj_move_by_speed((struct TransObj *)scene->charB, speed);
     }
     trans_track_view(scene->charA, scene->viewA);
     trans_track_view(scene->charB, scene->viewB);
@@ -479,7 +451,7 @@ static inline void trans_place_cam_obj(struct TransGame *game)
     p = &pos.x;
     p[0] -= game->camX;
     p[1] -= game->camY;
-    obj_place_on_screen(game->camObj, p);
+    obj_place_on_screen((struct Obj *)game->camObj, (struct CamXY *)p);
 }
 
 struct GameModeBytes
@@ -520,7 +492,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
         {
             s32 camX = scene->camObj->unk30 + 4;
 
-            obj_set_behavior_table(scene->camObj, camX);
+            obj_set_behavior_table((struct Obj *)scene->camObj, (void *)camX);
             trans_place_cam_obj(scene);
             if (camX <= 240)
                 goto move;
@@ -611,12 +583,12 @@ move:
     {
         s32 speed = scene->speed;
 
-        obj_move_by_speed(scene->charA, speed);
+        obj_move_by_speed((struct TransObj *)scene->charA, speed);
     }
     {
         s32 speed = scene->speed;
 
-        obj_move_by_speed(scene->charB, speed);
+        obj_move_by_speed((struct TransObj *)scene->charB, speed);
     }
     trans_track_view(scene->charA, scene->viewA);
     trans_track_view(scene->charB, scene->viewB);
@@ -745,12 +717,12 @@ move:
     {
         s32 speed = scene->speed;
 
-        obj_move_by_speed(scene->charA, speed);
+        obj_move_by_speed((struct TransObj *)scene->charA, speed);
     }
     {
         s32 speed = scene->speed;
 
-        obj_move_by_speed(scene->charB, speed);
+        obj_move_by_speed((struct TransObj *)scene->charB, speed);
     }
     trans_track_view(scene->charA, scene->viewA);
     trans_track_view(scene->charB, scene->viewB);
@@ -819,14 +791,14 @@ void obj_update_scroll(struct TransObj *obj, u32 arg)
     s32 dx = (subX - *camX) >> 8;
     void *target = *(void **)(game + 0x1CA8);
 
-    win_draw_text(target, arg, dx, 0x50, 1);
+    win_draw_text(target, (u8 *)arg, dx, 0x50, 1);
 }
 
 /* Returns 1 once the transition object's animation has finished (obj_flush_anim gives a nonzero
  * result for its class), 0 while it is still running. */
 s32 obj_is_ready(struct TransObj *obj)
 {
-    if (obj_flush_anim(obj->klass30) != 0)
+    if (obj_flush_anim((u8 *)obj->klass30) != 0)
     {
         return 1;
     }
@@ -1026,17 +998,17 @@ s32 transition_states_obj_move_step(struct TransObj *obj, u32 view, u16 speed, u
     {
         goto call_fn3c;
     }
-    obj_state_load_step(obj);
-    obj_track_char_a(obj);
+    obj_state_load_step((struct StateObj *)obj);
+    obj_track_char_a((struct TrackObj *)obj);
     obj->unk14.half = obj->unk14.half + obj->unk1C.uhalf;
     step = (s16)speed;
     obj->unk18.half = step + obj->unk18.half;
     obj->unk04 += obj->unk14.shalf;
     obj->unk08.word += obj->unk18.shalf;
-    if (obj->unk08.word > (s32)(view_coord(view, obj->unk04) << 16) >> 8)
+    if (obj->unk08.word > (s32)(view_coord((struct TileObj *)view, obj->unk04) << 16) >> 8)
     {
         obj->unk18.half = 0;
-        obj->unk08.word = (s32)(view_coord(view, obj->unk04) << 16) >> 8;
+        obj->unk08.word = (s32)(view_coord((struct TileObj *)view, obj->unk04) << 16) >> 8;
     }
     goto done;
 
@@ -1112,10 +1084,10 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, u32 ctx, u16 baseSpe
     obj->unk18.half = obj->unk18.half + step;
     obj->unk04 += obj->unk14.shalf;
     obj->unk08.word += obj->unk18.shalf;
-    viewLimit = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
+    viewLimit = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
     if (obj->unk08.word > viewLimit)
     {
-        obj->unk08.word = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
+        obj->unk08.word = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
     }
     goto done;
 
@@ -1277,7 +1249,7 @@ s32 obj_mode_update(struct TransObj *obj, u32 ctx, u16 speed, u32 unused, u8 mod
         case 0:
             break;
         case 1:
-            obj->unk08.word = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
+            obj->unk08.word = (s32)(view_coord((struct TileObj *)ctx, obj->unk04) << 16) >> 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);

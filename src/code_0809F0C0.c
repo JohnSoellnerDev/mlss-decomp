@@ -2,58 +2,16 @@
 #include "struct/body_data.h"
 #include "struct/sprite.h"
 #include "struct/body.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/companion_jump_land.h"
+#include "actor/ellipse_group.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
-extern void spawn_hero_children(void);
-extern void move_between_poses(void);
-extern void counter_then_begin_motion(struct Body *body);
-extern void fall_step_then_remove(struct Body *body);
-extern void anim_by_sprite_key(struct Body *body);
-extern void stop_anim_when_shown(struct Body *body);
-extern void anim_by_partner_pose(struct Body *body);
-extern void spawn_child_part(void);
-extern void group_targets_then_step(struct Body *body);
-extern void step_and_detach_child(struct Body *body);
-extern void advance_and_fx_when_ready(struct Body *body);
-extern void remove_when_group_idle(struct Body *body);
-extern void obj_list_push_default(struct Body *body);
-extern void obj_detach_active(struct Sprite *sprite);
-extern void resolve_contact_action(struct Body *member, struct Body *partner, s32 a, s32 b, s32 code);
-extern s32 link_partner_effect_remove(struct Body *body);
-extern void step_then_remove_if_flagged(struct Body *body);
-extern s32 slot_effect_then_detach(struct Body *body, struct Body *other);
-extern void wait_for_index(void);
-extern void set_state_when_shown(struct Body *body);
-extern void on_arrive(void);
-extern s32 step_motion(struct Body *body);
-extern void obj_release(struct Body *body);
-extern void obj_stop(struct Body *body);
-extern void obj_list_remove(struct Body *body);
-extern void start_motion(struct Body *body);
-extern void sprite_set_action(struct Body *body, s32 action, s32 a, s32 b);
-extern void motion_timed(struct Body *body, s32 frames, s32 zero);
-extern void set_slot_value(s32 slot, s32 value);
-extern s32 partner_link_update(struct Body *body);
-extern s32 lookup_slot(struct Body *body, struct Body *other);
-extern s32 query_contact(struct Body *body, struct Body *other, s32 arg);
-extern void apply_partner_effect(struct Body *a, struct Body *b, s32 strength, s32 c, s32 x, s32 z, s32 d);
-extern void reset_to_counter_state(struct Body *body);
-extern void effect_spawn_at(s32 effect, s32 x, s32 y, s32 z, struct Body *body);
-extern void place_targets(struct Body *body, s32 x, s32 y, s32 z, s32 flag);
-extern void set_motion_offsets(struct Body *body, s32 value);
-extern void move_step(s16 *x, s16 *y, s16 *z, s32 dx, s32 dy, s32 dz, s32 speed);
-extern void state_stack_advance_progress(struct Body *body);
-extern void spawn_effect_child(struct Body *body);
-extern void anim7_when_shown(void);
-extern void setup_group_motion(struct Body *body);
-extern struct Body *obj_spawn_linked(struct Body *parent, s32 kind, s32 zero);
-extern void end_anim_when_active_b(void);
-extern void anim4_with_effect_rate(void);
-extern void arrange_group_on_ellipse(void);
-extern void companion_jump_land_step_toward_partner(void);
-extern void place_chain_nodes(void);
-extern void *sprite_node_take(void);
-extern void *sprite_node_alloc(s32 x, s32 y, s32 z);
-extern void start_timed_motion_if_free(struct Body *body);
 
 /* Hit from `attacker` on `target`: if query_contact reports a hit (0), the damage is
    (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times the attacker's damageScale when that is
@@ -61,7 +19,7 @@ extern void start_timed_motion_if_free(struct Body *body);
    target is stunned for 8 frames. Returns query_contact's result. */
 s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
 {
-    s32 contact = query_contact(target, attacker, arg);
+    s32 contact = query_contact((struct Actor *)target, (struct Actor *)attacker, arg);
 
     if (contact == 0)
     {
@@ -117,7 +75,7 @@ s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
         {
             damage = 1;
         }
-        apply_partner_effect(attacker, target, damage, 0, attacker->x / 0x100, attacker->z / 0x100, 0);
+        apply_partner_effect((struct PartnerObj *)attacker, (struct PartnerObj *)target, damage, 0, attacker->x / 0x100, attacker->z / 0x100, 0);
         reset_to_counter_state(target);
         target->stepLen = 8;
     }
@@ -129,7 +87,7 @@ s32 contact_effect(struct Body *target, struct Body *attacker, s32 arg)
    1.0, at least 1. Then body goes back to its counter state for 8 frames. Returns lookup_slot's result. */
 s32 slot_contact_effect(struct Body *body, struct Body *other)
 {
-    s32 slot = lookup_slot(body, other);
+    s32 slot = lookup_slot((struct Actor *)body, (struct Actor *)other);
 
     if (slot == 0)
     {
@@ -185,7 +143,7 @@ s32 slot_contact_effect(struct Body *body, struct Body *other)
         {
             damage = 1;
         }
-        apply_partner_effect(other, body, damage, 0, other->x / 0x100, other->z / 0x100, 0);
+        apply_partner_effect((struct PartnerObj *)other, (struct PartnerObj *)body, damage, 0, other->x / 0x100, other->z / 0x100, 0);
         reset_to_counter_state(body);
         body->stepLen = 8;
     }
@@ -220,7 +178,7 @@ void counter_then_begin_motion(struct Body *body)
             body->flags = flags;
             body->speed = 0x400;
             body->rate = spriteState;
-            start_motion(body);
+            start_motion((struct MotionObj *)body);
             body->jumpDY = data->posZ + 0x680;
             body->speedZ = spriteState;
             body->state = (u32)(void *)fall_step_then_remove;
@@ -254,13 +212,13 @@ void fall_step_then_remove(struct Body *body)
         if (linked->data->hp != 0)
         {
             linked->state = (u32)(void *)set_state_when_shown;
-            sprite_set_action(linked, 0x13, 0, 0);
+            sprite_set_action((struct SpriteObj *)linked, 0x13, 0, 0);
         }
         else
         {
-            obj_stop(linked);
+            obj_stop((struct Actor *)linked);
         }
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -291,7 +249,7 @@ void start_timed_motion_if_free(struct Body *body)
         struct Body *partner = body->partner;
 
         body->stepLen = body->unkA0;
-        motion_timed(body, 0xF - partner->data->pose, 0);
+        motion_timed((struct Actor *)body, 0xF - partner->data->pose, 0);
         body->slot50 = (u32)(void *)anim_by_partner_pose;
         set_slot_value(0x62, -1);
     }
@@ -313,11 +271,11 @@ void anim_by_partner_pose(struct Body *body)
 
     if (partner->data->pose == -1)
     {
-        sprite_set_action(body, 0x14, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 0x14, 0, 0);
     }
     if (partner->data->pose == -2)
     {
-        sprite_set_action(body, 0x15, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 0x15, 0, 0);
     }
     body->state = (u32)(void *)spawn_child_part;
 }
@@ -375,7 +333,7 @@ void anim_by_sprite_key(struct Body *body)
         body->landY = 1;
         body->swing = 0x15;
     }
-    sprite_set_action(body, 3, 0, 0);
+    sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
 
     /* sprite mode (flags bits 1-2) = 1 */
     spr = (struct Sprite *)body->sprite;

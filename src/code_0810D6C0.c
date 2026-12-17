@@ -2,6 +2,14 @@
 #include "struct/contact_bits.h"
 #include "struct/sys_state.h"
 #include "struct/fig.h"
+#include "actor/actor_candidates.h"
+#include "battle/battle_display.h"
+#include "battle/partner_contact.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/tile_slots.h"
+#include "script/slot_values.h"
+#include "system/agb_main.h"
 
 struct Obj
 {
@@ -186,37 +194,11 @@ extern u16 gUnk_02000048;
 #define ANIM_FRAME_BYTES    0x100      /* 8 tiles of 4bpp */
 #define ANIM_SECOND_HALF    0x13       /* countdown value that shows the second frame */
 
-void slide_window_panel(void);
-void panel_slide_end(void);
-void bg_slide_in(struct Obj *obj);
-void bg_slide_offset_callback(struct Obj *obj);
-void bg_restore_after_sprite(struct Obj *obj);
-void child_slide_to_bg2(struct Obj *obj);
-void scroll_text_step(struct Obj *obj);
-void voice_message_step(struct Obj *obj);
-void start_voice_message(struct Obj *obj);
-void status_slots_update(struct Obj *owner);
-void status_slots_setup(struct Obj *owner);
-void step_slot_object(void);
-void update_slot_display(u32 index);
-void place_world_object(s32 x, s32 y, s32 z, struct Obj *obj, u32 mode);
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 struct Obj *list_add_task(void *list, void *next);
 struct Obj *task_create_list_4c(u32 next, u32 obj);
-s32 measure_text(u32 font, void *text, u32 pad);
-u32 obj_motion_start(struct Obj *obj, s32 x, s32 y, s32 height, s32 extra);
-u32 dma_copy_or_queue(u32 src, u32 dst, u32 count, u32 width, u32 mode);
 extern u8 *gWorkBuf;
 extern struct SysState gSys;
-void figure_select_action(u32 arg);
-void set_tile_slot(void *slot, u32 idx, u32 flag, u32 value, u32 p5, u32 p6, u32 p7);
-void draw_slot_frame(void *slot, u32 idx, u32 rect, u32 kind);
-void draw_slot_text(void *slot, u32 idx, u32 x, u32 y, void *text, u32 color);
-void copy_slot_tiles(void *slot, u32 idx, u8 *dst, u32 off, u32 count);
-void draw_obj_display(void);
-void draw_panel_values(void);
-void draw_counter_display(void);
-void countdown_world_counter(struct Obj *obj);
 extern u8 gGaugeTableC[];
 struct GlyphIndexTable
 {
@@ -227,19 +209,11 @@ struct GlyphIndexTable
 
 extern u32 gMapTable[];
 extern struct GlyphIndexTable gGlyphIndexTable;
-void spawn_slot_marker(u32 slot);
-void update_slot_markers(void);
-void obj_release(struct Obj *obj);
 void obj_release_node(struct Obj *node);
-void obj_stop(void *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 rnd);
-void set_slot_value(u32 id, s32 value);
-void release_tile_slot(void *obj, u8 idx);
 u8 motion_step(struct Obj *obj);
 struct Obj *raster_line_add(void *fn, u32 kind, u32 arg);
-void timer_window_setup(struct Obj *obj);
-void update_voice_message(void);
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
 void release_slot_objects(void)
@@ -368,7 +342,7 @@ void set_mark_state(u32 index, u32 state)
         if ((s16)mark->unk16 != (s32)state)
         {
             mark->unk16 = state;
-            dma_copy_or_queue((u32)(gWorld->tileBank + (((state * 3) << 8) + 0x1880)), 0x06010DE0, 0x300, 0x20, 0);
+            dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300, 0x20, 0);
             switch ((s32)state)
             {
             case 0:
@@ -577,7 +551,7 @@ void voice_message_step(struct Obj *obj)
     if (*(vu16 *)&gUnk_0200001A - 0xF > (s16)child->unk16)
     {
         child->unk16 = *(vu16 *)&gUnk_0200001A - 0xF;
-        start_voice_message(obj);
+        start_voice_message((struct Owner *)obj);
         obj->unk4 = child_slide_to_bg2;
     }
 }
@@ -630,8 +604,6 @@ void start_timer_display(void)
     }
 }
 
-void timer_window_setup(struct Obj *obj);
-void update_voice_message(void);
 static inline void release_slot4_pair(void)
 {
     release_tile_slot(gWorld->slot4Tiles, 0);
@@ -680,11 +652,11 @@ void upload_obj_tiles(u32 block)
 
     if (countdown > ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue((u32)(gWorkBuf + ((blockIdx << 9) + ANIM_TILES_SRC)), ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf + ((blockIdx << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
     }
     else if ((u8)(countdown - 1) <= 0x11)
     {
-        dma_copy_or_queue((u32)(gWorkBuf + ((((blockIdx << 4) + 8) << 5) + ANIM_TILES_SRC)), ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf + ((((blockIdx << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
     }
 }
 
@@ -709,7 +681,7 @@ void release_marker_object(void)
     if (marker != 0)
     {
         marker->unk80 = 0;
-        obj_release(marker);
+        obj_release((struct PoolObj *)marker);
         gWorld->markerObj = 0;
     }
 }
@@ -738,7 +710,7 @@ void place_at_active(struct Obj *obj)
 {
     struct Obj *active = gWorld->active;
 
-    place_world_object(active->unk40 / 0x100 - 4, active->unk44 / 0x100, active->unkE0 / 0x100 + 0x18, obj, 0x7001);
+    place_world_object(active->unk40 / 0x100 - 4, active->unk44 / 0x100, active->unkE0 / 0x100 + 0x18, (s32)obj, 0x7001);
 }
 
 /* Moves the world's marker to (x, y, z), given in whole pixels. Each axis is stored in 8.8 fixed point
@@ -887,7 +859,7 @@ u32 status_anim_wait(void)
     while (value == 0)
     {
     }
-    return obj_motion_start((struct Obj *)value, gWorld->active->unk40, gWorld->active->unk44, 0x3000, 0x3800);
+    return (u32)obj_motion_start((struct Obj *)value, gWorld->active->unk40, gWorld->active->unk44, 0x3000, 0x3800);
 }
 
 /* Takes the object out of the status slot (slotTable[statusObj->unk10]), keeps it in statusValue and
@@ -908,7 +880,7 @@ u32 status_anim_start(void)
     empty = 0;
     world->statusValue = (u32)obj;
     *entry = empty;
-    return obj_motion_start(obj, active->unk40 - 0x2000, targetY, 0, 0x3800);
+    return (u32)obj_motion_start(obj, active->unk40 - 0x2000, targetY, 0, 0x3800);
 }
 
 /* Sets the status display's word (unk18 of gWorld->statusObj) to 0x241. */
@@ -924,7 +896,7 @@ void status_wait_slot(struct Obj *owner)
 {
     struct Obj *statusSlot;
 
-    status_slots_update(owner);
+    status_slots_update((struct Owner *)owner);
     statusSlot = gWorld->slotTable[gWorld->statusObj->unk10];
     if (statusSlot->unk4C == 0)
     {
@@ -948,7 +920,7 @@ s32 set_status_entry(u32 value, u32 dst, u32 flag)
         obj->unk14 = flag;
         obj->unkC = (struct Obj *)dst;
         obj->unk18 = 0;
-        status_slots_setup(obj);
+        status_slots_setup((struct StatusTask *)obj);
     }
     else
     {
@@ -1039,13 +1011,13 @@ void countdown_world_counter(struct Obj *obj)
 
     if ((*counter -= 0x400) > 0)
     {
-        status_slots_update(obj);
+        status_slots_update((struct Owner *)obj);
     }
     else
     {
         *counter = 0;
-        status_slots_setup(obj);
-        status_slots_update(obj);
+        status_slots_setup((struct StatusTask *)obj);
+        status_slots_update((struct Owner *)obj);
     }
 }
 
@@ -1057,12 +1029,7 @@ void bg_slide_offset_callback(struct Obj *obj)
     obj->unk4 = 0;
 }
 
-void candidates_countdown_then_state(void);
-u32 state_bits(void *part, u32 kind);
-void apply_slot_reward(u32 value, u32 count);
-s32 action_factor(struct PartnerObj *a, struct PartnerObj *b, u32 flags);
 void body_set_pose(u32 art, struct PartnerObj *body, s32 x, s32 y);
-void apply_partner_effect(struct PartnerObj *a, struct PartnerObj *b, s32 strength, s32 c, s32 x, s32 z, s32 d);
 /* The same flags (gWorld byte 0x2C1) reached as a field of the world itself */
 struct WorldContact
 {
@@ -1169,7 +1136,7 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     {
         kind = 0;
     }
-    code = state_bits(tPart, kind);
+    code = state_bits((struct PartObj *)tPart, kind);
     if (code != 1)
     {
         goto l_e68a;
@@ -1418,7 +1385,7 @@ strength:
         }
     }
 
-    factor = action_factor(actor, target, flags);
+    factor = action_factor((struct ActionObj *)actor, (struct ActionObj *)target, flags);
     {
         s32 t = factor * scale;
 
@@ -1463,14 +1430,13 @@ l_e9ea:
 
     if ((tPart->unk111 & 2) == 0 && tPart->unkF6 == 0)
     {
-        obj_stop(own);
+        obj_stop((struct Actor *)own);
         tPart->unk11E = 0;
         return -1;
     }
     return 0;
 }
 
-void apply_partner_effect(struct PartnerObj *a, struct PartnerObj *b, s32 strength, s32 c, s32 x, s32 z, s32 d);
 // Hits `partner` (only while its state bits 1-2 say 2 or 4) with an amount worked out like damage:
 // obj's power (aux +0xC) * 0x66 scaled by obj's state +0x10A, minus partner's +0x104 * 0x33 scaled
 // by partner's +0x10C, all / 256, at least 1. `mode` picks the effect kind (1 -> 1, 3 -> 2 and turns
@@ -1535,7 +1501,7 @@ u32 partner_link_update(struct PartnerObj *obj, struct PartnerObj *partner, u32 
         remaining = partner->unk28->unkF6;
         if (remaining == 0)
         {
-            obj_stop(partner);
+            obj_stop((struct Actor *)partner);
             partner->unk28->unk11E = remaining;
             return 1;
         }
@@ -1577,7 +1543,7 @@ u32 hero_random_offset(struct PartnerObj *obj)
         remaining = state->unkF6;
         if (remaining == 0)
         {
-            obj_stop(obj);
+            obj_stop((struct Actor *)obj);
             state->unk11E = remaining;
         }
     }
@@ -1627,11 +1593,6 @@ static inline s32 party_gear_apply(s32 value, s32 sub)
     return value + sum / 0x100;
 }
 
-void attach_marker_to_part(struct PartnerObj *obj, struct PartnerObj *marker, s32 damage, s32 idx, s32 arg5, s32 arg6, s32 arg7);
-u8 anim_dispatch(struct PartnerState *part, u32 mode, u32 arg, u32 arg2);
-void set_cur_flags_both(u32 value);
-void obj_task_attach(struct PartnerState *obj);
-void obj_task_attach_idx(struct PartnerState *obj);
 
 /* Apply one hit from attacker to target: scale the damage by the attacker's bonus, subtract it from the target's HP (negative amounts heal, capped at max HP), then play the hit animation and queue the hit's marker and sound codes. */
 void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target, s32 amount, s32 code_idx, s32 pos_x, s32 pos_z, s32 extra)
@@ -1647,7 +1608,7 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
     if (target->unk28->unkEC < 0)
     {
         ((struct ContactBits *)((u8 *)gWorld + 0x2C1))->running = 0;
-        attach_marker_to_part(attacker, target, amount, code_idx, pos_x, pos_z, 0);
+        attach_marker_to_part((struct ActionObj *)attacker, (struct ActionObj *)target, amount, code_idx, pos_x, pos_z, 0);
         return;
     }
     if (!((struct ContactBits *)((u8 *)gWorld + 0x2C1))->running)
@@ -1679,7 +1640,7 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
         }
         else if (attacker->unkC8 != 0)
         {
-            anim_dispatch(target->unk28, attacker->unkC8, attacker->unkCC, attacker->unkCA);
+            anim_dispatch((struct AnimObj *)target->unk28, attacker->unkC8, attacker->unkCC, attacker->unkCA);
         }
         attacker->unkC8 = 0;
         attacker->unkCC = 0;
@@ -1688,12 +1649,12 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
     if (gWorld->active->unkEC < 0)
     {
         set_cur_flags_both(0x20);
-        obj_task_attach_idx(target->unk28);
+        obj_task_attach_idx((struct TaskObj *)target->unk28);
     }
     else
     {
         set_cur_flags_both(0x800);
-        obj_task_attach(target->unk28);
+        obj_task_attach((struct TaskObj *)target->unk28);
     }
     target->unkB4 = attacker;
     if (attacker->unk6C != NULL)

@@ -4,6 +4,13 @@
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
 #include "struct/sprite_node.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "actor/fall_states.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 #define POSE_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -19,30 +26,8 @@ struct ActorPart
     u8 unk113;
 };
 
-u32 is_state_busy(void);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void on_arrive(struct ActorObj *obj);
-void obj_active_part_action_e_then_d43c(struct ActorObj *obj);
-void obj_active_action_e_then_d090(struct ActorObj *obj);
-void obj_active_pair_action_c_then_e2f8(struct ActorObj *obj);
-void obj_pose_active_idle_arrive_b(struct ActorObj *obj);
-void obj_float_offscreen_finish(struct ActorObj *obj);
-void move_states_obj_pose_active_spawn_child(struct ActorObj *obj);
-void set_slot_value(u32 id, s32 value);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_active_drop_to_ground_then_cf58(struct ActorObj *obj);
-void obj_active_action_b_then_e2b4(struct ActorObj *obj);
-void obj_drop_land_stop(struct ActorObj *obj);
-void obj_drop_land_spawn_child(struct ActorObj *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-void obj_release(struct ActorObj *obj);
-void obj_spawn_aimed_child_pair(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-void obj_active_spawn_then_e1fc(struct ActorObj *obj);
-void obj_active_spawn_then_e278(struct ActorObj *obj);
 
 static inline void pose_set_mode_one(struct ActorObj *obj)
 {
@@ -54,14 +39,6 @@ static inline void obj_base_effect(struct ActorObj *obj)
     effect_spawn_at(0xCAC, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 + 1, obj->baseH / 0x100 + 0x10, obj->owner);
 }
 
-void obj_wait_free_then_df7c(struct ActorObj *obj);
-void obj_wait_free_then_dfa8(struct ActorObj *obj);
-void obj_wait_free_then_dfd4(struct ActorObj *obj);
-void obj_wait_free_then_e000(struct ActorObj *obj);
-void obj_action_d_pose_mode1_then_e02c(struct ActorObj *obj);
-void obj_action_d_pose_mode1_then_e0b4(struct ActorObj *obj);
-void obj_action_9_pose_mode1_then_e104(struct ActorObj *obj);
-void obj_action_9_pose_mode1_then_e180(struct ActorObj *obj);
 
 /* Idle wait of an object that has just been sent to action 15 (see move_states_obj_pose_active_spawn_child):
  * once the pose's animation has finished (POSE_ANIM_DONE), plays standing action 0 and hands the object
@@ -70,8 +47,8 @@ void obj_pose_active_idle_arrive(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
+        on_arrive((struct Actor *)obj);
     }
 }
 
@@ -104,10 +81,10 @@ void obj_float_offscreen_finish(struct ActorObj *obj)
         coord += 0xFF;
     }
     pos[2] = coord >> 8;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
     if (pos[0] < -16 || pos[1] > 272)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -116,7 +93,7 @@ void obj_float_offscreen_finish(struct ActorObj *obj)
  * 8-frame timer, and it switches to obj_float_offscreen_finish. Returns the lookup result. */
 u32 obj_slot_found_recoil_kids(struct ActorObj *obj, u32 slot)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
 
     if (found == 0)
     {
@@ -128,7 +105,7 @@ u32 obj_slot_found_recoil_kids(struct ActorObj *obj, u32 slot)
             obj->child->timer = 8;
         }
         obj->state = obj_float_offscreen_finish;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
     }
     return found;
 }
@@ -231,7 +208,7 @@ void obj_wait_free_then_e000(struct ActorObj *obj)
  * in obj_active_part_action_e_then_d43c until the pose has finished. */
 void obj_action_d_pose_mode1_then_e02c(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 0xD, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_active_part_action_e_then_d43c;
 }
@@ -240,7 +217,7 @@ void obj_action_d_pose_mode1_then_e02c(struct ActorObj *obj)
  * obj_active_action_e_then_d090. */
 void obj_action_d_pose_mode1_then_e0b4(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 0xD, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_active_action_e_then_d090;
 }
@@ -249,7 +226,7 @@ void obj_action_d_pose_mode1_then_e0b4(struct ActorObj *obj)
  * the spawn step. */
 void obj_action_9_pose_mode1_then_e104(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 9, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_active_spawn_then_e1fc;
 }
@@ -258,7 +235,7 @@ void obj_action_9_pose_mode1_then_e104(struct ActorObj *obj)
  * pose's animation is done. */
 void obj_action_9_pose_mode1_then_e180(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 9, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_active_spawn_then_e278;
 }
@@ -273,7 +250,7 @@ void obj_active_part_action_e_then_d43c(struct ActorObj *obj)
     {
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, 0);
         set_slot_value(0x69, -1);
-        sprite_set_action(obj, 0xE, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
         set_slot_value(0x117, -1);
         obj->state = obj_drop_land_spawn_child;
@@ -286,7 +263,7 @@ void obj_active_action_e_then_d090(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0xE, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
         set_slot_value(0x117, -1);
         obj->paramA8 = 2;
@@ -303,7 +280,7 @@ void obj_active_spawn_then_e1fc(struct ActorObj *obj)
     {
         obj_base_effect(obj);
         set_slot_value(0x9D, -1);
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_active_drop_to_ground_then_cf58;
     }
@@ -316,7 +293,7 @@ void obj_active_spawn_then_e278(struct ActorObj *obj)
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
         obj_base_effect(obj);
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
         set_slot_value(0x9D, -1);
         pose_set_mode_one(obj);
         obj->state = obj_active_action_b_then_e2b4;
@@ -332,7 +309,7 @@ void obj_active_drop_to_ground_then_cf58(struct ActorObj *obj)
     {
         obj->ground = obj->part->targetH;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, 0);
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_drop_land_stop;
     }
@@ -344,7 +321,7 @@ void obj_active_action_b_then_e2b4(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_active_pair_action_c_then_e2f8;
     }
@@ -358,7 +335,7 @@ void obj_active_pair_action_c_then_e2f8(struct ActorObj *obj)
     {
         obj_spawn_aimed_child_pair(obj);
         obj->unk6C = 0;
-        sprite_set_action(obj, 0xC, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_pose_active_idle_arrive_b;
     }
@@ -370,7 +347,7 @@ void obj_pose_active_idle_arrive_b(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        sprite_set_action(obj, 0, 0, 0);
-        on_arrive(obj);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
+        on_arrive((struct Actor *)obj);
     }
 }

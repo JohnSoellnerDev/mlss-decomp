@@ -3,6 +3,13 @@
 #include "struct/action_obj.h"
 #include "struct/action_flag_bits.h"
 #include "struct/action_part.h"
+#include "battle/action_part_states.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "script/slot_values.h"
+#include "text/text_window.h"
 
 struct MarkerFlagBits
 {
@@ -41,30 +48,15 @@ extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C */
 
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 seed);
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
 
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
-void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
-void wait_move_then_action_15(struct ActionObj *obj);
 u8 step_motion(struct ActionObj *obj);
-void obj_list_remove(struct ActionObj *obj);
 void sound_stop_song(u32 song);
-void wait_move_then_action_8(struct ActionObj *obj);
-void wait_move_then_place(struct ActionObj *obj);
-struct ActionObj *obj_spawn(struct ActionPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void wait_child_then_progress(struct ActionObj *obj);
-void partner_link_update(struct ActionObj *obj, struct ActionObj *partner, u32 mode);
 u8 candidates_advance_progress(struct ActionObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
-void obj_release(struct ActionObj *obj);
-void wait_move_then_clear(struct ActionObj *obj);
-void wait_move_then_start_progress(struct ActionObj *obj);
 
 u8 anim_dispatch(struct ActionPart *part, u32 mode, u32 arg, u32 arg2);
-void sprite_objects_obj_set_mode(struct ActionObj *obj, s32 mode);
-void set_cur_flags_both(s32 flags);
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
@@ -126,11 +118,11 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
         case 1:
         case 2:
             if ((part_flags & obj->animMode) == 0)
-                sprite_objects_obj_set_mode(marker, obj->animMode);
+                sprite_objects_obj_set_mode((struct SpriteObj *)marker, obj->animMode);
             break;
         case 0x100:
         case 0x200:
-            sprite_objects_obj_set_mode(marker, obj->animMode);
+            sprite_objects_obj_set_mode((struct SpriteObj *)marker, obj->animMode);
             break;
         }
     }
@@ -857,7 +849,6 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
     return 0;
 }
 
-void wait_move_then_place_base_b(struct ActionObj *obj);
 /* State: once the record's animation ends, takes the owner's timer minus one and moves to the
  * owner's part target, 0x2A px right (variant set, then wait_move_then_place_base_b; its height
  * is divided by 0x1000, not 0x100) or 0x22 px right (wait_move_then_action_15), at speed `scale`.
@@ -884,7 +875,7 @@ void start_part_place(struct ActionObj *obj)
             obj->state = wait_move_then_action_15;
         }
         set_motion_start(obj, obj->scale);
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         record = obj->record;
         record->display = obj->display;
         set_slot_value(0x112, -1);
@@ -920,7 +911,7 @@ void start_part_place_b(struct ActionObj *obj)
         placeZ = fixed >> 8;
         place_targets(obj, placeX, placeY, placeZ, 0x100);
         set_motion_start(obj, obj->scale);
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         record = obj->record;
         record->display = obj->display;
         set_slot_value(0x112, -1);
@@ -944,7 +935,7 @@ void action_part_states_spawn_part_child(struct ActionObj *obj)
         s32 x;
         s32 y;
 
-        sprite_set_action(obj, 0x11, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x11, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         owner = obj->owner;
         partKind = obj->part->kind;
@@ -954,9 +945,9 @@ void action_part_states_spawn_part_child(struct ActionObj *obj)
         /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
         x = owner->posX / 0x100;
         y = owner->posY / 0x100;
-        child = obj_spawn(obj->part, childKind, x, y, 0, ((u32)obj->record->unk11 << 25) >> 31, 1);
+        child = (struct ActionObj *)obj_spawn((struct PoolObj *)obj->part, childKind, x, y, 0, ((u32)obj->record->unk11 << 25) >> 31, 1);
         obj->child = child;
-        sprite_set_action(child, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)child, 2, 0, 0);
         ((struct ActionFlagBits *)&child->record->flags)->mode = 1;
         ((struct ActionFlagBits *)&child->childFlags)->bit0 = 1;
         child->timer = owner->timer - 1;
@@ -974,7 +965,7 @@ void wait_child_then_place(struct ActionObj *obj)
     if ((owner->ownerFlags & 0x80) == 0)
     {
         if (owner->posZ == 0)
-            partner_link_update(obj, owner, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
     }
     if (candidates_advance_progress(obj) == 0)
     {
@@ -1004,8 +995,8 @@ void wait_child_then_place(struct ActionObj *obj)
         if (z < 0)
             z += 0xFF;
         z >>= 8;
-        effect_spawn_at(effectId, x, y, z, child);
-        obj_release(child);
+        effect_spawn_at(effectId, x, y, z, (struct ActorObj *)child);
+        obj_release((struct PoolObj *)child);
         sound_stop_song(0x10F);
         part = obj->part;
         t = part->targetX;
@@ -1027,9 +1018,6 @@ void wait_child_then_place(struct ActionObj *obj)
     }
 }
 
-void wait_move_then_place_base(struct ActionObj *obj);
-void obj_list_push_default(struct ActionObj *obj);
-void link_to_slot(struct ActionObj *obj);
 /* State: once the record's animation ends, takes the owner's timer minus one and moves to the
  * owner's part target, 0x2A px right (variant set, then wait_move_then_place_base) or 0x22 px
  * right (wait_move_then_start_progress), at speed `scale`. Plays action 5, sets the record's
@@ -1056,12 +1044,12 @@ void start_part_place_list(struct ActionObj *obj)
             obj->state = wait_move_then_start_progress;
         }
         set_motion_start(obj, obj->scale);
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         record = obj->record;
         record->display = obj->display;
         set_slot_value(0x112, -1);
-        obj_list_push_default(obj);
-        obj->handler = link_to_slot;
+        obj_list_push_default((struct SpriteObj *)obj);
+        obj->handler = (void (*)(struct ActionObj *))link_to_slot;
     }
 }
 
@@ -1094,7 +1082,7 @@ void start_part_place_c(struct ActionObj *obj)
         z = t >> 8;
         place_targets(obj, x, y, z, 0x100);
         set_motion_start(obj, obj->scale);
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         record = obj->record;
         record->display = obj->display;
         set_slot_value(0x112, -1);
@@ -1108,7 +1096,6 @@ static inline void place_left_targets(struct ActionObj *obj, s32 y, s32 z)
 }
 
 u32 effect_from_table_obj(struct ActionObj *obj, u32 id);
-void action_handler_return_minus1(struct ActionObj *obj);
 
 /*
  * When the record's flags have 0x08 set, the object starts its offset effect: its left targets
@@ -1136,10 +1123,10 @@ void start_part_offset_effect(struct ActionObj *obj)
         z = pos >> 8;
         place_left_targets(obj, y, z);
         set_motion_start(obj, 0x300);
-        sprite_set_action(obj, 0xC, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         obj->timer = obj->owner->timer - 1;
         effect_from_table_obj(obj, 0x1830);
-        obj->handler = action_handler_return_minus1;
+        obj->handler = (void (*)(struct ActionObj *))action_handler_return_minus1;
         set_slot_value(0x86, -1);
         obj->state = wait_move_then_place;
     }
@@ -1159,7 +1146,7 @@ void wait_move_then_place(struct ActionObj *obj)
         s32 z;
         struct ActionRecord *record;
 
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         sound_stop_song(0x86);
         part = obj->part;
         obj->posX = 256 << 8;
@@ -1185,7 +1172,7 @@ void wait_move_then_place(struct ActionObj *obj)
         z = fixed >> 8;
         place_targets(obj, x, y, z, 0x100);
         set_motion_start(obj, 0x200);
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         record = obj->record;
         record->display = obj->display;
         obj->state = wait_move_then_action_8;

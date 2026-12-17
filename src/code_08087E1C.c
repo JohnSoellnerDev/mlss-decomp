@@ -3,6 +3,12 @@
 #include "ram_routines.h"
 #include "struct/rec.h"
 #include "struct/cand_mgr.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct Pose
 {
@@ -102,36 +108,6 @@ struct Actor
 
 extern struct CandMgr *gWorld;
 
-s32 find_frame_entry(struct Actor *obj, s32 index);
-s32 contact_face(struct Actor *a, struct Actor *b);
-void obj_stop(void *obj);
-void set_motion_offsets(struct Actor *obj, u32 value);
-void finish_if_flagged(struct Actor *obj);
-void finish_rebuild_checked(struct Actor *obj);
-s32 distance_step(s32 x, s32 y, s32 z);
-void arbitrate_candidates(struct Actor *obj);
-u32 step_motion(struct Actor *obj);
-void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
-void start_rebuild(struct Actor *obj);
-void start_action_6_if_posed(struct Actor *obj);
-void start_motion(struct Actor *obj);
-void obj_list_remove(struct Actor *obj);
-void obj_list_push_default(struct Actor *obj);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
-void wait_for_index(struct Actor *obj);
-void countdown_then_move_2800(struct Actor *obj);
-void finish_rebuild(struct Actor *obj);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
-void obj_finish_placement(struct Actor *obj);
-s32 parabola_height(s32 t, s32 v, s32 s, s32 h);
-u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v);
-void timed_move_3000(struct Actor *obj);
-void timed_move_3800(struct Actor *obj);
-void state_stack_fall_step(struct Actor *obj);
-s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed);
-s32 move_step(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-void set_motion_speed_aux(struct Actor *obj, u32 value, s32 aux);
 
 /* Tries every frame entry of self against every frame entry of other until contact_face reports a
  * contact face for one pair. Returns that face, or 0 when no pair touches. */
@@ -144,11 +120,11 @@ u32 search_frame_pairs(struct Actor *self, struct Actor *other)
     selfIdx = 0;
     while (selfIdx >= 0)
     {
-        selfIdx = find_frame_entry(self, selfIdx);
+        selfIdx = find_frame_entry((struct FrameObj *)self, selfIdx);
         otherIdx = 0;
         while (otherIdx >= 0)
         {
-            otherIdx = find_frame_entry(other, otherIdx);
+            otherIdx = find_frame_entry((struct FrameObj *)other, otherIdx);
             face = contact_face(self, other);
             if (face != 0)
                 return face;
@@ -469,7 +445,7 @@ void finish_step_and_place(struct Actor *obj)
     {
         set_slot_value(0x2E, -1);
         ((struct PoseFlags12Bit4 *)&obj->pose->flags12)->bit4 = 0;
-        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
+        effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
         obj->state = obj_finish_placement;
     }
@@ -502,7 +478,7 @@ void place_part_sprite(struct Actor *actor)
     if (pose->frame->count != 0) {
         u16 effectId = pose->frame->count;
 
-        effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct Actor *)&pose->filler8);
+        effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100, (struct ActorObj *)&pose->filler8);
     }
     pose->unk54 = 0;
     actor->unk4 = 0;
@@ -516,7 +492,7 @@ void stop_unless_flagged(struct Actor *obj)
 
     if (flagged == 0)
     {
-        obj_stop(pose->filler8);
+        obj_stop((struct Actor *)pose->filler8);
         obj->unk4 = flagged;
     }
 }
@@ -546,9 +522,9 @@ void start_rebuild(struct Actor *obj)
         if (modeBits == 2 || modeBits == 4)
         {
             if (obj->data->slot == -1)
-                sprite_set_action(obj, 8, 0x2000, 0);
+                sprite_set_action((struct SpriteObj *)obj, 8, 0x2000, 0);
             else
-                sprite_set_action(obj, 8, 0x204D, 0);
+                sprite_set_action((struct SpriteObj *)obj, 8, 0x204D, 0);
             ((struct PoseFlagsBits *)&obj->pose->flags12)->mode = 1;
         }
         obj->state = finish_rebuild;

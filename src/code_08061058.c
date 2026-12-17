@@ -2,6 +2,10 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "actor/pose_steps.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -19,10 +23,6 @@ struct ActorPart
     u16 unk11E;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_timer_down_action7_then_idle(struct ActorObj *obj);
 
 /* One frame of a jump along an arc: x and y go linearly from the start point by (paramA4,
  * paramA8) over paramA0 frames, the height follows a parabola around its middle frame. When the
@@ -44,7 +44,7 @@ void obj_arc_step_timer(struct ActorObj *obj)
     {
         set_slot_value(0xD8, -1);
         obj->timer = 18;
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         effect_spawn_at(0x120A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->state = obj_timer_down_action7_then_idle;
     }
@@ -56,10 +56,8 @@ extern u32 gUnk_03000E18;
 extern s16 gUnk_03000E28[][2];
 extern const s16 gAnimOffsetTable[][4][2];
 extern const u8 gHeapTagAnimRecord[];
-void *heap_alloc2(u32 size, u32 a, const void *tag, u32 c);
 void *clear_anim_record(void *block);
 void init_anim_record(u32 rec, void *points, u16 count, s16 c);
-void obj_poll_anim_buffer(struct ActorObj *obj);
 /* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
  * around its owner's target, offset by gAnimOffsetTable) in gUnk_03000E28, starts it on a new anim record in
  * gUnk_03000E18, and switches the object to polling that record. */
@@ -69,7 +67,7 @@ void obj_timer_end_build_anim_record(struct ActorObj *obj)
 
     if ((s16)--obj->timer <= 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->paramA4 = 0;
         set_slot_value(0xD8, -1);
         gUnk_03000E18 = (u32)clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));

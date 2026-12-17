@@ -6,6 +6,12 @@
 #include "struct/mode3.h"
 #include "struct/record.h"
 #include "struct/sprite.h"
+#include "actor/companion_ai.h"
+#include "enemy/enemy_ai_states.h"
+#include "enemy/enemy_fall_landing.h"
+#include "field/obj_flags.h"
+#include "field/obj_state.h"
+#include "gfx/sprite_parts.h"
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
@@ -124,55 +130,24 @@ struct Enemy
     struct Enemy *body;
 };
 
-void obj_set_active(struct Enemy *ent, u32 zero);
-void obj_set_sprite_link(struct Enemy *ent, u32 zero);
-void enemy_move_checked(void);
-void enemy_check_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
 u8 find_active_entry(struct Owner *owner, u8 *idx);
 void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
 u32 boxes_overlap_oriented(s16 *box, struct Enemy *ent, void *entry, s32 zAbove, s32 zBelow);
 void reset_record_fields(struct Enemy *ent);
 void run_state_handler(void);
-void enemy_collide_settle(void);
-void enemy_start_bump(void);
-void enemy_hop_3d(void);
 void tick_store(void);
 u8 step_pos_xyz(struct Enemy *ent);
 u8 z_approach(struct Enemy *ent);
-void enemy_deactivate_body(struct Enemy *body);
-void enemy_zone_pick(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
 s8 zone_point_code(struct Owner *owner, struct Enemy *ent, u32 zero);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
-void enemy_jump_partner(void);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void behavior_fall_step(void);
-void enemy_update_landing(void);
-void enemy_move_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_hop_to_partner(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_fall_landing_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
 extern u8 *gMathRoutines;
 void wander_to_edge(void *obj, u32 a, s32 b);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
-void walk_step_z_plain(void);
-void walk_step_z(void);
-void advance_and_step_z(void);
-void advance_and_step_z_alt(void);
 void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-void obj_set_cell_coord(void *ent, u32 cell, u32 arg);
 void collide_react(struct Owner *owner, struct Enemy *ent, void *bro, u32 kick, u32 speed, s32 offX, s32 offY, u32 a, u32 b);
-void set_box_flag_1d8(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_aim_at_entry(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_seek_partner_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void start_axis_wander_alt(void);
-void sprite_step_e6a0(void *spr);
 extern const u8 gFrameAttrTable[];
-void obj_set_or_add_pos(void *obj, s32 a, s32 b, s32 c, u32 d, u32 e);
-void start_handler_acfd(void);
-void fall_landing_active(void);
-void fall_landing(void);
 u8 point_in_box(s16 *bounds, struct Partner *obj, s32 zMaxIn, s32 zMinIn);
 
 /* One frame of a bump-attack enemy's 3D move: the position orbits its base point on the two
@@ -219,8 +194,8 @@ void bump_attack_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, u32 
     body->vy = body->posY - body->unk38;
     if (body->unk18 > 0x13FFF)
     {
-        obj_set_active(body, 0);
-        obj_set_sprite_link(body, 0);
+        obj_set_active((struct FieldObj *)body, 0);
+        obj_set_sprite_link((struct FieldObj *)body, 0);
         {
             u8 *p = &ent->unk20D;
             *p = *p | 4;
@@ -243,16 +218,16 @@ void enemy_place_body_quadrant(struct Enemy *part)
     switch (quarter)
     {
     case 0:
-        obj_set_or_add_pos(part, carrier->posX, carrier->posY - part->unk276, carrier->posZ + carrier->unk18 + 0x900, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)part, carrier->posX, carrier->posY - part->unk276, carrier->posZ + carrier->unk18 + 0x900, 1, 0);
         break;
     case 1:
-        obj_set_or_add_pos(part, carrier->posX + 0xA00, carrier->posY + 0x500, carrier->posZ + carrier->unk18 + 0xF00, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)part, carrier->posX + 0xA00, carrier->posY + 0x500, carrier->posZ + carrier->unk18 + 0xF00, 1, 0);
         break;
     case 2:
-        obj_set_or_add_pos(part, carrier->posX, carrier->posY + 0x300, carrier->posZ + carrier->unk18 + 0x900, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)part, carrier->posX, carrier->posY + 0x300, carrier->posZ + carrier->unk18 + 0x900, 1, 0);
         break;
     case 3:
-        obj_set_or_add_pos(part, carrier->posX - 0xA00, carrier->posY + 0x500, carrier->posZ + carrier->unk18 + 0xF00, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)part, carrier->posX - 0xA00, carrier->posY + 0x500, carrier->posZ + carrier->unk18 + 0xF00, 1, 0);
         break;
     }
 }
@@ -441,8 +416,8 @@ void enemy_timer_expire(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     body->unk1D4 = frames;
     if ((u16)frames > 0x3B)
     {
-        obj_set_active(ent->body, 0);
-        obj_set_sprite_link(ent->body, 0);
+        obj_set_active((struct FieldObj *)ent->body, 0);
+        obj_set_sprite_link((struct FieldObj *)ent->body, 0);
         *stateOut = (u32)enemy_move_checked;
     }
 }
@@ -469,8 +444,8 @@ void enemy_zone_pick(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 // movement flags are cleared, and its sprite is reloaded with record 0xF.
 void enemy_deactivate_body(struct Enemy *body)
 {
-    obj_set_active(body, 0);
-    obj_set_sprite_link(body, 0);
+    obj_set_active((struct FieldObj *)body, 0);
+    obj_set_sprite_link((struct FieldObj *)body, 0);
     ((struct Flags8 *)&body->unk20D)->bit5 = 0;
     ((struct Flags8 *)&body->unk20D)->bit6 = 0;
     ((struct Flags8 *)&body->unk20D)->bit3 = 1;
@@ -483,7 +458,7 @@ void enemy_deactivate_body(struct Enemy *body)
         u8 *flags20F = &body->unk20F;
         *flags20F = *flags20F | 4;
     }
-    obj_load_record(body->sprite, 0xF, -1, 0, 0);
+    obj_load_record((struct RecObj *)body->sprite, 0xF, -1, (void (*)(void *, s32))0, 0);
 }
 
 // Raises the enemy by its vertical speed. When its offset (unk52) falls below its height
@@ -500,7 +475,7 @@ void enemy_check_axis(struct Owner *owner, struct Enemy *enemy, u32 *nextState)
         ((struct Flags8 *)&enemy->unk20C)->bit7 = 0;
         ((struct Flags8 *)&enemy->unk20C)->bit6 = 0;
         ((struct Flags8 *)&enemy->unk20C)->bit5 = 0;
-        obj_set_sprite_link(enemy, 0);
+        obj_set_sprite_link((struct FieldObj *)enemy, 0);
         ((struct Flags8 *)&enemy->unk20F)->bit2 = 0;
         *nextState = (u32)enemy_zone_pick;
     }
@@ -544,7 +519,7 @@ void enemy_move_axis(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
     collide_react(owner, ent, bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->runLeft, 0);
-    obj_set_cell_coord(ent, 0, 2);
+    obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     ((struct Mode3 *)&ent->unk24)->mode = 0;
     /* ai + 0x178 is ent->index */
@@ -648,7 +623,7 @@ void enemy_hop_to_partner(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     else
         bro = *(struct Partner **)((u8 *)owner + ((((u32)owner->unk208) << 30) >> 31) * 4 + 0x28);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
-    obj_set_cell_coord(ent, 0, 2);
+    obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
     ((struct Mode3 *)&ent->unk214)->mode = 1;
     ((struct Mode3 *)&ent->unk24)->mode = 0;
     /* ai + 0x178 is ent->index */
@@ -1054,10 +1029,10 @@ void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateO
 
     rec = ent->rec;
     ent->index = rand_below(4, mt19937_next());
-    obj_set_sprite_link(ent, 1);
+    obj_set_sprite_link((struct FieldObj *)ent, 1);
     ((struct Mode2At1 *)&ent->sprite->flags)->mode = 1;
     ((struct Mode3 *)&ent->unk214)->mode = 1;
-    obj_load_record(ent->sprite, 1, -1, 0, 0);
+    obj_load_record((struct RecObj *)ent->sprite, 1, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
     ent->sprite->unk20 = *((u8 *)rec + ent->index);
     ((struct Flags8 *)&ent->unk20C)->bit7 = 0;
@@ -1104,7 +1079,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
             /* owner->party[partyIndex] */
             partner = *(struct Partner **)((u8 *)owner + partyIndex * 4 + 0x28);
             /* ai + 0x184.. is ent->homeX, homeY, homeZ, homeDZ */
-            obj_set_or_add_pos(ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188), *(s32 *)(ai + 0x18C) + *(s32 *)(ai + 0x190), 1, 0);
+            obj_set_or_add_pos((struct FieldObj *)ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188), *(s32 *)(ai + 0x18C) + *(s32 *)(ai + 0x190), 1, 0);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
             dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
@@ -1114,7 +1089,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
             dx = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
             dy = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
             start_move_to_3d(ent, dx, dy, dz, *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 8), (u8)1);
-            obj_load_record(ent->sprite, 0, 2, 0, 0);
+            obj_load_record((struct RecObj *)ent->sprite, 0, 2, (void (*)(void *, s32))0, 0);
             sprite_step_e6a0(ent->sprite);
             ent->sprite->unk20 = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 4);
             ((struct Flags8 *)&ent->unk20C)->bit7 = 1;
@@ -1174,7 +1149,6 @@ void enemy_aim_at_entry(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 }
 
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
-void step_xyz_or_set_handler(void);
 
 /* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along the
  * direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to step

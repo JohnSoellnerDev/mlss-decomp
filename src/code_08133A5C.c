@@ -2,11 +2,11 @@
 #include "structs.h"
 #include "struct/sprite_node.h"
 #include "struct/part.h"
+#include "actor/part_flight.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
-void set_slot_value(u32 id, s32 value);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-void obj_release(struct Part *obj);
-void part_rest_idle(struct Part *obj);
 
 struct Flags11Bits
 {
@@ -28,9 +28,9 @@ void part_sink(struct Part *part)
     if (part->posA <= part->owner->baseH + 0x1700)
     {
         set_slot_value(0xAE, -1);
-        sprite_set_action((u8 *)part->owner + 8, 0xD, 0, 0);
+        sprite_set_action((struct SpriteObj *)((u8 *)part->owner + 8), 0xD, 0, 0);
         ((struct Flags11Bits *)((u8 *)part->owner->posA + 0x11))->bit6 = 0;
         part->owner->ownerState = part_rest_idle;
-        obj_release(part);
+        obj_release((struct PoolObj *)part);
     }
 }

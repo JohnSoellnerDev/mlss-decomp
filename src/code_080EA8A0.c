@@ -3,6 +3,11 @@
 #include "struct/lo3_bits.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/key_ram.h"
+#include "field/obj_move.h"
+#include "field/obj_state.h"
+#include "field/obj_tweens.h"
+#include "scene/scene_modes.h"
+#include "script/party_rewards.h"
 
 struct ScriptObj
 {
@@ -210,7 +215,6 @@ u32 slot_bit_test(u32 a);
 void serial_start_phase_2(void);
 void serial_clear_phase(void);
 void serial_enter_phase_1(void);
-void give_reward(u32 item, u32 amount, u32 flag);
 
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
@@ -1577,9 +1581,6 @@ extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
 void decode_stream_run(u8 *record, u32 *buf, u8 *gfx, u8 *vars, u8 *extra, u32 kind);
 u32 obj_command_dispatch(u8 *owner, u8 *obj, u8 *record, u32 *buf);
-void obj_advance_axes(u8 *obj);
-void advance_obj_motion(u8 *obj, u8 **objs);
-void sprites_obj_step_move(u8 *list);
 /* Runs one frame for the objects in the owner's list (list at owner + 0x14, object count at + 0x10B,
    object pointers from + 0x28): first each object's effect stream, dispatching its commands until it
    finishes, then each object's axes and its motion, actor callback or sprite step, by its state flags. */
@@ -1627,11 +1628,11 @@ void update_owner_objects(u8 *owner)
     {
         moved = *objs;
         state = moved + 0x58;
-        obj_advance_axes(moved);
+        obj_advance_axes((struct FieldObj *)moved);
         if ((*(u16 *)(state + 0xA0) & 0x42) && !(*(u16 *)(state + 0xA0) & 0x84))
         {
             if (!((*objs)[0x216] & 0x20))
-                advance_obj_motion(*objs, (u8 **)(*(u8 **)(owner + 0x14) + 0x28));
+                advance_obj_motion((struct FieldObj *)(*objs), (struct ShapeRef **)(*(u8 **)(owner + 0x14) + 0x28));
         }
         else if ((*(u16 *)(state + 0xA0) & 0x484) == 0x400)
         {
@@ -1648,7 +1649,7 @@ void update_owner_objects(u8 *owner)
         else if (*(u16 *)(state + 0xA0) & 0x100)
         {
             if (!((*objs)[0x216] & 0x20))
-                sprites_obj_step_move(*(u8 **)(owner + 0x14));
+                sprites_obj_step_move((struct SceneObj *)(*(u8 **)(owner + 0x14)));
         }
     }
 }
@@ -1661,7 +1662,6 @@ struct ObjSubState
     struct FlagRec *sub;
 };
 
-void obj_apply_state_b(void *obj);
 
 /* Per-frame update of an object's animation sub-state. Unless its sprite is in pose mode 2 it is put
  * in play mode 1. While the sprite's bit 3 is set, the script object's countdown (word9C) runs: when
@@ -1682,7 +1682,7 @@ void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *
                 other->halfA0 &= 0xFDDF;
                 return;
             }
-            obj_apply_state_b(obj);
+            obj_apply_state_b((struct FieldObj *)obj);
             other->halfA0 ^= 0x20;
         }
         ((struct SpriteModeBits *)&obj->sub->unk12)->mode = 0;
@@ -1731,7 +1731,6 @@ struct EffectSlotObj
     u8 unk214;
 };
 
-void apply_key_filter(u8 *list, u32 keep);
 
 /* Reset the object for `mode` (0-4, anything else takes the fallback path below): each mode names one of the effect state's object slots, and the slot's bit in the effect flags decides whether it is reset. Mode 2 also clears the link flags of the two objects it pairs with. */
 void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
@@ -1776,7 +1775,7 @@ void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
                 ((struct ObjFlag20D *)*(u8 **)(pair + 0x2C))->bit0 = 0;
             }
             if (!(gEffectState[0x55A] & 2))
-                apply_key_filter(*(u8 **)(owner + 0x14), 0x3FF);
+                apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0x3FF);
             break;
         }
     }
@@ -1841,7 +1840,7 @@ void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
                     ((struct ObjFlag20D *)*(u8 **)(pair + 0x2C))->bit0 = 0;
                 }
                 if (!(gEffectState[0x55A] & 2))
-                    apply_key_filter(*(u8 **)(owner + 0x14), 0x3FF);
+                    apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0x3FF);
                 break;
             }
             slot = effect + 0x150;
@@ -1948,7 +1947,7 @@ u8 step_effect_slot(u8 *owner, u32 index, u8 *state)
     if (!ks->keySet)
     {
         if (ks->unk548 == 1)
-            apply_key_filter(*(u8 **)(owner + 0x14), 0);
+            apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0);
     }
     else if (!ks->slot0 && ks->mode == ks->unk548)
     {
@@ -1958,7 +1957,7 @@ u8 step_effect_slot(u8 *owner, u32 index, u8 *state)
         s32 bit2;
         s32 bit1;
 
-        apply_key_filter(*(u8 **)(owner + 0x14), ks->keys[0]);
+        apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), ks->keys[0]);
         after = (struct EffectSlotState *)gEffectState;
         x = after->keys[0] != 0;
         flags = (s8 *)after + 0x55A;

@@ -1,6 +1,8 @@
 #include "global.h"
 #include "ram_routines.h"
 #include "point1_obj.h"
+#include "effect/point_model_bounce_turn.h"
+#include "effect/point_model_zoom_fall.h"
 
 /* Draws the object's spinning three-point shape and steps it on. The object data holds the height,
  * the yaw angle, then three points: each is scaled by 24, turned by the yaw around the vertical axis

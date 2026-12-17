@@ -3,6 +3,11 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/actor_obj.h"
+#include "actor/actor_motion.h"
+#include "actor/slide_drop.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -19,30 +24,14 @@ struct ActorPart
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void set_slot_value(u32 id, s32 value);
 void sound_stop_song(u32 song);
-void obj_release(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
 void obj_list_push_default(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
 u32 lookup_part(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 mt19937_next(void);
 extern u32 gUnk_03000E3C;
-void obj_timer_wave_state(struct ActorObj *obj);
-void actor_start_countdown(struct ActorObj *obj);
-void actor_countdown_then_act(struct ActorObj *obj);
-void actor_wait_ready_then_jump(struct ActorObj *obj);
-void actor_start_entry(struct ActorObj *obj);
-u32 actor_link_owner_scroll(struct ActorObj *obj);
-u32 actor_lookup_part_then_idle(struct ActorObj *obj);
-void actor_slide_left_to_part_x(struct ActorObj *obj);
-void actor_fire_event_idle(struct ActorObj *obj);
-void actor_action_b_idle(struct ActorObj *obj);
-void actor_idle_reset(struct ActorObj *obj);
-void actor_move_to_part_x(struct ActorObj *obj);
 
 /* Drifts the actor 2 pixels right (posX is 8.8 fixed point) and releases it once its pixel x goes past 0xFF. */
 void part_drift_right(struct ActorObj *obj)
@@ -51,7 +40,7 @@ void part_drift_right(struct ActorObj *obj)
 
     obj->posX = newX;
     if (newX / 0x100 > 0xFF)
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
 }
 
 /* While the pose's flag 8 is set, counts the actor's timer down. When it runs out, plays action 0xD (or 0x10 if paramA8 is set) and moves to obj_timer_wave_state. */
@@ -101,7 +90,7 @@ void actor_drop_to_ground(struct ActorObj *obj)
     ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x199;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->timer = 0;
     obj->state = actor_start_countdown;
     if (obj->paramA8 == 0)
@@ -269,7 +258,7 @@ void actor_start_entry(struct ActorObj *obj)
 // left. Returns 0.
 u32 actor_link_owner_scroll(struct ActorObj *obj)
 {
-    partner_link_update(obj, obj->owner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
     obj->state = actor_scroll_out_left;
     return 0;
 }

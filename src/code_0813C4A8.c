@@ -7,6 +7,9 @@
 #include "struct/vec3.h"
 #include "struct/sensor_box.h"
 #include "struct/obj.h"
+#include "enemy/enemy_state.h"
+#include "field/obj_state.h"
+#include "text/text_window.h"
 struct ActorChild
 {
     u8 filler0[0x11];
@@ -150,13 +153,10 @@ void run_state_handler(void);
 void start_state_c189(s32 arg, struct Actor *obj);
 void start_state_d385(s32 arg, struct Actor *obj);
 void start_state_d405(s32 arg, struct Actor *obj);
-void obj_random_offset(struct Actor *obj, u16 dir);
 void random_step_pick(struct Owner *owner, struct Actor *ent, u32 *out);
 u32 obj_pick_dir_toward_owner(s32 arg, struct Actor *obj);
-void obj_start_move_to_target(struct Actor *obj, s32 a, s32 vx, s32 vy);
 void obj_try_start_jump(struct Actor *obj);
 void obj_jump_arc_step(struct Actor *obj);
-void obj_pick_move_vector(struct Actor *obj, u32 dir);
 u32 owner_entry(s32 arg, u32 idx);
 u8 find_active_entry(struct Owner *owner, u8 *idx);
 u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
@@ -169,7 +169,6 @@ void enter_state_d6dc(void);
 void enter_state_d8f4(void);
 void random_branch_state(void);
 void link_to_owner_entry(void);
-u16 angle_of_vector16(s32 x, s32 y);
 void obj_set_stage(struct Actor *obj, u8 stage);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
@@ -666,7 +665,7 @@ void pick_active_target(struct Owner *owner, struct Actor *obj, void **out)
     {
         pair_shl8(step, step);
     }
-    obj_start_move_to_target(obj, 1, step[0], step[1]);
+    obj_start_move_to_target((struct Enemy *)obj, 1, step[0], step[1]);
     *out = (void *)move_handler_timed_settle;
     sub->collide = (void *)active_hit_state;
 }
@@ -996,8 +995,8 @@ void flags_then_start_d385(s32 owner, struct Actor *obj)
 void setup_mode4_with_cell(s32 arg, struct Actor *obj, s32 *handlerSlot)
 {
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj_random_offset(obj, (u16)obj_pick_dir_toward_owner(arg, obj));
-    obj_start_move_to_target(obj, 1, obj->vecX << 8, obj->vecY << 8);
+    obj_random_offset((struct Enemy *)obj, (u16)obj_pick_dir_toward_owner(arg, obj));
+    obj_start_move_to_target((struct Enemy *)obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump(obj);
     obj_step_toward_target_08138FDC(obj);
     obj_jump_arc_step(obj);
@@ -1024,8 +1023,8 @@ void setup_mode4_with_index(s32 owner, struct Actor *obj, s32 *handlerSlot)
     /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
        jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
     ((struct ModeBits *)&obj->mode)->low3 = 4;
-    obj_pick_move_vector(obj, owner_entry(owner, 0xFF));
-    obj_start_move_to_target(obj, 1, obj->vecX << 8, obj->vecY << 8);
+    obj_pick_move_vector((struct Enemy *)obj, (struct Enemy *)owner_entry(owner, 0xFF));
+    obj_start_move_to_target((struct Enemy *)obj, 1, obj->vecX << 8, obj->vecY << 8);
     obj_try_start_jump(obj);
     obj_step_toward_target_08138FDC(obj);
     obj_jump_arc_step(obj);
@@ -1342,7 +1341,6 @@ void timer_overlap_state_c(struct Owner *owner, struct Actor *obj)
         obj->timer1D4 = timer - 1;
     }
 }
-void obj_set_cell_coord(void *obj, u32 cell, u32 arg);
 void flags_obj_set_mode(void *obj, s32 mode);
 void set_half_23e(void *obj, s32 v);
 void obj_set_active(void *obj, u32 on);
@@ -1365,7 +1363,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
 
     pick = rand_below(4, mt19937_next());
     ((struct FlagBits *)&ent->flags20D)->bit2 = 0;
-    obj_set_cell_coord(child, 8, ((u32)ent->flags24 << 29) >> 30);
+    obj_set_cell_coord((struct FieldObj *)child, 8, ((u32)ent->flags24 << 29) >> 30);
     flags_obj_set_mode(child, (s8)child->modes[pick]);
     set_half_23e(child, params->speeds[pick]);
     obj_set_active(child, 1);
@@ -1396,7 +1394,7 @@ void place_child_by_stage(s32 arg, struct Obj *ent, u32 *out)
         break;
     }
     obj_set_or_add_pos(child, spawnX, spawnY, spawnZ, 1, 0);
-    obj_set_cell_coord(ent, (((u32)ent->flags24 << 29) >> 30) + 4, 0);
+    obj_set_cell_coord((struct FieldObj *)ent, (((u32)ent->flags24 << 29) >> 30) + 4, 0);
     ((struct ModeBits *)&ent->mode)->low3 = 1;
     sub->waitTimer = params->waitTimes[pick];
     if (sub->waitTimer != 0)

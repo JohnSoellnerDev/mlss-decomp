@@ -5,6 +5,13 @@
 #include "struct/menu_sub.h"
 #include "struct/menu_entry.h"
 #include "struct/menu_table.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "menu/party_stats.h"
+#include "scene/link_objects.h"
+#include "system/save_game.h"
 
 struct MenuTask
 {
@@ -201,46 +208,31 @@ extern const struct EntryRef *const gEntryLookupA[];
 
 u8 step_motion(void *obj);
 void sound_stop_song(u32 song);
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
 void set_slot_value(u32 id, s32 value);
 void task_insert(void *node, u8 kind, const void *tag);
 void task_remove(void *node, u32 kind);
 void menu_obj_free(void *obj, u32 kind);
-void obj_release(void *obj);
 void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 u32 sub_obj_running(void *menu);
 void screen_obj_setup(void *obj, u8 prio, const void *arg);
-void open_screen(void *obj, u8 kind, const void *arg, u16 flags);
-void create_menu_object(s32 a, u32 b);
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 pos, u32 speed, u32 arg5, u32 arg6, s32 arg7, s32 arg8);
 void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void cpu_set(const void *src, void *dst, u32 ctl);
 void heap_free_a(void *p);
 void obj_draw_tile_rows(void *obj, u32 a, const void *tiles, u32 b, u32 c, u32 d, u32 e);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, void *obj);
-u32 partner_link_update(struct MenuObj *obj, u32 arg, u32 flags);
 void place_targets(struct MenuObj *obj, s32 x, s32 y, s32 z, s32 w);
 void set_motion_start(struct MenuObj *obj, u32 arg);
-void obj_timer_release_hold(struct MenuObj *obj);
-void callback_noop_idle(struct MenuObj *obj);
-void obj_setup_world_links(struct MenuObj *obj);
 
-void obj_begin_wait(struct MenuObj *obj);
-void obj_end_wait(struct MenuObj *obj);
-void obj_place_from_entry(struct MenuObj *obj);
-void obj_unlink_if_flagged(struct MenuObj *obj);
-void obj_start_if_free(struct MenuObj *obj);
-void screen_helpers_obj_release_when_idle(struct MenuObj *obj);
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 flag);
 
 /* Starts the hold: the owner's target plays action 4, the hold timer runs 0x20 frames (see
  * obj_timer_release_hold), and the hold sound 0x120 starts. */
 void obj_begin_wait(struct MenuObj *obj)
 {
-    sprite_set_action(obj->owner->target, 4, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj->owner->target, 4, 0, 0);
     obj->timerAC = 0x20;
-    obj->cb50 = obj_timer_release_hold;
-    obj->callback = callback_noop_idle;
+    obj->cb50 = (void (*)(struct MenuObj *))obj_timer_release_hold;
+    obj->callback = (void (*)(struct MenuObj *))callback_noop_idle;
     set_slot_value(0x120, -1);
 }
 
@@ -261,7 +253,7 @@ void world_links_release(struct MenuObj *obj)
 {
     struct MenuCursor *cursor;
 
-    sprite_set_action(obj, 0x1D, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0x1D, 0, 0);
     ((struct MenuTaskBits *)obj->task)->mode = 1;
     cursor = &gWorld->link60->cursor;
     while (cursor->entry30 != NULL) {
@@ -280,10 +272,10 @@ void world_links_release(struct MenuObj *obj)
  * the object's position and makes obj_setup_world_links its next callback. */
 void screen_helpers_obj_show_at(struct MenuObj *obj)
 {
-    sprite_set_action(obj, 0x1B, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0x1B, 0, 0);
     ((struct MenuTaskBits *)obj->task)->mode = 1;
-    effect_spawn_at(0x2AAF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
-    obj->callback = obj_setup_world_links;
+    effect_spawn_at(0x2AAF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
+    obj->callback = (void (*)(struct MenuObj *))obj_setup_world_links;
 }
 
 // One step of obj's path to partner: links it through partner_link_update (non-zero while that is
@@ -291,14 +283,14 @@ void screen_helpers_obj_show_at(struct MenuObj *obj)
 // action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
 u32 obj_step_path(struct MenuObj *obj, u32 partner)
 {
-    u32 result = partner_link_update(obj, partner, 0xFF);
+    u32 result = partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
 
     if (result != 0) {
         return result;
     }
     obj->stepAE++;
     if ((s16)obj->stepAE >= obj->unk9C) {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         ((struct MenuTaskBits *)obj->task)->mode = 1;
         obj->callback = screen_helpers_obj_release_when_idle;
     }
@@ -312,7 +304,7 @@ void screen_helpers_obj_release_when_idle(struct MenuObj *obj)
 {
     if (step_motion(obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
         sound_stop_song(0x10C);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -358,7 +350,7 @@ void obj_unlink_if_flagged(struct MenuObj *obj)
     if ((obj->task->flags12 & 8) != 0) {
         gWorld->link60->unk54 = 0;
         gWorld->link64->unk54 = 0;
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->callback = NULL;
     }
 }
@@ -430,7 +422,7 @@ void menu_obj_step(struct MenuObj *obj)
             case 2:
                 menu_obj_release(obj);
                 screen = heap_alloc2(0x164, 0, gMenuDescLarge, 0);
-                open_screen(screen, 8, gMenuDescLarge, 0xFFFF);
+                open_screen(screen, 8, (u32)gMenuDescLarge, 0xFFFF);
                 break;
             }
             break;

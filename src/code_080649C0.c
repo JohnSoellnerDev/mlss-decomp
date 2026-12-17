@@ -4,6 +4,12 @@
 #include "struct/flags79_bits.h"
 #include "struct/flags77_bits.h"
 #include "struct/pose_bits.h"
+#include "actor/actor_motion.h"
+#include "actor/chain.h"
+#include "actor/parts.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_list.h"
+#include "system/agb_main.h"
 
 /* ActorPose.flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -21,79 +27,14 @@ struct ActorPart
 };
 
 void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void obj_release(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 is_state_busy(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj);
 u32 lookup_part(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void sound_stop_song(u32 song);
 void wait_for_index(struct ActorObj *obj);
-void obj_query_part_action3(struct ActorObj *obj);
-void obj_pose_active_effect_c(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 u32 query_contact(struct ActorObj *obj);
 
-void obj_timer_effect_b(struct ActorObj *obj);
-void obj_action7_wait(struct ActorObj *obj);
-void obj_wait_ready_action3(struct ActorObj *obj);
-void obj_effect_action_c(struct ActorObj *obj);
-void obj_countdown_then_action1(struct ActorObj *obj);
-void obj_pose_active_action0_ext(struct ActorObj *obj);
-void parts_obj_pose_active_timer_action_d(struct ActorObj *obj);
-void obj_spawn_part_sprite(struct ActorObj *obj);
-void obj_slide_step_then_cull(struct ActorObj *obj);
-void parts_obj_spawn_child_launch(struct ActorObj *obj);
-void obj_update_position_timer(struct ActorObj *obj);
-u32 obj_slot_check_action1(struct ActorObj *obj);
-void obj_pose_active_stop(struct ActorObj *obj);
-u32 obj_query_part_then_state(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state(struct ActorObj *obj);
-void obj_pose_active_action0_next(struct ActorObj *obj);
-u32 parts_obj_start_wait_place_sprite(struct ActorObj *obj);
-u32 obj_start_choose_zero(struct ActorObj *obj);
-u32 obj_start_restart_action6(struct ActorObj *obj);
-u32 obj_start_choose_one(struct ActorObj *obj);
-u32 obj_start_action3_zero(struct ActorObj *obj);
-void obj_move_xh_then_cull(struct ActorObj *obj);
-void obj_restart_action6(struct ActorObj *obj);
-void parts_obj_wait_ready_place_sprite(struct ActorObj *obj);
-void parts_obj_fall_step(struct ActorObj *obj);
-void obj_place_sprite_and_finish(struct ActorObj *obj);
-void actor_parts_steps(struct ActorObj *obj);
-void obj_action3_restart_spawn(struct ActorObj *obj);
-void obj_wait_ready_choose_state(struct ActorObj *obj);
-void obj_timer_up_then_idle(struct ActorObj *obj);
-void obj_pose_active_action3(struct ActorObj *obj);
-void parts_obj_pose_active_clear_state(struct ActorObj *obj);
-void obj_active_place_then_wait(struct ActorObj *obj);
-void parts_obj_spawn_child_b(struct ActorObj *obj);
-void unknown_code_08065044(struct ActorObj *obj);
-void obj_poll_buffer_or_free(struct ActorObj *obj);
-void obj_timer_start_motion(struct ActorObj *obj);
-void obj_wait_then_slide_and_finish(struct ActorObj *obj);
-void obj_move_step_c(struct ActorObj *obj);
-void obj_move_step_d(struct ActorObj *obj);
-void obj_glide_step_finish(struct ActorObj *obj);
-void obj_wait_flag_then_cull(struct ActorObj *obj);
-void obj_wait_then_state_5619(struct ActorObj *obj);
-void obj_pose_active_action5_or_9(struct ActorObj *obj);
-u32 obj_check_flag_a0_zero(struct ActorObj *obj);
-u32 obj_check_flag_a0_one(struct ActorObj *obj);
-void parts_obj_pose_active_idle(struct ActorObj *obj);
-void parts_obj_wait_ready_action2(struct ActorObj *obj);
-void obj_pose_active_place_sprite_a(struct ActorObj *obj);
-void obj_timer_spawn_child_a(struct ActorObj *obj);
-void obj_timer_spawn_child_b(struct ActorObj *obj);
-void obj_timer_spawn_effect_place(struct ActorObj *obj);
-u32 obj_lookup_place_cull(struct ActorObj *obj);
-void obj_pose_active_finish(struct ActorObj *obj);
-void obj_pose_active_effect_b(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj);
-void obj_move_place_cull(struct ActorObj *obj);
-void obj_no_sprite_idle(struct ActorObj *obj);
 
 /* State of the shot thrown at the owner's part (set up in code_08064310.c): spins its sprite (pose
  * unkC += 0x400) and flies along an arc, timer frames in. X and Y go linearly from the start
@@ -118,7 +59,7 @@ void obj_update_position_timer(struct ActorObj *shot)
     shot->timer++;
     if (shot->posH <= 0)
     {
-        obj_release(shot);
+        obj_release((struct PoolObj *)shot);
     }
 }
 
@@ -234,7 +175,7 @@ void obj_move_xh_then_cull(struct ActorObj *obj)
     obj->posH -= 0x380;
     if (obj->posH <= 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -295,7 +236,7 @@ void parts_obj_fall_step(struct ActorObj *obj)
             return;
         }
     }
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Last state of a placed sprite: spawns effect 0x1081 at its base point (the base is 8.8 fixed point, so
@@ -303,7 +244,7 @@ void parts_obj_fall_step(struct ActorObj *obj)
 void obj_place_sprite_and_finish(struct ActorObj *obj)
 {
     effect_spawn_at(0x1081, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Final state of a parts object: clears its state so the object's update does nothing further. */

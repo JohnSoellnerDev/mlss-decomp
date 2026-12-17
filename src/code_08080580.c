@@ -7,6 +7,15 @@
 #include "struct/sprite_part.h"
 #include "struct/task_node.h"
 #include "struct/rec_bits.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
+#include "scene/world_task.h"
+#include "script/part_cmds.h"
+#include "script/scene_task.h"
+#include "script/slot_values.h"
+#include "system/agb_main.h"
 
 struct TwBit4
 {
@@ -183,13 +192,11 @@ struct PoolNode10
 };
 
 void sprite_update_parts(struct TaskNode *task);
-u32 lookup_or_alloc_13b4(u32 a, u16 id, s32 b, u32 c);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 void task_begin_obj(struct TaskNode *task);
-void obj_release(void *obj);
 void task_wait_idle(struct TaskNode *task);
 void obj_finish_anim(struct SpriteObj *obj);
 void task_slide_back(struct TaskNode *task);
@@ -199,20 +206,12 @@ u8 advance_height(struct SpriteObj *obj);
 u8 step_motion(struct SpriteObj *obj);
 void sprite_set_action(struct SpriteObj *obj, u32 action, u32 anim, u32 a3);
 void effect_spawn_at(u32 type, s32 x, s32 y, s32 z, struct SpriteObj *owner);
-void set_slot_value(u32 id, s32 value);
-void set_cur_flags_pending(u32 flags);
 void oam_write_tiles(void *tiles, s32 x, s32 y, u32 prio, u32 right);
 u8 poll_flag_bd0(void);
 u8 is_state_busy(void);
-void release_block(void *block);
-void set_flags_2_3(void *p);
-u32 create_text_entry(void *obj, u32 a, u32 b, u32 c, u32 d);
-void setup_bg_entry(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-void reset_root_params(void *obj, u32 p);
 void state_clear_mode_bit(void);
 void run_obj_entry(u32 arg);
 void state_set_flags_and_run(void);
-void owner_wait_entry(void);
 void state_show_and_scale(void);
 void state_random_step(void);
 void state_set_anim_and_draw(void);
@@ -222,7 +221,6 @@ void reset_display(u32 a);
 void load_table_entries(u32 code);
 void clear_obj_bg_vram(void);
 void destroy_map_obj(void *obj, u32 param);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *create_map_object(void *mem, u32 prio, const void *tag, u32 cfg, u32 a, u32 b, u32 ptr);
 extern const u8 gMapObjTag[];
 void task_init_map(struct TaskNode *task);
@@ -234,11 +232,6 @@ struct ObjBit2
     u8 b2 : 1;
     u8 rest : 5;
 };
-void *create_obj_de4(u32 a, u32 id, u32 b, u32 c, u32 d, u32 e, u32 f);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *obj);
-void obj_gfx_step(void *obj, void *list, u8 *count);
-void release_obj_131c(void *obj);
 extern u8 gSys[];
 extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
@@ -343,7 +336,7 @@ void task_list_remove(struct RingNode *head)
             node->next = first;
             head->next = 0;
         }
-        obj_release(payload);
+        obj_release((struct PoolObj *)payload);
     }
 }
 
@@ -705,11 +698,9 @@ void task_slide_back(struct TaskNode *task)
     }
 }
 
-void *menu_obj_init(void *obj, u32 kind, const void *tag, u32 flag);
 void *init_sprite_object(void *obj);
 void init_sprite_pools(void);
 void clear_ewram_from_obj(void);
-void set_irq_callback(u32 kind, void *cb);
 void task_frame_update(void);
 void task_wait_poll_flag(struct TaskNode *task);
 extern const u8 gSpriteInitTag[];
@@ -807,12 +798,7 @@ void task_wait_poll_flag(struct TaskNode *task)
     }
 }
 
-void *owner_init_state(void *owner, u32 prio, const void *data);
-void free_task_state(void *state, u32 kind);
-void set_flag_2_2(void *p);
 void ensure_code_entry(u32 id);
-void *alloc_list_entry(s32 kind, u32 size, u8 sub, u16 id);
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 extern const u8 gMapTableTag[];
 extern u32 gTaskPickMaskTable[];
 
@@ -858,7 +844,7 @@ void task_init_map(struct TaskNode *task)
     }
     slot = &gWorld->unk244;
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
-    *slot = owner_init_state(stateMem, 7, gMapTableTag);
+    *slot = owner_init_state(stateMem, 7, (u32)gMapTableTag);
     set_flag_2_2(gWorld->unk244);
     pickTable = (u8 *)gTaskPickTable + (gWorld->unk2B6 << 5);
     gWorld->unk1C = pickTable;
@@ -887,7 +873,7 @@ void task_init_map(struct TaskNode *task)
     {
         if ((parts[idx].flags & 0xE) == 0)
         {
-            partTiles[0] = lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, ((struct PickMask *)maskPtr)->tiles0, 1);
+            partTiles[0] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, ((struct PickMask *)maskPtr)->tiles0, 1);
             goto done1;
         }
         if (idx == 5)
@@ -902,7 +888,7 @@ done1:
     {
         if ((parts[idx].flags & 0xE) == 2)
         {
-            partTiles[1] = lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, ((struct PickMask *)maskPtr)->tiles2, 1);
+            partTiles[1] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, ((struct PickMask *)maskPtr)->tiles2, 1);
             goto done2;
         }
         if (idx == 5)
@@ -917,7 +903,7 @@ done2:
     {
         if ((parts[idx].flags & 0xE) == 4)
         {
-            partTiles[2] = lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, maskCopy.tiles4, 1);
+            partTiles[2] = (u32)lookup_or_alloc_13b4(0, *gPartTemplates[parts[idx].id].tiles, maskCopy.tiles4, 1);
             goto done3;
         }
         if (idx == 5)
@@ -941,8 +927,6 @@ done3:
 }
 
 void task_run_parts(struct TaskNode *task);
-void place_from_table(u32 idx, u16 id, u32 flag);
-void place_part_in_slot(u32 slot, s32 index, u32 x, u32 y, u32 a, u32 b, u32 c);
 /*
  * Task step for the part sprites, skipped while a state is busy. It places every slot that is not
  * placed yet (flags bit 0 clear) from its table entry, then links the parts of each slot that has
@@ -1006,7 +990,6 @@ void sprite_update_parts(struct TaskNode *task)
     task->fn = (void *)task_run_parts;
 }
 
-u32 lookup_or_alloc_13b4(u32 a, u16 id, s32 b, u32 c);
 void task_spawn_objects(struct TaskNode *task);
 /* Task step after the part sprites are placed: runs the handler of each part that has one, one per
    step (the task resumes at the next part), then loads the picture palettes for the preview objects
@@ -1068,17 +1051,17 @@ void task_spawn_objects(struct TaskNode *task)
         out = (u16 *)(gWorkBuf + 0x3A68);
         for (i = 0; i < 8; i++)
         {
-            u8 *obj = create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
+            u8 *obj = (u8 *)create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
 
-            obj_load_record(obj, 0, -1, 0, 0);
-            sprite_update_cd0(obj);
+            obj_load_record((struct RecObj *)obj, 0, -1, (void (*)(void *, s32))0, 0);
+            sprite_update_cd0((struct ObjNode *)obj);
             *(u16 *)obj = 0x78;
             *(u16 *)(obj + 2) = 0x50;
             frameCount = 0;
-            obj_gfx_step(obj, gModelCtx->list3C, &frameCount);
+            obj_gfx_step((struct GfxSprite *)obj, (u32)gModelCtx->list3C, (u32)(&frameCount));
             span = *(u16 *)(obj + 0x30);
             ((struct ObjBit2 *)(obj + 0x13))->b2 = 0;
-            release_obj_131c(obj);
+            release_obj_131c((struct ObjNode *)obj);
             gWorld->unk1C0[i] = out;
             *out = frameCount;
             out++;
@@ -1144,7 +1127,6 @@ void task_spawn_objects(struct TaskNode *task)
    follow-up). */
 extern const u16 gActionCodes[2][6][3];
 void run_sequence(s32 index);
-u32 lookup_or_alloc_14b8(u32 a, u32 id, s32 b, u32 c);
 void state_fill_table_and_spawn(struct TaskNode *task);
 /*
  * Loads the code entries (sprite and sound codes) the current stage needs, once the game state is

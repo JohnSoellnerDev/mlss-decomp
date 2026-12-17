@@ -1,6 +1,7 @@
 #include "global.h"
 
 #include "actor.h"
+#include "actor/place_steps.h"
 
 /* Shrinks the object's pose a step at a time and releases the object once its index runs out.
    At timer 2, paramA0 drops by 0x600 and the pose's +0xC field takes the new value. While paramA4 is

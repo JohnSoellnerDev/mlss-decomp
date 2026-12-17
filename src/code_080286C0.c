@@ -5,6 +5,23 @@
 #include "struct/entity.h"
 #include "struct/bit1_bits.h"
 #include "struct/anim_obj.h"
+#include "field/map_loader.h"
+#include "field/obj_child_forward.h"
+#include "field/obj_flags.h"
+#include "hero/hero_follow.h"
+#include "menu/menu_objects.h"
+#include "menu/menu_screen.h"
+#include "menu/party_stats.h"
+#include "scene/obj_blocks.h"
+#include "scene/object_defs.h"
+#include "scene/pair_frame.h"
+#include "scene/scene_modes.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_obj_state.h"
+#include "scene/scene_setup.h"
+#include "scene/world_task.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct ByteBit5
 {
@@ -286,11 +303,6 @@ struct KeyRegs
 };
 
 extern void (*gUnk_03000D80[])(void);
-void set_slot_value(u32 id, s32 value);
-void map_obj_init_display(void *p);
-void map_obj_init_display_b(void *p);
-void obj_stop_line_scroll(void *p);
-void sub_08117380(void *child);
 
 struct EntryProc
 {
@@ -323,34 +335,12 @@ extern u8 gSys[];
 extern u16 gUnk_02000008;
 extern u32 gUnk_03000E00;
 extern u32 gUnk_03000E04;
-void sub_08115F54(void *child, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
-void poll_keys(void);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
 extern const u16 gLookup14b8Ids[];
-void serial_link_disable(void);
-void set_flag_2_2(struct SceneObj *obj);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-void free_matching_slots_1930(s32 slot);
-void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, u32 *out, s32 slot);
-void obj_teardown_subs(struct SceneObj *obj, u32 mode);
-void status_obj_init(void *p, u32 size, const void *tag);
-void effect_start(void *p, u32 size, const void *tag, void *arg);
-void slot_reset(u32 id);
-void object_teardown(struct SceneObj *obj);
-void text_window_close(void);
-void obj_release_parts(void *parts, u32 mode);
-void set_irq_callback(u32 kind, void *cb);
-void scene_setup(s32 slot);
-u8 *bank_data_6bit(u16 bank, u8 *out);
-u32 lookup_or_alloc_13b4(u32 a, u16 id, s32 b, u32 c);
-void unlink_d54(void *e);
-void heap_free_b(void *p);
-void sub_0811733C(void *child, u32 value);
 u32 arc_tan2(s32 x, s32 y);
-void create_menu_object(s32 a, u32 b);
 
 /* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
 void camera_update(struct SceneObj *obj, s32 focus_idx)
@@ -581,7 +571,6 @@ void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s
     ((struct PendingBits *)&obj->pending)->low2 = mode;
 }
 
-void clear_obj_state_2f8(struct SceneObj *obj);
 static inline s32 move_reached(s32 end, s32 start, s32 cur)
 {
     if (end >= start)
@@ -728,7 +717,7 @@ void scene_end_begin(struct SceneObj *scene)
     if (scene != 0)
         obj_teardown_subs(scene, 3);
     endObj = heap_alloc2(0x4AC, 0, gTagEndd, 0);
-    status_obj_init(endObj, 8, gTagEndd);
+    status_obj_init(endObj, 8, (u32)gTagEndd);
 }
 
 /* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
@@ -754,14 +743,14 @@ void start_battle_block(struct SceneObj *obj)
 {
     obj->saved2AC = obj->half2B4;
     obj->half2B4 = 0xFFFF;
-    set_flag_2_2(obj);
+    set_flag_2_2((u8 *)obj);
     obj->state = 2;
     gFlowState = 1;
     if (gUnk_03000C78 == 0)
         gUnk_03000C78 = (u32)sub_0800063C;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, gTagBtl, &obj->saved2AC);
+        effect_start(effect, 8, (u32)gTagBtl, (u8 *)(&obj->saved2AC));
     }
 }
 
@@ -826,7 +815,7 @@ void set_obj_flags_12c_bit0(struct SceneObj *obj)
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
 void enter_scene_mode2(struct SceneObj *obj)
 {
-    set_flag_2_2(obj);
+    set_flag_2_2((u8 *)obj);
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
@@ -908,7 +897,6 @@ void set_obj_fc_state(struct SceneObj *obj, s32 value)
     }
 }
 
-void call_0d80_handlers(void);
 /* Runs the child's sub_08117380 step for an object whose fc mode (bits 3-6 of fc's low byte, see
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct SceneObj *obj)
@@ -999,7 +987,6 @@ void destroy_obj_children(struct SceneObj *obj)
     heap_free_b(obj->heapBufs[7]);
 }
 
-void obj_update_child(void *obj);
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
  * stored from entities[2] on gets obj_update_child. */
@@ -1016,7 +1003,6 @@ void process_obj_item_list(struct SceneObj *obj)
     }
 }
 
-u32 lookup_or_alloc_14b8(u32 a, u16 id, s32 b, u32 c);
 
 /* Resolves each id in obj->idTable to its tile block (found or decompressed by lookup_or_alloc_14b8)
  * and stores the block pointers in obj->table->ids15C. The counterpart of load_id_table_13b4, which
@@ -1047,7 +1033,6 @@ void load_id_table_13b4(struct SceneObj *obj, u16 bank)
     gUnk_03000C78 = (u32)sub_0800063C;
 }
 
-void dma_copy_or_queue(const void *src, void *dst, u32 size, u32 a, u32 b);
 
 /* Queues the DMA of the scene's two OBJ tile blocks (table->unk0 and table->unk0C, set by
    load_table_13b4) into OBJ VRAM at 0x06010400 and 0x060108C0. */
@@ -1115,16 +1100,16 @@ void unlink_entry_sprites(struct SceneObj *obj)
 
     sprite = table->entries25C[0].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
+        unlink_d54((struct ObjNode *)sprite);
     sprite = table->entries25C[1].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
+        unlink_d54((struct ObjNode *)sprite);
     sprite = table->entries25C[2].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
+        unlink_d54((struct ObjNode *)sprite);
     sprite = table->entries25C[3].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54(sprite);
+        unlink_d54((struct ObjNode *)sprite);
 }
 
 struct DrawDesc
@@ -1250,12 +1235,6 @@ void init_obj_slots(struct SceneObj *obj)
 }
 
 void reset_pair_slots(struct SceneObj *obj);
-u8 overlaps_entry_lists(struct SceneObj *obj, struct SubObjA *sub);
-void obj_update_stage3_id(struct SubObjA *sub);
-void obj_set_id(struct SubObjA *sub, u32 id);
-void follow_anchor(struct SceneObj *obj, u32 mode);
-void advance_anim_frame(struct SceneObj *obj, struct SubObjA *sub, u32 a, u32 b);
-void pair_turn_and_sample(struct SceneObj *obj, u32 mode);
 void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
 {
     struct SubObjA *unit0;
@@ -1284,7 +1263,7 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
     switch (mode)
     {
     case 0:
-        if (flag != 0 && overlaps_entry_lists(obj, obj->subB))
+        if (flag != 0 && overlaps_entry_lists(obj, (struct SubPart *)obj->subB))
         {
             obj->subB->unkC = obj->subA->unkC;
             obj->subB->unk10 = obj->subA->unk10;
@@ -1308,7 +1287,7 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&obj->subA->flags210)->b2 = 1;
         ((struct PairBits8 *)&obj->subA->flags20D)->b5 = 0;
         ((struct PairBits8 *)&obj->subA->flags20D)->b6 = 1;
-        obj_set_id(obj->subA, obj->subA->unk54 == 0 ? 0x1001 : 0x1002);
+        obj_set_id((struct UnitObj *)obj->subA, obj->subA->unk54 == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(obj->subA->sprite);
         ((struct PairBits8 *)&obj->subA->flags212)->b6 = 0;
         obj->subA->unk23B = 0;
@@ -1331,7 +1310,7 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&obj->subB->flags351)->b6 = 0;
         ((struct PairBits8 *)&obj->subB->flags20D)->b5 = 0;
         ((struct PairBits8 *)&obj->subB->flags20D)->b6 = 1;
-        obj_set_id(obj->subB, obj->subB->unk54 == 0 ? 0x1001 : 0x1002);
+        obj_set_id((struct UnitObj *)obj->subB, obj->subB->unk54 == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(obj->subB->sprite);
         ((struct PairBits8 *)&obj->subB->flags212)->b6 = 0;
         obj->subB->unk23B = 0;
@@ -1367,13 +1346,13 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         break;
     case 1:
         if (unit0->flags35A & 4)
-            obj_update_stage3_id(unit0);
+            obj_update_stage3_id((struct UnitObj *)unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
         SUB_ANIM_SET_STATE(unit0->anim368, 5);
         unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 0;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 1;
-        obj_set_id(unit0, 0x102E);
+        obj_set_id((struct UnitObj *)unit0, 0x102E);
         if (((struct Hi3Bits *)&obj->flags26B)->hi3 == 0)
             ((struct Hi3Bits *)&obj->flags26B)->hi3 = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
@@ -1392,12 +1371,12 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         break;
     case 2:
         if (unit0->flags35A & 4)
-            obj_update_stage3_id(unit0);
+            obj_update_stage3_id((struct UnitObj *)unit0);
         SUB_ANIM_SET_STATE(unit0->anim368, 0xB);
         unit_set_speed(unit0, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 1;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 0;
-        obj_set_id(unit0, 0x1028);
+        obj_set_id((struct UnitObj *)unit0, 0x1028);
         SUB_ANIM_SET_STATE(unit1->anim368, 0xB);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 0;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 0;
@@ -1409,10 +1388,10 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         break;
     case 3:
         if (unit1->flags35A & 4)
-            obj_update_stage3_id(unit1);
+            obj_update_stage3_id((struct UnitObj *)unit1);
         SUB_ANIM_SET_STATE(unit1->anim368, 6);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
-        obj_set_id(unit1, 0x1043);
+        obj_set_id((struct UnitObj *)unit1, 0x1043);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 1;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 0;
         ((struct PairBits8 *)&unit1->flags20D)->b5 = 1;
@@ -1442,13 +1421,13 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         break;
     case 4:
         if (unit1->flags35A & 4)
-            obj_update_stage3_id(unit1);
+            obj_update_stage3_id((struct UnitObj *)unit1);
         SUB_ANIM_SET_STATE(unit1->anim368, 9);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 0;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 1;
         ((struct PairBits8 *)&unit1->flags351)->b7 = 1;
-        obj_set_id(unit1, 0x1046);
+        obj_set_id((struct UnitObj *)unit1, 0x1046);
         if ((obj->flags208 & 0x10) || (unit1->flags352 & 0x80))
         {
             if (unit1->anim368->unk12 == -1)
@@ -1480,7 +1459,7 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
     }
     unlink_d54(obj->subA->aux36C);
     unlink_d54(obj->subB->aux36C);
-    advance_anim_frame(obj, obj->subA, 0, 0);
-    advance_anim_frame(obj, obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
+    advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+    advance_anim_frame(obj, (struct SubPart *)obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
     pair_turn_and_sample(obj, 0);
 }

@@ -6,6 +6,13 @@
 #include "struct/task.h"
 #include "struct/sprite_part.h"
 #include "struct/obj_slot.h"
+#include "actor/actor_candidates.h"
+#include "battle/battle_display.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/tile_slots.h"
+#include "system/agb_main.h"
 
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
@@ -183,18 +190,13 @@ struct World
 
 extern struct World *gWorld;
 void sprite_set_action(struct SpriteObj *obj, s32 index, s32 value, s32 flags);
-void set_slot_value(s32 slot, s32 value);
 void load_table_entries(s32 count);
-void release_object(struct SpriteRing *ring);
-void place_targets(struct SpriteObj *obj, s32 col, s32 row, s32 z, s32 extra);
-void set_motion_start(struct SpriteObj *obj, s32 value);
 void task_release_obj(struct Task *task);
 extern void obj_update_pose(void);
 void raster_irq_vcount(void);
 void obj_run_part(struct SpriteObj *obj, struct SpritePart *part);
 s32 obj_try_run_part(struct SpriteObj *obj, struct SpritePart *part);
 void popup_rise_step_b(struct Task *task);
-void set_irq_callback(u32 kind, void *cb);
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 void raster_irq_default(void);
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
@@ -202,12 +204,9 @@ void oam_write_tiles(u8 *digits, s32 x, s32 y, s32 kind, s32 flags);
 void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 flags);
 void popup_fade_step(struct Task *task);
 void popup_fade_step_b(struct Task *task);
-void effect_follow(void);
-u32 search_frame_pairs(struct SpriteObj *obj, struct SpritePart *part);
 extern u8 *gMemRoutines;
 extern void task_draw_step_a(void);
 void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 d);
-u8 *to_bcd(u32 value);
 s32 number_popup_raster(void);
 struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind);
 extern u8 gSys[];
@@ -223,7 +222,6 @@ extern u8 iwram_fill[];
 extern u8 *gMathRoutines;
 extern u8 iwram_sqrt[];
 extern u8 iwram_div[];
-s32 number_right_edge(u32 digits, s32 x);
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue. */
@@ -262,7 +260,6 @@ extern void task_draw_step_b(void);
 extern void obj_step_task(void);
 extern void obj_start_pose(void);
 extern void obj_timer_task(void);
-void effect_spawn_at(u32 effect, s32 x, s32 y, s32 z, struct SpriteObj *owner);
 void body_set_pose(s32 pose, struct SpriteObj *obj, s32 dx, s32 dy);
 void popup_rise_step(struct Task *task);
 
@@ -307,7 +304,7 @@ struct Task *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8
     node->kind = kind;
     node->life = 14;
     task->fn = (u32)popup_rise_step;
-    task->data = to_bcd(value);
+    task->data = (u8 *)to_bcd(value);
     task->node = node;
     return task;
 }
@@ -396,7 +393,7 @@ struct Task *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     node->kind = kind;
     node->life = 14;
     task->fn = (u32)popup_rise_step_b;
-    task->data = to_bcd(value);
+    task->data = (u8 *)to_bcd(value);
     task->node = node;
     return task;
 }
@@ -504,7 +501,7 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     node->y = y << 8;
     node->vy = 0xFF00;
     node->life = 0xA;
-    task->data = to_bcd(digit);
+    task->data = (u8 *)to_bcd(digit);
     task->node = node;
     return task;
 }
@@ -636,7 +633,6 @@ set_fields:
     return node;
 }
 
-void flush_copy_queue(void *win);
 // Runs once per frame: calls the frame hook, then every frame task and every raster
 // node's per-frame callback, returning to the free pool those whose fn is (or became) 0.
 // Then re-arms the VCOUNT interrupt for the first raster line, or turns it off when
@@ -955,7 +951,7 @@ void draw_obj_pose(struct SpriteObj *obj)
         else
         {
             if (!((struct RingFlags111 *)&ring->flags111)->timed)
-                effect_spawn_at(pose, posX, posY, posZ, obj);
+                effect_spawn_at(pose, posX, posY, posZ, (struct ActorObj *)obj);
             busy = obj->record->unk12 & 0x20;
             if (busy == 0)
             {
@@ -1133,7 +1129,7 @@ void task_release_obj(struct Task *task)
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
     struct SpriteRecord *record;
 
-    release_object(obj->ring);
+    release_object((struct SpriteEntry *)obj->ring);
     obj->stateFn = 0;
     obj->unk68 = 0;
     if (obj->ring->kind == -1)
@@ -1148,8 +1144,8 @@ void task_release_obj(struct Task *task)
     }
     record = obj->record;
     ((struct RecordStateBits *)&record->unk12)->mid2 = 0;
-    place_targets(obj, obj->posX / 0x100 - 0x16, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
-    set_motion_start(obj, 0x80);
+    place_targets((struct Actor *)obj, obj->posX / 0x100 - 0x16, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
+    set_motion_start((struct Actor *)obj, 0x80);
     task->fn = (u32)obj_update_pose;
 }
 
@@ -1192,7 +1188,7 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
                 return;
         }
     }
-    frames = search_frame_pairs(obj, part);
+    frames = search_frame_pairs((struct Actor *)obj, (struct Actor *)part);
     if (frames == 0)
         return;
     if (owner != obj)
@@ -1318,7 +1314,7 @@ s32 obj_try_run_part(struct SpriteObj *obj, struct SpritePart *part)
     handler = *(ObjHandler *)((u8 *)handlers + offset);
     if (handler == NULL)
         goto none;
-    if ((index = search_frame_pairs(obj, part)) == 0)
+    if ((index = search_frame_pairs((struct Actor *)obj, (struct Actor *)part)) == 0)
         goto none;
     if (owner != obj)
         owner->unk54 = 0;

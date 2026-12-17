@@ -6,6 +6,14 @@
 #include "struct/menu_parent.h"
 #include "struct/sprite_rec.h"
 #include "struct/item_entry.h"
+#include "gfx/sprite_parts.h"
+#include "menu/char_menu.h"
+#include "menu/item_use.h"
+#include "menu/menu_cursor.h"
+#include "menu/menu_objects.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
+#include "text/text_window.h"
 
 /* The page sprite of the character menu */
 struct PageSprite
@@ -130,19 +138,9 @@ extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C */
 extern u16 gUnk_0200000A;  /* BG1CNT shadow */
 extern u16 gUnk_0200000C;  /* BG2CNT shadow */
 
-void sub_08115F54(void *sub, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-void set_slot_value(u32 id, s32 value);
-void set_irq_callback(u32 kind, void *cb);
-u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly);
-void obj_load_record(void *rec, u32 a, s32 b, u32 c, u32 d);
 void sprite_update_cd0(void *spr);
 void obj_release_slots(void *obj);
-void init_anim_record(void *rec, void *points, u16 count, s16 speed);
-u32 test_flag(u8 *table, u8 *tableB, u16 id);
 u32 mt19937_next(void);
-u8 build_menu_list(u8 *out, u8 mask, u8 mode);
-u32 text_slot_set(u8 id, u8 target, u8 stat);
-u32 text_slot_status(u8 id);
 void setup_obj_10bc(void *obj, u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 
 /* Reads one of the game flags of the save block */
@@ -308,7 +306,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
         obj->mark196 = 0;
         obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
         REEL_FIX_COUNTS(obj, oldCount);
-        obj_load_record(obj->sprite30, 0, 0, 0, 0);
+        obj_load_record((struct RecObj *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, 0);
         reel_show_marker(obj);
         set_slot_value(0x67, -1);
         obj->redraw152 = 1;
@@ -430,7 +428,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
                 obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
                 REEL_FIX_COUNTS(obj, oldCount);
             }
-            obj_load_record(obj->sprite30, 0, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, 0);
             reel_place_marker(obj);
             set_slot_value(0x67, -1);
             obj->redraw152 = 1;
@@ -442,7 +440,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
         obj->symbol18B[obj->place194] &= 0x7F;
         obj->mark196 = pressed;
         set_slot_value(0x61, -1);
-        obj_load_record(obj->sprite30, 0, 0, 0, pressed);
+        obj_load_record((struct RecObj *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, pressed);
         PLACE_MARKER(obj);
         obj->redraw152 = 1;
         obj->redraw153 = 1;
@@ -524,7 +522,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             {
                 obj->sprite30->x = 0x66;
                 obj->sprite30->y = 0x35;
-                obj_load_record(obj->sprite30, 5, 0, 0, aPlace);
+                obj_load_record((struct RecObj *)obj->sprite30, 5, 0, (void (*)(void *, s32))0, aPlace);
             }
             obj->symbol18B[obj->place194] |= 0x80;
             set_slot_value(0x60, -1);
@@ -658,7 +656,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             {
                 obj->mode1A0 = 0;
                 obj->side19F ^= 1;
-                obj_load_record(obj->page3C, obj->side19F + 1, -1, 0, 0);
+                obj_load_record((struct RecObj *)obj->page3C, obj->side19F + 1, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
                 gUnk_0200000C = ((obj->attr1C8[obj->side19F + 3] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
@@ -692,7 +690,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     obj->anim1B0[5] = 8;
                     obj->anim1B0[2] = 0x50;
                     obj->anim1B0[3] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->anim1B0[1] + obj->anim1B0[5], 2);
-                    init_anim_record(obj->anim2C, obj->anim1B0, 3, 0x1000);
+                    init_anim_record(obj->anim2C, (u32)obj->anim1B0, 3, 0x1000);
                     obj->path1A8 = 0x6400;
                     obj->path1AC = (obj->column1A5 * 11 + 0x18) << 8;
                     set_slot_value(0x60, -1);
@@ -844,7 +842,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(6, -1);
                 }
                 obj->mode1A0 = 1;
-                obj_load_record(obj->page3C, 0, 5, 0, 0);
+                obj_load_record((struct RecObj *)obj->page3C, 0, 5, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
                 obj->page3C->b20 = 0xF0;
                 ((struct PageSpriteBits *)obj->page3C)->mode = 1;
@@ -863,7 +861,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(0x19, -1);
                 }
                 obj->mode1A0 = 1;
-                obj_load_record(obj->page3C, 0, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->page3C, 0, 0, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
                 obj->page3C->b20 = 0x10;
                 ((struct PageSpriteBits *)obj->page3C)->mode = 1;

@@ -3,6 +3,9 @@
 #include "ram_routines.h"
 #include "struct/actor_pose.h"
 #include "struct/trail_node.h"
+#include "actor/map_obj_orbit.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -69,12 +72,7 @@ struct ActorObj
     s16 dh;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void obj_release(struct ActorObj *obj);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 
-void obj_orbit_place(struct ActorObj *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt);
-void obj_set_sprite_offsets(struct ActorObj *obj, s32 x, s32 y, s32 h, s32 depthOfs);
 extern u8 gUnk_03000E15; /* the sprite action obj_orbit_place should show (set by the callers) */
 
 static inline void obj_release_chain(struct ActorObj *obj)
@@ -84,8 +82,8 @@ static inline void obj_release_chain(struct ActorObj *obj)
 
     grandchild->param9C = 1;
     grandchild->child->param9C = 1;
-    obj_release(child);
-    obj_release(obj);
+    obj_release((struct PoolObj *)child);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Drifts a map object along x at its speed (dx) and places it on its orbit. Near its end point
@@ -137,7 +135,7 @@ void obj_orbit_place(struct ActorObj *obj, s32 cx, s32 cy, s32 ch, s32 radius, s
     {
         if (gUnk_03000E14 != gUnk_03000E15)
         {
-            sprite_set_action(obj, gUnk_03000E15, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, gUnk_03000E15, 0, 0);
             if ((gUnk_03000E14 = gUnk_03000E15) == 2)
                 ((struct PoseModeBits *)&obj->pose->flags)->mode = 1;
         }
@@ -150,7 +148,7 @@ void obj_orbit_place(struct ActorObj *obj, s32 cx, s32 cy, s32 ch, s32 radius, s
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posH / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
     obj->child->posX = cx;
     obj->child->posY = cy;
     obj->child->posH = 0;
@@ -181,10 +179,10 @@ void map_obj_place_from_offsets(struct ActorObj *obj)
     screenPos[0] = obj->posX / 0x100;
     screenPos[1] = obj->posY / 0x100;
     screenPos[2] = obj->posH / 0x100;
-    offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
+    offset_three_words_camera((u32)(&screenPos[0]), (u32)(&screenPos[1]), (u32)(&screenPos[2]), 0);
     if (obj->param9C != 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

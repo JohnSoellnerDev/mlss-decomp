@@ -3,6 +3,9 @@
 #include "struct/dma_channel.h"
 #include "struct/dma_regs.h"
 #include "struct/sys_flags888.h"
+#include "scene/scene_overlay.h"
+#include "system/agb_main.h"
+#include "system/link_window.h"
 
 extern u8 gSys[];
 extern u32 gUnk_03000014[];
@@ -26,15 +29,6 @@ extern vu16 gUnk_02000004;
 void sub_081DB79C(u32 arg);
 void sound_driver_init(void);
 void m4a_sound_init(u8 *p);
-void set_vcount_mode(u32 mode, u32 line);
-void heap_free(void *p);
-void serial_link_update(void);
-void flag_88c_handler_a(void);
-void flag_88c_handler_b(void);
-void dma_queue_drain(void);
-void copy_shadow_to_io(void);
-void flush_palette_blocks(void);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern u8 gUnk_0203FFF8[];
 extern u8 gUnk_0300004C[];
 extern u8 irq_handler[];
@@ -45,25 +39,9 @@ void mt19937_seed(u32 state, u32 seed);
 void mem_routines_init(u8 *buf);
 void math_routines_init(u8 *buf);
 u8 save_data_verify(void);
-u32 check_warm_reset_counter(void);
-void reset_state_0c28(void);
-void load_rom_table(void);
-void run_tasks(void);
-void frame_update(void);
-void init_sys_defaults(void);
-void init_heaps(void);
-void vblank_irq_callback(void);
-void irq_nop(void);
-void start_scene_or_textbox(void);
-void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
-void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
 void textbox_create(void *p, u32 kind, const u8 *tag);
-void scene_start_task(void *node, u32 kind, const void *tag, u32 arg);
-void obj_init_gfx(void *p, u32 kind, const u8 *tag, void (*cb)(void));
-void update_key_state(u32 keys, u32 slot);
 void queue_player_volume(u32 idx, u32 level);
 void queue_player_word(u32 idx, u32 level);
-void slot_reset(u32 idx);
 
 /* One step of a volume ramp: TRUE while it is still running. */
 static inline u8 ramp_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
@@ -402,12 +380,12 @@ void agb_main(void)
     }
     else
     {
-      scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene, 2);
+      scene_start_task(heap_alloc2(0xE4, 0, gHeapTagBootScene, 0), 8, (u32)gHeapTagBootScene, 2);
     }
   }
   else
   {
-    obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, gHeapTagBootGfx, start_scene_or_textbox);
+    obj_init_gfx(heap_alloc2(0x30, 0, gHeapTagBootGfx, 0), 1, (u8 *)gHeapTagBootGfx, start_scene_or_textbox);
   }
   for (;;)
   {
@@ -420,14 +398,8 @@ void agb_main(void)
 
 extern u8 gUnk_03000C28;
 extern void *gUnk_03000D0C;
-void serial_timer_tick(void);
-void update_meter_ramps(void);
-void dma_stop_and_reset(void);
-void sleep_until_key(void);
 void vblank_intr_wait(void);
 void intr_wait(u32 a, u32 b);
-void serial_frame(void);
-void poll_keys(void);
 /* End-of-frame work: handles the soft reset and sleep key combos, waits for vblank, counts frames,
    reads the keys every keyPeriod frames, flips the double-buffered OAM shadow (clearing the new
    one) and polls the keys while no serial link (gUnk_03000D0C) is open. */

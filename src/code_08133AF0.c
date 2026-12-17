@@ -4,6 +4,9 @@
 #include "struct/flags78_bits.h"
 #include "struct/sprite_node.h"
 #include "struct/part.h"
+#include "actor/actor_candidates.h"
+#include "actor/part_flight.h"
+#include "gfx/sprite_objects.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -12,28 +15,11 @@ static inline void part_child_flags(struct Part *obj, struct Part *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-s32 is_state_busy(void);
-void wait_for_index(struct Part *obj);
 void sound_stop_song(u32 id);
 void set_slot_value(u32 id, s32 value);
-void obj_list_push_default(struct Part *obj);
 void obj_release(struct Part *obj);
 struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct Part *obj);
 
-void part_launch_a(struct Part *obj);
-void part_launch_b(struct Part *obj);
-void part_wait_ready_8(struct Part *obj);
-void part_wait_ready_4(struct Part *obj);
-void part_hold_start(struct Part *obj);
-void part_hold_from_9c(struct Part *obj);
-void part_countdown_b(struct Part *obj);
-void part_countdown_a(struct Part *obj);
-void part_launch_c(struct Part *obj);
-void part_track(struct Part *obj);
-u32 part_check_contact(struct Part *obj);
-void part_owner_idle_b(struct Part *obj);
 
 /* Settling part: steps its sprite animation, adds the gravity step (stepH) to its vertical
    velocity and moves it by its velocities, and releases it once posA has gone below -0x1000. */
@@ -55,8 +41,8 @@ void part_rest_idle(struct Part *obj)
     /* Once the part's sprite reports its idle bit (flags12 bit 3), stop the sprite's motion and wait for the next index. */
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
+        obj->state = (void (*)(struct Part *))wait_for_index;
     }
 }
 
@@ -66,7 +52,7 @@ void part_stop(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -77,8 +63,8 @@ void part_rest_idle_b(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
-        obj->state = wait_for_index;
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
+        obj->state = (void (*)(struct Part *))wait_for_index;
     }
 }
 
@@ -104,7 +90,7 @@ void part_wait_ready_8(struct Part *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         obj->state = part_hold_start;
     }
 }
@@ -114,7 +100,7 @@ void part_wait_ready_4(struct Part *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->state = part_hold_from_9c;
     }
 }
@@ -126,7 +112,7 @@ void part_hold_start(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 9, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         obj->timer = 0x3C;
         obj->state = part_countdown_a;
     }
@@ -138,7 +124,7 @@ void part_hold_from_9c(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj->timer = obj->flag9C;
         set_slot_value(0xA0, -1);
         obj->state = part_countdown_b;
@@ -152,7 +138,7 @@ void part_countdown_a(struct Part *obj)
     obj->timer--;
     if ((s16)obj->timer <= 0)
     {
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
         set_slot_value(0x9F, -1);
         obj->state = part_launch_b;
     }
@@ -165,7 +151,7 @@ void part_countdown_b(struct Part *obj)
     obj->timer--;
     if ((s16)obj->timer <= 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->state = part_launch_a;
     }
 }
@@ -195,11 +181,11 @@ void part_anim_wait(struct Part *obj)
             sound_stop_song(0x117);
             if (obj->flag9C == 0)
             {
-                sprite_set_action(obj, 5, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             }
             else
             {
-                sprite_set_action(obj, 8, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
             }
             set_slot_value(0x8C, -1);
             obj->state = part_launch_c;
@@ -217,18 +203,18 @@ void part_launch_c(struct Part *obj)
     if (obj->sprite->flags12 & 8)
     {
         if (obj->flag9C == 0)
-            sprite_set_action(obj, 6, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         else
-            sprite_set_action(obj, 9, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         shot = obj_spawn(obj->owner, 0x4135, obj->baseA / 256 - 0x20, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x14, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         part_child_flags(obj, shot);
-        shot->callback68 = on_arrive;
+        shot->callback68 = (void (*)(struct Part *))on_arrive;
         shot->link6C = obj->link6C;
         shot->link = obj->link;
-        obj_list_push_default(shot);
+        obj_list_push_default((struct SpriteObj *)shot);
         shot->handler5C = (void *)part_check_contact;
         shot->handler60 = (void *)part_check_contact;
         shot->kind74 = obj->kind74;

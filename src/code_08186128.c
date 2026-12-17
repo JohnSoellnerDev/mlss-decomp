@@ -1,5 +1,7 @@
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_height_turn.h"
+#include "effect/point_model_swing_spin.h"
 
 
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),

@@ -11,6 +11,23 @@
 #include "struct/sys_keys28.h"
 #include "struct/sys_pal_dirty.h"
 #include "struct/game_mode_flags.h"
+#include "enemy/enemy_motion.h"
+#include "field/obj_flags.h"
+#include "field/obj_state.h"
+#include "field/obj_tweens.h"
+#include "gfx/sprite_parts.h"
+#include "minigame/jump_rope.h"
+#include "minigame/slot_puzzle.h"
+#include "minigame/stack_game.h"
+#include "scene/digit_counter.h"
+#include "scene/obj_blocks.h"
+#include "scene/scene_obj.h"
+#include "scene/scene_setup.h"
+#include "scene/sprite_nodes.h"
+#include "scene/transition_states.h"
+#include "scene/zone_hits.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct SceneState
 {
@@ -153,28 +170,14 @@ static inline u32 obj_facing(struct Obj *obj)
     return ((u32)obj->unk24 << 29) >> 29;
 }
 
-u32 read_var(u16 id);
-void write_var(u16 id, u16 value);
-u8 game_var_read(s32 index);
 extern u8 gGameMode;
 
-void *scene_init_display(void *obj, u32 kind, const void *table);
-void run_pending_obj_callbacks(void);
 extern u8 *gUnk_03000FC0;
-void obj_set_active(struct Obj *obj, u32 on);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-void obj_set_cell_coord(struct Obj *obj, s32 cell, u32 zero);
 extern const u8 gFrameAttrTable[];
-void obj_set_sprite_link(struct Obj *obj, u32 link);
-void obj_build_iris_rows(struct Obj *obj, s32 *pos);
-void obj_set_flag_08(struct Obj *obj, s32 on);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void release_obj_131c(void *p);
 void obj_random_cell(struct Obj *obj, s32 zero);
 void obj_halt(struct Obj *obj, u8 flag);
-s32 zone_point_code(void *parent, struct Obj *obj, s32 zero);
 void zone_move_handler(void);
 void enter_zone_move(void);
 void enter_zone_entry(void);
@@ -185,40 +188,21 @@ void zone_start_move(void *parent, struct Obj *obj, void **slot);
 u8 obj_target_in_reach(struct Obj *obj, s32 target);
 void obj_apply_speed_xy(s32 unused, struct Obj *obj);
 void load_anim_tables_plain(struct Obj *obj);
-void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, u32 c, u32 d);
-void obj_advance_axes(void *obj);
-void obj_clear_flags_2b5_30(void *obj);
-void run_state_handler(void);
 void zone_entry_handler(void);
-void obj_load_record(void *spr, u32 record, u32 loadFlags, u32 arg3, u32 arg4);
 void follow_entry_axis(void);
 void spawn_random_offset(void *obj, u32 flag);
 void zone_pick_handler(void *parent, struct Obj *obj, void **out);
 void entry_switch_handler(void);
 void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot);
-u8 find_active_entry(void *owner, u8 *idx);
 u8 entry_within_reach(struct Obj *obj, void *other);
 void spawn_small_handler(s32 unused0, s32 unused1, void **slot);
 void spawn_big_handler(s32 unused0, s32 unused1, void **slot);
 void obj_free_tiles(void *p, u32 n);
-void set_irq_callback(u32 id, void *cb);
-void slot_reset(u32 value);
-void dma_cancel_request(void *src);
-void heap_free(void *p);
-void task_remove(void *task, u32 id);
-void set_flags_2_3(u32 value);
-void scene_release_objects(struct SceneState *state);
 extern const u8 gSceneTable08cdde80[];
 extern u16 gUnk_02000004;
 extern u8 gSys[];
 extern u8 *gUnk_03001014;
 extern u16 gUnk_02000000;
-void init_obj_09a8(u32 a, u32 b, u32 c, u32 d);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void scene_init_kind2(void *obj, u32 kind, const void *table);
-void obj_scene_init(void *obj, u32 kind, const void *table);
-void scene_build_hud(void *obj, u32 kind, const void *table);
-void obj_init_screen(void *obj, u32 kind, const void *table);
 extern const u8 gHeapTagSceneKind0[];
 extern const u8 gHeapTagSceneKind1[];
 extern const u8 gHeapTagSceneKind2[];
@@ -297,7 +281,7 @@ void obj_random_cell(struct Obj *obj, s32 baseKind)
     value = table[idx + 4];
     cell[0x20] = value;
     ((struct Lo3Bits *)&obj->flags214)->lo3 = 1;
-    obj_set_cell_coord(obj, kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8], 0);
+    obj_set_cell_coord((struct FieldObj *)obj, kind + gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8], 0);
 }
 
 /* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out
@@ -324,10 +308,10 @@ void obj_reset_home(void *parent, struct Obj *obj)
 {
     ((struct Bit4Bits *)&obj->flags33E)->bit4 = 0;
     load_anim_tables_plain(obj);
-    obj_set_motion_a_08046AA4(obj, 2, 0, 0x10, 1);
-    obj_advance_axes(obj);
-    obj_clear_flags_2b5_30(obj);
-    obj_set_sprite_link(obj, 0);
+    obj_set_motion_a_08046AA4((struct FieldObj *)obj, 2, 0, 0x10, 1);
+    obj_advance_axes((struct FieldObj *)obj);
+    obj_clear_flags_2b5_30((struct FieldObj *)obj);
+    obj_set_sprite_link((struct FieldObj *)obj, 0);
     obj->homeX = obj->x;
     obj->homeY = obj->y;
     obj->homeZ = obj->z;
@@ -340,8 +324,8 @@ void obj_reset_home(void *parent, struct Obj *obj)
 /* Turns the object off (not active) and unlinks it from its sprite. */
 void obj_deactivate(struct Obj *obj)
 {
-    obj_set_active(obj, 0);
-    obj_set_sprite_link(obj, 0);
+    obj_set_active((struct FieldObj *)obj, 0);
+    obj_set_sprite_link((struct FieldObj *)obj, 0);
 }
 
 /* Loads the record for the object's kind (0 or 1) into its cell, marks its low3 state as 1, and hands the
@@ -529,7 +513,7 @@ void scene_setup(s32 scene)
     case 1:
         init_obj_09a8(0, 0, 0, 0);
         state = heap_alloc2(0x70, 0, gHeapTagSceneKind1, 0);
-        obj_scene_init(state, 8, gHeapTagSceneKind1);
+        obj_scene_init(state, 8, (u32)gHeapTagSceneKind1);
         break;
     case 2:
         init_obj_09a8(0, 0, 0, 0);
@@ -539,7 +523,7 @@ void scene_setup(s32 scene)
     case 3:
         init_obj_09a8(0, 0, 0, 0);
         state = heap_alloc2(0x54, 0, gHeapTagSceneKind3, 0);
-        scene_build_hud(state, 8, gHeapTagSceneKind3);
+        scene_build_hud(state, 8, (u32)gHeapTagSceneKind3);
         break;
     case 4:
         init_obj_09a8(0, 0, 0, 0);
@@ -575,7 +559,6 @@ void obj_run_callbacks(void)
     run_pending_obj_callbacks();
 }
 
-void *heap_alloc(u32 size, u32 pool, const void *tag, u32 flags);
 extern const u8 gHeapTagObjTableBuf[];
 
 /*
@@ -655,7 +638,6 @@ void cam_update(struct Obj *cam)
     }
 }
 
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 
 struct CamXY
 {
@@ -958,7 +940,6 @@ void obj_destroy_iris(struct Obj *obj, u32 freeFlags)
 }
 
 extern u8 *gGamePtr;
-s32 obj_get_value(void *obj);
 /* Saves the minigame's results in script vars: the level reached in 0x1CD9 (6 in modes above 5)
  * and the score (the digits object at +0x1CB0) in 0x1CDA. A level or score above the records
  * read at setup (+0x1F24 / +0x1F26) becomes the new record in 0x1CDF / 0x1CE0. Game var 0x1C
@@ -1118,11 +1099,7 @@ extern const u8 gHeapTagSceneUnpack[];
 extern const u8 gHeapTagScrollBuf[];
 extern const u8 gHeapTagSceneTable[];
 extern const u8 gHeapTagSceneObjB[];
-void task_insert(void *node, u8 kind, u32 data);
 void obj_clear_tile_ptrs(void *p);
-void obj_reset_e400(void *p);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-u32 read_varlen_plus1(const void *src);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
 /* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
@@ -1140,7 +1117,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     const u8 *packedGfx;
 
     scene = obj;
-    task_insert(scene, kind, (u32)table);
+    task_insert((struct ListNode *)scene, kind, (u8 *)table);
     scene->sceneTable = (void *)gSceneTable08cdde80;
     obj_clear_tile_ptrs(scene->bg0);
     obj_clear_tile_ptrs(scene->bg1);
@@ -1181,7 +1158,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         void **slot = &scene->gameTask;
         void *task = heap_alloc2(0x1C, 1, gHeapTagSceneTask, 0);
 
-        task_insert(task, 8, (u32)gHeapTagSceneTask);
+        task_insert(task, 8, (u8 *)gHeapTagSceneTask);
         *(u32 *)((u8 *)task + 0x18) = (u32)gSceneDisplayClass;
         *slot = task;
         *(void **)((u8 *)task + 0x14) = scene;
@@ -1212,7 +1189,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
 
     packedGfx = gUnk_08002D2C + 0x81F4;
-    unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
+    unpacked = heap_alloc(read_varlen_plus1((u8 *)packedGfx), 1, gHeapTagSceneUnpack, 0);
     ((void (*)(const void *, void *))gUnk_03000C84)(packedGfx, unpacked);
     cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
     if (unpacked != 0)
@@ -1339,12 +1316,12 @@ void scene_teardown(struct SceneState *state, u32 task)
     REG_IF = REG_IF | IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(4, NULL);
-    scene_release_objects(state);
+    scene_release_objects((struct GameState *)state);
     if (state->gameTask != NULL)
     {
         task_remove(state->gameTask, 3);
     }
-    dma_cancel_request(gUnk_03001014 + 4);
+    dma_cancel_request((u32)(gUnk_03001014 + 4));
     if (state->iris != NULL)
     {
         obj_destroy_iris((struct Obj *)state->iris, 3);
@@ -1355,13 +1332,13 @@ void scene_teardown(struct SceneState *state, u32 task)
     mask = ~0x20;
     mask &= flagsByte;
     *(u8 *)(gSys + 0x888) = mask;
-    set_flags_2_3(state->x14);
+    set_flags_2_3((u8 *)state->x14);
     obj_run_callbacks();
     *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;
     obj_free_tiles((u8 *)state + 0x1064, 2);
     obj_free_tiles((u8 *)state + 0x840, 2);
     obj_free_tiles((u8 *)state + 0x1C, 2);
-    task_remove(state, task);
+    task_remove((struct ListNode *)state, task);
 }
 
 extern u16 gUnk_02000008;
@@ -1370,17 +1347,12 @@ extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
 extern const u8 gHeapTagWindowObj[];
 void obj_setup_tiles(void *obj, const void *src, u32 w, u32 h, u32 x, u32 y, void *vram, u32 extra);
-void *obj_init_timer(void *obj);
 void *obj_clear_bounds(void *obj);
-void *obj_create_digits(void *obj);
-void obj_set_value(void *obj, s16 value);
-void *window_obj_setup(void *obj, u32 a, u32 b, u32 c, u32 d);
 
 static inline void window_set_unkA2(void *window, u16 value)
 {
     *(u16 *)((u8 *)window + 0xA2) = value;
 }
-void *obj_create(void *unused, void *record);
 
 /* Builds the scene's per-state parts: the iris colour and window tables, the BG tiles of the
    current state, the timer, bounds and digit objects, the window or the BG2 tiles, and the
@@ -1440,7 +1412,7 @@ void scene_build_state(struct SceneState *scene)
     dst = (void **)&scene->digits;
     *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
     if (((s32)((u32)gGameMode << 27) >> 27) > 5)
-        obj_set_value(scene->digits, scene->unk1F2C);
+        obj_set_value((struct TransObj *)scene->digits, scene->unk1F2C);
 
     dst = (void **)&scene->window;
     *dst = 0;
@@ -1463,7 +1435,7 @@ void scene_build_state(struct SceneState *scene)
     objIndex = 0;
     while (objIndex <= 0xFF && *(u32 *)objDef != 0)
     {
-        scene->objs[objIndex] = obj_create(scene, objDef);
+        scene->objs[objIndex] = obj_create(scene, (struct ObjRecord *)objDef);
         objDef += 0x10;
         objIndex++;
     }

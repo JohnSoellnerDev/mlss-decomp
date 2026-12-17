@@ -10,6 +10,15 @@
 #include "struct/anim_obj.h"
 #include "struct/save_entry.h"
 #include "struct/save_screen.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_parts.h"
+#include "menu/menu_objects.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
+#include "system/driver_params.h"
+#include "system/save_game.h"
+#include "text/text_window.h"
 
 struct Quad
 {
@@ -77,27 +86,12 @@ extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 
-void task_insert(void *node, u8 kind, u32 data);
-void save_slot_info(void *out, u8 slot);
-void sub_08115F54(void *child, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7);
-u32 sub_obj_running(void *menu);
-void set_slot_fields(u32 idx, u8 level, u8 period);
-void set_slot_target(u32 idx, u32 value, u32 mode);
 u32 draw_two_values(void *oam, u8 a, u8 b, u32 flag);
-void update_obj_list(void);
-void obj_list_pass_0a8c(void);
-void obj_redraw_box(struct SaveScreen *obj);
-u32 draw_list_rows(struct SaveScreen *obj, u32 oam);
 void cpu_set(const void *src, void *dst, u32 ctl);
-u32 table_085213b8(u32 index);
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 u32 text_sprites_b(u32 oam, u32 a, u32 b, u32 c);
 u32 draw_member_status(u32 oam, u32 a, u32 b);
 u32 draw_sprite(u32 oam, u32 x, u32 size, u32 zero, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9, u32 a10);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
 
 struct AnimKeys
 {
@@ -108,9 +102,6 @@ struct AnimKeys
 };
 
 extern u16 gUnk_0200000C;
-void set_slot_value(u32 id, s32 value);
-u32 stash_sound_slots(u8 *dst, u32 value);
-void obj_release_slots(void *sprite);
 /* Per-frame step of the menu object: waits out the idle timer, plays the pending row animation,
    then moves the cursor and row selection from the pressed and repeated keys. Returns 1 or 2
    when the menu closes (A on the last entry, B on the top level), 0 while it runs. */
@@ -134,13 +125,13 @@ u32 obj_anim_step(struct AnimObj *obj)
             {
                 obj->timer = 0;
                 obj->unkEE = 1;
-                sprite_update_cd0(obj->sprite);
+                sprite_update_cd0((struct ObjNode *)obj->sprite);
             }
             else if (obj->timer > 300)
             {
                 obj->timer = 0;
                 obj->unkEE = 1;
-                sprite_update_cd0(obj->sprite);
+                sprite_update_cd0((struct ObjNode *)obj->sprite);
             }
         }
         return 0;
@@ -203,7 +194,7 @@ u32 obj_anim_step(struct AnimObj *obj)
                         obj->unkEE = 1;
                         obj->index = 0;
                         set_slot_value(0x60, -1);
-                        obj_release_slots(obj->sprite);
+                        obj_release_slots((struct ObjNode *)obj->sprite);
                         sys = gSys;
                         ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
                         ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
@@ -225,7 +216,7 @@ u32 obj_anim_step(struct AnimObj *obj)
                     obj->unkEE = 1;
                     obj->index = 0;
                     set_slot_value(0x60, -1);
-                    obj_release_slots(obj->sprite);
+                    obj_release_slots((struct ObjNode *)obj->sprite);
                     sys = gSys;
                     ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
                     ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
@@ -244,7 +235,7 @@ u32 obj_anim_step(struct AnimObj *obj)
                     if (obj->unk157 == 0)
                     {
                         obj->timer = 1;
-                        obj_release_slots(obj->sprite);
+                        obj_release_slots((struct ObjNode *)obj->sprite);
                     }
                     else
                     {
@@ -624,13 +615,6 @@ struct RedrawObj
 extern void *gLangTracksA[];
 extern void *gLangTracksB[];
 
-void draw_text(void *buf, u32 width, u32 x, u32 y, void *text, u32 palette);
-void *free_list_alloc(void *heap, u32 size);
-u32 vram_tile_index(void *addr);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void free_list_move(void *head, void *block);
-void fill_tile_rect(void *map, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-u32 area_table_lookup_081240AC(u16 entry);
 void voice_setup_params(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 void *voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
 u32 track_run(void *track);
@@ -762,19 +746,19 @@ void obj_redraw_box(struct SaveScreen *self)
     else if (mode == 2)
     {
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk58, 0xF20);
-        free_list_move(obj->unk60, (u8 *)obj->unk58 - cfg_value(obj));
+        free_list_move(obj->unk60, (u32)((u8 *)obj->unk58 - cfg_value(obj)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
-        free_list_move(obj->unk60, (u8 *)obj->unk5C - cfg_value(obj));
+        free_list_move(obj->unk60, (u32)((u8 *)obj->unk5C - cfg_value(obj)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk54, 0x800);
     }
     else if (mode == 3)
     {
         obj->unk58 = (u8 *)free_list_alloc(obj->unk60, 0xF20) + cfg_value(obj);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk58, 0xF20);
-        fill_tile_rect(obj->unk54, 0x20, 0x20, 0xB, 0xB, (u16)(vram_tile_index((u8 *)obj->unk58 - cfg_value(obj)) | 0xE000), 1);
+        fill_tile_rect(obj->unk54, 0x20, 0x20, 0xB, 0xB, (u16)(vram_tile_index((u32)((u8 *)obj->unk58 - cfg_value(obj))) | 0xE000), 1);
         obj->unk5C = (u8 *)free_list_alloc(obj->unk60, 0x8A0) + cfg_value(obj);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
-        fill_tile_rect(obj->unk54, 0x20, 0x78, 0x17, mode, (u16)(vram_tile_index((u8 *)obj->unk5C - cfg_value(obj)) | 0xE000), 1);
+        fill_tile_rect(obj->unk54, 0x20, 0x78, 0x17, mode, (u16)(vram_tile_index((u32)((u8 *)obj->unk5C - cfg_value(obj))) | 0xE000), 1);
     }
 
     obj->unkEE = 0;
@@ -852,7 +836,7 @@ void update_screen(struct SaveScreen *obj)
  * save-screen child class (classPtr18). Returns the task. */
 void *create_child_task(void *task, u8 kind, u32 data)
 {
-    task_insert(task, kind, data);
+    task_insert(task, kind, (u8 *)data);
     ((struct TaskObj *)task)->cb18 = gSaveScreenChildClass;
     return task;
 }

@@ -5,6 +5,14 @@
 #include "struct/hero_sprite_bits.h"
 #include "struct/entry.h"
 #include "struct/orbit_node.h"
+#include "actor/actor_candidates.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "hero/focus_follow.h"
+#include "hero/pair_setup.h"
 
 /* sprite flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -190,67 +198,11 @@ static inline void *focus_obj(void)
     return gWorld->focus;
 }
 
-void sprite_set_action(struct HeroBody *body, u32 action, u32 arg, u32 extra);
-void on_arrive(struct HeroBody *body);
-void obj_release(void *obj);
-void step_motion(struct HeroBody *body);
-void state_stack_advance_progress(struct HeroBody *body);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
 void set_slot_value(u32 id, s32 value);
-struct HeroBody *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void sprite_node_take_link(struct HeroBody *obj);
-void sprite_nodes_fall(struct HeroBody *body);
-s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed);
-void obj_free_parts(struct HeroBody *body);
-void obj_list_remove(void *obj);
 void sound_stop_song(u32 song);
-void refresh_slot_flags(void);
-void place_layer_tile(s32 x, s32 y, s32 z, s32 flag, u32 tile);
 
-void reset_follow_state(struct HeroBody *body);
-void follow_focus_end(struct HeroBody *body);
-void drop_child_when_empty(struct HeroBody *body);
-struct ChildList *sprite_node_take(void);
-struct ChildNode *sprite_node_alloc(s32 x, s32 y, s32 z);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void spawn_fall_particle(struct HeroBody *body);
-void follow_focus_wait(struct HeroBody *body);
-void start_parts_after_16(struct HeroBody *body);
-void orbit_nodes_a(struct HeroBody *body);
-void drop_to_focus(struct HeroBody *body);
-void drop_to_focus_b(struct HeroBody *body);
-void orbit_nodes_b(struct HeroBody *body);
-void orbit_nodes_c(struct HeroBody *body);
-struct TileNode *sprite_node_release(struct TileNode *node);
-void partner_link_update(struct HeroBody *body, struct HeroBody *other, u32 mode);
-struct Hero *active_candidate(struct HeroData *data);
-void pose_update_if_active_a(struct HeroBody *body);
-void pose_update_if_active_b(struct HeroBody *body);
-void pose_update_if_active_c(struct HeroBody *body);
-void start_parts_after_32(struct HeroBody *body);
-void follow_spawn_child(struct HeroBody *body);
-void follow_focus_x(struct HeroBody *body);
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
-void set_body_part(struct HeroBody *body, u32 art, s32 x, s32 y, u32 extra);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void release_other_hero(struct HeroBody *body);
-void prepare_follow_focus(struct HeroBody *body);
-void follow_focus_settle(struct HeroBody *body);
-void set_anim_12(struct HeroBody *body);
-void anim_13_fx_then_spawn(struct HeroBody *body);
-void set_anim_0f(struct HeroBody *body);
-void anim_10_fx_then_child(struct HeroBody *body);
-void set_anim_0c(struct HeroBody *body);
-void anim_0d_fx_then_spawn_c(struct HeroBody *body);
-void focus_follow_spawn_orbit_child_a(struct HeroBody *body);
-void focus_follow_spawn_orbit_child_b(struct HeroBody *body);
-void focus_follow_spawn_orbit_child_c(struct HeroBody *body);
-u32 find_frame_entry(struct HeroBody *obj, u32 index);
-void obj_list_push_default(struct HeroBody *body);
-u32 lookup_part_or_wait(struct HeroBody *body, u32 arg1, u32 arg2);
 
 /* If the body's sprite is visible (flag 8), spawns its follow child (object 0x2089) from
  * hero B's data, links it as body->child, and falls to the ground if its mode says it is
@@ -263,15 +215,15 @@ void follow_spawn_child(struct HeroBody *body)
 
     if (body->sprite->flags & 8)
     {
-        child = obj_spawn(hero_b->data, 0x2089, 0, -0x40, -1, 0, 1);
-        sprite_set_action(child, 0, 0, 0);
+        child = (struct HeroBody *)obj_spawn((struct PoolObj *)hero_b->data, 0x2089, 0, -0x40, -1, 0, 1);
+        sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
         child->unk78 &= 0x1F;
         body->child = child;
-        sprite_node_take_link(child);
+        sprite_node_take_link((struct NodeDesc *)child);
         childMode = child->mode & 6;
         if (childMode == 2 || childMode == 4)
         {
-            child->state = sprite_nodes_fall;
+            child->state = (void (*)(struct HeroBody *))sprite_nodes_fall;
         }
         reset_follow_state(body);
     }
@@ -299,16 +251,16 @@ void follow_focus_x(struct HeroBody *body)
         world->flags = worldFlags | 0x10;
     }
     if (body == hero_a)
-        set_body_part(body, 1, 0, -0x24, 1);
+        set_body_part((struct SpriteObj *)body, 1, 0, -0x24, 1);
     else
-        set_body_part(body, 2, 0, -0x24, 1);
+        set_body_part((struct SpriteObj *)body, 2, 0, -0x24, 1);
 
     /* a falling particle every 16-19 frames */
     particleDelay = rand_below(4, mt19937_next()) + 0x10;
     if ((u32)particleDelay < (u32)body->clock)
     {
         body->clock = 0;
-        spawn_fall_particle(body);
+        spawn_fall_particle((struct Actor *)body);
     }
     body->clock++;
 
@@ -318,10 +270,10 @@ void follow_focus_x(struct HeroBody *body)
     {
         body->phase -= 0x400;
         if (body->sprite->unk21 != 2)
-            sprite_set_action(body, 2, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 2, 0, 0);
     }
     if (body->sprite->flags & 8)
-        sprite_set_action(body, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
     body->phase -= 0x19;
 
     /* slide left, but not past the limit */
@@ -334,15 +286,15 @@ void follow_focus_x(struct HeroBody *body)
     if (stopX >= body->posX)
     {
         body->posX = stopX;
-        obj_free_parts(body);
+        obj_free_parts((struct SpriteObj *)body);
         if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
         {
             s32 offsetY = body->sprite->unk2;
             s32 x = (s16)obj_last_x(focus_obj()) - 0x30;
             s32 y = (s16)obj_last_y(focus_obj()) + offsetY;
 
-            place_targets(body, x, y, 0, -1);
-            set_motion_start(body, 0x200);
+            place_targets((struct Actor *)body, x, y, 0, -1);
+            set_motion_start((struct Actor *)body, 0x200);
         }
         body->state = release_other_hero;
     }
@@ -360,14 +312,14 @@ void prepare_follow_focus(struct HeroBody *body)
         u8 unk6 : 2;
     };
 
-    obj_free_parts(body);
+    obj_free_parts((struct SpriteObj *)body);
     if (body == &gWorld->heroA->body)
     {
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
     }
     else
     {
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
     }
     ((struct HeroSpriteBits *)&body->sprite->flags)->mode = 1;
     /* on the field (mode bits 1-2 are 1 or 2) */
@@ -388,7 +340,7 @@ void prepare_follow_focus(struct HeroBody *body)
 
 static inline void set_hero_anim(struct HeroBody *body, u32 anim)
 {
-    sprite_set_action(body, 1, anim, 0);
+    sprite_set_action((struct SpriteObj *)body, 1, anim, 0);
 }
 
 // Hero state after a push is knocked back (prepare_follow_focus): runs the knock-back hop and drops
@@ -401,7 +353,7 @@ void follow_focus_wait(struct HeroBody *body)
     struct HeroBody *hero_b = &gWorld->heroB->body;
     s32 delay;
 
-    state_stack_advance_progress(body);
+    state_stack_advance_progress((struct Actor *)body);
     if (body->repeats != 0)
     {
         delay = body->clock - 1;
@@ -410,7 +362,7 @@ void follow_focus_wait(struct HeroBody *body)
         {
             body->clock = rand_below(4, mt19937_next()) + 4;
             body->repeats--;
-            spawn_fall_particle(body);
+            spawn_fall_particle((struct Actor *)body);
         }
     }
     if (body->flags & 0x20)
@@ -484,7 +436,7 @@ void follow_focus_end(struct HeroBody *body)
     struct HeroBody *hero_a = &gWorld->heroA->body;
     struct HeroBody *hero_b = &gWorld->heroB->body;
 
-    state_stack_advance_progress(body);
+    state_stack_advance_progress((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body == hero_a)
@@ -501,7 +453,7 @@ void follow_focus_end(struct HeroBody *body)
                 hero_a->state = prepare_follow_focus;
             }
         }
-        body->state = follow_focus_settle;
+        body->state = (void (*)(struct HeroBody *))follow_focus_settle;
     }
 }
 
@@ -514,11 +466,11 @@ void reset_follow_state(struct HeroBody *body)
 
     if (body == hero_a)
     {
-        sprite_set_action(body, 1, 0x2027, 0);
+        sprite_set_action((struct SpriteObj *)body, 1, 0x2027, 0);
     }
     if (body == hero_b)
     {
-        sprite_set_action(body, 1, 0x2056, 0);
+        sprite_set_action((struct SpriteObj *)body, 1, 0x2056, 0);
     }
     ((struct HeroSpriteBits *)&body->sprite->flags)->mode = 0;
     body->phase = body->targetX;
@@ -537,7 +489,7 @@ void release_other_hero(struct HeroBody *body)
     struct HeroBody *hero_a = &gWorld->heroA->body;
     struct HeroBody *hero_b = &gWorld->heroB->body;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body == hero_a)
@@ -550,7 +502,7 @@ void release_other_hero(struct HeroBody *body)
                 }
                 else
                 {
-                    follow_focus_settle(hero_b);
+                    follow_focus_settle((struct Actor *)hero_b);
                 }
             }
         }
@@ -564,7 +516,7 @@ void release_other_hero(struct HeroBody *body)
                 }
                 else
                 {
-                    follow_focus_settle(hero_a);
+                    follow_focus_settle((struct Actor *)hero_a);
                 }
             }
         }
@@ -579,16 +531,16 @@ void end_hero_follow(struct HeroBody *body)
     struct HeroBody *hero_a = &gWorld->heroA->body;
     struct HeroBody *hero_b = &gWorld->heroB->body;
 
-    step_motion(body);
+    step_motion((struct Actor *)body);
     if (body->flags & 0x20)
     {
         if (body == hero_a)
         {
-            sprite_set_action(body, 0, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
         }
         if (body == hero_b)
         {
-            sprite_set_action(body, 0, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
         }
         body->state = follow_spawn_child;
     }
@@ -604,7 +556,7 @@ void drop_child_when_empty(struct HeroBody *body)
 
     if (afterHead == 0)
     {
-        obj_release(child);
+        obj_release((struct PoolObj *)child);
         body->child = (struct HeroBody *)afterHead;
         body->state = (void (*)(struct HeroBody *))afterHead;
     }
@@ -612,7 +564,7 @@ void drop_child_when_empty(struct HeroBody *body)
 
 static inline void push_sprite_node(struct HeroBody *child)
 {
-    struct ChildNode *node = sprite_node_alloc(child->targetX, child->targetY, child->targetZ);
+    struct ChildNode *node = (struct ChildNode *)sprite_node_alloc(child->targetX, child->targetY, child->targetZ);
 
     node->next = child->nodes;
     child->nodes = node;
@@ -632,13 +584,13 @@ void focus_follow_spawn_orbit_child_a(struct HeroBody *body)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
-        sprite_set_action(body, 0x14, 0, 0);
-        effect_spawn_at(0x28DF, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
-        orbit = obj_spawn(body->data, 0x403D, body->targetX / 0x100 - 0x32, body->targetY / 0x100, body->targetZ / 0x100, 1, 1);
+        sprite_set_action((struct SpriteObj *)body, 0x14, 0, 0);
+        effect_spawn_at(0x28DF, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        orbit = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, 0x403D, body->targetX / 0x100 - 0x32, body->targetY / 0x100, body->targetZ / 0x100, 1, 1);
         body->child = orbit;
         ((struct HeroFlag0Bits *)&orbit->flags)->bit0 = 1;
         orbit->phase = 0;
-        orbit->list = sprite_node_take();
+        orbit->list = (struct ChildList *)sprite_node_take();
         orbit->list->sprite = orbit->sprite;
         orbit->list->head = (struct ChildNode *)&orbit->nodes;
         orbit->anim = body->anim;
@@ -714,7 +666,7 @@ void orbit_nodes_a(struct HeroBody *body)
             {
                 do
                 {
-                    node = (struct OrbitNode *)sprite_node_release((struct TileNode *)node);
+                    node = (struct OrbitNode *)sprite_node_release((struct SpriteNode *)node);
                 } while (node != 0);
             }
             break;
@@ -732,9 +684,9 @@ void orbit_nodes_a(struct HeroBody *body)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x80) == 0)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = active_candidate(partner->data);
+    cand = (struct Hero *)active_candidate((struct Rec *)partner->data);
     if (cand != 0)
     {
         partner = &cand->body;
@@ -743,12 +695,12 @@ void orbit_nodes_a(struct HeroBody *body)
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -757,7 +709,7 @@ void pose_update_if_active_a(struct HeroBody *body)
 {
     if (body->sprite->flags & POSE_FLAG_ANIM_DONE)
     {
-        on_arrive(body);
+        on_arrive((struct Actor *)body);
     }
 }
 
@@ -771,7 +723,7 @@ u32 enter_set_anim_12(struct HeroBody *body)
 /* Plays sprite action 0x12 on body, then moves it on to anim_13_fx_then_spawn. */
 void set_anim_12(struct HeroBody *body)
 {
-    sprite_set_action(body, 0x12, 0, 0);
+    sprite_set_action((struct SpriteObj *)body, 0x12, 0, 0);
     body->state = anim_13_fx_then_spawn;
 }
 
@@ -782,8 +734,8 @@ void anim_13_fx_then_spawn(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
     {
-        sprite_set_action(body, 0x13, 0, 0);
-        effect_spawn_at(0x2841, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
+        sprite_set_action((struct SpriteObj *)body, 0x13, 0, 0);
+        effect_spawn_at(0x2841, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
         set_slot_value(0x10C, -1);
         body->state = focus_follow_spawn_orbit_child_a;
     }
@@ -803,12 +755,12 @@ void focus_follow_spawn_orbit_child_b(struct HeroBody *body)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
-        sprite_set_action(body, 0x11, 0, 0);
-        effect_spawn_at(0x28C6, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
-        orbit = obj_spawn(body->data, 0x403C, body->targetX / 0x100 - 0x32, body->targetY / 0x100, body->targetZ / 0x100, 1, 1);
+        sprite_set_action((struct SpriteObj *)body, 0x11, 0, 0);
+        effect_spawn_at(0x28C6, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        orbit = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, 0x403C, body->targetX / 0x100 - 0x32, body->targetY / 0x100, body->targetZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->phase = 0;
-        orbit->list = sprite_node_take();
+        orbit->list = (struct ChildList *)sprite_node_take();
         orbit->list->sprite = orbit->sprite;
         orbit->list->head = (struct ChildNode *)&orbit->nodes;
         orbit->anim = body->anim;
@@ -823,9 +775,6 @@ void focus_follow_spawn_orbit_child_b(struct HeroBody *body)
     }
 }
 
-struct TileNode *sprite_node_release(struct TileNode *node);
-void partner_link_update(struct HeroBody *body, struct HeroBody *other, u32 mode);
-struct Hero *active_candidate(struct HeroData *data);
 // Advances the body's orbit and places its nodes on a ring around the centre, spaced 0x60/9 apart.
 // A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
 // active candidate, links to the body when it sits on the ring's band and the body releases once the
@@ -881,7 +830,7 @@ void orbit_nodes_b(struct HeroBody *body)
             {
                 do
                 {
-                    node = (struct OrbitNode *)sprite_node_release((struct TileNode *)node);
+                    node = (struct OrbitNode *)sprite_node_release((struct SpriteNode *)node);
                 } while (node != 0);
             }
             break;
@@ -899,20 +848,20 @@ void orbit_nodes_b(struct HeroBody *body)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x80) == 0)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = active_candidate(partner->data);
+    cand = (struct Hero *)active_candidate((struct Rec *)partner->data);
     if (cand != 0)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -921,7 +870,7 @@ void pose_update_if_active_b(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
     {
-        on_arrive(body);
+        on_arrive((struct Actor *)body);
     }
 }
 
@@ -935,7 +884,7 @@ u32 enter_set_anim_0f(struct HeroBody *body)
 /* Plays sprite action 0xF on body, then moves body on to anim_10_fx_then_child. */
 void set_anim_0f(struct HeroBody *body)
 {
-    sprite_set_action(body, 0xF, 0, 0);
+    sprite_set_action((struct SpriteObj *)body, 0xF, 0, 0);
     body->state = anim_10_fx_then_child;
 }
 
@@ -945,8 +894,8 @@ void anim_10_fx_then_child(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
     {
-        sprite_set_action(body, 0x10, 0, 0);
-        effect_spawn_at(0x2829, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
+        sprite_set_action((struct SpriteObj *)body, 0x10, 0, 0);
+        effect_spawn_at(0x2829, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
         set_slot_value(0x10C, -1);
         body->state = focus_follow_spawn_orbit_child_b;
     }
@@ -966,12 +915,12 @@ void focus_follow_spawn_orbit_child_c(struct HeroBody *body)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
-        sprite_set_action(body, 0xE, 0, 0);
-        effect_spawn_at(0x28AD, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
-        orbit = obj_spawn(body->data, 0x403C, body->targetX / 0x100 - 0x32, body->targetY / 0x100, body->targetZ / 0x100, 1, 1);
+        sprite_set_action((struct SpriteObj *)body, 0xE, 0, 0);
+        effect_spawn_at(0x28AD, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
+        orbit = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, 0x403C, body->targetX / 0x100 - 0x32, body->targetY / 0x100, body->targetZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->phase = 0;
-        orbit->list = sprite_node_take();
+        orbit->list = (struct ChildList *)sprite_node_take();
         orbit->list->sprite = orbit->sprite;
         orbit->list->head = (struct ChildNode *)&orbit->nodes;
         orbit->anim = body->anim;
@@ -1041,7 +990,7 @@ void orbit_nodes_c(struct HeroBody *body)
             {
                 do
                 {
-                    node = (struct OrbitNode *)sprite_node_release((struct TileNode *)node);
+                    node = (struct OrbitNode *)sprite_node_release((struct SpriteNode *)node);
                 } while (node != 0);
             }
             break;
@@ -1059,20 +1008,20 @@ void orbit_nodes_c(struct HeroBody *body)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x80) == 0)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
     }
-    cand = active_candidate(partner->data);
+    cand = (struct Hero *)active_candidate((struct Rec *)partner->data);
     if (cand != 0)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->targetZ >= 0 && partner->targetZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -1081,7 +1030,7 @@ void pose_update_if_active_c(struct HeroBody *body)
 {
     if (body->sprite->flags & POSE_FLAG_ANIM_DONE)
     {
-        on_arrive(body);
+        on_arrive((struct Actor *)body);
     }
 }
 
@@ -1096,7 +1045,7 @@ u32 enter_set_anim_0c(struct HeroBody *body)
 /* Plays sprite action 0xC on the hero body, then hands it to anim_0d_fx_then_spawn_c. */
 void set_anim_0c(struct HeroBody *body)
 {
-    sprite_set_action(body, 0xC, 0, 0);
+    sprite_set_action((struct SpriteObj *)body, 0xC, 0, 0);
     body->state = anim_0d_fx_then_spawn_c;
 }
 
@@ -1106,8 +1055,8 @@ void anim_0d_fx_then_spawn_c(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
     {
-        sprite_set_action(body, 0xD, 0, 0);
-        effect_spawn_at(0x2811, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
+        sprite_set_action((struct SpriteObj *)body, 0xD, 0, 0);
+        effect_spawn_at(0x2811, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
         set_slot_value(0x10C, -1);
         body->state = focus_follow_spawn_orbit_child_c;
     }
@@ -1140,7 +1089,7 @@ void focus_follow_step_toward_partner(struct HeroBody *body)
     if (((s16)*step << 7) >= dist)
     {
         set_slot_value(0xD5, -1);
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
         *step = 0;
         partner = body->partner;
         body->posX = partner->targetX + 0x5000;
@@ -1158,13 +1107,13 @@ void start_parts_after_32(struct HeroBody *body)
 
     if (++body->step > 0x1F)
     {
-        sprite_set_action(body, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 5, 0, 0);
         set_slot_value(0x11A, -1);
         entry = body->data->first;
         while (1)
         {
             part = &entry->body;
-            find_frame_entry(part, 0);
+            find_frame_entry((struct FrameObj *)part, 0);
             part->partner = body->partner;
             ((struct HeroFlags77Bits *)&part->flags77)->bit3 = 0;
             ((struct HeroFlags77Bits *)&part->flags77)->bit4 = 0;
@@ -1175,7 +1124,7 @@ void start_parts_after_32(struct HeroBody *body)
             part->phase = body->phase;
             part->clock = body->clock;
             part->repeats = body->repeats;
-            obj_list_push_default(part);
+            obj_list_push_default((struct SpriteObj *)part);
             part->unk5C = (void (*)(struct HeroBody *))lookup_part_or_wait;
             part->unk60 = 0;
             if ((void *)entry == (void *)body->data)
@@ -1187,7 +1136,6 @@ void start_parts_after_32(struct HeroBody *body)
     }
 }
 
-s32 obj_last_x(void *obj);
 /* Flies the body left (0x2CC a frame) with effect 0xD1D every 6 frames. Once its sprite is past
  * the screen's left edge (x < -0x30) it jumps to 0x120 right of the focus object at y data->unkDC
  * and lets go of all its parts (off the update list, mode bit 6, partner and anim cleared). When
@@ -1208,7 +1156,7 @@ void drop_to_focus(struct HeroBody *body)
     if ((s16)*counter > 5)
     {
         *counter = 0;
-        effect_spawn_at(0xD1D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
+        effect_spawn_at(0xD1D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
     }
     if ((s16)body->sprite->unk0 < -0x30)
     {
@@ -1221,7 +1169,7 @@ void drop_to_focus(struct HeroBody *body)
         for (;;)
         {
             part = &node->body;
-            obj_list_remove(part);
+            obj_list_remove((struct SpriteObj *)part);
             mode = part->mode;
             mode &= clear;
             part->mode = mode;
@@ -1240,7 +1188,7 @@ void drop_to_focus(struct HeroBody *body)
         if (stopX >= body->posX)
         {
             body->posX = stopX;
-            sprite_set_action(body, -1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, -1, 0, 0);
             sound_stop_song(0x11A);
             body->state = 0;
         }
@@ -1302,7 +1250,7 @@ void approach_partner(struct HeroBody *body)
     if (((s16)*frame << 7) >= distance)
     {
         set_slot_value(SE_PARTNER_ARRIVE, -1);
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
         *frame = 0;
         partner = body->partner;
         body->posX = partner->targetX + PARTNER_SIDE_OFFSET;
@@ -1322,13 +1270,13 @@ void start_parts_after_16(struct HeroBody *body)
 
     if (++body->step > 0x0F)
     {
-        sprite_set_action(body, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)body, 5, 0, 0);
         set_slot_value(0x11A, -1);
         hero = body->data->first;
         while (1)
         {
             part = &hero->body;
-            find_frame_entry(part, 0);
+            find_frame_entry((struct FrameObj *)part, 0);
             part->partner = body->partner;
             ((struct HeroFlags77Bits *)&part->flags77)->bit3 = 0;
             ((struct HeroFlags77Bits *)&part->flags77)->bit4 = 0;
@@ -1339,7 +1287,7 @@ void start_parts_after_16(struct HeroBody *body)
             part->phase = body->phase;
             part->clock = body->clock;
             part->repeats = body->repeats;
-            obj_list_push_default(part);
+            obj_list_push_default((struct SpriteObj *)part);
             part->unk5C = (void (*)(struct HeroBody *))lookup_part_or_wait;
             part->unk60 = 0;
             if ((void *)hero == (void *)body->data)
@@ -1371,7 +1319,7 @@ void drop_to_focus_b(struct HeroBody *body)
     if ((s16)*counter > 5)
     {
         *counter = 0;
-        effect_spawn_at(0xD1D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, body);
+        effect_spawn_at(0xD1D, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
     }
     if ((s16)body->sprite->unk0 < -0x30)
     {
@@ -1384,7 +1332,7 @@ void drop_to_focus_b(struct HeroBody *body)
         for (;;)
         {
             part = &node->body;
-            obj_list_remove(part);
+            obj_list_remove((struct SpriteObj *)part);
             mode = part->mode;
             mode &= clear;
             part->mode = mode;
@@ -1403,7 +1351,7 @@ void drop_to_focus_b(struct HeroBody *body)
         if (stopX >= body->posX)
         {
             body->posX = stopX;
-            sprite_set_action(body, -1, 0, 0);
+            sprite_set_action((struct SpriteObj *)body, -1, 0, 0);
             sound_stop_song(0x11A);
             body->state = NULL;
         }

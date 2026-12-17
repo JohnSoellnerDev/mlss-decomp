@@ -5,6 +5,15 @@
 #include "struct/oam_entry.h"
 #include "struct/world_obj.h"
 #include "struct/status_obj.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "battle/battle_display.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/tile_slots.h"
+#include "menu/result_screen.h"
+#include "system/agb_main.h"
 
 struct Owner
 {
@@ -172,32 +181,9 @@ extern u8 gSlotTableX[];
 extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
-s32 obj_last_x(void *obj);
-s32 obj_last_y(void *obj);
 
-void status_slots_update(struct Owner *owner);
-void status_wait_slot(struct Owner *owner);
-void obj_release(struct Obj *obj);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-s32 signed_byte_e4(void *part);
-void set_slot_value(u32 id, s32 value);
-void draw_world_effect_rows(void);
-s32 parabola_height(s32 t, s32 v, s32 s, s32 h);
-void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind);
-struct Owner *task_create_list_4c(void (*fn)(struct Owner *), struct Obj *obj);
-void state_motion_step(struct Owner *owner);
-void scroll_text_step(struct Owner *owner);
-void set_tile_slot(void *slot, u32 idx, u32 flag, u32 value, u32 p5, u32 p6, u32 p7);
-void draw_slot_frame(void *slot, u32 idx, u32 rect, u32 kind);
-void fill_slot(void *slot, u32 idx, u32 value);
-void *slot_block_ptr(void *slot, u32 idx);
 void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-u32 next_text_id(void);
-s32 measure_text(u32 font, void *text, u32 pad);
 s32 track_run(void *voice);
-u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v);
-struct WorldEffect *task_create_list_48(void (*fn)(void), u32 arg);
-void sprite_set_action(struct Obj *obj, u32 action, u32 arg, u32 extra);
 
 struct PadState
 {
@@ -213,7 +199,6 @@ struct KeyRepeat
 
 extern u8 gSys[];
 
-s32 number_right_edge(u32 digits, s32 x);
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue. */
@@ -288,7 +273,7 @@ void state_status_wait_slot(struct Owner *owner)
         statusSlot = gWorld->slots[gWorld->statusObj->index];
         if (statusSlot->owner != 0)
         {
-            owner->state = status_wait_slot;
+            owner->state = (void (*)(struct Owner *))status_wait_slot;
         }
         else
         {
@@ -322,7 +307,7 @@ void state_status_release(struct Owner *owner)
             if (slot != 0)
             {
                 slot->owner->state = 0;
-                obj_release(slot);
+                obj_release((struct PoolObj *)slot);
                 gWorld->slots[i] = 0;
             }
         }
@@ -467,7 +452,7 @@ void status_slots_update(struct Owner *owner)
         }
         if (slot->pic->kind != anim)
         {
-            sprite_set_action(slot, anim, 0, 0);
+            sprite_set_action((struct SpriteObj *)slot, anim, 0, 0);
         }
 
         if (timer > 1)
@@ -612,7 +597,7 @@ struct Owner *obj_motion_start(struct Obj *obj, s32 x, s32 y, s32 height, s32 ki
     motion = obj->owner;
     if (motion == 0)
     {
-        motion = task_create_list_4c(state_motion_step, obj);
+        motion = (struct Owner *)task_create_list_4c(state_motion_step, obj);
         obj->owner = motion;
     }
     clamp_reflect_offsets(&offsetX, &offsetY, obj->z, height, kind);
@@ -1062,10 +1047,6 @@ struct PicBits1F
     u8 hi2 : 2;
 };
 
-void release_sprite_state(struct Owner *owner);
-struct Obj *obj_spawn(s32 part, u32 kind, s32 x, s32 y, s32 z, void *parent, s32 flag);
-void sprite_entry_update(struct Pic *pic);
-void start_motion(struct Obj *obj);
 
 /* Places the world's one object (kept at world + 0x278) at tile position (x, y, z), spawning it on first
    use. Its action is set from mode (+1 while the world is active at its limit); if the position changed,
@@ -1093,9 +1074,9 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     }
     if (obj == 0)
     {
-        obj = obj_spawn(0, (u16)kind, x, y, z, 0, 1);
+        obj = (struct Obj *)obj_spawn(0, (u16)kind, x, y, z, 0, 1);
         *((u8 *)obj + 0x79) |= 1;
-        sprite_set_action(obj, action, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, action, 0, 0);
         *((u8 *)obj + 0x74) = 0x80;
         *(struct Obj **)((u8 *)gWorld + slotOfs) = obj;
     }
@@ -1103,7 +1084,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     {
         if ((*((u8 *)obj->pic + 0x12) & 0x20) != 0)
         {
-            sprite_entry_update(obj->pic);
+            sprite_entry_update((struct SpriteEnt *)obj->pic);
         }
         picBits = (struct PicBits1F *)obj->pic;
         picBits->hi2 = 2;
@@ -1112,7 +1093,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         picBits->lo2 = 2;
         if (*((u8 *)obj->pic + 0x21) != action)
         {
-            sprite_set_action(obj, action, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, action, 0, 0);
         }
     }
     x <<= 8;
@@ -1130,7 +1111,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         *((u8 *)obj + 0x79) |= 0x20;
         obj->speed = 0x1000;
         handle = *(s32 *)((u8 *)obj + 0x80);
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         if (handle == 0)
         {
             task_create_list_4c(release_sprite_state, obj);
@@ -1202,7 +1183,7 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
             w += 0xFF;
         }
         y = (w >> 8) + fig->offsets[5];
-        w = signed_byte_e4(fig);
+        w = signed_byte_e4((struct PartObj *)fig);
         v = fig->srcZ;
         if (v < 0)
         {
@@ -1339,7 +1320,7 @@ void start_voice_message(struct Owner *owner)
         more = track_run(voice);
     } while (more != 0);
     *(s8 *)&gWorld->flags0B &= ~0x40;
-    owner->state = scroll_text_step;
+    owner->state = (void (*)(struct Owner *))scroll_text_step;
     owner->timer = 90;
 }
 
@@ -1417,11 +1398,11 @@ void set_world_effect(s32 kind)
     effect = gWorld->effect;
     if (effect != 0)
     {
-        effect->fn = draw_world_effect_rows;
+        effect->fn = (void (*)(void))draw_world_effect_rows;
     }
     else
     {
-        effect = task_create_list_48(draw_world_effect_rows, 0);
+        effect = (struct WorldEffect *)task_create_list_48(draw_world_effect_rows, 0);
         effect->kind = -1;
     }
     world = gWorld;

@@ -3,6 +3,17 @@
 #include "struct/bit1_bits.h"
 #include "struct/motion_slot.h"
 #include "struct/flag_bits5.h"
+#include "effect/effect_state.h"
+#include "field/map_loader.h"
+#include "field/obj_flags.h"
+#include "field/obj_move.h"
+#include "field/obj_state.h"
+#include "field/pair_steps.h"
+#include "field/pair_sub_actions.h"
+#include "hero/hero_follow.h"
+#include "scene/entity_update.h"
+#include "script/entity_cmds.h"
+#include "system/agb_main.h"
 
 extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
@@ -74,30 +85,20 @@ struct EffectWatch
 
 u32 obj_has_pending_bits(u8 *list);
 void tick_obj_timer(u8 *ctx, u8 *thread);
-u32 obj_flags_2b5_07_set(u8 *obj);
-u32 flag_2b5_bit3(u8 *obj);
 void update_obj_sub_state(u8 *owner, u8 *obj, u8 *thread);
 void set_obj_mode(u8 *owner, u8 *obj, u32 mode, u32 arg);
 extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
 void clear_slot_rect(u8 *rect, u32 n);
 void copy_map_rects(u8 *rects, u32 n);
-void heap_free(u8 *p);
 void release_obj_parts(u8 *p, u32 n);
 void free_ptr_pair(u8 *p, u32 n);
 void reset_obj_params_b(u8 *obj, u8 *state, u32 arg, u32 zero, u32 one, u32 ff);
-void obj_finish_move_step(void *obj);
-void obj_stop_motion(void *obj);
-void obj_apply_state_a(void *obj);
 void set_var(u8 *vars, void *dst, u8 *buf, u32 zero, s32 e, u32 f);
-void register_effect_slot(u32 first, u8 *slot, u32 *args);
 void text_window_close(void);
 void entity_camera_offset(u8 *list, u32 index, s32 *x, s32 *y);
 u32 claim_table_slot(u8 *table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
 void update_slot_bounds(u8 *pool, u32 slot);
-void heap_free_b(void *p);
-void task_remove(void *node, u32 kind);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *init_slot_table(void *state);
 extern const u8 gBgLayerTag[];
 extern const u8 gBgBufferTag[];
@@ -105,8 +106,6 @@ extern u16 gUnk_02000010[];
 void *init_text_obj(void *holder, u32 arg1, u32 size, u32 arg3);
 void flags_vars_setup_bg_layer(void *holder, u32 zero, u32 flags, void *block, u32 a4, u32 a5, void *a6, void *a7, void *a8);
 u8 text_layer_step(u8 *owner);
-u32 entry_table_value(u8 *obj, u32 idx);
-u32 obj_collision_mask(u8 *owner, u32 idx);
 void update_box_and_scroll(u8 *owner);
 void update_owner_objects(u8 *owner);
 
@@ -160,8 +159,6 @@ u32 claim_effect_slot(u8 *owner, u32 unused, u32 *args)
 #define PAIR_FLAGS_208 0x208
 struct AnchorBits4 { u8 lo4 : 4; u8 b4 : 1; u8 top : 3; };
 struct AnchorBits3 { u8 lo3 : 3; u8 b3 : 1; u8 top : 4; };
-void set_sub_pair_mode(u8 *target, u32 a, u32 b, u32 c);
-void follow_anchor(u8 *target, u32 arg);
 
 /* Script command "anchor": while the owner's bros pair is still busy with a move (state 3-5),
  * rewinds the script to this command and yields (returns 0). Otherwise cmds[0] picks:
@@ -189,10 +186,10 @@ u32 apply_anchor_command(u8 *owner, u8 *script, u32 *cmds)
     case 1:
     case 2:
     case 3:
-        set_sub_pair_mode(OWNER_PAIR(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
+        set_sub_pair_mode((struct SceneObj *)OWNER_PAIR(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
         break;
     case 4:
-        follow_anchor(OWNER_PAIR(owner), 0);
+        follow_anchor((struct SceneObj *)OWNER_PAIR(owner), 0);
         break;
     case 5:
         ((struct AnchorBits4 *)(OWNER_PAIR(owner) + PAIR_FLAGS_208))->b4 = 0;
@@ -205,15 +202,12 @@ u32 apply_anchor_command(u8 *owner, u8 *script, u32 *cmds)
         break;
     }
     case 7:
-        follow_anchor(OWNER_PAIR(owner), 1);
+        follow_anchor((struct SceneObj *)OWNER_PAIR(owner), 1);
         break;
     }
     return 1;
 }
 
-u32 pair_slot_kind(u8 *list);
-u32 sub_0803C454(u8 *list);
-u32 sub_0803C4EC(u8 *list);
 
 /* Script command "branch if": tests condition `cmds[0]` on the owner's bros pair and, if it holds,
  * sets *next to the target in cmds[1]. 0-4: pair_slot_kind is nonzero / above 1 / 2 / 4 / 3;
@@ -231,31 +225,31 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
     switch (cond)
     {
     case 0:
-        if (pair_slot_kind(OWNER_PAIR(owner)) != 0)
+        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
         break;
     case 1:
-        if (pair_slot_kind(OWNER_PAIR(owner)) > 1)
+        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) > 1)
         {
             *next = *cmds;
         }
         break;
     case 2:
-        if (pair_slot_kind(OWNER_PAIR(owner)) == 2)
+        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) == 2)
         {
             *next = *cmds;
         }
         break;
     case 3:
-        if (pair_slot_kind(OWNER_PAIR(owner)) == 4)
+        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) == 4)
         {
             *next = *cmds;
         }
         break;
     case 4:
-        if (pair_slot_kind(OWNER_PAIR(owner)) == 3)
+        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) == 3)
         {
             *next = *cmds;
         }
@@ -281,13 +275,13 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
         }
         break;
     case 8:
-        if ((u8)sub_0803C454(OWNER_PAIR(owner)) != 0)
+        if ((u8)sub_0803C454((struct PairObj *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
         break;
     case 9:
-        if ((u8)sub_0803C4EC(OWNER_PAIR(owner)) != 0)
+        if ((u8)sub_0803C4EC((struct PairObj *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
@@ -562,10 +556,10 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         value = *(u8 *)(*(u8 **)(entity + 0x294) + 0x23);
         break;
     case ENTITY_PROP_TABLE_VALUE:
-        value = (u8)entry_table_value(*(u8 **)(owner + 0x14), cmd->entity);
+        value = (u8)entry_table_value((struct PairObj *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     case ENTITY_PROP_COLLISION_MASK:
-        value = obj_collision_mask(*(u8 **)(owner + 0x14), cmd->entity);
+        value = obj_collision_mask((struct Obj *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     }
     set_var(vars, dst + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd->var, value);
@@ -656,7 +650,6 @@ u32 set_state_slot(u8 *owner, u8 *obj, u8 *thread, u32 *cmds)
 #define SCRIPT_THREAD_3_OFFSET   0x1F8  /* the fourth thread, 3 * EFFECT_SLOT_SIZE */
 #define EFFECT_CUR_THREAD        0x548  /* u8: index of the thread being stepped */
 
-void step_status_1f8(u8 **obj);
 void sprites_obj_step_move(u8 *list);
 void decode_stream_run(u8 *record, u32 *buf, u8 *gfx, u8 *vars, u8 *extra, u32 kind);
 u32 obj_command_dispatch(u8 *owner, u32 zero, u8 *record, u32 *buf);
@@ -673,7 +666,7 @@ void step_object_effects(u8 **obj)
   u32 flags;
   u32 cmd[13];
   u32 done;
-  step_status_1f8(obj);
+  step_status_1f8((struct OwnerObj **)obj);
   *curThread = 3;
   thread = gEffectState + SCRIPT_THREAD_3_OFFSET;
   flags = *((u16 *) (gEffectState + SCRIPT_THREAD_3_OFFSET + 0xA0));
@@ -714,8 +707,6 @@ extern u32 gTextCountPtrs[];
 extern u32 gTextKindPtrs[];
 extern u32 gTextModePtrs[];
 extern u32 gTextHalfPtrs[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void task_insert(void *node, u8 kind, u32 data);
 /*
  * Constructor of the effect-script task (C++-style, with the task as a virtual base: self[0] points
  * to it). With inCharge set it also builds that base task (task_insert, at self + 4); then it installs
@@ -740,7 +731,7 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u32 data)
     {
         baseTask = self + 4;
         *(u8 **)self = baseTask;
-        task_insert(baseTask, prio, data);
+        task_insert((struct ListNode *)baseTask, prio, (u8 *)data);
         *(const u8 **)(baseTask + 0x18) = gDefaultTaskDesc;
     }
     task = *(u8 **)self;
@@ -773,9 +764,6 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u32 data)
     return self;
 }
 
-void update_object_states(u8 **task);
-void step_bobbing_offset(u8 **task);
-void advance_motion_slots(u8 **task);
 void update_object_effects(u8 **obj)
 {
     u8 *curThread;
@@ -958,7 +946,6 @@ void start_effect(u8 **task, u32 script)
     reset_obj_params_b(*task + 0x1C, gEffectState, script, 0, 1, 0xFF);
 }
 
-void obj_set_stage(void *obj, u32 stage);
 /* Starts a script thread for scene member `memberIdx` of the owner's list. The thread is taken from
    the two effect threads (thread 1 only when thread 0 is busy and the bro mask allows it), the
    member's entry is flagged active, its stage or varArg is stored in the thread's variables, and
@@ -1005,12 +992,12 @@ void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 va
     {
         if ((((u32)entry[0x20C] << 27) >> 31) & stageMask)
         {
-            obj_set_stage(entry, stage);
+            obj_set_stage((struct FieldObj *)entry, stage);
         }
         set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x31, stage);
     }
     set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x2F, memberIdx);
-    register_effect_slot(*owner, gEffectState + 0xA8, startArgs);
+    register_effect_slot((u8 *)(*owner), (u32)(gEffectState + 0xA8), startArgs);
     ((struct EffectState *)gEffectState)->scriptId = scriptId;
 }
 
@@ -1135,9 +1122,9 @@ void update_object_states(u8 **task)
         obj_thread = *obj_slot + 0x58;
         if ((*(u16 *)(obj_thread + 0xA0) & 0x84) == 0)
         {
-            if ((*(u16 *)(obj_thread + 0xA0) & 2) && (u8)obj_flags_2b5_07_set(*obj_slot) == 0)
+            if ((*(u16 *)(obj_thread + 0xA0) & 2) && (u8)obj_flags_2b5_07_set((struct FieldObj *)(*obj_slot)) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 2;
-            if ((*(u16 *)(obj_thread + 0xA0) & 0x40) && (u8)flag_2b5_bit3(*obj_slot) == 0)
+            if ((*(u16 *)(obj_thread + 0xA0) & 0x40) && (u8)flag_2b5_bit3((struct FieldObj *)(*obj_slot)) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 0x40;
             if (*(u16 *)(obj_thread + 0xA0) & 0x20)
                 update_obj_sub_state(*task, *obj_slot, obj_thread);
@@ -1245,7 +1232,6 @@ void step_bobbing_offset(u8 **task)
     }
 }
 
-void offset_obj_pos_by_mode(u8 *obj, u32 kind, s32 dx, s32 dy);
 
 /*
  * Moves each running motion slot one step toward its target, axis by axis, stopping
@@ -1345,7 +1331,7 @@ void advance_motion_slots(u8 **task)
                     dy += 0xFF;
                 }
                 dyPixels = ((s32)((u32)dy << 8)) >> 16;
-                offset_obj_pos_by_mode((u8 *)obj, kind, dxPixels, dyPixels);
+                offset_obj_pos_by_mode((struct TrackObj *)obj, kind, dxPixels, dyPixels);
             }
             }
             if (arrived == 3)
@@ -1402,15 +1388,15 @@ void unknown_thumb_080f0a54(u8 **owner, u8 idx, u32 arg)
 
     if (*flags & 2)
     {
-        obj_finish_move_step(obj);
+        obj_finish_move_step((struct FieldObj *)obj);
     }
     if (*flags & 0x40)
     {
-        obj_stop_motion(obj);
+        obj_stop_motion((struct FieldObj *)obj);
     }
     if (*flags & 0x20)
     {
-        obj_apply_state_a(obj);
+        obj_apply_state_a((struct FieldObj *)obj);
     }
     reset_obj_params_b(*owner + 0x1C, state, arg, 0, 1, 0xFF);
 }
@@ -1446,7 +1432,7 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = script;
     set_var(state + EFFECT_SCRIPT_VARS, 0, gUnk_03000FC0 + 0x38C, 0, EFFECT_VAR_START_ARG, arg);
-    register_effect_slot(*owner, *pstate + EFFECT_SLOT_SIZE, startArgs);
+    register_effect_slot((u8 *)(*owner), (u32)(*pstate + EFFECT_SLOT_SIZE), startArgs);
     *(u16 *)(*pstate + EFFECT_SCRIPT_ID) = scriptId;
 }
 
@@ -1485,7 +1471,7 @@ void teardown_effect_task(u8 *handle, u32 flags)
     {
         owner = *(u8 **)handle;
         *(const u8 **)(owner + 0x18) = gDefaultTaskDesc;
-        task_remove(owner, 0);
+        task_remove((struct ListNode *)owner, 0);
     }
     if (flags & 1)
     {

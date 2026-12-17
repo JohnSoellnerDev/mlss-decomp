@@ -2,6 +2,11 @@
 #include "ram_routines.h"
 #include "action_obj.h"
 #include "struct/angle_step.h"
+#include "battle/action_part_states.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "scene/scene_obj_states.h"
 
 /* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
 #define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
@@ -13,7 +18,6 @@ extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
 u8 step_motion(struct ActionObj *obj);
-void sprite_set_action(struct ActionObj *obj, s32 action, u32 arg, u32 extra);
 void sound_stop_song(u32 song);
 void obj_release(struct ActionObj *obj);
 void wait_for_index(struct ActionObj *obj);
@@ -21,70 +25,11 @@ void set_slot_value(u32 id, s32 value);
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
 void set_motion_from_value(struct ActionObj *obj, s32 value);
-void obj_detach_active(struct ActionRecord *record);
-void action_part_states_spawn_part_child(struct ActionObj *obj);
-void start_action_2_then_wait(struct ActionObj *obj);
-void start_action_2_then_wait_b(struct ActionObj *obj);
-void start_place_on_part_44(struct ActionObj *obj);
-void start_place_on_part_44_b(struct ActionObj *obj);
-void start_move_to_fixed_target(struct ActionObj *obj);
-void count_down_then_action_16(struct ActionObj *obj);
-void hero_marker_begin(struct ActionObj *obj);
-void hero_marker_reset(struct ActionObj *obj);
-void hero_marker_arrive(struct ActionObj *obj);
-void obj_anim_4_or_7_if_active(struct ActionObj *obj);
-void obj_anim_10_or_11_if_active(struct ActionObj *obj);
-void obj_anim_15_or_16(struct ActionObj *obj);
-void obj_anim_11_or_12(struct ActionObj *obj);
-void obj_wait_motion_spawn_part(struct ActionObj *obj);
-void obj_stop_anim_if_active(struct ActionObj *obj);
-void obj_spawn_part_chain(struct ActionObj *obj);
-void obj_start_anim11_if_active(struct ActionObj *obj);
-void obj_slide_in_from_left(struct ActionObj *obj);
-u32 obj_lookup_link_or_move(struct ActionObj *obj);
-void obj_fly_to_scene_target(struct ActionObj *obj);
-void obj_finish_when_idle(struct ActionObj *obj);
-void obj_motion_then_place_part(struct ActionObj *obj);
-void obj_place_at_scene_offset(struct ActionObj *obj);
-void node_chain_obj_release_when_idle(struct ActionObj *obj);
-void obj_list_remove(struct ActionObj *obj);
-u32 callback_return_1(void);
-u32 callback_return_0(void);
-void obj_link_or_cancel(struct ActionObj *obj);
-void obj_wait_motion_then_flags(struct ActionObj *obj);
-void obj_wave_step_a(struct ActionObj *obj);
-void arc_step(struct ActionObj *obj);
-void linear_step_then_arrive(struct ActionObj *obj);
-void ease_step(struct ActionObj *obj);
-void timed_effect_then_step(struct ActionObj *obj);
 struct ActionObj *obj_spawn_linked(struct ActionObj *parent, u32 kind, u32 value);
-void wait_progress_then_return_or_destroy(struct ActionObj *obj);
-void start_move_to_part(struct ActionObj *obj);
-u32 mark_chain_then_state(struct ActionObj *obj);
-u32 partner_link_update(struct ActionObj *obj, struct ActionObj *partner, u32 mode);
-void end_action_clear_b(struct ActionObj *obj);
 void sprite_entry_update(struct ActionRecord *record);
-void obj_list_push_default(struct ActionObj *obj);
-void countdown_anim_18(struct ActionObj *obj);
-void set_step_counter_12(struct ActionObj *obj);
-void end_action_clear(struct ActionObj *obj);
-void wait_progress_then_action_11(struct ActionObj *obj);
-void wait_progress_then_action_7(struct ActionObj *obj);
-void wait_progress_then_action_7_b(struct ActionObj *obj);
-void start_progress_30_then_wait(struct ActionObj *obj);
-void start_progress_30_then_wait_b(struct ActionObj *obj);
-void wait_child_then_place(struct ActionObj *obj);
-void start_part_offset_effect(struct ActionObj *obj);
-void start_part_place_b(struct ActionObj *obj);
-void start_part_place_c(struct ActionObj *obj);
-void start_part_place_list(struct ActionObj *obj);
-void start_part_place(struct ActionObj *obj);
-void wait_move_then_action_4(struct ActionObj *obj);
-void wait_move_then_action_4_b(struct ActionObj *obj);
 u8 candidates_advance_progress(struct ActionObj *obj);
 u32 lookup_part(struct ActionObj *obj);
 u32 lookup_link_slot(struct ActionObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActionObj *owner);
 
 /*
  * One frame of the object's throw: it flies along a parabola from (unk1C, unk1E), speeding up
@@ -125,7 +70,7 @@ void timed_effect_then_step(struct ActionObj *obj)
             {
                 anim = 0;
             }
-            sprite_set_action(trail, anim, 0, 0);
+            sprite_set_action((struct SpriteObj *)trail, anim, 0, 0);
             trail->record->unk23 = obj->record->unk23;
             ((struct HalfBit4 *)&trail->record->flags)->bit4 = 1;
             trail->state = wait_progress_then_return_or_destroy;
@@ -198,7 +143,7 @@ void start_move_to_part(struct ActionObj *obj)
         obj->dirY = dy / 0x100;
         obj->steps = steps;
         obj->counter = 0;
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->state = linear_step_then_arrive;
     }
 }
@@ -240,14 +185,14 @@ void linear_step_then_arrive(struct ActionObj *obj)
         animFlag = part->animFlag113;
         if (animFlag != 0)
         {
-            sprite_set_action(obj, obj->record->unk21 + 4, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, obj->record->unk21 + 4, 0, 0);
             ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
             obj->state = end_action_clear_b;
             sound_stop_song(0xA3);
         }
         else
         {
-            sprite_set_action(obj, -1, -1, 0);
+            sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
             /* animFlag is 0 here: no state */
             obj->state = (void (*)(struct ActionObj *))(u32)animFlag;
         }
@@ -293,7 +238,7 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
             {
                 anim = 0;
             }
-            sprite_set_action(obj, anim, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, anim, 0, 0);
             obj->record->unk23 = flyer->record->unk23;
             recFlags = obj->record->flags;
             obj->record->flags = recFlags | 0x10;
@@ -319,7 +264,7 @@ u32 link_and_start_action_from_flags(struct ActionObj *link)
   s32 activeBits = (mask & old) ^ 0xFFFF;
   u32 hit;
   u16 action;
-  partner_link_update(obj, owner, 0xFF);
+  partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
   obj->state = timed_effect_then_step;
   mask &= *partFlags;
   activeBits &= mask;
@@ -341,7 +286,7 @@ u32 link_and_start_action_from_flags(struct ActionObj *link)
       }
       while (((s16) (1 ^ (activeBits >> (shift >> 16)))) & ((unsigned long) 1));
     }
-    sprite_set_action(obj, (s16) action, 0x4136, 0);
+    sprite_set_action((struct SpriteObj *)obj, (s16) action, 0x4136, 0);
     obj->part->animFlag113 = 1;
     set_slot_value(0xA3, -1);
   }
@@ -375,7 +320,7 @@ void end_action_clear_b(struct ActionObj *obj)
 {
     if (((struct ActionFlagBits *)&obj->record->flags)->bit3)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->state = 0;
     }
 }
@@ -398,7 +343,7 @@ u32 sprite_state_pair_e(struct ActionObj *obj)
  * starts, and the marker waits in hero_marker_arrive until its record reports arrival (flags bit 3). */
 void hero_marker_begin(struct ActionObj *obj)
 {
-    sprite_set_action(obj, -obj->owner->part->kind + 0xD, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, -obj->owner->part->kind + 0xD, 0, 0);
     ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
     set_slot_value(0x119, -1);
     obj->state = hero_marker_arrive;
@@ -422,7 +367,7 @@ void countdown_anim_18(struct ActionObj *obj)
  * and moves on to start_move_to_fixed_target. */
 void hero_marker_reset(struct ActionObj *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
     obj->part->animFlag113 = 0;
     obj->state = start_move_to_fixed_target;
@@ -457,11 +402,11 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
 
     if (busy == 0)
     {
-        sprite_set_action(obj, 0x10, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
         sprite_entry_update(obj->record);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
-        effect_spawn_at(0x219E, 0, 0, 0, (struct ActionObj *)(u32)busy);
-        obj_list_push_default(obj);
+        effect_spawn_at(0x219E, 0, 0, 0, (struct ActorObj *)(u32)busy);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->handler = (void (*)(struct ActionObj *))obj_lookup_link_or_move;
         set_slot_value(0xD5, -1);
         obj->state = obj_start_anim11_if_active;
@@ -476,7 +421,7 @@ u32 obj_lookup_link_or_move(struct ActionObj *obj)
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);
-    sprite_set_action(obj, 1, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->link = slot;
     return 0;
 }
@@ -487,7 +432,7 @@ void obj_start_anim11_if_active(struct ActionObj *obj)
 {
     if (obj->record->flags & 8)
     {
-        sprite_set_action(obj, 0x11, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x11, 0, 0);
         set_motion_from_value(obj, 0x10);
         obj->timer = obj->owner->timer + 1;
         sound_stop_song(0xD5);
@@ -504,7 +449,7 @@ void obj_slide_in_from_left(struct ActionObj *obj)
     {
         place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         set_motion_start(obj, 0x200);
-        sprite_set_action(obj, 0x12, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x12, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         set_slot_value(0x83, -1);
         obj->state = obj_fly_to_scene_target;
@@ -524,7 +469,7 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
 
     if (step_motion(obj) == 0)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         part = obj->part;
         obj->posX = 0x10000;
         obj->baseX = 0x10000;
@@ -534,7 +479,7 @@ void obj_fly_to_scene_target(struct ActionObj *obj)
         targetZ = part->targetZ;
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         place_targets(obj, part->targetX / 0x100, part->targetY / 0x100, part->targetZ / 0x100, 0x100);
         set_motion_start(obj, 0x300);
         sound_stop_song(0x83);
@@ -550,17 +495,12 @@ void obj_finish_when_idle(struct ActionObj *obj)
 
     if (moving == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
+        sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         obj->state = NULL;
     }
 }
 
 struct ActionObj *obj_spawn(struct ActionPart *part, u32 kind, s32 x, s32 y, s32 z, u32 flip, u32 one);
-struct SpriteTake *sprite_node_take(void);
-struct LayoutNode *sprite_node_alloc(s32 x, s32 y, s32 z);
-void obj_place_at_owner_target(struct ActionObj *obj);
-void obj_layout_node_chain(struct ActionObj *obj);
-void obj_anim_6_or_9_unless_held(struct ActionObj *obj);
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
  * that obj_layout_node_chain spreads out each frame. */
@@ -575,7 +515,7 @@ void obj_spawn_part_chain(struct ActionObj *obj)
 
     if (obj->record->flags & 8)
     {
-        sprite_set_action(obj, (-obj->owner->part->kind != 1) ? 8 : 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, (-obj->owner->part->kind != 1) ? 8 : 5, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         companion = obj_spawn_linked(obj, (-obj->owner->part->kind != 1) ? 0x40A8 : 0x40A7, 0);
         companion->posX = companion->baseX = obj->baseX - 0x1B00;
@@ -587,18 +527,18 @@ void obj_spawn_part_chain(struct ActionObj *obj)
         chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x10, ((u32)obj->record->unk11 << 25) >> 31, 1);
         companion->child = chainObj;
-        sprite_set_action(chainObj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)chainObj, 0, 0, 0);
         chainObj->state = obj_layout_node_chain;
         ((struct Bits78 *)&chainObj->filler78)->hi3 = 0;
         /* obj->chain is the list head: treat its address as a node whose next is the head */
         tail = (struct LayoutNode *)&chainObj->chain;
-        take = sprite_node_take();
+        take = (struct SpriteTake *)sprite_node_take();
         chainObj->take = take;
         take->record = chainObj->record;
         take->pos = tail;
         for (i = 0; i < 5; i++)
         {
-            node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
+            node = (struct LayoutNode *)sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
             tail->next = node;
             tail = node;
         }

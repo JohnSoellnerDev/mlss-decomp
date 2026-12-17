@@ -6,19 +6,13 @@
 #include "struct/pose.h"
 #include "struct/rec.h"
 #include "struct/actor.h"
+#include "actor/actor_candidates.h"
+#include "actor/actor_motion.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
 
-void sprite_set_action(struct Actor *obj, u32 action, u32 arg, u32 extra);
-void start_motion(struct Actor *obj);
-void obj_list_remove(struct Actor *obj);
-void obj_list_push_default(struct Actor *obj);
 void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
-void wait_for_index(struct Actor *obj);
-void countdown_then_move_2800(struct Actor *obj);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 h, struct Actor *owner);
-void timed_move_3000(struct Actor *obj);
-void timed_move_3800(struct Actor *obj);
-void state_stack_fall_step(struct Actor *obj);
 
 /* Starts a motion toward the owner's data target at speed 0x200, with the rebuild flag set. It also sets the timer from
    unk9C, adds the object to the default list, plays action 7, clears the pose mode, stops song 0x81, sets slot 0x83 to -1,
@@ -33,10 +27,10 @@ void setup_motion_from_owner(struct Actor *obj)
     ((struct FlagsBits *)&obj->flags)->rebuild = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->step = obj->param9C;
-    obj_list_push_default(obj);
-    sprite_set_action(obj, 7, 0, 0);
+    obj_list_push_default((struct SpriteObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
     ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
     sound_stop_song(0x81);
     set_slot_value(0x83, -1);
@@ -54,15 +48,15 @@ void timed_move_3000(struct Actor *obj)
         obj->step--;
         if ((s16)obj->step <= 0)
         {
-            obj_list_remove(obj);
+            obj_list_remove((struct SpriteObj *)obj);
             obj->targetX = obj->baseX + 0x3000;
             obj->targetY = obj->baseY;
             obj->targetH = obj->baseH;
             ((struct FlagsBits *)&obj->flags)->rebuild = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
-            start_motion(obj);
-            sprite_set_action(obj, 2, 0, 0);
+            start_motion((struct MotionObj *)obj);
+            sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
             ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
             obj->state = wait_for_index;
         }
@@ -70,11 +64,6 @@ void timed_move_3000(struct Actor *obj)
 }
 
 struct Actor *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void slide_x_timed(struct Actor *obj);
-void approach_contact(struct Actor *obj);
-void approach_slot(struct Actor *obj);
-void on_arrive(struct Actor *obj);
-void on_arrive_if_posed(struct Actor *obj);
 
 /*
  * Spawns object 0x4004 32 px behind and 14 px above the actor's base position (mirrored like the
@@ -94,11 +83,11 @@ void spawn_pose_child(struct Actor *obj)
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-    child->state = slide_x_timed;
+    child->state = (void (*)(struct Actor *))slide_x_timed;
     child->callback = on_arrive;
     child->anim = obj->anim;
     child->owner = obj->owner;
-    obj_list_push_default(child);
+    obj_list_push_default((struct SpriteObj *)child);
     child->field5C = (s32)approach_contact;
     child->cb60 = (u32 (*)())approach_slot;
     child->dx = -0x100;
@@ -108,10 +97,10 @@ void spawn_pose_child(struct Actor *obj)
     child->paramA4 = obj->paramA4;
     child->buttons = obj->buttons;
     child->tag = 0xFF;
-    effect_spawn_at(0xBDA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    sprite_set_action(obj, 3, 0, 0);
+    effect_spawn_at(0xBDA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
     obj->anim = 0;
-    obj->state = on_arrive_if_posed;
+    obj->state = (void (*)(struct Actor *))on_arrive_if_posed;
 }
 
 /*
@@ -130,9 +119,9 @@ void begin_countdown(struct Actor *obj)
     ((struct FlagsBits *)&obj->flags)->rebuild = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
-    start_motion(obj);
+    start_motion((struct MotionObj *)obj);
     obj->step = 0x10;
-    sprite_set_action(obj, 4, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
     obj->state = countdown_then_move_2800;
 }
@@ -152,15 +141,15 @@ void countdown_then_move_2800(struct Actor *obj)
         if ((s16)obj->step <= 0)
         {
             sound_stop_song(0x81);
-            obj_list_remove(obj);
+            obj_list_remove((struct SpriteObj *)obj);
             obj->targetX = obj->baseX + 0x2800;
             obj->targetY = obj->baseY;
             obj->targetH = obj->baseH;
             ((struct FlagsBits *)&obj->flags)->rebuild = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
-            start_motion(obj);
-            sprite_set_action(obj, 2, 0, 0);
+            start_motion((struct MotionObj *)obj);
+            sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
             ((struct PoseFlagsBits *)&obj->pose->flags)->mode = 0;
             obj->state = wait_for_index;
         }
@@ -184,9 +173,9 @@ void start_jump(struct Actor *obj)
         ((struct FlagsBits *)&obj->flags)->rebuild = 1;
         obj->motionSpeed = index;
         obj->motionStart = obj->paramA4;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->dh = 0x300;
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         sound_stop_song(0x81);
         set_slot_value(0x84, -1);
         obj->state = state_stack_fall_step;
@@ -222,9 +211,9 @@ void state_stack_fall_step(struct Actor *obj)
         ((struct FlagsBits *)&obj->flags)->rebuild = 1;
         obj->motionSpeed = obj->paramA0 << 8;
         obj->motionStart = index; // 0
-        start_motion(obj);
-        sprite_set_action(obj, 4, 0, 0);
+        start_motion((struct MotionObj *)obj);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         set_slot_value(0x81, -1); // plays sound 0x81
-        obj->state = timed_move_3800;
+        obj->state = (void (*)(struct Actor *))timed_move_3800;
     }
 }

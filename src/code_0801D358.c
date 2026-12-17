@@ -6,6 +6,10 @@
 #include "struct/gfx_obj.h"
 #include "struct/rec_flags29.h"
 #include "struct/sys_bits888.h"
+#include "gfx/line_draw.h"
+#include "gfx/sprite_parts.h"
+#include "gfx/triangle_raster.h"
+#include "system/agb_main.h"
 
 struct HookObj14
 {
@@ -15,7 +19,6 @@ struct HookObj14
     void (*hook)(s32, s32, s32);
 };
 
-u8 clip_to_screen_rows(void *ctx, s16 *x0, s16 *y0, s16 *x1, s16 *y1);
 
 /* Sets pixel (x, y) of the 4bpp 256-pixel-wide bitmap at *obj to `color`. */
 static inline void plot_pixel(u8 **obj, s16 x, s16 y, s16 color)
@@ -80,8 +83,6 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
     return 1;
 }
 
-void draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1);
-void fill_span_rows(void *obj, u8 color);
 
 /* Draws a line from (x0, y0) to (x1, y1) in colour `color` from both ends towards the middle
    (Bresenham), after clipping it to the screen rows. */
@@ -330,10 +331,6 @@ void fill_span_rows(void *obj, u8 color)
     }
 }
 
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void dma_cancel_request(void *dst);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
 
 /* DmaObj.buf4 is uploaded to VRAM + vramOff in 4 chunks of this many bytes (0x5000 in all). */
 #define DMA_OBJ_CHUNK_SIZE 0x1400
@@ -436,8 +433,6 @@ void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s
     fill_span_rows(obj, color);
 }
 
-void draw_edge(void *obj, s16 x0, s16 y0, s16 x1, s16 y1);
-void fill_span_rows(void *obj, u8 color);
 
 /* Draws the triangle (x0, y0), (x1, y1), (x2, y2) into the span table of `raster`: its three edges, then
    the rows between them. With cull.enabled set, a back-facing triangle (negative cross product) is skipped. */
@@ -483,16 +478,16 @@ void build_gradient_table(struct GradObj *obj)
 void obj_dma_cancel_and_free(struct DmaObj *obj, u32 flags)
 {
     REG_IME = 0;
-    dma_cancel_request((void *)(VRAM + obj->vramOff));
+    dma_cancel_request(VRAM + obj->vramOff);
     REG_IME = 1;
     REG_IME = 0;
-    dma_cancel_request((void *)(VRAM + DMA_OBJ_CHUNK_SIZE + obj->vramOff));
+    dma_cancel_request(VRAM + DMA_OBJ_CHUNK_SIZE + obj->vramOff);
     REG_IME = 1;
     REG_IME = 0;
-    dma_cancel_request((void *)(VRAM + 2 * DMA_OBJ_CHUNK_SIZE + obj->vramOff));
+    dma_cancel_request(VRAM + 2 * DMA_OBJ_CHUNK_SIZE + obj->vramOff);
     REG_IME = 1;
     REG_IME = 0;
-    dma_cancel_request((void *)(VRAM + 3 * DMA_OBJ_CHUNK_SIZE + obj->vramOff));
+    dma_cancel_request(VRAM + 3 * DMA_OBJ_CHUNK_SIZE + obj->vramOff);
     REG_IME = 1;
     if (obj->buf18 != NULL)
     {
@@ -544,7 +539,6 @@ extern u8 gHeapTagSpriteBuffers[];
 extern u32 gRomDefaults[];
 extern u16 gRomAllocSizes[];
 extern const u8 *gRomAllocTags[];
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 void cpu_set(const void *src, void *dst, u32 ctl);
 
 /* Sets up the sprite code: copies the three object-list routines (pass hook, emit hook and a
@@ -590,8 +584,6 @@ extern u8 gSys[];
 extern u32 gUnk_03000C78;
 extern u32 gUnk_03000C84; /* the RAM copy of the decompressor */
 void sub_0800063C(void);
-u32 read_varlen_plus1(const void *src);
-void decode_e400();
 
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
 struct RecObjBits
@@ -712,7 +704,6 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
     obj->flags29 |= 0x40;
 }
 
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 extern const u8 gKindTag[];
 extern const u8 gE400RecordSizes[];
 /* Decodes an E400 tile block: each of its entries is a list of records (kind selects the record layout
@@ -1023,9 +1014,7 @@ extern u8 gSys[];
 extern u32 gUnk_03000D58[];
 
 void cpu_set(const void *src, void *dst, u32 ctl);
-void table_register(void *p);
 void obj_affine_set(void *params, void *dst, u32 count, u32 stride);
-u32 read_varlen_plus1(const void *src);
 
 /* Writes the affine matrix of `aff` to `oam` and divides its entries by the object's shrink
    factors (1.0 = 0x100). */
@@ -1096,7 +1085,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                 cpu_fast_set((void *)&zero, obj->gfx4C + used, (((u32)rest << 9) >> 11) | 0x01000000);
                 obj->tiles = used / 32;
             }
-            table_register(obj->job48);
+            table_register((struct UnpackJob *)obj->job48);
         }
         else if (*obj->job48 == 0)
         {

@@ -2,6 +2,7 @@
 
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_zoom_grow_spin.h"
 
 /* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 4/5 each frame),
    put through a zero-angle turn around the x axis and lifted 4 pixels; state is 2 words in obj->data

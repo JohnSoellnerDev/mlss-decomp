@@ -1,5 +1,8 @@
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_accel_tilt.h"
+#include "effect/point_model_drift_fixed.h"
+#include "effect/point_model_tilt_zoom.h"
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when flag
 // 0x80 is set), raised by 12 px and moved 1 px in z, and shrinks the sprite by 0x20/256 per frame. State in

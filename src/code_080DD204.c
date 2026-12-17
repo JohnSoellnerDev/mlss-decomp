@@ -8,6 +8,14 @@
 #include "struct/trail_node.h"
 #include "struct/obj_flags79.h"
 #include "struct/sprite_node.h"
+#include "actor/actor_motion.h"
+#include "actor/fall_states.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "script/slot_values.h"
 
 struct ActorPart
 {
@@ -39,63 +47,19 @@ struct TrailFlagBits
 
 void obj_release(struct ActorObj *obj);
 
-u32 is_state_busy(void);
-void release_obj_131c(void *p);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void on_arrive(struct ActorObj *obj);
-void obj_active_part_action_e_then_d43c(struct ActorObj *obj);
-void obj_active_action_e_then_d090(struct ActorObj *obj);
-void obj_active_pair_action_c_then_e2f8(struct ActorObj *obj);
-void obj_pose_active_idle_arrive_b(struct ActorObj *obj);
-void obj_float_offscreen_finish(struct ActorObj *obj);
-void move_states_obj_pose_active_spawn_child(struct ActorObj *obj);
 void set_slot_value(u32 id, s32 value);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-void obj_active_drop_to_ground_then_cf58(struct ActorObj *obj);
-void obj_active_action_b_then_e2b4(struct ActorObj *obj);
-void obj_drop_land_stop(struct ActorObj *obj);
-void obj_drop_land_spawn_child(struct ActorObj *obj);
-void obj_arrive_toggle_pose(struct ActorObj *obj);
-void obj_timer_release_child_start_motion(struct ActorObj *obj);
-void obj_partner_action_timer(struct ActorObj *obj);
-void obj_timed_bounce_or_finish(struct ActorObj *obj);
-void obj_begin_fall_to_owner(struct ActorObj *obj);
-u32 obj_slot_found_recoil(struct ActorObj *obj, u32 slot);
-void obj_settle_step_land_slot69(struct ActorObj *obj);
 extern u8 *gWorld;
 struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 void place_targets(struct ActorObj *obj, s32 x, s32 y, s32 z, s32 w);
 void set_motion_offsets(struct ActorObj *obj, u32 offsets);
-s32 find_frame_entry(struct ActorObj *obj, s32 index);
-void obj_list_push_default(struct ActorObj *obj);
-u32 link_slot_lookup_clear_11c(struct ActorObj *obj, u32 a, u32 b);
-void obj_action8_slot126_timer(struct ActorObj *obj);
-u32 obj_random_slot_link_then_next(struct ActorObj *obj, struct ActorObj *arg);
-void change_item_count(u32 item, u32 count);
-void obj_lower_height_512(struct ActorObj *obj);
 extern u8 *gParty;
 u32 mt19937_next(void);
-void start_motion(struct ActorObj *obj);
 u32 rand_below(u32 n, u32 r);
 void sound_stop_song(u32 song);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_release(struct ActorObj *obj);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
-void sprite_update_cd0(void *sprite);
-void *task_create_list_4c(void (*fn)(struct FxTask *), void *obj);
-void fx_task_tick_release(struct FxTask *task);
-void obj_spawn_aimed_child_pair(struct ActorObj *obj);
-void obj_child_trail_update(struct ActorObj *obj);
-void obj_begin_fall_to_owner_alt(struct ActorObj *obj);
-struct SpriteNode *sprite_node_take(void);
-void obj_list_push_arg(struct ActorObj *obj, u32 arg);
-void obj_fall_spawn_fx_offscreen(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot, ...);
-void obj_active_spawn_then_e1fc(struct ActorObj *obj);
-void obj_active_spawn_then_e278(struct ActorObj *obj);
 
 static inline void pose_set_mode_one(struct ActorObj *obj)
 {
@@ -107,14 +71,6 @@ static inline void obj_base_effect(struct ActorObj *obj)
     effect_spawn_at(0xCAC, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 + 1, obj->baseH / 0x100 + 0x10, obj->owner);
 }
 
-void obj_wait_free_then_df7c(struct ActorObj *obj);
-void obj_wait_free_then_dfa8(struct ActorObj *obj);
-void obj_wait_free_then_dfd4(struct ActorObj *obj);
-void obj_wait_free_then_e000(struct ActorObj *obj);
-void obj_action_d_pose_mode1_then_e02c(struct ActorObj *obj);
-void obj_action_d_pose_mode1_then_e0b4(struct ActorObj *obj);
-void obj_action_9_pose_mode1_then_e104(struct ActorObj *obj);
-void obj_action_9_pose_mode1_then_e180(struct ActorObj *obj);
 
 /* Each frame: moves the object by its dx/dy offsets and height step. While its timer runs it counts
    the timer down. When the timer runs out and spawnLeft is above 0, it spawns one child (0x417E) at
@@ -158,7 +114,7 @@ void obj_timed_spawn_child(struct ActorObj *obj)
         child->paramA4 = obj->paramA4;
         child->paramA8 = obj->paramA8;
         child->byte74 = 0xFF;
-        sprite_set_action(child, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
         child->timer = 2;
         child->targetX = obj->targetX;
         child->targetY = obj->targetY;
@@ -199,7 +155,7 @@ void obj_timed_bounce_or_finish(struct ActorObj *obj)
                 obj->child->timer = 8;
             }
             obj->state = obj_float_offscreen_finish;
-            sprite_set_action(obj, 0, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
             return;
         }
     }
@@ -258,17 +214,17 @@ void obj_drop_land_spawn_child(struct ActorObj *obj)
     child->handler68 = on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
-    obj_list_push_default(child);
+    obj_list_push_default((struct SpriteObj *)child);
     child->handler60 = (void (*)(struct ActorObj *))obj_slot_found_recoil;
     child->param9C = obj->param9C;
     child->paramA0 = obj->paramA0;
     child->paramA4 = obj->paramA4;
     child->paramA8 = obj->paramA8;
     child->byte74 = 0xFF;
-    sprite_set_action(child, 0, 0, 0);
+    sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
     child->timer = 2;
     obj->unk6C = 0;
-    sprite_set_action(obj, 0xF, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_settle_step_land_slot69;
 }
@@ -309,7 +265,7 @@ void obj_settle_step_land_slot69(struct ActorObj *obj)
     }
     obj->posH = obj->part->targetH;
     set_slot_value(0x69, -1);
-    sprite_set_action(obj, 0, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
     on_arrive(obj);
 }
 
@@ -350,7 +306,7 @@ void obj_fall_spawn_fx_then_finish(struct ActorObj *obj)
         ((struct FxBits1F *)ghost)->b = ((struct FxBits1F *)obj->pose)->b;
         ((struct FxBits1F *)ghost)->c = ((struct FxBits1F *)obj->pose)->c;
         ((struct FxBits1F *)ghost)->d = ((struct FxBits1F *)obj->pose)->d;
-        task = task_create_list_4c(fx_task_tick_release, ghost);
+        task = (struct FxTask *)task_create_list_4c(fx_task_tick_release, ghost);
         task->counter = zero;
         task->unk18 = zero;
     }
@@ -385,7 +341,7 @@ void obj_fall_spawn_fx_offscreen(struct ActorObj *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posH / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
     if ((s16)obj->timer > 0)
     {
         obj->timer = obj->timer - 1;
@@ -407,7 +363,7 @@ void obj_fall_spawn_fx_offscreen(struct ActorObj *obj)
         ((struct FxBits1F *)ghost)->c = ((struct FxBits1F *)obj->pose)->c;
         ((struct FxBits1F *)ghost)->d = ((struct FxBits1F *)obj->pose)->d;
         // fx_task_tick_release frees it after 10 frames.
-        task = task_create_list_4c(fx_task_tick_release, ghost);
+        task = (struct FxTask *)task_create_list_4c(fx_task_tick_release, ghost);
         task->counter = 0;
         task->unk18 = 0;
     }
@@ -461,12 +417,10 @@ void obj_spawn_aimed_child_pair(struct ActorObj *obj)
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
     child->unk6C = obj->unk6C;
-    obj_list_push_arg(child, 0);
+    obj_list_push_arg((struct SpriteObj *)child, 0);
     child->state = obj_child_trail_update;
 }
 
-struct TrailNode *sprite_node_alloc(s32 x, s32 y, s32 h);
-struct TrailNode *sprite_node_release(struct TrailNode *node);
 /*
  * Per-frame update of a trailing object: speeds it up along its target direction and lowers its height,
  * ages the trail nodes of its child (the node list's life counts down, and the last node is linked to a new
@@ -505,7 +459,7 @@ void obj_child_trail_update(struct ActorObj *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posH / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
     if ((s16)child->timer <= 15 && screenX > 0)
     {
         left = &child->paramA8;
@@ -517,7 +471,7 @@ void obj_child_trail_update(struct ActorObj *obj)
         {
             child->timer++;
             *left = 5;
-            node = sprite_node_alloc(obj->posX, obj->posY, obj->posH);
+            node = (struct TrailNode *)sprite_node_alloc(obj->posX, obj->posY, obj->posH);
             node->life = 20;
             tail->next = node;
         }
@@ -527,7 +481,7 @@ void obj_child_trail_update(struct ActorObj *obj)
         child->timer--;
         head = (struct TrailNode *)child->nodes;
         *(struct TrailNode *)&child->nodes = *head;
-        sprite_node_release(head);
+        sprite_node_release((struct SpriteNode *)head);
     }
     if (child->fxLife == 0)
     {
@@ -562,12 +516,11 @@ u32 obj_slot_found_recoil(struct ActorObj *obj, u32 slot)
         obj->dy = found;
         obj->dh = found;
         obj->state = obj_fall_spawn_fx_offscreen;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
     }
     return found;
 }
 
-void obj_fall_spawn_fx_then_finish(struct ActorObj *obj);
 /* Start the fall that brings this object down onto its owner's target: a jump
    from its base to the owner's target height, then the spawn-effects-then-finish
    state. */

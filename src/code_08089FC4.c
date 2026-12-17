@@ -5,6 +5,12 @@
 #include "struct/flags79_bits.h"
 #include "struct/flags77_bits.h"
 #include "struct/pose_flag_bits.h"
+#include "actor/actor_motion.h"
+#include "actor/actor_travel.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "script/slot_values.h"
 
 struct ActorPart
 {
@@ -28,28 +34,16 @@ void sound_stop_song(u32 song);
 void set_slot_value(u32 id, s32 value);
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
 void motion_timed(struct ActorObj *obj, u32 kind, u32 value);
-void obj_list_push_default(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void spawn_pose_child(struct ActorObj *obj);
 void setup_motion_from_owner(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
-void obj_release(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-u32 jump_velocity(s16 *dx, s16 *dy, s16 *dh, s32 dX, s32 dY, s32 dH, s32 a, s32 b, s32 c, s32 d);
 void begin_countdown(struct ActorObj *obj);
 void obj_stop(struct ActorObj *obj);
-void obj_list_remove(struct ActorObj *obj);
 void start_jump(struct ActorObj *obj);
-void set_cur_flags_both(s32 flags);
-void await_child_pose(struct ActorObj *obj);
-void turn_and_arrive(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void approach_target(struct ActorObj *obj);
 s32 move_step(s16 *outX, s16 *outY, s16 *outH, s32 dx, s32 dy, s32 dh, s32 speed);
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
 u32 query_contact(struct ActorObj *obj, u32 other, u32 kind);
 void fly_step_cull(struct ActorObj *obj);
@@ -112,11 +106,6 @@ u32 link_pair_81(struct ActorObj *obj, u32 a, u32 b);
 void arm_timed_motion_art6(struct ActorObj *obj);
 void noop_state(struct ActorObj *obj);
 void prepare_jump(struct ActorObj *obj);
-void spawn_child_405a(struct ActorObj *obj);
-void finish_child_and_move(struct ActorObj *obj);
-void spawn_child_4059(struct ActorObj *obj);
-void spawn_child_4059_b(struct ActorObj *obj);
-void release_then_move(struct ActorObj *obj);
 
 /* Flight step for a drifting part: adds its vertical speed (dh, which gravity acc94 changes each frame) and
    moves it by its X and Y speeds. Once it reaches the target height it snaps onto the target, takes action 4,
@@ -129,7 +118,7 @@ void drift_settle(struct ActorObj *obj)
     obj->posH += obj->dh;
     if (obj->targetH >= obj->posH)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posH = obj->targetH;
@@ -150,7 +139,7 @@ void wait_then_spawn_part_short(struct ActorObj *obj)
     {
         struct ActorObj *owner;
 
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         owner = obj->owner;
         obj->targetX = owner->part->targetX + 0x200;
         obj->targetY = owner->part->targetY;
@@ -174,7 +163,7 @@ void drift_settle_short(struct ActorObj *obj)
     obj->posH += obj->dh;
     if (obj->targetH >= obj->posH)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posH = obj->targetH;
@@ -193,7 +182,7 @@ void count_down_then_idle(struct ActorObj *obj)
     obj->timer = timer;
     if ((s16)timer <= 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
         obj->state = wait_for_index;
     }
@@ -208,7 +197,7 @@ void bounce_step(struct ActorObj *obj)
     obj->posH += obj->dh;
     if (obj->targetH >= obj->posH)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->posH = obj->targetH;
         obj->ground++;
         obj->timer = 8;
@@ -241,7 +230,7 @@ u32 find_part_6c(struct ActorObj *obj, u32 a, u32 b)
 u32 link_pair_6c(struct ActorObj *obj, u32 a, u32 b)
 {
     sound_stop_song(0x6C);
-    return partner_link_update(obj, a, b);
+    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)a, b);
 }
 
 /* Arms the state that starts the 0x3400 move (start_move_3400); returns 1 (done). */
@@ -278,13 +267,13 @@ void height_step_finish(struct ActorObj *obj)
         if (partner->part->timerF6 != 0)
         {
             partner->state = wait_pose_then_index;
-            sprite_set_action(partner, 6, 0, 0);
+            sprite_set_action((struct SpriteObj *)partner, 6, 0, 0);
         }
         else
         {
             obj_stop(partner);
         }
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -356,7 +345,7 @@ u32 approach_slot(struct ActorObj *obj, u32 other)
         obj->dx /= 2;
         obj->dy = found;
         obj->dh = found;
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     }
     return found;
 }
@@ -373,7 +362,7 @@ u32 approach_contact(struct ActorObj *obj, u32 other, u32 kind)
         obj->dx /= 2;
         obj->dy = contact;
         obj->dh = contact;
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     }
     return contact;
 }
@@ -475,8 +464,8 @@ void start_move_3400(struct ActorObj *obj)
     ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 2, 0, 0);
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     set_slot_value(0x6C, -1);
     obj->state = arm_timed_motion_art3;
 }
@@ -489,11 +478,11 @@ void owner_slot_actions(struct ActorObj *obj)
 
     if (owner->part->slot == -1)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
     }
     if (owner->part->slot == -2)
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
     }
     obj->state = spawn_child_with_offsets;
 }
@@ -510,8 +499,8 @@ void start_move_3800(struct ActorObj *obj)
     ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 2, 0, 0);
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     set_slot_value(0x81, -1);
     obj->state = arm_callbacks_then_jump;
 }
@@ -531,8 +520,8 @@ void start_move_2800(struct ActorObj *obj)
     ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 2, 0, 0);
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     set_slot_value(0x81, -1);
     obj->state = arm_callbacks_then_countdown;
 }
@@ -565,14 +554,14 @@ void fly_step_cull(struct ActorObj *obj)
         coord += 0xFF;
     }
     camPos[2] = coord >> 8;
-    offset_three_words_camera(&camPos[0], &camPos[1], &camPos[2], 0);
+    offset_three_words_camera((u32)(&camPos[0]), (u32)(&camPos[1]), (u32)(&camPos[2]), 0);
     if (camPos[1] > 0x110)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
     else if (camPos[0] < -16)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -603,10 +592,10 @@ void slide_left_cull(struct ActorObj *obj)
         pos += 0xFF;
     }
     screen[2] = pos >> 8;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
     if (screen[0] < -16)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -622,8 +611,8 @@ void start_move_3000(struct ActorObj *obj)
     ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 2, 0, 0);
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     set_slot_value(0x81, -1);
     obj->state = arm_timed_motion_art6;
 }
@@ -639,8 +628,8 @@ void move_toward_owner(struct ActorObj *obj)
     obj->posH = part->targetH;
     move_step(&obj->dx, &obj->dy, &obj->dh, owner->posX - obj->baseX, owner->posY - obj->baseY,
               owner->posH - obj->baseH, 0x300);
-    sprite_set_action(obj, 2, 0, 0);
-    obj_list_push_default(obj);
+    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+    obj_list_push_default((struct SpriteObj *)obj);
     obj->state = approach_target;
 }
 
@@ -658,7 +647,7 @@ void noop_state_b(struct ActorObj *obj)
 /* Adds the object to the default object list and sets its state to noop_state (it does nothing until the next state is set). */
 void prep_idle(struct ActorObj *obj)
 {
-    obj_list_push_default(obj);
+    obj_list_push_default((struct SpriteObj *)obj);
     obj->state = noop_state;
 }
 
@@ -680,7 +669,7 @@ void arm_callbacks_then_jump(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*)(struct ActorObj *))link_pair_81;
         obj->handler5C = (void (*)(struct ActorObj *))find_part_81;
         obj->handler60 = (void (*)(struct ActorObj *))find_link_slot_81;
@@ -697,7 +686,7 @@ void arm_callbacks_then_countdown(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        obj_list_push_default(obj);
+        obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*)(struct ActorObj *))link_pair_81;
         obj->handler5C = (void (*)(struct ActorObj *))find_part_81;
         obj->handler60 = (void (*)(struct ActorObj *))find_link_slot_81;
@@ -725,7 +714,7 @@ u32 find_part_81(struct ActorObj *obj, u32 a, u32 b)
 u32 link_pair_81(struct ActorObj *obj, u32 a, u32 b)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, a, b);
+    return partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)a, b);
 }
 
 /* For index-0 actors: plays sprite action 6 and arms a 24-frame timer. When the timer runs out
@@ -759,8 +748,8 @@ void prepare_jump(struct ActorObj *obj)
     ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
-    start_motion(obj);
-    sprite_set_action(obj, 4, 0, 0);
+    start_motion((struct MotionObj *)obj);
+    sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     ((struct PoseFlagBits *)&obj->pose->flags)->mode = 0;
     obj->state = start_jump;
 }

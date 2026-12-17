@@ -5,6 +5,11 @@
 #include "struct/actor_obj.h"
 #include "struct/obj_flags77.h"
 #include "struct/actor_cands.h"
+#include "actor/actor_motion.h"
+#include "actor/jump.h"
+#include "actor/slide_drop.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
 
 struct ActorPart
 {
@@ -28,37 +33,13 @@ void obj_release(struct ActorObj *obj);
 void release_object(void *part);
 void task_list_remove(void *part);
 void obj_list_push_default(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-u32 partner_link_update(struct ActorObj *obj, struct ActorObj *partner, u32 mode);
 u32 lookup_slot(struct ActorObj *obj);
 u32 is_state_busy(struct ActorObj *obj);
 u32 mt19937_next(void);
-void obj_pick_random_target(struct ActorObj *obj);
-void obj_index_zero_idle(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
-void obj_find_slot(struct ActorObj *obj);
-void jump_obj_fall_step(struct ActorObj *obj);
-void obj_jump_arc_land(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 extern struct ActorCands *gWorld;
-void obj_link_owner_then_wait(struct ActorObj *obj);
-void obj_query_part_then_idle(struct ActorObj *obj);
-void actor_wait_index_action4(struct ActorObj *obj);
-void actor_wait_index_action6(struct ActorObj *obj);
-void actor_link_partners_jump(struct ActorObj *obj);
-void actor_fall_place_sprite(struct ActorObj *obj);
-u32 actor_lookup_slot_wait(struct ActorObj *obj);
-void actor_timeout_release(struct ActorObj *obj);
-void actor_action9_idle(struct ActorObj *obj);
-void actor_wait_ready_then_fly(struct ActorObj *obj);
-void actor_wait_ready_show_sprite(struct ActorObj *obj);
-void actor_spawn_child_4072(struct ActorObj *obj);
-void actor_aim_and_count(struct ActorObj *obj);
-void actor_jump_to_target_a(struct ActorObj *obj);
-void actor_jump_to_target_b(struct ActorObj *obj);
-void obj_jump_arc(struct ActorObj *obj);
 
 /* The hop actor_wait_ready_then_fly starts (height speed paramA4, gravity paramA8). On landing it
  * plays action 3 and walks at speed 0x100 to where it attacks from: param9C px beside the owner's
@@ -87,7 +68,7 @@ void actor_land_and_move(struct ActorObj *obj)
         obj->targetH = obj->baseH;
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj->timer = 20;
         obj->state = actor_wait_index_action4;
         /* both aim modes use the same sound */
@@ -127,7 +108,7 @@ void actor_start_motion_wait(struct ActorObj *obj)
             obj->motionStart = 0;
             obj->targetH = obj->baseH;
             ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
-            start_motion(obj);
+            start_motion((struct MotionObj *)obj);
             obj_list_push_default(obj);
             obj->handler58 = 0;
             obj->timer = 15;
@@ -199,7 +180,7 @@ void actor_link_partners_jump(struct ActorObj *obj)
     {
         if (obj->dx == 0)
         {
-            partner_link_update(obj, obj->owner, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
         }
         else
         {
@@ -208,9 +189,9 @@ void actor_link_partners_jump(struct ActorObj *obj)
             struct ActorObj *heroB = (struct ActorObj *)((u8 *)world->cand74 + 8);
 
             if (heroA->part->unkF6 != 0)
-                partner_link_update(obj, heroA, 0xFF);
+                partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroA, 0xFF);
             if (heroB->part->unkF6 != 0)
-                partner_link_update(obj, heroB, 0xFF);
+                partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroB, 0xFF);
         }
         if (obj->dx == 0)
             effect_spawn_at(0x1C8A, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100, obj);
@@ -351,10 +332,10 @@ void actor_fly_then_land_ext(struct ActorObj *obj)
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         obj_list_push_default(obj);
-        obj->handler58 = obj_link_owner_then_wait;
-        obj->handler5C = obj_query_part_then_idle;
+        obj->handler58 = (void (*)(struct ActorObj *))obj_link_owner_then_wait;
+        obj->handler5C = (void (*)(struct ActorObj *))obj_query_part_then_idle;
         obj->state = obj_pick_random_target;
         set_slot_value(0x81, -1);
     }
@@ -375,7 +356,7 @@ void actor_move_countdown_next(struct ActorObj *obj)
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion(obj);
+        start_motion((struct MotionObj *)obj);
         movesLeft = obj->param9C - 1;
         obj->param9C = movesLeft;
         obj->state = movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle;

@@ -5,6 +5,11 @@
 #include "struct/actor_obj.h"
 #include "struct/actor_world.h"
 #include "struct/pose_bits.h"
+#include "actor/actor_motion.h"
+#include "actor/wave.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -37,20 +42,10 @@ extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 void wait_for_index(struct ActorObj *obj);
-void set_slot_value(u32 id, s32 value);
-void obj_list_push_default(struct ActorObj *obj);
-void start_motion(struct ActorObj *obj);
-void obj_random_pick_start(struct ActorObj *obj);
-void obj_count_down_exit(struct ActorObj *obj);
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_index_zero_count(struct ActorObj *obj);
-void obj_notify_and_show(struct ActorObj *obj);
-void obj_lookup_part_move(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 mt19937_next(void);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
 
 /*
  * One frame of the jump set up by obj_launch_to_target: x and y move in a straight line from the
@@ -77,11 +72,11 @@ void obj_move_by_path(struct ActorObj *obj)
         if (obj->posH <= 0)
         {
             obj->posH = 0;
-            sprite_set_action(obj, 0x1A, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x1A, 0, 0);
             set_slot_value(0xA3, -1);
             effect_spawn_at(0x2001, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             obj->param9C = obj->targetH;
-            obj->state = obj_random_pick_start;
+            obj->state = (void (*)(struct ActorObj *))obj_random_pick_start;
         }
     }
 }
@@ -97,12 +92,12 @@ void wave_obj_timer_spawn_effect(struct ActorObj *obj)
         obj->timer--;
         if ((s16)obj->timer <= 0)
         {
-            sprite_set_action(obj, 0x1E, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x1E, 0, 0);
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x200A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             gUnk_03000E3C = effect_from_table_obj(obj, 0x17D2);
-            obj->handler58 = obj_notify_and_show;
-            obj->handler60 = obj_lookup_part_move;
+            obj->handler58 = (void (*)(struct ActorObj *))obj_notify_and_show;
+            obj->handler60 = (void (*)(struct ActorObj *))obj_lookup_part_move;
             obj->state = obj_count_down_exit;
         }
     }
@@ -118,28 +113,25 @@ void obj_count_down_exit(struct ActorObj *obj)
         obj->param9C--;
         if (obj->param9C <= 0)
         {
-            sprite_set_action(obj, 0x20, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x20, 0, 0);
             obj->state = wait_for_index;
         }
         else
         {
-            sprite_set_action(obj, 0x1F, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0x1F, 0, 0);
             obj->targetX = 0x7000;
             obj->targetY = 0x6800;
             obj->targetH = obj->baseH;
             obj->motionSpeed = 0x100;
             *(u8 *)&obj->flags |= 0x20;
             obj->motionStart = 0;
-            start_motion(obj);
-            obj->state = obj_index_zero_count;
+            start_motion((struct MotionObj *)obj);
+            obj->state = (void (*)(struct ActorObj *))obj_index_zero_count;
         }
     }
 }
 
-void obj_move_by_velocity_b(struct ActorObj *obj);
 void on_arrive(struct ActorObj *obj);
-void wave_obj_dispatch_by_mode(struct ActorObj *obj);
-void obj_pose_action_27(struct ActorObj *obj);
 /* One step of a random launch: when the pose has flag 8, plays the launch action, rolls one of six
  * kinds (weighted 10/60/5/10/5/10 percent), spawns the matching child at the actor's position, aims it
  * at a partner on a random side (sides 0-1 for kinds 0-3, 2-3 for kinds 4-5), and sets its arc from
@@ -161,7 +153,7 @@ void random_launch_step(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0x26, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0x26, 0, 0);
         set_slot_value(0x128, -1);
         roll = mt19937_next() % 100;
         if (roll < 10)
@@ -272,13 +264,13 @@ void random_launch_step(struct ActorObj *obj)
         launched->timer = 0;
         launched->targetX = dist;
         launched->targetH = kind;
-        launched->state = obj_move_by_velocity_b;
+        launched->state = (void (*)(struct ActorObj *))obj_move_by_velocity_b;
         launched->unk6C = obj->unk6C;
         launched->handler68 = on_arrive;
         ((struct PoseBits *)&launched->flags77)->bit6 = 1;
         ((struct ModeBits *)&launched->flags77)->bit5 = 0;
-        obj_list_push_default(launched);
-        launched->handler5C = launched->handler58 = wave_obj_dispatch_by_mode;
-        obj->state = obj_pose_action_27;
+        obj_list_push_default((struct SpriteObj *)launched);
+        launched->handler5C = launched->handler58 = (void (*)(struct ActorObj *))wave_obj_dispatch_by_mode;
+        obj->state = (void (*)(struct ActorObj *))obj_pose_action_27;
     }
 }

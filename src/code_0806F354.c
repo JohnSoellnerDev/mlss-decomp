@@ -4,6 +4,12 @@
 #include "struct/actor_world.h"
 #include "struct/pose_bits.h"
 #include "struct/actor_obj.h"
+#include "actor/wave.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_objects.h"
+#include "menu/char_menu.h"
+#include "system/agb_main.h"
 
 struct ActorPart
 {
@@ -34,17 +40,6 @@ extern u8 gUnk_03000E7C;
 extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void set_slot_value(u32 id, s32 value);
-void obj_arc_step_clamped(struct ActorObj *obj);
-void obj_arc_to_base_sprite(struct ActorObj *obj);
-void obj_timer_finish(struct ActorObj *obj);
-void obj_timer_table_next(struct ActorObj *obj);
-void obj_timer_to_f870(struct ActorObj *obj);
-void obj_timer_then_table_step(struct ActorObj *obj);
-void obj_link_then_finish(struct ActorObj *obj);
-void obj_pose_idle(struct ActorObj *obj);
-void obj_pose_action_5(struct ActorObj *obj);
 
 static inline s32 arc_px(s32 v)
 {
@@ -55,10 +50,6 @@ static inline s32 arc_px(s32 v)
     return v >> 8;
 }
 struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void effect_spawn_at(u32 type, s32 x, s32 y, s32 h, struct ActorObj *owner);
-s32 menu_cursor_pos(s32 x, s32 y, u32 n);
-s32 signed_byte_e4(void *part);
-void popup_digit_spawn(s32 a, s32 b, s32 c, s32 d, u32 e);
 
 /*
  * On the pose's event flag (8): play action 6 and effect 0x2041, spawn object 0x40E3 16 pixels left
@@ -75,7 +66,7 @@ void obj_spawn_child_arc(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         effect_spawn_at(0x2041, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         child = obj_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
                           obj->baseH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
@@ -101,7 +92,7 @@ void obj_spawn_child_arc(struct ActorObj *obj)
         child->paramA8 = distY;
         child->timer = 0;
         set_slot_value(0x13B, -1);
-        obj->state = obj_pose_idle;
+        obj->state = (void (*)(struct ActorObj *))obj_pose_idle;
     }
 }
 
@@ -151,7 +142,7 @@ void obj_arc_step_clamped(struct ActorObj *obj)
             set_slot_value(0x65, -1);
             obj->posH = 0;
             obj->timer = 32;
-            obj->state = obj_timer_finish;
+            obj->state = (void (*)(struct ActorObj *))obj_timer_finish;
         }
     }
 }
@@ -198,7 +189,7 @@ void obj_countdown_place_and_setup(struct ActorObj *obj)
         if ((t << 16) <= 0)
         {
             set_slot_value(0xD5, -1);
-            sprite_set_action(obj, 4, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
             effect_spawn_at(0x2059, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             owner = obj->owner;
             power = ((struct ActorPose *)obj->unk6C)->unkC;
@@ -219,11 +210,11 @@ void obj_countdown_place_and_setup(struct ActorObj *obj)
             }
             heal = (((damage << 4) - damage) << 2) / 100; /* 60% */
             newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
-            popupZ = signed_byte_e4(obj->part);
+            popupZ = signed_byte_e4((struct PartObj *)obj->part);
             gained = newHp - obj->part->hp;
             popup_digit_spawn(gained, arc_px(obj->baseX), arc_px(obj->baseY), popupZ, 1);
             obj->part->hp = newHp;
-            obj->state = obj_pose_action_5;
+            obj->state = (void (*)(struct ActorObj *))obj_pose_action_5;
         }
     }
 }
@@ -254,14 +245,14 @@ void obj_spawn_child_from_table(struct ActorObj *obj)
     child->state = NULL;
     if (target->part->targetY < 0x6800)
     {
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
     }
     else
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
     }
     obj->timer = 18;
-    obj->state = obj_timer_table_next;
+    obj->state = (void (*)(struct ActorObj *))obj_timer_table_next;
 }
 
 /* One step of a spawner's sequence: plays its action, and when its param A8 is set, spawns a child that
@@ -281,9 +272,9 @@ void obj_spawn_child_seq(struct ActorObj *obj)
     s32 half;
     s32 factor;
 
-    sprite_set_action(obj, obj->paramA4 + 8, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, obj->paramA4 + 8, 0, 0);
     obj->timer = 2;
-    obj->state = obj_timer_to_f870;
+    obj->state = (void (*)(struct ActorObj *))obj_timer_to_f870;
     if (obj->paramA8 != 0)
     {
         pick = 0;
@@ -355,7 +346,7 @@ void obj_spawn_child_seq(struct ActorObj *obj)
             obj->paramA8++;
             if (obj->paramA8 > 1)
             {
-                obj->state = obj_timer_then_table_step;
+                obj->state = (void (*)(struct ActorObj *))obj_timer_then_table_step;
             }
         }
     }
@@ -371,7 +362,7 @@ void obj_spawn_child_seq(struct ActorObj *obj)
             obj->paramA8++;
             if (obj->paramA8 > 1)
             {
-                obj->state = obj_timer_then_table_step;
+                obj->state = (void (*)(struct ActorObj *))obj_timer_then_table_step;
             }
         }
     }
@@ -411,7 +402,7 @@ void obj_arc_to_base_sprite(struct ActorObj *obj)
             effect_spawn_at(0x2069, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
             obj->dx = 0;
             obj->pose->unkC = 0;
-            sprite_set_action(obj, 0, 0x40E6, 0);
+            sprite_set_action((struct SpriteObj *)obj, 0, 0x40E6, 0);
             obj->timer = 0xE;
             obj->state = obj_link_then_finish;
         }

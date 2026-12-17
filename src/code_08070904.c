@@ -1,12 +1,11 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/wave_obj.h"
+#include "actor/actor_motion.h"
+#include "actor/wave.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
-void sprite_set_action(void *obj, u32 action, u32 arg, u32 extra);
-void obj_release(void *obj);
-void start_motion(struct WaveObj *obj);
-void obj_index_wait_end(struct WaveObj *obj);
-void random_launch_step(struct WaveObj *obj);
 
 /* State after a launch (random_launch_step), once the animation has finished and the timer has run
  * out: with launches left it winds up again (action 0x25) and launches the next one; after the last
@@ -25,7 +24,7 @@ void obj_counter_next_target(struct WaveObj *obj)
             obj->phase--;
             if (obj->phase <= 0)
             {
-                sprite_set_action(obj, 0x28, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0x28, 0, 0);
                 obj->targetX = obj->part->targetX;
                 obj->targetY = obj->part->targetY;
                 obj->phase = obj->part->targetH;
@@ -33,13 +32,13 @@ void obj_counter_next_target(struct WaveObj *obj)
                 flags = &obj->flags;
                 *flags |= 0x20; /* start_motion: targetX/Y/H are a position, not an offset */
                 obj->motionStart = 0;
-                start_motion(obj);
+                start_motion((struct MotionObj *)obj);
                 next = obj_index_wait_end;
             }
             else
             {
-                sprite_set_action(obj, 0x25, 0, 0);
-                next = random_launch_step;
+                sprite_set_action((struct SpriteObj *)obj, 0x25, 0, 0);
+                next = (void (*)(struct WaveObj *))random_launch_step;
             }
             obj->state = next;
         }
@@ -61,7 +60,7 @@ void obj_move_by_velocity_b(struct WaveObj *obj)
     obj->timer++;
     if (obj->x / 0x100 < -32)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
     else if (obj->timer >= obj->param0 / 2 && obj->h <= 0)
     {

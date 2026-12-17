@@ -1,6 +1,10 @@
 #include "global.h"
 #include "structs.h"
 #include "struct/obj_flags12.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 
 struct ObjNode
 {
@@ -102,15 +106,11 @@ struct NodeCopy
 };
 
 extern struct ObjListHead gUnk_0203FFB8;
-void heap_free(void *p);
 extern u16 gUnk_0203FFC4[];
 extern struct BlockRec gUnk_0203FFA8;
 extern void *gModelCtx;
 extern u8 *gMemRoutines;
 extern const u8 gHeapTagSpriteNodes[];
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
-void setup_sprite_buffers(u32 a3);
-void init_node_list(struct NodeRec *node, u32 count);
 
 struct Flags13Bits
 {
@@ -171,23 +171,12 @@ struct ObjId1A
     u8 hi;
 };
 
-u32 find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, void *f, s32 g);
-void sprite_step_e6a0(struct ObjNode *obj);
-u32 find_obj_1a2c(struct ObjNode *p, u32 mode);
-void release_obj_131c(struct ObjNode *obj);
-void obj_release_blocks(struct ObjNode *obj);
-void release_block(void *node);
 extern const u32 gTableEntryRows[];
 extern u16 **gBankRecordTablePtrs[];
 extern u8 *gWindowData[];
 extern u8 *gPartCounts[];
 extern s32 *gPartListsA[];
 extern s32 *gPartListsB[];
-u32 read_varlen_plus1(u8 *p);
-void obj_setup_blocks(struct ObjNode *obj, u32 payload, u8 *table, s32 arg4, s32 size, s32 sizeB, s32 direct, s32 arg8);
-void *find_list_entry(u32 kind, u8 sub, u16 id);
-void *alloc_list_entry(s32 kind, u32 size, u8 sub, u16 id);
-void decode_e400(void *dst, u16 *src);
 
 /* Copies the in-use nodes (unused == 0) after head out to dst as 8-byte { u32, u16 } records, in list
    order. Returns the position just past the last copy. */
@@ -376,7 +365,6 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     init_node_list(obj->buf3C, 0x82);
 }
 
-u32 obj_gfx_step(struct ObjNode *obj, u32 value, u8 *ctr);
 /* One pass over the list's objects that have flag 0x40: each gets a palette and a tile range, shared
    with an earlier identical object when the list's mode says so (bit 2 for palettes, bit 1 for ranges),
    else the next free palette and range; then the object's graphics are stepped into the OAM. */
@@ -479,7 +467,7 @@ void obj_list_pass_0a8c(void)
                         ((struct Flags29Bits *)&obj->flags29)->sharesRange = 0;
                     }
                 }
-                oamPos = obj_gfx_step(obj, oamPos, &list->unk02);
+                oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->unk02));
                 palNext += ((u32)*(u16 *)&obj->unk10 << 22) >> 28;
                 if (obj->block44 != 0 && !rangeShared)
                     rangeNext += obj->rangeLen;
@@ -846,8 +834,6 @@ void release_obj_131c(struct ObjNode *obj)
 
 extern u8 *gMemRoutines;
 extern u8 *gWindowData[];
-u32 read_varlen_plus1(u8 *p);
-void table_register(void *entry);
 
 /*
  * Finds or makes the tile block (list kind 2) of table entry `index` of `bank` (an index with
@@ -946,7 +932,7 @@ void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 size, u8 reuse)
         if (block == NULL)
         {
             block = alloc_list_entry(3, size, bank & 0xFF, recIndex);
-            decode_e400(block, (u16 *)rec);
+            decode_e400(block, rec);
         }
         else if (reuse == 0)
             return NULL;
@@ -1402,7 +1388,6 @@ u32 rom_table_ptr(u32 bank, u32 index)
     return gTableEntryRows[bank] + (index << 2);
 }
 
-void sprite_update_cd0(struct ObjNode *obj);
 
 extern u8 gSys[];
 extern u32 gUnk_03000D48;

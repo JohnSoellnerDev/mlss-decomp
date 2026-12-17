@@ -1,5 +1,7 @@
 #include "point1_obj.h"
 #include "ram_routines.h"
+#include "effect/point_model_accel_tilt.h"
+#include "effect/point_model_glide_sink.h"
 
 // Burst effect: draws the sprite at 9 model points, scaled by a growing zoom, tilted
 // back by a fixed angle and falling; the sprite shrinks and spins faster each frame.

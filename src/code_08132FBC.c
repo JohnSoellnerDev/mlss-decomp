@@ -1,5 +1,7 @@
 #include "global.h"
 #include "struct/status_scroll.h"
+#include "menu/menu_screen.h"
+#include "scene/sprite_nodes.h"
 
 struct GaugeGroup
 {
@@ -41,7 +43,6 @@ extern u8 gSys[];
  * pass that returns the next free OAM slot. */
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-void obj_list_pass_0a8c(void);
 
 extern struct StatusScroll *gUnk_03001008;
 extern u16 gUnk_0300100C;

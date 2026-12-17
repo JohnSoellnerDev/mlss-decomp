@@ -1,5 +1,6 @@
 #include "global.h"
 #include "struct/oam_node.h"
+#include "gfx/sprite_parts.h"
 
 extern const u8 gOamSizeTable[];
 extern s16 gSineTable[];

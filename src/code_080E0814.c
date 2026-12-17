@@ -4,6 +4,9 @@
 #include "struct/chain_node.h"
 #include "struct/world.h"
 #include "struct/stream_obj.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "system/agb_main.h"
 
 struct StripObj
 {
@@ -37,16 +40,10 @@ extern u8 *gWorkBuf;
 extern u16 gUnk_0200025C;
 extern u8 gSys[];
 extern u8 gUnk_02000180[];
-void dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags);
 
-void reset_display_step(void);
 void add_obj_target_offset(u32 item, s32 a, s32 b);
-void update_scroll_shadows(void *task);
 void *task_create_list_40(void (*entry)(void *));
-void set_irq_callback(u32 kind, void *cb);
 u32 mt19937_next(void);
-void dma_win0_from_buffer(void);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern const u8 gTagYbtb[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void *task_push_list_50(void *next, void *obj);
@@ -76,9 +73,7 @@ struct SprPool
 };
 
 extern struct SprPool *gModelCtx;
-void sub_080E48C0(struct ChainNode *nodes, s32 count);
 void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
-void unknown_code_08084032(struct ChainSpr *obj, s32 x, s32 y);
 
 void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
 {
@@ -99,7 +94,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
             nodes[i].z = 0;
         }
     }
-    sub_080E48C0(nodes, count);
+    sub_080E48C0((struct ChainLink *)nodes, count);
     spr = gModelCtx->freeSpr;
     flags = 0;
     for (i = 0; i < count; i++)
@@ -121,7 +116,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
             spr->unk0 = zero;
             spr->unk2 = zero;
             spr->unk4 = zero;
-            unknown_code_08084032(spr, pos[0], pos[1]);
+            unknown_code_08084032((struct PartObj *)spr, pos[0], pos[1]);
             spr->unk4 = (spr->unk4 & 0xFC00) | 4 | bits;
             spr->unk4 = (spr->unk4 & 0x0FFF) | (pal << 12) | bits;
             spr->unk4 = (spr->unk4 & 0xF3FF) | ((spr->unk8 >> 30) << 10);
@@ -577,7 +572,6 @@ void advance_path(struct StreamObj *obj)
     }
 }
 
-void copy_bg_block_flipped(struct StreamObj *obj);
 /* Shows picture `index` of the picture archive gUnk_089F46B0 (u32 offsets to its entries, which
    gTileHalfTable numbers): entry [index] is the tile graphics, queued to BG VRAM at 0x06004000;
    [index+2] and [index+3] are two palettes of the same size (the second one when gSys[0x888] & 6),
@@ -831,7 +825,7 @@ void set_scroll_slot(s32 x, s32 y)
     struct ScrollBlock *block = gWorld->scrollBlock;
     if (block == 0)
     {
-        block = task_create_list_40(update_scroll_shadows);
+        block = task_create_list_40((void (*)(void *))update_scroll_shadows);
     }
     block->unk12 = x;
     block->unk14 = y;

@@ -3,13 +3,11 @@
 #include "ram_routines.h"
 #include "struct/key_state.h"
 #include "struct/hold_actor.h"
+#include "gfx/sprite_objects.h"
+#include "hero/bros_orbit.h"
 
 extern struct KeyState gSys;
 
-void sprite_set_action(struct HoldActor *obj, u32 action, u32 arg, u32 extra);
-void end_action(struct HoldActor *obj);
-void hold_countdown_a(struct HoldActor *obj);
-void hold_wait_b(struct HoldActor *obj);
 
 /* Charge while the actor's button is held: ends the action if any of action bits 3-5 is set;
    otherwise steps through frames 0-3 of animation 0x2054 (one every 2 frames). Let go before step 8
@@ -24,23 +22,23 @@ void orbit_start_a(struct HoldActor *obj)
     interrupt = obj->action & 0x38;
     if (interrupt != 0)
     {
-        end_action(obj);
+        end_action((struct Actor *)obj);
         return;
     }
     step = (s16 *)&obj->step;
     if (*step == 0)
-        sprite_set_action(obj, 0, 0x2054, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 0);
     if (*step == 2)
-        sprite_set_action(obj, 0, 0x2054, 1);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 1);
     if (*step == 4)
-        sprite_set_action(obj, 0, 0x2054, 2);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 2);
     if (*step == 6)
     {
         s32 absStep = *step; /* computed but unused */
 
         if (absStep < 0)
             absStep = -absStep;
-        sprite_set_action(obj, 0, 0x2054, 3);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 3);
     }
     if ((s16)obj->step != 8)
     {
@@ -52,7 +50,7 @@ void orbit_start_a(struct HoldActor *obj)
     }
     else
     {
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->step = interrupt;
         obj->state = hold_wait_b;
     }

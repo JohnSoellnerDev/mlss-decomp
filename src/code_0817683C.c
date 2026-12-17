@@ -3,6 +3,12 @@
 #include "struct/obj_record.h"
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
+#include "effect/particle_points.h"
+#include "effect/point_model_shrink_oam.h"
+#include "effect/point_model_zoom_grow_spin.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
 
 extern struct ModelCtx *gModelCtx;
 
@@ -13,49 +19,8 @@ extern s16 gCosineTable[];
 #define TILT_ANGLE 16       /* the tilt around the x axis, in 1/256 turns */
 #define TURN_ANGLE 32       /* the turn around the z axis, in 1/256 turns */
 
-u32 block_flag_byte(struct ObjRecord *rec);
-void oam_list_rows_b(u32 model, u32 h);
-void offset_words_camera(s32 *x, s32 *y, s32 *z, u32 w);
-void oam_place_points(u32 *slot, u32 h, s32 x, s32 y, s32 z, u32 a, u32 b);
 
-void fx_obj_spawn(u32 x, u32 y, u32 z, u32 type, void (*callback)(), u32 attr, u32 mode,
-                  u32 unk0C, u32 points, u32 flagA, u32 flagB, const void *table, u32 count);
 
-void obj_zoom_spin4_size180_6b24(struct Point1Obj *obj);
-void obj_zoom_spin5_6e14(struct Point1Obj *obj);
-void obj_zoom_spin5_size140_683c(struct Point1Obj *obj);
-void obj_zoom_spin5_7104(struct Point1Obj *obj);
-void obj_zoom_spin5_736c(struct Point1Obj *obj);
-void obj_zoom_spin6_75d4(struct Point1Obj *obj);
-extern void obj_point_fixed_3ed8(void);
-extern void obj_point_fixed_3fd8(void);
-extern void obj_point_fixed_40d8(void);
-extern void obj_point_fixed_41d8(void);
-extern void obj_point_fixed_53c4(void);
-extern void obj_point_shrink140_5c34(void);
-extern void obj_point_shrink180_3858(void);
-extern void obj_point_shrink180_3978(void);
-extern void obj_point_shrink180_4f74(void);
-extern void obj_point_shrink180_5088(void);
-extern void obj_point_shrink180_5d48(void);
-extern void obj_point_shrink1c0_5e5c(void);
-extern void obj_point_shrink200_519c(void);
-extern void obj_point_shrink200_52b0(void);
-extern void obj_point_shrink_4d4c(void);
-extern void obj_point_shrink_4e60(void);
-extern void obj_point_shrink_5b20(void);
-extern void obj_point_shrink_wide_54b8(void);
-extern void obj_zoom_grow2_3d00(void);
-extern void obj_zoom_spin4_3a98(void);
-extern void obj_zoom_spin4_55d0(void);
-extern void obj_zoom_spin5_44b8(void);
-extern void obj_zoom_spin5_4794(void);
-extern void obj_zoom_spin5_size100_5f70(void);
-extern void obj_zoom_spin5_size1c0_6260(void);
-extern void obj_zoom_spin5_size200_6550(void);
-extern void obj_zoom_spin6_4a70(void);
-extern void obj_zoom_tilt5_42d8(void);
-extern void obj_zoom_tilt6_58c0(void);
 extern const u8 gStartDataObjZoomSpin4Size1806b24[];
 extern const u8 gStartDataObjZoomSpin56e14[];
 extern const u8 gStartDataObjZoomSpin57104[];
@@ -133,9 +98,9 @@ void obj_zoom_spin5_size140_683c(struct Point1Obj *obj)
     spin = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
+    attr = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -192,7 +157,7 @@ void obj_zoom_spin5_size140_683c(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -256,9 +221,9 @@ void obj_zoom_spin4_size180_6b24(struct Point1Obj *obj)
     angle = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
+    attr = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     pyOut = &pt.y;
     pzOut = &pt.z;
     pmodelOut = &pt.model;
@@ -312,7 +277,7 @@ void obj_zoom_spin4_size180_6b24(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, pyOut, pzOut, 0);
+        offset_words_camera((u32)(&pt.x), (u32)pyOut, (u32)pzOut, 0);
         oam_place_points(pmodelOut, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -380,9 +345,9 @@ void obj_zoom_spin5_6e14(struct Point1Obj *obj)
     spin = *data++;
     rec = obj->rec;
     pt.model = rec->model;
-    attr = block_flag_byte(rec);
+    attr = block_flag_byte((struct PartObj *)rec);
     modelSaved = 0;
-    oam_list_rows_b(pt.model, attr);
+    oam_list_rows_b((struct OamRow *)pt.model, attr);
     py = &pt.y;
     pz = &pt.z;
     pmodel = &pt.model;
@@ -439,7 +404,7 @@ void obj_zoom_spin5_6e14(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
             pt.model = gModelCtx->model;
@@ -503,9 +468,9 @@ void obj_zoom_spin5_7104(struct Point1Obj *obj)
     scaleVel = *data++;
     spin = *data++;
     pt.model = obj->rec->model;
-    pieceCount = block_flag_byte(obj->rec);
+    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -561,7 +526,7 @@ void obj_zoom_spin5_7104(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -620,9 +585,9 @@ void obj_zoom_spin5_736c(struct Point1Obj *obj)
     scaleVel = *data++;
     spin = *data++;
     pt.model = obj->rec->model;
-    pieceCount = block_flag_byte(obj->rec);
+    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -678,7 +643,7 @@ void obj_zoom_spin5_736c(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -735,9 +700,9 @@ void obj_zoom_spin6_75d4(struct Point1Obj *obj)
     scaleVel = *data++;
     spin = *data++;
     pt.model = obj->rec->model;
-    pieceCount = block_flag_byte(obj->rec);
+    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
     cursorSaved = 0;
-    oam_list_rows_b(pt.model, pieceCount);
+    oam_list_rows_b((struct OamRow *)pt.model, pieceCount);
     py = &pt.y;
     pz = &pt.z;
     cursor = &pt.model;
@@ -793,7 +758,7 @@ void obj_zoom_spin6_75d4(struct Point1Obj *obj)
         }
         pt.y = obj->posY + pt.y / 0x100;
         pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
+        offset_words_camera((u32)(&pt.x), (u32)py, (u32)pz, 0);
         oam_place_points(cursor, pieceCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
             pt.model = gModelCtx->model;
@@ -817,7 +782,7 @@ void obj_zoom_spin6_75d4(struct Point1Obj *obj)
 void spawn_obj_zoom_spin6_75d4(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin6_75d4, 0x2080, 3, 0, 6, flag, flag,
-                 gStartDataObjZoomSpin675d4, 3);
+                 (u32 *)gStartDataObjZoomSpin675d4, 3);
 }
 
 /* Spawns the zoom-and-spin effect obj_zoom_spin5_736c at (x, y, z). flag goes to both of fx_obj_spawn's
@@ -825,7 +790,7 @@ void spawn_obj_zoom_spin6_75d4(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_736c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_736c, 0x2080, 2, 0, 5, flag, flag,
-                 gStartDataObjZoomSpin5736c, 3);
+                 (u32 *)gStartDataObjZoomSpin5736c, 3);
 }
 
 /* Spawns the spinning burst of 5 sprites (obj_zoom_spin5_7104, mode 1) at x, y, z, with the start data
@@ -833,7 +798,7 @@ void spawn_obj_zoom_spin5_736c(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_7104(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_7104, 0x2080, 1, 0, 5, flag, flag,
-                 gStartDataObjZoomSpin57104, 3);
+                 (u32 *)gStartDataObjZoomSpin57104, 3);
 }
 
 /* Spawns the zoom-spin5 effect (obj_zoom_spin5_6e14, 5 points, start data gStartDataObjZoomSpin56e14) at x, y, z.
@@ -841,7 +806,7 @@ void spawn_obj_zoom_spin5_7104(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_6e14(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_6e14, 0x2080, 1, 0, 5, flag, flag,
-                 gStartDataObjZoomSpin56e14, 5);
+                 (u32 *)gStartDataObjZoomSpin56e14, 5);
 }
 
 /* Spawns the zoom-spin4 effect at (x, y, z): its object runs obj_zoom_spin4_size180_6b24 on the
@@ -849,7 +814,7 @@ void spawn_obj_zoom_spin5_6e14(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin4_size180_6b24(u32 x, u32 y, u32 z, u32 flip)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin4_size180_6b24, 0x2080, 1, 0, 4, flip, flip,
-                 gStartDataObjZoomSpin4Size1806b24, 5);
+                 (u32 *)gStartDataObjZoomSpin4Size1806b24, 5);
 }
 
 /* Spawns the zoom-spin effect at (x, y, z): its update is obj_zoom_spin5_size140_683c (five spinning
@@ -857,7 +822,7 @@ void spawn_obj_zoom_spin4_size180_6b24(u32 x, u32 y, u32 z, u32 flip)
 void spawn_obj_zoom_spin5_size140_683c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_size140_683c, 0x2080, 1, 0, 5, flag, flag,
-                 gStartObjZoomSpin5Size140683c, 5);
+                 (u32 *)gStartObjZoomSpin5Size140683c, 5);
 }
 
 /* Spawns the zoom-spin5 effect obj_zoom_spin5_size200_6550 (5 points, start data gStartObjZoomSpin5Size2006550)
@@ -865,7 +830,7 @@ void spawn_obj_zoom_spin5_size140_683c(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_size200_6550(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_size200_6550, 0x207d, 7, 0, 5, flag, flag,
-                 gStartObjZoomSpin5Size2006550, 5);
+                 (u32 *)gStartObjZoomSpin5Size2006550, 5);
 }
 
 /* Spawns the zoom-and-spin effect obj_zoom_spin5_size1c0_6260 at (x, y, z). flag goes to both of
@@ -873,7 +838,7 @@ void spawn_obj_zoom_spin5_size200_6550(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_size1c0_6260(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_size1c0_6260, 0x207d, 7, 0, 5, flag, flag,
-                 gStartObjZoomSpin5Size1c06260, 5);
+                 (u32 *)gStartObjZoomSpin5Size1c06260, 5);
 }
 
 /* Spawns the zoom-spin5 effect obj_zoom_spin5_size100_5f70 (5 points, start data gStartObjZoomSpin5Size1005f70)
@@ -881,14 +846,14 @@ void spawn_obj_zoom_spin5_size1c0_6260(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_size100_5f70(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin5_size100_5f70, 0x207d, 2, 0, 5, flag, flag,
-                 gStartObjZoomSpin5Size1005f70, 5);
+                 (u32 *)gStartObjZoomSpin5Size1005f70, 5);
 }
 
 /* Spawns the shrinking point effect (1c0 size) at the given position. */
 void spawn_obj_point_shrink1c0_5e5c(u32 posX, u32 posY, u32 posZ, u32 flag)
 {
     fx_obj_spawn(posX, posY, posZ, 0, obj_point_shrink1c0_5e5c, 0x2080, 0, 0, 1, flag, flag,
-                 gUnk_08506228, 1);
+                 (u32 *)gUnk_08506228, 1);
 }
 
 /* Spawns a point effect at (x, y, z) that runs obj_point_shrink180_5d48 each frame; `flag` is passed
@@ -896,21 +861,21 @@ void spawn_obj_point_shrink1c0_5e5c(u32 posX, u32 posY, u32 posZ, u32 flag)
 void spawn_obj_point_shrink180_5d48(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_5d48, 0x2080, 0, 0, 1, flag, flag,
-                 gUnk_08506224, 1);
+                 (u32 *)gUnk_08506224, 1);
 }
 
 /* Spawns the shrinking point effect (140 size) at (x, y, z). flag is passed on as both of the effect's flag arguments. */
 void spawn_obj_point_shrink140_5c34(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink140_5c34, 0x2080, 0, 0, 1, flag, flag,
-                 gUnk_08506220, 1);
+                 (u32 *)gUnk_08506220, 1);
 }
 
 /* Spawns the shrinking point effect obj_point_shrink_5b20 at (x, y, z). flag is passed on as both of the effect's flag arguments. */
 void spawn_obj_point_shrink_5b20(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_5b20, 0x2080, 0, 0, 1, flag, flag,
-                 gUnk_0850621C, 1);
+                 (u32 *)gUnk_0850621C, 1);
 }
 
 /* Spawns the zoom-and-tilt effect obj_zoom_tilt6_58c0 at (x, y, z). flag goes to both of
@@ -918,7 +883,7 @@ void spawn_obj_point_shrink_5b20(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_tilt6_58c0(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_tilt6_58c0, 0x2080, 5, 0, 6, flag, flag,
-                 gStartObjZoomTilt658c0, 3);
+                 (u32 *)gStartObjZoomTilt658c0, 3);
 }
 
 /* Spawns the spin-and-zoom effect (4 points, mode 2) at x, y, z with obj_zoom_spin4_55d0 as its step
@@ -926,7 +891,7 @@ void spawn_obj_zoom_tilt6_58c0(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin4_55d0(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin4_55d0, 0x2080, 2, 0, 4, flag, flag,
-                 gStartObjZoomSpin455d0, 5);
+                 (u32 *)gStartObjZoomSpin455d0, 5);
 }
 
 /* Spawns the wide point-shrink effect obj_point_shrink_wide_54b8 (1 point, start data gUnk_085061F8) at x, y, z.
@@ -934,7 +899,7 @@ void spawn_obj_zoom_spin4_55d0(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink_wide_54b8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_wide_54b8, 0x207d, 9, 0, 1, flag, flag,
-                 gUnk_085061F8, 1);
+                 (u32 *)gUnk_085061F8, 1);
 }
 
 /* Spawns the fixed-point effect obj_point_fixed_53c4 (one point, no start data) at x, y, z.
@@ -950,7 +915,7 @@ void spawn_obj_point_fixed_53c4(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink200_52b0(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink200_52b0, 0x207f, 1, 0, 1, flag, flag,
-                 gUnk_085061F4, 1);
+                 (u32 *)gUnk_085061F4, 1);
 }
 
 /* Spawns the point-shrink effect obj_point_shrink200_519c (1 point, start data gUnk_085061F0) at x, y, z.
@@ -958,7 +923,7 @@ void spawn_obj_point_shrink200_52b0(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink200_519c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink200_519c, 0x207e, 1, 0, 1, flag, 0,
-                 gUnk_085061F0, 1);
+                 (u32 *)gUnk_085061F0, 1);
 }
 
 /* Spawns the shrinking point effect obj_point_shrink180_5088 (1 point, start data gUnk_085061EC) at x, y, z.
@@ -966,7 +931,7 @@ void spawn_obj_point_shrink200_519c(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink180_5088(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_5088, 0x207f, 1, 0, 1, flag, flag,
-                 gUnk_085061EC, 1);
+                 (u32 *)gUnk_085061EC, 1);
 }
 
 /* Spawns the point-shrink effect obj_point_shrink180_4f74 (1 point, start data gUnk_085061E8) at x, y, z.
@@ -974,7 +939,7 @@ void spawn_obj_point_shrink180_5088(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink180_4f74(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_4f74, 0x207f, 1, 0, 1, flag, 0,
-                 gUnk_085061E8, 1);
+                 (u32 *)gUnk_085061E8, 1);
 }
 
 /* Spawns the point-shrink effect obj_point_shrink_4e60 (1 point, start data gUnk_085061E4) at x, y, z.
@@ -982,7 +947,7 @@ void spawn_obj_point_shrink180_4f74(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink_4e60(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_4e60, 0x207f, 1, 0, 1, flag, flag,
-                 gUnk_085061E4, 1);
+                 (u32 *)gUnk_085061E4, 1);
 }
 
 /* Spawns the point-shrink effect obj_point_shrink_4d4c (1 point, start data gUnk_085061E0) at x, y, z.
@@ -990,7 +955,7 @@ void spawn_obj_point_shrink_4e60(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink_4d4c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_4d4c, 0x207f, 1, 0, 1, flag, 0,
-                 gUnk_085061E0, 1);
+                 (u32 *)gUnk_085061E0, 1);
 }
 
 /* Spawns the zoom-spin effect obj_zoom_spin6_4a70 (6 points, start data gStartObjZoomSpin64a70) at x, y, z.
@@ -998,7 +963,7 @@ void spawn_obj_point_shrink_4d4c(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin6_4a70(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x1d, obj_zoom_spin6_4a70, 0x207d, 7, 0, 6, flag, flag,
-                 gStartObjZoomSpin64a70, 5);
+                 (u32 *)gStartObjZoomSpin64a70, 5);
 }
 
 /* Spawns the spin-and-zoom effect (5 points, mode 7, delay 0x1F) at x, y, z with obj_zoom_spin5_4794 as
@@ -1006,7 +971,7 @@ void spawn_obj_zoom_spin6_4a70(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_4794(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x1f, obj_zoom_spin5_4794, 0x207d, 7, 0, 5, flag, flag,
-                 gStartObjZoomSpin54794, 5);
+                 (u32 *)gStartObjZoomSpin54794, 5);
 }
 
 /* Spawns the zoom-spin effect at (x, y, z) with type 0x19: its update is obj_zoom_spin5_44b8 (five
@@ -1014,7 +979,7 @@ void spawn_obj_zoom_spin5_4794(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin5_44b8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x19, obj_zoom_spin5_44b8, 0x207d, 7, 0, 5, flag, flag,
-                 gStartObjZoomSpin544b8, 5);
+                 (u32 *)gStartObjZoomSpin544b8, 5);
 }
 
 /* Spawns the zoom-tilt5 effect obj_zoom_tilt5_42d8 (5 points, start data gStartObjZoomTilt542d8) at x, y, z.
@@ -1022,7 +987,7 @@ void spawn_obj_zoom_spin5_44b8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_tilt5_42d8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_tilt5_42d8, 0x2080, 2, 0, 5, flag, flag,
-                 gStartObjZoomTilt542d8, 2);
+                 (u32 *)gStartObjZoomTilt542d8, 2);
 }
 
 /* Spawns the fixed point effect obj_point_fixed_41d8 (1 point, start data gUnk_08506198) at x, y, z.
@@ -1030,7 +995,7 @@ void spawn_obj_zoom_tilt5_42d8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_fixed_41d8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_41d8, 0x208e, 1, 0, 1, flag, flag,
-                 gUnk_08506198, 1);
+                 (u32 *)gUnk_08506198, 1);
 }
 
 /* Spawns a fixed point effect (1 point, mode 2, key 0x207F) at x, y, z with obj_point_fixed_40d8 as its
@@ -1038,7 +1003,7 @@ void spawn_obj_point_fixed_41d8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_fixed_40d8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_40d8, 0x207f, 2, 0, 1, flag, flag,
-                 gUnk_08506194, 1);
+                 (u32 *)gUnk_08506194, 1);
 }
 
 /* Spawns the fixed-point effect obj_point_fixed_3fd8 (1 point, start data gUnk_08506190) at x, y, z.
@@ -1046,7 +1011,7 @@ void spawn_obj_point_fixed_40d8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_fixed_3fd8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_3fd8, 0x207f, 2, 0, 1, flag, 0,
-                 gUnk_08506190, 1);
+                 (u32 *)gUnk_08506190, 1);
 }
 
 /* Spawns the fixed point effect at (x, y, z): its update is obj_point_fixed_3ed8 (one sprite piece
@@ -1054,7 +1019,7 @@ void spawn_obj_point_fixed_3fd8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_fixed_3ed8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_3ed8, 0x2092, 0, 0, 1, flag, flag,
-                 gUnk_0850618C, 1);
+                 (u32 *)gUnk_0850618C, 1);
 }
 
 /* Spawns the zoom-grow2 effect obj_zoom_grow2_3d00 (2 points, start data gStartObjZoomGrow23d00) at x, y, z.
@@ -1062,7 +1027,7 @@ void spawn_obj_point_fixed_3ed8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_grow2_3d00(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_grow2_3d00, 0x207c, 12, 0, 2, flag, flag,
-                 gStartObjZoomGrow23d00, 2);
+                 (u32 *)gStartObjZoomGrow23d00, 2);
 }
 
 /* Spawns the zoom-and-spin effect (four points, table gStartObjZoomSpin43a98) at x, y, z. flag is passed
@@ -1070,7 +1035,7 @@ void spawn_obj_zoom_grow2_3d00(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_zoom_spin4_3a98(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_zoom_spin4_3a98, 0x207d, 10, 0, 4, flag, flag,
-                 gStartObjZoomSpin43a98, 3);
+                 (u32 *)gStartObjZoomSpin43a98, 3);
 }
 
 /* Spawns the shrinking point effect at (x, y, z): its update is obj_point_shrink180_3978 (sprite
@@ -1078,7 +1043,7 @@ void spawn_obj_zoom_spin4_3a98(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink180_3978(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_3978, 0x207d, 0, 0, 1, flag, flag,
-                 gUnk_08506170, 2);
+                 (u32 *)gUnk_08506170, 2);
 }
 
 /* Spawns a shrinking point effect (1 point, mode 0, key 0x207D) at x, y, z with obj_point_shrink180_3858
@@ -1086,5 +1051,5 @@ void spawn_obj_point_shrink180_3978(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink180_3858(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_3858, 0x207d, 0, 0, 1, flag, 0,
-                 gUnk_08506168, 2);
+                 (u32 *)gUnk_08506168, 2);
 }

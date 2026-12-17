@@ -3,6 +3,8 @@
 #include "t3d.h"
 #include "struct/task_obj.h"
 #include "struct/fade.h"
+#include "math/matrix.h"
+#include "system/agb_main.h"
 
 extern const u8 gAppearCallback10Class[];
 extern const u8 gAppearCallback40Class[];
@@ -10,19 +12,6 @@ extern const u8 gHeapTagT3dc[];
 extern const u8 gHeapTagT3dl[];
 extern const u8 gHeapTagT3df[];
 
-void heap_free_b(void *p);
-void mat4_mul(struct Mat4 *out, struct Mat4 *a, struct Mat4 *b);
-void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_zxy(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_set_identity(struct Mat4 *m);
-void vec3_zero(struct Vec3 *v);
-void tree_walk_children(struct T3dNode *node);
-void t3d_node_free(struct T3dNode *node, u32 flags);
-struct T3dF *t3d_f_init(struct T3dF *f);
-void t3d_node_update(struct T3dNode *node, struct Mat4 *m);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 
 /* Constructs a T3dModel in place: identity base matrix, plus a freshly allocated
  * T3dC and T3dL (vectors zeroed, matrices identity) and a T3dF node tree. */

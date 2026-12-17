@@ -3,6 +3,8 @@
 #include "ram_routines.h"
 #include "struct/world.h"
 #include "struct/stream_obj.h"
+#include "effect/particle_points.h"
+#include "system/agb_main.h"
 
 /* One node of the array effect_node_spawn_type3 allocates (0x28 bytes). */
 struct EffectNode
@@ -25,14 +27,9 @@ extern u8 *gWorkBuf;
 /* IRQ callback slot the special mode uses (set_irq_callback). */
 #define IRQ_SLOT_SPECIAL_MODE 2
 
-void reset_display_step(void);
-void set_irq_callback(u32 kind, void *cb);
 u32 mt19937_next(void);
-void dma_win0_from_buffer(void);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
 extern const u8 gTagYbtb[];
 
-void advance_path(void);
 
 /* Starts reading a halfword stream. If the world's flag 0x2 is already set, the object's state is cleared.
    Otherwise it sets that flag, takes the stream's first halfword as obj->unk10, clears unk12 and unk14, and

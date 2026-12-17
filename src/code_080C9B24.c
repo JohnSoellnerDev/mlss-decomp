@@ -9,6 +9,11 @@
 #include "struct/world.h"
 #include "struct/hero_body.h"
 #include "struct/hero.h"
+#include "battle/partner_contact.h"
+#include "effect/particle_points.h"
+#include "gfx/sprite_objects.h"
+#include "hero/pair_scan.h"
+#include "system/agb_main.h"
 
 extern struct World *gWorld;
 
@@ -22,25 +27,11 @@ extern struct World *gWorld;
 #define HERO_SPRITE_ANIM_DONE 8
 
 void state_stack_advance_progress(struct HeroBody *body);
-void set_slot_value(u32 id, s32 value);
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
-void effect_spawn_at(u32 id, s32 x, s32 y, s32 z, struct HeroBody *owner);
 
-void hero_b_sprite_active_start_step(struct HeroBody *body);
-void hero_a_active_place_partner_fx(struct HeroBody *body);
-void hero_b_active_fx_a_step_rate(struct HeroBody *body);
-void hero_a_active_place_b_anim_fx(struct HeroBody *body);
-void hero_a_step_range_pose_fx(struct HeroBody *body);
-void hero_pair_finish_place_both(struct HeroBody *body);
 void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
 void set_motion_offsets(struct HeroBody *body, u32 value);
 void set_motion_start(struct HeroBody *body, u32 speed);
 void step_motion(struct HeroBody *body);
-void resolve_contact_action(struct HeroBody *a, struct HeroBody *b, u32 c, u32 d, u32 e);
-void hero_b_step_link_partner_fx(struct HeroBody *body);
-void hero_a_sprite_active_target_or_next(struct HeroBody *body);
-void hero_pair_pose_a_anim(struct HeroBody *body);
-void hero_b_step_window_a568(struct HeroBody *body);
 void enter_finish_rebuild(struct HeroBody *body);
 
 /* Once hero B's progress run ends: plays sound 0x7E, starts hero A's action 9 (0x2034) in play mode 1
@@ -58,10 +49,10 @@ void hero_b_active_fx_a_anim(struct HeroBody *body)
         set_slot_value(0x7E, -1);
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            sprite_set_action(body_a, 9, 0x2034, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 9, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, (struct ActorObj *)body_a);
         body->state = hero_b_sprite_active_start_step;
     }
 }
@@ -78,7 +69,7 @@ void hero_b_sprite_active_start_step(struct HeroBody *body)
         set_slot_value(0xAF, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action(body_b, 7, 0x2063, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 7, 0x2063, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
@@ -106,7 +97,7 @@ void hero_a_active_place_partner_fx(struct HeroBody *body)
     if ((body_b->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x7E, -1);
-        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
+        effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, (struct ActorObj *)body_a);
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             place_targets(body_a, partner->targetX / 0x100 + partner->ofsX - 0xA,
@@ -115,7 +106,7 @@ void hero_a_active_place_partner_fx(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            sprite_set_action(body_a, 0xA, 0x2034, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0xA, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 0;
         }
         body->state = hero_b_step_link_partner_fx;
@@ -138,17 +129,17 @@ void hero_b_step_link_partner_fx(struct HeroBody *body)
         set_slot_value(0x63, -1);
         ((struct HeroCcBits *)&body_a->cc)->low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x040300AB);
+        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x040300AB);
         body_a->count = body_a->count + 1;
         if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             effect_spawn_at(0, partner->targetX / 0x100 + partner->ofsX,
-                            partner->targetY / 0x100 + partner->ofsY, 0, partner);
+                            partner->targetY / 0x100 + partner->ofsY, 0, (struct ActorObj *)partner);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            sprite_set_action(body_a, 0xB, 0x2034, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 0xB, 0x2034, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
         body->state = hero_a_sprite_active_target_or_next;

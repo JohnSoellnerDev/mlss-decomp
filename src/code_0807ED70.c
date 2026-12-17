@@ -9,6 +9,14 @@
 #include "struct/sprite_state.h"
 #include "struct/hero_body.h"
 #include "struct/task.h"
+#include "battle/battle_display.h"
+#include "effect/particle_points.h"
+#include "gfx/model_parts.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_parts.h"
+#include "scene/obj_blocks.h"
+#include "system/agb_main.h"
+#include "text/text_window.h"
 
 struct SpriteNode;
 struct SpriteObj;
@@ -85,10 +93,6 @@ void sub_08115F54(void *display, u32 kind, u32 x, u32 y, u32 a, u32 b, u32 c, u3
 void sub_08117380(void *display);
 void sub_0811733C(void *display, u32 value);
 void write_screen_entry(void *camera, u32 value);
-void obj_bind_slots(void *obj);
-void list_remove_active(void *obj);
-void list_push_active(void *obj);
-void release_obj_131c(void *obj);
 void offset_words_by_camera(void *camera, u32 a, u32 b, u32 d, u32 e);
 void offset_three_words(void *camera, u32 a, u32 b, u32 d, u32 e);
 void write_entry_offsets(void *camera, u32 a, u32 b, u32 d, u32 e, u32 f);
@@ -100,8 +104,6 @@ void place_targets(struct SpriteObj *obj, s32 col, s32 row, s32 z, s32 extra);
 void set_step_and_offsets(struct SpriteObj *obj, s32 a, s32 b);
 void obj_start_anim(struct SpriteObj *obj);
 void oam_write_tiles(u32 tiles, u32 x, s32 y, u32 prio, u32 right);
-void setup_obj_10bc(void *obj, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-void obj_load_record(void *obj, u32 a, u32 b, u32 c, u32 d);
 s32 obj_step_z(void *obj);
 void task_begin_obj(void *task);
 void task_step_z(void);
@@ -109,12 +111,8 @@ void task_slide_step(void);
 void popup_rise_step(void);
 void popup_rise_step_b(void);
 u8 step_motion(void *obj);
-void effect_spawn_at(u32 kind, s32 x, s32 y, s32 z, void *obj);
 void task_finish_anim(void);
-void *spawn_obj_by_id(u32 id, u32 a, u32 b, u32 c);
-void sprite_entry_update(void *obj);
 u32 atan2_angle(s32 x, s32 y);
-s32 number_right_edge(s32 a, s32 b);
 
 struct Lo77
 {
@@ -282,14 +280,14 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         {
             if (side_part == NULL)
             {
-                side_part = spawn_obj_by_id(0x20B1, side, 0, 1);
-                sprite_entry_update(side_part);
+                side_part = (struct SpriteObj *)spawn_obj_by_id(0x20B1, side, 0, 1);
+                sprite_entry_update((struct SpriteEnt *)side_part);
                 part_copy_flags(body, side_part);
             }
             else if (side_part->unk21 != side)
             {
-                obj_load_record(side_part, side, -1, 0, 0);
-                sprite_entry_update(side_part);
+                obj_load_record((struct RecObj *)side_part, side, -1, (void (*)(void *, s32))0, 0);
+                sprite_entry_update((struct SpriteEnt *)side_part);
             }
         }
     }
@@ -321,27 +319,27 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         aim_dir = ((angle / 16 + 5) / 2) & 7;
         if (pose_part == NULL)
         {
-            pose_part = spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
-            sprite_entry_update(pose_part);
+            pose_part = (struct SpriteObj *)spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
+            sprite_entry_update((struct SpriteEnt *)pose_part);
             pose_part->unkE = 0;
         }
         else if (part_key(pose_part) != 0x20B2)
         {
-            obj_bind_slots(pose_part);
+            obj_bind_slots((struct PoolRecord *)pose_part);
             ((struct Bits13 *)&pose_part->flags13)->bit2 = 0;
             ((struct Bits13 *)&pose_part->flags13)->bit3 = 0;
-            setup_obj_10bc(pose_part, 0, 0x20B2, 1, kind, kind, kind, kind);
+            setup_obj_10bc((struct ObjNode *)pose_part, 0, 0x20B2, 1, kind, kind, kind, kind);
             ((struct Bits13 *)&pose_part->flags13)->bit2 = 1;
             ((struct Bits13 *)&pose_part->flags13)->bit3 = 1;
-            obj_load_record(pose_part, 0, kind, 0, 0);
-            list_remove_active(pose_part);
-            obj_load_record(pose_part, aim_dir, kind, 0, 0);
-            sprite_entry_update(pose_part);
+            obj_load_record((struct RecObj *)pose_part, 0, kind, (void (*)(void *, s32))0, 0);
+            list_remove_active((struct PartObj *)pose_part);
+            obj_load_record((struct RecObj *)pose_part, aim_dir, kind, (void (*)(void *, s32))0, 0);
+            sprite_entry_update((struct SpriteEnt *)pose_part);
         }
         else if (pose_part->unk21 != aim_dir)
         {
-            obj_load_record(pose_part, aim_dir, kind, 0, 0);
-            sprite_entry_update(pose_part);
+            obj_load_record((struct RecObj *)pose_part, aim_dir, kind, (void (*)(void *, s32))0, 0);
+            sprite_entry_update((struct SpriteEnt *)pose_part);
         }
     }
     else
@@ -410,14 +408,14 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         pose_index += step << 1;
         if (pose_part == NULL)
         {
-            pose_part = spawn_obj_by_id(0x2083, pose_index, 0, 1);
-            sprite_entry_update(pose_part);
+            pose_part = (struct SpriteObj *)spawn_obj_by_id(0x2083, pose_index, 0, 1);
+            sprite_entry_update((struct SpriteEnt *)pose_part);
             pose_part->unkE = 0;
         }
         else if (pose_part->unk21 != pose_index)
         {
-            obj_load_record(pose_part, pose_index, -1, 0, 0);
-            sprite_entry_update(pose_part);
+            obj_load_record((struct RecObj *)pose_part, pose_index, -1, (void (*)(void *, s32))0, 0);
+            sprite_entry_update((struct SpriteEnt *)pose_part);
         }
     }
     pose_part->x = body->record->x + dx;
@@ -435,21 +433,21 @@ void obj_free_parts(struct SpriteObj *obj)
     part = gWorld->partsA[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
-        obj_bind_slots(part);
+        obj_bind_slots((struct PoolRecord *)part);
         ((struct Bits13 *)&part->flags13)->bit2 = 0;
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        list_push_active(part);
-        release_obj_131c(part);
+        list_push_active((struct PartObj *)part);
+        release_obj_131c((struct ObjNode *)part);
         gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
     }
     part = gWorld->partsB[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
-        obj_bind_slots(part);
+        obj_bind_slots((struct PoolRecord *)part);
         ((struct Bits13 *)&part->flags13)->bit2 = 0;
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        list_push_active(part);
-        release_obj_131c(part);
+        list_push_active((struct PartObj *)part);
+        release_obj_131c((struct ObjNode *)part);
         gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
     }
 }
@@ -474,7 +472,6 @@ extern const u8 gPartUnitByArt[];
 extern const u16 gSlotIdByArt[];
 extern const u8 gPoseXLimitByArt[];
 extern const u16 gPoseKeyRows[];
-void set_slot_value(u32 id, s32 value);
 
 /* Places the hero body's sprite part for pose `art` at the body's screen position, clamped to the
    camera's edges. The part is rebound to its pose key row when the key for the current pose has
@@ -512,17 +509,17 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
     {
         u16 key = poseKeys[sys[0x8C0]][art];
 
-        obj_bind_slots(part);
+        obj_bind_slots((struct PoolRecord *)part);
         ((struct Bits13 *)&part->flags13)->bit2 = 0;
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        setup_obj_10bc(part, 0, key, 1, -1, -1, -1, -1);
+        setup_obj_10bc((struct ObjNode *)part, 0, key, 1, -1, -1, -1, -1);
         ((struct Bits13 *)&part->flags13)->bit2 = 1;
         ((struct Bits13 *)&part->flags13)->bit3 = 1;
-        obj_load_record(part, 0, -1, 0, 0);
-        list_remove_active(part);
+        obj_load_record((struct RecObj *)part, 0, -1, (void (*)(void *, s32))0, 0);
+        list_remove_active((struct PartObj *)part);
     }
-    obj_load_record(part, unitByArt[art], -1, 0, 0);
-    sprite_entry_update(part);
+    obj_load_record((struct RecObj *)part, unitByArt[art], -1, (void (*)(void *, s32))0, 0);
+    sprite_entry_update((struct SpriteEnt *)part);
     part->x = x;
     part->y = y;
     part->unkE = z;
@@ -576,8 +573,6 @@ extern const u8 gHeroCounterTable[];
 extern const u8 gHeroThresholdTable[];
 extern const u8 gHeroIndexTable[];
 extern u8 *gUnk_03000FC0;
-u8 test_flag(u8 *table, u8 *tableB, u16 id);
-u32 inc_counter(u16 id);
 
 /* The bits of `mask` that are set in a byte-sized flag set. */
 static inline u8 flags_test(u8 flags, u8 mask)
@@ -872,7 +867,7 @@ void obj_update_pose(struct Task *task)
         else
             sprite_set_action(obj, 0, 0x2068, 0);
         ((struct Bits12 *)&obj->record->unk12)->b12 = 1;
-        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
+        effect_spawn_at(0x33, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
         task->fn = (u32)(void *)task_finish_anim;
     }
 }
@@ -1197,11 +1192,11 @@ void obj_release_node(struct SpriteObj *obj)
 {
     if (obj != NULL)
     {
-        obj_bind_slots(obj);
+        obj_bind_slots((struct PoolRecord *)obj);
         ((struct Bits13 *)&obj->flags13)->bit2 = 0;
         ((struct Bits13 *)&obj->flags13)->bit3 = 0;
-        list_push_active(obj);
-        release_obj_131c(obj);
+        list_push_active((struct PartObj *)obj);
+        release_obj_131c((struct ObjNode *)obj);
     }
 }
 
@@ -1216,14 +1211,14 @@ void obj_detach_active(void *obj)
  * with the two flags13 bits cleared and then set, and takes the object off the active list. */
 void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
 {
-    obj_bind_slots(obj);
+    obj_bind_slots((struct PoolRecord *)obj);
     ((struct Bits13 *)&obj->flags13)->bit2 = 0;
     ((struct Bits13 *)&obj->flags13)->bit3 = 0;
-    setup_obj_10bc(obj, 0, spriteId, 1, -1, -1, -1, -1);
+    setup_obj_10bc((struct ObjNode *)obj, 0, spriteId, 1, -1, -1, -1, -1);
     ((struct Bits13 *)&obj->flags13)->bit2 = 1;
     ((struct Bits13 *)&obj->flags13)->bit3 = 1;
-    obj_load_record(obj, 0, -1, 0, 0);
-    list_remove_active(obj);
+    obj_load_record((struct RecObj *)obj, 0, -1, (void (*)(void *, s32))0, 0);
+    list_remove_active((struct PartObj *)obj);
 }
 
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
