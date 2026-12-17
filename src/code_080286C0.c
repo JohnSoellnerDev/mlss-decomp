@@ -127,84 +127,134 @@ struct ObjSlot
 struct SceneObj
 {
     u8 state;
-    u8 filler1[0x1C - 0x01];
+    u8 filler1[0x1C - 0x1];
     struct SceneTable *table;
     u8 filler20[0x24 - 0x20];
     u8 *blocks;
     void *entities[32];
-    void *heapBufs[8];
+    void *sub0A8[8];
     u16 *idTable;
-    u8 filler0CC[0xF0 - 0xCC];
-    u32 dirtyMask;
+    u8 fillerCC[0xE4 - 0xCC];
+    void *sub0E4;
+    u8 fillerE8[0xF0 - 0xE8];
+    u32 unkF0;
     u16 unkF4;
     u16 unkF6;
-    u8 keyFlags;
+    u8 flagsF8;
     u8 pending;
-    u8 filler0FA;
+    u8 fillerFA;
     u8 flagsFB;
-    u16 fc;
-    u8 filler0FE[0x100 - 0xFE];
+    u8 flagsFC;
+    u8 flagsFD;
+    u16 half0FE;
     u16 half100;
-    u8 filler102[0x10B - 0x102];
+    u16 half102;
+    u16 half104;
+    u16 half106;
+    u16 half108;
+    u8 byte10A;
     u8 childCount;
     u8 idCount;
     u8 filler10D[0x112 - 0x10D];
     u8 itemFlag;
     u8 itemCount;
-    u8 filler114[0x12B - 0x114];
-                s8 slot; // 0x12B: the object's scene slot (set_scene_slot)
-      u8 state12C;
+    u8 filler114[0x120 - 0x114];
+    u16 half120;
+    u8 filler122[0x124 - 0x122];
+    u16 half124;
+    u8 filler126[0x128 - 0x126];
+    u16 half128;
+    u8 flags12A;
+    s8 slot; // 0x12B: the object's scene slot (set_scene_slot)
+    u8 state12C;
     u8 flags12D;
-    u8 filler12E[0x200 - 0x12E];
-    struct SubObjA *subA;
-    struct SubObjA *subB;
+    u16 half12E;
+    u16 half130;
+    u8 filler132[0x1FA - 0x132];
+    u16 timer1FA;
+    void *sub1FC;
+    struct Sub200 *sub200;
+    void *sub204;
     u8 flags208;
     u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
-    struct ObjSlot slots[2];
-    u8 filler23C[0x246 - 0x23C];
-    u8 mode246;
-    u8 filler247[0x26B - 0x247];
+    u16 half20A;
+    u8 filler20C[0x244 - 0x20C];
+    u16 half244;
+    u8 flags246;
+    u8 filler247[0x261 - 0x247];
+    s8 byte261;
+    u8 filler262[0x26B - 0x262];
     u8 flags26B;
     u8 filler26C[0x274 - 0x26C];
     s16 unk274;
     s16 unk276;
     s16 unk278;
-    u16 scrollX;        // view's top-left corner on the map, pixels
+    u16 scrollX; // view's top-left corner on the map, pixels
     u16 scrollY;
-    s16 camX;
-    s16 camY;
+    u16 half27E;
+    u16 half280;
     u8 filler282[0x286 - 0x282];
-    u16 mapWidth;       // pixels
+    u16 mapWidth; // pixels
     u16 mapHeight;
-    u8 unk28A;
-    u8 unk28B;
-    u8 unk28C;
-    u8 unk28D;
+    u8 byte28A;
+    u8 byte28B;
+    u8 byte28C;
+    u8 byte28D;
     u8 unk28E;
     u8 unk28F;
-    u8 filler290[0x2AC - 0x290];
-    u16 saved2AC;
-    u8 filler2AE[0x2B4 - 0x2AE];
+    u8 filler290;
+    u8 flags291;
+    u8 filler292[0x294 - 0x292];
+    u16 half294;
+    u8 filler296[0x2A8 - 0x296];
+    u8 flags2A8;
+    u8 flags2A9;
+    u16 half2AA;
+    u16 half2AC;
+    u8 byte2AE;
+    u8 byte2AF;
+    u8 byte2B0; /* flags2A9's 3-bit field, handed to the battle (obj_start_battle) */
+    u8 flags2B1;
+    u8 filler2B2[0x2B4 - 0x2B2];
     u16 half2B4;
-    u8 filler2B6[0x2D8 - 0x2B6];
+    u8 filler2B6[0x2B8 - 0x2B6];
+    u8 flags2B8;
+    u8 byte2B9;
+    u8 byte2BA;
+    u8 byte2BB;
+    s32 unk2BC;
+    s32 unk2C0;
+    s32 unk2C4;
+    s32 unk2C8;
+    s32 unk2CC;
+    u32 unk2D0;
+    u32 unk2D4;
     u8 flags2D8;
-    u8 filler2D9[0x2EC - 0x2D9];
-    u16 scrollFromX;    // a scroll move (see sprites_obj_set_move_target): start,
+    u8 filler2D9;
+    u16 half2DA;
+    s32 unk2DC;
+    s32 unk2E0;
+    s32 unk2E4;
+    s32 unk2E8;
+    u16 scrollFromX; // a scroll move (see sprites_obj_set_move_target): start,
     u16 scrollFromY;
     u8 filler2F0[0x2F2 - 0x2F0];
-    u16 scrollToX;      // target,
+    u16 scrollToX; // target,
     u16 scrollToY;
     u8 filler2F6[0x2F8 - 0x2F6];
     u16 unk2F8;
-    u16 scrollTime;     // frames done,
+    u16 scrollTime; // frames done,
     u16 scrollDuration; // frames in all,
-    u8 scrollAngle;     // direction (256 to a turn)
+    u8 scrollAngle; // direction (256 to a turn)
     u8 filler2FF[0x304 - 0x2FF];
-    void *resource;
-    u8 filler308[0x314 - 0x308];
-    void *child;
+    void *sub304;
+    void *sub308;
+    void *sub30C;
+    void *sub310;
+    void *sub314;
+    void *sub318;
+    void *sub31C;
+    void *sub320;
 };
 
 struct PendingBits
@@ -371,8 +421,8 @@ void camera_update(struct SceneObj *obj, s32 focus_idx)
         rel_x = obj->unk274 - obj->scrollX - focus->width / 2;
         rel_right = focus->width;
         rel_right += rel_x;
-        dead_left = (obj->pending & 4) == 0 ? obj->unk28A : 0x78;
-        dead_right = (obj->pending & 4) == 0 ? obj->unk28B : 0x78;
+        dead_left = (obj->pending & 4) == 0 ? obj->byte28A : 0x78;
+        dead_right = (obj->pending & 4) == 0 ? obj->byte28B : 0x78;
         if ((s16)rel_x < dead_left)
         {
             if (obj->unk274 < prev_cell_x)
@@ -399,8 +449,8 @@ void camera_update(struct SceneObj *obj, s32 focus_idx)
         }
         else
         {
-            dead_top = (obj->pending & 4) == 0 ? obj->unk28C : 100;
-            dead_bottom = (obj->pending & 4) == 0 ? obj->unk28D : 100;
+            dead_top = (obj->pending & 4) == 0 ? obj->byte28C : 100;
+            dead_bottom = (obj->pending & 4) == 0 ? obj->byte28D : 100;
         }
         scrolled_y = 0;
         if ((s16)rel_y < (s16)dead_top && obj->unk276 < prev_y)
@@ -459,7 +509,7 @@ struct AnimSrc
 /* Sets effect vars 0x2F (index) and 0x31 (facing, or altFacing + 7 when altFacing isn't 0) for
  * the owner's object `index`, turning it to `facing` if `turn` and it allows that, then registers
  * the slot with `arg` and keeps `action`. */
-void register_effect_entry(u32 owner, u32 index, u32 arg, u32 facing, u32 altFacing, u32 turn, u32 action);
+void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 varArg, u8 stageMask, u16 scriptId);
 
 /* Starts an effect entry for `obj` through register_effect_entry: the entry index is the signed
  * 7-bit field in animC, the one-hot direction in mode's low 4 bits (1, 2, 4, 8) becomes facing 4,
@@ -468,8 +518,8 @@ void register_effect_entry(u32 owner, u32 index, u32 arg, u32 facing, u32 altFac
  * 9 and 10 become 0, and 12 and 14 become 11. Action 0x10 doesn't turn the entry's object. */
 void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimSrc *src)
 {
-    u32 facing = 0;
-    u32 altFacing = 0;
+    u8 facing = 0;
+    u8 altFacing = 0;
 
     switch (((u32)obj->mode << 28) >> 28)
     {
@@ -518,7 +568,7 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
         }
     }
 
-    register_effect_entry(actor->anim, ((u32)(((s32)((u32)obj->animC << 25)) >> 1)) >> 24, src->word, facing, altFacing, (s8)obj->animB != 0x10, (u16)(s8)obj->animB);
+    register_effect_entry((u32 *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing, altFacing, (s8)obj->animB != 0x10, (s8)obj->animB);
 }
 
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,
@@ -630,7 +680,7 @@ void apply_key_filter(struct SceneObj *obj, u16 keepMask)
   keys = &gSys;
   oldEnableBlocked = keys->keyMask & blockMask;
   keys->keyMask = (~keepMask) & 0x3FF;
-  if ((obj->keyFlags & 0x20) == 0)
+  if ((obj->flagsF8 & 0x20) == 0)
   {
     keys->keys[1].held |= keepMask;
     poll_keys();
@@ -645,7 +695,7 @@ void apply_key_filter(struct SceneObj *obj, u16 keepMask)
     keys->keys[1].released = keys->keys[0].released & blockMask;
     keys->keys[1].fired = keys->keys[0].fired & blockMask;
   }
-  ((struct ByteBit5 *) (&obj->keyFlags))->bit5 = 1;
+  ((struct ByteBit5 *) (&obj->flagsF8))->bit5 = 1;
 }
 
 /* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and index. */
@@ -689,25 +739,25 @@ void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *sc
 
     if (x < 0)
         x += 0xFF;
-    *screenX = (x >> 8) - obj->camX;
+    *screenX = (x >> 8) - (s16)obj->half27E;
     y = entity->unk10 - entity->unk14 - entity->unk18;
     if (y < 0)
         y += 0xFF;
-    *screenY = (y >> 8) - obj->camY;
+    *screenY = (y >> 8) - (s16)obj->half280;
 }
 
 /* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
 void clear_flags_f8_41(struct SceneObj *obj)
 {
-    ((struct KeyFlagBits *)&obj->keyFlags)->bit6 = 0;
+    ((struct KeyFlagBits *)&obj->flagsF8)->bit6 = 0;
 }
 
 /* Sets bit 6 (0x40) of the scene object's keyFlags (KeyFlagBits.bit6). */
 void set_flag_f8_40(struct SceneObj *obj)
 {
-    s32 v = obj->keyFlags;
+    s32 v = obj->flagsF8;
     v |= 0x40;
-    obj->keyFlags = v;
+    obj->flagsF8 = v;
 }
 
 /* Starts the ending: turns the serial link off, tears down the scene object that is running (if any),
@@ -744,7 +794,7 @@ void set_scene_loaded(struct SceneObj *obj)
  * block loads are queued, and starts the battle tag's effect with the saved value. */
 void start_battle_block(struct SceneObj *obj)
 {
-    obj->saved2AC = obj->half2B4;
+    obj->half2AC = obj->half2B4;
     obj->half2B4 = 0xFFFF;
     set_flag_2_2((u8 *)obj);
     obj->state = 2;
@@ -753,7 +803,7 @@ void start_battle_block(struct SceneObj *obj)
         gUnk_03000C78 = (u32)sub_0800063C;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
+        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
     }
 }
 

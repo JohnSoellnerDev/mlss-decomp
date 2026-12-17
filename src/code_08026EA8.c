@@ -105,68 +105,82 @@ struct Bits12D
 struct SceneObj
 {
     u8 state;
-    u8 filler1[0x1C - 0x01];
+    u8 filler1[0x1C - 0x1];
     struct SceneTable *table;
-    u8 filler20[0x28 - 0x20];
+    u8 filler20[0x24 - 0x20];
+    u8 *blocks;
     void *entities[32];
     void *sub0A8[8];
-    u8 filler0C8[0xE4 - 0xC8];
+    u16 *idTable;
+    u8 fillerCC[0xE4 - 0xCC];
     void *sub0E4;
-    u8 filler0E8[0xF0 - 0xE8];
+    u8 fillerE8[0xF0 - 0xE8];
     u32 unkF0;
-    u8 filler0F4[0xF8 - 0xF4];
+    u16 unkF4;
+    u16 unkF6;
     u8 flagsF8;
-    u8 flagsF9;
-    u8 filler0FA[0xFC - 0xFA];
+    u8 pending;
+    u8 fillerFA;
+    u8 flagsFB;
     u8 flagsFC;
     u8 flagsFD;
     u16 half0FE;
-    u8 filler100[0x102 - 0x100];
+    u16 half100;
     u16 half102;
     u16 half104;
     u16 half106;
     u16 half108;
     u8 byte10A;
     u8 childCount;
-    u8 filler10C[0x120 - 0x10C];
+    u8 idCount;
+    u8 filler10D[0x112 - 0x10D];
+    u8 itemFlag;
+    u8 itemCount;
+    u8 filler114[0x120 - 0x114];
     u16 half120;
     u8 filler122[0x124 - 0x122];
     u16 half124;
     u8 filler126[0x128 - 0x126];
     u16 half128;
     u8 flags12A;
-    u8 filler12B;
+    s8 slot; // 0x12B: the object's scene slot (set_scene_slot)
     u8 state12C;
     u8 flags12D;
-          u16 half12E;
-      u16 half130;
-      u8 filler132[0x1FA - 0x132];
+    u16 half12E;
+    u16 half130;
+    u8 filler132[0x1FA - 0x132];
     u16 timer1FA;
     void *sub1FC;
     struct Sub200 *sub200;
     void *sub204;
     u8 flags208;
-    u8 filler209;
+    u8 flags209;
     u16 half20A;
     u8 filler20C[0x244 - 0x20C];
     u16 half244;
     u8 flags246;
-          u8 filler247[0x261 - 0x247];
-      s8 byte261;
-      u8 filler262[0x274 - 0x262];
-      u16 half274;
-      u16 half276;
-      u16 half278;
-      u16 half27A;
-      u16 half27C;
-      u16 half27E;
-      u16 half280;
-      u8 filler282[0x28A - 0x282];
-      u8 byte28A;
-      u8 byte28B;
-      u8 byte28C;
-      u8 byte28D;
-      u8 filler28E[0x291 - 0x28E];
+    u8 filler247[0x261 - 0x247];
+    s8 byte261;
+    u8 filler262[0x26B - 0x262];
+    u8 flags26B;
+    u8 filler26C[0x274 - 0x26C];
+    s16 unk274;
+    s16 unk276;
+    s16 unk278;
+    u16 scrollX; // view's top-left corner on the map, pixels
+    u16 scrollY;
+    u16 half27E;
+    u16 half280;
+    u8 filler282[0x286 - 0x282];
+    u16 mapWidth; // pixels
+    u16 mapHeight;
+    u8 byte28A;
+    u8 byte28B;
+    u8 byte28C;
+    u8 byte28D;
+    u8 unk28E;
+    u8 unk28F;
+    u8 filler290;
     u8 flags291;
     u8 filler292[0x294 - 0x292];
     u16 half294;
@@ -194,13 +208,23 @@ struct SceneObj
     u32 unk2D0;
     u32 unk2D4;
     u8 flags2D8;
-    u8 filler2D9[0x2DA - 0x2D9];
+    u8 filler2D9;
     u16 half2DA;
     s32 unk2DC;
     s32 unk2E0;
     s32 unk2E4;
     s32 unk2E8;
-    u8 filler2EC[0x304 - 0x2EC];
+    u16 scrollFromX; // a scroll move (see sprites_obj_set_move_target): start,
+    u16 scrollFromY;
+    u8 filler2F0[0x2F2 - 0x2F0];
+    u16 scrollToX; // target,
+    u16 scrollToY;
+    u8 filler2F6[0x2F8 - 0x2F6];
+    u16 unk2F8;
+    u16 scrollTime; // frames done,
+    u16 scrollDuration; // frames in all,
+    u8 scrollAngle; // direction (256 to a turn)
+    u8 filler2FF[0x304 - 0x2FF];
     void *sub304;
     void *sub308;
     void *sub30C;
@@ -697,10 +721,10 @@ void object_teardown(struct SceneObj *obj)
         cls->teardown((u8 *)child + cls->teardownThisAdj);
     }
     {
-        u32 flags = obj->flagsF9;
+        u32 flags = obj->pending;
 
         flags |= 0x80;
-        obj->flagsF9 = flags;
+        obj->pending = flags;
     }
 }
 
@@ -1139,7 +1163,7 @@ void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
     ((struct Bits2B8 *)&obj->flags2B8)->bit0 = 1;
     ((struct Bits2B8 *)&obj->flags2B8)->bit6 = 0;
     obj->half124 = id;
-    obj->flagsF9 |= 8;
+    obj->pending |= 8;
     ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
     obj->state = 0;
 }
@@ -1301,52 +1325,52 @@ void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
   s32 h;
   if (idx >= 0)
   {
-    oldX = obj->half27A;
-    oldY = obj->half27C;
+    oldX = obj->scrollX;
+    oldY = obj->scrollY;
     ent = obj->entities[idx];
     relX = (ent->unkC / 0x100) - oldX;
     relY = (((ent->unk10 - ent->unk14) - ent->unk18) / 0x100) - oldY;
     if ((relX < obj->byte28A) || (relX > obj->byte28B))
     {
-      obj->half27A = (relX + oldX) - 0x78;
+      obj->scrollX = (relX + oldX) - 0x78;
     }
     if ((relY < obj->byte28C) || (relY > obj->byte28D))
     {
-      camY = obj->half27C;
-      obj->half27C = (relY + camY) - 0x60;
+      camY = obj->scrollY;
+      obj->scrollY = (relY + camY) - 0x60;
     }
     camera_update(obj, -1);
     if (snap != 0)
     {
-      obj_set_scroll_target(obj->sub304, obj->half27A, obj->half27C);
+      obj_set_scroll_target(obj->sub304, obj->scrollX, obj->scrollY);
     }
     else
     {
       do
       {
-        newX = obj->half27A;
+        newX = obj->scrollX;
       } while (0);
-      if ((((s16) oldX) != ((s16) obj->half27A)) || (((s16) oldY) != ((s16) obj->half27C)))
+      if ((((s16) oldX) != ((s16) obj->scrollX)) || (((s16) oldY) != ((s16) obj->scrollY)))
       {
         s32 d = ((s16) oldX) - newX;
         s32 newY;
         s32 e;
 
         dx = d;
-        newY = obj->half27C;
+        newY = obj->scrollY;
         e = ((s16) oldY) - newY;
         dy = e;
         if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
         {
-          obj_set_scroll_target(obj->sub304, obj->half27A, obj->half27C);
+          obj_set_scroll_target(obj->sub304, obj->scrollX, obj->scrollY);
         }
         else
         {
-          clamp_camera_to_map(obj->sub304, (s16) obj->half27A, (s16) obj->half27C);
+          clamp_camera_to_map(obj->sub304, (s16) obj->scrollX, (s16) obj->scrollY);
         }
       }
     }
-    obj->half274 = relX;
+    obj->unk274 = relX;
     if (ent->unk25C >= 0)
     {
       base = ent->unk24C;
@@ -1360,9 +1384,9 @@ void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
       base += ent->unk18;
     }
     h = (ent->unk10 - base) / 0x100;
-    obj->half278 = h;
-    obj->half276 = h - (((ent->unk14 + ent->unk18) - base) / 0x100);
+    obj->unk278 = h;
+    obj->unk276 = h - (((ent->unk14 + ent->unk18) - base) / 0x100);
   }
-  obj->half27E = obj->half27A + obj->half12E;
-  obj->half280 = obj->half27C + obj->half130;
+  obj->half27E = obj->scrollX + obj->half12E;
+  obj->half280 = obj->scrollY + obj->half130;
 }
