@@ -40,11 +40,11 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
 
     a = &gWorld->slots[HERO_SLOT_A]->body;
     b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->partner;
+    partner = body->owner;
     mark = 0x4000;
     full = 0x4000;
     state_stack_advance_progress((struct Actor *)b);
-    rate = (s16)b->handle;
+    rate = (s16)b->motionStart;
     lead14 = mark - rate * 14;
     mark -= rate * 12;
     lead12 = mark;
@@ -162,7 +162,7 @@ finish:
     modeBits = b->mode & 6;
     if (modeBits == 2 || modeBits == 4)
     {
-        b->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 6);
+        b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 6);
         b->progress = 0;
         ((struct HeroFlagBits *)&b->flags)->active = 0;
     }

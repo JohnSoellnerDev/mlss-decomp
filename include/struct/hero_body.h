@@ -17,17 +17,17 @@ struct HeroBody
     s32 posZ;
     s16 rate;
     s16 side;
-    u16 timer;
+    s16 subTimer;
     u8 filler22[0x24 - 0x22];
     u16 count;
     u16 timer2;
-    struct ActorPart *data;
-    struct HeroBody *partner;
+    struct ActorPart *part;
+    struct HeroBody *owner; /* for the heroes: the partner */
     struct HeroBody *child;
-    struct HeroNode *node;
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
+    struct HeroNode *heroNode;
+    s32 baseX;
+    s32 baseY;
+    s32 baseZ;
     s8 edgeBottom;
     s8 edgeTop;
     u8 filler46;
@@ -43,31 +43,31 @@ struct HeroBody
     void (*spriteCallback)(struct HeroBody *);
     void *anim;
     u8 filler70[0x74 - 0x70];
-    u8 unk74;
-    u8 unk75;
+    u8 drawGroup;
+    u8 drawDepth;
     u8 mode; /* bits 1-2: 1 or 2 while the hero can still act (not knocked out) */
     u8 flags77;
-    u8 unk78;
+    u8 flags78;
     u8 flags; /* bit 5: the current move (or progress) has finished */
-    u16 handle; /* added to progress each frame (scaled by unk7C / 0x100) */
-    u16 frame; /* 0x100 full speed, 0x4C slow */
+    s16 motionStart; /* added to progress each frame (scaled by motionSpeed / 0x100) */
+    s16 motionSpeed; /* 0x100 full speed, 0x4C slow */
     s16 progress; /* 0..0x3FFF, advanced by state_stack_advance_progress */
     u8 filler80[0x84 - 0x80];
     struct HeroSpan span;
-    s32 centerY;
-    s32 unk8C;
+    s32 targetY;
+    s32 targetZ;
     u8 filler90[0x92 - 0x90];
-    u16 height;
-    u32 arcSpeed; /* how fast the jump arc is crossed (set by set_motion_offsets) */
-    u32 unk98; /* the arc peaks at progress arcPeak * 0x4000 / arcSpeed */
-    u32 place; /* hero A in the pair slides: frames left before it ends */
-    s32 unkA0; /* ... and the cursor art shown over hero B while it aims (0: none) */
-    s32 unkA4; /* partner roulette: cursor lit over a slot */
-    s32 unkA8; /* partner roulette: 8.8 frames until the cursor blinks */
+    s16 arcHeight;
+    s32 dhStep; /* how fast the jump arc is crossed (set by set_motion_offsets) */
+    s32 ground; /* the arc peaks at progress arcPeak * 0x4000 / dhStep */
+    s32 param9C; /* hero A in the pair slides: frames left before it ends */
+    s32 paramA0; /* ... and the cursor art shown over hero B while it aims (0: none) */
+    s32 paramA4; /* partner roulette: cursor lit over a slot */
+    s32 paramA8; /* partner roulette: 8.8 frames until the cursor blinks */
     s16 step; /* progress before the last step_motion */
     u16 unkAE; /* hero A in the pair slides: X velocity (s16, 1/256 px a frame) */
-    s16 jitterX; /* ... and Y velocity */
-    s16 jitterY; /* bounce off a target: upward speed (8.8) */
+    s16 dy; /* ... and Y velocity */
+    s16 dh; /* bounce off a target: upward speed (8.8) */
     u8 fillerB4[0xB8 - 0xB4];
     u16 jumpInit;
     u8 fillerBA[0xC3 - 0xBA];

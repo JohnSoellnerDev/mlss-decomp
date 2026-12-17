@@ -43,7 +43,7 @@ void hero_a_begin_step(struct HeroBody *body)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
         {
-            hero->body.handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+            hero->body.motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -62,7 +62,7 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
     {
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
-            hero->body.handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
+            hero->body.motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 4);
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
@@ -91,7 +91,7 @@ void hero_a_begin_slow_step(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
+            body_a->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 20);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
@@ -160,7 +160,7 @@ after_zero:
     }
     if ((hero_body->mode & 6) == 2 || (hero_body->mode & 6) == 4)
     {
-        hero_body->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+        hero_body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
         hero_body->progress = 0;
         ((struct HeroFlagBits *)&hero_body->flags)->active = 0;
     }

@@ -81,7 +81,7 @@ after_zero:
     }
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
     {
-        heroBody->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
+        heroBody->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 8);
         heroBody->progress = 0;
         ((struct HeroFlagBits *)&heroBody->flags)->active = 0;
     }

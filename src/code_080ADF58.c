@@ -35,9 +35,9 @@ s32 rand_below(s32 a, u32 b);
 
 static inline void copy_pose_offsets(struct HeroBody *src, struct HeroBody *dst)
 {
-    dst->posX = src->posX + (((s8 *)src->data->ext)[4] << 8);
-    dst->posY = src->posY + (((s8 *)src->data->ext)[5] << 8);
-    dst->posZ = src->posZ + (((s8 *)src->data->ext)[6] << 8) - 0xC00;
+    dst->posX = src->posX + (((s8 *)src->part->ext)[4] << 8);
+    dst->posY = src->posY + (((s8 *)src->part->ext)[5] << 8);
+    dst->posZ = src->posZ + (((s8 *)src->part->ext)[6] << 8) - 0xC00;
 }
 
 /* Regroups the heroes after a pair action: puts hero B where hero A's target is, resets the frame of every
@@ -49,7 +49,7 @@ void pair_regroup(struct HeroBody *body)
     struct HeroBody *body_a = &hero_a->body;
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
     struct HeroBody *body_b = &hero_b->body;
-    struct HeroBody *partner = body->partner;
+    struct HeroBody *partner = body->owner;
     struct HeroBody *node;
     struct WorldLink *entry;
     struct HeroBody *spawned;
@@ -59,18 +59,18 @@ void pair_regroup(struct HeroBody *body)
     s32 mode;
 
     effect_spawn_at(0x2FBA, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, (struct Actor *)body_a);
-    body_b->posX = body_a->targetX;
-    body_b->posY = body_a->targetY;
-    body_b->posZ = body_a->targetZ;
-    body_b->unk75 = body_a->unk75 - 1;
+    body_b->posX = body_a->baseX;
+    body_b->posY = body_a->baseY;
+    body_b->posZ = body_a->baseZ;
+    body_b->drawDepth = body_a->drawDepth - 1;
     if (gWorld->flagsC.byte & 8)
     {
         for (node = body_a; node != NULL; node = node->child)
-            node->frame = 0x100;
+            node->motionSpeed = 0x100;
         for (node = body_b; node != NULL; node = node->child)
-            node->frame = 0x100;
+            node->motionSpeed = 0x100;
         for (node = partner; node != NULL; node = node->child)
-            node->frame = 0x100;
+            node->motionSpeed = 0x100;
         for (entry = (struct WorldLink *)gWorld->layers; entry != NULL; entry = entry->next)
         {
             if (entry->obj != NULL)
@@ -80,11 +80,11 @@ void pair_regroup(struct HeroBody *body)
     else
     {
         for (node = body_a; node != NULL; node = node->child)
-            node->frame = 0x100;
+            node->motionSpeed = 0x100;
         for (node = body_b; node != NULL; node = node->child)
-            node->frame = 0x100;
+            node->motionSpeed = 0x100;
         for (node = partner; node != NULL; node = node->child)
-            node->frame = 0x100;
+            node->motionSpeed = 0x100;
         for (entry = (struct WorldLink *)gWorld->layers; entry != NULL; entry = entry->next)
         {
             if (entry->obj != NULL)
@@ -94,26 +94,26 @@ void pair_regroup(struct HeroBody *body)
     spawned = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body_a, 0, (struct PoolObj *)0);
     ((struct HeroLowFlagBits *)&spawned->flags)->bit0 = 1;
     ((struct HeroLowFlagBits *)&spawned->flags)->bit2 = 1;
-    last_place = partner->data->counter;
+    last_place = partner->part->counter;
     place = last_place;
-    body_a->place = last_place;
-    body_a->unkA0 = 0;
+    body_a->param9C = last_place;
+    body_a->paramA0 = 0;
     for (;;)
     {
         if (++place == 6)
             place = 0;
-        if (place == partner->data->counter)
+        if (place == partner->part->counter)
             break;
         slot = &gWorld->slots[place]->body;
-        slot->place = -2;
-        if ((slot->mode & 6) == 4 && !(slot->data->flags110 & 0x20))
+        slot->param9C = -2;
+        if ((slot->mode & 6) == 4 && !(slot->part->flags110 & 0x20))
         {
-            gWorld->slots[last_place]->body.place = place;
+            gWorld->slots[last_place]->body.param9C = place;
             last_place = place;
-            body_a->unkA0++;
+            body_a->paramA0++;
         }
     }
-    gWorld->slots[last_place]->body.place = -1;
+    gWorld->slots[last_place]->body.param9C = -1;
     set_slot_value(0x116, -1);
     mode = body_a->mode & 6;
     if (mode == 2 || mode == 4)
@@ -127,12 +127,12 @@ void pair_regroup(struct HeroBody *body)
         sprite_set_action((struct SpriteObj *)body_b, 2, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 0;
     }
-    body_b->place = body_a->place;
-    body_b->unkA0 = 1;
-    body_b->unkA4 = 1;
-    body_b->unkA8 = 0x1400;
-    body_a->partner = &gWorld->slots[body_b->place]->body;
-    copy_pose_offsets(body_a->partner, body_a->child);
+    body_b->param9C = body_a->param9C;
+    body_b->paramA0 = 1;
+    body_b->paramA4 = 1;
+    body_b->paramA8 = 0x1400;
+    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    copy_pose_offsets(body_a->owner, body_a->child);
     sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
     body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
     body->state = pair_action_a_start;
@@ -158,7 +158,7 @@ void pair_action_a_start(struct HeroBody *body)
     {
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
-        if ((u32)body_b->unkA4 != 0)
+        if ((u32)body_b->paramA4 != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
             mode = body->mode & 6;
@@ -173,36 +173,36 @@ void pair_action_a_start(struct HeroBody *body)
         return;
     }
 
-    cursor_timer = &hero_b->body.unkA8;
+    cursor_timer = &hero_b->body.paramA8;
     remaining = *cursor_timer;
     next_remaining = (gWorld->flagsC.byte & 8) ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
-    if (body_b->unkA8 > 0)
+    if (body_b->paramA8 > 0)
         return;
 
     /* blink off */
-    if ((u32)body_b->unkA4 != 0)
+    if ((u32)body_b->paramA4 != 0)
     {
-        body_b->unkA4 = 0;
-        body_b->unkA8 = 0x1E00;
+        body_b->paramA4 = 0;
+        body_b->paramA8 = 0x1E00;
         sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
-    body_b->unkA4 = 1;
-    body_b->unkA8 = 0x1400;
+    body_b->paramA4 = 1;
+    body_b->paramA8 = 0x1400;
     sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
-    body_b->place = gWorld->slots[body_b->place]->body.place;
-    if (body_b->place == -1)
+    body_b->param9C = gWorld->slots[body_b->param9C]->body.param9C;
+    if (body_b->param9C == -1)
     {
-        body_b->unkA0--;
-        body_b->place = body_a->place;
+        body_b->paramA0--;
+        body_b->param9C = body_a->param9C;
     }
-    body_a->partner = &gWorld->slots[body_b->place]->body;
-    copy_pose_offsets(body_a->partner, body_a->child);
+    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    copy_pose_offsets(body_a->owner, body_a->child);
     body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
-    if (body_b->unkA0 > 0)
+    if (body_b->paramA0 > 0)
         return;
 
     /* out of laps: next pose for both heroes, then the faster round */
@@ -219,8 +219,8 @@ void pair_action_a_start(struct HeroBody *body)
         sprite_set_action((struct SpriteObj *)body_b, 3, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 0;
     }
-    body_b->unkA0 = 2;
-    body_b->unkA8 = 0xF00;
+    body_b->paramA0 = 2;
+    body_b->paramA8 = 0xF00;
     body->state = pair_action_a_hold;
 }
 
@@ -243,7 +243,7 @@ void pair_action_a_hold(struct HeroBody *body)
     {
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
-        if ((u32)body_b->unkA4 != 0)
+        if ((u32)body_b->paramA4 != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
             mode = body->mode & 6;
@@ -258,34 +258,34 @@ void pair_action_a_hold(struct HeroBody *body)
         return;
     }
 
-    cursor_timer = &hero_b->body.unkA8;
+    cursor_timer = &hero_b->body.paramA8;
     timer = *cursor_timer;
     next_timer = (gWorld->flagsC.byte & 8) ? timer - 0xCC : timer - 0x100;
     *cursor_timer = next_timer;
-    if (body_b->unkA8 > 0)
+    if (body_b->paramA8 > 0)
         return;
 
-    if ((u32)body_b->unkA4 != 0)
+    if ((u32)body_b->paramA4 != 0)
     {
-        body_b->unkA4 = 0;
-        body_b->unkA8 = 0x1400;
+        body_b->paramA4 = 0;
+        body_b->paramA8 = 0x1400;
         sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
-    body_b->unkA4 = 1;
-    body_b->unkA8 = 0xF00;
+    body_b->paramA4 = 1;
+    body_b->paramA8 = 0xF00;
     sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
-    body_b->place = gWorld->slots[body_b->place]->body.place;
-    if (body_b->place == -1)
+    body_b->param9C = gWorld->slots[body_b->param9C]->body.param9C;
+    if (body_b->param9C == -1)
     {
-        body_b->unkA0--;
-        body_b->place = body_a->place;
+        body_b->paramA0--;
+        body_b->param9C = body_a->param9C;
     }
-    body_a->partner = &gWorld->slots[body_b->place]->body;
-    copy_pose_offsets(body_a->partner, body_a->child);
+    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    copy_pose_offsets(body_a->owner, body_a->child);
     body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
-    if (body_b->unkA0 > 0)
+    if (body_b->paramA0 > 0)
         return;
 
     set_slot_value(0x116, -1);
@@ -301,9 +301,9 @@ void pair_action_a_hold(struct HeroBody *body)
         sprite_set_action((struct SpriteObj *)body_b, 4, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 0;
     }
-    body_a->unk75 = body_b->unk75 - 1;
-    body_b->unkA0 = 5;
-    body_b->unkA8 = 0x700;
+    body_a->drawDepth = body_b->drawDepth - 1;
+    body_b->paramA0 = 5;
+    body_b->paramA8 = 0x700;
     body->state = pair_action_pick_partner;
 }
 
@@ -328,7 +328,7 @@ void pair_action_pick_partner(struct HeroBody *body)
     {
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
-        if ((u32)body_b->unkA4 != 0)
+        if ((u32)body_b->paramA4 != 0)
         {
             body_set_pose(6, body_a, 0x16, -0x28);
             mode = body->mode & 6;
@@ -343,36 +343,36 @@ void pair_action_pick_partner(struct HeroBody *body)
         return;
     }
 
-    cursor_timer = &hero_b->body.unkA8;
+    cursor_timer = &hero_b->body.paramA8;
     remaining = *cursor_timer;
     next_remaining = (gWorld->flagsC.byte & 8) ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
-    if (body_b->unkA8 > 0)
+    if (body_b->paramA8 > 0)
         return;
 
     /* blink off */
-    if ((u32)body_b->unkA4 != 0)
+    if ((u32)body_b->paramA4 != 0)
     {
-        body_b->unkA4 = 0;
-        body_b->unkA8 = 0xA00;
+        body_b->paramA4 = 0;
+        body_b->paramA8 = 0xA00;
         sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
-    body_b->unkA4 = 1;
-    body_b->unkA8 = 0x700;
+    body_b->paramA4 = 1;
+    body_b->paramA8 = 0x700;
     sprite_set_action((struct SpriteObj *)body_a->child, (gWorld->flagsC.byte & 0x10) ? 0 : 2, 0x2093, 0);
-    body_b->place = gWorld->slots[body_b->place]->body.place;
-    if (body_b->place == -1)
+    body_b->param9C = gWorld->slots[body_b->param9C]->body.param9C;
+    if (body_b->param9C == -1)
     {
-        body_b->unkA0--;
-        body_b->place = body_a->place;
+        body_b->paramA0--;
+        body_b->param9C = body_a->param9C;
     }
-    body_a->partner = &gWorld->slots[body_b->place]->body;
-    copy_pose_offsets(body_a->partner, body_a->child);
+    body_a->owner = &gWorld->slots[body_b->param9C]->body;
+    copy_pose_offsets(body_a->owner, body_a->child);
     body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
-    if (body_b->unkA0 > 0)
+    if (body_b->paramA0 > 0)
         return;
 
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
@@ -383,11 +383,11 @@ void pair_action_pick_partner(struct HeroBody *body)
     for (i = 0; i < 6; i++)
     {
         struct HeroBody *slot = &gWorld->slots[i]->body;
-        if (slot->place != -2)
+        if (slot->param9C != -2)
         {
             occupied++;
             if (rand_below(occupied, mt19937_next()) == 0)
-                body_a->partner = slot;
+                body_a->owner = slot;
         }
     }
     body->state = pair_action_b_follow_a;

@@ -49,7 +49,7 @@ void hero_b_sprite_step_2(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(heroBody->mode))
         {
-            heroBody->handle = HERO_RATE_FRAMES(2);
+            heroBody->motionStart = HERO_RATE_FRAMES(2);
             heroBody->progress = 0;
             ((struct HeroFlagBits *)&heroBody->flags)->active = 0;
         }
@@ -85,7 +85,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
         /* hero B */
         if ((heroB->body.mode & 6) == 2 || (heroB->body.mode & 6) == 4)
         {
-            data = bodyB->data;
+            data = bodyB->part;
             fixed = data->targetX;
             if (fixed < 0)
                 fixed += 0xFF;
@@ -103,7 +103,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
         }
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {
-            if (bodyB->data->slot == -1)
+            if (bodyB->part->slot == -1)
                 sprite_set_action((struct SpriteObj *)bodyB, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)bodyB, 0, 0x204F, 0);
@@ -125,7 +125,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
         /* hero A */
         if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            data = bodyA->data;
+            data = bodyA->part;
             fixed = data->targetX;
             if (fixed < 0)
                 fixed += 0xFF;
@@ -144,7 +144,7 @@ void hero_pair_place_b_then_a(struct HeroBody *body)
         mode = &bodyA->mode;
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            if (bodyA->data->slot == -1)
+            if (bodyA->part->slot == -1)
                 sprite_set_action((struct SpriteObj *)bodyA, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)bodyA, 0, 0x204F, 0);

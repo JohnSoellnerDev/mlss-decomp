@@ -475,7 +475,7 @@ void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
     s32 xLimit;
     struct Sys *sys = &gSys;
 
-    part = gWorld->sprites[((u8 *)body->data)[0xF4]];
+    part = gWorld->sprites[((u8 *)body->part)[0xF4]];
     if (art == 6 && (part->flags12 & 0x20) == 0)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);

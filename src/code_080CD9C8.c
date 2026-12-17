@@ -61,7 +61,7 @@ void hero_a_step16_when_b_idle(struct HeroBody *body)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
+            body_a->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
@@ -115,14 +115,14 @@ void hero_a_child_anim_then_done(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 80);
+            body_a->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 80);
             body_a->progress = 0;
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
         sprite_set_action((struct SpriteObj *)body_a->child, 1, 0, 0);
         body_a->child->sprite->flags.bits.mode = 0;
-        body_a->place = 0;
-        body_a->unkA0 = 0;
+        body_a->param9C = 0;
+        body_a->paramA0 = 0;
         body_a->unkAE = body_a->unkAE & 0xFFF;
         body->state = hero_a_press_pose_cdbd4;
     }
@@ -140,7 +140,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     hero_a = gWorld->slots[HERO_SLOT_A];
     a = &hero_a->body;
     b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->partner;
+    partner = body->owner;
     start = 0;
     full = 0x4000;
     state_stack_advance_progress((struct Actor *)a);
@@ -228,7 +228,7 @@ after_zero:
         s32 tmode = a->unkAE >> 12;
         if (tmode != 0 && step_in_window(a, start, full) && tmode == 2)
         {
-            s32 n = a->place++;
+            s32 n = a->param9C++;
             s32 limit;
             if ((gWorld->flags2BF.byte & 0xC0) == 0)
                 limit = 8 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x70, n + 0xF);
@@ -236,9 +236,9 @@ after_zero:
                 limit = 0x14 - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, n + 0x15);
             else
                 limit = 0x1E - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(900, n + 0x1F);
-            if (a->unkA0 < limit)
+            if (a->paramA0 < limit)
             {
-                a->unkA0++;
+                a->paramA0++;
                 body_set_pose(3, a, 0, -0x20);
             }
             a->unkAE &= 0xFFF;
@@ -253,9 +253,9 @@ after_zero:
             body_speed_100(a, b, partner);
         display_flush();
         obj_free_parts((struct SpriteObj *)a);
-        if (a->unkA0 > 0)
+        if (a->paramA0 > 0)
         {
-            b->unkA4 = 0;
+            b->paramA4 = 0;
             obj_release((struct PoolObj *)a->child);
             if (HERO_MODE_ACTIVE(a->mode))
                 a->state = hero_a_spawn_linked_child;
@@ -276,11 +276,11 @@ after_zero:
                 struct HeroBody *child;
                 u16 height;
                 s32 dx = (b->posX - a->posX) / 0x200;
-                place_targets((struct Actor *)a->child, a->targetX / 0x100 + a->ofsX + dx,
-                              a->targetY / 0x100 + a->ofsY, 0, -1);
+                place_targets((struct Actor *)a->child, a->baseX / 0x100 + a->ofsX + dx,
+                              a->baseY / 0x100 + a->ofsY, 0, -1);
                 child = a->child;
                 height = 0x28;
-                child->height = height;
+                child->arcHeight = height;
                 set_motion_offsets((struct Actor *)a->child, 0x500);
             }
             body->state = hero_a_child_place_on_b;

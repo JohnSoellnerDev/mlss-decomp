@@ -50,10 +50,10 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->partner;
+    partner = body->owner;
     step_end = 0x4000;
     step_motion((struct Actor *)hero_a->child);
-    rate = (s16)hero_a->child->handle;
+    rate = (s16)hero_a->child->motionStart;
     lead24 = step_end - rate * 24;
     lead22 = step_end - (rate * 12 - rate) * 2;
     mid = lead22;
@@ -138,9 +138,9 @@ after_zero:
 
         if (timer_mode != 0 && step_in_window(hero_a->child, lead22, step_end) && timer_mode == 2)
         {
-            if ((s32)hero_b->unkA4 <= 1)
+            if ((s32)hero_b->paramA4 <= 1)
             {
-                hero_b->unkA4++;
+                hero_b->paramA4++;
                 body_set_pose(1, hero_b, 0, -0x28);
             }
             else
@@ -160,7 +160,7 @@ after_zero:
     sprite_set_action((struct SpriteObj *)hero_a->child, 0, 0, 0);
     ((struct HeroBit0 *)&hero_a->child->flags)->bit0 = 1;
     hero_a->child->sprite->flags.bits.mode = 0;
-    hero_a->child->unk75 = hero_b->unk75 - 1;
+    hero_a->child->drawDepth = hero_b->drawDepth - 1;
     set_slot_value(0x104, -1);
     mode_bits = hero_b->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
@@ -171,7 +171,7 @@ after_zero:
     mode_bits = hero_b->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
     {
-        hero_b->handle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x4000, 0x1E);
+        hero_b->motionStart = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x4000, 0x1E);
         hero_b->progress = 0;
         ((struct HeroActiveBits *)&hero_b->flags)->active = 0;
     }

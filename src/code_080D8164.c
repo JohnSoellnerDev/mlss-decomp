@@ -36,7 +36,7 @@ void hero_b_step_d8164(struct HeroBody *body)
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->partner;
+    partner = body->owner;
     stepEnd = 0x4000;
     stepStart = 0x4000;
     step_motion((struct Actor *)heroB);
@@ -44,7 +44,7 @@ void hero_b_step_d8164(struct HeroBody *body)
     child->posX = heroB->posX;
     child->posY = heroB->posY;
     child->posZ = heroB->posZ;
-    rate = (s16)heroB->handle;
+    rate = (s16)heroB->motionStart;
     lead = stepEnd - (rate << 2);
     stepEnd += ((rate << 2) + rate) << 1;
 
@@ -137,7 +137,7 @@ after_zero:
         return;
 
     set_slot_value(0x9B, -1);
-    if (partner->targetZ == 0)
+    if (partner->baseZ == 0)
     {
         if ((partner->mode & 6) == 2 || (partner->mode & 6) == 4)
             partner->state = (void (*)(struct HeroBody *))hero_b_link_a;
@@ -152,14 +152,14 @@ after_zero:
         sprite_set_action((struct SpriteObj *)heroB->child, 0x12, 0x2095, 0);
         heroB->child->sprite->flags.bits.mode = 0;
     }
-    heroB->unk74 = 0;
-    heroB->unk75 = 0;
+    heroB->drawGroup = 0;
+    heroB->drawDepth = 0;
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
-        heroB->handle = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x4000, 8);
+        heroB->motionStart = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x4000, 8);
         heroB->progress = 0;
         ((struct HeroActiveBits *)&heroB->flags)->active = 0;
     }
-    partner->unkA8 = 1;
+    partner->paramA8 = 1;
     body->state = (void (*)(struct HeroBody *))hero_b_partner_place_height;
 }

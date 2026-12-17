@@ -42,13 +42,13 @@ void hero_a_mode_place_finish(struct HeroBody *body)
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        place_targets((struct Actor *)body_a, body_a->targetX / 0x100 + body_a->ofsX - 0x1E,
-                      body_a->targetY / 0x100 + body_a->ofsY, 0, -1);
+        place_targets((struct Actor *)body_a, body_a->baseX / 0x100 + body_a->ofsX - 0x1E,
+                      body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
         set_motion_start((struct Actor *)body_a, 0x300);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        if (body_a->data->slot == -1)
+        if (body_a->part->slot == -1)
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
         else
             sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
@@ -91,7 +91,7 @@ void hero_b_start_step32_then_next(struct HeroBody *body)
         set_slot_value(0x2E, -1);
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->handle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x20);
+            body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x20);
             body_b->progress = stateA; /* 0 */
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }

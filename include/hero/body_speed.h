@@ -17,19 +17,19 @@ static inline void body_speed_100(struct HeroBody *a, struct HeroBody *b, struct
     p = a;
     while (p != 0)
     {
-        p->frame = 0x100;
+        p->motionSpeed = 0x100;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x100;
+        p->motionSpeed = 0x100;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x100;
+        p->motionSpeed = 0x100;
         p = p->child;
     }
     p = gWorld->layers;
@@ -50,19 +50,19 @@ static inline void body_speed_60(struct HeroBody *a, struct HeroBody *b, struct 
     p = a;
     while (p != 0)
     {
-        p->frame = 0x99;
+        p->motionSpeed = 0x99;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x99;
+        p->motionSpeed = 0x99;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x99;
+        p->motionSpeed = 0x99;
         p = p->child;
     }
     p = gWorld->layers;
@@ -83,19 +83,19 @@ static inline void body_speed_50(struct HeroBody *a, struct HeroBody *b, struct 
     p = a;
     while (p != 0)
     {
-        p->frame = 0x80;
+        p->motionSpeed = 0x80;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x80;
+        p->motionSpeed = 0x80;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x80;
+        p->motionSpeed = 0x80;
         p = p->child;
     }
     p = gWorld->layers;
@@ -116,19 +116,19 @@ static inline void body_speed_40(struct HeroBody *a, struct HeroBody *b, struct 
     p = a;
     while (p != 0)
     {
-        p->frame = 0x66;
+        p->motionSpeed = 0x66;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x66;
+        p->motionSpeed = 0x66;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x66;
+        p->motionSpeed = 0x66;
         p = p->child;
     }
     p = gWorld->layers;
@@ -149,19 +149,19 @@ static inline void body_speed_30(struct HeroBody *a, struct HeroBody *b, struct 
     p = a;
     while (p != 0)
     {
-        p->frame = 0x4C;
+        p->motionSpeed = 0x4C;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x4C;
+        p->motionSpeed = 0x4C;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x4C;
+        p->motionSpeed = 0x4C;
         p = p->child;
     }
     p = gWorld->layers;
@@ -182,19 +182,19 @@ static inline void body_speed_25(struct HeroBody *a, struct HeroBody *b, struct 
     p = a;
     while (p != 0)
     {
-        p->frame = 0x40;
+        p->motionSpeed = 0x40;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x40;
+        p->motionSpeed = 0x40;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x40;
+        p->motionSpeed = 0x40;
         p = p->child;
     }
     p = gWorld->layers;
@@ -215,19 +215,19 @@ static inline void body_speed_20(struct HeroBody *a, struct HeroBody *b, struct 
     p = a;
     while (p != 0)
     {
-        p->frame = 0x33;
+        p->motionSpeed = 0x33;
         p = p->child;
     }
     p = b;
     while (p != 0)
     {
-        p->frame = 0x33;
+        p->motionSpeed = 0x33;
         p = p->child;
     }
     p = partner;
     while (p != 0)
     {
-        p->frame = 0x33;
+        p->motionSpeed = 0x33;
         p = p->child;
     }
     p = gWorld->layers;

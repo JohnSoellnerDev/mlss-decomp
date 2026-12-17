@@ -43,11 +43,11 @@ void hero_a_child_place_on_b(struct HeroBody *body)
         set_slot_value(0x9C, -1);
         if (HERO_MODE_ACTIVE(body_a->child->mode))
         {
-            place_targets((struct Actor *)body_a->child, body_b->targetX / 0x100 + body_b->ofsX + 6,
-                          body_b->targetY / 0x100 + body_b->ofsY, 0xC, -1);
+            place_targets((struct Actor *)body_a->child, body_b->baseX / 0x100 + body_b->ofsX + 6,
+                          body_b->baseY / 0x100 + body_b->ofsY, 0xC, -1);
             child = body_a->child;
             height = 0x28;
-            child->height = height;
+            child->arcHeight = height;
             set_motion_offsets((struct Actor *)body_a->child, 0x500);
         }
         body->state = hero_a_child_fade_b_step30;
@@ -68,7 +68,7 @@ void hero_a_child_fade_b_step30(struct HeroBody *body)
         sprite_set_action((struct SpriteObj *)body_a->child, 0, 0, 0);
         ((struct HeroChildFlagBits *)&body_a->child->flags)->bit0 = 0;
         body_a->child->sprite->flags.bits.mode = 0;
-        body_a->child->unk75 = body_b->unk75 - 1;
+        body_a->child->drawDepth = body_b->drawDepth - 1;
         set_slot_value(0x104, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -77,7 +77,7 @@ void hero_a_child_fade_b_step30(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->handle = HERO_RATE_FRAMES(0x1E);
+            body_b->motionStart = HERO_RATE_FRAMES(0x1E);
             body_b->progress = 0;
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
