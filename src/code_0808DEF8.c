@@ -13,6 +13,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Actor
 {
@@ -70,7 +73,6 @@ struct Actor
 
 extern u8 *gParty;
 extern u8 *gWorld;
-extern struct SysState gSys;
 extern const u8 gAnim284[];
 extern const u8 gAnim278[];
 extern const u8 gAnim374[];
@@ -95,7 +97,7 @@ void hold_then_orbit_b(struct Actor *obj)
 
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.keysHeld & obj->keyMask;
+    held = gSys.keys[1].held & obj->keyMask;
     if (held == 0)
     {
         obj->timer = 1;
@@ -255,7 +257,7 @@ void enter_jump_arc_fall_a(struct Actor *obj)
     obj->dh = *rise + *vspeed;
     h = obj->baseH + obj->dh;
     obj->h = h;
-    if (gSys.keysHeld & A_BUTTON)
+    if (gSys.keys[1].held & A_BUTTON)
     {
         gap = -0x7A - *vspeed;
         next = *vspeed + (gap * 10) / 0x100;
@@ -289,7 +291,7 @@ void jump_arc_fall_a(struct Actor *obj)
     obj->dh = *rise + *vspeed;
     h = obj->baseH + obj->dh;
     obj->h = h;
-    if (gSys.keysHeld & A_BUTTON)
+    if (gSys.keys[1].held & A_BUTTON)
     {
         gap = -0x7A - *vspeed;
         next = *vspeed + (gap * 10) / 0x100;
@@ -324,7 +326,7 @@ void enter_jump_arc_fall_b(struct Actor *obj)
     obj->dh = *rise + *vspeed;
     h = obj->baseH + obj->dh;
     obj->h = h;
-    if (gSys.keysHeld & B_BUTTON)
+    if (gSys.keys[1].held & B_BUTTON)
     {
         gap = -0x7A - *vspeed;
         next = *vspeed + (gap * 10) / 0x100;
@@ -358,7 +360,7 @@ void jump_arc_fall_b(struct Actor *obj)
     obj->dh = *rise + *vspeed;
     h = obj->baseH + obj->dh;
     obj->h = h;
-    if (gSys.keysHeld & B_BUTTON)
+    if (gSys.keys[1].held & B_BUTTON)
     {
         gap = -0x7A - *vspeed;
         next = *vspeed + (gap * 10) / 0x100;
@@ -667,7 +669,7 @@ void jump_orbit_step_a(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0x2025, 3);
     if ((s16)*windup != 20)
     {
-        if ((gSys.keysHeld & obj->keyMask) == 0)
+        if ((gSys.keys[1].held & obj->keyMask) == 0)
         {
             *windup = (s16)*windup * 4;
             obj->state = jump_orbit_step_b;
@@ -742,7 +744,7 @@ void jump_orbit_hold_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keysHeld & obj->keyMask;
+    held = gSys.keys[1].held & obj->keyMask;
     if (held == 0)
     {
         obj->timer = 1;
@@ -894,7 +896,7 @@ void jump_orbit_step_c(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 3);
     if ((s16)*windup != 32)
     {
-        if ((gSys.keysHeld & obj->keyMask) == 0)
+        if ((gSys.keys[1].held & obj->keyMask) == 0)
         {
             *windup = (s16)*windup * 6;
             obj->state = jump_orbit_step_d;
@@ -968,7 +970,7 @@ void jump_orbit_hold_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.keysHeld & obj->keyMask;
+    held = gSys.keys[1].held & obj->keyMask;
     if (held == 0)
     {
         obj->timer = 1;

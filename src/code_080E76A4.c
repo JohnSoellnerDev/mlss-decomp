@@ -4,7 +4,9 @@
 #include "system/agb_main.h"
 #include "text/text_box.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
 
+extern struct Sys gSys;
 
 // One rectangle of a state block: tile column and row (1/8 units, scaled down by 3 later),
 // width and height in tiles. The slots are 0x4C bytes apart.
@@ -124,7 +126,6 @@ struct BoxEnt
     u16 hi : 2;
 };
 
-extern u8 gSys[];
 
 // The OAM write pointer in the system area.
 struct SysOamCursor
@@ -449,7 +450,7 @@ void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box)
     u16 y;
     s16 screenY;
 
-    oam = ((struct SysOamCursor *)gSys)->oam;
+    oam = gSys.oamCur;
     st = obj->state;
     x = box->x + st->prevX;
     y = box->y + st->prevY;
@@ -580,7 +581,7 @@ void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box)
                 }
                 box->timer++;
                 oam++; /* attr3 is left alone */
-                ((struct SysOamCursor *)gSys)->oam = oam;
+                gSys.oamCur = oam;
             }
         }
     }
@@ -614,7 +615,7 @@ void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
             {
                 if (screenY <= 172)
                 {
-                    sys = gSys;
+                    sys = (u8 *)&gSys;
                     oamCursor = &((struct SysOamCursor *)sys)->oam;
                     oam = *oamCursor;
                     /* attr0: y, tall shape */

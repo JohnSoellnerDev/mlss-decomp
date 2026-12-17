@@ -10,6 +10,9 @@
 #include "script/party_rewards.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ScriptObj
 {
@@ -185,7 +188,6 @@ struct BinaryOpArgs
 };
 
 extern u8 *gUnk_03000FB8;
-extern struct KeyRam gSys;
 extern u8 *gCurObj;
 extern u8 *gParty;
 void draw_text_prim(void *holder, u32 slotIndex, s32 left, s32 top, u32 width, u32 height, u32 a6, u32 flags, u32 sound, u32 langTable);
@@ -759,7 +761,7 @@ u32 cmd_set_var_lang(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u3
 
     if (cmd->word4 == 0)
     {
-        lang = gSys.lang8C0;
+        lang = gSys.lang;
     }
     set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, lang);
     return 1;
@@ -880,7 +882,7 @@ u32 call_b0c0(void *ctx, void *unused, u16 *rec)
  * Always returns 1. */
 u32 copy_on_key_match_a(void *ctx, u32 *out, struct KeyMatchRecord *rec)
 {
-    u32 held = gSys.keys2E;
+    u32 held = gSys.keys[0].fired;
     u32 mask = rec->mask;
     u32 test = mask;
     u32 kind = rec->kind + 0xB;
@@ -914,13 +916,13 @@ u32 copy_on_key_match_a(void *ctx, u32 *out, struct KeyMatchRecord *rec)
    held, kind 1 that every key outside the mask is held; rec->flag bit 0 inverts the test. Returns 1. */
 u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
 {
-    u32 keys = gSys.keys28;
+    u32 keys = gSys.keys[0].held;
     u32 mask;
     u32 want;
     u32 kind;
 
     if (((s32)rec->flag >> 1) == 0)
-        keys = gSys.held;
+        keys = gSys.keys[0].pressed;
     mask = rec->mask;
     want = mask;
     kind = rec->kind + 0xB;
@@ -952,7 +954,7 @@ u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
    Returns 1. */
 u32 set_var_from_keys(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u32 midSlots)
 {
-    set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, gSys.keys2E);
+    set_var(midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, gSys.keys[0].fired);
     return 1;
 }
 
@@ -964,11 +966,11 @@ u32 set_var_from_key_group(void *ctx, struct ScriptObj *obj, struct KeyGroupReco
 
     if (keys == 0)
     {
-        keys = gSys.held;
+        keys = gSys.keys[0].pressed;
     }
     else if (keys == 1)
     {
-        keys = gSys.keys28;
+        keys = gSys.keys[0].held;
     }
     else
     {
@@ -1021,13 +1023,13 @@ u32 set_shadow_bits(void *ctx, void *unused, u32 *src)
     switch (op)
     {
     case 0:
-        gSys.oneFrame7C |= *src;
+        gSys.keysOnce |= *src;
         break;
     case 1:
-        gSys.setByGame7A |= *src;
+        gSys.keysForced |= *src;
         break;
     case 2:
-        gSys.setByGame7A &= ~*src;
+        gSys.keysForced &= ~*src;
         break;
     }
     return 1;

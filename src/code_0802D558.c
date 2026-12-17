@@ -29,6 +29,9 @@
 #include "field/obj_tile_collide.h"
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct FrameTable
 {
@@ -274,7 +277,6 @@ static inline void pair_shift_advance(struct SceneObj *obj, u32 which)
     }
 }
 
-extern u8 gSys[];
 void obj_enter_stage4(struct SubPart *sub);
 /* Per-frame stage update for a pair object: while the pair is active and subB's frame table allows
  * it, starts the stage routine for subB's current frame (the mode in flags246 picks the entry), then
@@ -292,7 +294,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
     {
         if (!(obj->flags208 & 0x10))
         {
-            if ((((struct SysKeys78 *)gSys)->keyEnable & 8) && (obj->subB->flags20C & 1)
+            if ((gSys.keyMask & 8) && (obj->subB->flags20C & 1)
                 && !(obj->subB->frames->flags16 & 0x80))
                 obj_state_tick((struct FollowObj *)obj, (struct FollowObj *)obj->subB);
             else

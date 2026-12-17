@@ -22,6 +22,9 @@
 #include "actor/actor_candidates.h"
 #include "script/slot_values.h"
 #include "script/part_cmds.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ModeBlock
 {
@@ -252,7 +255,6 @@ struct Owner *task_create_list_4c(void (*state)(struct Owner *), u32 arg);
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gUnk_02000080;
 extern u8 gUnk_02000280;
-extern u16 gSys[];
 extern u16 gUnk_0200000C;
 extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
@@ -302,8 +304,8 @@ void menu_init_clear(void)
     gWorld->menu248->unk44 = 0;
     gMemRoutines(0, &gUnk_02000080, 0x200);
     gMemRoutines(0, &gUnk_02000280, 0x200);
-    gSys[0] = 0xFFFF;
-    gSys[1] = 0xFFFF;
+    gSys.objPalDirty = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
     task_create_list_4c(state_clear_menu_flag_and_end, 0)->timer = 0x20;
 }
 

@@ -17,6 +17,9 @@
 #include "menu/result_screen.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Owner;
 
@@ -111,7 +114,6 @@ struct World
 };
 
 extern struct World *gWorld;
-extern u16 gSys[];
 
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
 struct ResultGlyphIndex
@@ -201,7 +203,7 @@ void state_figure_land(struct Owner *owner)
         sprite_entry_update((struct SpriteEnt *)widget);
         widget->unk00 = 0x78;
         widget->y = 0x1C;
-        language = ((u8 *)gSys)[langOffset];
+        language = ((u8 *)&gSys)[langOffset];
         if (language <= 4)
         {
             switch (language)
@@ -434,7 +436,7 @@ void task_draw_sprite_row(struct Owner *owner)
     rowLen = sprite->y - owner->posY - 0x12;
     if (sprite->unk21 == 4)
         rowLen = sprite->y - owner->posY - 0xE;
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     for (i = 0; i < 7; i++)
     {
         y = owner->posY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(i * rowLen, 6);
@@ -443,7 +445,7 @@ void task_draw_sprite_row(struct Owner *owner)
         oam[2] = 0xB0A5;
         oam += 4;
     }
-    ((struct SysOam *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 void state_hero_entry_timeline(struct Owner *owner)
@@ -475,7 +477,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     if (signedTimer <= 0x5B)
     {
         owner->timer = timer + 1;
-        if (gSys[0x1F] & 1)
+        if (gSys.keys[1].pressed & 1)
         {
             owner->timer = 0x5C;
             copy_map_rect_add(gWorld->mapSrc250, 0, 0xC, 5, 6, 0xC,
@@ -485,7 +487,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     else if (signedTimer == 0x5C)
     {
         sound_stop_song(0x36);
-        if (gSys[0x1F] & 1)
+        if (gSys.keys[1].pressed & 1)
         {
             set_slot_value(0x79, -1);
             owner->timer++;
@@ -494,7 +496,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     else if (signedTimer <= 0xA4)
     {
         owner->timer = timer + 1;
-        if (gSys[0x1F] & 1)
+        if (gSys.keys[1].pressed & 1)
             owner->timer = 0xA5;
     }
     else
@@ -605,7 +607,7 @@ void state_select_pose(struct Owner *owner)
     u16 *repeatKeys;
 
     /* gSys + 0x3E: keys pressed this frame, + 0x40: released, + 0x42: pressed or repeating */
-    sys = (u8 *)gSys;
+    sys = (u8 *)&gSys;
     repeatKeys = (u16 *)(sys + 0x42);
     if (*repeatKeys & DPAD_UP)
     {
@@ -655,13 +657,13 @@ void state_select_pose(struct Owner *owner)
         y = cursor->baseY / 0x100;
         place_world_object(x, y, z, 5, 0x7001);
     }
-    if (gSys[0x1F] & DPAD_UP)
+    if (gSys.keys[1].pressed & DPAD_UP)
         sprite_set_action((struct SpriteObj *)arrows, 1, 0, 0);
-    else if (gSys[0x1F] & DPAD_DOWN)
+    else if (gSys.keys[1].pressed & DPAD_DOWN)
         sprite_set_action((struct SpriteObj *)arrows, 2, 0, 0);
-    else if (gSys[0x20] & (DPAD_UP | DPAD_DOWN))
+    else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
         sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
-    if (gSys[0x1F] & A_BUTTON)
+    if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (arrows->sprite8->unk21 != 0)
             sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
@@ -944,13 +946,13 @@ void state_digit_input_wait(struct Owner *owner)
 
     owner->timer = draw_digit_cycle(owner, 3);
     cursor = gWorld->obj278;
-    if (gSys[0x1F] & A_BUTTON)
+    if (gSys.keys[1].pressed & A_BUTTON)
     {
         owner->posY = 1;
         set_slot_value(0x60, -1);
         owner->state = state_fx_step_counter;
     }
-    else if (gSys[0x1F] & B_BUTTON)
+    else if (gSys.keys[1].pressed & B_BUTTON)
     {
         sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0xB);
         cursor->sprite->unk20 = 0xF0;

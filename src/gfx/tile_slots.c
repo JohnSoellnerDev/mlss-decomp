@@ -10,10 +10,12 @@
 #include "gfx/model_parts.h"
 #include "gfx/tile_slots.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 gGlyphIndexTable[];
 extern u32 gMapTable[];
-extern u8 gSys[];
 extern u8 gUnk_02000180[];
 extern const u8 gSpriteObjectTag[];
 
@@ -73,7 +75,7 @@ void load_vram_tiles(void *p)
     queue_display_entry(2, (u8 *)gMapTable + *entryOfs, (u8 *)0x06008000, 0x2C0, 0, 0);
 
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    flags = ((struct SysBase *)gSys)->flags888;
+    flags = ((struct SysBase *)&gSys)->flags888;
     altPalette = 6;
     altPalette &= flags;
     /* byte offset into gGlyphIndexTable: entry 9, or 10 for the alternate palettes */
@@ -83,7 +85,7 @@ void load_vram_tiles(void *p)
     archiveIndex = *(u16 *)(gGlyphIndexTable + indexOfs);
     entryOfs = gMapTable + archiveIndex;
     copy((u8 *)gMapTable + *entryOfs, gUnk_02000180, 0xC0);
-    ((struct SysBase *)gSys)->unk2 |= 0x3F00; /* BG palette banks 8-13 */
+    gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 
 #define DISPCNT_SHADOW 0x02000000

@@ -15,6 +15,9 @@
 #include "script/scene_task.h"
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Flags79Bits
 {
@@ -36,7 +39,6 @@ extern u8 *gWorkBuf;
 extern const u8 gTypeB[];
 extern const u8 gTaskPickTable[];
 extern const u8 gEffectIndexTable[];
-extern u8 gSys[];
 void mt19937_seed(u32 state, u32 seed);
 
 
@@ -79,7 +81,7 @@ struct WorldSys
     u8 oamHold : 1;
     u8 unk888_5 : 3;
 };
-#define WORLD_SYS ((struct WorldSys *)gSys)
+#define WORLD_SYS ((struct WorldSys *)&gSys)
 
 // GBA key bits (REG_KEYINPUT).
 #define KEY_SELECT 0x0004
@@ -196,7 +198,7 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 
     task_insert((struct ListNode *)owner, kind, tag);
     owner->type = (void *)gTypeB;
     gWorkBuf = params;
-    sys = gSys;
+    sys = (u8 *)&gSys;
     mt19937_seed(*(u32 *)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
     *(u16 *)(sys + 0x78) |= 0x3FF;
     flags = sys + 0x79;
@@ -236,8 +238,8 @@ void owner_release(u8 *owner, u32 mode)
     struct WorldState *world;
 
     ((struct TaskOwner *)owner)->type = (void *)gTypeB;
-    gSys[0x44] = 10;
-    gSys[0x45] = 2;
+    gSys.keys[1].delay = 10;
+    gSys.keys[1].interval = 2;
     if (gWorld != NULL)
     {
         release_timer_tiles();
@@ -282,7 +284,7 @@ void owner_release(u8 *owner, u32 mode)
         gWorkBuf = NULL;
     }
     set_flags_2_3(((struct TaskOwner *)owner)->list);
-    sys = gSys;
+    sys = (u8 *)&gSys;
     ((struct FlagBit6 *)(sys + 0x79))->b6 = 0;
     task_remove((struct ListNode *)owner, mode);
 }
@@ -342,17 +344,17 @@ void world_main_frame(void)
     vcount_store(&vcount);
     poll_keys();
     WORLD_SYS->busy79 = 1;
-    if (WORLD_SYS->keysNew & WORLD->buzzKeys)
+    if (gSys.keys[0].pressed & WORLD->buzzKeys)
         set_slot_value(SE_KEY_BLOCKED, -1);
-    if ((WORLD->flags2C1 & 8) == 0 && (WORLD_SYS->keysNew & (KEY_START | KEY_SELECT)))
+    if ((WORLD->flags2C1 & 8) == 0 && (gSys.keys[0].pressed & (KEY_START | KEY_SELECT)))
         set_slot_value(SE_KEY_BLOCKED, -1);
     gWorld[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
-    if (WORLD_SYS->palMask != 0 && WORLD->holdTimer != 0)
+    if (gSys.palMask != 0 && WORLD->holdTimer != 0)
     {
         WORLD->holdTimer--;
         if (WORLD->holdTimer == 0)
-            WORLD_SYS->oamHold = 0;
-        else if (WORLD_SYS->oamHold)
+            gSys.oamHold = 0;
+        else if (gSys.oamHold)
             return;
     }
     if (WORLD->mapObj != NULL)
@@ -387,9 +389,9 @@ void world_main_frame(void)
         u16 scale;
         u32 bit;
 
-        bit = WORLD_SYS->unk3E & 1;
+        bit = gSys.keys[1].pressed & 1;
         WORLD->keyBit0 = bit;
-        WORLD->keyBit1 = (WORLD_SYS->unk3E >> 1) & 1;
+        WORLD->keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
         if (WORLD->unk7C->unkEC == -2)
         {
             u32 tmp = WORLD->keyBit0;

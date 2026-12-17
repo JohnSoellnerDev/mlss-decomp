@@ -22,9 +22,11 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 
 /* HeroBody.mode bits 1-2: 2 or 4 means the body is drawn. */
@@ -102,7 +104,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
     if (step_in_window(b, lead8, end))
     {
         set_body_part((struct SpriteObj *)b, 2, 0x18, 0, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)b);
@@ -138,7 +140,7 @@ void hero_pair_confirm_85ec(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

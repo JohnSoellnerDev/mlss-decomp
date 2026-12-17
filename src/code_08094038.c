@@ -12,6 +12,9 @@
 #include "hero/bros_orbit.h"
 #include "hero/bros_random_pause.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct PoseMode
 {
@@ -27,7 +30,6 @@ struct PoseMode
 
 extern u8 *gParty;
 extern u8 *gWorld;
-extern struct KeyState gSys;
 
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
@@ -69,7 +71,7 @@ void hold_decay_hold_step_a(struct Actor *obj)
     }
     if ((s16)obj->step != 12)
     {
-        if ((gSys.unk3C & obj->buttons) == 0)
+        if ((gSys.keys[1].held & obj->buttons) == 0)
         {
             /* let go early: rewind the charge */
             obj->step = (s16)obj->step * 3;
@@ -152,7 +154,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    held = gSys.unk3C & obj->buttons;
+    held = gSys.keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->param9C = rand_below(5, mt19937_next()) + 10;

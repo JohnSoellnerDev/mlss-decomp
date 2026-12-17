@@ -16,8 +16,9 @@
 #include "hero/bros_node_carry.h"
 #include "system/agb_main.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
 
-extern struct KeyState gSys;
+extern struct Sys gSys;
 
 #define KEY_A 1
 #define KEY_B 2
@@ -70,7 +71,7 @@ void hero_a_node_step_with_input(struct HeroBody *body)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
-    if (step_in_window(&hero->body, progress_start, progress_end) && (gSys.unk3E & KEY_A))
+    if (step_in_window(&hero->body, progress_start, progress_end) && (gSys.keys[1].pressed & KEY_A))
         body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x2000;
     if ((body_a->unkAE >> 12) != 0)
         goto after_zero;
@@ -82,7 +83,7 @@ void hero_a_node_step_with_input(struct HeroBody *body)
     }
     if (body_a->progress > progress_end)
         goto after_zero;
-    if (!((gSys.unk3E & KEY_A) || (gSys.unk3E & (KEY_A | KEY_B))))
+    if (!((gSys.keys[1].pressed & KEY_A) || (gSys.keys[1].pressed & (KEY_A | KEY_B))))
         goto after_zero;
     world_mode_set_bit4();
     if (world_mode_bit3())
@@ -144,7 +145,7 @@ void hero_a_node_step_with_input_b(struct HeroBody *body)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
-    if (step_in_window(&hero->body, windowStart, windowEnd) && (gSys.unk3E & 1))
+    if (step_in_window(&hero->body, windowStart, windowEnd) && (gSys.keys[1].pressed & 1))
         heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x2000;
     if ((heroBody->unkAE >> 12) != 0)
         goto after_zero;
@@ -156,7 +157,7 @@ void hero_a_node_step_with_input_b(struct HeroBody *body)
     }
     if (heroBody->progress > windowEnd)
         goto after_zero;
-    if (!((gSys.unk3E & 1) || (gSys.unk3E & 3)))
+    if (!((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
         goto after_zero;
     world_mode_set_bit4();
     if (world_mode_bit3())

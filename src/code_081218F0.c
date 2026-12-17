@@ -17,6 +17,9 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SpriteObj;
 
@@ -201,7 +204,6 @@ struct DigitTileBases
 };
 extern const struct DigitTileBases gDigitTileBases;
 
-extern u8 gSys[];
 extern u8 *gParty;
 extern u16 gUnk_02000044[];
 extern const u16 gScreenLangTileTable[];
@@ -474,7 +476,7 @@ void unknown_thumb_08121e42(struct ScreenView *screen)
     }
 }
 
-#define SYS_VIEW ((struct SysView *)gSys)
+#define SYS_VIEW ((struct SysView *)&gSys)
 
 #define SYS_FLAG_NO_DRAW 0x10 // SysView.flags888: skip drawing the screen this frame
 
@@ -611,7 +613,7 @@ void screen_view_update(struct ViewOwner *owner)
                 }
                 if (screen->pick != 0xFF)
                 {
-                    setup_obj_10bc((struct ObjNode *)screen->cursor, 7, langTiles[SYS_VIEW->lang8C0], 1, -1, -1, -1, -1);
+                    setup_obj_10bc((struct ObjNode *)screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
                     obj_load_record((struct RecObj *)screen->cursor, screen->pick, -1, (void (*)(void *, s32))0, 0);
                     sprite_update_cd0((struct ObjNode *)screen->cursor);
                     screen->cursor->oam0 = 0xDA;
@@ -619,7 +621,7 @@ void screen_view_update(struct ViewOwner *owner)
                 }
                 break;
             case SCREEN_MODE_PARTY_OVERVIEW:
-                if (screen->cursor->tile16 == (langTiles[SYS_VIEW->lang8C0] & 0xFFF)
+                if (screen->cursor->tile16 == (langTiles[gSys.lang] & 0xFFF)
                     && screen->pick != 0xFF)
                 {
                     setup_obj_10bc((struct ObjNode *)screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
@@ -829,7 +831,7 @@ void start_sub_obj_display(struct StatsCtx *ctx)
 {
     u32 paletteReloadOff = 0x884;
 
-    *(s32 *)(gSys + paletteReloadOff) = -1;
+    *(s32 *)(((u8 *)&gSys) + paletteReloadOff) = -1;
     sub_08115F54(ctx->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(vu16 *)0x02000000 = ctx->displayShadow17E;
     ctx->flag156 = 1;

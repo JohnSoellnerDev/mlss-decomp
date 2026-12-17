@@ -21,6 +21,9 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -50,7 +53,6 @@ u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
 
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -132,7 +134,7 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (step_in_window(hero_a, lo, step_end))
     {
         set_body_part((struct SpriteObj *)hero_a, 1, 0, 0x14, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, hero_a, 0x14, -0x14);
             obj_free_parts((struct SpriteObj *)hero_a);
@@ -168,9 +170,9 @@ void hero_pair_timer_pose_6344(struct HeroBody *body)
     if (hero_a->progress > step_end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -617,7 +619,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (step_in_window(heroA, stepLo, stepEnd))
     {
         set_body_part((struct SpriteObj *)heroB, 2, 0x18, -0x18, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, heroB, 0, -0x28);
             obj_free_parts((struct SpriteObj *)heroB);
@@ -653,7 +655,7 @@ void hero_pair_timer_step_080c7104(struct HeroBody *body)
     if (heroA->progress > stepEnd)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

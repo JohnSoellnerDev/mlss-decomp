@@ -7,6 +7,9 @@
 #include "struct/owner_state.h"
 #include "gfx/sprite_objects.h"
 #include "script/scene_task.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Obj
 {
@@ -1149,7 +1152,6 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
-extern struct SysPal gSys;
 extern u8 gUnk_02000280[];
 extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
@@ -1178,7 +1180,7 @@ u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
     palette += idx;
     args++;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[*args + ((gSys.unk888 & 6) != 0)];
+    archiveEntry = gTileHalfTable[*args + ((((struct SysPal *)&gSys)->unk888 & 6) != 0)];
     src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
     copy(src, gUnk_02000280 + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;

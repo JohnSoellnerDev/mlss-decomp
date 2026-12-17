@@ -23,6 +23,9 @@
 #include "text/text_window.h"
 #include "menu/menu_screen.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -303,7 +306,6 @@ extern const u8 gScreenTagTask[];
 extern const u8 gScreenTagMenu[];
 extern const u8 gScreenTagAnim[];
 extern u8 gUnk_03000388[];
-extern u8 gSys[];
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
 void *clear_anim_record(void *block);
@@ -360,7 +362,7 @@ void status_view_redraw(struct StatusView *view)
     if (mode == 1)
     {
         void *area = 0;
-        void **tbl = gLangTracksB[gSys[0x8C0]];
+        void **tbl = gLangTracksB[gSys.lang];
 
         if (view->unk68 != 2)
         {
@@ -739,13 +741,13 @@ void window_state_update(struct StatusView *view)
 void status_screen_update(struct StatusCtx *ctx)
 {
     struct StatusView *view = ctx->view14;
-    void *oam = (void *)((struct SysView *)gSys)->oam880;
+    void *oam = (void *)((struct SysView *)&gSys)->oam880;
 
     if (view->state0 > 4)
     {
         if (view->unk67 != 0)
             status_view_redraw(view);
-        if (!(((struct SysView *)gSys)->flags888 & 0x10))
+        if (!(((struct SysView *)&gSys)->flags888 & 0x10))
         {
             if (!(view->flagsB0 & 1))
             {
@@ -773,7 +775,7 @@ void status_screen_update(struct StatusCtx *ctx)
                 (u8 *)((struct ObjLists *)gUnk_0203FFB8)->root + 0xA14);
             oam = ((void *(*)(void *, void *))gUnk_03000D4C)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root), oam);
             oam = member_panel_draw(view, oam);
-            ((struct SysView *)gSys)->oam880 = (u32)oam;
+            ((struct SysView *)&gSys)->oam880 = (u32)oam;
         }
     }
 }
@@ -806,7 +808,7 @@ void sub_0812B68C(struct SaveScreen *obj)
 {
     u8 *sys;
 
-    sys = gSys;
+    sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x884) = -1;
     sub_08115F54((struct MenuTable *)obj->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(u16 *)0x02000000 = obj->dispcntCopyA2;
@@ -1019,7 +1021,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         struct MenuStageTables tables;
         u8 *sys;
 
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->flagB8 = 0;
         obj->stepB9 = 0;
@@ -1172,7 +1174,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         u8 *sys;
 
         gUnk_03000C78 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->data98 = (const void *)rom_table_entry(0, 0);
         obj->size94 = read_varlen_plus1((u8 *)obj->data98);
@@ -1249,7 +1251,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         vu16 *bg;
 
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
 
             if ((sys[0x888] & 6) == 0)
                 obj->data98 = (const void *)rom_table_entry(0x32, &len);
@@ -1258,7 +1260,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         cpu_set(obj->data98, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
             s32 all = 0xFFFF;
 
             *(u16 *)(sys + 2) = all;
@@ -1481,7 +1483,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             u8 *sys;
 
             gUnk_02000080 = busy;
-            sys = gSys;
+            sys = (u8 *)&gSys;
             *(u16 *)(sys + 2) = 1;
             ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;
             obj->keys3C->repeatDelay8 = obj->repeatDelay90;

@@ -25,6 +25,9 @@
 #include "field/obj_move.h"
 #include "struct/hit_entry.h"
 #include "field/pair_frame4_step.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
@@ -226,7 +229,6 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
 extern const u8 gNibbleDirTable[];
 extern const s16 gTileCodeOffsets[];
 extern const s16 gDirVectors[];
-extern u8 gSys[];
 void pair_frame4_step(struct PairObj *obj)
 {
     u32 pad;
@@ -639,7 +641,7 @@ void pair_frame4_step(struct PairObj *obj)
         break;
     case 0x28:
     {
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
 
         if ((*(u16 *)(sys + 0x2A) & 0xF0) == 0)
             break;

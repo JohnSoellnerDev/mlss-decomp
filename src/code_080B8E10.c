@@ -23,6 +23,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* HeroSprite.flags: its animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
@@ -242,7 +245,6 @@ void hero_a_pick_partner(struct HeroBody *body)
     body->state = hero_a_approach_91e0;
 }
 
-extern u8 gSys[];
 
 
 void hero_a_approach_91e0(struct HeroBody *body)
@@ -299,7 +301,7 @@ void hero_a_approach_91e0(struct HeroBody *body)
     if (step_in_window(a, lead8, end))
     {
         set_body_part((struct SpriteObj *)a, 1, 0x18, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, a, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)a);
@@ -335,9 +337,9 @@ void hero_a_approach_91e0(struct HeroBody *body)
     if (a->progress > end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

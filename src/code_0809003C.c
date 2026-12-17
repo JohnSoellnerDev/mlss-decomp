@@ -11,8 +11,9 @@
 #include "hero/bros_jump_arc.h"
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
+#include "struct/sys.h"
 
-extern struct KeyState gSys;
+extern struct Sys gSys;
 
 extern struct WorldMode *gWorld;
 
@@ -82,7 +83,7 @@ void hold_wait_b(struct HoldActor *obj)
         end_action((struct Actor *)obj);
         return;
     }
-    heldButtons = gSys.unk3C & obj->buttons;
+    heldButtons = gSys.keys[1].held & obj->buttons;
     if (heldButtons == 0)
     {
         obj->timer = 1;

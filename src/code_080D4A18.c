@@ -12,9 +12,11 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 /* Per frame while hero B is in its key-driven phase: steps B, moves its child body along with it, and
@@ -79,7 +81,7 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
             set_body_part((struct SpriteObj *)body_a, 1, -22, 0, 0);
         else if (side_mode == 0x40)
             set_body_part((struct SpriteObj *)body_a, 0xFF000000, -22, 0, 0);
-        if ((((struct HeroSysKeys *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, body_a, 8, -0x28);
             obj_free_parts((struct SpriteObj *)body_a);
@@ -115,8 +117,8 @@ void hero_b_step_keys_d4a18(struct HeroBody *body)
     if (body_b->progress > end)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)gSys)->keys & 1) == 0)
-        if ((((struct HeroSysKeys *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
 
     world_mode_or1();

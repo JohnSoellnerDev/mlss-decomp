@@ -29,6 +29,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "actor/companion_ai.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SceneState
 {
@@ -197,7 +200,6 @@ void spawn_big_handler(s32 unused0, s32 unused1, void **slot);
 void obj_free_tiles(void *p, u32 n);
 extern const u8 gSceneTable08cdde80[];
 extern u16 gUnk_02000004;
-extern u8 gSys[];
 extern u8 *gUnk_03001014;
 extern u16 gUnk_02000000;
 extern const u8 gHeapTagSceneKind0[];
@@ -602,7 +604,7 @@ extern u16 gUnk_02000052; /* BLDALPHA shadow: EVB << 8 | EVA */
  * blend's EVB from it (EVA 8). */
 void cam_update(struct Obj *cam, u32 mode)
 {
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
     s32 evb;
 
     if (((struct SysKeys28 *)sys)->keys & DPAD_RIGHT)
@@ -906,7 +908,7 @@ void *obj_ofs_addr(struct Obj *obj)
  * key state (gSys + 0x28): right and left move x, down and up move y. */
 void obj_apply_flag_offsets(struct Obj *obj)
 {
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
 
     if (*(u16 *)(sys + 0x28) & 0x10)
         obj->x += 0x400;
@@ -1077,14 +1079,6 @@ extern u16 gUnk_0200000A;
 extern u16 gUnk_02000080;
 extern const u8 gUnk_08002D2C[];
 
-/* gSys + 0x888 as bits: bit 5 picks the palette bank of freshly loaded sprite records */
-struct SysFlags888Bits
-{
-    u8 filler0[0x888];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
 extern u32 gUnk_03000C84;
 extern const u8 gSceneDisplayClass[];
 extern const u8 gTransitionClassDf60[];
@@ -1192,7 +1186,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     if (unpacked != 0)
         heap_free_a(unpacked);
 
-    if ((((struct SysFlags888View *)gSys)->flags888 & 6) == 2)
+    if ((((struct SysFlags888View *)&gSys)->flags888 & 6) == 2)
         cpu_fast_set(gScenePaletteB, &gUnk_02000080, 0x80);
     else
         cpu_fast_set(gScenePaletteA, &gUnk_02000080, 0x80);
@@ -1243,7 +1237,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
 
     cpu_fast_set(gSceneTilemap, (void *)0x0600C000, 0x400);
-    ((struct SysPalDirty *)gSys)->bgPalDirty |= 0x7FFF;
+    gSys.bgPalDirty |= 0x7FFF;
 
     {
         s32 mask = 0x1F;
@@ -1276,7 +1270,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
 
         *slot = obj_init_table(heap_alloc2(0x44, 0, gHeapTagSceneTable, 0));
     }
-    ((struct SysFlags888Bits *)gSys)->bit5 = 1;
+    gSys.oamSwap = 1;
     scene->digits = 0;
     {
         void **slot = &scene->transition;
@@ -1288,12 +1282,6 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
     return scene;
 }
-
-struct SysHalf2
-{
-    u8 filler0[2];
-    u16 v2;
-};
 
 /* Ends the scene: turns off the HBlank interrupt (shadow of REG_DISPSTAT at 0x02000004, REG_IE,
    pending REG_IF) and its callbacks, releases the scene's objects, game task and iris, stops the
@@ -1324,11 +1312,11 @@ void scene_teardown(struct SceneState *state, u32 task)
         obj_destroy_iris((struct Obj *)state->iris, 3);
     }
     heap_free(gUnk_03001014);
-    ((struct SysHalf2 *)gSys)->v2 = 0xFFFF;
-    flagsByte = *(u8 *)(gSys + 0x888);
+    gSys.bgPalDirty = 0xFFFF;
+    flagsByte = *(u8 *)(((u8 *)&gSys) + 0x888);
     mask = ~0x20;
     mask &= flagsByte;
-    *(u8 *)(gSys + 0x888) = mask;
+    *(u8 *)(((u8 *)&gSys) + 0x888) = mask;
     set_flags_2_3((u8 *)state->x14);
     obj_run_callbacks();
     *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;

@@ -22,6 +22,9 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HeroSpriteFlagBits
 {
@@ -119,7 +122,6 @@ void hero_b_sprite_grow_a_place(struct HeroBody *body)
     body->state = hero_a_step_end_82ec;
 }
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -225,7 +227,7 @@ void hero_a_step_end_82ec(struct HeroBody *body)
     if (step_in_window(body_a, lead7, step_end))
     {
         set_body_part((struct SpriteObj *)body_a, 1, 0x18, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(1, body_a, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)body_a);
@@ -261,9 +263,9 @@ void hero_a_step_end_82ec(struct HeroBody *body)
     if (body_a->progress > step_end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -605,7 +607,7 @@ void hero_a_step_reach_input(struct HeroBody *body)
             set_body_part((struct SpriteObj *)body_a, 1, 0, -0x24, 0);
         else if ((gWorld->modeByte & 0xC0) == 0x40)
             set_body_part((struct SpriteObj *)body_a, 0xFF000000, 0, -0x24, 0);
-        if ((gWorld->modeByte & 0xC0) != 0 && (((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, body_a, 0x16, 0);
             obj_free_parts((struct SpriteObj *)body_b);
@@ -621,7 +623,7 @@ void hero_a_step_reach_input(struct HeroBody *body)
             }
             body_a->unkAE = (body_a->unkAE & 0xFFF) | 0x3000;
         }
-        else if ((((struct SysKeys3E *)gSys)->keys & 2) != 0)
+        else if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, body_b, 0x16, 0);
             obj_free_parts((struct SpriteObj *)body_b);
@@ -659,7 +661,7 @@ void hero_a_step_reach_input(struct HeroBody *body)
     if (body_a->progress > step_end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();
@@ -812,7 +814,7 @@ void hero_a_timing_window_9804(struct HeroBody *body)
     if (step_in_window(a_body, lead_far, step_end))
     {
         set_body_part((struct SpriteObj *)a_body, 1, -0x14, 0x14, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(1, a_body, -0x2A, 0x14);
             obj_free_parts((struct SpriteObj *)a_body);
@@ -848,9 +850,9 @@ void hero_a_timing_window_9804(struct HeroBody *body)
     if (a_body->progress > step_end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

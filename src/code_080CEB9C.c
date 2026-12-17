@@ -21,11 +21,13 @@
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
 #include "hero/hero_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
 
 
-extern struct KeyState gSys;
 
 struct HeroBit0
 {
@@ -78,7 +80,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     if (step_in_window(hero_a->child, mid, step_end))
     {
         set_body_part((struct SpriteObj *)hero_b, 2, 0, -0x28, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             obj_free_parts((struct SpriteObj *)hero_b);
             world_mode_or2();
@@ -115,7 +117,7 @@ void hero_a_child_window_eb9c(struct HeroBody *body)
     if (hero_a->child->progress > step_end)
         goto after_zero;
 
-    if ((gSys.unk3E & 2) == 0)
+    if ((gSys.keys[1].pressed & 2) == 0)
         goto after_zero;
 
     world_mode_or2();

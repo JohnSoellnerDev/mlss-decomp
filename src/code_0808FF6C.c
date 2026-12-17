@@ -5,9 +5,9 @@
 #include "struct/hold_actor.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_orbit.h"
+#include "struct/sys.h"
 
-extern struct KeyState gSys;
-
+extern struct Sys gSys;
 
 /* Charge while the actor's button is held: ends the action if any of action bits 3-5 is set;
    otherwise steps through frames 0-3 of animation 0x2054 (one every 2 frames). Let go before step 8
@@ -42,7 +42,7 @@ void orbit_start_a(struct HoldActor *obj)
     }
     if ((s16)obj->step != 8)
     {
-        if ((gSys.unk3C & obj->buttons) == 0)
+        if ((gSys.keys[1].held & obj->buttons) == 0)
         {
             obj->state = hold_countdown_a;
             return;

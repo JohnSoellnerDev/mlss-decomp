@@ -17,6 +17,9 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* What a pair unit's sprite (SubObjA.sprite) holds at 4 and 6. */
 struct SubSprite
@@ -253,7 +256,6 @@ extern u32 gUnk_03000C78;
 void sub_0800063C(void);
 extern u8 gUnk_02000080[];
 extern const u16 gLookup13b4Ids[];
-extern u8 gSys[];
 extern u16 gUnk_02000008;
 extern u32 gUnk_03000E00;
 extern u32 gUnk_03000E04;
@@ -430,7 +432,7 @@ void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16
 {
     u8 *palReg;
 
-    palReg = gSys;
+    palReg = (u8 *)&gSys;
     palReg += 0x884;
     *(u32 *)palReg |= (p6 << 16) | p5;
     if (loadBlocks == 0)
@@ -458,7 +460,7 @@ struct BdObj
  * 32-byte tile at VRAM 0x0600C000 and sets the BG0CNT shadow to 0x1508. */
 void clear_bd4_bit6(struct BdObj *obj)
 {
-    u8 *flags = gSys;
+    u8 *flags = (u8 *)&gSys;
 
     flags += 0x888;
     ((struct KeyFlagBits *)flags)->bit6 = 0;

@@ -15,6 +15,9 @@
 #include "minigame/jump_rope.h"
 #include "actor/tween_groups.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ObjList;
 
@@ -41,7 +44,6 @@ struct RopePath
     struct RopePoint pts[15];
 };
 
-extern struct SysState gSys;
 
 extern struct ObjLists gUnk_0203FFB8;
 
@@ -99,7 +101,7 @@ extern const u32 gPhase4ChildDTable[];
 
 // The current language's text of the LangText at gText + off. As a struct member the array
 // is indexed with an ARRAY_REF, which loads the table's address before the language.
-#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
+#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[((struct SysState *)&gSys)->lang])
 
 
 // Draws the current language's entry of a text table at pos.
@@ -681,7 +683,7 @@ void obj_frame_update(struct GridObj *obj)
     listFn = &gUnk_03000D48;
     root = gUnk_0203FFB8.root;
     (*listFn)((void *)root, (void *)(root + 0xA14));
-    gSys.oamPtr = (u16 *)gUnk_03000D4C((void *)gUnk_0203FFB8.root, gSys.oamPtr);
+    gSys.oamCur = (u16 *)gUnk_03000D4C((void *)gUnk_0203FFB8.root, gSys.oamCur);
     grid_lines_obj_draw_grid(child);
 }
 
@@ -739,7 +741,7 @@ void obj_copy_end_points(struct GridObj *obj)
  * (unk54) goes back to ROPE_JUMP_PHASE_PLAY. */
 void obj_set_mode_if_flag8(struct GridObj *obj)
 {
-    if (gSys.rawKeysPressed & 8)
+    if (gSys.keys[0].pressed & 8)
     {
         *(u32 *)&obj->unk54 = ROPE_JUMP_PHASE_PLAY;
     }

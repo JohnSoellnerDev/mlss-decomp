@@ -20,6 +20,9 @@
 #include "system/save_game.h"
 #include "text/text_window.h"
 #include "menu/party_stats.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Quad
 {
@@ -80,7 +83,6 @@ static inline struct Bits29 *bits29(void *p)
 
 extern const struct Quad gSetupTable;
 extern const struct Quad gSetupTableB;
-extern u8 gSys[];
 extern u32 gUnk_03000FFC;
 extern const u8 gSaveScreenChildClass[];
 extern u8 gUnk_0203FFB8[];
@@ -192,7 +194,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                         obj->index = 0;
                         set_slot_value(0x60, -1);
                         obj_release_slots((struct ObjNode *)obj->sprite);
-                        sys = gSys;
+                        sys = (u8 *)&gSys;
                         ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
                         ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
                         return 1;
@@ -214,7 +216,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                     obj->index = 0;
                     set_slot_value(0x60, -1);
                     obj_release_slots((struct ObjNode *)obj->sprite);
-                    sys = gSys;
+                    sys = (u8 *)&gSys;
                     ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
                     ((struct SysBits88A *)&sys[0x88A])->bit3 = 0;
                     return 1;
@@ -633,7 +635,7 @@ void obj_redraw_box(struct SaveScreen *self)
 
     if (mode == 1)
     {
-        tbl = gLangTracksA[((struct SysPal *)gSys)->lang];
+        tbl = gLangTracksA[gSys.lang];
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk58, 0xF20);
         if (obj->unkF0 > 1)
         {
@@ -656,7 +658,7 @@ void obj_redraw_box(struct SaveScreen *self)
         }
         else if (obj->unkE8 == 0xFFFF)
         {
-            void **tblB = gLangTracksB[((struct SysPal *)gSys)->lang];
+            void **tblB = gLangTracksB[gSys.lang];
             u32 i;
 
             voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
@@ -716,7 +718,7 @@ void obj_redraw_box(struct SaveScreen *self)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
         if (((struct SaveScreen *)obj)->entries[obj->unkFA].unk12 == 0xFFFF)
         {
-            void **tblB = gLangTracksB[((struct SysPal *)gSys)->lang];
+            void **tblB = gLangTracksB[gSys.lang];
 
             voice_setup_params((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
             voice_set_data_ptr((u8 *)obj + 0xB4, 0, 8, tblB[10]);
@@ -799,7 +801,7 @@ void update_entry_flags(struct SaveScreen *obj)
  * OAM write cursor at gSys+0x880. */
 void update_screen(struct SaveScreen *obj)
 {
-    u32 sysBase = (u32)gSys;
+    u32 sysBase = (u32)((u8 *)&gSys);
     u32 *oamCursor = (u32 *)(sysBase + 0x880);
     u32 oam = *oamCursor;
     struct SaveScreen *menu = (struct SaveScreen *)obj->unk14;
@@ -867,7 +869,7 @@ void start_child_anim(struct SaveScreen *obj, u16 colour)
  * song 0x1E at full level, copies the saved value to 0x02000000 and marks the child animation as running. */
 void reset_child_anim(struct SaveScreen *obj)
 {
-    ((struct SysPal *)gSys)->unk884 = -1;
+    gSys.palMask = -1;
     sub_08115F54(obj->child15C, 0, obj->unkE4, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     set_slot_target(0, 0x1E, 0);
     set_slot_fields(0, 0xFF, 0x10);

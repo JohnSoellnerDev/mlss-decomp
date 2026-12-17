@@ -19,6 +19,9 @@
 #include "text/text_window.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_tile_collide.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* What a pair unit's sprite (SubObjA.sprite) holds at 4 and 6. */
 struct SubSprite
@@ -484,7 +487,6 @@ struct Party
     struct PartyMember members[2];
 };
 
-extern u8 gSys[];
 extern u8 *gParty;
 
 struct SyncPair
@@ -840,7 +842,7 @@ struct CtPair
 void update_sub_objects(struct SyncPair *pair)
 {
     if ((pair->subs[0]->flags358 & 8)
-        || (((struct SysKeys78 *)gSys)->keyEnable & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
+        || (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
                != (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
     {
         if (pair->subs[0]->flags35A & 4)

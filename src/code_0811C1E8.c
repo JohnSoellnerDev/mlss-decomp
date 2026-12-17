@@ -14,6 +14,9 @@
 #include "system/agb_main.h"
 #include "menu/party_stats.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 *gParty;
 extern u8 *gUnk_03000FF8;
@@ -22,7 +25,6 @@ struct SysTimer {
     u8 filler0[0x24];
     u32 frames;
 };
-extern struct SysTimer gSys;
 
 /* One bro's stats in gParty (as in code_081171F8.c). */
 struct PartyHero
@@ -717,7 +719,7 @@ u32 draw_party_overview(u8 *screen, u32 oam)
     if (screen[0x188] != 0)
         oam = draw_bro_levels(screen, oam);
     oam = draw_decimal_sprites(0x10, *(u16 *)(gParty + 0x88), oam, 0x6C, 8, 4, -1, 7);
-    frames = gSys.frames;
+    frames = gSys.playTime;
     if (frames > 0x014988F0)
     {
         oam = draw_decimal_sprites(2, 99, oam, 0x9E, 8, 2, -1, 6);

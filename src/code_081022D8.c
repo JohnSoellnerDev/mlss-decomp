@@ -19,6 +19,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "battle/battle_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ChooseBit0
 {
@@ -31,14 +34,6 @@ struct ChooseBit4
     u8 lo : 4;
     u8 b4 : 1;
     u8 rest : 3;
-};
-
-struct SysInput
-{
-    u8 filler0[0x2A];
-    u16 keys2A;
-    u8 filler2C[0x3E - 0x2C];
-    u16 keys3E;
 };
 
 #define KEY_A 1
@@ -226,7 +221,6 @@ extern const u16 gEffectCodeTable[];
 
 extern u8 **gHeroMenuTextA[];
 extern u8 **gStatusTextTable[];
-extern u8 gSys[];
 
 /* gWorld->flags2BE as bitfields */
 struct WorldBits2BE
@@ -279,20 +273,20 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     {
         if ((gWorld->fig1->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
+                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
         if ((gWorld->fig2->ctrl7E & 6) == 2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6,
-                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
+                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
     }
     else
     {
         anim = gWorld->fig1->animIndex;
         if (anim == -1)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
+                (u16 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9000);
         else if (anim == -2)
             copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6,
-                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
+                (u16 *)((u8 *)(*(u32 *)(((u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2) + (u32)gMapTable) + (u32)gMapTable) + 0x180), 0x9000);
     }
 
     /* Portrait and text rows; n is the number of rows, from the world's mid count (WorldBits2BE). */
@@ -300,15 +294,15 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     if (((struct WorldBits2BE *)gWorld)->mid != 0)
         n = (((struct WorldBits2BE *)gWorld)->mid * 11 + 1) / 8 + 2;
     copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1,
-        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0xE), 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0xE), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1,
-        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x18E), 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x18E), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 5, 0x10, 1,
-        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x1CE), 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x1CE), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0xE, 0xD, 7, 4,
-        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x20E), 0x8000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x20E), 0x8000);
     copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4,
-        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys[0x8C0] == 2 ? 0x21 : gSys[0x8C0] == 3 ? 0x22 : gSys[0x8C0] == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x9000);
+        (u16 *)(({ u32 gi = (u32)gGlyphIndexTable[gSys.lang == 2 ? 0x21 : gSys.lang == 3 ? 0x22 : gSys.lang == 4 ? 0x23 : 0x20] << 2; register u32 m asm("r1") = (u32)gMapTable; (u8 *)(m + *(u32 *)(gi + m)); }) + 0x21C), 0x9000);
     set_tile_slot(gWorld->slot4, 2, 0, 0xF, 6, 0xF, 0xB);
     fill_slot(gWorld->slot4, 2, 0x90);
 

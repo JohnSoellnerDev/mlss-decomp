@@ -10,6 +10,9 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_orbit.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct LockBits
 {
@@ -18,7 +21,6 @@ struct LockBits
     u8 high : 5;
 };
 
-extern struct KeyState gSys;
 
 extern struct WorldMode *gWorld;
 
@@ -84,7 +86,7 @@ void hold_wait_a(struct HoldActor *obj)
         end_action((struct Actor *)obj);
         return;
     }
-    held = gSys.unk3C & obj->buttons;
+    held = gSys.keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->timer = 1;

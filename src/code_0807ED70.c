@@ -20,6 +20,9 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "battle/partner_contact.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SpriteNode;
 struct SpriteObj;
@@ -88,7 +91,6 @@ struct SpriteObj
 extern struct SpriteState *gWorld;
 extern u8 *gWorkBuf;
 extern u8 *gMemRoutines;
-extern u16 gSys;
 extern u8 *gParty;
 void *memcpy(void *dst, const void *src, unsigned long n);
 
@@ -920,7 +922,7 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    sub_08115F54(gWorld->display, (u8)kind, px, (u16)y, 0xFF, gSys & 0x6000, 0, 0);
+    sub_08115F54(gWorld->display, (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */

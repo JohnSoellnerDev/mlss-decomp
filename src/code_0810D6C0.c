@@ -11,6 +11,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "actor/actor_motion.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Obj
 {
@@ -199,7 +202,6 @@ void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b
 struct Obj *list_add_task(void *list, void *next);
 struct Obj *task_create_list_4c(u32 next, u32 obj);
 extern u8 *gWorkBuf;
-extern struct SysState gSys;
 extern u8 gGaugeTableC[];
 struct GlyphIndexTable
 {
@@ -753,7 +755,7 @@ void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right)
         x = number_right_edge(value, x);
     }
     y &= 0xFF;
-    oam = gSys.oamPtr;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (value & 0xF) * 2 + 0xC0;
@@ -765,7 +767,7 @@ void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right)
         oam += 4;
         value >>= 4;
     } while (value != 0);
-    gSys.oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* Draws `digits` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
@@ -780,7 +782,7 @@ void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign)
         x = number_right_edge(digits, x);
     }
     y &= 0xFF;
-    oam = (s16 *)gSys.oamPtr;
+    oam = (s16 *)gSys.oamCur;
     do
     {
         s32 tile = (digits & 0xF) * 2 + 0x49;
@@ -792,7 +794,7 @@ void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
-    gSys.oamPtr = (u16 *)oam;
+    gSys.oamCur = (u16 *)oam;
 }
 
 /* Draws `value` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
@@ -807,7 +809,7 @@ void draw_digits_c0_p11(u32 value, u32 x, s32 y, s32 right)
         x = number_right_edge(value, x);
     }
     y &= 0xFF;
-    oam = gSys.oamPtr;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (value & 0xF) * 2 + 0xC0;
@@ -819,7 +821,7 @@ void draw_digits_c0_p11(u32 value, u32 x, s32 y, s32 right)
         oam += 4;
         value >>= 4;
     } while (value != 0);
-    gSys.oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* Draws `value` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
@@ -834,7 +836,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
         x = number_right_edge(value, x);
     }
     y &= 0xFF;
-    oam = (s16 *)gSys.oamPtr;
+    oam = (s16 *)gSys.oamCur;
     do
     {
         s32 tile = (value & 0xF) * 2 + 0x49;
@@ -846,7 +848,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
         oam += 4;
         value >>= 4;
     } while (value != 0);
-    gSys.oamPtr = (u16 *)oam;
+    gSys.oamCur = (u16 *)oam;
 }
 
 /* Sets the world's mode bits to 0xA0, busy-waits until the status object pointer is set,
@@ -935,7 +937,7 @@ s32 set_status_entry(u32 value, struct Obj *dst, u32 flag)
    no-slot value (-1 for A, -2 for B), otherwise with slot 1. */
 void hero_select_input(void)
 {
-    if (gSys.held & A_BUTTON)
+    if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (gWorld->fig1->unkEC == -1)
         {
@@ -946,7 +948,7 @@ void hero_select_input(void)
             figure_select_action(1);
         }
     }
-    if (gSys.held & B_BUTTON)
+    if (gSys.keys[1].pressed & B_BUTTON)
     {
         if (gWorld->fig1->unkEC == -2)
         {

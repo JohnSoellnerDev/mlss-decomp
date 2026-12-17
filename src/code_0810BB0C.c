@@ -13,6 +13,9 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_parts.h"
 #include "gfx/tile_slots.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct FigBody
 {
@@ -116,7 +119,6 @@ struct SlotChild
 };
 
 extern struct World *gWorld;
-extern struct SysKeys gSys;
 
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
 static inline struct Fig *fig_handle(struct Fig *f)
@@ -437,13 +439,13 @@ void draw_obj_display(void *obj)
         s32 top;
 
         sel = gWorld->sel[1] & 0x7F;
-        oam = gSys.oamPtr;
+        oam = gSys.oamCur;
         top = gSlotTableZ[1] * 8;
         *oam++ = ((gWorld->cursorRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
         *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
-        gSys.oamPtr = oam;
+        gSys.oamCur = oam;
         break;
     }
     case 2:
@@ -452,7 +454,7 @@ void draw_obj_display(void *obj)
         s32 shown;
         s32 i;
 
-        oam = gSys.oamPtr;
+        oam = gSys.oamCur;
         shown = gWorld->count2;
         if (shown > 5)
             shown = 5;
@@ -472,7 +474,7 @@ void draw_obj_display(void *obj)
             *oam = (itemKind + 0xA8) | (((itemKind == 5 || itemKind == 7) ? 1 : 0) + 11) << 12;
             oam += 2;
         }
-        gSys.oamPtr = oam;
+        gSys.oamCur = oam;
         sel = gWorld->sel[2] & 0x7F;
         break;
     }
@@ -483,7 +485,7 @@ void draw_obj_display(void *obj)
         u16 x;
         u16 y;
 
-        oam = gSys.oamPtr;
+        oam = gSys.oamCur;
         x = (gSlotTableX[kind] + (gGaugeTableC[kind] >> 1)) * 8;
         y = gSlotTableZ[kind] * 8;
         *oam++ = y & 0xFF;
@@ -494,7 +496,7 @@ void draw_obj_display(void *obj)
         *oam++ = x | 0x2000;
         *oam++ = 0xB0A7;
         oam++;
-        gSys.oamPtr = oam;
+        gSys.oamCur = oam;
         if (gWorld->cursorRow[kind] == 0)
         {
             if (*scroll == (s16)list->count - 1 && sel == 0)
@@ -727,7 +729,7 @@ static inline void draw_digits_49(u32 value, u32 x, s32 y)
     s16 *oam;
 
     y &= 0xFF;
-    oam = (s16 *)gSys.oamPtr;
+    oam = (s16 *)gSys.oamCur;
     do
     {
         s32 tile = (value & 0xF) * 2 + 0x49;
@@ -739,7 +741,7 @@ static inline void draw_digits_49(u32 value, u32 x, s32 y)
         oam += 4;
         value >>= 4;
     } while (value != 0);
-    gSys.oamPtr = (u16 *)oam;
+    gSys.oamCur = (u16 *)oam;
 }
 
 /* Bit `bit` of `mask` is clear. */
@@ -751,7 +753,7 @@ static inline u8 bit_clear(s32 mask, s32 bit)
 /* Draws the 8x8 icon sprite (tile 0x6F, palette pal) at x, y. */
 static inline void draw_icon_6f(u32 x, s32 y, s32 pal)
 {
-    s16 *oam = (s16 *)gSys.oamPtr;
+    s16 *oam = (s16 *)gSys.oamCur;
 
     y &= 0xFF;
     oam[0] = y | 0x4000;
@@ -760,7 +762,7 @@ static inline void draw_icon_6f(u32 x, s32 y, s32 pal)
     oam += 2;
     oam[0] = (pal << 12) | 0x6F;
     oam += 2;
-    gSys.oamPtr = (u16 *)oam;
+    gSys.oamCur = (u16 *)oam;
 }
 
 void draw_panel_values(struct Obj *obj)
@@ -849,7 +851,7 @@ void draw_panel_values(struct Obj *obj)
     }
     if (gWorld->flags0B & 0x80)
         return;
-    oam = gSys.oamPtr;
+    oam = gSys.oamCur;
     bits = fig->h11E & 0xFC;
     if (bits != 0)
     {
@@ -900,7 +902,7 @@ void draw_panel_values(struct Obj *obj)
     *oam++ = (y & 0xFF) | 0x4000;
     *oam++ = (x & 0x1FF) | 0xC000;
     *oam = (pal << 12) | 0x6F;
-    gSys.oamPtr = oam + 2;
+    gSys.oamCur = oam + 2;
 }
 
 void draw_counter_display(struct Obj *obj)
@@ -974,7 +976,7 @@ void draw_counter_display(struct Obj *obj)
         s32 dx = numX;
         s32 dy = (y + 4) & 0xFF;
 
-        oam = (s16 *)gSys.oamPtr;
+        oam = (s16 *)gSys.oamCur;
         do
         {
             s32 tile = (value & 0xF) * 2 + 0x49;
@@ -986,7 +988,7 @@ void draw_counter_display(struct Obj *obj)
             oam += 4;
             value >>= 4;
         } while (value != 0);
-        gSys.oamPtr = (u16 *)oam;
+        gSys.oamCur = (u16 *)oam;
     }
 
     if (!(gWorld->flags0B & 0x80))
@@ -996,7 +998,7 @@ void draw_counter_display(struct Obj *obj)
         oam += 2;
         oam[0] = (pal << 12) | 0x6F;
         oam += 2;
-        gSys.oamPtr = (u16 *)oam;
+        gSys.oamCur = (u16 *)oam;
     }
 }
 
@@ -1312,12 +1314,12 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     {
         if (target == 0)
         {
-            if (gSys.repeat & 0x80)
+            if (gSys.keys[1].fired & 0x80)
             {
                 target = fig_handle((struct Fig *)candidate_for_slot((struct Rec *)actor));
             }
         }
-        else if (gSys.repeat & 0x40)
+        else if (gSys.keys[1].fired & 0x40)
         {
             target = 0;
         }
@@ -1325,18 +1327,18 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     else if (mode == 1)
     {
         self = fig_handle(actor);
-        if (target == self && (gSys.repeat & 0x40))
+        if (target == self && (gSys.keys[1].fired & 0x40))
         {
             target = 0;
         }
         else if (target == 0)
         {
-            if (gSys.repeat & 0x80)
+            if (gSys.keys[1].fired & 0x80)
             {
                 target = self;
             }
         }
-        else if (gSys.repeat & 0xF0)
+        else if (gSys.keys[1].fired & 0xF0)
         {
             if (gWorld->figs[1] != 0 && target == fig_handle(gWorld->figs[0]))
             {
@@ -1353,18 +1355,18 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     }
     else if (mode == 0x81)
     {
-        if (gSys.repeat & 0x40)
+        if (gSys.keys[1].fired & 0x40)
         {
             target = 0;
         }
-        else if (gSys.repeat & 0x80)
+        else if (gSys.keys[1].fired & 0x80)
         {
             target = fig_handle(actor);
         }
     }
     else if (target == 0)
     {
-        if (gSys.repeat & 0x10)
+        if (gSys.keys[1].fired & 0x10)
         {
             target = gWorld->defaultTarget;
         }
@@ -1379,7 +1381,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         bestBehind = 0;
         bestAhead = 0;
 
-        if (gSys.repeat & 0x40)
+        if (gSys.keys[1].fired & 0x40)
         {
             for (k = 0; k < 8; k++)
             {
@@ -1415,7 +1417,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                 }
             }
         }
-        else if (gSys.repeat & 0x80)
+        else if (gSys.keys[1].fired & 0x80)
         {
             for (k = 0; k < 8; k++)
             {
@@ -1451,7 +1453,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                 }
             }
         }
-        else if (gSys.repeat & 0x20)
+        else if (gSys.keys[1].fired & 0x20)
         {
             if (target == gWorld->defaultTarget)
             {
@@ -1494,7 +1496,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
                 }
             }
         }
-        else if (gSys.repeat & 0x10)
+        else if (gSys.keys[1].fired & 0x10)
         {
             for (k = 0; k < 8; k++)
             {

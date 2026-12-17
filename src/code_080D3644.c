@@ -25,6 +25,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/hero_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct WorldModeHigh
 {
@@ -42,7 +45,6 @@ struct WorldModeLow
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern struct KeyState gSys;
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -379,7 +381,7 @@ void hero_b_step_window_d3c38(struct HeroBody *body)
     if (step_in_window(body_b, stepMark, stepEnd))
     {
         set_body_part((struct SpriteObj *)body_b, 2, 0, -0x28, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(3, body_b, 0, -0x3C);
             obj_free_parts((struct SpriteObj *)body_b);
@@ -415,7 +417,7 @@ void hero_b_step_window_d3c38(struct HeroBody *body)
     if (body_b->progress > stepEnd)
         goto finish;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto finish;
 
     world_mode_set_bit5();

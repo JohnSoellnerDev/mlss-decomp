@@ -16,9 +16,11 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -123,7 +125,7 @@ void hero_a_step_window_2fec(struct HeroBody *body)
     if (step_in_window(heroA, stepLo, stepEnd))
     {
         set_body_part((struct SpriteObj *)heroB, 2, 0x14, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, heroB, 0, -0x28);
             obj_free_parts((struct SpriteObj *)heroB);
@@ -159,7 +161,7 @@ void hero_a_step_window_2fec(struct HeroBody *body)
     if (heroA->progress > stepEnd)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

@@ -11,6 +11,9 @@
 #include "scene/sprite_nodes.h"
 #include "system/save_game.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SceneObj
 {
@@ -58,7 +61,6 @@ extern void *gUnk_03000DA0;
 extern u8 gUnk_02000080[];
 void obj_stop_line_scroll(u8 *obj);
 extern u8 gSceneStepClass[];
-extern u8 gSys[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
@@ -144,7 +146,7 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
   s16 top;
   s16 bottom;
   obj_list_pass_0a8c();
-  sys = gSys;
+  sys = (u8 *)&gSys;
   oam = *((u32 *) (sys + 0x880));
   lists = &gUnk_0203FFB8;
   if (((u8) ((*((u8 **) (parent + 0xDC)))[0x21] - 3)) <= 2)
@@ -177,7 +179,7 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
   gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
   oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
   i = 0x880;
-  sys = gSys;
+  sys = (u8 *)&gSys;
   *((u32 *) (sys + i)) = oam;
 }
 
@@ -227,7 +229,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     heap_free_b(gUnk_03000DA0);
     run_pending_obj_callbacks();
     *(u16 *)gUnk_02000080 = 0x7FFF;
-    sys = gSys;
+    sys = (u8 *)&gSys;
     oldFlags = *(u16 *)(sys + 2);
     bits = 1;
     zero = 0;
@@ -243,7 +245,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
    OAM write pointer (gSys + 0x880), which the next vblank DMA uses. */
 void flip_oam_buffer(void)
 {
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
     u32 *oamWritePtr = (u32 *)(sys + 0x880);
     u32 oam = *oamWritePtr;
 

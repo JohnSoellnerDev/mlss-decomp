@@ -19,6 +19,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/screen_wipe.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct MsBits
 {
@@ -185,7 +188,6 @@ struct World
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: language index 0-4 */
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
@@ -231,7 +233,7 @@ void state_hero_select_confirm(struct Owner *owner)
     struct Entry *task;
     s32 partyIndex;
 
-    if ((((struct SysKeys3E *)gSys)->keys ^ A_BUTTON) & A_BUTTON)
+    if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
     {
         return;
     }
@@ -578,9 +580,9 @@ void set_text_ptrs(u32 entry)
     {
         gWorld->state3A4 = 0;
     }
-    gWorld->unk398[0] = gHeroEntryTextTable[entry][0] != NULL ? gHeroEntryTextTable[entry][0][gSys[SYS_LANGUAGE]] : 0;
-    gWorld->unk398[1] = gHeroEntryTextTable[entry][1] != NULL ? gHeroEntryTextTable[entry][1][gSys[SYS_LANGUAGE]] : 0;
-    gWorld->unk398[2] = gHeroEntryTextTable[entry][2] != NULL ? gHeroEntryTextTable[entry][2][gSys[SYS_LANGUAGE]] : 0;
+    gWorld->unk398[0] = gHeroEntryTextTable[entry][0] != NULL ? gHeroEntryTextTable[entry][0][gSys.lang] : 0;
+    gWorld->unk398[1] = gHeroEntryTextTable[entry][1] != NULL ? gHeroEntryTextTable[entry][1][gSys.lang] : 0;
+    gWorld->unk398[2] = gHeroEntryTextTable[entry][2] != NULL ? gHeroEntryTextTable[entry][2][gSys.lang] : 0;
 }
 
 /* Returns the next non-zero text of the three set_text_ptrs loaded, cycling state3A4 through
@@ -611,9 +613,9 @@ u32 next_text_id(void)
     {
         if (gWorld->unk33E <= 1)
         {
-            if (text == gLangTextA[gSys[SYS_LANGUAGE]])
+            if (text == gLangTextA[gSys.lang])
             {
-                text = gLangTextB[gSys[SYS_LANGUAGE]];
+                text = gLangTextB[gSys.lang];
             }
         }
         if (gWorld->curObj->notPartyIndex == ~1)
@@ -744,10 +746,10 @@ void oam_add_status_icons(void)
     s32 count;
     u32 icon;
 
-    sys = gSys;
+    sys = (u8 *)&gSys;
     dst = *(u16 **)(sys + 0x880);
     count = gWorld->statusCount;
-    for (i = 0, sys2 = gSys; i < count; i++)
+    for (i = 0, sys2 = (u8 *)&gSys; i < count; i++)
     {
         switch (((struct Work *)gWorkBuf)->statusIcons[i] >> 7)
         {
@@ -925,7 +927,7 @@ void state_marker_text_place(struct Owner *owner)
 
         sprite_set_action(body, 1, 0, 0);
         ((struct MsBits *)&body->sprite->flags)->mode = 1;
-        switch (gSys[SYS_LANGUAGE])
+        switch (gSys.lang)
         {
         case 0:
             obj_setup_load(marker, 0x2088);
@@ -1144,7 +1146,7 @@ void state_menu_build(struct Owner *owner)
             }
         } while (1);
 
-        menu = (struct Sprite *)spawn_obj_by_id(0x7009, gSys[SYS_LANGUAGE], 0, 1);
+        menu = (struct Sprite *)spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
         gWorld->menu368 = menu;
         sprite_entry_update((struct SpriteEnt *)menu);
         menu->x = 0x78;

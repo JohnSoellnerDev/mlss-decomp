@@ -2,6 +2,9 @@
 #include "struct/status_scroll.h"
 #include "menu/menu_screen.h"
 #include "scene/sprite_nodes.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct GaugeGroup
 {
@@ -38,7 +41,6 @@ struct GaugeLists
 /* The object list (shared with the other object files; its sprite pool is at +0x38 and its
  * root at +0x3C). */
 extern struct GaugeLists gUnk_0203FFB8;
-extern u8 gSys[];
 /* Copied object-list routines in IWRAM: the sort pass (head, head + 0xA14) and the OAM emit
  * pass that returns the next free OAM slot. */
 extern u32 (*gUnk_03000D48)();
@@ -68,7 +70,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     s32 i;
 
     obj_list_pass_0a8c();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     oamPos = *(u32 *)(sys + 0x880);
     group = (struct GaugeGroup *)(view + 0x30C);
     list = &gUnk_0203FFB8;
@@ -89,7 +91,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     list->sprites = sprite;
     gUnk_03000D48(gUnk_0203FFB8.root, (u8 *)gUnk_0203FFB8.root + 0xA14);
     oamPos = gUnk_03000D4C(gUnk_0203FFB8.root, oamPos);
-    sys = gSys;
+    sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x880) = oamPos;
 }
 

@@ -15,6 +15,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -24,7 +27,6 @@
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern u8 gSys[];
 
 
 
@@ -138,7 +140,7 @@ void hero_a_step_with_input(struct HeroBody *body)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
-    if (step_in_window(&hero->body, step_start, step_end) && (((struct SysKeys3E *)gSys)->keys & 1))
+    if (step_in_window(&hero->body, step_start, step_end) && (gSys.keys[1].pressed & 1))
         hero_body->unkAE = (hero_body->unkAE & 0xFFF) | 0x2000;
     if ((hero_body->unkAE >> 12) != 0)
         goto after_zero;
@@ -150,7 +152,7 @@ void hero_a_step_with_input(struct HeroBody *body)
     }
     if (hero_body->progress > step_end)
         goto after_zero;
-    if (!((((struct SysKeys3E *)gSys)->keys & 1) || (((struct SysKeys3E *)gSys)->keys & 3)))
+    if (!((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
         goto after_zero;
     world_mode_set_bit4();
     if (world_mode_bit3())

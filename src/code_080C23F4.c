@@ -19,6 +19,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -28,7 +31,6 @@
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern struct KeyState gSys;
 
 
 
@@ -298,7 +300,7 @@ void hero_a_step_c2850(struct HeroBody *body)
             set_body_part((struct SpriteObj *)heroA, 1, 0x18, 0, 0);
         else if (mode_hi == 0x40)
             set_body_part((struct SpriteObj *)heroA, 0xFF000000, 0x18, 0, 0);
-        if ((gSys.unk3E & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, heroA, 0x16, 0);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -334,7 +336,7 @@ void hero_a_step_c2850(struct HeroBody *body)
     if (heroA->progress > end)
         goto after_zero;
 
-    if (!((gSys.unk3E & 1) || (gSys.unk3E & 3)))
+    if (!((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
         goto after_zero;
 
     world_mode_or1();

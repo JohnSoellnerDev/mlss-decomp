@@ -14,24 +14,9 @@
 #include "system/save_slot.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
+#include "struct/sys.h"
 
-struct SysRam
-{
-    u8 filler0[0x24];
-    u32 playTime;
-    u16 keys28;
-    u16 keys2A;
-    u8 filler2C[0x88A - 0x2C];
-    u8 opts88Alo : 4;
-    u8 optA : 1;            /* save option bit 3 */
-    u8 opts88Ahi : 3;
-    u8 optB : 1;            /* save option bit 4 */
-    u8 opts88Bhi : 7;
-    u8 filler88C[0x898 - 0x88C];
-    u16 songSlot[2];
-    u8 filler89C[0x8C0 - 0x89C];
-    u8 lang8C0;
-};
+extern struct Sys gSys;
 
 #define PARTY ((struct PartyState *)gParty)
 
@@ -79,7 +64,6 @@ struct SaveBadFlags
     u8 rest : 4;
 };
 
-extern struct SysRam gSys;
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
 extern u32 gUnk_03000FF8;
@@ -137,7 +121,7 @@ u32 area_ptr_lookup(u16 idx)
 {
     const u32 *areaPtrs = gAreaPtrTable;
     const u32 *row = &areaPtrs[idx];
-    u32 lang = gSys.lang8C0;
+    u32 lang = gSys.lang;
     u32 *langPtrs = (u32 *)*row;
     return *(u32 *)*(lang + langPtrs);
 }
@@ -148,7 +132,7 @@ u32 area_table_lookup_081240AC(u16 entry)
     const u32 *areaPtrs = gAreaPtrTable;
     const struct AreaEntry *areaEntries = gAreaEntryTable;
     const u32 *row = &areaPtrs[areaEntries[entry].area];
-    u32 lang = gSys.lang8C0;
+    u32 lang = gSys.lang;
     u32 *langPtrs = (u32 *)*row;
     return *(u32 *)*(lang + langPtrs);
 }
@@ -277,7 +261,7 @@ u8 save_data_verify(void)
     {
       eeprom_save_slots(hdr, 1);
     }
-    gSys.lang8C0 = 7;
+    gSys.lang = 7;
     gSys.optA = 0;
     gSys.optB = 0;
   }
@@ -306,13 +290,13 @@ u8 save_data_verify(void)
     }
     if (save->opts.sum == ((u8) save_checksum((u8 *) (&save->opts), 7)))
     {
-      gSys.lang8C0 = save->opts.lang;
+      gSys.lang = save->opts.lang;
       gSys.optA = save->opts.opt0;
       gSys.optB = save->opts.opt1;
     }
     else
     {
-      gSys.lang8C0 = 0;
+      gSys.lang = 0;
       gSys.optA = 0;
       gSys.optB = 0;
     }

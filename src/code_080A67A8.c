@@ -15,6 +15,9 @@
 #include "hero/bros_node_carry.h"
 #include "system/agb_main.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 #define KEY_A 1
 #define KEY_B 2
@@ -22,7 +25,6 @@
 extern struct World *gWorld;
 
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -66,7 +68,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
-    if (step_in_window(&hero->body, progressStart, progressEnd) && (((struct SysKeys3E *)gSys)->keys & KEY_B))
+    if (step_in_window(&hero->body, progressStart, progressEnd) && (gSys.keys[1].pressed & KEY_B))
         heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x2000;
     if ((heroBody->unkAE >> 12) != 0)
         goto after_zero;
@@ -78,7 +80,7 @@ void hero_b_node_input_step_67a8(struct HeroBody *body)
     }
     if (heroBody->progress > progressEnd)
         goto after_zero;
-    if (!(((struct SysKeys3E *)gSys)->keys & (KEY_A | KEY_B)))
+    if (!(gSys.keys[1].pressed & (KEY_A | KEY_B)))
         goto after_zero;
     world_mode_bits_set_2();
     if ((((u32)gWorld->modeByte << 28) >> 30 & ~2) != 0)
@@ -144,7 +146,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
-    if (step_in_window(&hero->body, progressStart, progressEnd) && (((struct SysKeys3E *)gSys)->keys & 2))
+    if (step_in_window(&hero->body, progressStart, progressEnd) && (gSys.keys[1].pressed & 2))
         heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x2000;
     if ((heroBody->unkAE >> 12) != 0)
         goto after_zero;
@@ -156,7 +158,7 @@ void hero_b_node_input_step_b_6a3c(struct HeroBody *body)
     }
     if (heroBody->progress > progressEnd)
         goto after_zero;
-    if (!(((struct SysKeys3E *)gSys)->keys & 3))
+    if (!(gSys.keys[1].pressed & 3))
         goto after_zero;
     world_mode_bits_set_2();
     if ((((u32)gWorld->modeByte << 28) >> 30 & ~2) != 0)

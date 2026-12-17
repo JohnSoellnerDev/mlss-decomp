@@ -20,9 +20,11 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
@@ -259,7 +261,7 @@ void hero_a_jitter_apply_partner(struct HeroBody *body)
     if ((u32)body_a->unkA0 != 0)
     {
         hero_pair_find_partner(body_b);
-        if ((gSys.unk3C & 0xF3) != 0) /* A, B or the D-pad */
+        if ((gSys.keys[1].held & 0xF3) != 0) /* A, B or the D-pad */
         {
             body_a->unkA0 = 0;
             if (body_a->partner != body_b->partner)
@@ -378,7 +380,7 @@ void hero_b_step_window_cb508(struct HeroBody *body)
         if (step_in_window(body_b, windowStart, windowEnd))
         {
             set_body_part((struct SpriteObj *)body_b, 0xFF000002, -0x18, -0x30, 0);
-            if ((gSys.unk3E & 2) != 0)
+            if ((gSys.keys[1].pressed & 2) != 0)
             {
                 body_set_pose(7, body_b, -0x2B, -0x28);
                 obj_free_parts((struct SpriteObj *)body_b);
@@ -414,9 +416,9 @@ void hero_b_step_window_cb508(struct HeroBody *body)
         if (body_b->progress > windowEnd)
             goto after_zero;
 
-        if ((gSys.unk3E & 0xFF000002) == 0)
+        if ((gSys.keys[1].pressed & 0xFF000002) == 0)
         {
-            if ((gSys.unk3E & 3) == 0)
+            if ((gSys.keys[1].pressed & 3) == 0)
                 goto after_zero;
         }
 

@@ -23,6 +23,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HeroStepBits
 {
@@ -41,7 +44,6 @@ extern struct World *gWorld;
 #define HERO_FLAG_MOTION_DONE 0x20
 
 
-extern struct KeyState gSys;
 
 /*
  * State of an object hero A threw: it glides towards hero A in x/y (by 26/256 every frame) and
@@ -304,7 +306,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
     if (step_in_window(heroA->child, mid, end))
     {
         set_body_part((struct SpriteObj *)heroB, 2, 0, -0x28, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, heroB, 0, -0x28);
             obj_free_parts((struct SpriteObj *)heroB);
@@ -342,7 +344,7 @@ void hero_a_step_press_pose_d0878(struct HeroBody *body)
     if (heroA->child->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 2) == 0)
+    if ((gSys.keys[1].pressed & 2) == 0)
         goto after_zero;
 
     world_mode_or2();
@@ -704,7 +706,7 @@ void body_step_window_d16c0(struct HeroBody *body)
     if (step_in_window(hero_a, window_start, window_end))
     {
         set_body_part((struct SpriteObj *)hero_a, 1, 0x18, -0x18, 0);
-        if ((gSys.unk3E & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(1, hero_a, 0x20, -0x20);
             obj_free_parts((struct SpriteObj *)hero_a);
@@ -740,9 +742,9 @@ void body_step_window_d16c0(struct HeroBody *body)
     if (hero_a->progress > window_end)
         goto after_zero;
 
-    if ((gSys.unk3E & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((gSys.unk3E & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

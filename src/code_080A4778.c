@@ -13,9 +13,11 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_pair_meet.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 struct WorldModeBits
@@ -57,7 +59,7 @@ void hero_b_step_with_input(struct HeroBody *body)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.unkAE >> 12) != 0)
         goto after_zero;
-    if (step_in_window(&hero->body, stepStart, stepEnd) && (((struct SysKeys3E *)gSys)->keys & 2))
+    if (step_in_window(&hero->body, stepStart, stepEnd) && (gSys.keys[1].pressed & 2))
         heroBody->unkAE = (heroBody->unkAE & 0xFFF) | 0x2000;
     if ((heroBody->unkAE >> 12) != 0)
         goto after_zero;
@@ -69,7 +71,7 @@ void hero_b_step_with_input(struct HeroBody *body)
     }
     if (heroBody->progress > stepEnd)
         goto after_zero;
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
     world_mode_set_bit5();
     if (world_mode_bit2())

@@ -19,13 +19,15 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* HeroSprite.flags: the current animation has finished */
 #define HERO_SPRITE_ANIM_DONE 8
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern struct KeyState gSys;
 
 
 /*
@@ -189,7 +191,7 @@ void hero_a_move_ba294(struct HeroBody *body)
     if (step_in_window(heroA, stepStart, stepEnd))
     {
         set_body_part((struct SpriteObj *)heroA, 1, 0, 0, 0);
-        if ((gSys.unk3E & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(3, heroA, 0x16, 0);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -225,8 +227,8 @@ void hero_a_move_ba294(struct HeroBody *body)
     if (heroA->progress > stepEnd)
         goto after_zero;
 
-    if ((gSys.unk3E & 1) == 0)
-        if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
 
     world_mode_or1();

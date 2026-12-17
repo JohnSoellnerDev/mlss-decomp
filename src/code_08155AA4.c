@@ -21,6 +21,9 @@
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
 #include "scene/transition_scene.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct InitRecord;
 
@@ -390,7 +393,6 @@ struct RecObj {
     u32 unk10;            /* y (8.8) */
 };
 
-extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
 
 struct SceneStep {
@@ -410,7 +412,7 @@ struct CharXY {
 void obj_create_sprite_record(struct RecObj *obj)
 {
     obj->unk04 = (struct Sprite *)create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-    switch (gSys[SYS_LANGUAGE]) {
+    switch (gSys.lang) {
     case 0:
         obj_load_record((struct RecObj *)obj->unk04, 0x1C, -1, (void (*)(void *, s32))0, 0);
         break;
@@ -461,7 +463,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     u16 mode;
 
     scene_build_state((struct SceneState *)scene);
-    sys = gSys;
+    sys = (u8 *)&gSys;
     *(s32 *)(sys + 0x884) = -1;
     heroA = scene->charA;
     heroA->unk08 = heroA->unk44 = (s16)view_coord((struct TileObj *)((u32)scene + 0x1C), heroA->unk04) << 8;

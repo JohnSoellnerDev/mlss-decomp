@@ -19,6 +19,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "battle/battle_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ChooseBit0
 {
@@ -31,14 +34,6 @@ struct ChooseBit4
     u8 lo : 4;
     u8 b4 : 1;
     u8 rest : 3;
-};
-
-struct SysInput
-{
-    u8 filler0[0x2A];
-    u16 keys2A;
-    u8 filler2C[0x3E - 0x2C];
-    u16 keys3E;
 };
 
 #define KEY_A 1
@@ -226,7 +221,6 @@ extern const u16 gEffectCodeTable[];
 
 extern u8 **gHeroMenuTextA[];
 extern u8 **gStatusTextTable[];
-extern u8 gSys[];
 
 /* gWorld->flags2BE as bitfields */
 struct WorldBits2BE
@@ -270,7 +264,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         target = bro->target34;
         if (target == NULL)
         {
-            show_slot4_text_centered(gHeroMenuTextA[gSys[0x8C0]][0]);
+            show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
             place_at_active((struct Obj *)0xF);
             ((struct FlagBit3 *)&gWorld->curObj->flags7F)->b3 = 0;
             if (gWorld->marker368 != NULL)
@@ -278,7 +272,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         }
         else
         {
-            show_slot4_text_centered(gStatusTextTable[gSys[0x8C0]][2]);
+            show_slot4_text_centered(gStatusTextTable[gSys.lang][2]);
             refresh_world_object(target->owner28, 0x11);
             ((struct FlagBit3 *)&gWorld->curObj->flags7F)->b3 = 1;
             if (gWorld->marker368 != NULL)
@@ -336,7 +330,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         hero_select_input();
         blockResult = slot_marker_step(0);
         locked = gWorld->level2BF & 0x10;
-        if (locked == 0 && (blockResult < 0 || (((struct SysInput *)gSys)->keys3E & (KEY_R | KEY_L))))
+        if (locked == 0 && (blockResult < 0 || (gSys.keys[1].pressed & (KEY_R | KEY_L))))
         {
             /* back out to the command blocks */
             if (gWorld->marker368 != NULL)

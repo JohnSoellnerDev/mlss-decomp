@@ -10,6 +10,9 @@
 #include "scene/obj_blocks.h"
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Obj
 {
@@ -499,7 +502,6 @@ s32 obj_timer_ea04(struct GrowGroup5 *group)
     return 0;
 }
 
-extern u8 gSys[];
 extern vu16 gUnk_02000004;
 /* Sets up a scene transition: places both heroes on the ground of their views, aims the scene's
    iris camera from heroB to heroA's midpoint, turns on the hblank effects, ends the previous step
@@ -515,7 +517,7 @@ s32 transition_setup(struct Obj *prevStep, struct TransScene *scene)
     struct TransPos *rel;
 
     scene_init_objects((struct GameVars *)scene);
-    sys = gSys;
+    sys = (u8 *)&gSys;
     *(s32 *)(sys + 0x884) = -1;
     heroA = scene->heroA;
     heroA->posY = heroA->groundY = (s16)view_coord((struct TileObj *)((u8 *)scene + 0x1C), heroA->posX) << 8;

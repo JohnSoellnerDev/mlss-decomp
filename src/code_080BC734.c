@@ -22,6 +22,9 @@
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
 #include "hero/hero_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -41,7 +44,6 @@
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern struct KeyState gSys;
 
 
 
@@ -389,7 +391,7 @@ void hero_b_step_window_bcd28(struct HeroBody *body)
     if (step_in_window(b_body, lead_near, step_end))
     {
         set_body_part((struct SpriteObj *)b_body, 2, 0x18, 0, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             obj_free_parts((struct SpriteObj *)b_body);
             world_mode_or2();
@@ -424,7 +426,7 @@ void hero_b_step_window_bcd28(struct HeroBody *body)
     if (b_body->progress > step_end)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or2();
@@ -891,7 +893,7 @@ void hero_a_press_link_080bdbb0(struct HeroBody *body)
     partner = body->partner;
     step_motion((struct Actor *)bodyA);
     set_body_part((struct SpriteObj *)bodyA, 1, 0x18, 4, 0);
-    if (gSys.unk3E & 1)
+    if (gSys.keys[1].pressed & 1)
         bodyA->unkA4++;
     if (((s16)bodyA->frame == 0x100 && bodyA->unkA4 > 0) || bodyA->unkA4 > 2)
     {

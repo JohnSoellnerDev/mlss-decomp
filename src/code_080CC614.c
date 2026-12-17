@@ -22,6 +22,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/hero_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -55,7 +58,6 @@ extern struct World *gWorld;
 extern u8 *gParty;
 
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -176,7 +178,7 @@ void hero_pair_b_step_cc7a0(struct HeroBody *body)
     if (step_in_window(b_body, step_start, step_full))
     {
         set_body_part((struct SpriteObj *)a_body, 1, -0x1C, -0xC, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, a_body, -0x28, -0x18);
             obj_free_parts((struct SpriteObj *)a_body);
@@ -212,9 +214,9 @@ void hero_pair_b_step_cc7a0(struct HeroBody *body)
     if (b_body->progress > step_full)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -858,7 +860,7 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     if (step_in_window(a, start, full))
     {
         set_body_part((struct SpriteObj *)a, 1, 0x1E, 0, 1);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
             a->unkAE = (a->unkAE & 0xFFF) | 0x2000;
     }
 
@@ -881,9 +883,9 @@ void hero_a_press_pose_cdbd4(struct HeroBody *body)
     if (a->progress > full)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

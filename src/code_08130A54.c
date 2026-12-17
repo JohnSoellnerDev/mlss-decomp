@@ -8,6 +8,9 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* The buffered copy of the I/O registers (gBgRequestPtr), offsets as in the I/O area. */
 struct IoShadow
@@ -184,7 +187,6 @@ struct LinkMode
 
 extern struct IoShadow *gBgRequestPtr;
 extern struct StatusScroll *gUnk_03001008;
-extern u8 gSys[];
 extern u8 *gUnk_03000FC0;
 extern struct LinkMode gUnk_03000BD4;
 extern u16 gUnk_0300100C;
@@ -333,13 +335,13 @@ void status_obj_step_0a54(struct StatusObj *obj)
             }
             if (slot < 16)
             {
-                u8 *sys = gSys;
+                u8 *sys = (u8 *)&gSys;
 
                 *(u16 *)(sys + 2) |= 1 << slot;
             }
             else
             {
-                u8 *sys = gSys;
+                u8 *sys = (u8 *)&gSys;
 
                 *(u16 *)sys |= 1 << (slot - 16);
             }
@@ -351,7 +353,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
     case 0:
         if (*(s16 *)((u8 *)obj->map + 0x1C) == 0)
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
 
             *(s32 *)(sys + 0x884) = -1;
             obj->mapLayout++;
@@ -590,7 +592,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         u8 *sys;
 
                         /* gSys is only fetched inside the argument, after the routine address. */
-                        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(((struct LinkMode *)((sys = gSys) + 0x888))->mode == 0 ? gStatusPaletteA : gStatusPaletteB, gUnk_020000A0, 0x20);
+                        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(((struct LinkMode *)((sys = ((u8 *)&gSys)) + 0x888))->mode == 0 ? gStatusPaletteA : gStatusPaletteB, gUnk_020000A0, 0x20);
                         ((struct PalDirty *)sys)->bg |= 2;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
@@ -655,7 +657,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                                     break;
                                 }
                             }
-                            sys = gSys;
+                            sys = (u8 *)&gSys;
                             bank = (u8)((obj->curRec->b >> 12) - 1);
                             n = obj->curRec->b & 0xFFF;
                             obj->palSrc[k] = (((struct LinkMode *)(sys + 0x888))->mode == 1 && gPartListsA[bank] != NULL) ? gPartListsB[bank][n] : gPartListsA[bank][n];
@@ -676,7 +678,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             /* sys is the start of gSys (gUnk_03000BD4 is its link-mode byte at +0x888). It is
                                set inside the condition, after the destination address, so the mode byte is
                                reached through sys + 0x888 as in command 24. */
-                            obj->palSrc[j] = (sys = gSys, ((struct LinkMode *)(sys + 0x888))->mode == 1)
+                            obj->palSrc[j] = (sys = ((u8 *)&gSys), ((struct LinkMode *)(sys + 0x888))->mode == 1)
                                                  ? gItemPalettePtrsAlt[obj->curRec->b]
                                                  : gItemPalettePtrs[obj->curRec->b];
                             obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
@@ -734,7 +736,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         break;
     case 2:
     {
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
 
         if (*(u16 *)(sys + 0x2A) & 0xB)
         {

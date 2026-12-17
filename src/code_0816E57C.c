@@ -10,6 +10,9 @@
 #include "actor/tween_groups.h"
 #include "minigame/slot_puzzle.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern const u8 gParticleClass[];
 extern const u8 gStackClass[];
@@ -23,7 +26,6 @@ extern const s16 gLanguageRowOffsets[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-extern struct KeyRam gSys;
 
 // The BG tilemap obj_draw_counter draws in (VRAM screen block 14, 32 cells a row). Its rows from
 // 20 on are off screen and hold the pieces it copies: the digits 0-9 (2 cells high) at
@@ -135,7 +137,7 @@ void obj_tween_state(struct EffectObj *obj)
         }
         break;
     case 2:
-        if ((gSys.held & 8) != 0)
+        if ((gSys.keys[0].pressed & 8) != 0)
         {
             set_slot_value(0x37, -1);
             obj_start_tween((struct TweenObj *)obj->unk40, 0, 0xFFFF6000, 0x14, 0);
@@ -496,7 +498,7 @@ void obj_draw_counter(struct EffectObj *obj)
     s32 digit;
 
     *((u8 *)obj + 0x74) = 1;
-    label = COUNTER_MAP + gLanguageRowOffsets[gSys.lang8C0] * COUNTER_MAP_WIDTH;
+    label = COUNTER_MAP + gLanguageRowOffsets[gSys.lang] * COUNTER_MAP_WIDTH;
     dst = COUNTER_MAP_CELL(23, 0);
     dst[0] = label[0];
     dst[1] = label[1];

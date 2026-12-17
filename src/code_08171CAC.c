@@ -18,6 +18,9 @@
 #include "text/text_window.h"
 #include "minigame/jump_rope.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HudObj
 {
@@ -122,7 +125,6 @@ struct ChildB
     struct FnSlotB *tbl;
 };
 
-extern struct KeyRam gSys;
 extern const u8 gClassEc78[];
 extern const u8 gClassSpriteB[];
 extern const u8 gClassSpriteA[];
@@ -265,7 +267,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C694);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang], x, y, flag);
         }
         obj->stage48 = 2;
         break;
@@ -318,7 +320,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6A8);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang], x, y, flag);
         }
         obj->stage48 = 6;
         break;
@@ -329,7 +331,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6BC);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang], x, y, flag);
         }
         obj->stage48 = 7;
         break;
@@ -360,7 +362,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6D0);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang], x, y, flag);
         }
         obj->board->unkE8 |= 0x80;
         obj->scriptA->unk74 |= 1;
@@ -392,7 +394,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C6E4);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], x, y, flag);
+            win_draw_text(win, (u8 *)text[gSys.lang], x, y, flag);
         }
         obj->scriptA->unk74 |= 3;
         obj->scriptB->unk74 |= 3;
@@ -457,7 +459,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C608);
 
-            window_layout_plain(win, (u8 *)text[gSys.lang8C0], 0x40, 0x88);
+            window_layout_plain(win, (u8 *)text[gSys.lang], 0x40, 0x88);
         }
         if (obj->flags50 & 2)
             obj->flags50 &= 0xFFFD;
@@ -498,7 +500,7 @@ void obj_phase_count_b(struct SlideHud *obj)
                 obj->stage48 = 3;
                 break;
             }
-            if (gSys.held & 8)
+            if (gSys.keys[0].pressed & 8)
             {
                 struct HudObj *sprites;
 
@@ -547,7 +549,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C61C);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang], text_x, text_y, text_flags);
         }
         obj->stage48 = 4;
         break;
@@ -565,7 +567,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C608);
 
-            window_layout_plain(win, (u8 *)text[gSys.lang8C0], 0x40, 0x88);
+            window_layout_plain(win, (u8 *)text[gSys.lang], 0x40, 0x88);
         }
         obj->board->unkD8 = 0;
         obj->board->unkE0 = 0;
@@ -583,7 +585,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C950);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang], text_x, text_y, text_flags);
         }
         obj->stage48 = 7;
         break;
@@ -603,7 +605,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C608);
 
-            window_layout_plain(win, (u8 *)text[gSys.lang8C0], 0x40, 0x88);
+            window_layout_plain(win, (u8 *)text[gSys.lang], 0x40, 0x88);
         }
             obj_set_table_fields(obj->scriptA, gPartBScriptWindowLayout);
             obj_set_table_fields(obj->scriptB, gPartCScriptWindowLayout);
@@ -638,7 +640,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C644);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang], text_x, text_y, text_flags);
         }
         obj->stage48 = 11;
         break;
@@ -666,7 +668,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C658);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang], text_x, text_y, text_flags);
             tween_groups_set_flag_bit(0x1F3, 1);
             obj->flags50 |= 8;
             obj->stage48 = 13;
@@ -676,7 +678,7 @@ void obj_phase_count_b(struct SlideHud *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C66C);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], text_x, text_y, text_flags);
+            win_draw_text(win, (u8 *)text[gSys.lang], text_x, text_y, text_flags);
             obj->stage48 = 12;
         }
         break;
@@ -729,7 +731,7 @@ void slot_hud_obj_list_pass_store(void)
 /* While Start is held, puts the HUD object into state 4. */
 void slot_hud_obj_state4_if_flag8(struct HudObj *obj)
 {
-    if (gSys.held & START_BUTTON)
+    if (gSys.keys[0].pressed & START_BUTTON)
     {
         obj->state44 = 4;
     }

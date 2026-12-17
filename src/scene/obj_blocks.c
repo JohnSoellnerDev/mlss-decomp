@@ -7,6 +7,9 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ObjNode
 {
@@ -127,7 +130,6 @@ extern u8 *gPartCounts[];
 extern s32 *gPartListsA[];
 extern s32 *gPartListsB[];
 
-extern u8 gSys[];
 
 struct RecordSource
 {
@@ -156,7 +158,7 @@ void sprite_update_cd0(struct ObjNode *obj)
                 ((struct Lo2Bits *)&obj->flags13)->lo2 = 0;
             else
             {
-                sys = gSys;
+                sys = (u8 *)&gSys;
                 ((struct Lo2Bits *)&obj->flags13)->lo2 = ((((u32)sys[0x888] << 26) >> 31) + 1);
             }
         }
@@ -254,7 +256,7 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
         src = dataTbl + ((u32 *)dataTbl)[dataIndex];
         palette = gPartCounts[bank2][index2];
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
 
             if ((sys[0x888] & 6) == 2 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
                 part = gPartListsB[bank2][index2];
@@ -407,7 +409,7 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
     dataSrc = dataTbl + ((u32 *)dataTbl)[dataIndex];
     palette = gPartCounts[bank2][index2];
     {
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
 
         if ((sys[0x888] & 6) == 2 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
             partList = gPartListsB[bank2][index2];
@@ -655,7 +657,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     {
         count = gPartCounts[bank][index];
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
 
             if ((sys[0x888] & 6) == 2 && gPartListsA[bank] != NULL && !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
@@ -679,7 +681,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
             if (noCopy == 0)
             {
                 cpu_set(src + n * 0x20, (u8 *)0x02000280 + slot * 32, 0x10);
-                *(u16 *)gSys |= 1 << slot;
+                gSys.objPalDirty |= 1 << slot;
             }
             slot++;
         }

@@ -25,6 +25,9 @@
 #include "actor/actor_candidates.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -38,7 +41,6 @@
 extern struct World *gWorld;
 extern u8 *gParty;
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -657,7 +659,7 @@ void hero_b_step_window_4008(struct HeroBody *owner)
         else if (kind == 0x40)
             set_body_part((struct SpriteObj *)a_body, 0xFF000000, 0x18, 0, 0);
 
-        if ((gWorld->modeByte & 0xC0) != 0 && (((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, a_body, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -673,7 +675,7 @@ void hero_b_step_window_4008(struct HeroBody *owner)
             }
             b_body->unkAE = (b_body->unkAE & 0xFFF) | 0x3000;
         }
-        else if ((((struct SysKeys3E *)gSys)->keys & 2) != 0)
+        else if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(3, b_body, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -711,7 +713,7 @@ void hero_b_step_window_4008(struct HeroBody *owner)
     if (b_body->progress > end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();
@@ -932,7 +934,7 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
     if (step_in_window(bodyB, lead7, endStep))
     {
         set_body_part((struct SpriteObj *)bodyB, 2, 0x18, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, bodyB, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)bodyB);
@@ -968,7 +970,7 @@ void hero_b_partner_height_4c48(struct HeroBody *body)
     if (bodyB->progress > endStep)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

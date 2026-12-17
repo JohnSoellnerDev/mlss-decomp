@@ -16,6 +16,9 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct MotionObj
 {
@@ -59,7 +62,6 @@ struct ListOwner
     u8 filler0[0x3C];
     u32 owner;
 };
-extern u8 gSys[];
 
 
 struct ListNode
@@ -597,7 +599,7 @@ void scene_obj_list_pass(struct ObjList *head)
         list->owner + 0xA14);
     emitHook = (void **)&gUnk_03000D4C;
     owner = list->owner;
-    sys = (u8 *)gSys;
+    sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x880) = ((u32 (*)(u32, u32))*emitHook)(owner, *(u32 *)(sys + 0x880));
 }
 

@@ -17,6 +17,9 @@
 #include "scene/script_owner.h"
 #include "text/text_box.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ScriptObj;
 
@@ -187,7 +190,6 @@ extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
-extern u8 gSys[];
 extern u8 *gWorkBuf;
 void slot_read_pos(void *obj, s32 idx, s16 *a, s16 *b, s16 *c);
 void slot_set_pos_abs(void *obj, u32 idx, s32 x, s32 y, s32 z);
@@ -413,7 +415,7 @@ u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
  * that key is disabled, so the stored enable mask is its inverse. */
 u32 cmd_key_word(void *obj, u32 unused, u32 *args)
 {
-    struct SysKeys78 *sys = (struct SysKeys78 *)gSys;
+    struct SysKeys78 *sys = (struct SysKeys78 *)&gSys;
     u16 enable = ~*args & 0x3FF;
 
     sys->keys.low = enable;

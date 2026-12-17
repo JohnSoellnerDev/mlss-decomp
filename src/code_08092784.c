@@ -13,6 +13,9 @@
 #include "hero/bros_charge.h"
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 /* obj->action bits that interrupt a move in progress (it then calls end_action) */
@@ -68,7 +71,6 @@ extern u8 *gWorld;
 extern u8 gAnim278[];
 extern u8 gAnim374[];
 extern u8 gAnim284[];
-extern struct KeyState gSys;
 
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
@@ -263,7 +265,7 @@ void hold_charge_a(struct Obj *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0x2025, 3);
     if (obj->step != 8)
     {
-        if ((gSys.unk3C & obj->buttons) == 0)
+        if ((gSys.keys[1].held & obj->buttons) == 0)
         {
             obj->step *= 2;
             obj->state = charge_release_hold_release_a;
@@ -343,7 +345,7 @@ void charge_release_hold_idle_a(struct Obj *obj)
         end_action((struct Actor *)obj);
         return;
     }
-    held = gSys.unk3C & obj->buttons;
+    held = gSys.keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(5, mt19937_next()) + 0xA;
@@ -498,7 +500,7 @@ void charge_release_hold_step_a(struct Obj *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0x2054, 3);
     if (obj->step != 12)
     {
-        if ((gSys.unk3C & obj->buttons) == 0)
+        if ((gSys.keys[1].held & obj->buttons) == 0)
         {
             obj->step *= 3;
             obj->state = hold_release_b;
@@ -574,7 +576,7 @@ void charge_release_hold_idle_b(struct Obj *obj)
         end_action((struct Actor *)obj);
         return;
     }
-    held = gSys.unk3C & obj->buttons;
+    held = gSys.keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(5, mt19937_next()) + 0xA;
@@ -1086,7 +1088,7 @@ void hold_charge_b(struct Obj *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, ANIM_CHARGE_WINDUP, 3);
     if (obj->step != 8)
     {
-        if ((gSys.unk3C & obj->buttons) == 0)
+        if ((gSys.keys[1].held & obj->buttons) == 0)
         {
             obj->step *= 2;
             obj->state = hold_release_c;
@@ -1162,7 +1164,7 @@ void hold_decay_hold_idle_a(struct Obj *obj)
         end_action((struct Actor *)obj);
         return;
     }
-    held = gSys.unk3C & obj->buttons;
+    held = gSys.keys[1].held & obj->buttons;
     if (held == 0)
     {
         obj->timer = rand_below(5, mt19937_next()) + 10;

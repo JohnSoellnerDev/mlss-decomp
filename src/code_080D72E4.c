@@ -13,6 +13,9 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct WorldModeBits
 {
@@ -22,7 +25,6 @@ struct WorldModeBits
 } __attribute__((packed));
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 static inline void world_mode_set_bit4(void)
@@ -87,7 +89,7 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
         if (step_in_window(b, mark, full))
         {
             set_body_part((struct SpriteObj *)a, 1, -8, -0x24, 0);
-            if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+            if ((gSys.keys[1].pressed & 1) != 0)
             {
                 body_set_pose(1, a, 0x2E, -8);
                 obj_free_parts((struct SpriteObj *)a);
@@ -124,9 +126,9 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     if (b->progress > full)
         goto finish;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto finish;
     }
 

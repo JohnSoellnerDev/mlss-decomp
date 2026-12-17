@@ -9,6 +9,9 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct RawKeys
 {
@@ -17,7 +20,6 @@ struct RawKeys
     u16 keys2A;
 };
 
-extern struct RawKeys gSys;
 
 extern const u8 gStackClass[];
 extern const u8 gHeapTagStackPart1[];
@@ -335,7 +337,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
     struct ChildPart *part;
     s32 speed;
 
-    if (gSys.keys & B_BUTTON)
+    if (gSys.keys[0].held & B_BUTTON)
     {
         part = obj->part6C;
         speed = part->unk70 + 0x20;
@@ -354,7 +356,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
         obj_step_bounce((struct EffectObj *)part);
     }
 
-    if (gSys.keys & A_BUTTON)
+    if (gSys.keys[0].held & A_BUTTON)
     {
         part = obj->part70;
         speed = part->unk70 + 0x20;
@@ -373,7 +375,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
         obj_step_bounce((struct EffectObj *)part);
     }
 
-    if (gSys.keys & (A_BUTTON | B_BUTTON))
+    if (gSys.keys[0].held & (A_BUTTON | B_BUTTON))
         obj_set_flag88_slot97((struct EffectObj *)obj);
     else
         obj_clear_flag88_slot97((struct EffectObj *)obj);
@@ -849,7 +851,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   zero = 0;
   cpu_fast_set(&zero, (void *) 0x06007800, 0x01000200);
   off = 0x888;
-  if (((*(((u8 *) (&gSys)) + off)) & 6) == 2)
+  if (((*(((u8 *) ((struct RawKeys *)&gSys)) + off)) & 6) == 2)
   {
     vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = gUnk_02000080);
   }
@@ -915,7 +917,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   {
     u16 unk0;
     u16 unk2;
-  } *) (&gSys))->unk2 = 0xFFFF;
+  } *) ((struct RawKeys *)&gSys))->unk2 = 0xFFFF;
   return obj;
 }
 
@@ -1090,7 +1092,7 @@ void obj_step_stage2(struct StageObj *obj)
     case 8:
     case 9:
     case 10:
-        if ((gSys.keys2A & 8) != 0)
+        if ((gSys.keys[0].pressed & 8) != 0)
         {
             if (obj->partA->unk88 != 0)
             {
@@ -1252,7 +1254,7 @@ s32 obj_list_count_value(void *list, u32 kind);
    and the stage moves on when the bounce ends. */
 void obj_spawn_phase(struct StageObj *obj)
 {
-    u16 pressed = gSys.keys2A & 8;
+    u16 pressed = gSys.keys[0].pressed & 8;
     struct PartA *partA;
     s32 puffKind;
     u32 frame;

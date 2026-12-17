@@ -12,6 +12,9 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 struct Timer
 {
     u16 limit;   /* frames to count to */
@@ -739,7 +742,6 @@ struct PairObj
     struct PairChild *unkC;
 };
 
-extern u8 gSys[];
 extern s16 gAnimLangPairChildA[];
 extern s16 gAnimLangPairChildB[];
 extern u8 gObjScript08213904[];
@@ -754,7 +756,7 @@ static inline void set_pair_child_table(struct PairChild *child, u8 *table)
 
 static inline void load_pair_record(void *sprite, s16 *table)
 {
-    obj_load_record(sprite, *(s16 *)((u8 *)table + (gSys[0x8C0] << 1)), 0, 0, 0);
+    obj_load_record(sprite, *(s16 *)((u8 *)table + (gSys.lang << 1)), 0, 0, 0);
 }
 
 /* Shows the rope-jump level banner for `level` (1..ROPE_JUMP_LEVELS): its first part gets the
@@ -915,7 +917,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
     set_pair_child_table((struct PairChild *) children[i], *((u8 **) (((u8 *) gObjGroup500bClasses) + classOfs)));
   }
 
-  obj_load_record((void *) ((struct BigObj *) obj->unkC)->unk10, gAnimLangChildC[gSys[0x8C0]], 0, 0, 0);
+  obj_load_record((void *) ((struct BigObj *) obj->unkC)->unk10, gAnimLangChildC[gSys.lang], 0, 0, 0);
   obj_refresh_children((struct Obj *)obj);
   return obj;
 }
@@ -958,12 +960,12 @@ void obj_init_children_classes(struct BigObj **children, u8 flagged)
     }
     if (flagged)
     {
-        obj_load_record((void *)children[3]->unk10, gAnimLangChildCFlagged[gSys[0x8C0]], 0, 0, 0);
+        obj_load_record((void *)children[3]->unk10, gAnimLangChildCFlagged[gSys.lang], 0, 0, 0);
         big_obj_set_fields_18(children[3], 0x3C00, -0x1000, 0);
     }
     else
     {
-        obj_load_record((void *)children[3]->unk10, gAnimLangChildC[gSys[0x8C0]], 0, 0, 0);
+        obj_load_record((void *)children[3]->unk10, gAnimLangChildC[gSys.lang], 0, 0, 0);
     }
 }
 

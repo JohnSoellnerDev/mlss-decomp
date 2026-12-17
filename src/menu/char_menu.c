@@ -25,6 +25,9 @@
 #include "menu/party_stats.h"
 #include "text/text_window.h"
 #include "script/party_rewards.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u8 *gParty;
 extern struct GearRow gRowTable[];
@@ -575,7 +578,6 @@ extern const u8 gTagMscr[];
 extern const struct SelEntry gSelTableA[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
-extern struct WindowSys gSys;
 extern void (*gUnk_03000C78)(void);
 extern void (*gUnk_03000C84)(void *src, void *dst);
 extern u8 gUnk_03000C80;
@@ -856,12 +858,12 @@ void window_obj_step(struct WindowObj *obj)
         break;
     case 1:
         gUnk_03000C78 = NULL;
-        gSys.unk884 = 0;
+        gSys.palMask = 0;
         obj->p170 = (void *)rom_table_entry(0, NULL);
         obj->size16C = read_varlen_plus1(obj->p170);
         obj->p174 = heap_alloc_raw(1, obj->size16C, gTagWork);
         gUnk_03000C84(obj->p170, obj->p174);
-        obj->p170 = (void *)rom_table_entry(gSys.language + 1, NULL);
+        obj->p170 = (void *)rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->p170, (u8 *)obj->p174 + 0x1400, 0);
         obj->state = 2;
         break;
@@ -904,7 +906,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->size178 = read_varlen_plus1(obj->p170);
         obj->p174 = heap_alloc_raw(1, obj->size178, gTagWork);
         gUnk_03000C84(obj->p170, obj->p174);
-        obj->p170 = (void *)rom_table_entry(gSys.language + 0xE, NULL);
+        obj->p170 = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
         unpack_to_block(obj->p170, (u8 *)obj->p174 + 0x3800, 0);
         obj->state = 8;
         break;
@@ -956,12 +958,12 @@ void window_obj_step(struct WindowObj *obj)
     case 10:
     {
 
-        if (!(gSys.options888 & 6))
+        if (!(((struct WindowSys *)&gSys)->options888 & 6))
             obj->p170 = (void *)rom_table_entry(0x13, &size);
         else
             obj->p170 = (void *)rom_table_entry(0x14, &size);
         cpu_set(obj->p170, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
-        gSys.dirty2 = 0xFFFF;
+        gSys.bgPalDirty = 0xFFFF;
         gUnk_02000012 = 0xE0;
         ((vu16 *)0x02000014)[0] = ((u16 *)obj->p88)[0x10] = 0;
         ((vu16 *)0x02000014)[1] = ((u16 *)obj->p88)[0x11] = 0;
@@ -995,7 +997,7 @@ void window_obj_step(struct WindowObj *obj)
             if (obj->sub28->busy1C != 0)
                 break;
             cpu_set(obj->sub28->p78, gUnk_02000160, 0x04000028);
-            gSys.dirty2 = 0xFFFF;
+            gSys.bgPalDirty = 0xFFFF;
         }
         gUnk_03000C78 = sub_0800063C;
         obj->state = 14;
@@ -1073,8 +1075,8 @@ void window_obj_step(struct WindowObj *obj)
                 dmaRegs[5];
             }
             *(u16 *)gUnk_02000080 = 0;
-            gSys.dirty2 = 1;
-            gSys.keys78 = obj->shadow184;
+            gSys.bgPalDirty = 1;
+            gSys.keyMask = obj->shadow184;
             obj->settings180[8] = obj->unk186;
             obj->settings180[9] = obj->unk187;
             if (obj != NULL)

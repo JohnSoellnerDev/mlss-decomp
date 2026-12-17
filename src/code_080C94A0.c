@@ -12,9 +12,11 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 /* Hero B steps: frame and layer values when the step starts, a body part and pose on the B key
@@ -56,7 +58,7 @@ void hero_b_step_c94a0(struct HeroBody *body)
     if (step_in_window(b_body, step_start, step_end))
     {
         set_body_part((struct SpriteObj *)b_body, 2, 0, 0x14, 0);
-        if ((((struct HeroSysKeys *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(3, b_body, 0, -0x28);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -92,7 +94,7 @@ void hero_b_step_c94a0(struct HeroBody *body)
     if (b_body->progress > step_end)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or2();

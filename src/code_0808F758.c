@@ -10,8 +10,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
+#include "struct/sys.h"
 
-extern struct KeyState gSys;
+extern struct Sys gSys;
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
@@ -181,7 +182,7 @@ void orbit_step_e(struct HoldActor *obj)
     }
     if ((s16)*stepPtr != 4)
     {
-        if ((gSys.unk3C & obj->buttons) == 0)
+        if ((gSys.keys[1].held & obj->buttons) == 0)
         {
             obj->state = orbit_wait_c;
             return;

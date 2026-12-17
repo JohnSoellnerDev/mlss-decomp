@@ -22,6 +22,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
 
@@ -45,7 +48,6 @@ struct PartyFlags
     u32 set4 : 6;
 };
 
-extern struct KeyState gSys;
 
 
 /* Cutscene step: copies bit 0 of party flag sets 0 and 3 into world mode bits 6-7, then sends
@@ -270,7 +272,7 @@ void hero_a_step_wait_press(struct HeroBody *body)
     if (step_in_window(heroA, near, end))
     {
         set_body_part((struct SpriteObj *)heroA, 1, 0x18, 0, 0);
-        if ((gSys.unk3E & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(3, heroA, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -306,9 +308,9 @@ void hero_a_step_wait_press(struct HeroBody *body)
     if (heroA->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((gSys.unk3E & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

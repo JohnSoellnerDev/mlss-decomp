@@ -13,6 +13,9 @@
 #include "ram_routines.h"
 #include "struct/partner.h"
 #include "struct/data.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Pose
 {
@@ -169,7 +172,6 @@ struct World
 extern struct World *gWorld;
 extern u8 *gParty;
 extern u8 *gWorkBuf;
-extern u8 gSys[];
 
 
 u32 mt19937_next(void);
@@ -692,8 +694,8 @@ void hero_random_walk(struct Actor *hero)
     }
     hero->clock++;
 
-    if ((hero == heroA && (((struct SysKeys3E *)gSys)->keys & 1) != 0)
-        || (hero == heroB && (((struct SysKeys3E *)gSys)->keys & 2) != 0))
+    if ((hero == heroA && (gSys.keys[1].pressed & 1) != 0)
+        || (hero == heroB && (gSys.keys[1].pressed & 2) != 0))
     {
         rnd = rand_below(*(s32 *)(gWorkBuf + 0x5470), mt19937_next());
         hero->time -= (s32)((*(s32 *)(gWorkBuf + 0x5498) * 1.4

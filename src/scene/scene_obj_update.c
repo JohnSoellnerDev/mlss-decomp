@@ -25,6 +25,9 @@
 #include "scene/scene_obj_state.h"
 #include "field/obj_boxes.h"
 #include "scene/scene_obj_update.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct AttrBits
 {
@@ -272,7 +275,6 @@ struct SceneBitsF8
    (so the address is formed at the access, after the value is computed) */
 #define MEMBER(o, off, type) (((struct { u8 pad[off]; struct type t; } *)(o))->t)
 
-extern u8 gSys[];
 extern u16 gUnk_02000272;
 extern u8 *gEffectState;
 
@@ -388,7 +390,7 @@ void scene_obj_update(struct SceneObj *obj)
         {
             gUnk_02000272 = obj->half0FE;
             MEMBER(obj, 0xFD, SceneBits8).b3 = 0;
-            ((struct SysDisplay *)gSys)->dispcnt |= 0x8000;
+            gSys.bgPalDirty |= 0x8000;
         }
         update_link_slot();
         obj_sequence_step((struct Obj *)obj);

@@ -18,6 +18,9 @@ void thunk_set_r0_91_jump(void);
 #include "struct/sprite_pos.h"
 #include "struct/bg_req_bits.h"
 #include "struct/save_opts.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 void voice_setup_params(void *track, void *src, u32 pitch, u32 a3, u32 a4, u32 a5, u32 a6,
                         u32 a7, u32 a8, u32 a9);
@@ -26,7 +29,6 @@ u32 track_run(void *track);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
-extern u8 gSys[];
 extern u32 gVoiceListTable[];
 extern u8 *gBgRequestPtr;
 struct WinObj;
@@ -395,7 +397,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   gUnk_02000054 = 0x10;
   *((u16 *) (((u8 *) (&gUnk_02000054)) - 0x54)) = 0;
   frame_update();
-  gSys[0x31] = 8;
+  gSys.keys[0].interval = 8;
   ((struct BoxOpts *) (&tb->unk3C))->mode = mode;
   serial_link_enable();
   child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
@@ -406,8 +408,8 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   tb->unk3D = 0;
   tb->unk1C = 0x10;
   tb->unk40 = heap_alloc(0x800, 1, gTagWinMap, 0);
-  ((struct BoxOpts *) (&tb->unk3C))->lang = gSys[0x8C0];
-  ((struct BoxOpts *) (&tb->unk3C))->opts = (((struct SysOpts *) gSys)->opt0 | (((struct SysOpts *) gSys)->opt1 << 1)) | (((((u32) gUnk_03000FFC[8]) << 26) >> 31) << 2);
+  ((struct BoxOpts *) (&tb->unk3C))->lang = gSys.lang;
+  ((struct BoxOpts *) (&tb->unk3C))->opts = (gSys.optA | (gSys.optB << 1)) | (((((u32) gUnk_03000FFC[8]) << 26) >> 31) << 2);
   tb->unk1D = 0;
   ((void (*)(u32, u8 *, u32)) gMemRoutines)(0, tb->unk48, 8);
   buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
@@ -454,7 +456,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     ((struct SpritePos *) tb->unk50)->x = 0x28;
     ((struct SpritePos *) tb->unk50)->y = 0x2F;
   }
-  if ((((struct SysBusy *) gSys)->busy & 6) == 0)
+  if ((((struct SysBusy *)&gSys)->busy & 6) == 0)
   {
     cpu_fast_set(gTextboxObjPaletteA, gUnk_02000280, 0x10);
     cpu_fast_set(gPaletteRomA, &gUnk_02000080, 0x78);
@@ -469,7 +471,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     gUnk_02000080 = 0x7FFF;
   }
   {
-    u16 *sys16 = (u16 *) gSys;
+    u16 *sys16 = (u16 *)&gSys;
     register u32 v asm("r0") = 0xFFFF;
     sys16[0] = v;
     v = -1;
@@ -569,7 +571,7 @@ static inline void tb_reset_slots(struct TextBox *tb)
 /* Starts the closing animation when the button is pressed; the caller then updates the list. */
 static inline void tb_close_step(struct TextBox *tb)
 {
-    if ((*(u16 *)(gSys + 0x2A) & 1) == 0)
+    if ((gSys.keys[0].pressed & 1) == 0)
     {
         return;
     }
@@ -579,7 +581,7 @@ static inline void tb_close_step(struct TextBox *tb)
     tb->unk48[0] |= 1;
     tb->unk48[1] = 7;
     *(u16 *)0x04000000 &= 0xFEFF;
-    gSys[0x88B] |= 1;
+    ((u8 *)&gSys)[0x88B] |= 1;
     tb->unk1D = 0x10;
     serial_schedule(0, 0x10, 0);
     set_slot_value(0x60, -1);
@@ -632,7 +634,7 @@ static inline void tb_teardown(struct TextBox *tb, u32 scene_arg, u16 *bldcnt)
         {
             serial_link_disable();
         }
-        gSys[0x31] = 2;
+        gSys.keys[0].interval = 2;
         *(u16 *)0x02000000 = 0; /* DISPCNT shadow */
         *bldcnt = 0x10;
         task_remove((struct ListNode *)tb, 3);
@@ -672,7 +674,7 @@ void textbox_task_step(struct TextBox *tb)
         }
         if (tb->unk1D != 0)
             break;
-        if (((struct SysKeys *)gSys)->pressed & 1)
+        if (gSys.keys[0].pressed & 1)
         {
             if ((s8)tb->unk3D != 0)
                 break;
@@ -682,7 +684,7 @@ void textbox_task_step(struct TextBox *tb)
             tb->state = 2;
             break;
         }
-        if (((struct SysKeys *)gSys)->pressed & 2)
+        if (gSys.keys[0].pressed & 2)
         {
             if ((u8)apply_display_flags(tb))
             {
@@ -694,14 +696,14 @@ void textbox_task_step(struct TextBox *tb)
             tb->state = 6;
             break;
         }
-        if (((struct SysKeys *)gSys)->unk2E & 0x40)
+        if (gSys.keys[0].fired & 0x40)
         {
             tb->unk3D--;
             if ((s8)tb->unk3D < 0)
                 tb->unk3D = 3;
             set_slot_value(0x5F, -1);
         }
-        else if (((struct SysKeys *)gSys)->unk2E & 0x80)
+        else if (gSys.keys[0].fired & 0x80)
         {
             tb->unk3D++;
             if ((s8)tb->unk3D > 3)
@@ -716,7 +718,7 @@ void textbox_task_step(struct TextBox *tb)
         case 1:
             if ((((struct BoxOpts *)&tb->unk3C)->opts ^ 1) & 1)
             {
-                if ((((struct SysKeys *)gSys)->pressed & 0x20) == 0)
+                if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 1;
                 textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
@@ -725,17 +727,17 @@ void textbox_task_step(struct TextBox *tb)
                 tb->state = 3;
                 break;
             }
-            if ((((struct SysKeys *)gSys)->pressed & 0x10) == 0)
+            if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
             ((struct BoxOpts *)&tb->unk3C)->opts &= 0xFE;
             set_slot_value(0x5F, -1);
             break;
         case 2:
-            if ((((struct SysBusy *)gSys)->busy & 6) != 2)
+            if ((((struct SysBusy *)&gSys)->busy & 6) != 2)
                 break;
             if (!(2 & ((struct BoxOpts *)&tb->unk3C)->opts))
             {
-                if ((((struct SysKeys *)gSys)->pressed & 0x20) == 0)
+                if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 2;
                 textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
@@ -744,16 +746,16 @@ void textbox_task_step(struct TextBox *tb)
                 tb->state = 4;
                 break;
             }
-            if ((((struct SysKeys *)gSys)->pressed & 0x10) == 0)
+            if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
             ((struct BoxOpts *)&tb->unk3C)->opts &= 0xFD;
-            ((struct SysOpts *)gSys)->opt1 = 0;
+            gSys.optB = 0;
             set_slot_value(0x5F, -1);
             break;
         case 3:
             if (!(((struct BoxOpts *)&tb->unk3C)->opts & 4))
             {
-                if ((((struct SysKeys *)gSys)->pressed & 0x20) == 0)
+                if ((gSys.keys[0].pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 4;
                 textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
@@ -762,7 +764,7 @@ void textbox_task_step(struct TextBox *tb)
                 tb->state = 5;
                 break;
             }
-            if ((((struct SysKeys *)gSys)->pressed & 0x10) == 0)
+            if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
             ((struct BoxOpts *)&tb->unk3C)->opts &= 0xFB;
             set_slot_value(0x5F, -1);
@@ -773,13 +775,13 @@ void textbox_task_step(struct TextBox *tb)
     case 2:
         if ((s8)tb->unk48[1] == 0)
         {
-            if (((struct SysKeys *)gSys)->pressed & 3)
+            if (gSys.keys[0].pressed & 3)
             {
                 if ((tb->unk3C & 1) == 0)
                 {
                     ((struct SpritePos *)tb->unk50)->x = 0x28;
                     ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
-                    if (((struct SysKeys *)gSys)->pressed & 1)
+                    if (gSys.keys[0].pressed & 1)
                     {
                         ((struct BoxOpts *)&tb->unk3C)->lang = tb->unk3E;
                         load_tiles_and_voice((struct WinObj *)tb, 1);
@@ -807,7 +809,7 @@ void textbox_task_step(struct TextBox *tb)
                 obj_release_slots(tb->unk50);
                 break;
             }
-            if (((struct SysKeys *)gSys)->unk2E & 0x40)
+            if (gSys.keys[0].fired & 0x40)
             {
                 if ((s8)tb->unk3E == 0)
                     tb->unk3E = 4;
@@ -815,7 +817,7 @@ void textbox_task_step(struct TextBox *tb)
                     tb->unk3E--;
                 set_slot_value(0x5F, -1);
             }
-            else if (((struct SysKeys *)gSys)->unk2E & 0x80)
+            else if (gSys.keys[0].fired & 0x80)
             {
                 if ((s8)tb->unk3E == 4)
                     tb->unk3E = 0;
@@ -838,7 +840,7 @@ void textbox_task_step(struct TextBox *tb)
     case 3:
         if ((s8)tb->unk48[1] == 0)
         {
-            if ((((struct SysKeys *)gSys)->pressed & 1) == 0)
+            if ((gSys.keys[0].pressed & 1) == 0)
                 break;
             ((struct SpritePos *)tb->unk50)->x = 0x28;
             ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
@@ -867,7 +869,7 @@ void textbox_task_step(struct TextBox *tb)
     case 4:
         if ((s8)tb->unk48[1] == 0)
         {
-            if ((((struct SysKeys *)gSys)->pressed & 1) == 0)
+            if ((gSys.keys[0].pressed & 1) == 0)
                 break;
             ((struct SpritePos *)tb->unk50)->x = 0x28;
             ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
@@ -875,7 +877,7 @@ void textbox_task_step(struct TextBox *tb)
             tb->unk48[0] |= 1;
             tb->unk48[1] = 7;
             *(u16 *)0x02000000 &= 0xFEFF;
-            ((struct SysOpts *)gSys)->opt1 = 1;
+            gSys.optB = 1;
             tb->unk1D = 0x10;
             serial_schedule(0, 0x10, 0);
             set_slot_value(0x60, -1);
@@ -899,7 +901,7 @@ void textbox_task_step(struct TextBox *tb)
     case 5:
         if ((s8)tb->unk48[1] == 0)
         {
-            if ((((struct SysKeys *)gSys)->pressed & 1) == 0)
+            if ((gSys.keys[0].pressed & 1) == 0)
                 break;
             ((struct SpritePos *)tb->unk50)->x = 0x28;
             ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
@@ -935,7 +937,7 @@ void textbox_task_step(struct TextBox *tb)
     case 7:
         if ((s8)tb->unk48[1] == 0)
         {
-            if (--tb->unk1C != 0 && (((struct SysKeys *)gSys)->pressed & 0xB) == 0)
+            if (--tb->unk1C != 0 && (gSys.keys[0].pressed & 0xB) == 0)
                 break;
             if ((tb->unk3C & 1) == 0)
             {
@@ -988,7 +990,7 @@ void textbox_task_step(struct TextBox *tb)
                 heap_free_b(tb->unk38);
                 if ((tb->unk3C & 1) == 0)
                     serial_link_disable();
-                gSys[0x31] = 2;
+                gSys.keys[0].interval = 2;
                 *(u16 *)0x02000000 = 0;
                 *(u16 *)0x02000050 = 0x10;
                 task_remove((struct ListNode *)tb, 3);
@@ -1016,7 +1018,7 @@ void textbox_task_step(struct TextBox *tb)
             heap_free_b(tb->unk38);
             if ((tb->unk3C & 1) == 0)
                 serial_link_disable();
-            gSys[0x31] = 2;
+            gSys.keys[0].interval = 2;
             *(u16 *)0x02000000 = 0;
             gUnk_02000050 = 0x10;
             task_remove((struct ListNode *)tb, 3);
@@ -1034,10 +1036,10 @@ u32 apply_display_flags(struct TextBox *tb)
 {
     u32 bit;
 
-    gSys[0x8C0] = ((struct BoxOpts *)&tb->unk3C)->lang;
-    ((struct SysOpts *)gSys)->opt0 = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
+    gSys.lang = ((struct BoxOpts *)&tb->unk3C)->lang;
+    gSys.optA = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
     bit = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
-    ((struct SysOpts *)gSys)->opt1 = bit;
+    gSys.optB = bit;
     ((struct SaveOpts *)(gUnk_03000FFC + 8))->lang = ((struct BoxOpts *)&tb->unk3C)->lang;
     ((struct SaveOpts *)(gUnk_03000FFC + 8))->opt0 = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
     ((struct SaveOpts *)(gUnk_03000FFC + 8))->opt1 = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
@@ -1061,7 +1063,7 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
     do
     {
         /* printer, tiles, line width 32 tiles, margins 4/0, spacing 0/1, space width 2, colour, font 0 */
-        if ((((struct SysBusy *)gSys)->busy & 6) != 2 && item == 2)
+        if ((((struct SysBusy *)&gSys)->busy & 6) != 2 && item == 2)
         {
             voice_setup_params(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, item, 7, 0);
         }

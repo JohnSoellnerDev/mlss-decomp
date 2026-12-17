@@ -16,9 +16,11 @@
 #include "hero/pair_scan.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -81,7 +83,7 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (step_in_window(body_b, stepStart, stepEnd))
     {
         set_body_part((struct SpriteObj *)body_a, 1, 0x16, 0, 1);
-        if ((gSys.unk3E & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
             body_b->unkAE = (body_b->unkAE & 0xFFF) | 0x2000;
     }
 
@@ -104,9 +106,9 @@ void hero_b_step_window_a568(struct HeroBody *body)
     if (body_b->progress > stepEnd)
         goto judged;
 
-    if ((gSys.unk3E & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((gSys.unk3E & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto judged;
     }
 

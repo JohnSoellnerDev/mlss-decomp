@@ -12,6 +12,9 @@
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct CamPos;
 
@@ -203,7 +206,6 @@ struct LineTables
     u16 unk1CC[0xE4];  /* per scanline: backdrop colour (BG palette entry 0) */
 };
 
-extern struct KeyState gSys;
 extern u8 gUnk_02000048[];
 extern u8 gUnk_02000050[];
 extern u8 *gUnk_03001014;
@@ -755,7 +757,7 @@ void irq_copy_tilemaps(void)
     {
         dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x1064));
     }
-    gSys.pressed |= 0x7FFF;
+    gSys.bgPalDirty |= 0x7FFF;
 }
 
 /* Inserts obj into the task list with the given kind, then gives it the scene display class (gSceneDisplayClass). Returns obj. */
@@ -949,13 +951,13 @@ void *obj_init_ext_fields(void *obj)
  * held 0x10 (right) / 0x20 (left) change unk508 (X), held 0x80 (down) / 0x40 (up) change unk50C (Y). */
 void cam_pan_by_keys(struct CamObj *cam)
 {
-    if (gSys.unk28 & 0x10)
+    if (gSys.keys[0].held & 0x10)
         cam->unk508 += 0x400;
-    if (gSys.unk28 & 0x20)
+    if (gSys.keys[0].held & 0x20)
         cam->unk508 -= 0x400;
-    if (gSys.unk28 & 0x80)
+    if (gSys.keys[0].held & 0x80)
         cam->unk50C += 0x400;
-    if (gSys.unk28 & 0x40)
+    if (gSys.keys[0].held & 0x40)
         cam->unk50C -= 0x400;
 }
 
@@ -1202,7 +1204,7 @@ void bg_update_wave(void)
     dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x1064));
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
-    gSys.pressed |= 0xF;
+    gSys.bgPalDirty |= 0xF;
     fx = (struct HblankFxState *)gUnk_03001020;
     if (fx->unk1CC2 != 0)
     {
@@ -1480,7 +1482,7 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind, u8 *data)
     }
 
     cpu_fast_set(gSceneTilemap, (void *)0x06009000, 0x400);
-    gSys.pressed |= 0xFF;
+    gSys.bgPalDirty |= 0xFF;
     for (j = 0; j < 0x40; j++)
     {
         ((struct HblankFxState *)game)->unk1CC4[j] = palette_half(&gScenePaletteA[j]);
@@ -1538,7 +1540,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
         cam_free(cam, 3);
     }
     heap_free(gUnk_0300101C);
-    gSys.pressed = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
     ((struct ObjBit5 *)((u8 *)&gSys + 0x888))->bit5 = 0;
     set_flags_2_3((u8 *)scene->unk14);
     obj_run_callbacks();

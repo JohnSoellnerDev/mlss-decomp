@@ -24,10 +24,12 @@
 #include "system/agb_main.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
 
-extern struct KeyState gSys;
 
 struct WorldModeBits
 {
@@ -485,7 +487,7 @@ void hero_b_arrive_59a8(struct HeroBody *body)
     if (step_in_window(b, near, end))
     {
         set_body_part((struct SpriteObj *)a, 1, 0, -0x22, 0);
-        if ((gSys.unk3E & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(1, a, -0x16, -0x22);
             obj_free_parts((struct SpriteObj *)a);
@@ -521,9 +523,9 @@ void hero_b_arrive_59a8(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((gSys.unk3E & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -626,7 +628,7 @@ void hero_b_step_done_6274(struct HeroBody *body)
     if (step_in_window(b, lead7, end))
     {
         set_body_part((struct SpriteObj *)b, 2, 0x18, 0, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, b, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)b);
@@ -662,7 +664,7 @@ void hero_b_step_done_6274(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();
@@ -919,7 +921,7 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
     if (step_in_window(b, near, end))
     {
         set_body_part((struct SpriteObj *)b, 2, 0x18, 0, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, b, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)b);
@@ -955,7 +957,7 @@ void hero_b_step_to_partner_6da0(struct HeroBody *body)
     if (b->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

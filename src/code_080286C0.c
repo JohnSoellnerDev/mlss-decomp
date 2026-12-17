@@ -23,6 +23,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "field/pair_sub_actions.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ByteBit5
 {
@@ -332,7 +335,6 @@ extern u8 gUnk_02000080[];
 extern const u8 gTagBtl[];
 extern const u8 gTagEndd[];
 extern const u16 gLookup13b4Ids[];
-extern u8 gSys[];
 extern u16 gUnk_02000008;
 extern u32 gUnk_03000E00;
 extern u32 gUnk_03000E04;
@@ -625,7 +627,7 @@ void apply_key_filter(struct SceneObj *obj, u16 keepMask)
   u16 oldEnableBlocked;
   struct KeyRegs *keys;
   blockMask = (~keepMask) & 0x3FF;
-  keys = (struct KeyRegs *) gSys;
+  keys = (struct KeyRegs *)&gSys;
   oldEnableBlocked = keys->enable78 & blockMask;
   keys->enable78 = (~keepMask) & 0x3FF;
   if ((obj->keyFlags & 0x20) == 0)

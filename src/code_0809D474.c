@@ -16,6 +16,9 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 
@@ -70,7 +73,6 @@ extern struct World *gWorld;
 /* ActorData.poseOfs is -1 for the hero driven by the A button, else the B button */
 #define HERO_BUTTON(data) (((data)->partner == -1) ? A_BUTTON : B_BUTTON)
 
-extern u8 gSys[];
 extern s8 gPairStartByte;
 extern const s8 gPairCountTable[];
 extern const s16 gStepSpeedTable[];
@@ -605,7 +607,7 @@ void slide_and_settle(struct ActorBody *body)
     }
     hero = body->data;
     button = HERO_BUTTON(hero);
-    if ((((struct SysKeys3E *)gSys)->keys & button) == 0)
+    if ((gSys.keys[1].pressed & button) == 0)
     {
         return;
     }

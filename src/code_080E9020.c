@@ -11,6 +11,9 @@
 #include "text/text_window.h"
 #include "system/agb_main.h"
 #include "scene/obj_blocks.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SlotObj
 {
@@ -77,7 +80,6 @@ struct PartyHero
 
 #define PARTY_HERO_COUNT 2
 
-extern u8 gSys[];
 extern u8 gItemTable[];
 extern u8 *gParty;
 extern void *gUnk_03000FB8;
@@ -470,7 +472,7 @@ char *text_copy_entry(char *dst, u16 idx)
     offset = (idx & 0xFF) << 4;
     items += 0xC;
     item = items + offset;
-    lang = gSys[0x8C0];
+    lang = gSys.lang;
     names = *(u8 ***)item;
     src = *(u8 **)names[lang];
     out = (u8 *)dst;
@@ -800,7 +802,7 @@ u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
  * second in bits 0-7. unused0 is not read. */
 u32 lang_table_pair(u32 unused0, u8 **table)
 {
-    u8 *entry = table[gSys[0x8C0]];
+    u8 *entry = table[gSys.lang];
 
     return (entry[0] << 16) | entry[1];
 }

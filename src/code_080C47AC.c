@@ -21,6 +21,9 @@
 #include "actor/actor_candidates.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -29,7 +32,6 @@
 #define HERO_TIMER_COUNT_MASK 0xFFF
 
 extern struct World *gWorld;
-extern u8 gSys[];
 /* (x, y) jitter of hero A for the first repeats, indexed by the repeat count. */
 extern s8 gJitterTable1[];
 /* Box for the later repeats' random jitter: two corners (x0, y0, x1, y1). */
@@ -154,7 +156,7 @@ void hero_a_step_window_c491c(struct HeroBody *body)
     if (step_in_window(heroA, lead6, end))
     {
         set_body_part((struct SpriteObj *)heroA, 1, 0x18, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, heroA, 0x14, -0x14);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -190,9 +192,9 @@ void hero_a_step_window_c491c(struct HeroBody *body)
     if (heroA->progress > end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -299,7 +301,7 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
     if (step_in_window(heroA, lead6, stepEnd))
     {
         set_body_part((struct SpriteObj *)heroA, 1, 0x18, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, heroA, 0x14, -0x14);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -335,9 +337,9 @@ void hero_a_step_pose_c5054(struct HeroBody *body)
     if (heroA->progress > stepEnd)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -617,7 +619,7 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
     if (step_in_window(body_a, stepLo, stepEnd))
     {
         set_body_part((struct SpriteObj *)body_a, 1, 0, 0x14, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, body_a, 0x14, -0x14);
             obj_free_parts((struct SpriteObj *)body_a);
@@ -653,9 +655,9 @@ void hero_a_jitter_step_5ca4(struct HeroBody *body)
     if (body_a->progress > stepEnd)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

@@ -19,6 +19,9 @@
 #include "system/agb_main.h"
 #include "system/driver_params.h"
 #include "system/save_game.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ScreenObj
 {
@@ -230,7 +233,6 @@ extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat r
 #define KEY_REPEAT_RATE 9           /* byte of gUnk_03000388: frames between repeats */
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
-extern u8 gSys[];
 extern void (*gUnk_03000C84)(const u8 *src, void *dst);
 
 void cpu_set(const void *src, void *dst, u32 ctl);
@@ -369,9 +371,9 @@ void screen_obj_free(struct ScreenObj *screen, u32 taskKind)
     *(u16 *)0x02000048 = 0;
     *(u16 *)0x0200004A = 0;
     *(u16 *)0x02000050 = 0;
-    ((struct SysFlags888 *)gSys)->bits.bit5 = 0;
-    ((struct SysFlags888 *)gSys)->bits.bit3 = 0;
-    ((struct SysFlags888 *)gSys)->bits.bit6 = 0;
+    gSys.oamSwap = 0;
+    gSys.oamBank = 0;
+    gSys.cpuCopy = 0;
     if (screen->owner != 0)
         owner_destroy(screen->owner, 3);
     run_pending_obj_callbacks();
@@ -415,7 +417,7 @@ void save_menu_step(struct SaveMenu *obj)
         s32 font;
         s32 i;
 
-        tracks = gLangTracksB[gSys[0x8C0]];
+        tracks = gLangTracksB[gSys.lang];
         obj->saveFile = gUnk_03000FFC;
         obj->unkAF = 0;
         obj->width2 = 0;
@@ -436,7 +438,7 @@ void save_menu_step(struct SaveMenu *obj)
 
                 if (file->slots[bits >> 30].index == 0xFF)
                 {
-                    tables = gLangTracksB[gSys[0x8C0]];
+                    tables = gLangTracksB[gSys.lang];
                     obj->unkB0 = 1;
                     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk70, 0x1C);
                     obj->unk82 = 0xFFFF;
@@ -525,7 +527,7 @@ void save_menu_step(struct SaveMenu *obj)
         u8 *sys;
 
         gUnk_03000C78 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->unk94 = (const u8 *)rom_table_entry(6, 0);
         obj->unk90 = read_varlen_plus1((u8 *)obj->unk94);
@@ -568,7 +570,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unk9C = read_varlen_plus1((u8 *)obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk9C, gSaveMenuGfxTag);
         gUnk_03000C84(obj->unk94, obj->unk98);
-        obj->unk94 = (const u8 *)rom_table_entry(gSys[0x8C0] + 0x26, 0);
+        obj->unk94 = (const u8 *)rom_table_entry(gSys.lang + 0x26, 0);
         unpack_to_block(obj->unk94, (u8 *)obj->unk98 + 0x1400, 0);
         obj->state = 7;
         break;
@@ -612,7 +614,7 @@ void save_menu_step(struct SaveMenu *obj)
         s32 len;
 
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
 
             if ((sys[0x888] & 6) == 0)
                 obj->unk94 = (const u8 *)rom_table_entry(0x2B, (u32 *)&len);
@@ -621,7 +623,7 @@ void save_menu_step(struct SaveMenu *obj)
         }
         cpu_set(obj->unk94, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
             s32 all = 0xFFFF;
 
             *(u16 *)(sys + 2) = all;
@@ -765,7 +767,7 @@ void save_menu_step(struct SaveMenu *obj)
             }
             if (!((struct SaveMenuSpriteFlags *)obj->unk48[0])->b4)
                 break;
-            sys = gSys;
+            sys = (u8 *)&gSys;
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
             ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
             ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
@@ -794,7 +796,7 @@ void save_menu_step(struct SaveMenu *obj)
             {
                 sound_driver_init();
                 ((struct SaveFile *)obj->saveFile)->slots[(gUnk_03000D40 << 28) >> 30].index = 0xFF;
-                sys = gSys;
+                sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
                 obj->unk67 = 1;
@@ -819,7 +821,7 @@ void save_menu_step(struct SaveMenu *obj)
                 break;
             obj->unkA4 = 0xFF;
             sound_dma_reset();
-            sys = gSys;
+            sys = (u8 *)&gSys;
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 0;
         }
         break;
@@ -832,7 +834,7 @@ void save_menu_step(struct SaveMenu *obj)
             ((s16 *)obj->unk44)[1] += 4;
         if (obj->unkA4 == 0)
         {
-            u8 *sys = gSys;
+            u8 *sys = (u8 *)&gSys;
 
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
         }
@@ -861,7 +863,7 @@ void save_menu_step(struct SaveMenu *obj)
             break;
         row = obj->row & 0x7F;
         gUnk_02000080 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u16 *)(sys + 2) = 1;
         ((struct SysKeys78 *)sys)->keyEnable = obj->unkA6;
         ((u8 *)obj->keys)[KEY_REPEAT_DELAY] = obj->unkA8;
@@ -918,7 +920,7 @@ u32 save_menu_update(struct SaveMenu *menu)
         }
         obj_fill_sprite_entry(sprite);
         save_slot(0);
-        sys = gSys;
+        sys = (u8 *)&gSys;
         ((struct SysBits888 *) (&sys[0x88A]))->bit5 = 0;
         ((struct SysBits888 *) (&sys[0x88A]))->bit3 = 0;
         if (save_area_entry(menu->saveFile) == 0x113)

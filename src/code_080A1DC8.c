@@ -16,6 +16,9 @@
 #include "hero/bros_walk_to_partner.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 #define BODY_FLAG_MOTION_DONE 0x20 /* Body.flags: step_motion has reached the end of its motion */
 
@@ -87,7 +90,6 @@ extern struct World *gWorld;
 
 
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -739,7 +741,7 @@ void hero_b_move_to_partner_step(struct Body *body)
         ((struct BodyFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.timer >> 12) != 0)
         goto after;
-    if (step_in_window(&hero->body, lo, hi) && (((struct SysKeys3E *)gSys)->keys & 2))
+    if (step_in_window(&hero->body, lo, hi) && (gSys.keys[1].pressed & 2))
         heroBody->timer = (heroBody->timer & 0xFFF) | 0x2000;
     if ((heroBody->timer >> 12) != 0)
         goto after;
@@ -751,7 +753,7 @@ void hero_b_move_to_partner_step(struct Body *body)
     }
     if (heroBody->progress > hi)
         goto after;
-    if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after;
     world_mode_set_bit5();
     if (world_mode_bit2())

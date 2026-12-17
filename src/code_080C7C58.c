@@ -18,10 +18,12 @@
 #include "hero/jitter_place.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
 extern u8 *gParty;
-extern u8 gSys[];
 
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
@@ -129,7 +131,7 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
     if (step_in_window(a_body, step_lo, step_end))
     {
         set_body_part((struct SpriteObj *)a_body, 1, 0, 0x14, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, a_body, 0x14, -0x14);
             obj_free_parts((struct SpriteObj *)a_body);
@@ -165,9 +167,9 @@ void hero_a_jitter_step_alt_7d58(struct HeroBody *body)
     if (a_body->progress > step_end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 
@@ -259,7 +261,7 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
     if (step_in_window(a_body, step_lo, step_end))
     {
         set_body_part((struct SpriteObj *)a_body, 1, 0, 0x14, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, a_body, 0x14, -0x14);
             obj_free_parts((struct SpriteObj *)a_body);
@@ -295,9 +297,9 @@ void hero_a_pair_step_83f8(struct HeroBody *body)
     if (a_body->progress > step_end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

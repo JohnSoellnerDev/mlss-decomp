@@ -15,6 +15,9 @@
 #include "system/agb_main.h"
 #include "hero/world_mode.h"
 #include "hero/hero_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HeroBody
 {
@@ -76,7 +79,6 @@ struct Hero
     struct HeroBody body;
 };
 
-extern struct KeyState gSys;
 
 #define KEY_A 1
 #define KEY_B 2
@@ -343,7 +345,7 @@ void hero_b_step_end_d354(struct HeroBody *body)
     if (step_in_window(body_b, windowStart, windowEnd))
     {
         set_body_part((struct SpriteObj *)body_a, 1, 0, -0x28, 2);
-        if ((gSys.unk3E & KEY_A) != 0)
+        if ((gSys.keys[1].pressed & KEY_A) != 0)
         {
             body_set_pose(3, body_a, 0x18, -0x18);
             body_b->timer = WITH_TIMING_RESULT(body_b->timer, TIMING_HIT);
@@ -371,8 +373,8 @@ void hero_b_step_end_d354(struct HeroBody *body)
         goto judged;
 
     /* a press too early, or B */
-    if ((gSys.unk3E & KEY_A) == 0)
-        if ((gSys.unk3E & (KEY_A | KEY_B)) == 0)
+    if ((gSys.keys[1].pressed & KEY_A) == 0)
+        if ((gSys.keys[1].pressed & (KEY_A | KEY_B)) == 0)
             goto judged;
 
     world_mode_or1();

@@ -10,6 +10,9 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "hero/body_steps.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -22,7 +25,6 @@
 
 
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -461,7 +463,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
     if (step_in_window(body_b, lead_step_8, end))
     {
         set_body_part((struct SpriteObj *)body_b, 2, 0x18, 0, 0);
-        if ((((struct HeroKeys3E *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, body_b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)body_b);
@@ -497,7 +499,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
     if (body_b->progress > end)
         goto after_zero;
 
-    if ((((struct HeroKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();
@@ -672,7 +674,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
     if (step_in_window(body_b, window_lo, step_end))
     {
         set_body_part((struct SpriteObj *)body_b, 2, 0x18, 0, 0);
-        if ((((struct HeroKeys3E *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, body_b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)body_b);
@@ -708,7 +710,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
     if (body_b->progress > step_end)
         goto after_zero;
 
-    if ((((struct HeroKeys3E *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

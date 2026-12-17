@@ -22,6 +22,9 @@
 #include "hero/hero_follow.h"
 #include "scene/scene_sprites.h"
 #include "scene/sprite_nodes.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ObjListHeadX
 {
@@ -86,7 +89,6 @@ extern struct ObjListHeadX gUnk_0203FFB8;
 extern struct ModelCtx *gModelCtx;
 extern const u8 gSceneObjClass[];
 extern const u8 gEntryUpdateTaskClass[];
-extern u8 gSys[];
 void *heap_free_a(void *p);
 void task_remove(void *node, u32 kind);
 void free_block_if_bit0(void *block, u32 flags);
@@ -409,12 +411,12 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     *(struct SceneObj **)(*(u8 **)effect + 0x14) = obj;
     set_flag_2_2(*(void **)effect);
 
-    sys = gSys;
+    sys = (u8 *)&gSys;
     mt19937_seed(*(u32 *)(sys + 0x8D0), *(u32 *)(sys + 0x1C));
     gUnk_03000D7C = obj;
     gUnk_03000D78 = *slot;
     *(u16 *)0x02000000 = 0;
-    *(u8 **)(o + 0xD0) = gSys + 0x3C;
+    *(u8 **)(o + 0xD0) = ((u8 *)&gSys) + 0x3C;
 
     obj->key1C = heap_alloc2(0x2C0, 1, gHeapTagObjBuf1c, 1);
     obj->attr20 = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
@@ -535,7 +537,7 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     *(u32 *)(o + 0x318) = 0;
     init_obj_slots(obj);
 
-    sys = gSys;
+    sys = (u8 *)&gSys;
     ((struct SysBits88A *)&sys[0x88A])->bit5 = 1;
     base = gEffectState;
     *(u32 *)(base + 0x528) = 0;
@@ -594,7 +596,7 @@ void obj_teardown_subs(struct SceneObj *obj, u32 flags)
     free_effect_state(obj->effect);
     run_pending_obj_callbacks();
     set_irq_callback(2, 0);
-    sys = gSys;
+    sys = (u8 *)&gSys;
     ((struct SysBits88A *)&sys[0x88A])->bit5 = 0;
     task_remove(obj, flags);
 }
@@ -691,7 +693,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         *gUnk_02000080 = SCENE_FIELD(obj, 0x128, u16);
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         *(u16 *)0x02000000 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         SCENE_MEMBER(obj, 0xFB, SceneBits).b2 = 0;
         SCENE_FIELD(obj, 0x12E, u16) = 0;
@@ -824,7 +826,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         u8 *sys;
 
         *(u16 *)0x02000000 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         text_window_open();
         obj->state = 2;
@@ -836,7 +838,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         void **slot;
 
         *(u16 *)0x02000000 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         if (obj->parts != NULL)
             set_flag_2_2(obj->parts);
@@ -851,7 +853,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         u8 *sys;
 
         *(u16 *)0x02000000 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         SCENE_MEMBER_U(obj, 0xFA, SceneLo4).lo4 = 0;
         SCENE_FIELD(obj, 0xF0, u32) = 0;

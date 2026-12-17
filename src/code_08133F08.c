@@ -10,6 +10,9 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
@@ -27,7 +30,6 @@ struct TileMap
 
 extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
-extern u8 gSys[];
 extern struct TileMap *gModelCtx;
 
 u32 query_contact();
@@ -340,7 +342,7 @@ void part_refresh_tiles(struct PartTileTask *task)
     else
     {
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gUnk_02000460, 0x20);
-        ((struct SysHead0 *)gSys)->unk0 |= 0x8000;
+        gSys.objPalDirty |= 0x8000;
         gModelCtx->cells[15] = gModelCtx->cells[14];
         gModelCtx->cells[14] = gModelCtx->cells[13];
         for (i = 0; i < 15; i++)

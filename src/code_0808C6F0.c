@@ -21,6 +21,9 @@
 #include "hero/bros_random_pause.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
@@ -83,7 +86,6 @@ struct Actor
 typedef s32 (*MathFunc)(s32, s32);
 
 extern const u8 gAnim284[];
-extern struct KeyState gSys;
 extern u8 *gWorld;
 
 struct WorldSlots
@@ -894,13 +896,13 @@ u8 try_park_in_slot(struct Actor *hero)
         return 0;
     if (hero->data->slot == HERO_INDEX_MARIO)
     {
-        if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
+        if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
             return 0;
         sprite_set_action((struct SpriteObj *)hero, 0xF, -1, 0);
     }
     else
     {
-        if ((gSys.unk3C & B_BUTTON) == 0)
+        if ((gSys.keys[1].held & B_BUTTON) == 0)
             return 0;
         sprite_set_action((struct SpriteObj *)hero, 0xF, -1, 0);
     }
@@ -924,12 +926,12 @@ void slot_wait_then_resume(struct Actor *hero)
         hero->timer = timer - 1;
         if (hero->data->slot == HERO_INDEX_MARIO)
         {
-            held = gSys.unk3C;
+            held = gSys.keys[1].held;
             button = A_BUTTON;
         }
         else
         {
-            held = gSys.unk3C;
+            held = gSys.keys[1].held;
             button = B_BUTTON;
         }
         if ((button & held) != 0)
@@ -1059,7 +1061,7 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
             set_cur_flags_both(0x40000000);
         if ((s16)obj->timer != 8)
         {
-            if ((gSys.unk3C & obj->mask) == 0)
+            if ((gSys.keys[1].held & obj->mask) == 0)
             {
                 /* let go too early */
                 obj->timer = (s16)obj->timer * 2;
@@ -1133,7 +1135,7 @@ void hold_then_orbit(struct Actor *obj)
 
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.unk3C & obj->mask;
+    held = gSys.keys[1].held & obj->mask;
     if (held == 0)
     {
         obj->unk9C = 1;
@@ -1308,7 +1310,7 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
             set_cur_flags_both(0x40000000);
         if ((s16)obj->timer != 12)
         {
-            if ((gSys.unk3C & obj->mask) == 0)
+            if ((gSys.keys[1].held & obj->mask) == 0)
             {
                 /* let go early: wind back down */
                 obj->timer = (s16)obj->timer * 3;

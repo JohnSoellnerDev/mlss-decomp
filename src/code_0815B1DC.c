@@ -12,6 +12,9 @@
 #include "scene/sprite_nodes.h"
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct LayerSetup
 {
@@ -108,7 +111,6 @@ struct GameVars
 extern u8 gClassE7a0[];
 extern u8 gClassE7e0[];
 extern u8 *gUnk_03001020;
-extern u8 gSys[];
 extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
@@ -738,7 +740,7 @@ void update_bg_scroll_shadows(void *node)
 
     update_obj_list();
     obj_list_pass_0a8c();
-    sys = gSys;
+    sys = (u8 *)&gSys;
     oamCurSlot = (u32 *)(sys + 0x880);
     oamCur = *oamCurSlot;
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
@@ -845,14 +847,14 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
     case 2:
         if (obj->kind == 0)
         {
-            if (((struct SysKeys2A *)gSys)->keys & 1)
+            if (gSys.keys[0].pressed & 1)
                 obj->timer |= 0x100;
             else
                 obj->timer &= ~0x100;
         }
         else if (obj->kind == 1)
         {
-            if (((struct SysKeys2A *)gSys)->keys & 2)
+            if (gSys.keys[0].pressed & 2)
                 obj->timer |= 0x100;
             else
                 obj->timer &= ~0x100;

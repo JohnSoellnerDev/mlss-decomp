@@ -1,0 +1,119 @@
+#ifndef GUARD_STRUCT_SYS_H
+#define GUARD_STRUCT_SYS_H
+
+#include "global.h"
+
+struct DmaQueueEntry;
+struct ListNode;
+
+/* One input slot of the key state, updated by update_key_state. */
+struct KeyRecord
+{
+    u16 held;          /* keys down this frame */
+    u16 pressed;       /* went down this frame */
+    u16 released;      /* went up this frame */
+    u16 fired;         /* auto-repeat: pressed, or held long enough to repeat this frame */
+    u8 delay;          /* frames before the first repeat */
+    u8 interval;       /* frames between later repeats */
+    u8 counters[8];    /* frames left to the next repeat, per gKeyRepeatMaskPairs group */
+    u8 filler12[2];
+};
+
+/* One entry of the shadow OAM. */
+struct OamSlot
+{
+    u32 attr01;
+    u16 attr2;
+    u16 attr3;
+};
+
+/* The system block (gSys): palette and DMA queues, the task list, frame counters, key input, the
+   double-buffered shadow OAM, system flags, sound fades and the IWRAM routine buffers. */
+struct Sys
+{
+    /* Palettes changed in the shadow (gUnk_02000080) since the last flush: bit n is palette n. */
+    u16 objPalDirty;
+    u16 bgPalDirty;
+    struct DmaQueueEntry *volatile dmaQueue;
+    u8 dmaCount;
+    u8 filler9[0xC - 0x9];
+    struct ListNode *listHead;
+    struct ListNode *iter;
+    struct ListNode *current;
+    u8 taskCount;
+    u8 filler19[0x1C - 0x19];
+    u32 frameCount1C;          /* counts every frame */
+    u32 frameCount;
+    u32 playTime;              /* play time in frames; counts while tickOn is set */
+    struct KeyRecord keys[2];  /* [0]: the pad, [1]: the keys the game reads */
+    u8 filler50[0x78 - 0x50];
+    u16 keyMask : 10;          /* the pad keys passed on */
+    u16 dpadTurns : 2;         /* quarter turns applied to the d-pad */
+    u16 swapUpDown : 1;
+    u16 swapRightLeft : 1;
+    u16 noPoll : 1;            /* frame_update doesn't call poll_keys */
+    u16 unk78_15 : 1;
+    u16 keysForced;            /* keys reported held at every poll */
+    u16 keysOnce;              /* keys reported pressed at the next poll only */
+    u8 filler7E[0x80 - 0x7E];
+    struct OamSlot oam[2][0x80];
+    u16 *oamCur;               /* next free entry of the OAM buffer being filled */
+    u32 palMask;               /* palettes flush_palette_blocks may copy: BG in bits 0-15, OBJ in 16-31 */
+    u8 unk888_0 : 1;
+    u8 linkMode : 2;
+    u8 oamBank : 1;            /* the OAM buffer being filled */
+    u8 oamHold : 1;
+    u8 oamSwap : 1;            /* set: the buffers swap every frame (the other one is shown) */
+    u8 cpuCopy : 1;            /* copy OAM and palettes with the CPU instead of DMA3 */
+    u8 waitIntr : 1;
+    u32 tickOn : 1;            /* the play-time counter is running */
+    u32 keyTimer : 4;
+    u32 keyPeriod : 4;
+    u8 unk88A_1 : 1;
+    u8 saveValid : 1;          /* save_data_verify passed */
+    u8 resetCombo : 1;
+    u8 optA : 1;               /* save option bit 3 */
+    u8 unk88A_5 : 1;
+    u8 sleepArmed : 1;
+    u8 asleep : 1;
+    u8 optB : 1;               /* save option bit 4 */
+    u8 unk88B_1 : 7;
+    u8 busy;
+    /* Fades in progress, stepped once a frame by update_meter_ramps. */
+    u8 rampUnk0 : 2;
+    u8 songVolRamping : 1;     /* player 0 volume */
+    u8 slot0VolRamping : 1;    /* player 1 volume */
+    u8 slot1VolRamping : 1;    /* player 2 volume */
+    u8 slot0WordRamping : 1;   /* player 1 word (sound command 8) */
+    u8 slot1WordRamping : 1;   /* player 2 word */
+    u8 rampUnk7 : 1;
+    u8 filler88E[0x890 - 0x88E];
+    /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
+    u16 songVol;
+    u8 songVolPeriod;          /* frames the fade takes */
+    u8 songVolCount;           /* frames done */
+    u16 songVolTarget;
+    s16 songVolStep;           /* added each frame */
+    u16 songSlot[2];           /* song playing on players 1 and 2 */
+    u16 slotVol[2];
+    u16 slotSavedVol[2];       /* volume to restore when the slot restarts */
+    u16 slotWord[2];           /* default 0x4B00 */
+    u8 slotVolPeriod[2];
+    u8 slotVolCount[2];
+    u16 slotVolTarget[2];
+    s16 slotVolStep[2];
+    u8 slotWordPeriod[2];
+    u8 slotWordCount[2];
+    u16 slotWordTarget[2];
+    s16 slotWordStep[2];
+    u8 lang;                   /* language of the text */
+    u8 vblankCount;
+    u8 filler8C2[0x8C4 - 0x8C2];
+    u32 irqCallback;
+    u8 *mathRoutines;          /* IWRAM copy of the math routines */
+    u8 *memRoutines;           /* IWRAM copy of the memory routines */
+    u32 *mtState;              /* mt19937 state */
+    u8 filler8D4[0x8D8 - 0x8D4];
+};
+
+#endif // GUARD_STRUCT_SYS_H

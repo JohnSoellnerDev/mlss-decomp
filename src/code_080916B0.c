@@ -9,6 +9,9 @@
 #include "hero/bros_jump_arc.h"
 #include "hero/bros_orbit.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* The actor's animated sprite, stepped by sprite_step_e6a0. */
 struct Pose
@@ -83,7 +86,6 @@ extern const u8 gAnim278[];
 extern const u8 gAnim284[];
 extern const u8 gAnim374[];
 extern u8 *gParty;
-extern u8 gSys[];
 extern u8 *gWorld;
 
 #define SYS_HELD_KEYS 0x3C      /* gSys: u16, the keys held this frame */
@@ -243,7 +245,7 @@ void random_jump_orbit_step_a(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, ANIM_ORBIT_CHARGE, 3);
     if (obj->step != 12)
     {
-        sys = gSys;
+        sys = (u8 *)&gSys;
         if ((*(u16 *)(sys + SYS_HELD_KEYS) & obj->buttons) == 0)
         {
             obj->step *= 2;
@@ -331,7 +333,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    sys = gSys;
+    sys = (u8 *)&gSys;
     held = *(u16 *)(sys + 0x3C) & obj->buttons;
     if (held == 0)
     {
@@ -488,7 +490,7 @@ void random_jump_orbit_step_c(struct Actor *obj)
           sprite_set_action((struct SpriteObj *)obj, 0, ANIM_ORBIT_WINDUP, 3);
     if (obj->step != 8)
     {
-        sys = gSys;
+        sys = (u8 *)&gSys;
         if ((*(u16 *)(sys + 0x3C) & obj->buttons) == 0)
         {
             /* let go early: wind back down */
@@ -568,7 +570,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    sys = gSys;
+    sys = (u8 *)&gSys;
     held = *(u16 *)(sys + 0x3C) & obj->buttons;
     if (held == 0)
     {

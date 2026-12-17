@@ -16,6 +16,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct PartnerObj;
 
@@ -125,13 +128,6 @@ struct NodeFxObj
     s16 frame;
 };
 
-/* gSys + 0x880: the next free OAM entry of the buffer being filled */
-struct SysOamPtr
-{
-    u8 filler0[0x880];
-    u16 *oamPtr;
-};
-
 /* Plays three keyframe tracks from gDeltaTable on its owner (see fx_tick_move_records). Each track is an
  * index into gDeltaTable, 0 once the track is over; script holds their first indices minus 1. */
 struct FxMove
@@ -230,7 +226,6 @@ extern s16 gOffsetRows[];
 void task_push_list_50(void (*fn)(void), void *obj);
 struct FxScriptTask *task_create_list_4c(void (*fn)(void), void *obj);
 
-extern u8 gSys[];
 extern s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
 struct FxSpawnList *task_create_list_44(void *next);
@@ -1655,7 +1650,7 @@ void start_obj_frame(struct FrameObj *obj)
     queue_display_entry(2, (void *)(gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (entries[rec->index] << 2))), (void *)0x06016800, 0x100, 0, 0);
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     palEntry = rec->index + 1;
-    if ((((struct SysFlagArea *)gSys)->sysFlags & 6) != 0)
+    if ((((struct SysFlagArea *)&gSys)->sysFlags & 6) != 0)
     {
         palEntryOfs = (palEntry + 1) << 1;
     }
@@ -1665,7 +1660,7 @@ void start_obj_frame(struct FrameObj *obj)
     }
     /* gUnk_02000460: sprite palette 15 of the palette buffer */
     copy((u8 *)(gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (*(u16 *)((u8 *)entries + palEntryOfs) << 2))), gUnk_02000460, 0x20);
-    ((struct { u16 dirtyPalettes; } *)gSys)->dirtyPalettes |= 1 << 15;
+    gSys.objPalDirty |= 1 << 15;
     zero = 0;
     ((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4++;
     obj->pose = (struct FramePose *)zero;
@@ -1698,7 +1693,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
     s32 y;
     s16 duration;
 
-    oam = ((struct SysOamPtr *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     script = (u16 *)obj->script;
     kind = script[0];
     duration = ((struct NodeFxHeader *)script)->duration;
@@ -1717,12 +1712,12 @@ void effect_obj_frame(struct NodeFxObj *obj)
         {
             u8 *pal;
 
-            if ((((struct SysFlagArea *)gSys)->sysFlags & 6) == 2 && gPartListsA[7] != NULL)
+            if ((((struct SysFlagArea *)&gSys)->sysFlags & 6) == 2 && gPartListsA[7] != NULL)
                 pal = gPartListsB[7][1];
             else
                 pal = gPartListsA[7][1];
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
-            ((struct { u16 dirtyPalettes; } *)gSys)->dirtyPalettes |= 1 << 15;
+            gSys.objPalDirty |= 1 << 15;
             if (sub_obj_running(*(void **)(gWorld + 0x248)))
                 MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(*(u8 **)(gWorld + 0x248) + 0x1C) + 0x3E0, 0x20);
         }
@@ -1821,19 +1816,19 @@ void effect_obj_frame(struct NodeFxObj *obj)
             oam += 4;
         }
     }
-    ((struct SysOamPtr *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
     if (obj->nodes != NULL)
         return;
     if (--((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)gWorld)->lo4 == 0)
     {
         u8 *pal;
 
-        if ((((struct SysFlagArea *)gSys)->sysFlags & 6) == 2 && gPartListsA[7] != NULL)
+        if ((((struct SysFlagArea *)&gSys)->sysFlags & 6) == 2 && gPartListsA[7] != NULL)
             pal = gPartListsB[7][1];
         else
             pal = gPartListsA[7][1];
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
-        ((struct { u16 dirtyPalettes; } *)gSys)->dirtyPalettes |= 1 << 15;
+        gSys.objPalDirty |= 1 << 15;
         if (sub_obj_running(*(void **)(gWorld + 0x248)))
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)(*(u8 **)(gWorld + 0x248) + 0x1C) + 0x3E0, 0x20);
     }

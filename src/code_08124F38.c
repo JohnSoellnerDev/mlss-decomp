@@ -21,6 +21,9 @@
 #include "text/text_window.h"
 #include "system/save_game.h"
 #include "gfx/sprite_parts.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ByteBit1
 {
@@ -135,7 +138,6 @@ struct SaveCtl
     u16 rest : 12;
 };
 
-extern u8 gSys[];
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern const u8 gSaveScreenClass[];
@@ -165,11 +167,11 @@ static inline u32 stop_sound_slots(u8 *dst)
     u32 flags = 0;
     if ((u8)slot_bit_test(0) == 1)
         flags = 1;
-    dst[0] = ((struct SysSlots *)gSys)->songSlot[0];
+    dst[0] = gSys.songSlot[0];
     slot_reset(0);
     if ((u8)slot_bit_test(1) == 1)
         flags |= 2;
-    dst[1] = ((struct SysSlots *)gSys)->songSlot[1];
+    dst[1] = gSys.songSlot[1];
     slot_reset(1);
     sound_dma_reset();
     return flags;
@@ -640,7 +642,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     REG_IE = 0;
     if (block == 0)
     {
-        sys = gSys;
+        sys = (u8 *)&gSys;
         sys[0x888] |= 0x40;
         songs = gUnk_03001006;
         playingMask = 0;
@@ -666,7 +668,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     eeprom_verify(block, zeros);
     if (nextBlock == EEPROM_BLOCK_COUNT)
     {
-        ((struct SysFlags888 *)gSys)->bits.bit6 = 0;
+        gSys.cpuCopy = 0;
         savedMask = gUnk_03001004;
         mask = savedMask;
         if (mask != 0)
@@ -818,11 +820,11 @@ u32 sound_slots_save_reset(u8 *saved_songs)
     u32 playing = 0;
     if ((u8)slot_bit_test(0) == 1)
         playing = 1;
-    saved_songs[0] = ((struct SysSlots *)gSys)->songSlot[0];
+    saved_songs[0] = gSys.songSlot[0];
     slot_reset(0);
     if ((u8)slot_bit_test(1) == 1)
         playing |= 2;
-    saved_songs[1] = ((struct SysSlots *)gSys)->songSlot[1];
+    saved_songs[1] = gSys.songSlot[1];
     slot_reset(1);
     sound_dma_reset();
     return playing;
@@ -835,12 +837,12 @@ u32 stash_sound_slots(u8 *dst, u32 value)
     u32 active = 0;
     if ((u8)slot_bit_test(0) == 1)
         active = 1;
-    dst[0] = ((struct SysSlots *)gSys)->songSlot[0];
+    dst[0] = gSys.songSlot[0];
     value = (u8)value;
     set_slot_fields(0, 0, value);
     if ((u8)slot_bit_test(1) == 1)
         active |= 2;
-    dst[1] = ((struct SysSlots *)gSys)->songSlot[1];
+    dst[1] = gSys.songSlot[1];
     set_slot_fields(1, 0, value);
     return active;
 }
@@ -897,9 +899,9 @@ void close_screen(struct ScreenObj *screen, u32 kind)
     *(u16 *)0x02000048 = 0;
     *(u16 *)0x0200004A = 0;
     *(u16 *)0x02000050 = 0;
-    ((struct SysFlags888 *)gSys)->bits.bit5 = 0;
-    ((struct SysFlags888 *)gSys)->bits.bit3 = 0;
-    ((struct SysFlags888 *)gSys)->bits.bit6 = 0;
+    gSys.oamSwap = 0;
+    gSys.oamBank = 0;
+    gSys.cpuCopy = 0;
     if (screen->auxObj160 != 0)
         owner_destroy(screen->auxObj160, 3);
     run_pending_obj_callbacks();
@@ -958,7 +960,7 @@ void save_screen_task(struct ScreenObj *obj)
         u8 *sys;
 
         gUnk_03000C78 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->dataC8 = (u8 *)rom_table_entry(6, 0);
         obj->sizeD0 = read_varlen_plus1(obj->dataC8);
@@ -1005,7 +1007,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->dataC8 = (u8 *)rom_table_entry(0x25, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
-        sys = gSys;
+        sys = (u8 *)&gSys;
         obj->dataC8 = (u8 *)rom_table_entry(sys[0x8C0] + 0x26, 0);
         unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06001400), 0);
         obj->vramD8 += obj->sizeD4;
@@ -1044,14 +1046,14 @@ void save_screen_task(struct ScreenObj *obj)
         u8 *sys;
         vu16 *bg;
 
-        sys = gSys;
+        sys = (u8 *)&gSys;
         if ((sys[0x888] & 6) == 0)
             obj->dataC8 = (u8 *)rom_table_entry(0x2B, &obj->sizeD4);
         else
             obj->dataC8 = (u8 *)rom_table_entry(0x2C, &obj->sizeD4);
         cpu_set(obj->dataC8, (void *)0x02000080, (obj->sizeD4 / 4 & 0x1FFFFF) | 0x04000000);
         {
-            u8 *sys2 = gSys;
+            u8 *sys2 = (u8 *)&gSys;
             s32 all = 0xFFFF;
 
             *(u16 *)(sys2 + 2) = all;
@@ -1115,7 +1117,7 @@ void save_screen_task(struct ScreenObj *obj)
         {
             if (obj->timerEC == 0)
             {
-                u8 *sys = gSys;
+                u8 *sys = (u8 *)&gSys;
 
                 ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
             }
@@ -1161,7 +1163,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->dispcntE6 = 0x1D40;
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
-                sys = gSys;
+                sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
                 obj->modeF0 = 0;
@@ -1190,7 +1192,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->dispcntE6 = 0x1D40;
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
-                sys = gSys;
+                sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
                 obj->modeF0 = 1;
@@ -1248,7 +1250,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->unkEE = 1;
                 update_entry_flags((struct SaveScreen *)obj);
                 sound_driver_init();
-                sys = gSys;
+                sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
                 obj->modeF0 = 1;
@@ -1281,7 +1283,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->blockE8 = 0;
                 sound_dma_reset();
             }
-            sys = gSys;
+            sys = (u8 *)&gSys;
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 0;
         }
         break;
@@ -1291,7 +1293,7 @@ void save_screen_task(struct ScreenObj *obj)
             u8 *sys;
 
             obj->modeF0 = 1;
-            sys = gSys;
+            sys = (u8 *)&gSys;
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
         }
         else if (obj->timerEC == 0x14)
@@ -1329,7 +1331,7 @@ void save_screen_task(struct ScreenObj *obj)
         free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
         gUnk_02000080 = 0;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         dirty = 1;
         *(u16 *)(sys + 2) = dirty;
         obj->settings50[KEY_REPEAT_DELAY] = obj->unkF7;

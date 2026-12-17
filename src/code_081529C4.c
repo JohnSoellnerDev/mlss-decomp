@@ -17,7 +17,9 @@
 #include "system/agb_main.h"
 #include "scene/scene_setup.h"
 #include "effect/effect_scene.h"
+#include "struct/sys.h"
 
+extern struct Sys gSys;
 
 struct CharObj
 {
@@ -842,7 +844,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
     }
 }
 
-extern u8 gSys[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
@@ -874,7 +875,7 @@ void scene_update_screen(void *node)
 
     update_obj_list();
     obj_list_pass_0a8c();
-    base = gSys;
+    base = (u8 *)&gSys;
     oamSlot = (u32 *)(base + 0x880);
     oam = *oamSlot;
     ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHead *)gUnk_0203FFB8)->head3C,
@@ -1004,7 +1005,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
             {
                 if (!(hero->flags & 4))
                 {
-                    if (((struct SysKeys2A *)gSys)->keys & KEY_A)
+                    if (gSys.keys[0].pressed & KEY_A)
                         hero->flags |= CHAR_FLAG_JUMP_HELD;
                     else
                         hero->flags &= ~CHAR_FLAG_JUMP_HELD;
@@ -1014,7 +1015,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
             {
                 if (!(hero->flags & 4))
                 {
-                    if (((struct SysKeys2A *)gSys)->keys & KEY_B)
+                    if (gSys.keys[0].pressed & KEY_B)
                         hero->flags |= CHAR_FLAG_JUMP_HELD;
                     else
                         hero->flags &= ~CHAR_FLAG_JUMP_HELD;

@@ -22,6 +22,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/hero_inline.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct ListNode
 {
@@ -38,7 +41,6 @@ struct ListNode
 
 extern struct World *gWorld;
 extern const u8 gRoom149Layer1[];
-extern struct KeyPad gSys;
 
 
 
@@ -168,7 +170,7 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     if (step_in_window(b_body, near_edge, end))
     {
         set_body_part((struct SpriteObj *)b_body, 2, 0x18, 0, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, b_body, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -204,7 +206,7 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     if (b_body->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_set_bit5();

@@ -15,6 +15,9 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_regroup.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HeroLowFlagBits
 {
@@ -24,7 +27,6 @@ struct HeroLowFlagBits
     u8 unk3 : 5;
 };
 
-extern struct KeyState gSys;
 
 extern struct World *gWorld;
 
@@ -153,7 +155,7 @@ void pair_action_a_start(struct HeroBody *body)
     s32 *cursor_timer;
     s32 mode;
 
-    if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
+    if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
@@ -238,7 +240,7 @@ void pair_action_a_hold(struct HeroBody *body)
     s32 mode;
     s8 pose_kind;
 
-    if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
+    if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);
@@ -323,7 +325,7 @@ void pair_action_pick_partner(struct HeroBody *body)
     s32 occupied;
     s32 i;
 
-    if (((gSys.unk3C ^ A_BUTTON) & A_BUTTON) != 0)
+    if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
     {
         display_flush();
         obj_free_parts((struct SpriteObj *)body_a);

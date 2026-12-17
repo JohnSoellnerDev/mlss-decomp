@@ -18,6 +18,9 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* sprite_set_action() arg for a hero whose pose is set (normal images), and for one with no pose (-1). */
 #define HERO_ACTION_ARG_POSE 0x204D
@@ -131,7 +134,6 @@ struct Hero78Bits
 #define SPRITE_FLAG_ANIM_DONE 0x08
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u16 kind, u32 value);
 
@@ -362,7 +364,7 @@ void hero_a_drop_and_land_with_b(struct HeroBody *body)
 
     if (body_a->link != 0)
     {
-        if ((gSys.unk3E & (A_BUTTON | B_BUTTON)) != 0)
+        if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
         {
             body_set_pose(6, body_b, 0x16, 0);
             body_a->link = 0;
@@ -445,7 +447,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
     if (step_in_window(bodyB, zero, full))
     {
         set_body_part((struct SpriteObj *)bodyB, 3, 0, -0x10, 1);
-        if ((gSys.unk3E & 3) != 0)
+        if ((gSys.keys[1].pressed & 3) != 0)
             bodyB->timer = (bodyB->timer & 0xFFF) | 0x2000;
     }
 
@@ -467,7 +469,7 @@ void hero_a_fall_settle_211c(struct HeroBody *body)
 
     if (bodyB->progress > end)
         goto after_zero;
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
     ((struct HeroWorldModeBits *)&gWorld->modeByte)->mode |= 3;
     if ((((struct HeroWorldModeBits *)&gWorld->modeByte)->mode & ~3) != 0)
@@ -495,7 +497,7 @@ after_zero:
     }
 
 flags:
-    if ((bodyB->timer >> 12) == 2 && (gSys.unk3E & bodyA->pressMask) != 0)
+    if ((bodyB->timer >> 12) == 2 && (gSys.keys[1].pressed & bodyA->pressMask) != 0)
     {
         bodyA->pressCount++;
         bodyA->pressMask ^= 3;
@@ -774,7 +776,7 @@ void hero_a_key_toggle_step(struct HeroBody *body)
     struct HeroBody *body_a = &hero_a->body;
     s32 rate;
 
-    if ((gSys.unk3E & body_a->pressMask) != 0)
+    if ((gSys.keys[1].pressed & body_a->pressMask) != 0)
     {
         body_a->pressCount++;
         body_a->pressMask ^= A_BUTTON | B_BUTTON;
@@ -822,7 +824,7 @@ void hero_pair_attach_2dac(struct HeroBody *body)
     state_stack_advance_progress((struct Actor *)body_a);
     drops = (struct HeroDrops *)partner->data->effect;
     weight_total = drops->weight1 + drops->weight0;
-    if (weight_total != 0 && (gSys.unk3E & body_a->pressMask) != 0)
+    if (weight_total != 0 && (gSys.keys[1].pressed & body_a->pressMask) != 0)
     {
         body_a->pressCount++;
         body_a->pressMask ^= A_BUTTON | B_BUTTON;

@@ -16,6 +16,9 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HalfBits1_2
 {
@@ -107,7 +110,6 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
 }
 
-extern u8 gSys[];
 extern u8 *gWorld;
 
 /* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
@@ -335,7 +337,7 @@ void obj_begin_chain(struct ActorObj *obj)
    byte picks the buffer, and the low 5 bits of desc->order pick one of 32 matrices. */
 static inline struct OamAffineParams *chain_oam_matrix(struct ActorObj *obj)
 {
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
     u32 bankOffset = (((u32)*(sys + SYS_OAM_BANK) << 28) >> 31) << 10;
     u32 matrixOffset = ((u32)obj->desc->order << 27) >> 22;
     u8 *oamBuffer = sys + SYS_OAM_BUFFER;

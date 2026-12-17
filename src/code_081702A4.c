@@ -10,6 +10,9 @@
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SlotLink
 {
@@ -61,7 +64,6 @@ struct SlotOwner
     u16 state;
 };
 
-extern struct KeyPad gSys;
 
 void obj_copy_mode_fields(struct SlotObj *obj);
 void *obj_init_big(void *obj, u32 first);
@@ -455,13 +457,13 @@ void draw_two_numbers(struct SlotObj *obj)
 void hud_update_tiles(struct SlotObj *obj)
 {
     obj->flagsE8 |= 0x1000;
-    switch (gSys.lang8C0)
+    switch (gSys.lang)
     {
     case 2:
     case 3:
     case 4:
     {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang8C0] * 0x20;
+        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
         u16 *dst;
 
         label += 0xC;
@@ -476,7 +478,7 @@ void hud_update_tiles(struct SlotObj *obj)
         *HUD_MAP_AT(4, 3) = label[0x23];
     }
     {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang8C0] * 0x20;
+        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
         u16 *dst;
 
         label += 8;
@@ -493,7 +495,7 @@ void hud_update_tiles(struct SlotObj *obj)
         break;
     default:
     {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang8C0] * 0x20;
+        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
         u16 *dst;
 
         label += 0xC;
@@ -508,7 +510,7 @@ void hud_update_tiles(struct SlotObj *obj)
         *HUD_MAP_AT(4, 3) = label[0x23];
     }
     {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang8C0] * 0x20;
+        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
         u16 *dst;
 
         label += 8;
@@ -523,7 +525,7 @@ void hud_update_tiles(struct SlotObj *obj)
         *HUD_MAP_AT(12, 3) = label[0x23];
     }
     {
-        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang8C0] * 0x20;
+        u16 *label = HUD_MAP + gLanguageRowOffsets[gSys.lang] * 0x20;
         u16 *dst;
 
         label += 0xC;
@@ -638,12 +640,12 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
     }
     if (obj_is_done(cursor) && !(board->flagsE8 & 0x80))
     {
-        if ((gSys.keys & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
+        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
         {
             cursor->unk52 = 4;
             if (!slots_in_use(board))
             {
-                if (gSys.keys2A & DPAD_UP)
+                if (gSys.keys[0].pressed & DPAD_UP)
                 {
                     obj_setup_row_slots_c(board, cursor->unk6C);
                     {
@@ -658,7 +660,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                     }
                     obj_set_table_fields(cursor, gSlotHudUpScript);
                 }
-                else if (gSys.keys2A & DPAD_DOWN)
+                else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
                     obj_fill_slot_group(board, cursor->unk6C);
                     {
@@ -677,7 +679,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
         }
         else if (!(cursor->unk74 & 2))
         {
-            if (gSys.keys & DPAD_LEFT)
+            if (gSys.keys[0].held & DPAD_LEFT)
             {
                 if (cursor->unk6C > 0)
                 {
@@ -689,7 +691,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                     cursor->unk70++;
                 }
             }
-            else if (gSys.keys & DPAD_RIGHT)
+            else if (gSys.keys[0].held & DPAD_RIGHT)
             {
                 if (cursor->unk6C <= 4)
                 {
@@ -730,12 +732,12 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
     }
     if (obj_is_done(cursor) && !(board->flagsE8 & 0x80))
     {
-        if ((gSys.keys & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
+        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
         {
             cursor->unk52 = 2;
             if (!slots_in_use(board))
             {
-                if (gSys.keys2A & DPAD_LEFT)
+                if (gSys.keys[0].pressed & DPAD_LEFT)
                 {
                     obj_setup_row_slots_a(board, cursor->unk6C);
                     {
@@ -750,7 +752,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                     }
                     obj_set_table_fields(cursor, gSlotHudLeftScript);
                 }
-                else if (gSys.keys2A & DPAD_RIGHT)
+                else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
                     obj_setup_row_slots_b(board, cursor->unk6C);
                     {
@@ -769,7 +771,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
         }
         else if (!(cursor->unk74 & 2))
         {
-            if (gSys.keys & DPAD_UP)
+            if (gSys.keys[0].held & DPAD_UP)
             {
                 if (cursor->unk6C > 0)
                 {
@@ -781,7 +783,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                     cursor->unk70++;
                 }
             }
-            else if (gSys.keys & DPAD_DOWN)
+            else if (gSys.keys[0].held & DPAD_DOWN)
             {
                 if (cursor->unk6C <= 4)
                 {
@@ -837,7 +839,7 @@ struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
 void obj_update_sprite_mode(struct SlotObj *obj, struct SlotOwner *owner, u32 x, u32 y)
 {
     obj_copy_mode_fields(obj);
-    if ((gSys.keys & A_BUTTON) && !(owner->state & 0x80))
+    if ((gSys.keys[0].held & A_BUTTON) && !(owner->state & 0x80))
         obj->mode = 5;
     else
         obj->mode = 0;
@@ -1207,7 +1209,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C590);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
             obj->stage48 = 1;
             break;
         }
@@ -1216,14 +1218,14 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C93C);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
         }
         else
         {
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C928);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
             if (obj->flags50 & 0x10)
             {
                 obj->flags50 &= 0xFFEF;
@@ -1312,7 +1314,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C5E0);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
         }
         obj->stage48 = 6;
         break;
@@ -1323,7 +1325,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C680);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
         }
         obj->stage48 = 6;
         break;
@@ -1346,7 +1348,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             void *win = obj->window20;
             const u32 *text = (const u32 *)(gText + 0x11C5CC);
 
-            win_draw_text(win, (u8 *)text[gSys.lang8C0], textX, textY, drawFlags);
+            win_draw_text(win, (u8 *)text[gSys.lang], textX, textY, drawFlags);
         }
         obj->stage48 = 8;
         break;

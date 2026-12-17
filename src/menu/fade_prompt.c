@@ -6,10 +6,12 @@
 #include "structs.h"
 #include "menu/fade_prompt.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;
-extern u16 gSys[];
 extern const u8 gFadeClass[];
 extern const u8 gTaskRemoveClass[];
 extern const u8 gHeapTagHdrw[];
@@ -31,7 +33,7 @@ void fade_tick(struct Fade *obj)
         obj->unk2E -= 0x10;
         gUnk_02000054 = *(vu16 *)&obj->unk2E >> 8;
     }
-    newKeys = ((struct SysKeys2A *)gSys)->keys;
+    newKeys = gSys.keys[0].pressed;
     up = newKeys & DPAD_UP;
     if (up != 0)
     {
@@ -57,7 +59,7 @@ void fade_tick(struct Fade *obj)
             }
         }
     }
-    if ((((struct SysKeys2A *)gSys)->keys & A_BUTTON) != 0)
+    if ((gSys.keys[0].pressed & A_BUTTON) != 0)
     {
         choice = obj->unk28;
         if (choice != 0)
@@ -68,7 +70,7 @@ void fade_tick(struct Fade *obj)
             }
         }
     }
-    if ((((struct SysKeys2A *)gSys)->keys & SELECT_BUTTON) != 0)
+    if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
     {
         fade_end(obj);
     }

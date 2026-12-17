@@ -15,6 +15,9 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_scan.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -26,7 +29,6 @@
 #define HERO_FLAG_MOTION_DONE 0x20
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
@@ -225,7 +227,7 @@ void hero_pair_find_partner(struct HeroBody *body)
     }
     else
     {
-        if ((gSys.unk3C & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
+        if ((gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
         {
             return;
         }
@@ -235,7 +237,7 @@ void hero_pair_find_partner(struct HeroBody *body)
         for (slot = 0; slot <= 5; slot++)
         {
             struct Hero *obj = gWorld->slots[slot];
-            s32 dpad = gSys.unk3C & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN);
+            s32 dpad = gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN);
 
             switch (dpad)
             {

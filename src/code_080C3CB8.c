@@ -20,11 +20,13 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
 
 
-extern u8 gSys[];
 
 /* Hero A walks to the partner: frame and layer values at the marks before the end of the step,
    a body part and pose for hero B on the B key, then the partner target and the next state. */
@@ -75,7 +77,7 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
     if (step_in_window(hero_a, lead8, step_end))
     {
         set_body_part((struct SpriteObj *)hero_b, 2, 0x18, 0, 0);
-        if ((((struct HeroSysKeys *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, hero_b, 0, -0x28);
             obj_free_parts((struct SpriteObj *)hero_b);
@@ -111,7 +113,7 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
     if (hero_a->progress > step_end)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or2();

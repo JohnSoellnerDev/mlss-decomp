@@ -21,6 +21,9 @@
 #include "hero/hero_follow.h"
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct FollowFrame
 {
@@ -99,7 +102,6 @@ struct Bits358
     u16 hi4 : 4;
 };
 
-extern u8 gSys[];
 extern u8 gRomTileOfsA[];
 extern u8 gRomTileOfsB[];
 extern u8 gRomFacingTable[];
@@ -462,7 +464,7 @@ void step_offset_244(struct FollowObj *obj)
 
     force = obj->unk20A & 0x180;
     if (force == 0x100
-        || (force == 0 && (((struct SysKeys78 *)gSys)->keyEnable & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
+        || (force == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
     {
         raw = (u16)obj->offY;
         offY = obj->offY;
@@ -473,7 +475,7 @@ void step_offset_244(struct FollowObj *obj)
     {
         force = obj->unk20A & 0x180;
         if (force == 0x80
-            || (force == 0 && (((struct SysKeys78 *)gSys)->keyEnable & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
+            || (force == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
         {
             raw2 = (u16)obj->offY;
             offY2 = obj->offY;

@@ -13,8 +13,9 @@
 #include "hero/bros_jump_arc.h"
 #include "system/agb_main.h"
 #include "hero/bros_orbit.h"
+#include "struct/sys.h"
 
-extern struct KeyState gSys;
+extern struct Sys gSys;
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 
@@ -30,7 +31,7 @@ void enter_fall_a(struct HoldActor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->height = obj->baseH + (s16)obj->dh;
-    if (gSys.unk3C & A_BUTTON)
+    if (gSys.keys[1].held & A_BUTTON)
     {
         obj->speed = obj->speed + ((-0x7A - obj->speed) * 10) / 256;
     }
@@ -54,7 +55,7 @@ void fall_a(struct HoldActor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->height = obj->baseH + (s16)obj->dh;
-    if (gSys.unk3C & A_BUTTON)
+    if (gSys.keys[1].held & A_BUTTON)
     {
         obj->speed = obj->speed + ((-0x7A - obj->speed) * 10) / 256;
     }
@@ -79,7 +80,7 @@ void enter_fall_b(struct HoldActor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->height = obj->baseH + (s16)obj->dh;
-    if (gSys.unk3C & B_BUTTON)
+    if (gSys.keys[1].held & B_BUTTON)
     {
         obj->speed = obj->speed + ((-0x7A - obj->speed) * 10) / 256;
     }
@@ -104,7 +105,7 @@ void fall_b(struct HoldActor *obj)
 {
     obj->dh = obj->dh + obj->speed;
     obj->height = obj->baseH + (s16)obj->dh;
-    if (gSys.unk3C & B_BUTTON)
+    if (gSys.keys[1].held & B_BUTTON)
     {
         obj->speed = obj->speed + ((-0x7A - obj->speed) * 10) / 256;
     }

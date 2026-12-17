@@ -18,9 +18,11 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 
 /* Hero A follows the partner: hero B's sprite scale from hero A's height, frame and layer values
@@ -78,7 +80,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     if (step_in_window(body_a, stepNear, stepEnd))
     {
         set_body_part((struct SpriteObj *)body_b, 2, 0x18, 0, 0);
-        if ((gSys.unk3E & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, body_b, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)body_b);
@@ -114,7 +116,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     if (body_a->progress > stepEnd)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or2();

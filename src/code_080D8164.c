@@ -13,9 +13,11 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 /* Hero B steps: its chain follows its position, frame and layer values at the marks around the
@@ -66,7 +68,7 @@ void hero_b_step_d8164(struct HeroBody *body)
     if (step_in_window(heroB, stepStart, stepEnd))
     {
         set_body_part((struct SpriteObj *)heroB, 2, 0x18, 0, 0);
-        if ((((struct HeroSysKeys *)gSys)->keys & 2) != 0)
+        if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, heroB, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroB);
@@ -102,7 +104,7 @@ void hero_b_step_d8164(struct HeroBody *body)
     if (heroB->progress > stepEnd)
         goto after_zero;
 
-    if ((((struct HeroSysKeys *)gSys)->keys & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     world_mode_or2();

@@ -20,6 +20,9 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct HeroBody
 {
@@ -86,7 +89,6 @@ struct Hero
 #define HERO_FLAG_MOTION_DONE 0x20
 
 extern struct World *gWorld;
-extern struct KeyState gSys;
 
 
 
@@ -546,7 +548,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
         else if (kind == 0x40)
             set_body_part((struct SpriteObj *)a_body, 0xFF000000, -0x18, 0, 0);
 
-        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.unk3E & 1) != 0)
+        if ((gWorld->modeByte & 0xC0) != 0 && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, a_body, -0x24, 0);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -562,7 +564,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
             }
             a_body->timer = (a_body->timer & 0xFFF) | 0x3000;
         }
-        else if ((gSys.unk3E & 2) != 0)
+        else if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, b_body, 0x2E, -8);
             obj_free_parts((struct SpriteObj *)b_body);
@@ -600,7 +602,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     if (a_body->progress > end)
         goto after_zero;
 
-    if ((gSys.unk3E & 3) == 0)
+    if ((gSys.keys[1].pressed & 3) == 0)
         goto after_zero;
 
     pair_mode_set(2);
@@ -1119,7 +1121,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   if (step_in_window(heroA, windowStart, windowEnd))
   {
     set_body_part((struct SpriteObj *)heroA, 1, 0x18, 4, 1);
-    if ((gSys.unk3E & KEY_A) != 0)
+    if ((gSys.keys[1].pressed & KEY_A) != 0)
     {
       body_set_pose(2, heroA, -8, -0x24);
       heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_HIT);
@@ -1149,9 +1151,9 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   {
     goto judged;
   }
-  if ((gSys.unk3E & KEY_A) == 0)
+  if ((gSys.keys[1].pressed & KEY_A) == 0)
   {
-    if ((gSys.unk3E & (KEY_A | KEY_B)) == 0)
+    if ((gSys.keys[1].pressed & (KEY_A | KEY_B)) == 0)
     {
       goto judged;
     }

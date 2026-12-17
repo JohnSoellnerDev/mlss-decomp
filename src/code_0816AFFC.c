@@ -16,6 +16,9 @@
 #include "minigame/jump_rope.h"
 #include "actor/tween_groups.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct DigitPanel;
 typedef u32 (*MathFn2)(u32, u32);
@@ -39,10 +42,9 @@ struct SysVars
     u8 lang;
 };
 
-extern struct SysVars gSys;
 
 // The current language's text of the LangText at gText + off.
-#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[gSys.lang])
+#define LANG_TEXT(off) (((const struct LangText *)(gText + (off)))->text[((struct SysVars *)&gSys)->lang])
 extern u8 *gUnk_03001030;
 extern u32 (*gUnk_03000D48)(u32, u32);
 extern u32 (*gUnk_03000D4C)(u32, u32);
@@ -843,7 +845,7 @@ void obj_set_flag490_8(u8 *obj)
 /* While the held-keys bit 3 (Start on the GBA) is down, sets this object's state word (obj + 0x474) to 4. */
 void child_states_obj_state4_if_flag8(u8 *obj)
 {
-    if (gSys.keys2A & 8)
+    if (gSys.keys[0].pressed & 8)
         *(u32 *)(obj + 0x474) = 4;
 }
 

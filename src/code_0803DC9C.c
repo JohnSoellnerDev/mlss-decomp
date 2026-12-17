@@ -26,6 +26,9 @@
 #include "field/pair_sub_actions.h"
 #include "scene/entity_update.h"
 #include "scene/scene_sprites.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct Flag351Bits
 {
@@ -394,7 +397,6 @@ void release_unit(struct PairObj *obj, struct PairSub *unit)
     }
 }
 
-extern struct SysRam gSys;
 extern u8 *gBgRequestPtr;
 extern const u8 gEntryUpdateTaskClass[];
 extern struct AnimGfx *gUnk_03000D88; /* the point model's bitmap */
@@ -446,7 +448,7 @@ void update_obj_gfx_state(struct PairObj *obj)
     switch (obj->gfxState)
     {
     case 0:
-        gSys.flags888.b4 = 1;
+        gSys.oamHold = 1;
         ((struct ByteBits *)&gBgRequestPtr[1])->b0 = 0;
         set_flag_2_2(*obj->effect31C);
         if (obj->menu314 != NULL)
@@ -481,8 +483,8 @@ void update_obj_gfx_state(struct PairObj *obj)
         obj->task30C = NULL;
         for (n = 0; n < 128; n++)
         {
-            if (gSys.oam[n].priority == 0)
-                gSys.oam[n].priority = 1;
+            if (((struct SysRam *)&gSys)->oam[n].priority == 0)
+                ((struct SysRam *)&gSys)->oam[n].priority = 1;
         }
         if (obj->flagsF8 & 1)
         {
@@ -505,7 +507,7 @@ void update_obj_gfx_state(struct PairObj *obj)
         ((struct Ofs9 *)(gBgRequestPtr + 0x10))->ofs = 0;
         gUnk_02000008 = 0x1508;
         cpu_set(gGradientPaletteTable, gUnk_02000260, 0x04000008);
-        gSys.half2 |= 0x8000;
+        gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr[1] |= 1;
         if (*(u8 *)&obj->word208 & 0x50)
             set_slot_value(gSlotValueTable[((struct Field2A9Bits *)&obj->field2A9)->slot], -1);
@@ -520,7 +522,7 @@ void update_obj_gfx_state(struct PairObj *obj)
     case 3:
         if (gUnk_03000D9C > 0xEF)
         {
-            gSys.word884 = 0;
+            gSys.palMask = 0;
             ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, gUnk_02000080, 0x400);
             ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, (void *)0x05000000, 0x400);
             obj->gfxState++;
@@ -615,7 +617,7 @@ void update_obj_gfx_state(struct PairObj *obj)
                 goto draw;
             obj_call_hook_14((struct HookObj14 *)gUnk_03000D88);
             anim_dma_upload((struct DmaObj *)gUnk_03000D88);
-            gUnk_03000D9E = gSys.speed8C1;
+            gUnk_03000D9E = gSys.vblankCount;
             gUnk_03000D9C += gUnk_03000D9E * 4;
             gUnk_03000D99 += gUnk_03000D9E * 4;
             gUnk_03000D9A += gUnk_03000D9E * 4;
@@ -628,7 +630,7 @@ void update_obj_gfx_state(struct PairObj *obj)
         if (gUnk_03000D88 != NULL)
             obj_dma_cancel_and_free((struct DmaObj *)gUnk_03000D88, 3);
         ((struct ByteBits *)&obj->flags291)->b0 = 0;
-        gSys.flags888.b4 = 0;
+        gSys.oamHold = 0;
         obj->half2B6 = 0x3DE;
         if (!(obj->flags291 & 4))
             set_flags_2_3(*obj->effect31C);
@@ -724,7 +726,7 @@ void obj_update_entry(u8 *task)
         switch (((struct PairModeFC *)(obj + 0xFC))->mode)
         {
         case 2:
-            gSys.word884 &= ~((*(u16 *)(obj + 0xF6) << 16) | *(u16 *)(obj + 0xF4));
+            gSys.palMask &= ~((*(u16 *)(obj + 0xF6) << 16) | *(u16 *)(obj + 0xF4));
         case 1:
             *(u16 *)(obj + 0xF6) = 0;
             *(u16 *)(obj + 0xF4) = 0;

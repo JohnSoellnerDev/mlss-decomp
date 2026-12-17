@@ -23,6 +23,9 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -37,7 +40,6 @@
 #define HERO_RATE_FRAMES(frames) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames)
 
 extern struct World *gWorld;
-extern u8 gSys[];
 extern const s8 gHandOverJitterStart[][2]; /* x, y jitter for the first frames */
 extern s8 gHandOverDriftRange[];
 extern const u8 gHandOverLimitTable[];
@@ -454,7 +456,7 @@ void hero_b_step_and_release(struct HeroBody *body)
                 partner->state = hero_a_join_partner_next;
         }
     }
-    if ((((struct SysKeys3E *)gSys)->keys & (A_BUTTON | B_BUTTON)) != 0)
+    if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
         if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
             body->state = hero_b_active_place_and_finish;
@@ -526,7 +528,7 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
     if (step_in_window(heroA, markA, markB))
     {
         set_body_part((struct SpriteObj *)heroA, 1, -0x18, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(1, heroA, -0x2A, 0);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -562,9 +564,9 @@ void hero_pair_timer_step_06f0(struct HeroBody *body)
     if (heroA->progress > markB)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

@@ -14,6 +14,9 @@
 #include "hero/pair_child.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct DataConnectBits
 {
@@ -102,7 +105,6 @@ struct Hero
 #define BODY_FLAG_MOTION_DONE 0x20
 
 extern struct World *gWorld;
-extern u8 gSys[];
 
 
 /* Hero A jumps onto hero B's head: plays sound 0x2B (set_slot_value queues a sound
@@ -393,7 +395,7 @@ void hero_a_step_window_20e8(struct Body *body)
     if (step_in_window(heroA, full, end))
     {
         set_body_part((struct SpriteObj *)heroA, 1, 0x20, 0, 0);
-        if ((((struct SysKeys3E *)gSys)->keys & 1) != 0)
+        if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(2, (struct HeroBody *)heroA, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroA);
@@ -429,9 +431,9 @@ void hero_a_step_window_20e8(struct Body *body)
     if (heroA->progress > end)
         goto after_zero;
 
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after_zero;
     }
 

@@ -14,24 +14,9 @@
 #include "system/save_slot.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
+#include "struct/sys.h"
 
-struct SysRam
-{
-    u8 filler0[0x24];
-    u32 playTime;
-    u16 keys28;
-    u16 keys2A;
-    u8 filler2C[0x88A - 0x2C];
-    u8 opts88Alo : 4;
-    u8 optA : 1;            /* save option bit 3 */
-    u8 opts88Ahi : 3;
-    u8 optB : 1;            /* save option bit 4 */
-    u8 opts88Bhi : 7;
-    u8 filler88C[0x898 - 0x88C];
-    u16 songSlot[2];
-    u8 filler89C[0x8C0 - 0x89C];
-    u8 lang8C0;
-};
+extern struct Sys gSys;
 
 #define PARTY ((struct PartyState *)gParty)
 
@@ -79,7 +64,6 @@ struct SaveBadFlags
     u8 rest : 4;
 };
 
-extern struct SysRam gSys;
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
 extern u32 gUnk_03000FF8;
@@ -206,7 +190,7 @@ u16 *draw_markers(u16 *oam, u8 prev, u8 cur)
    HUD context's tile buffer at +0x840. */
 void refresh_hud_tiles(u8 *ctx)
 {
-    void *tiles = (void *)rom_table_entry(gSys.lang8C0 + 7, 0);
+    void *tiles = (void *)rom_table_entry(gSys.lang + 7, 0);
     unpack_to_block(tiles, ctx + 0x840, 0);
 }
 

@@ -17,6 +17,9 @@
 #include "hero/bros_walk_to_partner.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct OrbitFlagBits
 {
@@ -891,7 +894,6 @@ void hero_a_move_to_partner_target(struct Body *body)
     }
 }
 
-extern u8 gSys[];
 
 struct WorldModeBits
 {
@@ -1024,7 +1026,7 @@ void hero_a_move_to_partner_step(struct Body *body)
         ((struct BodyFlagBits *)&hero->body.flags)->active = 0;
     if ((hero->body.timer >> 12) != 0)
         goto after;
-    if (step_in_window(&hero->body, lo, hi) && (((struct SysKeys3E *)gSys)->keys & 1))
+    if (step_in_window(&hero->body, lo, hi) && (gSys.keys[1].pressed & 1))
         a->timer = (a->timer & 0xFFF) | 0x2000;
     if ((a->timer >> 12) != 0)
         goto after;
@@ -1036,9 +1038,9 @@ void hero_a_move_to_partner_step(struct Body *body)
     }
     if (a->progress > hi)
         goto after;
-    if ((((struct SysKeys3E *)gSys)->keys & 1) == 0)
+    if ((gSys.keys[1].pressed & 1) == 0)
     {
-        if ((((struct SysKeys3E *)gSys)->keys & 3) == 0)
+        if ((gSys.keys[1].pressed & 3) == 0)
             goto after;
     }
     world_mode_set_bit4();
