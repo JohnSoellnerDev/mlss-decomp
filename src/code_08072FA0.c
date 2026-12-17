@@ -18,6 +18,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -38,11 +40,7 @@ extern struct ActorWorld *gWorld;
 extern u16 gUnk_03000E80[];
 extern u16 gUnk_03000E98[];
 
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
 u32 mt19937_next(void);
-void obj_release(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
 
 
 
@@ -59,7 +57,7 @@ void spawn_child_at_base(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         effect_spawn_at(0x2266, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         /* the last argument but one: the pose's mirror bit (bit 6 of unk11) */
-        child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0x20, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 3;
@@ -183,7 +181,7 @@ void slide_step(struct ActorObj *obj)
         /* the object the part embeds at +8 */
         hitObj = (struct ActorObj *)((u8 *)obj->part + 8);
         hitOwner = hitObj->owner;
-        resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posH / 0x100,
+        resolve_contact_action((struct PartnerObj *)hitOwner, (struct PartnerObj *)hitObj, hitObj->posX / 0x100, hitObj->posH / 0x100,
                                hitOwner->part->unkEC != -1 ? 0x13 : 0x12);
         sprite_set_action((struct SpriteObj *)hitObj, 1, 0, 0);
         obj->targetX = 30; /* frames for wait_counter_then_finish */

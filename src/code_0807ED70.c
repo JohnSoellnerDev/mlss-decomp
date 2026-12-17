@@ -19,6 +19,7 @@
 #include "text/text_window.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
+#include "battle/partner_contact.h"
 
 struct SpriteNode;
 struct SpriteObj;
@@ -94,7 +95,6 @@ void *memcpy(void *dst, const void *src, unsigned long n);
 void sub_08115F54(void *display, u32 kind, u32 x, u32 y, u32 a, u32 b, u32 c, u32 d);
 void sub_08117380(void *display);
 void sub_0811733C(void *display, u32 value);
-void partner_link_update(void);
 u32 atan2_angle(s32 x, s32 y);
 
 struct Lo77
@@ -725,8 +725,6 @@ struct HitOwner
 
 #define HIT_EFFECT_DEFAULT 0x193
 
-/* Deals `strength` damage from a to b (scaled, subtracted from b's owner's HP) and records the hit on b. */
-void apply_partner_effect(void *a, void *b, u32 strength, s32 c, s32 x, s32 z, s32 d);
 
 /* Hits `victim` (or, when it has no sprite record, its owner's main body) for `damage` from
    `attacker` via apply_partner_effect, at the body's hit point. Once the owner's HP is down to 0
@@ -742,7 +740,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
         return 0;
     if (victim->record == NULL)
         body = &owner->body;
-    apply_partner_effect(attacker, body, damage, 0, body->posX / 0x100 + body->hitOffsetX,
+    apply_partner_effect(attacker, (struct PartnerObj *)body, damage, 0, body->posX / 0x100 + body->hitOffsetX,
                          body->posZ / 0x100 + body->hitOffsetZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;
     if (owner->status & 2)

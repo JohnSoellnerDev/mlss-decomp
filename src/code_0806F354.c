@@ -10,6 +10,7 @@
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -49,7 +50,6 @@ static inline s32 arc_px(s32 v)
     }
     return v >> 8;
 }
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /*
  * On the pose's event flag (8): play action 6 and effect 0x2041, spawn object 0x40E3 16 pixels left
@@ -68,7 +68,7 @@ void obj_spawn_child_arc(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         effect_spawn_at(0x2041, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        child = obj_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
                           obj->baseH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         child->byte74 = obj->byte74;
@@ -235,7 +235,7 @@ void obj_spawn_child_from_table(struct ActorObj *obj)
     slot = gStepSequenceTable[gUnk_03000E7D + gUnk_03000E7C * 6];
     target = (struct ActorObj *)(gWorld->partners[slot + 6] + 8);
     part = obj->part;
-    child = obj_spawn(part, 0x40E8, target->part->targetX / 0x100,
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x40E8, target->part->targetX / 0x100,
                       target->part->targetY / 0x100 + 4, target->part->targetH / 0x100,
                       ((u32)obj->pose->unk11 << 25) >> 31, 1);
     obj->child = child;
@@ -294,7 +294,7 @@ void obj_spawn_child_seq(struct ActorObj *obj)
             partner_a = (struct ActorObj *)(gWorld->partners[6] + 8);
             partner_b = (struct ActorObj *)(gWorld->partners[7] + 8);
             part = obj->part;
-            child = obj_spawn(part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
+            child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                               obj->baseH / 0x100 + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child = child;
             child->byte74 = obj->byte74;

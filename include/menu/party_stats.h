@@ -32,7 +32,7 @@ void start_sub_obj_display(struct StatsCtx *ctx);
 void unknown_thumb_08122818(void *unused, s16 value, u8 index);
 u32 draw_bro_levels(void *unused, u32 oam);
 void window_irq_callback(void);
-struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind);
+struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind, u8 *data);
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
 u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
 u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value);

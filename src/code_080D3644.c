@@ -21,6 +21,7 @@
 #include "hero/pair_child.h"
 #include "hero/pair_tracked.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 struct WorldModeHigh
 {
@@ -51,14 +52,7 @@ static inline void *focus_obj(void)
 /* HeroSprite.flags bit 3: the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
 
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void enter_finish_rebuild(struct HeroBody *body);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void schedule_pose_task(struct HeroBody *obj);
-void state_stack_advance_progress(struct HeroBody *body);
 
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
 /* Once hero B's animation has finished, frees hero A's child object, clears slot 0x38, and
  * (when hero B is drawn) starts its stand action 0x2009 in sprite mode 1, then waits in
@@ -111,7 +105,7 @@ void hero_a_anim_reset_mirror(struct HeroBody *body)
     struct Hero *hero_a = gWorld->heroA;
     struct HeroBody *body_a = &hero_a->body;
 
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     if ((hero_a->body.flags & 0x20) != 0)
     {
         if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
@@ -156,7 +150,7 @@ u32 hero_pair_start_with_pose(struct HeroBody *body)
     body->state = hero_pair_place_both_tracked;
     hero_b_body->count = 0;
     hero_a_body->count = 0;
-    schedule_pose_task(partner);
+    schedule_pose_task((struct Actor *)partner);
     return 1;
 }
 
@@ -198,9 +192,9 @@ void hero_pair_place_both_tracked(struct HeroBody *body)
     /* hero A */
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        place_targets(body_a, (s16)obj_last_x(focus_obj()) + 0x40,
+        place_targets((struct Actor *)body_a, (s16)obj_last_x(focus_obj()) + 0x40,
                       (s16)obj_last_y(focus_obj()) + 0x6E, 0, -1);
-        set_motion_start(body_a, 0x200);
+        set_motion_start((struct Actor *)body_a, 0x200);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
@@ -222,15 +216,15 @@ void hero_pair_place_both_tracked(struct HeroBody *body)
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         body_a->state = 0;
-        enter_finish_rebuild(body_a);
+        enter_finish_rebuild((struct Actor *)body_a);
     }
 
     /* hero B */
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
-        place_targets(body_b, (s16)obj_last_x(focus_obj()) + 0x1E,
+        place_targets((struct Actor *)body_b, (s16)obj_last_x(focus_obj()) + 0x1E,
                       (s16)obj_last_y(focus_obj()) + 0x6E, 0, -1);
-        set_motion_start(body_b, 0x200);
+        set_motion_start((struct Actor *)body_b, 0x200);
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
@@ -287,7 +281,7 @@ void hero_b_spawn_child_chain(struct HeroBody *body)
     struct HeroBody *body_b = &hero_b->body;
     struct HeroBody *spawned;
 
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
         set_slot_value(0x87, -1);
@@ -475,7 +469,7 @@ void hero_b_step_window_d3c38(struct HeroBody *body)
     partner = body->partner;
     stepMark = 0x4000;
     stepEnd = 0x4000;
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     rate = (s16)body_b->handle;
     leadStep = stepMark - rate * 30;
     stepMark -= ((((rate << 1) + rate) << 2) + rate) << 1;
@@ -592,8 +586,8 @@ finish:
     modeBits = body_b->mode & 6;
     if (modeBits == 2 || modeBits == 4)
     {
-        place_targets(body_b, body_a->targetX / 0x100 + body_a->ofsX - 0x14, body_a->targetY / 0x100 + body_a->ofsY, 0, -1);
-        set_motion_start(body_b, 0x200);
+        place_targets((struct Actor *)body_b, body_a->targetX / 0x100 + body_a->ofsX - 0x14, body_a->targetY / 0x100 + body_a->ofsY, 0, -1);
+        set_motion_start((struct Actor *)body_b, 0x200);
     }
     body->state = hero_pair_anim_place_b_at_partner;
 }

@@ -15,6 +15,8 @@
 #include "menu/menu_screen.h"
 #include "scene/scene_obj.h"
 #include "actor/actor_candidates.h"
+#include "gfx/sprite_list.h"
+#include "system/agb_main.h"
 
 struct StatusChild
 {
@@ -33,13 +35,7 @@ extern u8 gClassStatusChild[];
 extern u8 gClassStatusObj[];
 extern void *gUnk_03001008;
 
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void task_remove(void *node, u32 kind);
-void task_insert(void *node, u8 kind);
 
-void set_slot_value(u32 id, s32 value);
-struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 
 /* Destructor of the status screen task: clears its class, runs the pending callbacks, frees the
@@ -68,14 +64,14 @@ void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
     {
         task_remove(obj->ptr2C0, 3);
     }
-    task_remove(obj, taskKind);
+    task_remove((struct ListNode *)obj, taskKind);
 }
 
 /* Inserts obj as a task in slot `slot`, sets its class to the status-child class (gClassStatusChild) and
  * returns it. */
-struct StatusChild *init_status_child(struct StatusChild *obj, u8 slot)
+struct StatusChild *init_status_child(struct StatusChild *obj, u8 slot, u8 *data)
 {
-    task_insert(obj, slot);
+    task_insert((struct ListNode *)obj, slot, data);
     obj->classData = gClassStatusChild;
     return obj;
 }
@@ -160,7 +156,7 @@ void part_launch_a(struct Part *obj)
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         set_slot_value(0x85, -1);
         effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct ActorObj *)obj);
-        shot = obj_spawn(obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
+        shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x17, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -201,7 +197,7 @@ void part_launch_b(struct Part *obj)
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         set_slot_value(0x62, -1);
         effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct ActorObj *)obj);
-        shot = obj_spawn(obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
+        shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x1D, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;

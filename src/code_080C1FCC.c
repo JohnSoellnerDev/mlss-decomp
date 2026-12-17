@@ -15,6 +15,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/jitter_place.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 struct WorldNode
 {
@@ -27,11 +28,6 @@ extern struct World *gWorld;
 extern u8 *gParty;
 extern struct KeyState gSys;
 
-void state_stack_advance_progress(struct HeroBody *body);
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
 /* Attack step: waits for hero B's timed progress to finish. Then plays sound 0x7E, starts hero A's
  * action 9 (art 0x2034) if it can still act, spawns effect 0 on hero A and moves on to
@@ -47,7 +43,7 @@ void hero_a_active_fx_anim_next(struct HeroBody *body)
     body_a = &hero_a->body;
     hero_b = gWorld->heroB;
     body_b = &hero_b->body;
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
         set_slot_value(0x7E, -1);
@@ -107,16 +103,16 @@ void hero_a_follow_partner_target(struct HeroBody *body)
     hero_b = gWorld->heroB;
     body_b = &hero_b->body;
     target = body->partner;
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
         set_slot_value(0x7E, -1);
         effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, (struct ActorObj *)body_a);
         if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
         {
-            place_targets(body_a, target->targetX / 0x100 + target->ofsX - 0xA,
+            place_targets((struct Actor *)body_a, target->targetX / 0x100 + target->ofsX - 0xA,
                           target->targetY / 0x100 + target->ofsY, 0, -1);
-            set_motion_start(body_a, 0x400);
+            set_motion_start((struct Actor *)body_a, 0x400);
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
@@ -142,7 +138,7 @@ void visible_place_hero_a_active_link_partner(struct HeroBody *body)
     hero_a = gWorld->heroA;
     body_a = &hero_a->body;
     target = body->partner;
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     if ((hero_a->body.flags & 0x20) != 0)
     {
         set_slot_value(0x63, -1);
@@ -188,10 +184,10 @@ void hero_a_visible_place_on_target(struct HeroBody *body)
         {
             if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
             {
-                place_targets(body_a, body_a->targetX / 0x100 + body_a->ofsX - 0x3A,
+                place_targets((struct Actor *)body_a, body_a->targetX / 0x100 + body_a->ofsX - 0x3A,
                               body_a->targetY / 0x100 + body_a->ofsY, 0, -1);
                 body_a->height = body_a->targetZ / 0x100 + 8;
-                set_motion_offsets(body_a, 0x500);
+                set_motion_offsets((struct Actor *)body_a, 0x500);
             }
             body_a->unkAE = body_a->unkAE & 0xFFF;
             body->state = hero_a_wide_step_finish;

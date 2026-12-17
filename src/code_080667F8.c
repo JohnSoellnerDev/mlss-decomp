@@ -11,6 +11,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -114,11 +116,7 @@ extern struct ActorHeroWorld *gWorld;
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
 
-void obj_release(struct ActorObj *obj);
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 extern u32 gUnk_03000E3C;
-void resolve_contact_action(struct ActorObj *a, struct ActorObj *b, s32 c, s32 d, u32 e);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* Spawns the trailing pair for an object whose pose has flag 8: a child (sprite 0x4092, or 0x4093
  * when param9C is set) that is linked into the owner's chain, and a tail (0x4094) that follows the
@@ -139,10 +137,10 @@ void obj_spawn_pair_child(struct ActorObj *obj)
     else
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
     if (obj->param9C == 0)
-        child = obj_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
                           obj->baseH / 0x100 + 0x13, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     else
-        child = obj_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
                           obj->baseH / 0x100 + 0x13, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     if (obj->paramA0 == 1)
         obj->child->child = child;
@@ -159,7 +157,7 @@ void obj_spawn_pair_child(struct ActorObj *obj)
     child->byte74 = obj->byte74;
     child->state = obj_motion_init_600;
 
-    tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
+    tail = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
                      obj->baseH / 0x100 + 0x10, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     child->child = tail;
     ((struct ActorFlags78 *)&tail->dir)->kind = 0;
@@ -237,8 +235,8 @@ void obj_child_timer_finish(struct ActorObj *obj)
         if (partObj->part->unkF6 == 0)
         {
             obj_stop((struct Actor *)partObj);
-            obj_release(obj->child);
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj->child);
+            obj_release((struct PoolObj *)obj);
         }
         else
         {
@@ -341,7 +339,7 @@ s32 obj_query_contact_action1(struct ActorObj *obj, struct ActorObj *owner, s32 
     {
         return result;
     }
-    resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posH / 0x100,
+    resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posH / 0x100,
                            owner->part->slot != -1 ? 0x13 : 0x12);
     sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->timer = 8;
@@ -363,8 +361,8 @@ void obj_track_child_then_finish(struct ActorObj *obj)
     obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posH);
     if (obj->index == 0)
     {
-        obj_release(obj->child);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj->child);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -546,7 +544,7 @@ void obj_idle_check_motion(struct ActorObj *obj)
    then sets obj's sprite action to 0 and clears its state. */
 void obj_spawn_effect_child(struct ActorObj *obj)
 {
-    struct ActorObj *child = obj_spawn_linked(obj, 0x4095, 0);
+    struct ActorObj *child = (struct ActorObj *)obj_spawn_linked((struct PoolObj *)obj, 0x4095, (struct PoolObj *)0);
     u8 *childFlags;
     s32 flags;
     s32 count;
@@ -589,7 +587,7 @@ void obj_spawn_part_start(struct ActorObj *obj)
         return;
     sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
     effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
                       obj->posH / 0x100 + 0xC, ((u32)obj->pose->unk11 << 25) >> 31, one = 1);
     if (obj->child != NULL)
     {

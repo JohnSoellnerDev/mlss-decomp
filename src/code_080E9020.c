@@ -10,6 +10,7 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "system/agb_main.h"
+#include "scene/obj_blocks.h"
 
 struct SlotObj
 {
@@ -92,7 +93,6 @@ extern u8 var_block_routine[];
 extern u8 gVarBlockTag[];
 void cpu_set(const void *src, void *dst, u32 ctl);
 
-void obj_release_slots(void *obj, u32 off, u32 a, u32 b);
 u32 arc_tan2(s32 a, s32 b);
 struct VarBlock
 {
@@ -114,8 +114,6 @@ struct VarBlock
 void voice_setup_params(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
 void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
 void *memcpy(void *dst, const void *src, unsigned long n);
-void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
-void find_or_alloc_obj_slots(u32 a, u32 b, u32 c, u32 d, u32 e, u32 *out, s32 slot);
 extern u8 gTagSlots[];
 extern u32 gDecPowers[];
 
@@ -150,7 +148,6 @@ void *init_slot_table(void **tablePtr)
     return tablePtr;
 }
 
-void sprite_update_cd0(void *sprite);
 /* Takes the first free one of the table's 4 sprite slots: loads animation record `record` into its
  * sprite and places it at (x, y), following slot object objIndex when `follow` is set, for
  * `lifetime` frames (0: until cleared). Returns the slot's index, or 0xFF when all are in use. */
@@ -181,7 +178,7 @@ u8 claim_table_slot(void *table, u8 objIndex, u8 record, u8 follow, u16 x, u16 y
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b23 = 1;
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b01 = 1;
             obj->unkE = 0;
-            sprite_update_cd0(obj);
+            sprite_update_cd0((struct ObjNode *)obj);
             return i;
         }
     }
@@ -616,7 +613,7 @@ u32 slot_countdown(u8 **table, u8 idx, u32 unused2, u32 extra)
         return 1;
     }
     slot = (struct SlotEntry *)(*table + off);
-    obj_release_slots(slot->obj, off, (u32)entry, extra);
+    obj_release_slots((struct ObjNode *)slot->obj);
     slot->inUse = framesLeft;
     return 0;
 }
@@ -627,7 +624,7 @@ void slot_obj_clear(u8 **table, u8 idx, u32 a, u32 b)
     u32 offset = (u8)idx << 4;
     struct SlotEntry *entry = (struct SlotEntry *)(*table + offset);
 
-    obj_release_slots(entry->obj, offset, a, b);
+    obj_release_slots((struct ObjNode *)entry->obj);
     entry->inUse = 0;
 }
 

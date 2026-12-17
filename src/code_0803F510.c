@@ -16,6 +16,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/object_defs.h"
 #include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 
 extern const u8 gEntryUpdateTaskClass[];
 extern const u8 gObjUpdateOamTaskClass[];
@@ -225,8 +226,6 @@ struct Word20CBits
 extern const u32 gTableEntryRows[];
 extern const u8 gFrameAttrTable[];
 
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
 void cpu_set(const void *src, void *dst, u32 ctl);
 extern const u8 gObjBaseClass[];
 extern const u8 gSpriteFacingTable[];
@@ -687,22 +686,22 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
 void entry_update_task_remove(struct TaskObj *obj, u32 kind)
 {
     obj->cb18 = gEntryUpdateTaskClass;
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to the entry update task class. */
-struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind)
+struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->cb18 = gEntryUpdateTaskClass;
     return obj;
 }
 
 /* Puts obj into the task list at kind and gives it the object-update OAM task class, so its callbacks
    run as the OAM update task. */
-struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind)
+struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->cb18 = gObjUpdateOamTaskClass;
     return obj;
 }
@@ -965,7 +964,6 @@ void obj_update_state(struct FieldObj *obj)
     }
 }
 
-u32 read_varlen_plus1(const void *src);
 
 void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
@@ -1099,7 +1097,6 @@ void obj_update_special_flag(struct FieldObj *obj)
     setup_obj_10bc((struct ObjNode *)obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
 }
 
-u32 read_varlen_plus1(const void *src);
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
    entry table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens
    the sub's width field to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3,

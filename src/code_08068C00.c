@@ -11,6 +11,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -31,9 +32,7 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void obj_release(struct ActorObj *obj);
 u32 mt19937_next(void);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* State: once the child's timer is set, stops song 0x81, plays action 2 and parks the child off
  * screen (x = 0x100 px). Remembers its base position (px) in dx/dy and moves, at speed 0x166 and
@@ -133,7 +132,7 @@ void actor_start_pair(struct ActorObj *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseH / 256, obj);
-            shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+            shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseH / 256 + 0x10, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child->child = shot;
             ((struct Flags78Bits *)&shot->dir)->kind = 1;
@@ -150,7 +149,7 @@ void actor_start_pair(struct ActorObj *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
             effect_spawn_at(0x1C7A, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, obj);
-            shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+            shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseH / 256 + 0x10, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child->child = shot;
             ((struct Flags78Bits *)&shot->dir)->kind = 1;
@@ -186,7 +185,7 @@ void sprite_drop_left(struct ActorObj *obj)
         }
     }
     if (obj->posX / 0x100 <= -0x20)
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
 }
 
 /* Moves the sprite 0x233 (8.8 fixed point) to the left each frame, and releases it once its
@@ -197,7 +196,7 @@ void sprite_slide_left(struct ActorObj *obj)
 
     obj->posX = x;
     if (x / 0x100 <= -0x20)
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
 }
 
 /* While the timer is 0, slides the object left by 0x200 a frame (posX is 8.8 fixed point). Once its

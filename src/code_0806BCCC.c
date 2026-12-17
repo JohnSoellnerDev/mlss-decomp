@@ -15,6 +15,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -41,10 +42,8 @@ static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *chil
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
 void obj_stop(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 u32 mt19937_next(void);
 u32 query_contact(struct ActorObj *obj, struct ActorObj *other, u32 arg);
@@ -106,7 +105,7 @@ void actor_release_when_free(struct ActorObj *obj)
 {
     if (obj->index == 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -188,7 +187,7 @@ void actor_spawn_motion_child(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         set_slot_value(0x86, -1);
         effect_spawn_at(0x1C07, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        child = obj_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseH / 0x100 + 0x20, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 6;
@@ -392,7 +391,7 @@ void actor_spawn_counted_child(struct ActorObj *obj)
                 sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
             else
                 sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
-            child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100,
+            child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100,
                               obj->baseH / 0x100, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             obj->child = child;
             ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;

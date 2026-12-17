@@ -13,6 +13,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_list.h"
 
 /* pose->flags: the current animation has finished */
 #define POSE_ANIM_DONE 8
@@ -31,13 +33,9 @@ struct ActorPart
 
 extern struct ActorWorld *gWorld;
 
-void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 u32 mt19937_next(void);
-void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, u32 a, u32 b, u32 code);
 u32 query_contact(struct ActorObj *obj, struct ActorObj *other, u32 arg);
 extern u32 gUnk_03000E3C;
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
@@ -170,7 +168,7 @@ void actor_spawn_lift_child(struct ActorObj *obj)
             sprite_set_action((struct SpriteObj *)obj, 0x16, 0, 0);
             effect_spawn_at(EFFECT_SHOT_FIRE, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, obj);
             /* the shot leaves from the actor's mouth, facing the way the pose faces */
-            shot = obj_spawn(obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
+            shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
                              obj->baseH / 256 + 11, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child = shot;
             ((struct Flags78Bits *)&shot->dir)->kind = 2;
@@ -230,7 +228,7 @@ void actor_random_partner_link(struct ActorObj *obj)
         if (((struct HeroModeBits *)((u8 *)baseB + 0x76))->mode != HERO_MODE_ON_FIELD
             && modeA->mode != HERO_MODE_ON_FIELD)
         {
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
             return;
         }
     } while (anyOnField == 0);
@@ -288,7 +286,7 @@ void actor_linear_wave_step(struct ActorObj *obj)
     }
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -301,7 +299,7 @@ u32 actor_vanish_if_slot_missing(struct ActorObj *obj, u32 slot)
     if (status == 0)
     {
         effect_spawn_at(0x1DF8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         return 0;
     }
     return status;
@@ -312,8 +310,8 @@ u32 actor_vanish_if_slot_missing(struct ActorObj *obj, u32 slot)
 u32 actor_link_and_release(struct ActorObj *obj, u32 other)
 {
     effect_spawn_at(0x1E01, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    partner_link_update(obj, other, 0xFF);
-    obj_release(obj);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
+    obj_release((struct PoolObj *)obj);
     return 0;
 }
 
@@ -364,7 +362,7 @@ u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32
         entry = gWorld->partners[1];
     }
     partner = (struct ActorObj *)(entry + 8);
-    resolve_contact_action(other, partner, partner->posX / 0x100, partner->posH / 0x100,
+    resolve_contact_action((struct PartnerObj *)other, (struct PartnerObj *)partner, partner->posX / 0x100, partner->posH / 0x100,
                            other->part->slot != -1 ? 0x11 : 0x10);
     return 0;
 }
@@ -374,7 +372,7 @@ u32 actor_link_contact_partner(struct ActorObj *obj, struct ActorObj *other, u32
 u32 actor_set_speed_link(struct ActorObj *obj, u32 other)
 {
     obj->param9C = 1;
-    partner_link_update(obj, other, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
     return 0;
 }
 

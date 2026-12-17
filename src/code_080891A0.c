@@ -11,6 +11,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 
 /* Starts a motion toward the owner's data target at speed 0x200, with the rebuild flag set. It also sets the timer from
@@ -62,7 +63,6 @@ void timed_move_3000(struct Actor *obj)
     }
 }
 
-struct Actor *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /*
  * Spawns object 0x4004 32 px behind and 14 px above the actor's base position (mirrored like the
@@ -76,7 +76,7 @@ void spawn_pose_child(struct Actor *obj)
 
     /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
        pose's mirror bit (flags11 bit 6). */
-    child = obj_spawn(obj->data, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
+    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->data, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseH / 0x100 + 0xE, ((u32)obj->pose->flags11 << 25) >> 31, 1);
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;

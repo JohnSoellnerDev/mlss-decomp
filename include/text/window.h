@@ -41,7 +41,7 @@ void oam_emit_objects(void);
 void textbox_place_rect(struct TextboxObj *obj, s32 width, s32 height);
 void textbox_place_anchor(struct TextboxObj *obj, s32 w, s32 h);
 void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind);
-struct TaskDescObj *task_descr_box_init(struct TaskDescObj *obj, u8 prio);
-struct TaskDescObj *desc_child_init(struct TaskDescObj *obj, u8 prio);
+struct TaskDescObj *task_descr_box_init(struct TaskDescObj *obj, u8 prio, u8 *data);
+struct TaskDescObj *desc_child_init(struct TaskDescObj *obj, u8 prio, u8 *data);
 
 #endif /* GUARD_TEXT_WINDOW_H */

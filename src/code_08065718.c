@@ -8,6 +8,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -21,15 +22,13 @@ struct ActorPart
     s16 slot;
 };
 
-void obj_release(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot(struct ActorObj *obj);
+u32 lookup_slot(struct Actor *obj, struct Actor *partner);
 void wait_for_index(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 u32 query_contact(struct ActorObj *obj);
 
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 kind, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 
 // The spawned child takes over the kind and two flag bits of its parent.
@@ -51,7 +50,7 @@ void obj_timer_spawn_child_a(struct ActorObj *obj)
     if ((s16)--obj->timer > 0)
         return;
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-    child = obj_spawn(obj->part, 0x40DC, obj->owner->part->targetX / 256 + 0x30, obj->owner->part->targetY / 256,
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40DC, obj->owner->part->targetX / 256 + 0x30, obj->owner->part->targetY / 256,
                       obj->baseH / 256 + 0x48, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
@@ -78,7 +77,7 @@ void obj_timer_spawn_child_b(struct ActorObj *obj)
 
     if ((s16)--obj->timer > 0)
         return;
-    child = obj_spawn(obj->part, 0x40DD, obj->owner->part->targetX / 256, obj->owner->part->targetY / 256 + 2,
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40DD, obj->owner->part->targetX / 256, obj->owner->part->targetY / 256 + 2,
                       obj->baseH / 256, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
@@ -121,7 +120,7 @@ u32 obj_lookup_place_cull(struct ActorObj *obj)
     if (contact == 0)
     {
         effect_spawn_at(0xF24, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         obj->state = obj_pose_active_finish;
     }
     return contact;
@@ -132,7 +131,7 @@ void obj_pose_active_finish(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -151,9 +150,9 @@ void obj_pose_active_effect_b(struct ActorObj *obj)
 
 /* Returns the object's slot if lookup_slot finds one. Otherwise moves the object to
    obj_place_sprite_finish_b and returns 0. */
-u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj)
+u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj, struct Actor *partner)
 {
-    u32 slot = lookup_slot(obj);
+    u32 slot = lookup_slot((struct Actor *)obj, partner);
 
     if (slot != 0)
     {
@@ -186,7 +185,7 @@ void obj_move_place_cull(struct ActorObj *obj)
     if (height <= 2047)
     {
         effect_spawn_at(0xF08, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

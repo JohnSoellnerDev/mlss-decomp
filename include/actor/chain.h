@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 
 /* Chained actors: chain link growth and aim, the chain's end state, and the child spawns and placement effects. */
@@ -50,7 +51,7 @@ void obj_counter_release(struct ActorObj *obj);
 void obj_timer_effect_b(struct ActorObj *obj);
 void obj_action7_wait(struct ActorObj *obj);
 void obj_wait_ready_action3(struct ActorObj *obj);
-u32 obj_query_effect(struct ActorObj *obj);
+u32 obj_query_effect(struct ActorObj *obj, struct Actor *partner, u32 kind);
 void obj_effect_action_c(struct ActorObj *obj);
 void obj_drift_left(struct ActorObj *obj);
 void obj_countdown_then_action1(struct ActorObj *obj);

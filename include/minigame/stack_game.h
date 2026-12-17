@@ -53,6 +53,6 @@ void obj_set_wait_60(struct EffectObj *obj);
 void obj_free_flag_e976(void *p, u32 flags);
 struct EffectObj *obj_init_pair_e990(struct EffectObj *countdown, void *list);
 void obj_remove_ebf0(struct EffectObj *obj, u32 flags);
-struct EffectObj *init_vt_08cdebf0(struct EffectObj *obj, u8 kind);
+struct EffectObj *init_vt_08cdebf0(struct EffectObj *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_MINIGAME_STACK_GAME_H */

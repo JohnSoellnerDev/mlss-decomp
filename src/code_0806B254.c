@@ -12,6 +12,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
+#include "actor/actor_candidates.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -38,16 +40,7 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
 
 extern u32 gUnk_03000E3C;
 
-void obj_release(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
-u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
-u32 lookup_link_slot(struct ActorObj *obj);
-u32 query_contact(struct ActorObj *obj, u32 a, u32 b);
-void wait_for_index(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct ActorObj *obj);
 
 /* Actor state: counts frames (sound 0x125 on frame 30) and, once the current animation is done,
  * plays action 6 with effect 0xD7A and spawns a 0x408A child next to the actor that inherits its
@@ -65,14 +58,14 @@ void obj_spawn_part_child(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, obj);
-        child = obj_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2,
                           obj->baseH / 256, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 4;
         child->param9C = obj->param9C;
         ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
         ((struct ObjFlags77 *)child)->bit5 = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
@@ -114,12 +107,12 @@ void unknown_code_0806b3ba(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         if (obj->paramA0 != 0)
         {
-            child = obj_spawn(obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseH / 256,
+            child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseH / 256,
                               ((u32)obj->pose->unk11 << 25) >> 31, 1);
             obj->child = child;
             ((struct Flags78Bits *)&child->dir)->kind = 4;
             obj_child_flags(obj, child);
-            child->handler68 = on_arrive;
+            child->handler68 = (void (*)(struct ActorObj *))on_arrive;
             child->unk6C = obj->unk6C;
             child->owner = obj->owner;
             child->targetX = obj->baseX;
@@ -166,19 +159,19 @@ void obj_spawn_child_by_slot(struct ActorObj *obj)
             obj->state = actor_idle_reset_alt;
             if (obj->paramA8 == 0)
             {
-                child = obj_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
+                child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
                                   obj->baseH / 0x100 + 0x30, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             }
             else
             {
-                child = obj_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
+                child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
                                   obj->baseH / 0x100 + 0x1D, ((u32)obj->pose->unk11 << 25) >> 31, 1);
             }
             obj->child = child;
             ((struct Flags78Bits *)&child->dir)->kind = 2;
             ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
             ((struct ObjFlags77 *)child)->bit5 = 0;
-            child->handler68 = on_arrive;
+            child->handler68 = (void (*)(struct ActorObj *))on_arrive;
             child->unk6C = obj->unk6C;
             child->owner = obj->owner;
             child->byte74 = obj->byte74;
@@ -330,9 +323,9 @@ void obj_timer_move_part_target(struct ActorObj *obj)
 /* Handler for a charging attacker (its handler60 while it dashes, see obj_timer_move_sprite). If
  * lookup_link_slot finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and
  * moves on to obj_timer_move_part_target, returning 0. */
-u32 obj_lookup_part_b_then_state(struct ActorObj *obj)
+u32 obj_lookup_part_b_then_state(struct ActorObj *obj, struct Actor *b)
 {
-    register u32 found asm("r4") = lookup_link_slot(obj);
+    register u32 found asm("r4") = lookup_link_slot((struct Actor *)obj, b);
 
     if (found != 0)
         return found;
@@ -386,13 +379,13 @@ void obj_timer_place_sprite_index_zero(struct ActorObj *obj)
 /* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the part releases itself and returns 0. */
 u32 obj_query_part_finish(struct ActorObj *obj, u32 other, u32 kind)
 {
-    u32 result = query_contact(obj, other, kind);
+    u32 result = query_contact((struct Actor *)obj, (struct Actor *)other, kind);
 
     if (result != 0)
     {
         return result;
     }
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     return 0;
 }
 
@@ -440,14 +433,14 @@ void actor_idle_reset_alt(struct ActorObj *obj)
  * position, release the actor and stop song 0x58. */
 u32 actor_lookup_or_remove(struct ActorObj *obj, u32 slot)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot((struct Actor *)obj, (struct Actor *)slot);
 
     if (found != 0)
     {
         return found;
     }
     effect_spawn_at(0xD82, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     sound_stop_song(0x58);
     return 0;
 }
@@ -468,7 +461,7 @@ void obj_slide_x_finish(struct ActorObj *obj)
     obj->posX -= obj->param9C;
     if (obj->posX <= obj->targetX)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -480,7 +473,7 @@ void actor_drift_left_release(struct ActorObj *obj)
     if (obj->posX / 0x100 <= -0x40)
     {
         sound_stop_song(0x58);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

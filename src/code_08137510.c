@@ -18,6 +18,7 @@
 #include "menu/fade_prompt.h"
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
+#include "system/agb_main.h"
 
 struct Enemy
 {
@@ -132,11 +133,6 @@ extern const u8 gHeapTagT3dc[];
 extern const u8 gHeapTagT3dl[];
 extern const u8 gHeapTagT3df[];
 
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
 void advance_handler_slot(void);
@@ -212,14 +208,14 @@ void obj_callback_18_task_remove(struct TaskObj *obj, u32 flags)
     // Sets the object's callback at 0x18 to gTaskRemoveClass, then removes it from the task list
     // (flags bit 0 also frees it).
     obj->cb18 = gTaskRemoveClass;
-    task_remove(obj, flags);
+    task_remove((struct ListNode *)obj, flags);
 }
 
 /* Inserts the task object at priority kind and points its cb18 callback at gTaskRemoveClass, so the
  * object's removal runs the cleanup. The tag argument is not used. Returns obj. */
 struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const void *tag)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->cb18 = gTaskRemoveClass;
     return obj;
 }
@@ -242,7 +238,7 @@ void fade_end(struct Fade *fade)
     if (fade != 0)
     {
         fade->cb18 = gFadeClass;
-        task_remove(fade, 3);
+        task_remove((struct ListNode *)fade, 3);
     }
 }
 
@@ -251,18 +247,18 @@ void fade_end(struct Fade *fade)
 void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
 {
     obj->cb18 = gFadeClass;
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for fade_end to restore,
  * takes the blend registers over for the fade (BLDY starts at 16 and drops each frame), and inserts the
  * fade's task object. */
-struct Fade *fade_start(struct Fade *obj, u8 kind)
+struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
 {
     struct TaskObj *task;
     register vu16 *shadow asm("r1");
 
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->cb18 = gFadeClass;
     obj->unk1C = 0;
     task = obj_callback_18_task_insert(heap_alloc2(0x1C, 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);

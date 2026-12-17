@@ -7,6 +7,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
@@ -60,7 +61,6 @@ struct MapObj
     s16 dh;
 };
 
-void obj_release(struct MapObj *obj);
 u32 arc_tan2(s32 x, s32 y);
 
 extern const s16 gCosineTable[];
@@ -68,7 +68,6 @@ extern const s16 gSineTable[];
 extern u8 gUnk_03000E14;
 extern u8 gUnk_03000E15;
 
-struct MapObj *obj_spawn(struct MapPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 static inline void map_obj_release_chain(struct MapObj *obj)
 {
@@ -77,8 +76,8 @@ static inline void map_obj_release_chain(struct MapObj *obj)
 
     sub->param9C = 1;
     sub->sprite->param9C = 1;
-    obj_release(sprite);
-    obj_release(obj);
+    obj_release((struct PoolObj *)sprite);
+    obj_release((struct PoolObj *)obj);
 }
 
 // When the current animation ends: switches to action 5, plays effect 0x12E2 and
@@ -100,7 +99,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         effect_spawn_at(0x12E2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
-        head = obj_spawn(obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        head = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)head, 1, 0, 0);
         gUnk_03000E14 = 1;
@@ -170,7 +169,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         }
         tail->next = NULL;
 
-        holder = obj_spawn(head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
+        holder = (struct MapObj *)obj_spawn((struct PoolObj *)head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
                            ((u32)obj->pose->flip << 25) >> 31, 1);
         head->sprite = holder;
         ((struct Flags79Bit0 *)&holder->flags79)->bit0 = 1;
@@ -178,7 +177,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         holder->filler75[0] = 0x7F;
         holder->state = 0;
 
-        piece0 = obj_spawn(holder->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        piece0 = (struct MapObj *)obj_spawn((struct PoolObj *)holder->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                            obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         holder->sprite = piece0;
         ((struct Flags79Bit0 *)&piece0->flags79)->bit0 = 1;
@@ -196,7 +195,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         piece0->timer = 0;
         piece0->state = (void (*)(struct MapObj *))map_obj_place_from_offsets;
 
-        piece1 = obj_spawn(piece0->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        piece1 = (struct MapObj *)obj_spawn((struct PoolObj *)piece0->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                            obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         piece0->sprite = piece1;
         ((struct Flags79Bit0 *)&piece1->flags79)->bit0 = 1;

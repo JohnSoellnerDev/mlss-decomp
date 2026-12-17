@@ -21,6 +21,7 @@
 #include "scene/object_defs.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "field/obj_motion.h"
 
 struct Bits33C
 {
@@ -151,11 +152,7 @@ struct ObjSel353
     u8 hi2 : 2;
 } __attribute__((packed));
 
-u32 obj_step_toward_goal(struct Obj *obj);
-void motion_obj_step_motion(struct Obj *obj);
-void motion_obj_set_move_target(struct Obj *obj, u32 a, u32 b, s32 c);
 extern u8 *gUnk_03000FC0;
-void obj_init(struct Obj *obj);
 extern u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern u8 gUnk_02000001[];
@@ -687,7 +684,7 @@ u8 update_if_active(struct Obj *obj)
     if ((obj->unk20C & 0x801) == 0x801 && (obj->unk35A & 2) == 0) {
         obj->unk348 = obj->unkC;
         obj->unk34C = obj->unk10;
-        moved = obj_step_toward_goal(obj);
+        moved = obj_step_toward_goal((struct ContactObj *)obj);
     }
     return moved;
 }
@@ -800,7 +797,7 @@ void child_forward_obj_step_motion(struct Obj *obj, struct CtObj **entries)
             obj->unk10 += obj->unk244;
         }
         if ((obj->unk2B5 & 8) == 0) {
-            motion_obj_step_motion(obj);
+            motion_obj_step_motion((struct FieldObj *)obj);
         }
     }
 }
@@ -813,7 +810,7 @@ struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg)
 {
     u8 defIndex;
 
-    obj_init(obj);
+    obj_init((struct FieldObj *)obj, defId, childArg);
     obj->vtable338 = (struct ObjVtable *)gObjForwardChildClass;
     ((struct Bit0 *)&obj->unk210)->b0 = 0;
     if ((u8)find_def_index((u16)defId, &defIndex, (u8 *)obj) != 0) {
@@ -851,7 +848,7 @@ void obj_reset_movement(struct Obj *obj)
         ((struct Bits33C *)&obj->unk33C)->bits4 = ((u32)obj->unk214 << 29) >> 29;
     }
     ((struct Lo3Bits *)&obj->unk214)->lo3 = 5;
-    motion_obj_set_move_target(obj, 0x40, 0x20, -1);
+    motion_obj_set_move_target((struct FieldObj *)obj, 0x40, 0x20, -1);
 }
 
 /*

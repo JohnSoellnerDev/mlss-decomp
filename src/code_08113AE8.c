@@ -14,6 +14,7 @@
 #include "scene/link_objects.h"
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
@@ -175,13 +176,6 @@ extern const u8 gRomMotionTable[];
 extern s16 gCosineTable[];
 extern s16 gSineTable[];
 
-u8 step_motion(struct Obj *obj);
-u32 lookup_link_slot(struct Obj *obj, struct Obj *other);
-void effect_from_table_obj(struct Obj *obj, u32 code);
-void place_targets(struct Obj *obj, s32 x, s32 y, s32 z, s32 extra);
-void set_motion_start(struct Obj *obj, u32 value);
-void set_step_and_offsets(struct Obj *obj, u32 value, u32 step);
-u32 query_contact(struct Obj *obj);
 
 
 /* Throw: once the windup animation ends (sprite event flag 8), plays action 0x18 and spawns
@@ -334,7 +328,7 @@ void obj_place_sprite_part(struct Obj *obj)
    above 2, a part is placed into its slot from the world's motion table; the object then flies
    from its position to that part's target in a straight line (one step per 0x280 of distance,
    in 24.8 fixed point) through obj_motion_step_b. */
-u32 obj_query_contact_step(struct Obj *obj)
+u32 obj_query_contact_step(struct Obj *obj, struct Actor *other, u32 kind)
 {
     struct Obj *part;
     u8 *table;
@@ -348,7 +342,7 @@ u32 obj_query_contact_step(struct Obj *obj)
     u32 contact;
     s32 dist;
 
-    contact = query_contact(obj);
+    contact = query_contact((struct Actor *)obj, other, kind);
     if (contact != 0)
     {
         return contact;
@@ -415,7 +409,7 @@ u32 obj_link_flag_set(struct Obj *obj, struct Obj *other)
     u32 slot;
     u8 *scene;
 
-    slot = lookup_link_slot(obj, other);
+    slot = lookup_link_slot((struct Actor *)obj, (struct Actor *)other);
     if (slot == 0)
     {
         scene = (u8 *)other->scene;
@@ -440,7 +434,7 @@ void obj_phase_wait_idle(struct Obj *obj)
         obj->phase = 10;
     }
     obj->phase -= 1;
-    moving = step_motion(obj);
+    moving = step_motion((struct Actor *)obj);
     if (moving == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
@@ -596,7 +590,7 @@ void obj_timer_release_hold(struct Obj *obj)
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         ((struct SpriteBits *)&obj->sprite->flags)->mode = 1;
         effect_spawn_at(0x2ABF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct ActorObj *)obj);
-        effect_from_table_obj(obj, 0x18CE);
+        effect_from_table_obj((struct Actor *)obj, 0x18CE);
         obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
         obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
         sound_stop_song(0x120);
@@ -862,8 +856,8 @@ void obj_circle_step(struct Obj *obj)
     *angleOut = next;
     if ((u32)(*angleIn - 0x4000) > 0x8000)
     {
-        place_targets(obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
-        set_motion_start(obj, gSlotMotion[obj->slot]);
+        place_targets((struct Actor *)obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
+        set_motion_start((struct Actor *)obj, gSlotMotion[obj->slot]);
         obj->callback = obj_release_when_motion_done;
     }
 }
@@ -888,8 +882,8 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
     {
         return -1;
     }
-    place_targets(obj, 0x50, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
-    set_motion_start(obj, gSlotMotion[obj->slot]);
+    place_targets((struct Actor *)obj, 0x50, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
+    set_motion_start((struct Actor *)obj, gSlotMotion[obj->slot]);
     obj->scene->mode ^= 1;
     obj->callback = obj_finish_motion;
     ((u16 *)&obj->slot)[0] = ((u16 *)&obj->slot)[0] + 1; // one more knock
@@ -921,7 +915,7 @@ void obj_finish_motion(struct Obj *obj)
             return;
         }
     }
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         angle = &obj->unk98;
         sceneMode = obj->scene->mode;
@@ -938,7 +932,7 @@ void obj_finish_motion(struct Obj *obj)
 /* Advances the object's motion. When the motion has finished, releases the object and stops song 0x10C. */
 void obj_release_when_motion_done(struct Obj *obj)
 {
-    if (step_motion(obj) == 0)
+    if (step_motion((struct Actor *)obj) == 0)
     {
         obj_release((struct PoolObj *)obj);
         sound_stop_song(0x10C);

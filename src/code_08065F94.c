@@ -6,6 +6,7 @@
 #include "actor/actor_candidates.h"
 #include "actor/glide.h"
 #include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -33,7 +34,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* Spawns object 0x40A4 just above this one and throws it in an arc to the owner's target X: the arc
    lasts one frame per 2 pixels of distance and peaks 0x3000 (48 pixels) above its start. The child
@@ -48,7 +48,7 @@ void obj_spawn_linked_child(struct ActorObj *obj)
     s32 halfFrames;
     s32 curve;
 
-    child = obj_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                       obj->baseH / 0x100 + 0x20, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;

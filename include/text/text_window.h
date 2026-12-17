@@ -143,6 +143,7 @@ u32 unknown_thumb_080eb9e0(void *ctx, void *holder, void *unused, struct TextIte
 u32 set_obj_word9c_flag(void *ctx, struct ScriptObj *obj, u32 *count);
 u32 set_obj_word0_saved(void *ctx, struct ScriptObj *obj, u32 *record);
 u32 restore_obj_word0(void *ctx, struct ScriptObj *obj);
+/* Node command handlers run by run_node_command */
 u32 reset_cursor(void *ctx, struct ScriptObj *obj);
 void update_owner_objects(u8 *owner);
 void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *other);

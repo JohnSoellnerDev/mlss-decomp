@@ -14,6 +14,7 @@
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -54,8 +55,6 @@ struct PartStats
     u32 damageScale;  /* damage multiplier, 0x100 = 1.0; only used above 1.0 */
 };
 
-void obj_release(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 
 /* For an actor at index 0: counts its wait timer down, and when it runs out takes the actor off the
@@ -175,7 +174,7 @@ void spawn_child_with_offsets(struct ActorObj *obj)
                 spriteType--;
         }
         val = spriteType;
-        child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0xD, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 1;
@@ -244,7 +243,7 @@ void offset_and_move_child(struct ActorObj *obj)
         spawner->unk6C = obj->unk6C;
         sprite_set_action((struct SpriteObj *)spawner, 6, 0, 0);
         obj->unk6C = 0;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

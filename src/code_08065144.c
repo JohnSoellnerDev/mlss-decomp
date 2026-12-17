@@ -9,6 +9,7 @@
 #include "gfx/sprite_list.h"
 #include "system/link_window.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -22,12 +23,9 @@ struct ActorPart
     s16 slot;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-u32 is_state_busy(struct ActorObj *obj);
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
 extern s32 gUnk_03000E64;
-void offset_three_words_camera(s32 *a, s32 *b, s32 *c, u32 d);
 
 /* Moves the object along its spline path: while poll_spline_path has a point (gUnk_03000E60/E64), takes it as the
    object's position and offsets the camera-relative position; when the path is done, frees its record (gUnk_03000E18)
@@ -44,7 +42,7 @@ void obj_poll_buffer_or_free(struct ActorObj *obj)
         pos[0] = obj->posX / 0x100;
         pos[1] = obj->posY / 0x100;
         pos[2] = obj->posH / 0x100 + 0x20;
-        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
     }
     else
     {
@@ -217,23 +215,23 @@ void obj_wait_then_state_5619(struct ActorObj *obj)
             if (obj->paramA0 == 0)
             {
                 sound_stop_song(0x117);
-                sprite_set_action(obj, 7, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
             }
             else
             {
                 sound_stop_song(0x117);
-                sprite_set_action(obj, 0xB, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
             }
         }
         else
         {
             if (obj->paramA0 == 0)
             {
-                sprite_set_action(obj, 8, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
             }
             else
             {
-                sprite_set_action(obj, 0xC, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
             }
         }
         obj->state = parts_obj_pose_active_idle;
@@ -248,11 +246,11 @@ void obj_pose_active_action5_or_9(struct ActorObj *obj)
     {
         if (obj->paramA0 == 0)
         {
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         }
         else
         {
-            sprite_set_action(obj, 9, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         }
         obj->state = parts_obj_spawn_child_b;
     }
@@ -297,7 +295,7 @@ void parts_obj_pose_active_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
@@ -305,9 +303,9 @@ void parts_obj_pose_active_idle(struct ActorObj *obj)
 /* Once the world is free (is_state_busy() is 0), plays sprite action 2 and moves on to obj_active_place_then_wait. */
 void parts_obj_wait_ready_action2(struct ActorObj *obj)
 {
-    if (is_state_busy(obj) == 0)
+    if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = obj_active_place_then_wait;
     }
 }
@@ -319,7 +317,7 @@ void obj_pose_active_place_sprite_a(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         effect_spawn_at(0xEDB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = 0x4A;
         effect_spawn_at(0xEEA, obj->owner->part->targetX / 0x100 + 0x30, obj->owner->part->targetY / 0x100,

@@ -12,6 +12,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_child.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -24,11 +25,6 @@
 
 extern struct World *gWorld;
 
-void step_motion(struct HeroBody *body);
-void state_stack_advance_progress(struct HeroBody *body);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
 static inline void *tracked_obj(void)
 {
@@ -45,18 +41,18 @@ void hero_a_child_place_on_b(struct HeroBody *body)
     u16 height;
     struct HeroBody *child;
 
-    step_motion(body_a->child);
+    step_motion((struct Actor *)body_a->child);
     if ((body_a->child->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x9C, -1);
         if (HERO_MODE_ACTIVE(body_a->child->mode))
         {
-            place_targets(body_a->child, body_b->targetX / 0x100 + body_b->ofsX + 6,
+            place_targets((struct Actor *)body_a->child, body_b->targetX / 0x100 + body_b->ofsX + 6,
                           body_b->targetY / 0x100 + body_b->ofsY, 0xC, -1);
             child = body_a->child;
             height = 0x28;
             child->height = height;
-            set_motion_offsets(body_a->child, 0x500);
+            set_motion_offsets((struct Actor *)body_a->child, 0x500);
         }
         body->state = hero_a_child_fade_b_step30;
     }
@@ -70,7 +66,7 @@ void hero_a_child_fade_b_step30(struct HeroBody *body)
     struct HeroBody *body_a = &gWorld->heroA->body;
     struct HeroBody *body_b = &gWorld->heroB->body;
 
-    step_motion(body_a->child);
+    step_motion((struct Actor *)body_a->child);
     if ((body_a->child->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         sprite_set_action((struct SpriteObj *)body_a->child, 0, 0, 0);
@@ -104,7 +100,7 @@ void hero_b_follow_tracked(struct HeroBody *body)
     s32 x;
     s32 y;
 
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     if ((body_b->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0xA7, -1);
@@ -118,8 +114,8 @@ void hero_b_follow_tracked(struct HeroBody *body)
             s32 offsetY = body_b->sprite->unk2;
             x = (s16)obj_last_x(tracked_obj()) - 0x10;
             y = (s16)obj_last_y(tracked_obj()) + offsetY;
-            place_targets(body_b, x, y, 0, -1);
-            set_motion_start(body_b, 0x380);
+            place_targets((struct Actor *)body_b, x, y, 0, -1);
+            set_motion_start((struct Actor *)body_b, 0x380);
         }
         body->state = hero_b_child_follow_partner;
     }

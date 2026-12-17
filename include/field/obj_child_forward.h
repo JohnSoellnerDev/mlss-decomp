@@ -38,7 +38,7 @@ u32 forward_child_50(u8 *obj, u32 a, u32 b);
 void forward_child_88(u8 *obj);
 void forward_child_48(u8 *obj);
 void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs);
-void forward_child_flag_20(u8 *obj);
+void forward_child_flag_20(u8 *obj, u32 unused1, u32 unused2, u32 c);
 void forward_child_28(u8 *obj);
 void forward_child_30(u8 *obj, u32 force);
 void forward_child_18(u8 *obj);

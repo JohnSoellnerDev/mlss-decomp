@@ -16,16 +16,11 @@
 #include "gfx/sprite_objects.h"
 #include "hero/jitter_place.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
-void step_motion(struct HeroBody *body);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void enter_finish_rebuild(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 value);
 
-void state_stack_advance_progress(struct HeroBody *body);
 extern u8 gSys[];
 
 static inline void world_mode_or2(void)
@@ -170,7 +165,7 @@ void hero_a_walk_to_partner_3cb8(struct HeroBody *body)
     partner = body->partner;
     step_end = 0x4000;
     step_start = 0x4000;
-    state_stack_advance_progress(hero_a);
+    state_stack_advance_progress((struct Actor *)hero_a);
     rate = (s16)hero_a->handle;
     lead10 = step_end - (((rate << 2) + rate) << 1);
     lead8 = step_end - (rate << 3);
@@ -271,8 +266,8 @@ after_zero:
         x = partner->targetX / 0x100 + ((s8)partner->ofsX) - 10;
         y = partner->targetY / 0x100 + ((s8)partner->ofsY) + 3;
         z = partner->targetZ / 0x100 + ((s8)partner->ofsZ) - 0x15;
-        place_targets(hero_a, x, y, z, -1);
-        set_motion_start(hero_a, 0x600);
+        place_targets((struct Actor *)hero_a, x, y, z, -1);
+        set_motion_start((struct Actor *)hero_a, 0x600);
     }
     mode_bits = hero_a->mode & 6;
     if (mode_bits == 2 || mode_bits == 4)
@@ -291,7 +286,7 @@ void hero_a_active_link_place_finish_alt(struct HeroBody *body)
     struct HeroBody *body_a = &gWorld->heroA->body;
     struct HeroBody *partner = body->partner;
 
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     if ((body_a->flags & 0x20) != 0)
     {
         set_slot_value(0x63, -1);
@@ -308,10 +303,10 @@ void hero_a_active_link_place_finish_alt(struct HeroBody *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            place_targets(body_a, body_a->data->targetX / 0x100 + 9, body_a->data->targetY / 0x100 + 0x10,
+            place_targets((struct Actor *)body_a, body_a->data->targetX / 0x100 + 9, body_a->data->targetY / 0x100 + 0x10,
                           body_a->data->targetH / 0x100, -1);
             body_a->height = body_a->targetZ / 0x100 + 0x20;
-            set_motion_offsets(body_a, 0x400);
+            set_motion_offsets((struct Actor *)body_a, 0x400);
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
@@ -329,7 +324,7 @@ void hero_a_active_fx_anim_ready_alt(struct HeroBody *body)
 {
     struct HeroBody *body_a = &gWorld->heroA->body;
 
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     if ((body_a->flags & 0x20) != 0)
     {
         set_slot_value(0x2E, -1);
@@ -357,9 +352,9 @@ void hero_pair_place_and_finish_alt2(struct HeroBody *body)
         // Hero A: place at the target and start moving.
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
+            place_targets((struct Actor *)body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
                           body_a->data->targetH / 0x100, -1);
-            set_motion_start(body_a, 0x400);
+            set_motion_start((struct Actor *)body_a, 0x400);
         }
         // Standing action, mirrored when span.a >= span.b.
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -385,15 +380,15 @@ void hero_pair_place_and_finish_alt2(struct HeroBody *body)
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             body_a->state = 0;
-            enter_finish_rebuild(body_a);
+            enter_finish_rebuild((struct Actor *)body_a);
         }
 
         // Hero B: the same.
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
+            place_targets((struct Actor *)body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
                           body_b->data->targetH / 0x100, -1);
-            set_motion_start(body_b, 0x400);
+            set_motion_start((struct Actor *)body_b, 0x400);
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
@@ -418,7 +413,7 @@ void hero_pair_place_and_finish_alt2(struct HeroBody *body)
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             body_b->state = 0;
-            enter_finish_rebuild(body_b);
+            enter_finish_rebuild((struct Actor *)body_b);
         }
     }
 }

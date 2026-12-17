@@ -17,6 +17,7 @@
 #include "scene/obj_blocks.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -46,18 +47,14 @@ struct TrailFlagBits
     u8 high : 2;
 };
 
-void obj_release(struct ActorObj *obj);
 
 void on_arrive(struct ActorObj *obj);
 extern u8 *gWorld;
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
 void place_targets(struct ActorObj *obj, s32 x, s32 y, s32 z, s32 w);
 void set_motion_offsets(struct ActorObj *obj, u32 offsets);
 extern u8 *gParty;
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_release(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj, u32 slot, ...);
 
 static inline void pose_set_mode_one(struct ActorObj *obj)
@@ -97,7 +94,7 @@ void obj_timed_spawn_child(struct ActorObj *obj)
     if (obj->paramA8 > 0)
     {
         obj->paramA8 = obj->paramA8 - 1;
-        child = obj_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetH,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetH,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
@@ -168,7 +165,7 @@ void obj_timed_bounce_or_finish(struct ActorObj *obj)
     }
     obj->posH = obj->ground;
     sound_stop_song(0x117);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* One frame of the drop: slows the X/Y offsets to 253/256, adds dhStep to the height offset and
@@ -202,7 +199,7 @@ void obj_drop_land_spawn_child(struct ActorObj *obj)
         return;
     }
     // the last argument but one is the pose's mirror bit (PoseMirrorBits.mirror)
-    child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
                       obj->baseH / 0x100 + 0x26, ((u32)obj->pose->unk11 << 25) >> 31, 1);
     child->child = obj->child;
     obj->child = child;
@@ -319,7 +316,7 @@ void obj_fall_spawn_fx_then_finish(struct ActorObj *obj)
     }
     obj->posH = obj->ground;
     sound_stop_song(0x117);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Knocked-away state (set by obj_slot_found_recoil): the object flies on in x and falls (gravity
@@ -369,7 +366,7 @@ void obj_fall_spawn_fx_offscreen(struct ActorObj *obj)
     if (screenX < -0x10 || screenY > 0x110)
     {
         sound_stop_song(0x117);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -388,11 +385,11 @@ void obj_spawn_aimed_child_pair(struct ActorObj *obj)
     struct ActorPart *ownerPart;
     s32 dist;
 
-    child = obj_spawn(obj->part, 0x4152, x, y, h, 1, 1);
+    child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4152, x, y, h, 1, 1);
     child->child = obj->child;
     obj->child = child;
     effect_spawn_at(0xCC1, x, y, h, obj);
-    trail = obj_spawn(obj->part, 0x417F, x, y, h, 1, 1);
+    trail = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x417F, x, y, h, 1, 1);
     trail->child = child->child;
     child->child = trail;
     ((struct ObjFlags79Bit0 *)trail)->bit0 = 1;
@@ -484,8 +481,8 @@ void obj_child_trail_update(struct ActorObj *obj)
     }
     if (child->fxLife == 0)
     {
-        obj_release(child);
-        obj_release(obj);
+        obj_release((struct PoolObj *)child);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

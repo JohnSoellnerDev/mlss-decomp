@@ -16,14 +16,10 @@
 #include "gfx/sprite_objects.h"
 #include "hero/place_actions.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void start_action_4(struct HeroBody *body);
-void obj_slot_update(struct HeroBody *obj);
 
 /* hero mode bits 1-2 are 1 or 2 while the hero can still act (not knocked out) */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -57,7 +53,7 @@ void hero_b_settle_on_partner(struct HeroBody *body)
         }
         if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
         {
-            place_targets(heroB,
+            place_targets((struct Actor *)heroB,
                           (target->targetX / 0x100) + target->ofsX,
                           (target->targetY / 0x100) + target->ofsY,
                           (target->targetZ / 0x100) + target->ofsZ, -1);
@@ -75,7 +71,7 @@ void hero_b_settle_on_partner(struct HeroBody *body)
             /* the jump's peak: the target's height plus 0x6E4 / (height^2 / 0x40 + 0x2A) */
             height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x6E4, (height * height) / 0x40 + 0x2A);
             heroB->height = height;
-            set_motion_offsets(heroB, 0x800);
+            set_motion_offsets((struct Actor *)heroB, 0x800);
         }
         body->state = hero_a_follow_b;
     }
@@ -89,7 +85,7 @@ void hero_a_follow_b(struct HeroBody *body)
     struct HeroBody *heroA = &gWorld->heroA->body;
     struct HeroBody *heroB = &gWorld->heroB->body;
 
-    step_motion(heroB);
+    step_motion((struct Actor *)heroB);
     heroA->posX = heroB->posX;
     heroA->posY = heroB->posY;
     heroA->posZ = heroB->posZ;
@@ -138,7 +134,7 @@ void hero_pair_link_fx(struct HeroBody *self)
         a->count++;
         if (result == 1)
         {
-            obj_slot_update(a);
+            obj_slot_update((struct Actor *)a);
             return;
         }
         if (target->data->unkF6 > 0 || (target->data->flags111 & 2) != 0)
@@ -154,27 +150,27 @@ void hero_pair_link_fx(struct HeroBody *self)
         /* Each hero jumps home, 0x10 above the target height, then starts action 4. */
         if ((a->mode & 6) == 2 || (a->mode & 6) == 4)
         {
-            place_targets(a, a->data->targetX / 0x100, a->data->targetY / 0x100,
+            place_targets((struct Actor *)a, a->data->targetX / 0x100, a->data->targetY / 0x100,
                           a->data->targetH / 0x100, -1);
             a->height = a->targetZ / 0x100 + 0x10;
-            set_motion_offsets(a, 0x700);
+            set_motion_offsets((struct Actor *)a, 0x700);
         }
         if ((a->mode & 6) == 2 || (a->mode & 6) == 4)
         {
             a->state = 0;
-            start_action_4(a);
+            start_action_4((struct Actor *)a);
         }
         if ((b->mode & 6) == 2 || (b->mode & 6) == 4)
         {
-            place_targets(b, b->data->targetX / 0x100, b->data->targetY / 0x100,
+            place_targets((struct Actor *)b, b->data->targetX / 0x100, b->data->targetY / 0x100,
                           b->data->targetH / 0x100, -1);
             b->height = b->targetZ / 0x100 + 0x10;
-            set_motion_offsets(b, 0x700);
+            set_motion_offsets((struct Actor *)b, 0x700);
         }
         if ((b->mode & 6) == 2 || (b->mode & 6) == 4)
         {
             b->state = 0;
-            start_action_4(b);
+            start_action_4((struct Actor *)b);
         }
     }
 }
@@ -206,7 +202,7 @@ void hero_pair_settle_b(struct HeroBody *body)
     }
     if (HERO_MODE_ACTIVE(heroB->mode))
     {
-        place_targets(heroB,
+        place_targets((struct Actor *)heroB,
                       (target->targetX / 0x100) + target->ofsX,
                       (target->targetY / 0x100) + target->ofsY,
                       (target->targetZ / 0x100) + target->ofsZ, -1);
@@ -224,7 +220,7 @@ void hero_pair_settle_b(struct HeroBody *body)
         /* the jump's peak: the target's height plus 0x400 / (height^2 / 0x40 + 0x20) */
         height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x400, (height * height) / 0x40 + 0x20);
         heroB->height = height;
-        set_motion_offsets(heroB, 0x800);
+        set_motion_offsets((struct Actor *)heroB, 0x800);
     }
     heroB->unkAE &= 0xFFF;
     body->state = hero_pair_confirm_85ec;

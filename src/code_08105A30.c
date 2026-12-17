@@ -18,6 +18,7 @@
 #include "script/party_rewards.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "gfx/screen_wipe.h"
 
 struct MsBits
 {
@@ -201,9 +202,6 @@ extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
 
 void obj_setup_load(void *obj, u32 a);
-/* starts a screen wipe task of shape `shape` lasting `duration` frames (see code_08079F40.c) */
-void *spawn_kind_sprite(void *task, u32 taskKind, void *taskData, u32 shape, u32 duration,
-                        void *releaseArg, s32 window, u32 windowArg, void (*release)(void));
 /* gWorkBuf + WORK_WIPE_POINT: three s16 (x, y, size) a wipe is centred on */
 #define WORK_WIPE_POINT 0x8E10
 /* gWorkBuf + WORK_STATUS_ICONS: gWorld->statusCount u16 entries, kind << 7 | index */
@@ -1253,8 +1251,8 @@ void state_menu_alloc_scene(struct Owner *owner)
         *(s16 *)(work + WORK_WIPE_POINT + 2) = screenY;
         *(s16 *)(work + WORK_WIPE_POINT + 4) = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
-        world->scene = spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360,
-                                         gWorkBuf + WORK_WIPE_POINT, signedTimer, 0x37, menu_init_clear);
+        world->scene = spawn_kind_sprite(task, 7, (u32)gSceneTable0820218c, 15, 360,
+                                         (u32)(gWorkBuf + WORK_WIPE_POINT), signedTimer, 0x37, (void (*)(u32))menu_init_clear);
         owner->state = state_menu_clear_vram;
     }
 }

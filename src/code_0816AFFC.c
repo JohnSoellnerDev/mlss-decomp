@@ -13,32 +13,19 @@
 #include "scene/sprite_nodes.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "minigame/jump_rope.h"
+#include "actor/tween_groups.h"
+#include "system/agb_main.h"
 
-void heap_free_b(void *p);
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
-void obj_destroy_sprites(u8 *obj, u32 flags);
-void obj_create_sprite_10(u8 *obj, u32 a, u32 b, u32 c, u32 d, u32 e);
-void obj_set_fields_18(u8 *obj, s32 x, s32 y, s32 z);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void list_insert(void *list, void *node);
 struct DigitPanel;
-void obj_script_step(u8 *obj);
 typedef u32 (*MathFn2)(u32, u32);
 typedef u32 (*MathFn3)(u32, u32, u32);
 typedef u32 (*MathFn4)(u32, u32, u32, u32);
 typedef u8 *(*InitBigFn)(void *, u32);
 extern const u8 gHeapTagGroupChild[];
-u8 obj_is_done(u8 *obj);
-void obj_set_pos(void *obj, u32 x, u32 y);
-void update_obj_sprite_pos(void *obj, u32 a, u32 b);
-void obj_load_scaled_anims(u32 a, u32 b);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
-void obj_list_unlink(u32 flags, void *obj);
-void obj_init_big(u8 *obj, u32 a, u32 b, u32 c);
-void set_slot_value(u32 id, s32 value);
 extern const u8 gClassEb80[];
 extern const u8 gClassEb98[];
 extern const u8 gClassEba8[];
@@ -116,11 +103,6 @@ enum PhaseNodeKind
     NODE_CHILD = 6,
 };
 
-void win_draw_text(void *win, u32 text, s32 x, s32 y, u32 flag);
-s32 obj_flush_anim(void *win);
-void obj_release_and_flush(void *win, u32 mode);
-void timer_set(void *timer, u32 limit);
-void grid_lines_obj_step_motion(void *obj, void *region, void *list);
 extern const u8 gText[];
 extern const u8 gAnimTaskTag[];
 
@@ -169,17 +151,17 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         flags = &s->flags;
         if (*flags & 1)
         {
-            win_draw_text(s->window, LANG_TEXT(0x11C6F8), pos[0], pos[1], flag);
+            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C6F8), pos[0], pos[1], flag);
             s->phase = 1;
             break;
         }
         if (*flags & 2)
         {
-            win_draw_text(s->window, LANG_TEXT(0x11C978), pos[0], pos[1], flag);
+            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C978), pos[0], pos[1], flag);
         }
         else
         {
-            win_draw_text(s->window, LANG_TEXT(0x11C964), pos[0], pos[1], flag);
+            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C964), pos[0], pos[1], flag);
             if (*flags & 0x10)
             {
                 *flags &= ~0x10;
@@ -206,12 +188,12 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         case 2:
         case 0x3E7:
             obj_release_and_flush(s->window, 0);
-            win_draw_text(s->window, LANG_TEXT(0x11C7E8), pos[0], pos[1], flag);
+            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C7E8), pos[0], pos[1], flag);
             s->phase = 4;
             break;
         case 3:
             obj_release_and_flush(s->window, 0);
-            win_draw_text(s->window, LANG_TEXT(0x11C734), pos[0], pos[1], flag);
+            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C734), pos[0], pos[1], flag);
             s->controls->unk50 = 3;
             s->phase = 3;
             break;
@@ -237,12 +219,12 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        timer_set(s->wait, 0x20);
+        timer_set((struct Timer *)s->wait, 0x20);
         anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
         s->state = 6;
         break;
     }
-    grid_lines_obj_step_motion(s->controls, s->region, s->list);
+    grid_lines_obj_step_motion((struct GridLinesObj *)s->controls, s->region, s->list);
     update_obj_list();
 }
 
@@ -261,10 +243,6 @@ struct RingObjHead
     struct ObjCounter *counter;
 };
 
-s32 obj_list_count_value(void *list, u32 value);
-void *obj_init_bullet(void *mem, s32 x, s32 y, s32 angle, u32 a, u32 b, s32 c);
-void obj_line_bounce_step(void *node, void *tracked, void *list);
-u8 obj_node_update(void *node, void *tracked, u32 flag, void *list);
 extern const u8 gHeapTagRingItem[];
 /* One frame of the screen's phase script: fills the ring with shots, then steps through the
    messages and the orbiter record targets (phase 0-15), and runs the shots, orbiters and
@@ -287,12 +265,12 @@ void obj_run_phases(struct PhaseScreen *s)
     {
     case 0:
         s->unk480 = 0;
-        if (obj_list_count_value(s->list, 3) == 0xB)
+        if (obj_list_count_value((struct ObjList *)s->list, 3) == 0xB)
         {
             if (++s->phaseTimer <= 0x46)
                 break;
             s->phaseTimer = 0;
-            win_draw_text(s->window, LANG_TEXT(0x11C748), x, y, textFlag);
+            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C748), x, y, textFlag);
             s->phase = 1;
         }
         else
@@ -319,7 +297,7 @@ void obj_run_phases(struct PhaseScreen *s)
         if (++s->phaseTimer <= 0x3C)
             break;
         s->flags |= 4;
-        win_draw_text(s->window, LANG_TEXT(0x11C75C), x, y, textFlag);
+        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C75C), x, y, textFlag);
         s->phase = 3;
         break;
     case 3:
@@ -333,7 +311,7 @@ void obj_run_phases(struct PhaseScreen *s)
         if (++s->phaseTimer <= 0x78)
             break;
         s->flags |= 4;
-        win_draw_text(s->window, LANG_TEXT(0x11C770), x, y, textFlag);
+        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C770), x, y, textFlag);
         s->phase = 5;
         break;
     case 5:
@@ -344,7 +322,7 @@ void obj_run_phases(struct PhaseScreen *s)
         s->phase = 6;
         break;
     case 6:
-        if (obj_list_count_value(s->list, 3) > 10)
+        if (obj_list_count_value((struct ObjList *)s->list, 3) > 10)
             break;
         s->phaseTimer = 0;
         s->phase = 7;
@@ -360,7 +338,7 @@ void obj_run_phases(struct PhaseScreen *s)
         if (++s->phaseTimer <= 0x3C)
             break;
         s->flags |= 4;
-        win_draw_text(s->window, LANG_TEXT(0x11C784), x, y, textFlag);
+        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C784), x, y, textFlag);
         s->phase = 9;
         break;
     case 9:
@@ -376,7 +354,7 @@ void obj_run_phases(struct PhaseScreen *s)
             break;
         if (++s->phaseTimer < 0x3C)
             break;
-        win_draw_text(s->window, LANG_TEXT(0x11C798), x, y, textFlag);
+        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C798), x, y, textFlag);
         s->phase = 0xB;
         break;
     case 11:
@@ -387,7 +365,7 @@ void obj_run_phases(struct PhaseScreen *s)
         s->phase = 0xC;
         break;
     case 12:
-        if (obj_list_count_value(s->list, 3) > 10)
+        if (obj_list_count_value((struct ObjList *)s->list, 3) > 10)
             break;
         s->phaseTimer = 0;
         s->phase = 0xD;
@@ -397,21 +375,21 @@ void obj_run_phases(struct PhaseScreen *s)
             break;
         s->phaseTimer = 0;
         obj_release_and_flush(s->window, 0);
-        win_draw_text(s->window, LANG_TEXT(0x11C7AC), x, y, textFlag);
+        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C7AC), x, y, textFlag);
         s->phase = 0xE;
         break;
     case 14:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        win_draw_text(s->window, LANG_TEXT(0x11C7C0), x, y, textFlag);
+        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C7C0), x, y, textFlag);
         s->controls->unk50 = 2;
         s->phase = 0xF;
         break;
     case 15:
         if (obj_flush_anim(s->window) != 0)
             break;
-        if (obj_list_count_value(s->list, 4) != 0)
+        if (obj_list_count_value((struct ObjList *)s->list, 4) != 0)
             break;
         s->controls->unk54 = 0;
         obj_release_and_flush(s->window, 0);
@@ -429,10 +407,10 @@ void obj_run_phases(struct PhaseScreen *s)
             {
             case NODE_ORBITER_A:
             case NODE_ORBITER_B:
-                obj_node_update(node, s->controls, 0, s->list);
+                obj_node_update((struct Orbiter *)node, (struct OrbiterHub *)s->controls, 0, s->list);
                 break;
             case NODE_SHOT:
-                obj_line_bounce_step(node, s->controls, s->list);
+                obj_line_bounce_step((struct ProjObj *)node, (struct GridLinesObj *)s->controls, s->list);
                 break;
             case NODE_CHILD:
             {
@@ -440,7 +418,7 @@ void obj_run_phases(struct PhaseScreen *s)
 
                 if (((struct ObjWithVt *)node)->child10->flags12 & 0x10)
                 {
-                    obj_list_unlink(owner, node);
+                    obj_list_unlink((struct ObjList *)owner, (struct Obj *)node);
                     ((struct ObjWithVt *)node)->vtable->slot8.fn(node + ((struct ObjWithVt *)node)->vtable->slot8.offset, 3);
                 }
                 break;
@@ -449,23 +427,10 @@ void obj_run_phases(struct PhaseScreen *s)
             node = next;
         }
     }
-    grid_lines_obj_step_motion(s->controls, s->region, s->list);
+    grid_lines_obj_step_motion((struct GridLinesObj *)s->controls, s->region, s->list);
     update_obj_list();
 }
 
-void obj_init_children_classes(void *obj, u32 flag);
-u8 obj_children_done(void *obj);
-u8 timer_tick(void *timer);
-void obj_init_children_sprites(void *obj);
-void obj_set_flag490_8(u8 *obj);
-void obj_clear_flag490_8(u8 *obj);
-void obj_init_pair(void *obj, u32 flag);
-void tween_groups_set_flag_bit(u32 id, u32 value);
-u8 get_flag_bit(u32 id);
-void obj_set_child_table(void *obj);
-void obj_wait_children_done(void *obj);
-void obj_refresh_children(void *obj);
-void obj_counter_step(void *counter);
 void obj_run_substates(u8 *obj)
 {
     s32 count;
@@ -487,14 +452,14 @@ void obj_run_substates(u8 *obj)
         obj_init_children_classes(*(void **)(obj + 0x6C), 1);
         *(u32 *)(obj + 0x478) = 1;
     case 1:
-        obj_load_scaled_anims(*(u32 *)(obj + 0x6C), *(u32 *)(obj + 0x484));
+        obj_load_scaled_anims((struct Obj *)(*(u32 *)(obj + 0x6C)), *(u32 *)(obj + 0x484));
         if (!obj_children_done(*(void **)(obj + 0x6C)))
             break;
-        timer_set(obj + 0x70, 0x1E);
+        timer_set((struct Timer *)(obj + 0x70), 0x1E);
         *(u32 *)(obj + 0x478) = 2;
         break;
     case 2:
-        if (!timer_tick(obj + 0x70))
+        if (!timer_tick((struct Timer *)(obj + 0x70)))
             break;
         obj_init_children_sprites(*(void **)(obj + 0x6C));
         *(u32 *)(obj + 0x478) = 3;
@@ -503,7 +468,7 @@ void obj_run_substates(u8 *obj)
         if (!obj_children_done(*(void **)(obj + 0x6C)))
             break;
         obj_set_flag490_8(obj);
-        obj_load_scaled_anims(*(u32 *)(obj + 0x6C), 0);
+        obj_load_scaled_anims((struct Obj *)(*(u32 *)(obj + 0x6C)), 0);
         obj_init_children_classes(*(void **)(obj + 0x6C), 0);
         *(u32 *)(obj + 0x478) = 4;
         break;
@@ -520,7 +485,7 @@ void obj_run_substates(u8 *obj)
         else
         {
             list = *(void **)(obj + 0x1C);
-            list_insert(list, obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
+            list_insert(list, (struct Obj *)obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
                                               (*(s32 *)(obj + 0x47C) << 8) / 0xB, 0x5A, 0x50, 0xB - *(s32 *)(obj + 0x47C)));
             *(s32 *)(obj + 0x47C) = *(s32 *)(obj + 0x47C) + 1;
         }
@@ -558,14 +523,14 @@ void obj_run_substates(u8 *obj)
                 if (!get_flag_bit(0x1EF))
                 {
                     tween_groups_set_flag_bit(0x1EF, 1);
-                    win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C7FC),
+                    win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C7FC),
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
                     *(u32 *)(obj + 0x478) = 0xB;
                 }
                 else
                 {
-                    win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C810),
+                    win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C810),
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
                     *(u32 *)(obj + 0x478) = 7;
@@ -573,7 +538,7 @@ void obj_run_substates(u8 *obj)
             }
             else
             {
-                win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C1BC),
+                win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C1BC),
                               (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                               (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
                 *(u32 *)(obj + 0x478) = 7;
@@ -593,7 +558,7 @@ void obj_run_substates(u8 *obj)
     case 7:
         if (obj_flush_anim(*(void **)(obj + 0x38)) == 0 && obj_children_done(*(void **)(obj + 0x6C)))
         {
-            win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C98C),
+            win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C98C),
                           (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                           (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
             *(u32 *)(obj + 0x478) = 8;
@@ -638,7 +603,7 @@ void obj_run_substates(u8 *obj)
     case 10:
         if (!obj_children_done(*(void **)(obj + 0x6C)))
             break;
-        win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C7E8),
+        win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C7E8),
                       (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                       (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
         obj_clear_flag490_8(obj);
@@ -648,7 +613,7 @@ void obj_run_substates(u8 *obj)
         if (obj_flush_anim(*(void **)(obj + 0x38)) != 0)
             break;
         obj_release_and_flush(*(void **)(obj + 0x38), 0);
-        timer_set(obj + 0x70, 0x20);
+        timer_set((struct Timer *)(obj + 0x70), 0x20);
         anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
         *(u32 *)(obj + 0x474) = 6;
         break;
@@ -665,7 +630,7 @@ void obj_run_substates(u8 *obj)
         {
         case 3:
         case 4:
-            if (obj_node_update(node, *(void **)(obj + 0x20), *(s32 *)(obj + 0x480) >> 8, *(void **)(obj + 0x1C)))
+            if (obj_node_update((struct Orbiter *)node, *(void **)(obj + 0x20), *(s32 *)(obj + 0x480) >> 8, *(void **)(obj + 0x1C)))
             {
                 if (bestKey < *(u16 *)(node + 0x88))
                 {
@@ -679,7 +644,7 @@ void obj_run_substates(u8 *obj)
             }
             break;
         case 5:
-            obj_line_bounce_step(node, *(void **)(obj + 0x20), *(void **)(obj + 0x1C));
+            obj_line_bounce_step((struct ProjObj *)node, *(void **)(obj + 0x20), *(void **)(obj + 0x1C));
             count++;
             break;
         case 6:
@@ -688,7 +653,7 @@ void obj_run_substates(u8 *obj)
 
             if (((struct ObjWithVt *)node)->child10->flags12 & 0x10)
             {
-                obj_list_unlink((u32)l, node);
+                obj_list_unlink(l, (struct Obj *)node);
                 ((struct ObjWithVt *)node)->vtable->slot8.fn(node + ((struct ObjWithVt *)node)->vtable->slot8.offset, 3);
             }
             break;
@@ -793,13 +758,13 @@ void obj_update_children(u8 *obj)
     else
         y = 0;
     camera = *(u8 **)(obj + 0x30);
-    obj_set_pos(camera, x, y);
+    obj_set_pos((struct TweenObj *)camera, x, y);
     child = *(struct ListElem **)*(u8 **)(obj + 0x1C);
     waveRows = obj + 0x74;
     while (child != NULL)
     {
         camera = *(u8 **)(obj + 0x30);
-        update_obj_sprite_pos(child, *(u32 *)(camera + 0x18), *(u32 *)(camera + 0x1C));
+        update_obj_sprite_pos((struct BigObj *)child, *(u32 *)(camera + 0x18), *(u32 *)(camera + 0x1C));
         switch (child->state)
         {
         case 0:
@@ -824,7 +789,7 @@ void obj_update_children(u8 *obj)
         child = child->next;
     }
     if (*(u32 *)(obj + 0x490) & 8)
-        obj_load_scaled_anims(*(u32 *)(obj + 0x6C), *(u32 *)(*(u8 **)(obj + 0x20) + 0x54));
+        obj_load_scaled_anims((struct Obj *)(*(u32 *)(obj + 0x6C)), *(u32 *)(*(u8 **)(obj + 0x20) + 0x54));
     phase = (u32 *)(obj + 0x48C);
     *phase = (*phase + 1) & 0xFF;
     sineTab = gSineTable;
@@ -941,7 +906,7 @@ void sub_0816C180(struct ObjWithVt *obj, u32 list)
     child = obj->child10;
     if (child->flags12 & 0x10)
     {
-        obj_list_unlink(list, obj);
+        obj_list_unlink((struct ObjList *)list, (struct Obj *)obj);
         if (obj != NULL)
             obj->vtable->slot8.fn((u8 *)obj + obj->vtable->slot8.offset, 3);
     }
@@ -951,7 +916,7 @@ void sub_0816C180(struct ObjWithVt *obj, u32 list)
 void obj_destroy_eb98(u8 *obj, u32 flags)
 {
     *(u32 *)(obj + 0xC) = (u32)gClassEb98;
-    obj_destroy_sprites(obj, flags);
+    obj_destroy_sprites((struct Obj *)obj, flags);
 }
 
 struct SpriteAttr12
@@ -968,12 +933,12 @@ u8 *obj_init_sprite_offset(u8 *obj, s32 *pos, s32 offX, s32 offZ)
 {
     struct SpriteAttr12 *sprite;
 
-    obj_init_big(obj, 6, offX, offZ);
+    obj_init_big((struct BigObj *)obj, 6);
     *(u32 *)(obj + 0xC) = (u32)gClassEb98;
-    obj_create_sprite_10(obj, 3, 0x415A, 0, 0, 2);
+    obj_create_sprite_10((struct Obj *)obj, 3, 0x415A, 0, 0, 2);
     sprite = (struct SpriteAttr12 *)*(u8 **)(obj + 0x10);
     sprite->mode = 1;
-    obj_set_fields_18(obj, pos[0] - offX, pos[1], pos[2] - offZ);
+    obj_set_fields_18((struct Obj *)obj, pos[0] - offX, pos[1], pos[2] - offZ);
     return obj;
 }
 
@@ -1007,7 +972,7 @@ void child_states_obj_orbit_step(u8 *obj)
     u32 angle;
     const s16 *sineTab;
 
-    if (obj_is_done(obj))
+    if (obj_is_done((struct Obj *)obj))
     {
         sineTab = gSineTable;
         angle = (*(u32 *)(obj + 0x7C)) & 0xFF;
@@ -1028,7 +993,7 @@ void child_states_obj_orbit_step(u8 *obj)
 void obj_destroy_eba8(u8 *obj, u32 flags)
 {
     *(u32 *)(obj + 0xC) = (u32)gClassEba8;
-    obj_destroy_sprites(obj, flags);
+    obj_destroy_sprites((struct Obj *)obj, flags);
 }
 
 /* If other isn't marked yet and lies within about 0x8FFF (distance squared, scaled by 1/256) of obj,
@@ -1082,7 +1047,7 @@ void obj_set_speed_from(u8 *proj, u8 *src)
 void obj_destroy_ebb8(u8 *obj, u32 flags)
 {
     *(u32 *)(obj + 0xC) = (u32)gClassEbb8;
-    obj_destroy_sprites(obj, flags);
+    obj_destroy_sprites((struct Obj *)obj, flags);
 }
 
 struct FlagHolder
@@ -1128,7 +1093,7 @@ void sub_0816C3F4(u8 *obj, u32 flag)
 void obj_destroy_ebc8(u8 *obj, u32 flags)
 {
     *(u32 *)(obj + 0xC) = (u32)gClassEbc8;
-    obj_destroy_sprites(obj, flags);
+    obj_destroy_sprites((struct Obj *)obj, flags);
 }
 
 /* Initialises a big object of the gClassEbc8 class: obj_init_big, then the class vtable, zeroed
@@ -1137,7 +1102,7 @@ u8 *init_vt_08cdebc8(u8 *obj, u32 a, u32 b, u32 c)
 {
     s32 zero;
 
-    obj_init_big(obj, a, b, c);
+    obj_init_big((struct BigObj *)obj, a);
     *(u32 *)(obj + 0xC) = (u32)gClassEbc8;
     *(u16 *)(obj + 0x6C) = zero = 0;
     *(u16 *)(obj + 0x6E) = zero;
@@ -1170,14 +1135,14 @@ void start_hblank_scroll_dma(void)
 void obj_remove_eb80(u8 *task, u32 flags)
 {
     *(u32 *)(task + 0x18) = (u32)gClassEb80;
-    task_remove(task, flags);
+    task_remove((struct ListNode *)task, flags);
 }
 
 /* Initialises a freshly allocated object of class gClassEb80: inserts it into the task list with
  * priority `kind`, sets its class pointer (+0x18) and clears the two words at +0x1C and +0x20. */
-u8 *init_vt_08cdeb80(u8 *obj, u8 kind)
+u8 *init_vt_08cdeb80(u8 *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     *(u32 *)(obj + 0x18) = (u32)gClassEb80;
     *(u32 *)(obj + 0x20) = 0;
     *(u32 *)(obj + 0x1c) = 0;
@@ -1264,14 +1229,14 @@ void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
             obj->prev[i] = digit[i];
             obj->shown[i] = digit[i];
             obj_load_record(*(void **)(obj->digits[i] + 0x10), digit[i] + 0x1B, 0, 0, 0);
-            obj_set_fields_18(obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x3000, 0);
+            obj_set_fields_18((struct Obj *)obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x3000, 0);
         }
     }
     else
     {
         for (i = 0; i < 2; i++)
         {
-            if (obj_is_done(obj->digits[i]))
+            if (obj_is_done((struct Obj *)obj->digits[i]))
             {
                 if (obj->shown[i] != digit[i])
                 {
@@ -1279,12 +1244,12 @@ void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
                     if (--obj->shown[i] < 0)
                         obj->shown[i] = 9;
                     obj_load_record(*(void **)(obj->digits[i] + 0x10), obj->shown[i] + 0x1B, 0, 0, 0);
-                    obj_set_fields_18(obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x2000, 0);
+                    obj_set_fields_18((struct Obj *)obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x2000, 0);
                     obj_setup_slot(obj->digits[i], *(s32 *)(obj->digits[i] + 0x18), 0x3000, 0, 6, (u8)1);
                 }
             }
             else
-                obj_script_step(obj->digits[i]);
+                obj_script_step((struct BigObj *)obj->digits[i]);
         }
     }
 }
@@ -1316,13 +1281,13 @@ struct DigitPanel *obj_create_group(struct DigitPanel *obj, void *list, u32 arg)
     {
         pa = &obj->digits[0][i];
         *pa = ((InitBigFn)obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
-        list_insert(list, *pa);
-        obj_create_sprite_10(*pa, 4, 0x5007, 0, 0x11, 3);
+        list_insert(list, (struct Obj *)(*pa));
+        obj_create_sprite_10((struct Obj *)(*pa), 4, 0x5007, 0, 0x11, 3);
         row = obj->digits[1];
         pb = &row[i];
         *pb = ((InitBigFn)obj_init_big)(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
-        list_insert(list, *pb);
-        obj_create_sprite_10(*pb, 4, 0x5007, 0, 0x11, 3);
+        list_insert(list, (struct Obj *)(*pb));
+        obj_create_sprite_10((struct Obj *)(*pb), 4, 0x5007, 0, 0x11, 3);
         *(s32 *)(obj->digits[0][i] + 0x18) = (i << 12) + 0x4000;
         *(s32 *)(obj->digits[0][i] + 0x1C) = 0x1800;
         *(s32 *)(obj->digits[1][i] + 0x18) = (i << 12) + 0x9000;
@@ -1356,17 +1321,17 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
         {
             obj->counters[0].shown[i] = obj->counters[0].prev[i] = digitsA[i];
             obj_load_record(*(void **)(obj->digits[0][i] + 0x10), digitsA[i] + 0x11, 0, 0, 0);
-            obj_set_fields_18(obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x1800, 0);
+            obj_set_fields_18((struct Obj *)obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x1800, 0);
             obj->counters[1].shown[i] = obj->counters[1].prev[i] = digitsB[i];
             obj_load_record(*(void **)(obj->digits[1][i] + 0x10), digitsB[i] + 0x11, 0, 0, 0);
-            obj_set_fields_18(obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x1800, 0);
+            obj_set_fields_18((struct Obj *)obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x1800, 0);
         }
     }
     else
     {
         for (i = 0; i < 3; i++)
         {
-            if (obj_is_done(obj->digits[0][i]))
+            if (obj_is_done((struct Obj *)obj->digits[0][i]))
             {
                 if (obj->counters[0].shown[i] != digitsA[i])
                 {
@@ -1374,13 +1339,13 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
                     if (++obj->counters[0].shown[i] > 9)
                         obj->counters[0].shown[i] = 0;
                     obj_load_record(*(void **)(obj->digits[0][i] + 0x10), obj->counters[0].shown[i] + 0x11, 0, 0, 0);
-                    obj_set_fields_18(obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x800, 0);
+                    obj_set_fields_18((struct Obj *)obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x800, 0);
                     obj_setup_slot(obj->digits[0][i], *(s32 *)(obj->digits[0][i] + 0x18), 0x1800, 0, 6, (u8)1);
                 }
             }
             else
-                obj_script_step(obj->digits[0][i]);
-            if (obj_is_done(obj->digits[1][i]))
+                obj_script_step((struct BigObj *)obj->digits[0][i]);
+            if (obj_is_done((struct Obj *)obj->digits[1][i]))
             {
                 if (obj->counters[1].shown[i] != digitsB[i])
                 {
@@ -1388,12 +1353,12 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
                     if (++obj->counters[1].shown[i] > 9)
                         obj->counters[1].shown[i] = 0;
                     obj_load_record(*(void **)(obj->digits[1][i] + 0x10), obj->counters[1].shown[i] + 0x11, 0, 0, 0);
-                    obj_set_fields_18(obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x800, 0);
+                    obj_set_fields_18((struct Obj *)obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x800, 0);
                     obj_setup_slot(obj->digits[1][i], *(s32 *)(obj->digits[1][i] + 0x18), 0x1800, 0, 6, (u8)1);
                 }
             }
             else
-                obj_script_step(obj->digits[1][i]);
+                obj_script_step((struct BigObj *)obj->digits[1][i]);
         }
     }
 }

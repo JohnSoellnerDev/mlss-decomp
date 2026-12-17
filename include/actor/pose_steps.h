@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 
 /* Pose-driven actor states for shots and drifts: contact checks, timers, and spawning of effects and child projectiles. */
@@ -13,7 +14,7 @@ void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj);
 void obj_slide_step_then_wrap(struct ActorObj *obj);
 void obj_drift_fast(struct ActorObj *obj);
 void obj_drift_slow(struct ActorObj *obj);
-s32 obj_query_part_settle(struct ActorObj *obj);
+s32 obj_query_part_settle(struct ActorObj *obj, struct Actor *other, u32 kind);
 s32 obj_query_part_start_motion(struct ActorObj *obj);
 void obj_part_ba_zero_finish(struct ActorObj *obj);
 void obj_advance_x_until_param(struct ActorObj *obj);
@@ -65,7 +66,7 @@ s32 unknown_part_steps_08061474(struct ActorObj *obj);
 void obj_index_zero_set_motion_b(struct ActorObj *obj);
 void obj_index_zero_action5_timer2(struct ActorObj *obj);
 void obj_wait_ready_setup_offsets(struct ActorObj *obj);
-s32 obj_lookup_slot_free_heap_then_wait(struct ActorObj *obj);
+s32 obj_lookup_slot_free_heap_then_wait(struct ActorObj *obj, struct Actor *partner);
 void obj_index_zero_action9_then_idle(struct ActorObj *obj);
 void obj_pose_active_action3_place(struct ActorObj *obj);
 void obj_timer_down_action4_then_idle(struct ActorObj *obj);

@@ -9,6 +9,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 struct ActorPart
 {
@@ -22,13 +23,9 @@ struct ActorPart
     u8 flags111;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
-void obj_list_remove(struct ActorObj *obj);
-void obj_list_push_default(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 lookup_part(struct ActorObj *obj);
-u32 is_state_busy(struct ActorObj *obj);
+u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind);
 u32 mt19937_next(void);
 extern u32 gUnk_03000E3C;
 
@@ -52,9 +49,9 @@ void actor_wait_then_action_d(struct ActorObj *obj)
         if (timerLeft <= 0)
         {
             if (obj->paramA8 == 0)
-                sprite_set_action(obj, 0xD, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
             else
-                sprite_set_action(obj, 0x10, 0, 0);
+                sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
             obj->state = obj_timer_wave_state;
             obj->timer = 0;
         }
@@ -82,7 +79,7 @@ void actor_drop_to_ground(struct ActorObj *obj)
             return;
         obj->posH = variant;
     }
-    sprite_set_action(obj, 3, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
     obj->targetX = obj->owner->part->targetX + 0x4000;
     obj->targetY = obj->owner->part->targetY;
     obj->targetH = obj->posH;
@@ -113,7 +110,7 @@ void actor_scroll_out_left(struct ActorObj *obj)
     obj->posX -= obj->paramA0;
     if (obj->posX / 0x100 <= -0x30)
     {
-        obj_list_remove(obj);
+        obj_list_remove((struct SpriteObj *)obj);
         obj->posX = 0x10000;
         obj->posY = obj->part->targetY;
         obj->state = actor_move_to_part_x;
@@ -136,7 +133,7 @@ void actor_move_to_part_x(struct ActorObj *obj)
     if (obj->posX <= obj->part->targetX)
     {
         sound_stop_song(0x11A);
-        sprite_set_action(obj, 0xC, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         obj->state = actor_idle_reset;
     }
 }
@@ -147,7 +144,7 @@ void actor_idle_reset(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -162,14 +159,14 @@ void actor_start_countdown(struct ActorObj *obj)
         if (obj->paramA8 == 0)
         {
             sound_stop_song(0x81);
-            sprite_set_action(obj, 4, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
             obj->timer = obj->param9C;
             set_slot_value(0x88, -1);
         }
         else
         {
             sound_stop_song(0x81);
-            sprite_set_action(obj, 7, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
             obj->timer = obj->param9C;
             set_slot_value(0x88, -1);
         }
@@ -208,9 +205,9 @@ void actor_countdown_then_act(struct ActorObj *obj)
     if (left <= 0)
     {
         if (obj->paramA8 == 0)
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         else
-            sprite_set_action(obj, 8, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         obj->state = actor_start_entry;
     }
 }
@@ -219,9 +216,9 @@ void actor_countdown_then_act(struct ActorObj *obj)
    jump's target height to 0x300 and moves the actor on to actor_drop_to_ground. */
 void actor_wait_ready_then_jump(struct ActorObj *obj)
 {
-    if (is_state_busy(obj) == 0)
+    if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->targetH = 0x300;
         obj->state = actor_drop_to_ground;
     }
@@ -238,16 +235,16 @@ void actor_start_entry(struct ActorObj *obj)
         if (mode == 0)
         {
             obj->timer = mode;
-            sprite_set_action(obj, 6, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
             obj->state = actor_scroll_out_left;
-            obj_list_push_default(obj);
+            obj_list_push_default((struct SpriteObj *)obj);
             obj->handler58 = (void (*)(struct ActorObj *))actor_link_owner_scroll;
             obj->handler5C = (void (*)(struct ActorObj *))actor_lookup_part_then_idle;
             set_slot_value(0x11A, -1);
         }
         else
         {
-            sprite_set_action(obj, 9, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
             obj->state = actor_slide_left_to_part_x;
         }
     }
@@ -263,9 +260,9 @@ u32 actor_link_owner_scroll(struct ActorObj *obj)
 }
 
 /* Looks up obj's part. If there is none, obj goes to actor_fire_event_idle and 0 is returned. */
-u32 actor_lookup_part_then_idle(struct ActorObj *obj)
+u32 actor_lookup_part_then_idle(struct ActorObj *obj, struct Actor *partner, u32 kind)
 {
-    u32 part = lookup_part(obj);
+    u32 part = lookup_part((struct Actor *)obj, partner, kind);
 
     if (part == 0)
     {
@@ -287,7 +284,7 @@ void actor_slide_left_to_part_x(struct ActorObj *obj)
     if (stopX >= obj->posX)
     {
         obj->posX = stopX;
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
         gUnk_03000E3C = effect_from_table_obj(obj, 0x1608);
         set_slot_value(0xAF, -1);
         obj->state = actor_action_b_idle;
@@ -307,7 +304,7 @@ void actor_action_b_idle(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         obj->state = wait_for_index;
     }
 }

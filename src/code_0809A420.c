@@ -21,6 +21,7 @@
 #include "hero/focus_follow.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -126,7 +127,6 @@ struct HeroBody
     u16 unkB2;
 };
 
-void sprite_entry_update(void *node);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 seed);
 extern u16 gUnk_0200004A; /* WINOUT shadow in EWRAM (REG_BUF_WINOUT) */
@@ -153,11 +153,8 @@ static inline void *focus_obj(void)
     return gWorld->focus24C;
 }
 
-struct HeroBody *obj_spawn_linked(struct HeroBody *parent, u32 kind, u32 value);
-void obj_release(void *obj);
 
 
-struct HeroBody *obj_spawn(void *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 /* Once the sprite's animation flag (bit 3) is set: switches to action 0xB, spawns effect 0xD5F at
    the target and a trail child up and to the left of it that gets the body's partner and 19
    sprite parts and follows the partner (trail_follow_partner). The body goes on to
@@ -172,7 +169,7 @@ void spawn_trail_part(struct HeroBody *body)
     if (body->sprite->flags & 0x8) {
         sprite_set_action((struct SpriteObj *)body, 0xB, 0, 0);
         effect_spawn_at(0xD5F, body->targetX / 0x100, body->targetY / 0x100, body->targetZ / 0x100, (struct ActorObj *)body);
-        trail = obj_spawn(body->data, 0, body->targetX / 0x100 - 0x14, body->targetY / 0x100 - 8,
+        trail = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, 0, body->targetX / 0x100 - 0x14, body->targetY / 0x100 - 8,
                           body->targetZ / 0x100, 1, 1);
         body->child = trail;
         trail->unk9C = 0;
@@ -270,7 +267,7 @@ void trail_follow_partner(struct HeroBody *body)
     if (radius > 0xC7)
     {
         sound_stop_song(0x8C);
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -448,9 +445,9 @@ void spawn_child_pose(struct HeroBody *body)
         spawnY = body->targetY / 0x100 + 1;
         spawnZ = body->targetZ / 0x100 + 0x1D;
         if (body->unk9C < 0)
-            child = obj_spawn(body->data, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
+            child = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child = obj_spawn(body->data, (body->unk9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+            child = (struct HeroBody *)obj_spawn((struct PoolObj *)body->data, (body->unk9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->partner = body->partner;
         child->spriteCallback = (BodyFunc)on_arrive;
@@ -604,7 +601,7 @@ void apply_velocity_step(struct HeroBody *body)
             body->state = child_jump_to_pose;
         }
         else
-            obj_release(body);
+            obj_release((struct PoolObj *)body);
     }
 }
 
@@ -634,7 +631,7 @@ u32 finish_and_remove(struct HeroBody *body)
     effect_spawn_at(0xF93, body->targetX / 0x100, body->targetY / 0x100,
                     body->targetZ / 0x100, (struct ActorObj *)body);
     set_slot_value(0x152, -1);
-    obj_release(body);
+    obj_release((struct PoolObj *)body);
     return 0;
 }
 
@@ -688,9 +685,9 @@ void move_and_remove_offscreen(struct HeroBody *body)
     screen[2] = body->z / 0x100;
     offset_three_words_camera((u32)(&screen[0]), (u32)(&screen[1]), (u32)(&screen[2]), 0);
     if (screen[1] > 0x110)
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     else if (screen[0] < -0x10)
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
 }
 
 /* Plays sprite action 2 on body, then moves body on to play_anim_by_flag1. */
@@ -745,7 +742,7 @@ void spawn_two_children(struct HeroBody *body)
         ((struct ModeByte *)&body->sprite->flags)->mode = 1;
         childArt = 0x40C0;
 
-        child = obj_spawn_linked(body, childArt, 0);
+        child = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body, childArt, (struct PoolObj *)0);
         ((struct HalfBit0 *)&child->flags)->bit0 = 1;
         ((struct HalfBit2 *)&child->flags)->bit2 = 1;
         childInit = init_random_timer;
@@ -754,7 +751,7 @@ void spawn_two_children(struct HeroBody *body)
         child->unk34 = (u8 *)gPoseTable[0];          /* hero 0's first pose record */
         child->unk20 = 0;
 
-        child = obj_spawn_linked(body, childArt, 0);
+        child = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body, childArt, (struct PoolObj *)0);
         ((struct HalfBit0 *)&child->flags)->bit0 = 1;
         ((struct HalfBit2 *)&child->flags)->bit2 = 1;
         child->state = childInit;
@@ -907,7 +904,7 @@ void seek_hero(struct HeroBody *body)
         if (heroBody->state == 0 || (s16)heroBody->unkB2 > 0)
             heroBody->unkB2 = 0;
         link = (struct HeroSprite *)spawn_obj_by_id(0x40C1, 0, 2, 1);
-        sprite_entry_update(link);
+        sprite_entry_update((struct SpriteEnt *)link);
         frame = ((u8 *)body->sprite)[0x23] + 1;
         if (frame == ((u8 *)body->sprite)[0x25])
             frame = 0;
@@ -1041,7 +1038,7 @@ void update_pair_link(struct HeroBody *body)
 void draw_if_visible(struct HeroBody *body)
 {
     if (body->sprite->flags & 8)
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
 }
 
 /* Places the body by the focused hero: while the body still has HP it goes to the focus's last
@@ -1248,7 +1245,7 @@ void choose_hero_target(struct HeroBody *body)
             BodyFunc firstState;
 
             body->partner = target;
-            child = obj_spawn_linked(body, 0x40C2, (u32)target);
+            child = (struct HeroBody *)obj_spawn_linked((struct PoolObj *)body, 0x40C2, (struct PoolObj *)target);
             firstState = rise_stop;
             child->state = firstState;
             firstState(child);

@@ -69,6 +69,6 @@ u8 sub_0812B634(struct SaveScreen *obj);
 void sub_0812B658(struct SaveScreen *obj, u16 colour);
 void sub_0812B68C(struct SaveScreen *obj);
 void *draw_two_values_dispatch(struct StatusView *view, void *oam);
-void *sub_0812B730(void *obj, u8 kind);
+void *sub_0812B730(void *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_SYSTEM_SAVE_GAME_H */

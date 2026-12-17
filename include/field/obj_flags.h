@@ -54,7 +54,7 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index);
 void obj_select_state_code(struct FieldObj *obj, u32 mode);
 void obj_store_attrs(struct FieldObj *obj);
 void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs);
-void init_pos_obj_refresh_sprite(struct FieldObj *obj);
+void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table);
 void obj_copy_sprite_attrs(struct FieldObj *obj);
 void obj_sub_frame_update(struct FieldObj *obj, u8 force);
 void obj_set_id(struct UnitObj *obj, u16 spriteId);

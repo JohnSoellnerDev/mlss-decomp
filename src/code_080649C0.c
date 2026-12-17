@@ -10,6 +10,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 /* ActorPose.flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -26,9 +27,7 @@ struct ActorPart
     s16 slot;
 };
 
-void sprite_set_action(struct ActorObj *obj, u32 action, u32 a2, u32 a3);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-u32 is_state_busy(struct ActorObj *obj);
 u32 lookup_slot(struct ActorObj *obj);
 u32 lookup_part(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
@@ -73,7 +72,7 @@ u32 obj_slot_check_action1(struct ActorObj *obj)
     {
         return result;
     }
-    sprite_set_action(obj, 1, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->state = obj_move_xh_then_cull;
     return 0;
 }
@@ -83,7 +82,7 @@ void obj_pose_active_stop(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = 0;
     }
 }
@@ -122,7 +121,7 @@ void obj_pose_active_action0_next(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->state = actor_parts_steps;
     }
 }
@@ -182,7 +181,7 @@ void obj_move_xh_then_cull(struct ActorObj *obj)
 /* Starts sprite action 6 on the object and moves it to the parts_obj_spawn_child_launch state. */
 void obj_restart_action6(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 6, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
     obj->state = parts_obj_spawn_child_launch;
 }
 
@@ -190,11 +189,11 @@ void obj_restart_action6(struct ActorObj *obj)
  * mode 1, spawns effect 0x1089 at its base position and hands over to obj_timer_up_then_idle. */
 void parts_obj_wait_ready_place_sprite(struct ActorObj *obj)
 {
-    u32 busy = is_state_busy(obj);
+    u32 busy = is_state_busy();
 
     if (busy == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         ((struct PoseBits *)&obj->pose->flags)->mode = 1;
         effect_spawn_at(0x1089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         obj->timer = busy;
@@ -256,7 +255,7 @@ void actor_parts_steps(struct ActorObj *obj)
 /* Switches the object to sprite action 3 and makes its next state obj_spawn_part_sprite. */
 void obj_action3_restart_spawn(struct ActorObj *obj)
 {
-    sprite_set_action(obj, 3, 0, 0);
+    sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
     obj->state = obj_spawn_part_sprite;
 }
 
@@ -264,9 +263,9 @@ void obj_action3_restart_spawn(struct ActorObj *obj)
  * It then goes to the clear-state handler when param9C is 0, or sets slot 0xAF to -1 and goes to action 3. */
 void obj_wait_ready_choose_state(struct ActorObj *obj)
 {
-    if (is_state_busy(obj) == 0)
+    if (is_state_busy() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         ((struct PoseBits *)&obj->pose->flags)->mode = 1;
         if (obj->param9C == 0)
         {
@@ -303,7 +302,7 @@ void obj_pose_active_action3(struct ActorObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = obj_spawn_part_sprite;
     }
 }
@@ -327,12 +326,12 @@ void obj_active_place_then_wait(struct ActorObj *obj)
     {
         if (obj->param9C == 0)
         {
-            sprite_set_action(obj, 3, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
             effect_spawn_at(0x1284, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         }
         else
         {
-            sprite_set_action(obj, 4, 0, 0);
+            sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
             effect_spawn_at(0x128D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         }
         // both variants play the same sound

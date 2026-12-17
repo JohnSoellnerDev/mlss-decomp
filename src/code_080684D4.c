@@ -14,9 +14,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
-void obj_release(struct Actor *obj);
-struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -120,7 +119,7 @@ void obj_spawn_child_append(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         data = (struct ActorData *)obj->data;
-        spawned = obj_spawn(data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseH / 0x100 + 4, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
@@ -224,7 +223,7 @@ void obj_drift_left_child(struct Actor *obj)
     oldX = x >> 8;
     if (oldX <= -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -274,7 +273,7 @@ void obj_drift_by_target_x(struct Actor *obj)
     }
     if ((x >> 8) < -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -339,7 +338,7 @@ void obj_fall_and_remove(struct Actor *obj)
             return;
         }
     }
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Spawns effect 0x10BE at the object's base position (in pixels), owned by the object, then
@@ -352,7 +351,7 @@ void obj_place_sprite_and_remove(struct Actor *obj)
     s32 h = base_to_px(obj->baseH);
 
     effect_spawn_at(effect, x, y, h, (struct ActorObj *)obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 void obj_dx_timer_then_action7(struct Actor *obj)
@@ -373,7 +372,7 @@ void obj_dx_timer_then_action7(struct Actor *obj)
 /* State handler that releases the object (obj_release); set by obj_owner_check_place once the owner is gone. */
 void obj_remove_callback(struct Actor *obj)
 {
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) and moves
@@ -411,7 +410,7 @@ void obj_spawn_child_412b(struct Actor *obj)
     if (busy == 0)
     {
         part = (struct ActorData *)obj->data;
-        child = obj_spawn(part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 2,
+        child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100 + 2,
                           ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;

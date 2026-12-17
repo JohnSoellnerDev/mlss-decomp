@@ -8,6 +8,7 @@
 #include "actor/part_flight.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -16,8 +17,6 @@ static inline void part_child_flags(struct Part *obj, struct Part *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-void obj_release(struct Part *obj);
-struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 
 /* Settling part: steps its sprite animation, adds the gravity step (stepH) to its vertical
@@ -31,7 +30,7 @@ void part_settle(struct Part *obj)
     obj->height += (s16)obj->velH;
     if (obj->posA < -4096)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -205,7 +204,7 @@ void part_launch_c(struct Part *obj)
             sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         else
             sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
-        shot = obj_spawn(obj->owner, 0x4135, obj->baseA / 256 - 0x20, obj->baseB / 256 + 5,
+        shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4135, obj->baseA / 256 - 0x20, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x14, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;

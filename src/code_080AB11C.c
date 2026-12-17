@@ -14,13 +14,11 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_walk_partner.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 extern struct KeyState gSys;
 
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
 /* World mode bits 4-5: set bit 5. */
 static inline void world_mode_or2(void)
@@ -162,7 +160,7 @@ void hero_pair_follow_step(struct HeroBody *body)
     body_a = &gWorld->heroA->body;
     body_b = &gWorld->heroB->body;
     partner = body->partner;
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
 
     zLimit = body_b->ofsZ - 0xC;
     if (body_a->posZ / 0x100 < zLimit)
@@ -271,7 +269,7 @@ after_zero:
     modeBits = body_a->mode & 6;
     if (modeBits == 2 || modeBits == 4)
     {
-        place_targets(body_a, partner->targetX / 0x100 + partner->ofsX - 8, partner->targetY / 0x100 + partner->ofsY,
+        place_targets((struct Actor *)body_a, partner->targetX / 0x100 + partner->ofsX - 8, partner->targetY / 0x100 + partner->ofsY,
                       partner->targetZ / 0x100 + partner->ofsZ - 8, -1);
         if (partner == &((struct Hero *)partner->data)->body)
             height = partner->ofsZ;
@@ -283,7 +281,7 @@ after_zero:
         height += partner->targetZ / 0x100;
         height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, height * height / 0x40 + 0x40);
         body_a->height = height;
-        set_motion_offsets(body_a, 0x600);
+        set_motion_offsets((struct Actor *)body_a, 0x600);
     }
     modeBits = body_a->mode & 6;
     if (modeBits == 2 || modeBits == 4)

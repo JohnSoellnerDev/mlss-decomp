@@ -29,6 +29,7 @@
 #include "text/window.h"
 #include "effect/effect_state.h"
 #include "field/pair_sub_actions.h"
+#include "gfx/screen_wipe.h"
 
 struct Bits2A8
 {
@@ -497,7 +498,6 @@ void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB,
 
 extern u8 *gMathRoutines;
 extern const u8 gTagWipe[];
-struct ShapeTask *spawn_kind_sprite(void *task, u8 taskKind, const void *taskData, u8 shape, u16 duration, void *releaseArg, s32 window, u32 windowArg, void (*release)(void *));
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
  * object. The radius is the distance from (x, y) to the farthest screen corner. */
@@ -553,8 +553,8 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, u16 x, u16 
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->half106 = ((s32 (*)(s32))gMathRoutines)((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
-        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, gTagWipe, mode + 8, duration,
-                                       &obj->half102, 3, 0x3E, (void (*)(void *))clear_bd4_bit6);
+        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u32)gTagWipe, mode + 8, duration,
+                                       (u32)(&obj->half102), 3, 0x3E, (void (*)(u32))(void (*)(void *))clear_bd4_bit6);
         obj->half128 = 0;
         break;
     }

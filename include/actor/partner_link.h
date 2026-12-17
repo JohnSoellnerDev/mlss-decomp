@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 
 /* Partner-link actors: links to heroes, spawn of motion children, retarget to the owner's part and side-action states. */
@@ -17,7 +18,7 @@ void obj_timer_place_sprite_then_wait(struct ActorObj *obj);
 void obj_timer_move_sprite(struct ActorObj *obj);
 void obj_timer_place_sprite_index(struct ActorObj *obj);
 void obj_timer_move_part_target(struct ActorObj *obj);
-u32 obj_lookup_part_b_then_state(struct ActorObj *obj);
+u32 obj_lookup_part_b_then_state(struct ActorObj *obj, struct Actor *b);
 u32 obj_link_owner_move_part(struct ActorObj *obj);
 void obj_timer_place_sprite_index_zero(struct ActorObj *obj);
 u32 obj_query_part_finish(struct ActorObj *obj, u32 other, u32 kind);

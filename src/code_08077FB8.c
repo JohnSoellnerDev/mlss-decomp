@@ -8,6 +8,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ByteBit4
 {
@@ -72,7 +73,6 @@ extern u16 gUnk_03000EC8[];
 extern u16 gUnk_03000ECC[];
 
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct ActorObj *obj, u32 id)
@@ -238,9 +238,9 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
         set_slot_value(0x10B, -1);
         place_effect_at_base(obj, 0x29CA);
 
-        muzzleA = obj_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
+        muzzleA = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
                             obj->posH / 0x100 + 0x57, ((u32)obj->pose->unk11 << 25) >> 31, 1);
-        muzzleB = obj_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
+        muzzleB = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
                             obj->posH / 0x100 + 0x5A, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = muzzleA;
         muzzleA->child = muzzleB;
@@ -295,7 +295,7 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
             break;
         }
 
-        shotA = obj_spawn(obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
+        shotA = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
                           obj->posH / 0x100 + 0x57, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         muzzleB->child = shotA;
         shotA->dx = 0;
@@ -319,7 +319,7 @@ void countdown_spawn_pair_link(struct ActorObj *obj)
         shotA->paramA0 = obj->param9C;
         shotA->state = (void (*)(struct ActorObj *))spawn_child_4025_adopt;
 
-        shotB = obj_spawn(obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
+        shotB = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
                           obj->posH / 0x100 + 0x5A, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         shotA->child = shotB;
         shotB->dx = 0;

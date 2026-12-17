@@ -10,16 +10,15 @@
 #include "actor/companion_jump_land.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
-extern struct Body *obj_spawn(struct BodyData *data, s32 kind, s32 x, s32 y, s32 h, s32 a, s32 b);
-extern void obj_release(struct Body *body);
 
 /* Advances the body's motion one step; once step_motion reports it has finished (returns 0), the body is released. */
 void step_motion_or_remove(struct Body *body)
 {
     if ((u8)step_motion((struct Actor *)body) == 0)
     {
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }
 
@@ -138,7 +137,7 @@ void spawn_child_part(struct Body *body)
         {
             art--;
         }
-        child = obj_spawn(body->data, art,
+        child = (struct Body *)obj_spawn((struct PoolObj *)body->data, art,
                           body->targetX / 0x100 - 0xA,
                           body->targetY / 0x100,
                           body->targetZ / 0x100 + 0xD,
@@ -211,6 +210,6 @@ void companion_jump_land_step_toward_partner(struct Body *body)
         owner->unk6C = body->unk6C;
         sprite_set_action((struct SpriteObj *)owner, 0x13, 0, 0);
         body->unk6C = 0;
-        obj_release(body);
+        obj_release((struct PoolObj *)body);
     }
 }

@@ -16,6 +16,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/jitter_place.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -28,11 +29,6 @@
 
 extern struct World *gWorld;
 
-void step_motion(struct HeroBody *body);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void enter_finish_rebuild(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 value);
 
 /* Moves hero A until its motion is done, then resolves its contact with the partner: plays sound
    slot 0x63, resets its scale, spawns effect 0x6E3 on the partner if it is showing (display
@@ -43,7 +39,7 @@ void hero_a_active_link_place_finish(struct HeroBody *body)
     struct HeroBody *body_a = &gWorld->heroA->body;
     struct HeroBody *partner = body->partner;
 
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_MOTION_DONE) != 0)
     {
         set_slot_value(0x63, -1);
@@ -61,10 +57,10 @@ void hero_a_active_link_place_finish(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            place_targets(body_a, body_a->data->targetX / 0x100 + 9, body_a->data->targetY / 0x100 + 0x10,
+            place_targets((struct Actor *)body_a, body_a->data->targetX / 0x100 + 9, body_a->data->targetY / 0x100 + 0x10,
                           body_a->data->targetH / 0x100, -1);
             body_a->height = body_a->targetZ / 0x100 + 0x20;
-            set_motion_offsets(body_a, 0x400);
+            set_motion_offsets((struct Actor *)body_a, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -82,7 +78,7 @@ void hero_a_active_fx_anim_ready(struct HeroBody *body)
 {
     struct HeroBody *body_a = &gWorld->heroA->body;
 
-    step_motion(body_a);
+    step_motion((struct Actor *)body_a);
     if ((body_a->flags & HERO_FLAG_MOTION_DONE) != 0)
     {
         set_slot_value(0x2E, -1);
@@ -109,9 +105,9 @@ void hero_pair_place_and_finish_alt(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             /* home position, 24.8 fixed point to whole units */
-            place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
+            place_targets((struct Actor *)body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
                           body_a->data->targetH / 0x100, -1);
-            set_motion_start(body_a, 0x400);
+            set_motion_start((struct Actor *)body_a, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -136,13 +132,13 @@ void hero_pair_place_and_finish_alt(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             body_a->state = NULL;
-            enter_finish_rebuild(body_a);
+            enter_finish_rebuild((struct Actor *)body_a);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
+            place_targets((struct Actor *)body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
                           body_b->data->targetH / 0x100, -1);
-            set_motion_start(body_b, 0x400);
+            set_motion_start((struct Actor *)body_b, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -167,7 +163,7 @@ void hero_pair_place_and_finish_alt(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             body_b->state = NULL;
-            enter_finish_rebuild(body_b);
+            enter_finish_rebuild((struct Actor *)body_b);
         }
     }
 }

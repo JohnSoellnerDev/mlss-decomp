@@ -7,6 +7,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/transition_scene.h"
+#include "system/agb_main.h"
 // TileRing.cursor: where the next tile goes in the 32x32 ring
 struct RingCursor
 {
@@ -224,9 +225,6 @@ extern const u8 gClassE8a0[];
 extern struct GameVars *gGamePtr;
 
 u32 mt19937_next(void);
-void heap_free_b(void *p);
-void task_insert(void *node, u8 kind);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 extern const u8 gTransitionTagPhaz[];
 
 /* Adds delta to the counter kept in speedY (it never goes below 0; obj_get_pos18 reads it back).
@@ -1100,9 +1098,9 @@ void game_dma3_scroll(struct GameVars *gv)
 
 /* Inserts a transition child task at priority kind and sets its class to gClassE430 (the scene's child
  * task class). Returns obj. */
-struct ChildRec *init_vt_08cde430(struct ChildRec *obj, u8 kind)
+struct ChildRec *init_vt_08cde430(struct ChildRec *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->vt18 = gClassE430;
     return obj;
 }
@@ -1403,7 +1401,6 @@ u32 sub_081609C4(struct TransObj *obj)
     return obj->flags2E & 1;
 }
 
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 extern const u8 gTileBufferTag[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 /* Sets up the tile ring for a packed map: unpacks the map into a heap buffer, allocates the per-column table, and fills the ring's 32x32 tiles from the map at the camera's tile position (x, y in pixels). */

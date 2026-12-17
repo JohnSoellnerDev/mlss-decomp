@@ -11,6 +11,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
+#include "enemy/enemy_motion.h"
 
 struct Sensor
 {
@@ -96,18 +97,8 @@ typedef void (*StateFn)(struct Obj *parent, struct Obj *obj, u32 *slot);
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
-u8 step_pos_xy_plain(struct Obj *obj);
-u8 step_pos_xyz(struct Obj *obj);
-void obj_box_mirror_to_stack(s16 *dst, struct Obj *other, u32 a, u32 b);
-void obj_box_to_stack(s16 *box, struct Obj *obj, u32 extent, u32 zero);
-u32 position_blocked(struct Obj *parent, struct Obj *obj, u32 x, u32 y, u32 z);
-void reset_record_fields(struct Obj *obj);
 u32 mt19937_next(void);
-u8 step_pos_xy_c(struct Obj *obj);
-void wander_to_edge(struct Obj *obj, u16 a, s32 b);
-void tick_store(void);
 s32 rand_below(s32 range, u32 seed);
-void run_state_handler(void);
 
 /* Resets an enemy to a fall: its z next is its z plus dz, its z speed comes from the table of
  * its ai entry, and it lands at the partner's height plus the sensor height. The first next
@@ -150,7 +141,7 @@ void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
     obj->zspeed = *(u16 *)(tab + *(u16 *)(ai + 0x178) * 2 + 0x2C);
     ((struct ModeBits *)&obj->mode)->low3 = 4;
     slot[0] = (u32)behavior_fall_step;
-    obj_box_to_stack(probe.box, obj, 0x12, 0);
+    obj_box_to_stack(probe.box, (struct Enemy *)obj, 0x12, 0);
     if ((u8)point_in_box(probe.box, (struct SceneObj *)obj, 0x7FFF, 0) != 0)
     {
         slot[1] = (u32)enemy_tile_move;
@@ -310,7 +301,6 @@ void enemy_hop_phase(struct Obj *parent, struct Obj *obj, u32 *slot)
     }
 }
 
-s32 zone_point_code(void *parent, struct Obj *obj, s32 zero);
 void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 /*
  * Walks the enemy toward the active brother. Gives up (state 0) when there is no
@@ -439,7 +429,7 @@ void aim_ahead_step(struct Obj *parent, struct Obj *obj)
             /* landed */
             obj->dz = 0;
             *(s8 *)&obj->flags20F &= ~4;
-            if ((u8)position_blocked(parent, obj, obj->x, obj->y, obj->z + obj->dz) != 0)
+            if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) != 0)
             {
                 set_state(parent, obj, 0xC);
             }
@@ -508,7 +498,7 @@ void wait_then_box_check(struct Obj *parent, struct Obj *obj)
         {
             mode = (s8 *)&obj->mode;
             *mode &= ~7;
-            obj_box_to_stack(box, obj, 0x22, 0);
+            obj_box_to_stack(box, (struct Enemy *)obj, 0x22, 0);
             if ((u8)point_in_box(box, (struct SceneObj *)obj, 0x7FFF, 0))
             {
                 set_state(parent, obj, 0);
@@ -573,14 +563,14 @@ void chase_active_entry(struct Obj *parent, struct Obj *obj)
     {
         goto found;
     }
-    obj_box_to_stack(box, obj, 0x22, 0);
+    obj_box_to_stack(box, (struct Enemy *)obj, 0x22, 0);
     if ((u8)point_in_box(box, (struct SceneObj *)obj, 0x7FFF, 0) != 0)
     {
         goto to_idle;
     }
     goto to_wait;
 found:
-    obj_box_to_stack(box, obj, 0x22, 0);
+    obj_box_to_stack(box, (struct Enemy *)obj, 0x22, 0);
     if ((u8)point_in_box(box, (struct SceneObj *)obj, 0x7FFF, 0) != 0)
     {
         goto chase;
@@ -614,7 +604,7 @@ chase:
     zero = 0;
     *((u8 *)obj + 2) = heading;
     start_move_to(obj, hero->x, hero->y, speed, zero);
-    if ((u8)position_blocked(parent, obj, obj->x + *(s16 *)((u8 *)obj + 0x242),
+    if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x + *(s16 *)((u8 *)obj + 0x242),
                              obj->y + *(s16 *)((u8 *)obj + 0x244), obj->z + obj->dz) != 0)
     {
 to_idle:
@@ -625,7 +615,6 @@ to_idle:
         step_pos_xy_plain(obj);
     }
 }
-u32 position_blocked(struct Obj *parent, struct Obj *obj, u32 x, u32 y, u32 z);
 /*
  * Shakes the object sideways: every 4th frame it jumps 4 pixels right or left (bit 2 of flags1D6,
  * flipped each time) and counts the shake in phase. After 30 shakes it switches to state 0xD as soon
@@ -661,7 +650,7 @@ void sidestep_drift(struct Obj *parent, struct Obj *obj)
     }
     if (*(u16 *)(behavior + 0x17C) > 0x1D)
     {
-        if ((u8)position_blocked(parent, obj, obj->x, obj->y, obj->z + obj->dz) == 0)
+        if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) == 0)
         {
             set_state(parent, obj, 0xD);
         }
@@ -717,7 +706,7 @@ void hop_fall(struct Obj *parent, struct Obj *obj)
     {
         obj->dz = 0;
         ((struct Bit2Byte *)&obj->flags20F)->bit2 = 0;
-        if ((u8)position_blocked(parent, obj, obj->x, obj->y, obj->z + obj->dz) != 0)
+        if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) != 0)
         {
             set_state(parent, obj, 0xC);
         }
@@ -728,7 +717,6 @@ void hop_fall(struct Obj *parent, struct Obj *obj)
     }
 }
 
-u32 distance_xy(struct Obj *a, struct Obj *b);
 /* Switch a child object (obj, whose parent is parent) to behaviour `state`: set its per-state step function, and for the moves that need it, its timer, speed, and a jump toward the parent's target. */
 void behavior_set_obj_state(struct Obj *parent, struct Obj *obj, u8 state)
 {
@@ -1068,7 +1056,7 @@ u32 target_in_box(struct Obj *owner, struct Obj *other)
     s16 box[8];
     u32 hit;
 
-    obj_box_mirror_to_stack(box, other, 0x24, 0xA);
+    obj_box_mirror_to_stack(box, (struct Enemy *)other, 0x24, 0xA);
     hit = boxes_overlap(box, (struct SceneObj *)other, (struct SceneObj *)owner->tgtA, 0x30, 0x30);
     if ((hit << 24) != 0)
     {
@@ -1120,7 +1108,7 @@ void save_home_and_wander(struct Obj *parent, struct Obj *obj)
     flags = obj->flags33E;
     flags |= 0x10;
     obj->flags33E = flags;
-    reset_record_fields(obj);
+    reset_record_fields((struct Enemy *)obj);
     ((struct Bit2Byte *)&obj->flags20D)->bit2 = 0;
     obj->homeX = obj->x;
     obj->homeY = obj->y;
@@ -1130,9 +1118,6 @@ void save_home_and_wander(struct Obj *parent, struct Obj *obj)
     obj->altHandler = (u32)run_state_handler;
     obj->index = rand_below(4, mt19937_next());
 }
-void tick_store(void);
-u8 step_pos_xy_c(struct Obj *obj);
-void wander_to_edge(struct Obj *obj, u16 a, s32 b);
 /* Puts an enemy into its idle wait: the wait length comes from the box table entry for its index (byte
    0x50 of the table), its sprite link is cleared, and its handler slot gets tick_store to count the wait
    down. slot[3] keeps the handler that runs after the wait. */

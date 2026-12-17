@@ -4,6 +4,7 @@
 #include "global.h"
 
 struct ActionObj;
+struct Actor;
 
 /* State machine of battle action parts: placing, arcs and throws, and their progress waits. */
 
@@ -57,7 +58,7 @@ void countdown_anim_18(struct ActionObj *obj);
 void hero_marker_reset(struct ActionObj *obj);
 void hero_marker_arrive(struct ActionObj *obj);
 void obj_wait_motion_spawn_part(struct ActionObj *obj);
-u32 obj_lookup_link_or_move(struct ActionObj *obj);
+u32 obj_lookup_link_or_move(struct ActionObj *obj, struct Actor *b);
 void obj_start_anim11_if_active(struct ActionObj *obj);
 void obj_slide_in_from_left(struct ActionObj *obj);
 void obj_fly_to_scene_target(struct ActionObj *obj);

@@ -16,6 +16,7 @@
 #include "menu/screen_redraw.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
+#include "system/agb_main.h"
 
 struct SpriteObj;
 
@@ -174,8 +175,6 @@ extern u8 gUnk_03000C80[];
 extern u32 gUnk_03000FE4;
 extern const u8 gWindowChildClass[];
 
-void task_insert(void *node, u8 kind);
-u32 decimal_digits(s32 x);
 
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
 struct OamAttrs
@@ -885,9 +884,9 @@ void window_irq_callback(void)
 }
 
 /* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */
-struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind)
+struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind, u8 *data)
 {
-    task_insert(window, kind);
+    task_insert((struct ListNode *)window, kind, data);
     window->cls18 = gWindowChildClass;
     return window;
 }

@@ -8,6 +8,7 @@
 #include "actor/actor_candidates.h"
 #include "actor/fall_states.h"
 #include "gfx/sprite_objects.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -17,7 +18,6 @@ struct ActorPart
     s32 targetH;
 };
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /*
  * When the pose's event flag (8) is set: spawn object 0x4138 at (-37, -1, +38) pixels from the base,
@@ -31,7 +31,7 @@ void move_states_obj_pose_active_spawn_child(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
                           obj->baseH / 0x100 + 38, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;

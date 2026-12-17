@@ -20,6 +20,8 @@
 #include "scene/obj_blocks.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -42,20 +44,12 @@ struct ActorPart
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
-void on_arrive(struct ActorObj *obj);
 extern u8 *gWorld;
-struct ActorObj *obj_spawn_linked(struct ActorObj *parent, u32 kind, u32 value);
-void place_targets(struct ActorObj *obj, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct ActorObj *obj, u32 offsets);
 extern u8 *gParty;
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_release(struct ActorObj *obj);
-u32 lookup_slot(struct ActorObj *obj, u32 slot);
 extern struct ItemEntry gItemTable[];
 extern const u16 gEffectCodeTable[];
-void step_motion(struct ActorObj *obj);
 
 static inline u16 entry_value_at(s32 k)
 {
@@ -65,7 +59,7 @@ static inline u16 entry_value_at(s32 k)
 static inline struct ActorObj *obj_spawn_entry_child(struct ActorObj *obj, u8 *entry, u32 base)
 {
     base += entry[2];
-    return obj_spawn_linked(obj, base, 0);
+    return (struct ActorObj *)obj_spawn_linked((struct PoolObj *)obj, base, (struct PoolObj *)0);
 }
 
 static inline void pose_set_mode_one(struct ActorObj *obj)
@@ -339,7 +333,7 @@ void obj_slot_spawn_child_anim9(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         set_slot_value(0xA3, -1);
-        itemSprite = obj_spawn(obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
+        itemSprite = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
                                obj->baseH / 0x100 + 0x27, (((u32)obj->pose->unk11 << 25) >> 31), 1);
         obj->child = itemSprite;
         ((struct ObjFlags79Bit0 *)itemSprite)->bit0 = 1;
@@ -366,7 +360,7 @@ void obj_timer_release_child_start_motion(struct ActorObj *obj)
     {
         if (obj->child != 0)
         {
-            obj_release(obj->child);
+            obj_release((struct PoolObj *)obj->child);
             obj->child = 0;
         }
         obj->targetX = (data = obj->part)->targetX;
@@ -450,7 +444,7 @@ void obj_spawn_linked_child_jump(struct ActorObj *obj)
     s32 heightSq;
 
     item = *(u8 **)(world + 0x2DC); /* the item being used */
-    itemObj = obj_spawn_linked(obj, (u16)(0x4188 + item[2]), 0);
+    itemObj = (struct ActorObj *)obj_spawn_linked((struct PoolObj *)obj, (u16)(0x4188 + item[2]), (struct PoolObj *)0);
     itemObj->baseH += (s8)obj->unkC5 << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -460,7 +454,7 @@ void obj_spawn_linked_child_jump(struct ActorObj *obj)
     itemObj->motionSpeed = obj->motionSpeed;
     if (((struct ObjFlags76 *)itemObj)->mode == 1 || ((struct ObjFlags76 *)itemObj)->mode == 2)
     {
-        place_targets(itemObj, receiver->baseX / 0x100 + (s8)receiver->offsetC3,
+        place_targets((struct Actor *)itemObj, receiver->baseX / 0x100 + (s8)receiver->offsetC3,
                       receiver->baseY / 0x100 + (s8)receiver->offsetC4,
                       receiver->baseH / 0x100 + (s8)receiver->unkC5, -1);
         /* a hero's own body (embedded at its data + 8) uses its Z offset */
@@ -477,7 +471,7 @@ void obj_spawn_linked_child_jump(struct ActorObj *obj)
         heightSq = height * height;
         height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x640, heightSq / 0x40 + 0x28);
         itemObj->unk92 = height;
-        set_motion_offsets(itemObj, 0x480);
+        set_motion_offsets((struct Actor *)itemObj, 0x480);
     }
     itemObj->state = obj_rebuild_after_motion;
 }
@@ -491,7 +485,7 @@ void obj_rebuild_after_motion(struct ActorObj *item)
     s32 cursor;
     s32 t;
 
-    step_motion(item);
+    step_motion((struct Actor *)item);
     if (((struct ObjFlags79 *)item)->bit5)
     {
         effect_spawn_at(gEffectCodeTable[(*pw)[0x349]], owner->posX / 0x100, owner->posY / 0x100 + 2,
@@ -537,9 +531,9 @@ void obj_rebuild_after_motion(struct ActorObj *item)
             anim_chance_start((struct AnimObj *)owner->part, 0xC8);
             break;
         default:
-            obj_release(item);
+            obj_release((struct PoolObj *)item);
             break;
         }
-        obj_release(item);
+        obj_release((struct PoolObj *)item);
     }
 }

@@ -11,6 +11,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -24,7 +25,6 @@ struct ActorPart
     s16 slot;
 };
 
-void obj_release(struct ActorObj *obj);
 extern u32 gUnk_03000E3C;
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E60;
@@ -32,7 +32,6 @@ extern s32 gUnk_03000E64;
 u32 poll_spline_path(u32 buf, s32 *x, s32 *h);
 
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /*
  * Once the object's current animation has finished: play its throw action (6, or 0xA when
@@ -58,7 +57,7 @@ void parts_obj_spawn_child_b(struct ActorObj *obj)
         }
         ((struct PoseBits *)&obj->pose->flags)->mode = 1;
         obj->timer = 0;
-        shot = obj_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseH / 0x100 + 0x20, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = shot;
         ((struct Flags78Bits *)&shot->dir)->kind = 1;

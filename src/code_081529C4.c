@@ -16,10 +16,8 @@
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
 #include "scene/scene_setup.h"
+#include "effect/effect_scene.h"
 
-void obj_release_two_children(void *obj, u32 mode);
-void obj_free_tile_bufs(void *obj);
-s32 view_coord(void *ctx, s32 pos);
 
 struct CharObj
 {
@@ -355,9 +353,9 @@ void scene_release_objects(struct GameState *state)
         window_destroy(state->window, 3);
         state->window = 0;
     }
-    obj_free_tile_bufs(state->tileBufs[0]);
-    obj_free_tile_bufs(state->tileBufs[1]);
-    obj_free_tile_bufs(state->tileBufs[2]);
+    obj_free_tile_bufs((struct TileObj *)state->tileBufs[0]);
+    obj_free_tile_bufs((struct TileObj *)state->tileBufs[1]);
+    obj_free_tile_bufs((struct TileObj *)state->tileBufs[2]);
 }
 
 /* One of the scene's objects as transition_scene_update drives it. */
@@ -843,7 +841,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
     }
 }
 
-void obj_scroll_tile_ring(u8 *bufs, s32 x, s32 y);
 extern u8 gSys[];
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
@@ -884,13 +881,13 @@ void scene_update_screen(void *node)
     oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(((struct ListHead *)gUnk_0203FFB8)->head3C, oam);
     *oamSlot = oam;
 
-    obj_scroll_tile_ring(game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8,
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8,
                          (game->bg1OffsetY + *(vs32 *)&game->camY) >> 8);
-    obj_scroll_tile_ring(game->tileBufs[1], (game->bg3OffsetX + *(vs32 *)&game->camX) >> 8,
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[1], (game->bg3OffsetX + *(vs32 *)&game->camX) >> 8,
                          (game->bg3OffsetY + *(vs32 *)&game->camY) >> 8);
     if (game->flags & 4)
     {
-        obj_scroll_tile_ring(game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8,
+        obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8,
                              (game->bg3OffsetY + *(vs32 *)&game->camY) / 4 >> 8);
         x = (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8;
         gUnk_02000010 = x;
@@ -986,7 +983,6 @@ u32 obj_mode_switch(struct HeroObj *hero, void *ctx, u16 speed, u32 arg3, u8 msg
   return 0;
 }
 
-s32 view_angle(void *ctx, s32 a, s32 b);
 // Per-frame update of a scene hero's body: it jumps when the jump key is down and it stands on the
 // floor, falls back to the floor, slides down a slope too steep to stand on, and flashes while hurt.
 // It moves the hero by its speed and ticks the child object the hero carries.

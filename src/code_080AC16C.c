@@ -13,13 +13,10 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_walk_partner.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 extern struct World *gWorld;
 
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
-void obj_slot_update(struct HeroBody *obj);
 
 
 extern u8 gSys[];
@@ -38,7 +35,6 @@ struct StepSpriteBits
     u8 unk3 : 5;
 } __attribute__((packed));
 
-u32 step_motion_scaled(struct HeroBody *body);
 
 /* Step has not passed the mark x (clamped to 0..0x7FFF) and the progress has reached it. */
 static inline u32 step_reached(struct HeroBody *a, s32 x)
@@ -187,7 +183,7 @@ void hero_a_step_threshold_c16c(struct HeroBody *body)
     partner = body->partner;
     stepEnd = 0x4000;
     stepStart = 0x4000;
-    step_motion_scaled(heroA);
+    step_motion_scaled((struct Actor *)heroA);
     rate = (s16)heroA->handle;
     lead6 = stepEnd - (((rate << 1) + rate) << 1);
     lead4 = stepEnd - (rate << 2);
@@ -285,7 +281,7 @@ after_zero:
             heroA->count++;
             if (!(linkCb & 0x10000) && linked == 1)
             {
-                obj_slot_update(heroA);
+                obj_slot_update((struct Actor *)heroA);
                 return;
             }
             if (tmode > 1)
@@ -327,11 +323,11 @@ void hero_a_sprite_set_targets(struct HeroBody *body)
         set_slot_value(0x2B, -1);
         if ((heroA->body.mode & 6) == 2 || (heroA->body.mode & 6) == 4)
         {
-            place_targets(bodyA,
+            place_targets((struct Actor *)bodyA,
                           (bodyA->targetX / 0x100) + bodyA->ofsX - 60,
                           (bodyA->targetY / 0x100) + bodyA->ofsY, 0, -1);
             bodyA->height = (bodyA->targetZ / 0x100) + 40; /* the arc's peak */
-            set_motion_offsets(bodyA, 0x500);
+            set_motion_offsets((struct Actor *)bodyA, 0x500);
         }
         if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
@@ -352,7 +348,7 @@ void hero_a_step_stage_fx(struct HeroBody *body)
     struct HeroBody *heroA;
 
     heroA = &gWorld->heroA->body;
-    step_motion(heroA);
+    step_motion((struct Actor *)heroA);
     if (step_reached(heroA, 0x1555)) /* a third of 0x4000 */
     {
         if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)

@@ -20,6 +20,7 @@
 #include "system/save_slots.h"
 #include "text/text_window.h"
 #include "system/save_game.h"
+#include "gfx/sprite_parts.h"
 
 struct ByteBit1
 {
@@ -921,7 +922,6 @@ extern u8 gUnk_03000C80;
 extern u16 gUnk_02000080;
 void sub_0800063C(void);
 
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
 
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
@@ -1209,11 +1209,11 @@ void save_screen_task(struct ScreenObj *obj)
                     {
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]
                             = (struct SlotSprite *)create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].kind, 1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
-                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record, -1, 0, 0);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
+                        obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
+                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record, -1, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record,
-                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, 0, 0);
+                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, (void (*)(void *, s32))0, 0);
                         sprite_update_cd0((struct ObjNode *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
@@ -1224,7 +1224,7 @@ void save_screen_task(struct ScreenObj *obj)
                     {
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = (struct SlotSprite *)create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, 0, 0);
+                        obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, (void (*)(void *, s32))0, 0);
                         sprite_update_cd0((struct ObjNode *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;

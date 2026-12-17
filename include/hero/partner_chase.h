@@ -13,7 +13,7 @@ void pick_random_partner(struct HeroBody *body);
 void partner_move_a(struct HeroBody *body);
 void move_until_offscreen(struct HeroBody *body);
 void partner_wait_after_connect(struct HeroBody *body);
-s32 contact_check(struct HeroBody *body, struct HeroBody *other);
+s32 contact_check(struct HeroBody *body, struct HeroBody *other, u32 kind);
 u32 partner_link_hook(struct HeroBody *body, u32 a, u32 b);
 void visible_action_8(struct HeroBody *body);
 void visible_action_9(struct HeroBody *body);

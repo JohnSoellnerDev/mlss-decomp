@@ -25,6 +25,7 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "text/window.h"
+#include "field/obj_flags.h"
 
 struct ObjVtable
 {
@@ -233,7 +234,6 @@ u8 sub_obj_running(void *menu);
 void obj_release_parts(void *parts, u32 mode);
 void menu_obj_free(void *obj, u32 kind);
 
-void obj_set_or_add_pos(u8 *obj, s32 x, s32 y, s32 z, u32 copy, u32 add);
 
 /* state bits of an object and the link flags that update them */
 struct ObjLink33C
@@ -276,9 +276,6 @@ extern u8 *gUnk_03000FC0;
 /* game flag set once the map's hit block `id` has been hit */
 #define BLOCK_HIT_FLAG(id) ((u16)((id) + 0x1360))
 extern const u16 gSpriteSelectAnimTable[];
-void obj_reset_link_fields(u8 *obj);
-void obj_update_link_pos(u8 *obj, u32 a, u32 b);
-void obj_sync_sprite_link(u8 *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 
@@ -402,7 +399,7 @@ void forward_child_70(u8 *obj, u32 a, u32 b)
     u8 b8;
 
     b8 = b;
-    obj_update_link_pos(obj, a, b8);
+    obj_update_link_pos((struct FieldObj *)obj, (struct FieldObj **)a, b8);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -454,7 +451,7 @@ void forward_child_58(u8 *obj)
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_reset_link_fields(obj);
+    obj_reset_link_fields((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -534,12 +531,12 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
 }
 
 // Syncs obj's sprite link, then runs the update of its attached child if the child is active.
-void forward_child_flag_20(u8 *obj)
+void forward_child_flag_20(u8 *obj, u32 unused1, u32 unused2, u32 c)
 {
     struct ChildObj *child;
     struct ObjVtable *vt;
 
-    obj_sync_sprite_link(obj);
+    obj_sync_sprite_link((struct FieldObj *)obj, unused1, unused2, c);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -706,7 +703,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
     y = ((entry[2] << 4) + ((entry[5] & 1) ? fine | -0x20 : fine)) << 8;
     fine = entry[5] >> 1;
     z = (((entry[3] & 0x7F) << 3) + ((entry[5] & 0x20) ? fine | -0x20 : fine)) << 8;
-    obj_set_or_add_pos(obj, x, y, z, 0, 0);
+    obj_set_or_add_pos((struct FieldObj *)obj, x, y, z, 0, 0);
 
     ((struct Bits8 *)(obj + 0x20F))->b1 = 1;
     ((struct Bits8 *)(obj + 0x20F))->b2 = 1;

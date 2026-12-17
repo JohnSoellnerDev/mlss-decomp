@@ -12,10 +12,9 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
-void obj_release(struct Actor *obj);
 u32 mt19937_next(void);
-struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -54,7 +53,7 @@ void part_arc_move(struct Actor *obj)
         set_slot_value(0x7C, -1);
         if (base_to_px(obj->posY) < -0x20)
         {
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
         }
         else
         {
@@ -92,7 +91,7 @@ u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
     y = base_to_px(obj->baseY);
     h = base_to_px(obj->baseH);
     effect_spawn_at(id, x, y, h, (struct ActorObj *)obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     return 0;
 }
 
@@ -359,7 +358,7 @@ void obj_follow_owner_step(struct Actor *obj)
 static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorData *ownerData, u32 kind, s32 sp8)
 {
     struct ActorData *part = (struct ActorData *)obj->data;
-    return obj_spawn(part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
+    return (struct Actor *)obj_spawn((struct PoolObj *)part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
                      base_to_px(ownerData->ground), ((u32)obj->pose->flags11 << 25) >> 31, sp8);
 }
 

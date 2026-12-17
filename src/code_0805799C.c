@@ -10,6 +10,7 @@
 #include "scene/scene_overlay.h"
 #include "scene/sprite_nodes.h"
 #include "system/save_game.h"
+#include "system/agb_main.h"
 
 struct SceneObj
 {
@@ -56,20 +57,13 @@ extern u8 gMapObjClass[];
 extern void *gUnk_03000DA0;
 extern u8 gUnk_02000080[];
 void obj_stop_line_scroll(u8 *obj);
-void dma_cancel_request(u32 addr);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void frame_update(void);
 extern u8 gSceneStepClass[];
 extern u8 gSys[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
 extern u8 gUnk_03000DD0[];
 extern u8 gUnk_0203FFF8[];
-void set_irq_callback(u32 kind, void *cb);
 extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
@@ -78,7 +72,6 @@ void redraw_metatile_column(struct TrackObj *obj, u16 slot, s16 col, s16 row);
 void redraw_metatile_row(struct TrackObj *obj, u16 slot, s16 col, s16 row);
 void redraw_map_row(struct TrackObj *obj, u16 slot, s16 col, s16 row, s16 dstCol, s16 dstRow);
 void redraw_map_column(struct TrackObj *obj, u16 slot, s16 col, s16 row, s16 dstCol, s16 dstRow);
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagObjBgLayers[];
 extern u8 gUnk_0200000A[];
@@ -196,7 +189,7 @@ u8 *set_obj_digits(u8 *obj, u8 kind, u32 unusedTag, u32 value, u8 small)
     s32 i;
     u8 *tens;
 
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, (u8 *)unusedTag);
     ((struct DigitsObj *)obj)->vtable = gObjDigitsClass;
     for (i = 0; i < 6; i++)
     {
@@ -243,7 +236,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     *(u16 *)0x02000000 = zero;
     sys[0x31] = 2;
     frame_update();
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Builds this frame's OAM entries from the object list and stores the end of the list in the
@@ -270,13 +263,13 @@ void scene_step_free(struct SceneObj *scene, u32 kind)
     {
         task_remove(scene->unk3C, 3);
     }
-    task_remove(scene, kind);
+    task_remove((struct ListNode *)scene, kind);
 }
 
 /* Inserts a scene child task at the given priority and sets its class pointer to gSceneChildClass. */
-struct SceneObj *scene_child_init(struct SceneObj *obj, u8 prio)
+struct SceneObj *scene_child_init(struct SceneObj *obj, u8 prio, u8 *data)
 {
-    task_insert(obj, prio);
+    task_insert((struct ListNode *)obj, prio, data);
     obj->unk18 = gSceneChildClass;
     return obj;
 }
@@ -379,7 +372,7 @@ struct MapLayers *map_obj_start(struct MapLayers *obj, u8 kind, u32 data, u16 se
   u16 bg1Priority;
   u16 bg2Priority;
   u16 bg3Priority;
-  task_insert(obj, kind);
+  task_insert((struct ListNode *)obj, kind, (u8 *)data);
   obj->desc = gMapObjClass;
   obj->extra57C = extra;
   obj->phase = 0xFFFB;
@@ -635,7 +628,7 @@ void obj_release_parts(struct MapObj *obj, u32 mode)
     {
         heap_free_a(obj->bgMap);
     }
-    task_remove(obj, mode);
+    task_remove((struct ListNode *)obj, mode);
 }
 
 /*
@@ -739,7 +732,6 @@ u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y)
 extern const u8 gTbase[];
 extern const u8 gLoadList[];
 extern u32 gUnk_03000DC0[];
-void table_register(void *entry);
 void copy_rom_block_fixed_dst();
 void obj_reload_map(u8 *obj);
 void map_anim2_init();
@@ -754,7 +746,6 @@ void map_anim2_update();
 void map_entry_step();
 void write_scroll_shadows(u8 *obj);
 void update_scanline_offsets();
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the
  * current tileset (one per DMA slot at 0x06004000, 0x06006000, 0x06008000), phase 4 sets up the
  * map's sprites, layer and scroll state, and later phases run the per-frame map updates.
@@ -787,7 +778,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
       gUnk_03000DC0[1] = (u32) (tileGfx + tileOffsets[entry]);
       gUnk_03000DC0[2] = (u32) obj->tileBuf;
       gUnk_03000DC0[3] = zero;
-      table_register(gUnk_03000DC0);
+      table_register((struct UnpackJob *)gUnk_03000DC0);
     }
       obj->phase++;
       break;
@@ -811,7 +802,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
         gUnk_03000DC0[1] = (u32) (tileGfx + tileOffsets[entry]);
         gUnk_03000DC0[2] = (u32) obj->tileBuf;
         gUnk_03000DC0[3] = state;
-        table_register(gUnk_03000DC0);
+        table_register((struct UnpackJob *)gUnk_03000DC0);
       }
       obj->phase++;
       break;
@@ -836,7 +827,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
         gUnk_03000DC0[1] = (u32) (tileGfx + tileOffsets[entry]);
         gUnk_03000DC0[2] = (u32) obj->tileBuf;
         gUnk_03000DC0[3] = state;
-        table_register(gUnk_03000DC0);
+        table_register((struct UnpackJob *)gUnk_03000DC0);
         obj->phase++;
       }
       else

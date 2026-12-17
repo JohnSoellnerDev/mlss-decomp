@@ -14,6 +14,7 @@
 #include "system/save_game.h"
 #include "actor/actor_candidates.h"
 #include "system/agb_main.h"
+#include "menu/menu_objects.h"
 
 struct MenuTask
 {
@@ -208,14 +209,8 @@ extern const struct EntryRef *const gEntryLookup8[];
 extern const struct EntryRef *const gEntryLookup9[];
 extern const struct EntryRef *const gEntryLookupA[];
 
-void menu_obj_free(void *obj, u32 kind);
-u32 sub_obj_running(void *menu);
-void screen_obj_setup(void *obj, u8 prio, const void *arg);
-void sub_08115F54(struct MenuTable *obj, u8 mode, u16 pos, u32 speed, u32 arg5, u32 arg6, s32 arg7, s32 arg8);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void obj_draw_tile_rows(void *obj, u32 a, const void *tiles, u32 b, u32 c, u32 d, u32 e);
 
-struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 flag);
 
 /* Starts the hold: the owner's target plays action 4, the hold timer runs 0x20 frames (see
  * obj_timer_release_hold), and the hold sound 0x120 starts. */
@@ -409,7 +404,7 @@ void menu_obj_step(struct MenuObj *obj)
             case 1:
                 menu_obj_release(obj);
                 screen = heap_alloc2(0x54, 0, gMenuDescSmall, 0);
-                screen_obj_setup(screen, 8, gMenuDescSmall);
+                screen_obj_setup(screen, 8, (u32)gMenuDescSmall);
                 break;
             case 2:
                 menu_obj_release(obj);
@@ -843,8 +838,8 @@ void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bg
         return;
     }
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows(obj, 0, gUnk_02000080, 0, obj->unk36, colour, 1);
-    obj_draw_tile_rows(obj, 0, gUnk_02000280, 0, obj->unk38, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gUnk_02000080, 0, obj->unk36, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gUnk_02000280, 0, obj->unk38, colour, 1);
     gSys[1] |= obj->unk36;
     gSys[0] |= obj->unk38;
 }
@@ -1246,9 +1241,9 @@ void menu_table_update(struct MenuTable *obj)
         return;
     obj->unk4A += *(s8 *)&obj->unk48;
     if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unk4A << 5, obj->unk34) == 0) {
-        obj_draw_tile_rows(obj, (u32)obj->buf1C, gUnk_02000080,
+        obj_draw_tile_rows((struct PaletteFadeObj *)obj, obj->buf1C, gUnk_02000080,
             (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk36, obj->unk30, 0);
-        obj_draw_tile_rows(obj, (u32)obj->buf1C + 0x200, gUnk_02000280,
+        obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)((u32)obj->buf1C + 0x200), gUnk_02000280,
             (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk38, obj->unk30, 0);
         gSys[1] |= obj->unk36;
         gSys[0] |= obj->unk38;

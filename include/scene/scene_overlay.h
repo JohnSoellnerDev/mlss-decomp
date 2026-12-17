@@ -16,7 +16,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
 void overlay_update(struct OverlayObj *obj);
 void textbox_draw_oam(struct TextBoxObj *obj);
 void overlay_free(struct OverlayObj *obj, u32 flags);
-struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind);
+struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind, u8 *data);
 struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag);
 void scene_step(struct SceneObj *obj);
 struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u32 tag, u32 mode);
@@ -29,7 +29,7 @@ u8 *set_obj_digits(u8 *obj, u8 kind, u32 unusedTag, u32 value, u8 small);
 void map_scene_free(struct MapObj *obj, u32 kind);
 void flip_oam_buffer(void);
 void scene_step_free(struct SceneObj *scene, u32 kind);
-struct SceneObj *scene_child_init(struct SceneObj *obj, u8 prio);
+struct SceneObj *scene_child_init(struct SceneObj *obj, u8 prio, u8 *data);
 void sio_send_callback(void);
 void sio_reset_and_ack(void);
 void sio_multi_setup(void);

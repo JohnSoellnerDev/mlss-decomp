@@ -4,6 +4,7 @@
 #include "global.h"
 
 struct ActionObj;
+struct Actor;
 struct Obj;
 struct SceneObj;
 
@@ -87,7 +88,7 @@ void obj_setup_motion_from_scene(struct Obj *obj);
 void obj_motion_step_a(struct Obj *obj);
 void obj_motion_step_b(struct Obj *obj);
 void obj_place_sprite_part(struct Obj *obj);
-u32 obj_query_contact_step(struct Obj *obj);
+u32 obj_query_contact_step(struct Obj *obj, struct Actor *other, u32 kind);
 void obj_stop_anim_clear_cb(struct Obj *obj);
 u32 obj_link_flag_set(struct Obj *obj, struct Obj *other);
 void obj_phase_wait_idle(struct Obj *obj);

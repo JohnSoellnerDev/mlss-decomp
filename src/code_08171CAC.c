@@ -17,6 +17,7 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "minigame/jump_rope.h"
+#include "system/agb_main.h"
 
 struct HudObj
 {
@@ -132,16 +133,10 @@ extern const u8 gClassScene[];
 void obj_destroy_sprites(void *obj, u32 flags);
 void obj_release_sprites(void *obj);
 void obj_update_sprites(void *obj);
-void heap_free_b(void *p);
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
 void *obj_init_big(void *obj, u32 first);
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-void set_flags_2_3(u32 v);
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 void obj_copy_mode_fields(void *obj);
@@ -425,7 +420,6 @@ void obj_phase_slide_a(struct SlideHud *obj)
 
 u8 obj_script_step(void *obj);
 void timer_set(void *timer, u32 frames);
-void *heap_alloc2(u32 size, u32 pool, const void *tag, u32 clear);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 extern const u8 gCountOwnerJitterTable[];
 extern const u8 gOwnerInnerScript[];
@@ -772,9 +766,9 @@ void obj_destroy_task(struct HudObj *obj, u32 flag)
         tbl->fn((u8 *)obj->unk1C + tbl->off8, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3(obj->unk14);
+    set_flags_2_3((u8 *)obj->unk14);
     free_if_bit0_b((u8 *)obj + 0x40, 2);
-    task_remove(obj, flag);
+    task_remove((struct ListNode *)obj, flag);
 }
 
 /* Releases the sprites of the two child objects this HUD object points to (unk6C and unk70). */
@@ -1069,14 +1063,14 @@ struct HudObj *init_vt_08cdeca8(struct HudObj *obj)
 void obj_set_ec60_remove(struct HudObj *obj, u32 kind)
 {
     obj->unk18 = (u32)gClassTask;
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Adds obj to the task list at priority kind, sets its class to gClassTask (unk18), and clears its words at
    +0x1C and +0x20. Returns obj. */
-struct HudObj *init_vt_08cdec60(struct HudObj *obj, u8 kind)
+struct HudObj *init_vt_08cdec60(struct HudObj *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = (u32)gClassTask;
     obj->unk20 = 0;
     obj->unk1C = 0;

@@ -7,6 +7,7 @@
 #include "field/map_loader.h"
 #include "scene/scene_obj_state.h"
 #include "text/text_window.h"
+#include "system/agb_main.h"
 
 /* The map object's per-layer tilemap widths, in metatiles (struct MapLayers.stride in code_0805970C.c). */
 struct MapLayerStrides
@@ -25,7 +26,6 @@ extern const u32 gMapObjDescriptor[];
 extern const u32 gMetatileSets[];
 extern const u32 gSpriteTable[];
 extern u8 gUnk_03000DD0[];
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 extern void *gUnk_03000E08;
 extern void *gUnk_03000E0C;
 extern const u8 gHeapTagDisplayBufA[];
@@ -77,10 +77,6 @@ struct Layer3Flags
 
 extern const struct SelRecord gSelTable[];
 
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void heap_free_a(void *p);
-u32 dma_cancel_request(u32 dst);
-void task_remove(void *node, u32 kind);
 
 /* One of the map's 4 tile animations (map_anim_slots_step), 0x98 bytes each from obj + 0x48:
    every durations[frame] frames the next frame's tile rectangles are put on BG layers 0 and 1. */
@@ -332,7 +328,7 @@ void map_loader_map_obj_destroy(struct MapLoaderObj *obj, u32 kind)
         heap_free_a(obj->chunks);
     if (obj->tilemap != NULL)
         heap_free_a(obj->tilemap);
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 // Loads the map's tile animations into its 4 animation slots from the ROM list picked by the
@@ -1026,7 +1022,6 @@ extern const u8 gMapBg3ScrollClass[];
 extern const u8 gTagGrds[];
 extern const u8 gTagGrdt[];
 extern u8 gSys[];
-void task_insert(void *node, u8 kind, ...);
 
 #include "ram_routines.h"
 
@@ -1103,7 +1098,7 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u32 arg, u16 mapId)
     s16 g;
     s16 b;
 
-    task_insert(scroll, kind);
+    task_insert((struct ListNode *)scroll, kind, (u8 *)arg);
     *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
     scroll[0x1C] = 0;
     tableIdx = mapId * 3;
@@ -1202,7 +1197,6 @@ extern void *gUnk_03000E08;
 extern void *gUnk_03000E0C;
 extern const u8 gHeapTagDisplayBufA[];
 extern const u8 gHeapTagDisplayBufB[];
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
 
 /*
  * One-time setup of the BG3 line-scroll display for a map loader object (only the first call does anything). It

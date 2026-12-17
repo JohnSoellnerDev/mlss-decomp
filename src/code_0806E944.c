@@ -10,6 +10,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -26,8 +27,6 @@ struct ActorPart
 void on_arrive(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
-void sprite_entry_update(struct ActorPose *pose);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* the last effect object spawned by effect_from_table_obj (game symbol gUnk_03000E3C) */
 extern u32 gUnk_03000E3C;
@@ -83,7 +82,7 @@ void obj_arc_start(struct ActorObj *obj)
     s32 spanY;
 
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100 - 0x30, obj);
-    sprite_entry_update(obj->child->pose);
+    sprite_entry_update((struct SpriteEnt *)obj->child->pose);
     companionFlags = &obj->child->flags;
     *companionFlags |= 8;
     if (obj->param9C == 0)
@@ -192,7 +191,7 @@ void obj_wait_then_spawn_child(struct ActorObj *obj)
         effect_spawn_at(0x1EC0, obj->owner->part->targetX / 0x100, obj->owner->part->targetY / 0x100,
                         obj->owner->part->targetH / 0x100, obj);
         /* pose->unk11 bit 6 is passed on as the spawn's facing */
-        companion = obj_spawn(obj->part, 0x4111, obj->owner->part->targetX / 0x100,
+        companion = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4111, obj->owner->part->targetX / 0x100,
                               obj->owner->part->targetY / 0x100, obj->owner->part->targetH / 0x100,
                               ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = companion;

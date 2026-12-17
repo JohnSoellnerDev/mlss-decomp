@@ -11,6 +11,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorDirBits
 {
@@ -30,8 +31,6 @@ struct ActorPart
     s16 unkF6;
 };
 
-void obj_release(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
 
@@ -60,7 +59,7 @@ void obj_spawn_child_part(struct ActorObj *obj)
 
     if (obj->pose->flags & 0x08)
     {
-        child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseH / 0x100 + 0x14, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ActorDirBits *)&child->dir)->kind = 1;
@@ -113,7 +112,7 @@ void anim_steps_obj_fall_step(struct ActorObj *obj)
     if (obj->dh <= 0 && obj->posH <= obj->ground)
     {
         obj->posH = obj->ground;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -139,7 +138,7 @@ void obj_damp_and_spawn_child(struct ActorObj *obj)
     if (obj->dh <= 0)
     {
         part = obj->part;
-        child = obj_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseH / 0x100 + 0x14, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct ActorDirBits *)&child->dir)->kind = 1;
@@ -211,7 +210,7 @@ void obj_fall_step_b(struct ActorObj *obj)
     if (obj->dh <= 0 && obj->posH <= obj->ground)
     {
         obj->posH = obj->ground;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -330,7 +329,7 @@ void anim_steps_obj_move_step_b(struct ActorObj *obj)
     offset_three_words_camera((u32)(&pos[0]), (u32)(&pos[1]), (u32)(&pos[2]), 0);
     if (pos[0] < -16 || pos[1] > 272)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

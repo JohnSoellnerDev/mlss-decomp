@@ -131,7 +131,7 @@ void sub_0815A054(struct GameVars *game);
 void transition_end_check(struct GameVars *game);
 void irq_hblank_line(void);
 void irq_copy_tilemaps(void);
-struct ClassObj *obj_set_class_de90(struct ClassObj *obj, u8 kind);
+struct ClassObj *obj_set_class_de90(struct ClassObj *obj, u8 kind, u8 *data);
 void stub_nop_0815a1b8(void);
 void stub_nop_0815a1bc(void);
 void obj_free_ddec0(struct ClassObj *obj, u32 flags);

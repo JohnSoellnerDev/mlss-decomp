@@ -28,6 +28,6 @@ void status_obj_step_0a54(struct StatusObj *obj);
 void gauge_oam_fill(struct GaugeCtx *ctx);
 void status_hblank_scroll_irq(void);
 void destroy_status_obj(struct StatusObj *obj, u32 taskKind);
-struct StatusChild *init_status_child(struct StatusChild *obj, u8 slot);
+struct StatusChild *init_status_child(struct StatusChild *obj, u8 slot, u8 *data);
 
 #endif /* GUARD_MENU_MENU_SCREEN_H */

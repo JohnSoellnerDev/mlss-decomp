@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 
 /* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown steps for their sets. */
@@ -14,7 +15,7 @@ void link_actors_when_ready(struct ActorObj *obj);
 void spawn_child_4048_aim(struct ActorObj *obj);
 void update_pose_index(struct ActorObj *obj);
 u32 anim_sets_spawn_random_child(struct ActorObj *obj, u32 lastKindArg);
-u32 move_to_target_if_found(struct ActorObj *obj);
+u32 move_to_target_if_found(struct ActorObj *obj, struct Actor *partner);
 void step_move_and_finish(struct ActorObj *obj);
 void step_link_or_countdown_a(struct ActorObj *obj);
 void step_link_or_wait_b(struct ActorObj *obj);

@@ -13,6 +13,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 #define POSE_ANIM_DONE 0x08 /* ActorPose.flags: the current animation has finished */
 
@@ -46,13 +47,11 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
     copy_flags77_bits(obj, child);
 }
 
-void obj_release(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 u32 lookup_link_slot(struct ActorObj *obj);
 s32 query_contact(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 extern u32 gUnk_03000E3C;
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 
 /* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
@@ -83,7 +82,7 @@ void obj_part_ba_zero_finish(struct ActorObj *obj)
 {
     if (obj->part->valueBA == 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -167,11 +166,11 @@ void obj_move_and_cull(struct ActorObj *obj)
     offset_three_words_camera((u32)(&sx), (u32)(&sy), (u32)(&sz), 0);
     if (sy > 0x110)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
     else if (sx < -0x10)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -285,7 +284,7 @@ void obj_pose_active_spawn_child_b(struct ActorObj *obj)
     if (obj->pose->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
-        shot = obj_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
+        shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
                          obj->baseH / 0x100 + 8, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         obj->child = shot;
         ((struct Flags79Bit0 *)&shot->flags)->bit0 = 1;
@@ -313,7 +312,7 @@ s32 obj_query_part_place_and_finish(struct ActorObj *obj)
     if (contact == 0)
     {
         effect_spawn_at(0x110F, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         ret = 0;
     }
     else
@@ -329,7 +328,7 @@ s32 obj_place_sprite_1118_and_finish(struct ActorObj *obj, u32 partner)
 {
     partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
     effect_spawn_at(0x1118, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     return 0;
 }
 
@@ -461,5 +460,5 @@ void obj_pos_x_dec_then_cull(struct ActorObj *obj)
     if (x < 0)
         x = oldX - 0x67;
     if ((x >> 8) <= -0x20)
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
 }

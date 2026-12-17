@@ -14,6 +14,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_scan.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -29,13 +30,7 @@
 
 extern struct World *gWorld;
 
-void state_stack_advance_progress(struct HeroBody *body);
 
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_offsets(struct HeroBody *body, u32 value);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void step_motion(struct HeroBody *body);
-void enter_finish_rebuild(struct HeroBody *body);
 
 /* Waits for hero A's animation to end, then sends hero B and then hero A back
    to their home targets, puts them in their idle pose facing along their span
@@ -52,9 +47,9 @@ void hero_pair_finish_place_both(struct HeroBody *body)
         set_slot_value(0x53, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
+            place_targets((struct Actor *)body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
                           body_b->data->targetH / 0x100, -1);
-            set_motion_start(body_b, 0x400);
+            set_motion_start((struct Actor *)body_b, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -76,13 +71,13 @@ void hero_pair_finish_place_both(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             body_b->state = NULL;
-            enter_finish_rebuild(body_b);
+            enter_finish_rebuild((struct Actor *)body_b);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
+            place_targets((struct Actor *)body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
                           body_a->data->targetH / 0x100, -1);
-            set_motion_start(body_a, 0x400);
+            set_motion_start((struct Actor *)body_a, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -104,7 +99,7 @@ void hero_pair_finish_place_both(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             body_a->state = NULL;
-            enter_finish_rebuild(body_a);
+            enter_finish_rebuild((struct Actor *)body_a);
         }
     }
 }
@@ -140,7 +135,7 @@ void hero_b_active_fx_a_step_rate(struct HeroBody *body)
     struct Hero *hero_b = gWorld->heroB;
     struct HeroBody *body_b = &hero_b->body;
 
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     if ((body_b->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         effect_spawn_at(0x2FE6, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, (struct ActorObj *)body_a);
@@ -165,7 +160,7 @@ void hero_a_active_place_b_anim_fx(struct HeroBody *body)
     struct Hero *hero_b = gWorld->heroB;
     struct HeroBody *body_b = &hero_b->body;
 
-    state_stack_advance_progress(body_a);
+    state_stack_advance_progress((struct Actor *)body_a);
     /* 0x100 is normal size */
     body_a->sprite->scale = 0x110 - body_a->progress / 0x40;
     if ((body_a->flags & HERO_FLAG_PROGRESS_DONE) != 0)
@@ -173,12 +168,12 @@ void hero_a_active_place_b_anim_fx(struct HeroBody *body)
         set_slot_value(0x2B, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, body_a->targetX / 0x100 + body_a->ofsX, body_a->targetY / 0x100 + body_a->ofsY, 6, -1);
+            place_targets((struct Actor *)body_b, body_a->targetX / 0x100 + body_a->ofsX, body_a->targetY / 0x100 + body_a->ofsY, 6, -1);
             {
                 u16 height = 0x3C;
                 body_b->height = height;
             }
-            set_motion_offsets(body_b, 0x399);
+            set_motion_offsets((struct Actor *)body_b, 0x399);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {

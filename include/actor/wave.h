@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 struct WaveObj;
 
@@ -88,7 +89,7 @@ void anim7_then_idle(struct WaveObj *obj);
 void arm_slot_then_anim3(struct WaveObj *obj);
 void anim25_when_idle(struct WaveObj *obj);
 void wait_slot_then_place(struct WaveObj *obj);
-u32 obj_cb_link_or_wait(struct WaveObj *obj);
+u32 obj_cb_link_or_wait(struct WaveObj *obj, struct Actor *b);
 u32 finish_owner_pose(struct WaveObj *obj);
 void timer_then_anim7(struct WaveObj *obj);
 void actor_speed_move_idle(struct WaveObj *obj);

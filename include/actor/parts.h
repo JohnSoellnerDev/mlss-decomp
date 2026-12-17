@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct Actor;
 struct ActorObj;
 
 /* Part actors: spawn and fall of part sprites, their timers, and the throw of spinning projectiles at the owner's part. */
@@ -56,7 +57,7 @@ void obj_timer_spawn_effect_place(struct ActorObj *obj);
 u32 obj_lookup_place_cull(struct ActorObj *obj);
 void obj_pose_active_finish(struct ActorObj *obj);
 void obj_pose_active_effect_b(struct ActorObj *obj);
-u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj);
+u32 obj_lookup_slot_then_state_bc0(struct ActorObj *obj, struct Actor *partner);
 void obj_move_place_cull(struct ActorObj *obj);
 void obj_no_sprite_idle(struct ActorObj *obj);
 void obj_no_sprite_idle_b(struct ActorObj *obj);

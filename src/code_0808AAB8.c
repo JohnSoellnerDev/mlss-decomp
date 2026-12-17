@@ -11,6 +11,7 @@
 #include "gfx/sprite_objects.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 /* ActorPose.flags: the animation has reached its end */
 #define POSE_ANIM_DONE 8
@@ -41,8 +42,6 @@ struct ActorPart
     s16 timerF6;
 };
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_release(struct ActorObj *obj);
 
 /* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
@@ -62,7 +61,7 @@ void spawn_child_405a(struct ActorObj *obj)
         clearMask = ~6;
         part = obj->part;
         /* bit 6 of pose->unk11: facing (mirrored) */
-        obj->child = obj_spawn(part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posH / 0x100,
+        obj->child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posH / 0x100,
                                ((u32)obj->pose->unk11 << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
@@ -78,7 +77,7 @@ void finish_child_and_move(struct ActorObj *obj)
 {
     if (obj->pose->flags & POSE_ANIM_DONE)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
         set_slot_value(0x6C, -1);
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
@@ -114,7 +113,7 @@ void spawn_child_4059(struct ActorObj *obj)
         obj->state = (void (*)(struct ActorObj *))pose_update_if_visible_g;
         owner = obj->owner;
         part = obj->part;
-        shot = obj_spawn(part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
+        shot = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
                          obj->posH / 0x100 + 50, 1, 1);
         obj->child = shot;
         shot->byte74 = 0xFF;
@@ -156,7 +155,7 @@ void spawn_child_4059_b(struct ActorObj *obj)
         set_slot_value(0x85, -1);
         owner = obj->owner;
         part = obj->part;
-        child = obj_spawn(part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
                           obj->posH / 0x100 + 0x32, 1, 1);
         obj->child = child;
         child->byte74 = 0xFF;

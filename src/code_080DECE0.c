@@ -15,6 +15,7 @@
 #include "gfx/model_parts.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -226,8 +227,6 @@ void display_finish(u32 a, s32 b);
 extern s16 gOffsetRows[];
 void task_push_list_50(void (*fn)(void), void *obj);
 struct FxScriptTask *task_create_list_4c(void (*fn)(void), void *obj);
-void alloc_slot_refresh_for_node(void);
-void refresh_slots_for_mask(void *obj, s32 mask);
 
 extern u8 gSys[];
 extern s16 gDeltaTable[];
@@ -238,7 +237,6 @@ extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_02000460[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 
-void obj_release(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 u32 lookup_part(struct ActorObj *obj, u32 a, u32 b);
 u32 lookup_link_slot(struct ActorObj *obj, u32 a, u32 b);
@@ -251,7 +249,6 @@ void ensure_code_entry(u32 id);
 u32 is_state_busy(void);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-struct ActorObj *obj_spawn(struct ActorData *data, u32 kind, s32 x, s32 y, s32 h, u32 a, u32 b);
 void obj_list_push_default(struct ActorObj *obj);
 void obj_list_remove(struct ActorObj *obj);
 static inline void copy_child_flags(struct ActorObj *obj, struct ActorObj *child)
@@ -322,7 +319,7 @@ void obj_state_spawn_child(struct ActorObj *obj)
         {
             struct ActorObj *item;
 
-            item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14,
+            item = (struct ActorObj *)obj_spawn((struct PoolObj *)data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseH / 0x100 + 0x14,
                              ((u32)pose->unk11 << 25) >> 31, 1); /* bit 6: flipped */
             obj->child = item;
@@ -380,7 +377,7 @@ void obj_fall_settle_step(struct ActorObj *obj)
         if (height <= obj->ground)
         {
             obj->posH = obj->ground;
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
         }
     }
 }
@@ -759,7 +756,7 @@ void obj_wait_not_busy_then_begin_pair(struct ActorObj *obj)
 /* Ends an actor object at once by releasing it. */
 void obj_finish_now(struct ActorObj *obj)
 {
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* If the object holds an item (heldItem bit 7 set and not 0xFF), points its codeId at that item's
@@ -1240,12 +1237,12 @@ void fx_script_step(struct FxSpawnList *fx)
         {
             struct ActorObj *owner = fx->owner;
 
-            task_create_list_4c(alloc_slot_refresh_for_node, owner->pose)->valueC = (s16)args[0];
+            task_create_list_4c((void (*)(void))alloc_slot_refresh_for_node, owner->pose)->valueC = (s16)args[0];
             args++;
             break;
         }
         case FX_OP_SLOTS_REFRESH:
-            refresh_slots_for_mask(fx->owner->pose, (s16)args[0]);
+            refresh_slots_for_mask((struct SpriteEnt *)fx->owner->pose, (s16)args[0]);
             args++;
             break;
         case FX_OP_OWNER_ACTION:

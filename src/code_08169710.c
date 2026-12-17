@@ -12,6 +12,7 @@
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "minigame/jump_rope.h"
 
 /* The time bar (obj_init_counter): an icon that crosses the screen towards a label as time runs. */
 struct TimeBar
@@ -153,12 +154,8 @@ void obj_set_table_44(void *obj, const void *table);
 extern u16 gUnk_03000374[];
 extern const s16 gKeyStepTable[];
 extern const u8 gHeapTagProjectile[];
-struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, struct PosXY *dst, u32 mode);
 void list_insert(void *list, void *node);
-void obj_set_speed_from(void *obj, void *other);
 void obj_script_step(void *obj);
-void obj_place_pair(void *obj, u32 mode);
-void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel);
 void obj_copy_mode_fields(void *obj);
 
 /* The screen's text window (window_obj_setup). */
@@ -202,19 +199,12 @@ extern u16 gUnk_02000050[];
 void palette_fill(u32 v);
 u8 timer_tick(void *timer);
 void obj_copy_pos_to_shadow(void *src);
-void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *list);
-void child_states_obj_run_stage(void *obj);
-void obj_run_phases(void *obj);
-void obj_run_substates(void *obj);
-void child_states_obj_state4_if_flag8(void *obj);
-void obj_update_children(void *obj);
 
 extern const u8 gClassEb68[];
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 void obj_run_children_free(void *obj, u32 flags);
 void obj_run_children3_free(void *obj, u32 flags);
-void window_destroy(void *win, u32 flags);
 
 extern const u8 gHeapTagProjectile[];
 extern const u8 gHeapTagCounterB[];
@@ -223,7 +213,6 @@ extern u8 gSys[];
 #define SYS_LANGUAGE 0x8C0 /* gSys[SYS_LANGUAGE]: the game's language, 0-4 */
 void *obj_init_big(void *obj, u32 first);
 void obj_create_sprite_10(void *obj, u32 a, u32 kind, u32 b, u32 c, u32 d);
-void obj_counter_step(struct TimeBar *bar);
 void obj_copy_mode_fields(void *obj);
 void update_obj_sprite_pos(void *obj, u32 camX, u32 camY);
 
@@ -313,9 +302,7 @@ extern const u8 gHeapTagRingShotSub[];
 u8 obj_is_done(void *obj);
 void obj_release_sprites(void *obj);
 void obj_update_sprites(void *obj);
-void child_states_obj_orbit_step(void *obj);
 void obj_list_unlink(void *list, void *obj);
-void *obj_init_sprite_offset(void *obj, void *src, s32 dx, s32 dz);
 
 /* Tests a flag bit of a part's flag halfword. */
 static inline u32 part_has_flag(struct GridPart *p, u16 mask)
@@ -402,7 +389,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
         {
             proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk0->pos18, &obj->pos14, 1);
             list_insert(list, proj);
-            obj_set_speed_from(proj, obj->unk0);
+            obj_set_speed_from((u8 *)proj, (u8 *)obj->unk0);
         }
         else
         {
@@ -410,7 +397,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
             {
                 proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk4->pos18, &obj->pos14, 1);
                 list_insert(list, proj);
-                obj_set_speed_from(proj, obj->unk4);
+                obj_set_speed_from((u8 *)proj, (u8 *)obj->unk4);
             }
         }
     }
@@ -432,7 +419,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     obj_script_step(obj->unk0);
     obj_copy_mode_fields(obj->unk4);
     obj_script_step(obj->unk4);
-    obj_place_pair(obj, moved);
+    obj_place_pair((struct GridGroup *)obj, moved);
 }
 
 /* Sets up a shot (class Ebb8) at src aimed at dst, with 120 frames to live. A player shot
@@ -474,8 +461,6 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     return obj;
 }
 
-u8 obj_near_mark(void *obj, void *other);
-u8 obj_check_contact(struct ProjObj *obj, struct GridPart *target);
 /* One frame of a shot: moves it, then by state. Enemy shots (PROJ_ENEMY) check the pair's two parts;
    player shots (PROJ_PLAYER) bounce off the pair's line and turn into PROJ_REFLECT, which hits orbiters
    (PROJ_REFLECT_WIDE uses a wider hit radius). The shot then fades (PROJ_VANISH, PROJ_FADE) or stops on a
@@ -497,8 +482,8 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
     switch (shot->unk6C)
     {
     case PROJ_ENEMY:
-        if (!obj_near_mark(shot, pair->unk0))
-            obj_near_mark(shot, pair->unk4);
+        if (!obj_near_mark((u8 *)shot, (u8 *)pair->unk0))
+            obj_near_mark((u8 *)shot, (u8 *)pair->unk4);
         if (--shot->unk80 <= 0)
             shot->unk6C = PROJ_VANISH;
         break;
@@ -783,7 +768,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         else if (hubMode != ORBITER_HUB_FROZEN)
         {
             obj->idleTime++;
-            child_states_obj_orbit_step(obj);
+            child_states_obj_orbit_step((u8 *)obj);
         }
         break;
     case ORBITER_CHARGE:
@@ -796,7 +781,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             return 0;
         }
         if (hubMode != ORBITER_HUB_FROZEN)
-            child_states_obj_orbit_step(obj);
+            child_states_obj_orbit_step((u8 *)obj);
         if (++obj->stateTimer > 29)
         {
             proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->pos, obj->shotTarget, obj->shotMode);
@@ -825,7 +810,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             return 0;
         }
         if (hubMode != ORBITER_HUB_FROZEN)
-            child_states_obj_orbit_step(obj);
+            child_states_obj_orbit_step((u8 *)obj);
         if (obj->sprite->attr & 0x10)
         {
             obj->idleTime = rand_scaled(0, 0x80);
@@ -862,7 +847,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         else if ((obj->hitTimer & 7) == 1)
         {
             trail = heap_alloc2(0x6C, 1, gHeapTagRingShotSub, 0);
-            list_insert(list, obj_init_sprite_offset(trail, &obj->pos, (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
+            list_insert(list, obj_init_sprite_offset(trail, (s32 *)(&obj->pos), (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
                                                      (gCosineTable[obj->angle & 0xFF] / 0x40) << 3));
         }
         break;
@@ -1262,13 +1247,10 @@ void timer_set(void *timer, u32 limit);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 u8 get_flag_bit(u32 id);
 void *obj_init_empty(void *obj);
-void *window_obj_setup(void *obj, u32 layer, u32 charBlock, u32 screenBlock, u32 palette);
 void *create_obj_group_5005(void *obj);
 void *create_obj_group_500b(void *obj);
 void vram_load_packed(const void *src, void *dst);
-void *create_obj_group_main(void *group, void *list, s32 x, s32 y, s32 z);
 void *obj_clear(void *obj, u16 flags);
-void start_hblank_scroll_dma(void);
 extern const u8 gAnimTaskTag[];
 extern const u8 gHeapTagScreenEmpty[];
 extern const u8 gHeapTagScreenObj[];
@@ -1358,10 +1340,10 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     *reg = 0x2F03;
     reg -= 7;
     *reg = 0x1E40;
-    screen->controls = create_obj_group_main(heap_alloc2(0x60, 0, gHeapTagScreenGroupMain, 0), screen->list,
+    screen->controls = (struct GridLinesObj *)create_obj_group_main(heap_alloc2(0x60, 0, gHeapTagScreenGroupMain, 0), screen->list,
                                              0x8000, 0, 0x8000);
     screen->tween = obj_clear(heap_alloc2(0x30, 0, gHeapTagScreenGroup500b, 0), 4);
-    obj_update_children(screen);
+    obj_update_children((u8 *)screen);
     for (i = 0; i < 0x100; i++)
     {
         s32 value;
@@ -1479,16 +1461,16 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         }
         break;
     case 2:
-        child_states_obj_run_stage(screen);
+        child_states_obj_run_stage((struct PhaseScreen *)screen);
         break;
     case 3:
-        obj_run_phases(screen);
+        obj_run_phases((struct PhaseScreen *)screen);
         break;
     case 4:
-        obj_run_substates(screen);
+        obj_run_substates((u8 *)screen);
         break;
     case 5:
-        child_states_obj_state4_if_flag8(screen);
+        child_states_obj_state4_if_flag8((u8 *)screen);
         break;
     case 6:
         if (timer_tick(&screen->timer))
@@ -1513,5 +1495,5 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         return;
     }
     obj_copy_pos_to_shadow(screen->tween);
-    obj_update_children(screen);
+    obj_update_children((u8 *)screen);
 }

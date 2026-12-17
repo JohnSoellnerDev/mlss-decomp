@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/link_window.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -37,8 +38,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 kind, s32 x, s32 y, s32 h, u32 a, u32 b);
-void obj_release(struct ActorObj *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 /* gParamTable is indexed by ActorObj.param9C (the variant, 0 or 1). */
@@ -614,12 +613,12 @@ void obj_spawn_child_sprite(struct ActorObj *obj)
         /* spawned 0x11 px to the left and 0x13 px up, facing the way the actor faces */
         if (obj->paramA0 == 0)
         {
-            shot = obj_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
+            shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
                              obj->baseH / 0x100 + 0x13, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         }
         else
         {
-            shot = obj_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
+            shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
                              obj->baseH / 0x100 + 0x13, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         }
         obj->child = shot;
@@ -688,7 +687,7 @@ void obj_spawn_child_glide(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         effect_spawn_at(0xC8E, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100, obj);
-        child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseH / 0x100 + 0x18, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 1;
@@ -760,7 +759,7 @@ void obj_spawn_child_when_none(struct ActorObj *obj)
     {
         set_slot_value(0xAE, -1);
         effect_spawn_at(0xC95, obj->param9C, obj->paramA0 + 2, obj->baseH / 256, obj);
-        spawned = obj_spawn(obj->part, 0x4011, obj->param9C, obj->paramA0, obj->baseH,
+        spawned = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4011, obj->param9C, obj->paramA0, obj->baseH,
                             ((u32)obj->pose->unk11 << 25) >> 31 /* unk11 bit 6: mirrored */, 1);
         sprite_set_action((struct SpriteObj *)spawned, 0xC, 0, 0);
         obj->child = spawned;
@@ -797,7 +796,7 @@ void obj_update_jump_arc(struct ActorObj *obj)
     if (obj->posH <= 0x3FF)
     {
         obj->timer |= 0xFFFF;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -824,7 +823,7 @@ void obj_update_scroll_left(struct ActorObj *obj)
     obj->posY = ((newX - (obj->dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
     if (newX < -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -960,7 +959,7 @@ void obj_remove_child_idle(struct ActorObj *obj)
 {
     if (obj->child != NULL)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
     }
     obj->state = (void (*)(struct ActorObj *))wait_for_index;
 }
@@ -989,7 +988,7 @@ void obj_wait_ready_action_flag(struct ActorObj *obj)
 
     if (obj->child != NULL)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
     }
     if (is_state_busy() == 0)
     {

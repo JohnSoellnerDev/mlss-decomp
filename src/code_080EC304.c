@@ -143,7 +143,7 @@ u32 reinit_object_block();
 u32 start_move_params();
 u32 write_packed_entry();
 u32 start_move_to_target();
-u32 find_motion_slot();
+u32 find_motion_slot(void *unused, u8 *obj, u32 *dst);
 u32 call_table_half_b();
 u32 call_table_half_a();
 u32 call_table_byte();
@@ -474,7 +474,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 141:
         return (s8)set_motion_slot(owner, (struct Entity *)ent, thread, args);
     case 142:
-        return (s8)find_motion_slot(owner, ent);
+        return (s8)find_motion_slot(owner, ent, (u32 *)thread);
     case 143:
         return (s8)call_table_half_b(owner, thread, args);
     case 144:

@@ -64,6 +64,6 @@ void obj_frame_timer_step(struct HudObj *counter);
 void obj_destroy_eca8(struct HudObj *obj, u32 flags);
 struct HudObj *init_vt_08cdeca8(struct HudObj *obj);
 void obj_set_ec60_remove(struct HudObj *obj, u32 kind);
-struct HudObj *init_vt_08cdec60(struct HudObj *obj, u8 kind);
+struct HudObj *init_vt_08cdec60(struct HudObj *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_MINIGAME_SLOT_PUZZLE_H */

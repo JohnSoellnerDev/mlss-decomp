@@ -4,6 +4,7 @@
 #include "field/obj_flags.h"
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"
+#include "field/obj_motion.h"
 
 /* The object's main sprite */
 struct FieldSub
@@ -52,15 +53,10 @@ struct FieldBits212
     u16 high : 7;
 };
 
-void obj_update_special_flag(struct FieldObj *obj);
-void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
-void obj_init_motion(struct FieldObj *obj, u32 value, s32 b, s32 c);
-void motion_obj_set_move_target(struct FieldObj *obj, u32 value, s32 b, s32 c);
 void menu_entry_mark_1(void *table, u32 idx);
 void menu_entry_mark_2(void *table, u32 idx);
 void menu_entry_refresh(void *table, u32 idx, u32 mode);
 void obj_queue_update();
-void obj_create_sub(struct FieldObj *obj);
 void *create_obj_de4(u32 a, u32 b, u32 c, s32 d, s32 e, s32 f, s32 g);
 extern const u8 gObjBaseClass[];
 u32 arc_tan2(s32 x, s32 y);
@@ -697,7 +693,6 @@ struct FieldBits352
 };
 
 extern const u8 gObjDefaultClass[];
-struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index);
 
 /*
  * Constructor of the default field object class: builds the base object (obj_init, which loads
@@ -834,7 +829,6 @@ struct FieldBits34
     u8 high3 : 3;
 };
 
-void obj_refresh_dirty(struct FieldObj *obj);
 
 static inline void store_low7(u8 *p, u32 v)
 {
@@ -889,7 +883,6 @@ void obj_store_attrs(struct FieldObj *obj)
     store_low7(&obj->unk368->unk16, 0);
 }
 
-void obj_update_screen_pos(struct FieldObj *obj, s32 a, s32 b, void *table);
 
 /* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
  * (unk352 bit 6) get their screen position straight from x, y and unk14, and their main sprite is
@@ -939,9 +932,9 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 /* Creates the object's sub sprite and its attr sprite. If obj_copy_sprite_attrs saved the attr sprite's
  * state earlier, the sprite is rebuilt from it (animation, frame, flags, timers) and the save is used up;
  * otherwise an empty attr sprite is made. */
-void init_pos_obj_refresh_sprite(struct FieldObj *obj)
+void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
-    obj_create_sub(obj);
+    obj_create_sub(obj, ids, extras, table);
     if ((obj->savedAttrFlags & 1) != 0)
     {
         obj->attr = create_obj_de4(0, obj->attrSpriteId, 1, -1, -1, -1, -1);
@@ -966,7 +959,6 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj)
     }
 }
 
-void obj_copy_sub_fields(struct FieldObj *obj);
 
 static inline void set_flags378_b1(u8 *p, u32 v)
 {

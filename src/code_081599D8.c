@@ -11,6 +11,7 @@
 #include "scene/scene_setup.h"
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
+#include "system/agb_main.h"
 
 struct ObjBit5
 {
@@ -174,13 +175,6 @@ extern const u8 gTransitionClassDec0[];
 extern const u8 gTransitionClassDf20[];
 extern const u8 gTransitionClassDf60[];
 extern const u8 gSceneDisplayClass[];
-void task_insert(void *node, u8 kind);
-void heap_free_b(void *p);
-void slot_reset(u32 id);
-void set_irq_callback(u32 kind, void *cb);
-void task_remove(void *node, u32 kind);
-void heap_free(void *p);
-void set_flags_2_3(u32 v);
 extern u16 gUnk_02000004;
 extern void *gUnk_0300101C;
 extern u8 *gUnk_03001020;
@@ -218,13 +212,7 @@ extern const u8 gClassE280[];
 extern const u8 gClassE2c0[];
 extern const u8 gClassE3c0[];
 
-void set_slot_value(u32 slot, s32 value);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
-void *heap_alloc(u32 size, u32 mode, const u8 *tag, u32 flags);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-u32 read_varlen_plus1(const void *p);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-void heap_free_a(void *p);
 extern u8 gGameMode;
 
 /* gGameMode's bits 7-9 and 10-14, read as signed */
@@ -769,9 +757,9 @@ void irq_copy_tilemaps(void)
 }
 
 /* Inserts obj into the task list with the given kind, then gives it the scene display class (gSceneDisplayClass). Returns obj. */
-struct ClassObj *obj_set_class_de90(struct ClassObj *obj, u8 kind)
+struct ClassObj *obj_set_class_de90(struct ClassObj *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = gSceneDisplayClass;
     return obj;
 }
@@ -1424,7 +1412,7 @@ static inline void transition_phaz_create(void **slot)
    display shadows, unpacks its tiles into VRAM, loads the palette with every channel doubled, keeps
    a shifted copy of the first 64 colours, creates its camera, score sprites, hblank line table and
    phase object, and fills the hblank lines. */
-struct GameVars *transition_scene_init(struct GameVars *game, u8 kind)
+struct GameVars *transition_scene_init(struct GameVars *game, u8 kind, u8 *data)
 {
     const u8 *src;
     void *buf;
@@ -1433,7 +1421,7 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind)
     s32 k;
     s32 zero;
 
-    task_insert(game, kind);
+    task_insert((struct ListNode *)game, kind, data);
     ((struct HblankFxState *)game)->unk18 = gClassE420;
     obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[0]);
     obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[1]);
@@ -1473,7 +1461,7 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind)
     *(vu16 *)0x0200000E = 0x1102;
 
     src = gUnk_08002D2C + 0x81F4;
-    buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
+    buf = heap_alloc(read_varlen_plus1((u8 *)src), 1, gHeapTagWork, 0);
     (*gUnk_03000C84)(src, buf);
     cpu_fast_set(buf, (void *)0x06000000, 0x2000);
     if (buf != 0)
@@ -1550,10 +1538,10 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     heap_free(gUnk_0300101C);
     gSys.pressed = 0xFFFF;
     ((struct ObjBit5 *)((u8 *)&gSys + 0x888))->bit5 = 0;
-    set_flags_2_3(scene->unk14);
+    set_flags_2_3((u8 *)scene->unk14);
     obj_run_callbacks();
     obj_free_tiles((struct TileObj *)scene->unk1C[2], 2);
     obj_free_tiles((struct TileObj *)scene->unk1C[1], 2);
     obj_free_tiles((struct TileObj *)scene->unk1C[0], 2);
-    task_remove(scene, task);
+    task_remove((struct ListNode *)scene, task);
 }

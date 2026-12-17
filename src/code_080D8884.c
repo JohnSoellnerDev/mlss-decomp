@@ -14,6 +14,7 @@
 #include "hero/object_states.h"
 #include "hero/pair_tracked.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct PartBits
 {
@@ -104,13 +105,10 @@ void step_motion_checked(struct ActorObj *obj);
 void wait_for_index(struct ActorObj *obj);
 void obj_stop(struct ActorObj *obj);
 void motion_timed(struct ActorObj *obj, u32 art, u32 wert);
-struct Hero *place_from_table(s32 entry, u32 id, u32 flag);
 void obj_attach(struct ActorObj *obj, struct ActorObj *owner, u32 flag);
-void obj_release(struct ActorObj *obj);
 void place_targets(struct ActorObj *obj, s32 x, s32 y, s32 h, s32 flag);
 void set_motion_offsets(struct ActorObj *obj, u32 value);
 void state_stack_advance_progress(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 void on_arrive(struct ActorObj *obj);
 void enter_finish_rebuild(struct ActorObj *obj);
 void set_motion_start(struct ActorObj *obj, u32 value);
@@ -223,7 +221,7 @@ void hero_pair_active_finish_both(struct ActorObj *obj)
     bodyB = &gWorld->heroB->body;
     if (bodyB->pose->flags & 8)
     {
-        obj_release(bodyB->child);
+        obj_release((struct PoolObj *)bodyB->child);
         set_slot_value(0x53, -1);
 
         /* hero A */
@@ -371,7 +369,7 @@ void hero_b_unlink_a(struct ActorObj *obj)
     u32 mode;
 
     set_slot_value(0x15E, -1);
-    obj_release(heroB->child);
+    obj_release((struct PoolObj *)heroB->child);
     mode = owner->mode & 6;
     if (mode == 2 || mode == 4)
     {
@@ -871,7 +869,7 @@ void obj_spawn_child_a(struct ActorObj *obj)
 
     if ((obj->pose->flags & 8) != 0)
     {
-        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0xC, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 1;
@@ -953,7 +951,7 @@ void obj_handoff_b(struct ActorObj *obj)
     if (obj->posH <= obj->ground)
     {
         obj->posH = obj->ground;
-        spawned = place_from_table(obj->paramA4, 0x16, 1);
+        spawned = (struct Hero *)place_from_table(obj->paramA4, 0x16, 1);
         obj_attach(&spawned->body, obj->owner, 0);
         ((struct HighBitByte *)&spawned->unk110)->high = 1;
         sprite_set_action((struct SpriteObj *)(&spawned->body), 0, -1, 0);
@@ -962,7 +960,7 @@ void obj_handoff_b(struct ActorObj *obj)
         spawned->body.posH = obj->posH;
         spawned->body.state = owner_moves_obj_prepare_b;
         obj->part->unkB0 = 1;
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -1047,7 +1045,7 @@ void owner_moves_obj_spawn_child_b(struct ActorObj *obj)
 
     if ((obj->pose->flags & 8) != 0)
     {
-        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0xC, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->dir)->kind = 1;

@@ -22,6 +22,7 @@
 #include "field/obj_flags.h"
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
+#include "field/obj_boxes.h"
 
 struct AttrBits
 {
@@ -316,7 +317,6 @@ void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, u16 drawArgB,
 void obj_update_mode(struct ScenePart *part);
 void camera_update(struct SceneObj *obj, s32 mode);
 void write_oam_entry(struct ScenePart *part, s32 x, s32 y);
-void sync_levels_with_list(struct ScenePart *part, struct ScenePart **list, s32 count);
 
 /* Per-frame update of the scene object. */
 void scene_obj_update(struct SceneObj *obj)
@@ -863,17 +863,17 @@ void scene_obj_update(struct SceneObj *obj)
         if ((a = obj->sub200->posY) / 256 < (b = obj->sub204->posY) / 256
             || (a / 256 == b / 256 && SCENE_LEAD_BITS(obj) == 0x10000))
         {
-            sync_levels_with_list(obj->sub200, obj->entities, obj->childCount);
-            sync_levels_with_list(obj->sub204, obj->entities, obj->childCount);
+            sync_levels_with_list((struct UnitObj *)obj->sub200, (struct UnitObj **)obj->entities, obj->childCount);
+            sync_levels_with_list((struct UnitObj *)obj->sub204, (struct UnitObj **)obj->entities, obj->childCount);
         }
         else
         {
-            sync_levels_with_list(obj->sub204, obj->entities, obj->childCount);
+            sync_levels_with_list((struct UnitObj *)obj->sub204, (struct UnitObj **)obj->entities, obj->childCount);
             {
                 struct ScenePart **list = obj->entities;
 
-                sync_levels_with_list(obj->sub200,
-                                  MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list,
+                sync_levels_with_list((struct UnitObj *)obj->sub200,
+                                  (struct UnitObj **)(MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list),
                                   MEMBER(obj, 0x246, SceneField246).field == 3 ? obj->childCount - 1 : obj->childCount);
             }
         }

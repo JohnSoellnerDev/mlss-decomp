@@ -9,6 +9,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "system/save_game.h"
+#include "text/window.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -31,15 +32,8 @@ extern u8 *gBgRequestPtr;
 struct WinObj;
 struct TextBox;
 void driver_tables_init(void *block, const void *params);
-void load_tiles_and_voice(struct WinObj *obj, u32 flag);
-void textbox_draw_rows(struct TextBox *tb, s32 row);
 extern u32 *gRowPtrTable[];
 extern u16 gBoxTileTable[];
-void window_place(void *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram);
-u32 apply_display_flags(struct TextBox *tb);
-void textbox_setup_tiles(struct TextBox *tb);
-void textbox_place(struct TextBox *tb);
-void textbox_place_anchor(struct TextBox *tb, u32 a, u32 b);
 extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
 extern u8 iwram_overlay[];
@@ -725,7 +719,7 @@ void textbox_task_step(struct TextBox *tb)
                 if ((((struct SysKeys *)gSys)->pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 1;
-                textbox_place_anchor(tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
+                textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6],
                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 1]);
                 set_slot_value(0x5F, -1);
                 tb->state = 3;
@@ -744,7 +738,7 @@ void textbox_task_step(struct TextBox *tb)
                 if ((((struct SysKeys *)gSys)->pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 2;
-                textbox_place_anchor(tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
+                textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 2],
                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 3]);
                 set_slot_value(0x5F, -1);
                 tb->state = 4;
@@ -762,7 +756,7 @@ void textbox_task_step(struct TextBox *tb)
                 if ((((struct SysKeys *)gSys)->pressed & 0x20) == 0)
                     break;
                 ((struct BoxOpts *)&tb->unk3C)->opts |= 4;
-                textbox_place_anchor(tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
+                textbox_place_anchor((struct TextboxObj *)tb, gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 4],
                     gBoxWidthTable[((struct BoxOpts *)&tb->unk3C)->lang * 6 + 5]);
                 set_slot_value(0x5F, -1);
                 tb->state = 5;
@@ -932,8 +926,8 @@ void textbox_task_step(struct TextBox *tb)
         break;
 
     case 6:
-        textbox_setup_tiles(tb);
-        textbox_place(tb);
+        textbox_setup_tiles((struct TextboxObj *)tb);
+        textbox_place((struct TextboxObj *)tb);
         tb->unk1C = 0xF0;
         tb->state = 7;
         break;

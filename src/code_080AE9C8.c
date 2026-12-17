@@ -8,6 +8,7 @@
 #include "hero/pair_regroup.h"
 #include "hero/pair_to_partner.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -18,13 +19,7 @@
 /* HeroBody.flags bit step_motion sets when the body has reached its motion target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
-void obj_slot_update(struct HeroBody *body);
-void enter_finish_rebuild(struct HeroBody *body);
 
 extern u8 gSys[];
 
@@ -220,25 +215,25 @@ void pair_action_approach(struct HeroBody *body)
             stepY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * 30, dist);
             x = body_b->targetX / 0x100 + body_b->ofsX + stepX;
             y = body_b->targetY / 0x100 + body_b->ofsY + stepY;
-            place_targets(body_b, x, y, 0, -1);
+            place_targets((struct Actor *)body_b, x, y, 0, -1);
             {
                 u16 height = 0x28;
                 body_b->height = height;
             }
-            set_motion_offsets(body_b, 0x600);
+            set_motion_offsets((struct Actor *)body_b, 0x600);
         }
     }
     else
     {
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, partner->targetX / 0x100 + partner->ofsX,
+            place_targets((struct Actor *)body_b, partner->targetX / 0x100 + partner->ofsX,
                 partner->targetY / 0x100 + partner->ofsY, 0, -1);
             {
                 u16 height = 0x28;
                 body_b->height = height;
             }
-            set_motion_offsets(body_b, 0x600);
+            set_motion_offsets((struct Actor *)body_b, 0x600);
         }
         if (HERO_MODE_ACTIVE(body->mode))
             body->state = hero_b_motion_end_edac;
@@ -262,7 +257,7 @@ void pair_action_settle(struct HeroBody *body)
     s32 my;
     s32 progress;
 
-    step_motion(body_b);
+    step_motion((struct Actor *)body_b);
     mx = body_b->unk94;
     my = body_b->unk98;
     peak_step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(my << 14, mx);
@@ -327,7 +322,7 @@ void hero_b_motion_end_edac(struct HeroBody *body)
     s32 pz;
     s16 *span_p;
 
-    step_motion(body_b);
+    step_motion((struct Actor *)body_b);
     span_x = body_b->unk94;
     span_y = body_b->unk98;
     ratio = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(span_y << 14, span_x);
@@ -366,7 +361,7 @@ done:
     body_b->count++;
     if (linked == 1)
     {
-        obj_slot_update(body_b);
+        obj_slot_update((struct Actor *)body_b);
         return;
     }
     if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)
@@ -380,9 +375,9 @@ done:
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         motion = body_b->data;
-        place_targets(body_b, motion->unkD8 / 0x100, motion->unkDC / 0x100,
+        place_targets((struct Actor *)body_b, motion->unkD8 / 0x100, motion->unkDC / 0x100,
             motion->unkE0 / 0x100, -1);
-        set_motion_start(body_b, 0x400);
+        set_motion_start((struct Actor *)body_b, 0x400);
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
@@ -397,14 +392,14 @@ done:
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         body_b->state = 0;
-        enter_finish_rebuild(body_b);
+        enter_finish_rebuild((struct Actor *)body_b);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         motion = body_a->data;
-        place_targets(body_a, motion->unkD8 / 0x100, motion->unkDC / 0x100,
+        place_targets((struct Actor *)body_a, motion->unkD8 / 0x100, motion->unkDC / 0x100,
             motion->unkE0 / 0x100, -1);
-        set_motion_start(body_a, 0x400);
+        set_motion_start((struct Actor *)body_a, 0x400);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
@@ -419,7 +414,7 @@ done:
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         body_a->state = 0;
-        enter_finish_rebuild(body_a);
+        enter_finish_rebuild((struct Actor *)body_a);
     }
 }
 
@@ -455,10 +450,10 @@ void pair_action_b_follow_partner(struct HeroBody *body)
         body_b->targetZ = body_b->posZ = body_a->targetZ + 0x600;
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, partner->targetX / 0x100 + partner->ofsX - 0x18,
+            place_targets((struct Actor *)body_b, partner->targetX / 0x100 + partner->ofsX - 0x18,
                 partner->targetY / 0x100 + partner->ofsY,
                 partner->targetZ / 0x100 + partner->ofsZ - 0xC, -1);
-            set_motion_start(body_b, 0x380);
+            set_motion_start((struct Actor *)body_b, 0x380);
         }
         body_b->timer = body_b->timer & 0xFFF;
         body->state = hero_b_walk_to_partner_then_pair_af2bc;
@@ -492,7 +487,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct HeroBody *body)
     partner = body->partner;
     end = 0x4000;
     full_progress = 0x4000;
-    step_motion(body_b);
+    step_motion((struct Actor *)body_b);
     rate = hero_b->body.rate;
     lead_step_10 = end - (((rate << 2) + rate) << 1);
     lead_step_8 = end - (rate << 3);
@@ -616,7 +611,7 @@ after_zero:
         body_b->count++;
         if (link_result == 1)
         {
-            obj_slot_update(body_b);
+            obj_slot_update((struct Actor *)body_b);
             return;
         }
     }
@@ -664,10 +659,10 @@ void hero_b_to_partner_slow(struct HeroBody *body)
         body_b->targetZ = body_b->posZ = body_a->targetZ + (6 << 8);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, partner->targetX / 0x100 + partner->ofsX - 24,
+            place_targets((struct Actor *)body_b, partner->targetX / 0x100 + partner->ofsX - 24,
                 partner->targetY / 0x100 + partner->ofsY,
                 partner->targetZ / 0x100 + partner->ofsZ - 12, -1);
-            set_motion_start(body_b, 0x480);
+            set_motion_start((struct Actor *)body_b, 0x480);
         }
         body_b->timer = body_b->timer & 0xFFF;
         body->state = hero_b_step_threshold_fc4c;
@@ -703,7 +698,7 @@ void hero_b_step_threshold_fc4c(struct HeroBody *body)
     partner = body->partner;
     step_end = 0x4000;
     step_mid = 0x4000;
-    step_motion(body_b);
+    step_motion((struct Actor *)body_b);
     rate = hero_b->body.rate;
     lead_step = step_end - (((rate << 2) + rate) << 1);
     window_lo = step_end - (rate << 3);
@@ -824,7 +819,7 @@ after_zero:
     body_b->count++;
     if (link_result == 1)
     {
-        obj_slot_update(body_b);
+        obj_slot_update((struct Actor *)body_b);
         return;
     }
     if (partner->data->unkF6 > 0 || (partner->data->flags111 & 2) != 0)

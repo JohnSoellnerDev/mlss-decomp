@@ -12,6 +12,7 @@
 #include "scene/sprite_nodes.h"
 #include "scene/scene_overlay.h"
 #include "system/save_game.h"
+#include "system/agb_main.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 void thunk_set_r0_91_jump(void);
@@ -55,11 +56,6 @@ struct TextboxObj
     u8 unk48[0x10];
 };
 
-void task_insert(void *node, u8 kind, ...);
-void task_remove(void *node, u32 kind);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void serial_link_disable(void);
 extern const u8 gTaskDescrBox[];
 extern const u8 gDescChild[];
 extern const u8 gTextboxTaskClass[];
@@ -74,7 +70,6 @@ void window_place(void *window, void *data, u32 x, u32 y, u32 w, u32 h, u32 flag
 extern u8 *gBgRequestPtr;
 extern const u8 gBoxStyleSizes[];
 extern const u8 gTagSceneObj[];
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void window_anim_step(void *window);
 extern const u8 gLangBoxSizes[];
 extern const u8 gText[];
@@ -85,9 +80,6 @@ extern u16 gUnk_02000080;
 void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
 s32 track_run(void *voice);
-void frame_update(void);
-void *heap_alloc(u32 size, u32 a, const void *tag, u32 c);
-u32 read_varlen_plus1(const void *src);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 void driver_tables_init(void *block, const void *params);
 void textbox_place_style(struct TextboxObj *obj);
@@ -331,7 +323,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
   u16 tile;
   s32 row;
   s32 x;
-  task_insert(obj, prio, data);
+  task_insert((struct ListNode *)obj, prio, (u8 *)data);
   obj->unk18 = gTaskDescrTextbox;
   p = &gUnk_02000050;
   *p = 0xBF;
@@ -349,7 +341,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
     base[0x8C0] = 1;
   }
   child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
-  task_insert(child, 8, gTagBoxTask);
+  task_insert((struct ListNode *)child, 8, (u8 *)gTagBoxTask);
   child->unk18 = gTaskDescrBox;
   obj->unk34 = child;
   child->unk14 = obj;
@@ -359,7 +351,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u32 data)
   obj->unk38 = heap_alloc(0x800, 1, gTagWinMap, 0);
   gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
   gUnk_03000C84(gSharedBg083a26d4, gfx);
-  cpu_fast_set(gfx, (void *) 0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
+  cpu_fast_set(gfx, (void *) 0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) << 9) >> 11);
   if (gfx != NULL)
   {
     heap_free_a(gfx);
@@ -507,7 +499,7 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
         *dispcntShadow = zero;
         dispcntShadow[0x28] = zero;
     }
-    task_remove(obj, taskKind);
+    task_remove((struct ListNode *)obj, taskKind);
 }
 
 #define CHANNEL_SLICE 0x3C00
@@ -520,8 +512,6 @@ void textbox_free(struct TextboxObj *obj, u32 taskKind)
 #define SAVE_INDEX_END 0x400
 #define LANG_RESET 7
 
-void set_slot_value(u32 slot, u32 value);
-void dma_copy_or_queue(const void *src, void *dst, u32 count, u32 mode, u32 extra);
 
 /* TextboxObj of the save screen (textbox_step): unk3C is the next save block to write */
 struct SaveTextbox
@@ -749,7 +739,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     s32 x;
     s32 y;
 
-    task_insert(obj, kind & 0xFF);
+    task_insert((struct ListNode *)obj, kind & 0xFF, (u8 *)tag);
     obj->unk18 = gTextboxTaskClass;
     p = &gUnk_02000050;
     *p = 0xBF;
@@ -762,7 +752,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     obj->unk34 = heap_alloc(0x800, 1, gTagWinMap, 0);
     tiles = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gUnk_03000C84(gSharedBg083a26d4, tiles);
-    cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
+    cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) << 9) >> 11);
     if (tiles != NULL)
         heap_free_a(tiles);
     if ((gSys[0x888] & 6) == 0)
@@ -887,7 +877,7 @@ void textbox_update(struct TextboxObj *obj)
             heap_free_b(obj->unk30);
             *(u16 *)0x02000000 = 0;
             *(u16 *)0x02000050 = 0;
-            task_remove(obj, 3);
+            task_remove((struct ListNode *)obj, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u32)gTagSceneObj, 2);
         break;
@@ -928,7 +918,7 @@ void textbox_task_free(struct TextboxObj *obj, u32 kind)
     heap_free_b(obj->unk30);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000050 = 0;
-    task_remove(obj, kind);
+    task_remove((struct ListNode *)obj, kind);
 }
 
 /* Draws the object list into OAM: sorts it with the copied routine gUnk_03000D48, writes its objects
@@ -1003,21 +993,21 @@ void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind)
     gSys[0x31] = 2;
     *(u16 *)0x02000000 = 0;
     gUnk_02000050 = 0x10;
-    task_remove(obj, taskKind);
+    task_remove((struct ListNode *)obj, taskKind);
 }
 
 /* Inserts a description-box task at the given priority and points it at the box's description data. */
-struct TaskDescObj *task_descr_box_init(struct TaskDescObj *obj, u8 prio)
+struct TaskDescObj *task_descr_box_init(struct TaskDescObj *obj, u8 prio, u8 *data)
 {
-    task_insert(obj, prio);
+    task_insert((struct ListNode *)obj, prio, data);
     obj->desc = gTaskDescrBox;
     return obj;
 }
 
 /* Inserts a child task at the given priority and points it at the child description data (gDescChild). */
-struct TaskDescObj *desc_child_init(struct TaskDescObj *obj, u8 prio)
+struct TaskDescObj *desc_child_init(struct TaskDescObj *obj, u8 prio, u8 *data)
 {
-    task_insert(obj, prio);
+    task_insert((struct ListNode *)obj, prio, data);
     obj->desc = gDescChild;
     return obj;
 }
@@ -1140,7 +1130,6 @@ extern u16 gUnk_02000400[];
 extern vu16 gUnk_02000018;
 extern vu16 gUnk_0200001C;
 void sub_0800063C(void);
-void set_slot_target(u32 idx, u32 value, u32 mode);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
     struct OverlayChoice *choice;
@@ -1168,7 +1157,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     u16 *pal = &gUnk_02000080;
     u32 zero;
 
-    task_insert(obj, kind, tag);
+    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = (void *)gOverlayVtable;
     {
         register vu16 *p asm("r1") = &gUnk_02000050;
@@ -1194,7 +1183,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->timer1C = 0x10;
     obj->notFirst = obj->hasSave ^ 1;
     child = heap_alloc2(0x1C, 0, gTagGodr, 0);
-    task_insert(child, 8, gTagGodr);
+    task_insert((struct ListNode *)child, 8, (u8 *)gTagGodr);
     child->vtable = (void *)gChildVtable;
     obj->task30 = child;
     child->owner14 = (u8 *)obj;
@@ -1214,7 +1203,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     }
     ((struct SysBlock *)gSys)->unk2 = 0xFFFF;
     gUnk_03000C84(gGameOverTextEnEs, gfx);
-    cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1(gGameOverTextEnEs) / 4) & 0x1FFFFF);
+    cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1((u8 *)gGameOverTextEnEs) / 4) & 0x1FFFFF);
     src = (void *)rom_table_entry(6, NULL);
     gUnk_03000C84(src, gfx);
     refresh_hud_tiles((u32)gfx);

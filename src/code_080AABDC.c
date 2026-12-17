@@ -14,6 +14,7 @@
 #include "effect/particle_points.h"
 #include "hero/bros_walk_partner.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_objects.h"
 
 extern struct World *gWorld;
 extern struct KeyState gSys;
@@ -27,7 +28,6 @@ extern struct KeyState gSys;
 /* HeroBody.flags bit: the body's motion (step_motion etc.) has reached its target. */
 #define BODY_FLAG_MOTION_DONE 0x20
 
-void sprite_set_action(struct HeroBody *obj, u32 action, u32 arg, u32 extra);
 
 
 /* Waits for hero A's animation to end, then sends hero B home in an arc 0x28 above its home target
@@ -153,9 +153,9 @@ void hero_b_active_place_at_a_pose(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             if (body_b->data->poseIndex == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
+                sprite_set_action((struct SpriteObj *)body_b, 5, 0x2000, 0);
             else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+                sprite_set_action((struct SpriteObj *)body_b, 5, 0x204D, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
         }
         body->state = hero_b_active_start_step;
@@ -187,9 +187,9 @@ void hero_b_active_start_step(struct HeroBody *body)
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
         sprite_a = body_a->sprite;
-        sprite_set_action(body_b, 2, 0x205F, sprite_a->unk23);
+        sprite_set_action((struct SpriteObj *)body_b, 2, 0x205F, sprite_a->unk23);
         // A's art (unk16) with the low nibble of unk1E plus one in bits 12-15.
-        sprite_set_action(body_a, sprite_a->unk21,
+        sprite_set_action((struct SpriteObj *)body_a, sprite_a->unk21,
                           sprite_a->unk16 | (((((u32)sprite_a->unk1E) << 28) >> 16) + 0x1000),
                           sprite_a->unk23);
         body->state = (void (*)(struct HeroBody *))hero_b_active_hand_over;
@@ -234,7 +234,7 @@ void hero_a_snap_to_b_target(struct HeroBody *body)
         body_a->posY = body_b->targetY;
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            sprite_set_action(body_a, 8, 0x2030, 0);
+            sprite_set_action((struct SpriteObj *)body_a, 8, 0x2030, 0);
             ((struct HeroSpriteBits *)&body_a->sprite->flags)->mode = 1;
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
@@ -293,7 +293,7 @@ void hero_a_active_follow_b(struct HeroBody *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action(body_b, 6, 0x205F, 0);
+            sprite_set_action((struct SpriteObj *)body_b, 6, 0x205F, 0);
             ((struct HeroSpriteBits *)&body_b->sprite->flags)->mode = 1;
         }
         body_a->unkAE = body_a->unkAE & 0xFFF;

@@ -25,6 +25,7 @@
 #include "effect/effect_state.h"
 #include "field/pair_sub_actions.h"
 #include "scene/entity_update.h"
+#include "scene/scene_sprites.h"
 
 struct Flag351Bits
 {
@@ -692,7 +693,6 @@ struct SubLo3
 u8 object_mode_check(void *obj);
 void apply_anim_state(void *actor, void *obj, void *src);
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
-void obj_build_message(void *obj, u32 unused, u32 kind, u32 id, u32 flag);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 extern u8 *gParty;
 extern u8 *gUnk_03000FC0;
@@ -880,7 +880,7 @@ void obj_update_entry(u8 *task)
                         u8 code = obj_apply_anim_code(ent, unit[0x54]);
 
                         draw_desc_with_offset(obj, ent, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28, code, 0, (u8)1);
-                        obj_build_message(obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
+                        obj_build_message((struct Obj *)obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
                                           (*(u32 *)(ent + 0x33C) << 15) >> 25,
                                           *(s16 *)(*(u8 **)(ent + 0x294) + 2) < 0x40);
                     }

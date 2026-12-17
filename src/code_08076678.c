@@ -16,6 +16,7 @@
 #include "gfx/sprite_objects.h"
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -40,8 +41,6 @@ struct ActorPart
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C;
 
-void obj_release(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 s32 mt19937_next(void);
 
 
@@ -88,7 +87,7 @@ u32 lookup_slot_place_finish(struct ActorObj *obj, u32 slot)
         return found;
     }
     effect_spawn_at(0x2423, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     sound_stop_song(0x8C);
     return 0;
 }
@@ -282,7 +281,7 @@ void spawn_actor_children(struct ActorObj *obj)
         for (i = 0; i < 2; i++)
         {
             bro = (struct ActorCand *)gWorld->actors[i + 6];
-            children[i] = obj_spawn(obj->part, 0x4047, bro->obj.part->targetX / 0x100,
+            children[i] = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4047, bro->obj.part->targetX / 0x100,
                                     bro->obj.part->targetY / 0x100, bro->obj.part->targetH / 0x100 + 0x28, 0, 1);
             sprite_set_action((struct SpriteObj *)children[i], obj->param9C, 0, 0);
             children[i]->child = obj->child;

@@ -22,6 +22,7 @@
 #include "system/save_game.h"
 #include "text/text_window.h"
 #include "menu/menu_screen.h"
+#include "system/agb_main.h"
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -305,13 +306,7 @@ extern u8 gUnk_03000388[];
 extern u8 gSys[];
 extern u8 *gParty;
 extern u32 gUnk_03000D40;
-void task_insert(void *node, u8 kind, ...);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 void *clear_anim_record(void *block);
-u32 dma_cancel_request(u32 dst);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
-void task_remove(void *node, u32 kind);
 extern u8 gUnk_0203FFB8[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
@@ -843,9 +838,9 @@ void *draw_two_values_dispatch(struct StatusView *view, void *oam)
 }
 
 /* Inserts a menu object into the task list with priority kind, then sets its child class (cb18) to gSaveMenuChildClass. */
-void *sub_0812B730(void *obj, u8 kind)
+void *sub_0812B730(void *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert(obj, kind, data);
     ((struct MenuObj *)obj)->cb18 = gSaveMenuChildClass;
     return obj;
 }
@@ -861,7 +856,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     struct KeyBlock *keys;
     u16 enabledKeys;
 
-    task_insert(obj, prio, tag);
+    task_insert((struct ListNode *)obj, prio, (u8 *)tag);
     obj->cb18 = gScreenCallbacks;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
@@ -877,7 +872,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     obj->flagsBD = flagsBD;
     obj->flagsBE = flagsBE;
     subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
-    task_insert(subTask, 8, gScreenTagTask);
+    task_insert((struct ListNode *)subTask, 8, (u8 *)gScreenTagTask);
     subTask->h = (s32)gSubCallbacks;
     obj->sub1C = subTask;
     menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
@@ -969,10 +964,10 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     obj->sub20 = 0;
     if (obj->sub1C != 0)
     {
-        task_remove(obj->sub1C, 3);
+        task_remove((struct ListNode *)obj->sub1C, 3);
     }
     obj->sub1C = 0;
-    task_remove(obj, mode);
+    task_remove((struct ListNode *)obj, mode);
 }
 
 extern u8 *gUnk_03000FC0;
@@ -998,16 +993,9 @@ extern const struct MenuItemEntry gItemTable[];
 extern const struct MenuRowEntry gRowTable[];
 extern const struct MenuRowEntry gRowTableC[];
 void sub_0800063C(void);
-void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
-void *heap_alloc_raw(u32 pool, u32 size, const u8 *tag);
-void heap_free(void *p);
-void dma_copy_or_queue(void *src, void *dst, u32 size, u32 mode, u32 flag);
-s32 read_varlen_plus1(const void *src);
 void cpu_set(const void *src, void *dst, u32 mode);
 void *memcpy(void *dst, const void *src, unsigned long n);
 u8 poll_spline_path(void *path, s32 *x, s32 *y);
-void set_slot_value(u32 id, s32 value);
-void set_flags_2_3(void *p);
 
 extern u16 gUnk_02000080;
 extern u16 gUnk_02000008;
@@ -1187,7 +1175,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         sys = gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->data98 = (const void *)rom_table_entry(0, 0);
-        obj->size94 = read_varlen_plus1(obj->data98);
+        obj->size94 = read_varlen_plus1((u8 *)obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
         gUnk_03000C84(obj->data98, obj->buf9C);
         obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, 0);
@@ -1220,7 +1208,7 @@ void menu_screen_state_step(struct MenuObj *obj)
     case 6:
         obj->vramA4 = 0;
         obj->data98 = (const void *)rom_table_entry(0x31, 0);
-        obj->sizeA0 = read_varlen_plus1(obj->data98);
+        obj->sizeA0 = read_varlen_plus1((u8 *)obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
         gUnk_03000C84(obj->data98, obj->buf9C);
         obj->state0 = 7;

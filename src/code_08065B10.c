@@ -7,6 +7,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 #define EFFECT_ACTIVE_BURST 0x230A /* effect_spawn_at type played when the object's place is reached */
 
@@ -37,11 +38,9 @@ struct ActorPart
 
 s32 query_contact(struct ActorObj *obj, s32 a, s32 b);
 void wait_for_index(struct ActorObj *obj);
-void obj_release(struct ActorObj *obj);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 /* Effect 0x151D spawned by obj_pose_active_effect_c; the effect's object is kept here. */
 extern u32 gUnk_03000E3C;
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* Once the object has no child left, plays sprite action 0 (idle) and moves it to wait_for_index. */
 void obj_no_sprite_idle_b(struct ActorObj *obj)
@@ -99,7 +98,7 @@ void obj_place_sprite_finish_b(struct ActorObj *obj)
 {
     set_slot_value(0xAD, -1);
     effect_spawn_at(0xEFF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Chain step: once the object is no longer busy, plays animation action 2 and moves to obj_active_place_wait. */
@@ -180,7 +179,7 @@ void obj_active_spawn_child_5(struct ActorObj *obj)
         set_slot_value(0x116, -1);
         obj->param9C = 0;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
-        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
@@ -213,10 +212,10 @@ void obj_respawn_child_6(struct ActorObj *obj)
     }
     if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
         obj->param9C |= 0x10;
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
-        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
@@ -248,11 +247,11 @@ void obj_respawn_child_7_move(struct ActorObj *obj)
     }
     if ((obj->pose->flags & POSE_FLAG_ANIM_DONE) != 0)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
         obj_list_remove((struct SpriteObj *)obj);
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         obj->pose->mode = 0x10;
-        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseH / 0x100,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;

@@ -9,6 +9,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
+#include "actor/actor_candidates.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -42,11 +44,6 @@ static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child,
     copy_flags77_bits(obj, child);
 }
 
-void obj_release(struct ActorObj *obj);
-void wait_for_index(struct ActorObj *obj);
-s32 query_contact(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct ActorObj *obj);
 
 /* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
    the next index when param9C is 0; otherwise it counts down from paramA0 (0 for param9C 1, 0x96
@@ -58,7 +55,7 @@ void map_obj_settle(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         if (obj->param9C == 0)
         {
-            obj->state = wait_for_index;
+            obj->state = (void (*)(struct ActorObj *))wait_for_index;
         }
         else
         {
@@ -106,7 +103,7 @@ void map_obj_settle_count(struct ActorObj *obj)
     obj->paramA0--;
     if (obj->paramA0 < 0)
     {
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -185,11 +182,11 @@ void map_obj_spawn_child(struct ActorObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         effect_spawn_at(0xE64, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, obj);
         // PoseBits6.bit6: the pose is mirrored
-        shot = obj_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
+        shot = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
                          obj->baseH / 0x100 + 0x10, ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 0x40);
-        shot->handler68 = on_arrive;
+        shot->handler68 = (void (*)(struct ActorObj *))on_arrive;
         shot->unk6C = obj->unk6C;
         shot->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)shot);
@@ -237,11 +234,11 @@ void pose_steps_obj_pose_active_spawn_child(struct ActorObj *obj)
         obj->handler60 = (void (*)(struct ActorObj *))(s32 (*)(struct ActorObj *))obj_query_part_start_motion;
         ((struct ObjFlags77 *)obj)->bit5 = 1;
         // PoseBits6.bit6: the pose is mirrored
-        effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+        effect = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                            ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
         ((struct Flags79Bit0 *)&effect->flags)->bit0 = 1;
         copy_flags77_bits(obj, effect);
-        effect->handler68 = on_arrive;
+        effect->handler68 = (void (*)(struct ActorObj *))on_arrive;
         effect->unk6C = obj->unk6C;
         effect->owner = obj->owner;
         effect->byte74 = obj->byte74;
@@ -321,7 +318,7 @@ void obj_drift_fast(struct ActorObj *obj)
     }
     if (screen[0] < -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -356,16 +353,16 @@ void obj_drift_slow(struct ActorObj *obj)
     }
     if (screen[0] < -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
 /* Runs the contact check for a shot. With no contact (0) it halves the sideways speed, stops the
    vertical speeds, switches the sprite to action 1 and hands the object over to obj_move_and_cull.
    Otherwise it passes query_contact's code back unchanged. */
-s32 obj_query_part_settle(struct ActorObj *obj)
+s32 obj_query_part_settle(struct ActorObj *obj, struct Actor *other, u32 kind)
 {
-    s32 contact = query_contact(obj);
+    s32 contact = query_contact((struct Actor *)obj, other, kind);
     s32 result;
 
     if (contact == 0)

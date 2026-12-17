@@ -9,6 +9,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
@@ -31,8 +32,6 @@ extern struct TileMap *gModelCtx;
 
 u32 query_contact(struct Part *obj);
 void wait_for_index(struct Part *obj);
-void obj_release(struct Part *obj);
-struct Part *obj_spawn(struct Part *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 
 /* State of the shot part_launch_c fires: each frame it moves velA left and takes the y on the line
@@ -100,7 +99,7 @@ void part_land_check(struct Part *part)
         sprite_set_action((struct SpriteObj *)(&part->owner->sprite), 0xA, 0, 0);
         set_slot_value(0x2E, -1);
         part->owner->ownerState = part_owner_idle;
-        obj_release(part);
+        obj_release((struct PoolObj *)part);
     }
 }
 
@@ -187,11 +186,11 @@ void part_offscreen(struct Part *obj)
     offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenZ), 0);
     if (screenY > 0x110)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
     else if (screenX < -0x10)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -283,7 +282,7 @@ void part_fly_drop(struct Part *obj)
         effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, (struct ActorObj *)obj);
         set_slot_value(0x8B, -1);
 
-        chain = obj_spawn(obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
+        chain = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
                           obj->baseH / 0x100, 1, 1);
         chain->next = obj->next;
         obj->next = chain;
@@ -372,7 +371,7 @@ void part_spawn_timed(struct Part *obj)
         obj->timer += 1;
         if ((s16)obj->timer <= obj->flag9C)
         {
-            chain = obj_spawn(obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
+            chain = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
                               obj->baseH / 0x100, 1, 1);
             chain->next = obj->next;
             obj->next = chain;
@@ -482,7 +481,7 @@ void part_update_nodes(struct Part *obj)
     }
     if (radius > 0xC7)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 

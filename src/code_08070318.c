@@ -10,6 +10,7 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 struct ActorPart
 {
@@ -43,7 +44,6 @@ extern u8 gUnk_03000E7D;
 extern const u8 gStepSequenceTable[];
 
 void wait_for_index(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 mt19937_next(void);
 
@@ -172,21 +172,21 @@ void random_launch_step(struct ActorObj *obj)
         switch (kind)
         {
         case 0:
-            launched = obj_spawn(obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+            launched = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                               ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             break;
         case 1:
-            launched = obj_spawn(obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+            launched = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                               ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             break;
         case 2:
         case 4:
-            launched = obj_spawn(obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+            launched = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                               ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             break;
         case 3:
         case 5:
-            launched = obj_spawn(obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
+            launched = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100,
                               ((struct PoseBits6 *)&obj->pose->unk11)->bit6, 1);
             break;
         }

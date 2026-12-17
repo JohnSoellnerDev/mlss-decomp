@@ -12,10 +12,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
-void obj_release(struct Actor *obj);
-void sprite_entry_update(struct Pose *pose);
-struct Actor *obj_spawn(struct ActorData *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
@@ -89,7 +87,7 @@ void obj_timer_remove(struct Actor *obj)
     obj->step--;
     if ((s16)obj->step <= 0)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -101,8 +99,8 @@ void obj_child_lost_recover(struct Actor *obj)
     {
         sound_stop_song(0x83);
         obj->owner->state = 0;
-        sprite_entry_update(obj->pose);
-        sprite_entry_update(obj->owner->pose);
+        sprite_entry_update((struct SpriteEnt *)obj->pose);
+        sprite_entry_update((struct SpriteEnt *)obj->owner->pose);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->step--;
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
@@ -243,7 +241,7 @@ void obj_spawn_arc_child(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
-        child = obj_spawn((struct ActorData *)obj->data, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->data, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseH / 0x100 + 0x10, ((u32)obj->pose->flags11 << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;

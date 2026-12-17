@@ -10,6 +10,9 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_list.h"
+#include "actor/actor_candidates.h"
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08
@@ -50,14 +53,7 @@ extern const s32 gAimTargetY[];
 extern const s32 gSpawnTargetX[];
 extern const s32 gSpawnTargetY[];
 
-s32 resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
-void obj_release(struct ActorObj *obj);
-void obj_stop(struct ActorObj *obj);
 u32 mt19937_next(void);
-u32 partner_link_update(struct ActorObj *obj, u32 partner, u32 mode);
-u32 lookup_slot(struct ActorObj *obj);
-struct ActorObj *obj_spawn(struct ActorPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
-void on_arrive(struct ActorObj *obj);
 u32 arc_tan2(s32 x, s32 y);
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
@@ -79,7 +75,7 @@ void spawn_child_4046(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseH / 0x100, obj);
-        child = obj_spawn(obj->part, 0x4046, obj->part->targetX / 0x100 - 72,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4046, obj->part->targetX / 0x100 - 72,
                           obj->part->targetY / 0x100 + 2, obj->part->targetH / 0x100,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         child->child = obj->child;
@@ -103,7 +99,7 @@ void link_actors_when_ready(struct ActorObj *obj)
     {
         if (obj->dx == 0)
         {
-            partner_link_update(obj, (u32)hero, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)hero, 0xFF);
             obj->dx = 1;
         }
     }
@@ -112,7 +108,7 @@ void link_actors_when_ready(struct ActorObj *obj)
     {
         if (obj->dy == 0)
         {
-            partner_link_update(obj, (u32)hero, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)hero, 0xFF);
             obj->dy = 1;
         }
     }
@@ -138,7 +134,7 @@ void spawn_child_4048_aim(struct ActorObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
-        child = obj_spawn(obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10,
                           obj->part->targetY / 0x100 + 8, obj->part->targetH / 0x100 + 0x10,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)child, 2, 0, 0);
@@ -147,7 +143,7 @@ void spawn_child_4048_aim(struct ActorObj *obj)
         child->dir = (child->dir & 0x1F) | 0x20;
         ((struct Bits77 *)&child->flags77)->bit6 = 0;
         ((struct Bits77 *)&child->flags77)->bit5 = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
@@ -198,7 +194,7 @@ void update_pose_index(struct ActorObj *obj)
         if (obj->param9C > 2)
         {
             place_effect_at_base(obj, 0x254E);
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
             set_slot_value(0x8B, -1);
         }
         else
@@ -246,17 +242,17 @@ u32 anim_sets_spawn_random_child(struct ActorObj *obj, u32 lastKindArg)
     switch (kind)
     {
     case 0:
-        child = obj_spawn(obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40,
                           obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         break;
     case 1:
-        child = obj_spawn(obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40,
                           obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
                           ((u32)obj->pose->unk11 << 25) >> 31, kind);
         break;
     default:
-        child = obj_spawn(obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40,
                           obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
                           ((u32)obj->pose->unk11 << 25) >> 31, 1);
         break;
@@ -273,7 +269,7 @@ u32 anim_sets_spawn_random_child(struct ActorObj *obj, u32 lastKindArg)
     start_motion((struct MotionObj *)child);
     ((struct Bits77 *)&child->flags77)->bit6 = 0;
     ((struct Bits77 *)&child->flags77)->bit5 = 0;
-    child->handler68 = on_arrive;
+    child->handler68 = (void (*)(struct ActorObj *))on_arrive;
     child->unk6C = obj->unk6C;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
@@ -291,7 +287,7 @@ u32 anim_sets_spawn_random_child(struct ActorObj *obj, u32 lastKindArg)
 // sends the projectile back to the home position saved in phase/linkB along a parabola. It flies at
 // 4 px per frame (paramA0 frames, paramA4/paramA8 the whole move) and peaks 0x38 px above its start
 // halfway there; param9C is the parabola's (negative) curvature. step_move_and_finish flies it.
-u32 move_to_target_if_found(struct ActorObj *obj)
+u32 move_to_target_if_found(struct ActorObj *obj, struct Actor *partner)
 {
     u32 result;
     s32 frames;
@@ -299,7 +295,7 @@ u32 move_to_target_if_found(struct ActorObj *obj)
     s32 dy;
     s32 curve;
 
-    result = lookup_slot(obj);
+    result = lookup_slot((struct Actor *)obj, partner);
     if (result != 0)
     {
         return result;
@@ -355,7 +351,7 @@ void step_move_and_finish(struct ActorObj *obj)
     if ((s16)obj->timer >= obj->paramA0)
     {
         place_effect_at_base(obj, 0x25C7);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
         obj->part->unkB0 = 1;
         set_slot_value(0xCC, -1);
     }
@@ -370,7 +366,7 @@ void step_link_or_countdown_a(struct ActorObj *obj)
 {
     if (obj->paramA8 != 0)
     {
-        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posH / 0x100,
+        resolve_contact_action((struct PartnerObj *)obj->owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posH / 0x100,
                                obj->owner->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->dx = 0x1E;
@@ -407,7 +403,7 @@ void step_link_or_wait_b(struct ActorObj *obj)
 {
     if (obj->paramA8 != 0)
     {
-        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posH / 0x100,
+        resolve_contact_action((struct PartnerObj *)obj->owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posH / 0x100,
                                obj->owner->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->dx = 0x1E;
@@ -444,14 +440,14 @@ void spawn_child_4049_move(struct ActorObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        child = obj_spawn(obj->part, 0x4049, obj->part->targetX / 0x100, obj->part->targetY / 0x100,
+        child = (struct ActorObj *)obj_spawn((struct PoolObj *)obj->part, 0x4049, obj->part->targetX / 0x100, obj->part->targetY / 0x100,
                           obj->part->targetH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         child->dir = (child->dir & 0x1F) | 0x20;
         ((struct Bits77 *)&child->flags77)->bit6 = 0;
         ((struct Bits77 *)&child->flags77)->bit5 = 0;
-        child->handler68 = on_arrive;
+        child->handler68 = (void (*)(struct ActorObj *))on_arrive;
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
@@ -521,7 +517,7 @@ void step_arc_move(struct ActorObj *obj)
 
     if (obj->posX / 0x100 < -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
     else
     {
@@ -565,7 +561,7 @@ void step_countdown_then_select(struct ActorObj *obj)
     {
         if (obj->part->hp == 0)
         {
-            obj_stop(obj);
+            obj_stop((struct Actor *)obj);
         }
         else
         {
@@ -597,9 +593,9 @@ void reset_anim_if_active_b(struct ActorObj *obj)
    then releases the object. Returns 0. */
 u32 link_place_and_remove(struct ActorObj *obj, u32 partner)
 {
-    partner_link_update(obj, partner, 0xFF);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
     return 0;
 }
 
@@ -611,7 +607,7 @@ void place_and_remove_when_index_zero(struct ActorObj *obj)
     {
         place_effect_at_base(obj, 0x25AB);
         set_slot_value(0x76, -1);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -646,7 +642,7 @@ u32 step_countdown_notify_or_place(struct ActorObj *obj, struct ActorObj *other)
     {
         set_slot_value(0x55, -1);
         place_effect_at_base(obj, 0x24CB);
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
     return 0;
 }
@@ -668,7 +664,7 @@ void step_timer_anim_then_remove(struct ActorObj *obj)
         if (wait == 0)
         {
             obj->part->unkAC = wait;
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
             set_slot_value(0x10A, -1);
         }
         else
@@ -684,7 +680,7 @@ void step_remove_child_then_place(struct ActorObj *obj)
 {
     if (obj->child->pose->flags & 8)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
         sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         place_effect_at_base(obj, 0x2515);
         obj->state = step_place_children_then_idle;
@@ -818,7 +814,7 @@ void step_remove_children_then_idle(struct ActorObj *obj)
 {
     while (obj->child != NULL)
     {
-        obj_release(obj->child);
+        obj_release((struct PoolObj *)obj->child);
     }
     obj->state = NULL;
 }
@@ -856,7 +852,7 @@ void step_place_children_then_idle(struct ActorObj *obj)
         {
             effect_spawn_at(0x24E0, obj->child->baseX / 0x100, obj->child->baseY / 0x100,
                             obj->child->baseH / 0x100, obj);
-            obj_release(obj->child);
+            obj_release((struct PoolObj *)obj->child);
         }
         obj->state = NULL;
     }

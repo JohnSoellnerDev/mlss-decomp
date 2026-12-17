@@ -21,6 +21,7 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "script/slot_values.h"
+#include "script/part_cmds.h"
 
 struct ModeBlock
 {
@@ -259,7 +260,6 @@ extern const u16 gGlyphIndexTable[];
 extern const u32 gMapTable[];
 s32 sprite_node_release(void);
 void obj_release_node(void *node);
-void reset_entry_part(u32 a, u32 b, u32 c);
 u8 sub_obj_running(void *menu);
 void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
 void sprite_set_action(struct Owner *obj, u32 action, u32 a2, u32 a3);
@@ -921,7 +921,7 @@ void state_menu_open_active(struct Owner *owner)
 
         owner->state = state_wait_menu_ready;
         set_cur_flags_both(0x100);
-        reset_entry_part(gWorld->unk244, gWorld->curObj[0xF4],
+        reset_entry_part((struct OwnerObj *)gWorld->unk244, gWorld->curObj[0xF4],
                          *(u32 *)(gWorld->curObj + 0xE8));
         flags = gWorld->flags2BF;
         gWorld->flags2BF = flags | 4;

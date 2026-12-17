@@ -24,6 +24,7 @@
 #include "system/save_game.h"
 #include "system/save_slots.h"
 #include "text/window.h"
+#include "system/agb_main.h"
 
 struct OverlayObj
 {
@@ -48,10 +49,6 @@ struct OverlayObj
     struct SpriteObj *sprites48[4]; /* 0x48 */
 };
 
-void task_insert(void *node, u8 kind);
-void task_remove(void *node, u32 kind);
-void heap_free_a(void *p);
-void heap_free_b(void *p);
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
 extern u16 gUnk_02000008;
@@ -165,13 +162,7 @@ extern u8 *gParty;
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 extern u8 gUnk_0203FFB8[];
-void *heap_alloc(u32 size, u32 mode, const void *tag, u32 flags);
-void *heap_alloc2(u32 size, u32 pool, const void *tag, u32 clear);
-void frame_update(void);
-u32 read_varlen_plus1(const void *p);
 void cpu_fast_set(const void *src, void *dst, u32 control);
-void set_irq_callback(u32 kind, void (*cb)(void));
-void set_slot_target(u32 idx, u32 value, u32 mode);
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];
 extern u8 gDigitsObjTag[];
@@ -225,12 +216,6 @@ extern u8 *gBgRequestPtr;
 extern u32 gUnk_03000D40;
 extern u8 *gUnk_03000FC0;
 extern u8 *gStyleRecordPtrs[];
-void set_slot_fields(u32 idx, u8 level, u8 period);
-void set_slot_value(u32 id, s32 value);
-void slot_reset(u32 idx);
-void dma_copy_or_queue(void *src, void *dst, u32 len, u32 unit, u32 flags);
-void set_sys24_request(u32 value);
-void set_flags_2_3(void *p);
 
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
@@ -244,7 +229,7 @@ static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
         heap_free_a(obj->heap28);
     heap_free_b(obj->heap2C);
     run_pending_obj_callbacks();
-    task_remove(obj, flags);
+    task_remove((struct ListNode *)obj, flags);
 }
 
 void overlay_update(struct OverlayObj *obj)
@@ -468,13 +453,13 @@ void overlay_free(struct OverlayObj *obj, u32 flags)
     }
     heap_free_b(obj->heap2C);
     run_pending_obj_callbacks();
-    task_remove(obj, flags);
+    task_remove((struct ListNode *)obj, flags);
 }
 
 /* Inserts obj as a task of the given kind, then sets its vtable to the child overlay vtable. */
-struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind)
+struct OverlayObj *overlay_child_init(struct OverlayObj *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->vtable = (void *)gChildVtable;
     return obj;
 }
@@ -498,7 +483,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     u16 *reg;
     u32 fill;
 
-    task_insert(obj, prio);
+    task_insert((struct ListNode *)obj, prio, (u8 *)tag);
     obj->vtable = (void *)gSceneStepClass;
     *(u16 *)0x02000080 = 0x7FFF;
     ((struct { u16 unk0; u16 unk2; } *)gSys)->unk2 = 1;
@@ -533,12 +518,12 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     obj->unk30 = 0xFFFFDD00;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     (*gUnk_03000C84)((void *)gNintendoLogo, block);
-    cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1(gNintendoLogo) >> 2) & 0x1FFFFF);
+    cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1((u8 *)gNintendoLogo) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapA, (void *)0x0600E000, 0x140);
     fill = 0;
     cpu_fast_set(&fill, (void *)0x0600E500, 0x010000C0);
     (*gUnk_03000C84)((void *)gDeveloperLogoCorporationMap, block);
-    cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1(gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
+    cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1((u8 *)gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
     gUnk_03000C78 = (u32)sub_0800063C;
@@ -571,7 +556,6 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     return obj;
 }
 
-void set_slot_value(u32 id, s32 value);
 extern u16 gUnk_02000012;
 extern vu16 gUnk_02000054; /* shadow of REG_BLDY */
 extern const u8 gTextboxScenePalette[];
@@ -688,7 +672,7 @@ void scene_step(struct SceneObj *obj)
                 run_pending_obj_callbacks();
                 if (obj->child3C != NULL)
                     task_remove(obj->child3C, 3);
-                task_remove(obj, 3);
+                task_remove((struct ListNode *)obj, 3);
             }
             if (((struct SysTextBox *)gSys)->mode8C0 == 7)
             {
@@ -762,7 +746,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u32 tag, u32 m
   u32 code;
   u32 i;
   u8 *palette;
-  task_insert(obj, prio);
+  task_insert((struct ListNode *)obj, prio, (u8 *)tag);
   obj->vtable = gMapSceneClass;
   gUnk_02000080 = 0x7FFF;
   sys = gSys;
@@ -1674,7 +1658,7 @@ void map_scene_update(struct MapScene *obj)
             *(u16 *)0x02000000 = 0;
             gSys[0x31] = 2;
             frame_update();
-            task_remove(obj, 3);
+            task_remove((struct ListNode *)obj, 3);
         }
         switch (obj->cursor)
         {

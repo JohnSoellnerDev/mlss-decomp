@@ -23,6 +23,7 @@
 #include "text/text_window.h"
 #include "field/obj_tile_collide.h"
 #include "system/agb_main.h"
+#include "field/obj_move.h"
 
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C, 0x570 bytes */
 extern u8 *gModelCtx;
@@ -35,9 +36,6 @@ typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((trans
 u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
 s32 obj_compare_depth(void *a, void *b);
 u32 obj_flags_2b5_07_set(void *obj);
-void advance_obj_motion(void *sub, void *entries);
-void obj_advance_motion(void *sub);
-void contacts_obj_start_move(void *obj, s32 a, s32 b, s32 x, s32 y, s32 zero, s32 mode);
 void obj_set_id(void *sub, u32 id);
 extern const s8 gRomAmountTable[];
 
@@ -443,7 +441,7 @@ void pair_ring_pair_step(struct PairObj *obj)
   else
   {
     ((struct Bit6Bits *) (&obj->subA->flags20D))->bit6 = 0;
-    contacts_obj_start_move(obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
+    contacts_obj_start_move((struct MoveObj *)obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
   }
   if (((struct PairModeBits *) (&obj->state246))->mode != 7)
   {
@@ -467,7 +465,7 @@ void pair_ring_pair_step(struct PairObj *obj)
       if (((struct PairModeBits *) (&obj->state246))->mode <= 4)
       {
         ((struct Bit6Bits *) (&obj->subB->flags20D))->bit6 = 0;
-        contacts_obj_start_move(obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
+        contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
       }
     }
     pair_turn_and_sample((struct SceneObj *)obj, 0);
@@ -521,14 +519,14 @@ void update_sub_pair(struct PairObj *obj)
     if ((obj->flags2B8 & 0x10) == 0)
         return;
     ((struct Bit3Bits *)&obj->subA->flags20D)->bit3 = 0;
-    advance_obj_motion(obj->subA, obj->entries);
-    obj_advance_motion(obj->subA);
+    advance_obj_motion((struct FieldObj *)obj->subA, (struct ShapeRef **)obj->entries);
+    obj_advance_motion((struct FieldObj *)obj->subA);
 
     if (!(obj->flags2B8 & 0x20) && (obj->flags208 & 0x10))
     {
         ((struct Bit3Bits *)&obj->subB->flags20D)->bit3 = 0;
-        advance_obj_motion(obj->subB, obj->entries);
-        obj_advance_motion(obj->subB);
+        advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
+        obj_advance_motion((struct FieldObj *)obj->subB);
     }
 
     /* still moving while the leading sub is busy */
@@ -1137,7 +1135,7 @@ void pair_start_state_10(struct PairObj *obj)
 
     /* flagFB bit 2 halves the gravity and stretches the jump from 8 to 14 frames. */
     motion_obj_set_move_target((struct FieldObj *)obj->subB, jumpHeight, 0xEE >> (((u32)obj->flagFB << 29) >> 31), obj->move100);
-    contacts_obj_start_move(obj->subB, 2, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
+    contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
         (obj->flagFB & 4) ? 0xE : 8);
     ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x2B, -1);

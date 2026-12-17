@@ -18,6 +18,7 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_tracked.h"
 #include "system/agb_main.h"
+#include "actor/actor_candidates.h"
 
 struct ListNode
 {
@@ -36,15 +37,7 @@ extern struct World *gWorld;
 extern const u8 gRoom149Layer1[];
 extern struct KeyPad gSys;
 
-void step_motion(struct HeroBody *body);
-void place_targets(struct HeroBody *body, s32 x, s32 y, s32 z, s32 w);
-void set_motion_start(struct HeroBody *body, u32 speed);
-void set_motion_offsets(struct HeroBody *body, u32 offsets);
 
-void enter_finish_rebuild(struct HeroBody *body);
-void state_stack_advance_progress(struct HeroBody *body);
-void step_motion_scaled(struct HeroBody *body);
-void set_motion_speed_aux(struct HeroBody *body, u32 speed, u32 aux);
 
 static inline void *tracked_obj(void)
 {
@@ -212,12 +205,12 @@ void hero_b_fx_place_tracked(struct HeroBody *owner)
     {
         x = (s16)obj_last_x(tracked_obj()) + 0xA0;
         y = (s16)obj_last_y(tracked_obj()) + 0x73;
-        place_targets(bodyB, x, y, 0x55, -1);
+        place_targets((struct Actor *)bodyB, x, y, 0x55, -1);
         {
             u16 height = 0x5C;
             bodyB->height = height;
         }
-        set_motion_offsets(bodyB, 0x433);
+        set_motion_offsets((struct Actor *)bodyB, 0x433);
     }
     bodyB->unkAE &= 0xFFF;
     owner->state = hero_pair_b_window_5f5c;
@@ -247,7 +240,7 @@ void hero_pair_b_window_5f5c(struct HeroBody *owner)
     a_body = &hero_a->body;
     b_body = &gWorld->heroB->body;
     partner = owner->partner;
-    step_motion(b_body);
+    step_motion((struct Actor *)b_body);
     b_body->child->posX = b_body->posX;
     b_body->child->posY = b_body->posY;
     b_body->child->posZ = b_body->posZ;
@@ -387,8 +380,8 @@ after_zero:
         }
         if (HERO_MODE_ACTIVE(b_body->mode))
         {
-            place_targets(b_body, b_body->targetX / 0x100 + b_body->ofsX, b_body->targetY / 0x100 + b_body->ofsY, 0, -1);
-            set_motion_speed_aux(b_body, 0, 0x100);
+            place_targets((struct Actor *)b_body, b_body->targetX / 0x100 + b_body->ofsX, b_body->targetY / 0x100 + b_body->ofsY, 0, -1);
+            set_motion_speed_aux((struct Actor *)b_body, 0, 0x100);
         }
         owner->state = hero_b_link_ready_objs;
     }
@@ -406,7 +399,7 @@ void hero_b_link_ready_objs(struct HeroBody *owner)
     struct HeroBody *bodyB = &heroB->body;
     s32 i;
 
-    step_motion_scaled(bodyB);
+    step_motion_scaled((struct Actor *)bodyB);
     bodyB->child->posX = bodyB->posX;
     bodyB->child->posY = bodyB->posY;
     bodyB->child->posZ = bodyB->posZ;
@@ -469,15 +462,15 @@ void hero_pair_place_both_finish_adv_alt(struct HeroBody *body)
     struct Hero *hero_b = gWorld->heroB;
     struct HeroBody *body_b = &hero_b->body;
 
-    state_stack_advance_progress(body_b);
+    state_stack_advance_progress((struct Actor *)body_b);
     if ((hero_b->body.flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x53, -1);
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
         {
-            place_targets(body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
+            place_targets((struct Actor *)body_a, body_a->data->targetX / 0x100, body_a->data->targetY / 0x100,
                 body_a->data->targetH / 0x100, -1);
-            set_motion_start(body_a, 0x400);
+            set_motion_start((struct Actor *)body_a, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -499,13 +492,13 @@ void hero_pair_place_both_finish_adv_alt(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             body_a->state = NULL;
-            enter_finish_rebuild(body_a);
+            enter_finish_rebuild((struct Actor *)body_a);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            place_targets(body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
+            place_targets((struct Actor *)body_b, body_b->data->targetX / 0x100, body_b->data->targetY / 0x100,
                 body_b->data->targetH / 0x100, -1);
-            set_motion_start(body_b, 0x400);
+            set_motion_start((struct Actor *)body_b, 0x400);
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -527,7 +520,7 @@ void hero_pair_place_both_finish_adv_alt(struct HeroBody *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             body_b->state = NULL;
-            enter_finish_rebuild(body_b);
+            enter_finish_rebuild((struct Actor *)body_b);
         }
     }
 }

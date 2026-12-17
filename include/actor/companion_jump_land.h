@@ -5,6 +5,7 @@
 
 struct ActorBody;
 struct Body;
+struct PartnerObj;
 
 /* Companion jump and landing: the parts' hops toward the partner, their contact effects and group motion. */
 
@@ -46,7 +47,7 @@ void step_and_detach_child(struct Body *body);
 void remove_when_group_idle(struct Body *body);
 void step_then_remove_if_flagged(struct Body *body);
 s32 slot_effect_then_detach(struct Body *body, struct Body *other);
-s32 link_partner_effect_remove(struct Body *body);
+s32 link_partner_effect_remove(struct Body *body, struct PartnerObj *partner, u32 mode);
 void anim7_when_shown(struct Body *body);
 s32 enter_anim_by_sprite_key(struct Body *body);
 void group_targets_then_step(struct Body *body);

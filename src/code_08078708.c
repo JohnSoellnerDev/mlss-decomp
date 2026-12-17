@@ -11,6 +11,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "battle/partner_contact.h"
+#include "gfx/sprite_list.h"
 
 struct ScrollNode
 {
@@ -148,9 +150,6 @@ extern u8 gUnk_03000F5D;
 extern void (*gUnk_03000EDC[])(struct SpriteObj *);
 extern void (*gUnk_03000F1C[])(struct SpriteObj *);
 
-void obj_release(void *obj);
-struct SpriteObj *obj_spawn(struct SpriteObj *parent, u32 kind, s32 x, s32 y, s32 z, u32 flag, u32 one);
-void partner_link_update(void *ent, void *kind, u32 arg);
 u32 mt19937_next(void);
 
 
@@ -231,7 +230,7 @@ void spawn_child_4025_adopt(struct SpriteObj *obj)
     update_positions_to_target(obj);
     parent = obj->mainObj;
     parentBody = (struct SpriteObj *)((u8 *)parent + 8);
-    hitCheck = obj_spawn(parent, 0x4025, gUnk_03000EB0[obj->mode] / 0x100, gUnk_03000EB8[obj->mode] / 0x100,
+    hitCheck = (struct SpriteObj *)obj_spawn((struct PoolObj *)parent, 0x4025, gUnk_03000EB0[obj->mode] / 0x100, gUnk_03000EB8[obj->mode] / 0x100,
                          gUnk_03000EC0[obj->mode] / 0x100, 0, 1);
     sprite_set_action(hitCheck, 1, 0, 0);
     hitCheck->unk74 = 0xFF;
@@ -314,7 +313,7 @@ void ramp_values_then_remove(struct SpriteObj *obj)
         (void)*(volatile u16 *)&oam[15];
         oam[15] = pa;
         if ((s16)obj->timer == 1)
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
     }
 }
 /* State of the hit check a pair shot spawns (spawn_child_4025_adopt), for `timer` frames: hits
@@ -342,12 +341,12 @@ void link_actor_if_free(struct SpriteObj *obj)
         {
             if ((heroA->flags7E & 0x80) || bodyA->unk18 <= 0x1000)
                 goto count_down;
-            partner_link_update(obj, bodyA, 0xFF);
+            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyA, 0xFF);
             goto count_down;
         }
         if ((heroA->flags7E & 0x80) || bodyA->unk18 != 0)
             goto count_down;
-        partner_link_update(obj, bodyA, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyA, 0xFF);
         goto count_down;
     }
     pattern = obj->unkA0;
@@ -357,7 +356,7 @@ void link_actor_if_free(struct SpriteObj *obj)
     case PAIR_SHOT_PAST_BOTH:
         if ((heroB->flags7E & 0x80) || bodyB->unk18 <= 0x1000)
             goto count_down;
-        partner_link_update(obj, bodyB, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyB, 0xFF);
         goto count_down;
     default:
         goto hits_on_ground;
@@ -365,12 +364,12 @@ void link_actor_if_free(struct SpriteObj *obj)
 hits_on_ground:
     /* bodyB->flags76 is the same byte as heroB->flags7E */
     if (!(bodyB->flags76 & 0x80) && bodyB->unk18 == 0)
-        partner_link_update(obj, bodyB, 0xFF);
+        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyB, 0xFF);
 count_down:
     left = obj->timer;
     obj->timer = left - 1;
     if ((s16)left <= 0)
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
 }
 
 /* Aims a pair shot at its target (gUnk_03000EB0/EB8/EC0, 1/256 px, indexed by mode): stores the unit
@@ -472,7 +471,7 @@ void set_anim_14_spawn_child(struct SpriteObj *obj)
         sprite_set_action(obj, 0x14, 0, 0);
         /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->unk11 bit 6: mirrored */
         effect_spawn_at(0x29DB, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
-        child = obj_spawn(obj->mainObj, 0x402B, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
+        child = (struct SpriteObj *)obj_spawn((struct PoolObj *)obj->mainObj, 0x402B, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
                           obj->unk40 / 0x100 + 0x50, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
         obj->child = child;
         ((struct EntryBit4 *)&child->flags78)->high3 = 4;
@@ -537,7 +536,7 @@ void tick_mode_and_remove_when_low(struct SpriteObj *shot)
         {
             shot->mainObj->unk124 = 0;
         }
-        partner_link_update(shot, shot->owner, 0xFF);
+        partner_link_update((struct PartnerObj *)shot, (struct PartnerObj *)shot->owner, 0xFF);
         set_slot_value(0x3B, -1);
         shot->mainObj->unk124 = 0x100;
         effect_spawn_at(0x2A0C, shot->unk38 / 0x100, shot->unk3C / 0x100, shot->unk40 / 0x100, (struct ActorObj *)shot);
@@ -583,7 +582,7 @@ s32 slot_step_or_remove(struct SpriteObj *shot, u32 hero)
             break;
         default:
             effect_spawn_at(0x2A32, shot->unk38 / 0x100, shot->unk3C / 0x100, shot->unk40 / 0x100, (struct ActorObj *)shot);
-            obj_release(shot);
+            obj_release((struct PoolObj *)shot);
             set_slot_value(0x3B, -1);
             return 0;
         }
@@ -620,7 +619,7 @@ void timer_spawn_child_402f(struct SpriteObj *obj)
             set_slot_value(0xD5, -1);
             /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->unk11 bit 6: mirrored */
             effect_spawn_at(0x2A61, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
-            child = obj_spawn(obj->mainObj, 0x402F, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
+            child = (struct SpriteObj *)obj_spawn((struct PoolObj *)obj->mainObj, 0x402F, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
                               obj->unk40 / 0x100 + 0x30, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
             child->child = obj->child;
             obj->child = child;
@@ -699,7 +698,7 @@ void spawn_child_4030_with_nodes(struct SpriteObj *obj)
         obj_list_push_default(obj);
         obj->unk58 = (void *)destroy_sprite_entry;
         obj->unk60 = (void (*)(struct SpriteObj *))slot_place_and_move;
-        child = obj_spawn(obj->mainObj, 0x4030, obj->unk38 / 0x100, obj->unk3C / 0x100 - 2,
+        child = (struct SpriteObj *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4030, obj->unk38 / 0x100, obj->unk3C / 0x100 - 2,
                           obj->unk40 / 0x100, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
         sprite_set_action(child, obj->phase, 0, 0);
         child->child = obj->child;
@@ -769,7 +768,7 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
     while (child != 0)
     {
         if (child->unkB2 == 0x2222)
-            obj_release(child);
+            obj_release((struct PoolObj *)child);
         child = child->child;
     }
     effect_spawn_at(0x2A6E, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
@@ -803,7 +802,6 @@ u32 slot_place_and_move(struct SpriteObj *obj, u32 other)
     return 0;
 }
 
-void resolve_contact_action(void *owner, void *obj, s32 a, s32 b, u32 code);
 /*
  * Each frame of the shot's flight (slot_place_and_move aimed it at gUnk_03000F60): leaves trail
  * effect 0x2A86 every 8 frames and spins the sprite. When the move ends it hits the target
@@ -828,7 +826,7 @@ void set_pose_halfword_and_link(struct SpriteObj *obj)
         if (gUnk_03000F60 != NULL)
         {
             target = gUnk_03000F60;
-            resolve_contact_action(shooter, target, target->unk10 / 0x100, target->unk18 / 0x100,
+            resolve_contact_action((struct PartnerObj *)shooter, (struct PartnerObj *)target, target->unk10 / 0x100, target->unk18 / 0x100,
                                    (((struct SpriteObj *)shooter)->mainObj->unkEC != -1) ? 0x13 : 0x12);
         }
         set_slot_value(0xCC, -1);
@@ -853,7 +851,7 @@ void set_anim_10_spawn_child_random(struct SpriteObj *obj)
         sprite_set_action(obj, 0x10, 0, 0);
         set_slot_value(0x114, -1);
         effect_spawn_at(0x2A94, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct ActorObj *)obj);
-        child = obj_spawn(obj->mainObj, 0x4028, obj->unk38 / 0x100 - 16, obj->unk3C / 0x100 + 2,
+        child = (struct SpriteObj *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4028, obj->unk38 / 0x100 - 16, obj->unk3C / 0x100 + 2,
                           obj->unk40 / 0x100 + 64, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
         child->child = obj->child;
         obj->child = child;
@@ -978,7 +976,7 @@ void spawn_child_4059_moving(struct SpriteObj *obj)
     destX = (stepX * spot) + 0x4000;
     destY = spot;
     destY = (destY * stepY) + 0x5000;
-    child = obj_spawn(obj->mainObj, 0x4059, (obj->unk38 / 0x100) - 16, (obj->unk3C / 0x100) + 4,
+    child = (struct SpriteObj *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4059, (obj->unk38 / 0x100) - 16, (obj->unk3C / 0x100) + 4,
                       (obj->unk40 / 0x100) + 56, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
     child->child = obj->child;
     obj->child = child;
@@ -1167,7 +1165,7 @@ void anim0_clear_cb_if_active(struct SpriteObj *obj)
 /* Removes a sprite object from the active object list by releasing it. */
 void remove_object(struct SpriteObj *obj)
 {
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Destroys a sprite entry: spawns effect 0x2A7E at its position (in whole pixels), links it to partner with
@@ -1178,14 +1176,14 @@ u32 destroy_sprite_entry(struct SpriteEntry *entry, u32 partner)
     struct SpriteObj *child;
 
     effect_spawn_at(0x2A7E, entry->unk38 / 0x100, entry->unk3C / 0x100, entry->unk40 / 0x100, (struct ActorObj *)entry);
-    partner_link_update(entry, (void *)partner, 0xFF);
+    partner_link_update((struct PartnerObj *)entry, (void *)partner, 0xFF);
     obj_list_remove((struct SpriteObj *)entry);
-    obj_release(entry);
+    obj_release((struct PoolObj *)entry);
     child = (struct SpriteObj *)entry->owner->unk38;
     while (child != 0)
     {
         if (child->unkB2 == 0x2222)
-            obj_release(child);
+            obj_release((struct PoolObj *)child);
         child = child->child;
     }
     return 0;
@@ -1218,7 +1216,7 @@ void scroll_queue_and_cull(struct SpriteObj *obj)
             y += 0xFF;
         y >>= 8;
         if (y <= -0x28)
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -1230,7 +1228,7 @@ void scroll_and_cull(struct SpriteObj *obj)
     obj->unk10 = posX;
     if (posX / 0x100 <= -0x20)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
@@ -1312,7 +1310,7 @@ s32 actor_link_anim_minus1(void)
 /* Releases a sprite object through obj_release; used as the shot's callback to remove it when it's done. */
 void remove_object_b(struct SpriteObj *obj)
 {
-    obj_release(obj);
+    obj_release((struct PoolObj *)obj);
 }
 
 /* Timer hand-off, once the shot's target is 0: sets its mode and timer, then lets

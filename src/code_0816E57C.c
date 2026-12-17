@@ -9,6 +9,7 @@
 #include "scene/sprite_nodes.h"
 #include "actor/tween_groups.h"
 #include "minigame/slot_puzzle.h"
+#include "system/agb_main.h"
 
 extern const u8 gParticleClass[];
 extern const u8 gStackClass[];
@@ -31,18 +32,11 @@ extern struct KeyRam gSys;
 #define COUNTER_MAP ((u16 *)(VRAM + 0x7000))
 #define COUNTER_MAP_CELL(x, y) (COUNTER_MAP + (y) * COUNTER_MAP_WIDTH + (x))
 
-void task_remove(void *node, u32 kind);
-void task_insert(void *node, u8 kind);
-void heap_free_b(void *p);
-void sound_stop_song(u32 song);
-void set_slot_value(u32 id, s32 value);
-void *heap_alloc2(u32 size, u32 a, const void *table, u32 c);
 extern const u8 gHeapTagHudCounterA[];
 extern const u8 gHeapTagHudCounterB[];
 extern const u8 gRowFillValuesLow[];
 extern const u8 gRowFillValuesMid[];
 extern const u8 gRowFillValuesCycle[];
-void set_flags_2_3(u32 hook);
 typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
 void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
@@ -223,9 +217,9 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
         sprite_cls->update((u32)sprite + sprite_cls->thisOffset, 3);
     }
     obj_run_callbacks();
-    set_flags_2_3((u32)obj->unk14);
+    set_flags_2_3((u8 *)obj->unk14);
     free_if_bit0_b((void *)&obj->unk4C, 2);
-    task_remove(obj, flags);
+    task_remove((struct ListNode *)obj, flags);
 }
 
 /* Switches a particle puff to the particle class, then destroys its sprites (flags as in obj_destroy_sprites). */
@@ -476,14 +470,14 @@ struct EffectObj *obj_init_pair_e990(struct EffectObj *countdown, void *list)
 void obj_remove_ebf0(struct EffectObj *obj, u32 flags)
 {
     obj->unk18 = (u32)gPartClass;
-    task_remove(obj, flags);
+    task_remove((struct ListNode *)obj, flags);
 }
 
 /* Constructor of a part object: inserts obj into the task list as `kind`, sets its class to
  * gPartClass and clears unk1C and unk20. Returns obj. */
-struct EffectObj *init_vt_08cdebf0(struct EffectObj *obj, u8 kind)
+struct EffectObj *init_vt_08cdebf0(struct EffectObj *obj, u8 kind, u8 *data)
 {
-    task_insert(obj, kind);
+    task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = (u32)gPartClass;
     obj->unk20 = 0;
     obj->unk1C = 0;

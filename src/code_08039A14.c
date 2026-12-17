@@ -22,6 +22,7 @@
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
+#include "field/obj_move.h"
 
 /* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
 struct PairVt
@@ -170,10 +171,6 @@ struct PairObj
       u8 rest : 3;
   };
 
-void contacts_obj_start_move(void *obj, s32 a, s32 b, s32 x, s32 y, s32 zero, s32 mode);
-void obj_finish_move_step(void *sub);
-void advance_obj_motion(void *sub, void *entries);
-void obj_advance_motion(void *sub);
 
 static inline void set_bit1_26A(struct PairObj *obj, u32 v)
 {
@@ -421,7 +418,7 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
         struct PairPart *partA;
 
         motion_obj_step_motion((struct FieldObj *)(*slotA));
-        obj_advance_motion(*slotA);
+        obj_advance_motion((struct FieldObj *)(*slotA));
         update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
         partA = *slotA;
         if (partA->field25C == -1)
@@ -467,7 +464,7 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
         struct PairPart *partA;
 
         motion_obj_step_motion((struct FieldObj *)(*slotA));
-        obj_advance_motion(*slotA);
+        obj_advance_motion((struct FieldObj *)(*slotA));
         update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
         partA = *slotA;
         if (partA->field25C == -1)
@@ -512,7 +509,7 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
                 obj->subs[1]->posX &= ~0xFF;
                 obj->subs[1]->posY &= ~0xFF;
             }
-            obj_finish_move_step(*slotB2);
+            obj_finish_move_step((struct FieldObj *)(*slotB2));
             framesB = (struct PairFrames *)(*slotB2)->frames;
             slotA = &obj->subs[0];
             framesA = (struct PairFrames *)(*slotA)->frames;
@@ -538,8 +535,8 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
         }
         else
         {
-            advance_obj_motion(*slotB, obj->entries);
-            obj_advance_motion(*slotB);
+            advance_obj_motion((struct FieldObj *)(*slotB), (struct ShapeRef **)obj->entries);
+            obj_advance_motion((struct FieldObj *)(*slotB));
             update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
         }
         break;
@@ -577,7 +574,7 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
         subA3->field239 = ((struct PairSprite *)subA3->sprite)->prio20 = obj->flagsFB >> 3;
         ((struct Bits8 *)&obj->subs[1]->flags20D)->b6 = 0;
         if (!(obj->flags209 & 0x40))
-            contacts_obj_start_move(obj->subs[1], 1, 0, obj->subs[0]->posX / 0x100, obj->subs[0]->posY / 0x100,
+            contacts_obj_start_move((struct MoveObj *)obj->subs[1], 1, 0, obj->subs[0]->posX / 0x100, obj->subs[0]->posY / 0x100,
                 obj->subs[0]->posZ / 0x100, obj->field100);
     }
 }
@@ -687,7 +684,7 @@ void pair_b_state_4d_64_step(struct PairObj *pair)
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
             obj_set_id((struct UnitObj *)(*slotB), pair->subs[0]->broIndex == 0 ? 0x1002 : 0x1001);
             ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 0;
-            contacts_obj_start_move(*slotB, 1, 0, pair->subs[0]->posX / 0x100, pair->subs[0]->posY / 0x100,
+            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subs[0]->posX / 0x100, pair->subs[0]->posY / 0x100,
                 pair->subs[0]->posZ / 0x100, (*slotB)->speed23E);
             (*slotB)->state4 += 3;
             pair->subs[0]->state4 += 3;
@@ -733,7 +730,7 @@ void pair_b_state_4d_64_step(struct PairObj *pair)
             unlink_d54((struct ObjNode *)(*slotB)->rec);
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
             obj_set_id((struct UnitObj *)(*slotB), pair->subs[0]->broIndex == 0 ? 0x1002 : 0x1001);
-            contacts_obj_start_move(*slotB, 1, 0, pair->subs[0]->posX / 0x100, pair->subs[0]->posY / 0x100, 0,
+            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subs[0]->posX / 0x100, pair->subs[0]->posY / 0x100, 0,
                 (*slotB)->speed23E);
             (*slotB)->state4++;
             pair->subs[0]->state4++;
@@ -764,7 +761,7 @@ void pair_b_state_4d_64_step(struct PairObj *pair)
                 pair->subs[1]->posX &= ~0xFF;
                 pair->subs[1]->posY &= ~0xFF;
             }
-            obj_finish_move_step(*slotB);
+            obj_finish_move_step((struct FieldObj *)(*slotB));
             partB = *slotB;
             slotA = &pair->subs[0];
             partA = *slotA;
@@ -787,8 +784,8 @@ void pair_b_state_4d_64_step(struct PairObj *pair)
         }
         else
         {
-            advance_obj_motion(*slot, pair->entries);
-            obj_advance_motion(*slot);
+            advance_obj_motion((struct FieldObj *)(*slot), (struct ShapeRef **)pair->entries);
+            obj_advance_motion((struct FieldObj *)(*slot));
             update_linked_pos((struct Obj *)(*slot), (struct Obj **)pair->entries, 0, 0);
         }
         break;
@@ -910,7 +907,7 @@ void probe_sub_pair_target(struct PairObj *obj, u8 flag)
     entry = *(struct PairEntry **)(base + entryOffset);
     targetX = entry->posX / 0x100;
     targetY = entry->posY / 0x100;
-    contacts_obj_start_move(sub0, 1, 0, targetX, targetY, 0, 0x200);
+    contacts_obj_start_move((struct MoveObj *)sub0, 1, 0, targetX, targetY, 0, 0x200);
     set_bit1_26A(obj, flag);
     flags20B = obj->flags20B;
     obj->flags20B = flags20B | 0x80;
@@ -1010,8 +1007,8 @@ void pair_state_a1_b2_step(struct PairObj *obj)
     if (obj->state12A != 0 && (obj->flags2B8 & 0x10) != 0)
     {
         ((struct Bits8 *)&obj->subs[0]->flags20D)->b3 = 0;
-        advance_obj_motion(obj->subs[0], (u8 *)obj + 0x28);
-        obj_advance_motion(obj->subs[0]);
+        advance_obj_motion((struct FieldObj *)obj->subs[0], (struct ShapeRef **)((u8 *)obj + 0x28));
+        obj_advance_motion((struct FieldObj *)obj->subs[0]);
         ((struct PairFlags2B8 *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set((struct FieldObj *)obj->subs[0]);
         if (((struct PairFlags2B8 *)&obj->flags2B8)->bit4 == 0)
         {
@@ -1235,7 +1232,7 @@ L_7ca:
         goto L_post;
 
     case 7:
-        advance_obj_motion(obj->subs[0], (u8 *)obj + 0x28);
+        advance_obj_motion((struct FieldObj *)obj->subs[0], (struct ShapeRef **)((u8 *)obj + 0x28));
         if (obj_flags_2b5_07_set((struct FieldObj *)obj->subs[0]))
             goto L_post;
         obj->field26E = 0x3C;
@@ -1307,7 +1304,7 @@ L_7ca:
             PART_BITS(obj->subs[1])->flags20D.b5 = PART_BITS(obj->subs[0])->flags20D.b5 = 0;
             ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 3;
             obj_set_id((struct UnitObj *)obj->subs[1], 0x1001);
-            contacts_obj_start_move(obj->subs[1], 2, 1,
+            contacts_obj_start_move((struct MoveObj *)obj->subs[1], 2, 1,
                 -(gSineTable[obj->subs[0]->dir2] * 24) / 0x4000,
                 gCosineTable[obj->subs[0]->dir2] * 24 / 0x4000, 0, 0x19);
             obj_set_move((struct FieldObj *)obj->subs[1], 1, 0x20);
@@ -1325,12 +1322,12 @@ L_7ca:
         /* fall through */
     case 12:
 L_bd3e:
-        advance_obj_motion(obj->subs[1], (u8 *)obj + 0x28);
-        obj_advance_motion(obj->subs[1]);
+        advance_obj_motion((struct FieldObj *)obj->subs[1], (struct ShapeRef **)((u8 *)obj + 0x28));
+        obj_advance_motion((struct FieldObj *)obj->subs[1]);
         update_linked_pos((struct Obj *)obj->subs[1], (struct Obj **)((u8 *)obj + 0x28), 0, 0);
         if (obj->subs[1]->field25C != -1)
             goto L_post;
-        obj_finish_move_step(obj->subs[1]);
+        obj_finish_move_step((struct FieldObj *)obj->subs[1]);
         obj->subs[1]->dir2 = obj->subs[1]->cell24 << 5;
         ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 3;
         ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 1;
@@ -1380,7 +1377,7 @@ L_bd3e:
 
             px += gSineTable[dir] * spd / 0x4000;
             py -= gCosineTable[dir] * spd / 0x4000;
-            contacts_obj_start_move(obj->subs[1], 1, 0, px / 256, py / 256, 0, obj->subs[1]->speed23E);
+            contacts_obj_start_move((struct MoveObj *)obj->subs[1], 1, 0, px / 256, py / 256, 0, obj->subs[1]->speed23E);
         }
         {
             struct PairPartBits *bits = PART_BITS(obj->subs[1]);
@@ -1394,11 +1391,11 @@ L_bd3e:
         goto L_post;
 
     case 16:
-        advance_obj_motion(obj->subs[1], (u8 *)obj + 0x28);
-        obj_advance_motion(obj->subs[1]);
+        advance_obj_motion((struct FieldObj *)obj->subs[1], (struct ShapeRef **)((u8 *)obj + 0x28));
+        obj_advance_motion((struct FieldObj *)obj->subs[1]);
         if (obj_flags_2b5_07_set((struct FieldObj *)obj->subs[1]))
             goto L_post;
-        obj_finish_move_step(obj->subs[1]);
+        obj_finish_move_step((struct FieldObj *)obj->subs[1]);
         clear_sub_pair(obj);
         return;
 
@@ -1510,6 +1507,6 @@ L_3b4:
     PART_BITS(obj->subs[1])->cell24.lo3 = PART_BITS(obj->subs[0])->cell24.lo3;
     obj->subs[1]->dir2 = obj->subs[0]->dir2;
 L_adv:
-    obj_advance_motion(obj->subs[0]);
-    obj_advance_motion(obj->subs[1]);
+    obj_advance_motion((struct FieldObj *)obj->subs[0]);
+    obj_advance_motion((struct FieldObj *)obj->subs[1]);
 }

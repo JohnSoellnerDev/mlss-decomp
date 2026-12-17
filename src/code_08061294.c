@@ -7,6 +7,8 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
+#include "battle/partner_contact.h"
+#include "actor/actor_candidates.h"
 
 struct ActorPart
 {
@@ -24,11 +26,8 @@ struct ActorPart
     u16 unk11E;
 };
 
-void wait_for_index(struct ActorObj *obj);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-u32 lookup_slot(struct ActorObj *obj);
-void resolve_contact_action(struct ActorObj *owner, struct ActorObj *obj, s32 a, s32 b, u32 code);
 /* Heap-allocated spline path record, its current X and Y (see obj_poll_anim_buffer). */
 extern u32 gUnk_03000E18;
 extern s32 gUnk_03000E1C;
@@ -122,7 +121,7 @@ void obj_timer_down_action7_then_idle(struct ActorObj *obj)
     if ((s16)timer <= 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -214,19 +213,19 @@ void obj_wait_ready_setup_offsets(struct ActorObj *obj)
 
 /* Looks up the object's slot. If it has one, returns it. Otherwise frees the anim record
    (gUnk_03000E18), resolves the contact with the owner, and starts the timer that waits for the next try. */
-s32 obj_lookup_slot_free_heap_then_wait(struct ActorObj *obj)
+s32 obj_lookup_slot_free_heap_then_wait(struct ActorObj *obj, struct Actor *partner)
 {
     u32 found;
     struct ActorObj *owner;
 
-    found = lookup_slot(obj);
+    found = lookup_slot((struct Actor *)obj, partner);
     if (found != 0)
     {
         return found;
     }
     heap_free_b((void *)gUnk_03000E18);
     owner = obj->owner;
-    resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posH / 0x100,
+    resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posH / 0x100,
                            (owner->part->slot != -1) ? 0x13 : 0x12);
     sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
     obj->timer = 0x20;
@@ -241,7 +240,7 @@ void obj_index_zero_action9_then_idle(struct ActorObj *obj)
     if (obj->index == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 
@@ -268,7 +267,7 @@ void obj_timer_down_action4_then_idle(struct ActorObj *obj)
     if ((s16)timer <= 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-        obj->state = wait_for_index;
+        obj->state = (void (*)(struct ActorObj *))wait_for_index;
     }
 }
 

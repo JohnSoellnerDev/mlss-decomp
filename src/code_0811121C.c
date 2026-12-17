@@ -8,6 +8,7 @@
 #include "gfx/sprite_objects.h"
 #include "scene/scene_obj_states.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
 /* sprite id an ActionRecord shows: unk16 | (low nibble of unk1E) << 12, plus 0x1000 */
 #define RECORD_SPRITE_ID(rec) ((rec)->unk16 | ((((u32)(rec)->unk1E << 28) >> 16) + 0x1000))
@@ -19,16 +20,13 @@ extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
 u8 step_motion(struct ActionObj *obj);
-void obj_release(struct ActionObj *obj);
 void wait_for_index(struct ActionObj *obj);
 void place_targets(struct ActionObj *obj, s32 x, s32 y, s32 z, s32 extra);
 void set_motion_start(struct ActionObj *obj, s32 speed);
 void set_motion_from_value(struct ActionObj *obj, s32 value);
-struct ActionObj *obj_spawn_linked(struct ActionObj *parent, u32 kind, u32 value);
-void sprite_entry_update(struct ActionRecord *record);
 u8 candidates_advance_progress(struct ActionObj *obj);
 u32 lookup_part(struct ActionObj *obj);
-u32 lookup_link_slot(struct ActionObj *obj);
+u32 lookup_link_slot(struct Actor *a, struct Actor *b);
 
 /*
  * One frame of the object's throw: it flies along a parabola from (unk1C, unk1E), speeding up
@@ -54,7 +52,7 @@ void timed_effect_then_step(struct ActionObj *obj)
         left = (s16)(--obj->effectCount);
         if (left == 0)
         {
-            trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, 0);
+            trail = (struct ActionObj *)obj_spawn_linked((struct PoolObj *)obj, SPRITE_FLYER_TRAIL, (struct PoolObj *)0);
             ((struct HalfBit0 *)&trail->childFlags)->bit0 = 1;
             trail->level = left;
             trail->timer = obj->timer + 1;
@@ -245,7 +243,7 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
         }
         else
         {
-            obj_release(obj);
+            obj_release((struct PoolObj *)obj);
         }
     }
 }
@@ -402,7 +400,7 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
     if (busy == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
-        sprite_entry_update(obj->record);
+        sprite_entry_update((struct SpriteEnt *)obj->record);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         effect_spawn_at(0x219E, 0, 0, 0, (struct ActorObj *)(u32)busy);
         obj_list_push_default((struct SpriteObj *)obj);
@@ -414,9 +412,9 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
 
 /* Returns the object's link slot when lookup_link_slot finds one. Otherwise the object starts moving at
  * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
-u32 obj_lookup_link_or_move(struct ActionObj *obj)
+u32 obj_lookup_link_or_move(struct ActionObj *obj, struct Actor *b)
 {
-    register u32 slot asm("r4") = lookup_link_slot(obj);
+    register u32 slot asm("r4") = lookup_link_slot((struct Actor *)obj, b);
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);
@@ -499,7 +497,6 @@ void obj_finish_when_idle(struct ActionObj *obj)
     }
 }
 
-struct ActionObj *obj_spawn(struct ActionPart *part, u32 kind, s32 x, s32 y, s32 z, u32 flip, u32 one);
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
  * that obj_layout_node_chain spreads out each frame. */
@@ -516,14 +513,14 @@ void obj_spawn_part_chain(struct ActionObj *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, (-obj->owner->part->kind != 1) ? 8 : 5, 0, 0);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
-        companion = obj_spawn_linked(obj, (-obj->owner->part->kind != 1) ? 0x40A8 : 0x40A7, 0);
+        companion = (struct ActionObj *)obj_spawn_linked((struct PoolObj *)obj, (-obj->owner->part->kind != 1) ? 0x40A8 : 0x40A7, (struct PoolObj *)0);
         companion->posX = companion->baseX = obj->baseX - 0x1B00;
         companion->posY = companion->baseY = obj->baseY + 0x200;
         companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
         companion->timer = obj->timer - 1;
         companion->state = obj_place_at_owner_target;
         ((struct Bits78 *)&companion->filler78)->hi3 = 1;
-        chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
+        chainObj = (struct ActionObj *)obj_spawn((struct PoolObj *)obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x10, ((u32)obj->record->unk11 << 25) >> 31, 1);
         companion->child = chainObj;
         sprite_set_action((struct SpriteObj *)chainObj, 0, 0, 0);

@@ -10,8 +10,8 @@
 #include "field/map_loader.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
+#include "gfx/sprite_list.h"
 
-void obj_release(struct MapObj *obj);
 
 extern const u8 gMapObjLoaderClass[];
 
@@ -64,7 +64,6 @@ static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)parent)->bit5;
 }
 
-struct MapObj *obj_spawn(struct MapPart *part, u32 type, s32 x, s32 y, s32 h, u32 a, u32 b);
 
 /* Once the countdown animation has finished: play action 6 with effect 0x10EE at the object, hand
    over to map_obj_hide_step, and spawn two pieces (types 0x408E and 0x408F, one map unit above and
@@ -79,7 +78,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct ActorObj *)obj);
         obj->state = map_obj_hide_step;
-        upper = obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
+        upper = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
         obj->sprite = upper;
         ((struct Flags78Bits *)&upper->mode78)->kind = 2;
@@ -98,7 +97,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         upper->tag = obj->tag;
         upper->pose->unk4 = 0x10;
         upper->pose->unk6 = 0x10;
-        lower = obj_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
+        lower = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
                           obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
         upper->sprite = lower;
         ((struct Flags78Bits *)&lower->mode78)->kind = 2;
@@ -170,7 +169,7 @@ void slide_out_step(struct MapObj *obj)
     offset_three_words_camera((u32)(&screenX), (u32)(&screenY), (u32)(&screenH), 0);
     if (screenX < -0x10)
     {
-        obj_release(obj);
+        obj_release((struct PoolObj *)obj);
     }
 }
 
