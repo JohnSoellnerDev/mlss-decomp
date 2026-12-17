@@ -1,4 +1,5 @@
 #include "global.h"
+#include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/owner.h"
 #include "struct/cell.h"
@@ -80,8 +81,6 @@ struct FieldObj;
 void obj_advance_axes(struct FieldObj *obj);
 u32 mt19937_next(void);
 u32 rand_below(u32 range, u32 rnd);
-/* A u8 argument passed in memory as a byte (strb), not promoted to int */
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_set_motion_b(void *obj, u32 mode, u32 relative, u32 target, u32 frames);
 void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 

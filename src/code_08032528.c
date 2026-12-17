@@ -219,7 +219,6 @@ struct Sub20CBits
     u32 rest : 14;
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 static inline struct Sub20CBits *sub_bits20c(struct PairSub *sub)
 {

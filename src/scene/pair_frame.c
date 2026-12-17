@@ -623,7 +623,6 @@ struct CtMid
     u8 hi : 3;
 } __attribute__((packed));
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 struct CtLo7
 {

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/owner.h"
 #include "struct/bits3.h"
@@ -14,7 +15,6 @@
 #include "text/text_window.h"
 #include "field/obj_flags.h"
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 struct Bits2
 {

@@ -205,7 +205,6 @@ struct PartyCounts
     u16 count88;
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 struct Action246
 {

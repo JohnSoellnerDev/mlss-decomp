@@ -2,6 +2,7 @@
 #define GUARD_STRUCTS_H
 
 #include "global.h"
+#include "stack_arg.h"
 
 // Structures used by more than one source file.
 
@@ -1184,14 +1185,6 @@ struct SlideLayer
     u8 unkD;
     u8 fillerA[0x10 - 0xA];
 };
-
-// tile_query's byte `adjust` is built straight in its stack slot (slot address first, then
-// the value): a BLKmode one-byte aggregate does that (see src/code_08171CAC.c).
-struct SlotFlag
-{
-    u8 value;
-    u8 end[0];
-} __attribute__((packed));
 
 struct SlotSource
 {

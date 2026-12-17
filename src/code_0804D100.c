@@ -171,9 +171,7 @@ struct ProbeTile
     u32 doubled : 1;
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
+struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 extern const u16 gAttachedSpriteProtoTable[];
 extern const u8 gFrameAttrTable[];
 

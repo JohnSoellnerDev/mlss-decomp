@@ -94,8 +94,6 @@ struct CellBits12
 };
 
 typedef void (*StateFn)(struct Obj *parent, struct Obj *obj, u32 *slot);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);

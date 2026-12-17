@@ -19,7 +19,6 @@
 
 typedef void (*EnemyFn)();
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 struct Record
 {
@@ -238,7 +237,6 @@ void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u32 speed, ByteArg flag);
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjust, SlotFlagArg flag);
 void enemy_hop_prepare_fall(void);
 void enemy_hop_land_on_partner(void);

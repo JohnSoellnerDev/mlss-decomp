@@ -1,4 +1,5 @@
 #include "global.h"
+#include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/flag_bits.h"
@@ -113,7 +114,6 @@ struct ZoneAnim
 
 typedef void (*ChaseHandler)(void *owner, struct CompanionObj *obj, u32 *slot);
 typedef u8 (*ChaseMethod)(void *self, void *fn, u32 zero);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 struct AiBlock
 {

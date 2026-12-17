@@ -46,7 +46,6 @@ struct Bit2Field
     u8 rest : 5;
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_reinit(void *list, u16 id, u32 flag, u8 b, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
 
 /* Parameter block of the reinit script commands. flags: bit 0 is obj_reinit's flag, bit 1 its keep argument. */

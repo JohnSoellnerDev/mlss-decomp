@@ -259,7 +259,6 @@ extern const u16 gLookup13b4Ids[];
 extern u16 gUnk_02000008;
 extern u32 gUnk_03000E00;
 extern u32 gUnk_03000E04;
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
 extern const u16 gLookup14b8Ids[];

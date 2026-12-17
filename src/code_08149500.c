@@ -15,9 +15,7 @@
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 struct Mode2
 {

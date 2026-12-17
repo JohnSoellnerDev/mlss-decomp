@@ -308,8 +308,6 @@ struct ContactLink
     struct UnitObj *next;
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
 /* One zone of a table find_zone_offset searches: a box in tiles, the layer it is on and the

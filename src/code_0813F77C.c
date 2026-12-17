@@ -1,4 +1,5 @@
 #include "global.h"
+#include "stack_arg.h"
 #include "ram_routines.h"
 #include "struct/owner.h"
 #include "struct/vt_slot.h"
@@ -26,7 +27,6 @@ struct DirBits
 
 typedef void (*EnemyFn)(void);
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 struct Enemy
 {

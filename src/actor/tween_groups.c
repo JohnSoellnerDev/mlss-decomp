@@ -255,7 +255,6 @@ static inline void triple_add(struct Triple *a, struct Triple *b)
     a->z += b->z;
 }
 
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 extern s16 gUnk_0300102C;
 void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag);
@@ -1342,7 +1341,6 @@ extern const s16 gAnimLangSingleChild[];
 extern const u8 gPackedGfxBufferTag[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 static inline void obj_run_behavior(struct Obj *child)
 {

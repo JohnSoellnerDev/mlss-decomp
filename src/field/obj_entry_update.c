@@ -416,7 +416,6 @@ u8 obj_flag_291_bit0(struct PairObj *obj)
     return obj->flags291 & 1;
 }
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 /* Byte 0x20A of the pair: bits 5-6 say which unit an effect is pending for. */
 struct PairFlags20A

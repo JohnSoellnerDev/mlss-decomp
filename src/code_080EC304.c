@@ -1,4 +1,5 @@
 #include "global.h"
+#include "stack_arg.h"
 #include "struct/scene_bits20_a.h"
 #include "struct/flag_bit0.h"
 #include "struct/script_thread.h"
@@ -43,8 +44,6 @@ struct EntryKindFC
     u32 rest : 24;
 } __attribute__((packed));
 
-/* a u8 argument passed in a byte stack slot */
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 /* the scene object's halfword +0x20A, bits 7-8 */
 struct SceneObjList {

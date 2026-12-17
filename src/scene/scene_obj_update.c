@@ -52,7 +52,6 @@ struct PackObj
 extern u8 *gUnk_03000FC0;
 void cpu_set(const void *src, void *dst, u32 ctl);
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 /* a sprite of a scene part (ScenePart.sprite294 / sprite368 / sprite36C) */
 struct ScenePartSprite

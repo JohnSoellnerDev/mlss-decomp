@@ -91,8 +91,6 @@ struct ByteBits
     u8 b7 : 1;
 } __attribute__((packed));
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 struct Tile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 /* Per facing: the direction to push the box out to when only corner 1, 2, 4 or 8 is blocked. */
 extern const u8 gTileFacingDirATable[];

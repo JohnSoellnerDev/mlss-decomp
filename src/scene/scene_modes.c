@@ -326,7 +326,6 @@ struct BattlePart
 
 extern const u8 gTagBtl[];
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 extern void *gCurObj;
 extern u8 gFlowState;
 extern u32 gUnk_03000C78;
@@ -1206,7 +1205,6 @@ void scene_transition_step(struct SceneObj *obj)
     }
 }
 
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 // Copies the scene object's position, layer and flags into the entity it drives and refreshes
 // the entity's sprite. A fixed height (unk2C4 >= 0) is used as is; otherwise the height comes

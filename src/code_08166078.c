@@ -570,7 +570,6 @@ u8 get_flag_bit(u32 flagId);
 void clear_gate_flags(void);
 void vram_load_packed(const u8 *src, void *dst);
 void *obj_init_empty(struct Obj *obj);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void *tilemap_obj_init(void *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
 void *create_obj_group_5005(void *obj);
 void *create_obj_group_5001(void *obj);

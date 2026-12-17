@@ -380,7 +380,6 @@ extern u16 gCellSpeedKeyTable[];
 extern u16 gCellPatternByKey[];
 extern u8 gNibbleDirTable[];
 u32 arc_tan2(s32 x, s32 y);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 void pair_state_a1_b2_step(struct PairObj *obj)
 {

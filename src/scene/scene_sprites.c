@@ -416,8 +416,6 @@ struct DescHolder
     struct DescSlot slots[4];
 };
 
-// u8 stack argument the original passes unpromoted (ldrb on the stack slot)
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 extern u8 gSlotByCount[];
 

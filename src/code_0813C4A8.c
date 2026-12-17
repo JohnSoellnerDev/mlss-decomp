@@ -136,8 +136,6 @@ u8 find_active_entry(struct Owner *owner, u8 *idx);
 u8 point_in_box(s16 *box, void *entry, s32 a, s32 b);
 void link_to_owner_entry(void);
 void obj_set_stage(struct Actor *obj, u8 stage);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 
 /* Runs one frame of a z move: adds zSpeed to dz while the move has frames left, and counts one frame off. Returns 1 while the move is still running, 0 once it is over. */

@@ -123,8 +123,6 @@ struct RecSensor
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, SlotFlagArg zero);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, ByteArg flag);
 void enemy_z_fall_step(void);

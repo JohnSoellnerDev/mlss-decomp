@@ -1,4 +1,5 @@
 #include "global.h"
+#include "stack_arg.h"
 #include "struct/sprite_flags12.h"
 #include "struct/slot_child.h"
 #include "struct/sys_pal_dirty.h"
@@ -83,8 +84,7 @@ void palette_fill(u16 color);
 struct TweenObj;
 void obj_copy_pos_to_shadow(struct TweenObj *obj);
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, ByteArg flag);
+void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
 struct HudSprite
 {

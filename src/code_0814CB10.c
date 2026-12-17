@@ -331,7 +331,6 @@ void snap_to_linked(struct Enemy *ent)
 }
 
 extern const u8 gFrameAttrTable[];
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 void start_move_to(struct Enemy *ent, s32 x, s32 y, u32 speed, ByteArg flag);
 /* Enemy AI step: starts a random walk. wander_to_edge picks a direction that keeps the enemy inside its
    bounds, with a walk distance from the two at 0x130 and a speed from the four at 0x100; cell->unk20 gets

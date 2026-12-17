@@ -148,7 +148,6 @@ struct ModeBits
     u8 mode : 2;
     u8 rest : 5;
 };
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 /* A key tick of timer26E and the record B loads at that tick. */
 struct TimerEntry

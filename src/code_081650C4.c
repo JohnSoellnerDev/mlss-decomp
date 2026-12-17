@@ -146,7 +146,6 @@ extern const u8 gPackedGfxBufferTag[];
 extern u32 gUnk_03001028;
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 static inline void obj_run_behavior(struct Obj *child)
 {

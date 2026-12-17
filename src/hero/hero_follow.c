@@ -2512,7 +2512,6 @@ extern u16 gUnk_02000282; /* OBJ palette 0, colour 1 (palette shadow) */
 extern u16 gUnk_020002A2; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
 u8 obj_flags_2b5_07_set(struct FieldObj *obj);

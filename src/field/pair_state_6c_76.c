@@ -191,7 +191,6 @@ struct PairObj
     void *map304;
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 
 /* PairSub byte 0x26: bits 2-3 */
 struct Bits26Mid

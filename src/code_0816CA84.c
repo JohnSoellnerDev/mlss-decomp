@@ -216,10 +216,7 @@ void palette_fill(u16 color);
 struct TweenObj;
 void obj_copy_pos_to_shadow(struct TweenObj *obj);
 u32 obj_script_step(struct BigObj *obj);
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-void obj_setup_slot(void *part, s32 pos, s32 a, s32 b, s32 c, ByteArg d);
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-#define OBJ_SETUP_SLOT_FLAG ((void (*)(void *, s32, s32, s32, s32, SlotFlagArg))obj_setup_slot)
+void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 u8 obj_is_done(struct Obj *obj);
 u8 get_flag_bit(u32 flagId);
 void obj_init_class_38fa(struct Obj *obj, u32 offset);
@@ -1149,7 +1146,7 @@ void obj_step_stage2(struct StageObj *obj)
         if (obj->part34->unk84 > 0x23FF)
         {
             obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
-            OBJ_SETUP_SLOT_FLAG(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
+            obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             obj->substate = 2;
         }
         break;
@@ -1190,7 +1187,7 @@ void obj_step_stage2(struct StageObj *obj)
         {
             obj_release_and_flush(obj->sprite, 0);
             obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, r);
-            OBJ_SETUP_SLOT_FLAG(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
+            obj_setup_slot(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             obj->substate = 5;
         }
         break;
@@ -1377,7 +1374,6 @@ void obj_step_stage4(struct StageObj *obj)
     s32 limit;
     s32 r;
     u8 zero;
-    ByteArg one = { 1 };
     s32 off;
 
     obj_script_step((struct BigObj *)obj->target);
@@ -1455,7 +1451,7 @@ void obj_step_stage4(struct StageObj *obj)
         if (obj->part34->unk84 > 0x23FF)
         {
             obj_load_record((struct RecObj *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
-            obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, one);
+            obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             obj->substate = 4;
         }
         break;

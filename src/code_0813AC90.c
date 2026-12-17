@@ -30,8 +30,6 @@ struct State
     u8 flags;       /* bit 0: lined up (timer ran out); bit 1: moving */
 };
 
-typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
 
 /* Direction bits collide_boxes returns: the axes obj may step along (each rolled against its
  * percent chance, with `margin` room left inside obj's box), or COLLIDE_DIR_NONE. */

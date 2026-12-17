@@ -7,6 +7,7 @@
 #include "scene/scene_setup.h"
 #include "scene/sprite_nodes.h"
 #include "actor/tween_groups.h"
+#include "gfx/sprite_parts.h"
 #include "minigame/slot_puzzle.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
@@ -38,9 +39,7 @@ extern const u8 gHeapTagHudCounterB[];
 extern const u8 gRowFillValuesLow[];
 extern const u8 gRowFillValuesMid[];
 extern const u8 gRowFillValuesCycle[];
-typedef union __attribute__((packed)) { struct SlotFlag flag; u8 value; } SlotFlagArg __attribute__((transparent_union));
-void obj_setup_slot(void *obj, u32 a, u32 b, u32 c, s32 offset, SlotFlagArg flag);
-void obj_load_record(void *obj, u32 a, s32 b, u32 c, u32 d);
+void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
 struct ClassA
 {
@@ -850,12 +849,12 @@ static inline void piece_set_value(struct Piece *piece, u8 value)
             piece->kind = 8;
             break;
         }
-        obj_load_record(piece->sprite, value - 1, 0, 0, 0);
+        obj_load_record((struct RecObj *)piece->sprite, value - 1, 0, 0, 0);
     }
 }
 
 /* Starts a piece's clear animation. */
-#define START_CLEAR_ANIM(piece) do { obj_load_record((piece)->sprite, 4, 0, 0, 0); } while (0)
+#define START_CLEAR_ANIM(piece) do { obj_load_record((struct RecObj *)(piece)->sprite, 4, 0, 0, 0); } while (0)
 
 void obj_setup_move(void *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag, SlotFlagArg useRam);
 extern const u8 gHeapTagSpawnChild[];
@@ -929,7 +928,7 @@ void owner_update_children(struct HudCounter *obj, void *list)
                 child->state = 1;
                 piece_set_value(child, obj->grid[row][col]);
                 obj->slots[row][col] = child;
-                obj_load_record(obj->sprite0->sprite, 6, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 6, 0, 0, 0);
                 obj->sprite0->sprite->mode2 = 1;
             }
             if (++obj->unkC0[2] > 5)
@@ -963,7 +962,7 @@ void owner_update_children(struct HudCounter *obj, void *list)
         {
             obj->unkE8 &= ~0x200;
             obj->unkC0[0] = obj->unkC0[1] = obj->unkC0[2] = 0;
-            obj_load_record(obj->sprite0->sprite, 5, 0, 0, 0);
+            obj_load_record((struct RecObj *)obj->sprite0->sprite, 5, 0, 0, 0);
         }
     }
     else if (obj->unkE8 & 0x40)
@@ -1006,18 +1005,18 @@ void owner_update_children(struct HudCounter *obj, void *list)
             if (result == 1)
             {
                 set_slot_value(0xA7, -1);
-                obj_load_record(obj->sprite0->sprite, 6, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 6, 0, 0, 0);
                 obj->sprite0->sprite->mode2 = 1;
             }
             else if (result == 2)
             {
                 obj->unkE8 &= ~0x7F;
-                obj_load_record(obj->sprite0->sprite, 5, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 5, 0, 0, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
             else if (obj->sprite0->sprite->animDone)
             {
-                obj_load_record(obj->sprite0->sprite, 7, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 7, 0, 0, 0);
             }
         }
         else
@@ -1058,18 +1057,18 @@ void owner_update_children(struct HudCounter *obj, void *list)
             if (result == 1)
             {
                 set_slot_value(0xA7, -1);
-                obj_load_record(obj->sprite0->sprite, 6, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 6, 0, 0, 0);
                 obj->sprite0->sprite->mode2 = 1;
             }
             else if (result == 2)
             {
                 obj->unkE8 &= ~0x7F;
-                obj_load_record(obj->sprite0->sprite, 5, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 5, 0, 0, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
             else if (obj->sprite0->sprite->animDone)
             {
-                obj_load_record(obj->sprite0->sprite, 7, 0, 0, 0);
+                obj_load_record((struct RecObj *)obj->sprite0->sprite, 7, 0, 0, 0);
             }
         }
     }
