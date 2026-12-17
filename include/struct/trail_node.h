@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* A sprite part in a trail's list. A body is a node too: HeroBody.parts is its next and x/y its
+/* A sprite part in a trail's list. A body is a node too: Actor.nodes is its next and x/y its
  *    position, so the list walk starts at &body->parts. */
 struct TrailNode
 {

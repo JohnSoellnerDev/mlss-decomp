@@ -4,32 +4,32 @@
 #include "global.h"
 
 struct ActorBody;
-struct HeroBody;
+struct Actor;
 
 /* Companion that seeks a free hero: pairs with it, its strike and rise animations, and the barrage of shots aimed at the heroes. */
 
-void spawn_two_children(struct HeroBody *body);
-void update_pose_timers(struct HeroBody *body);
-void init_random_timer(struct HeroBody *body);
-void seek_hero(struct HeroBody *body);
-void fall_and_release(struct HeroBody *body);
-void place_at_focus_y(struct HeroBody *body);
-void update_pair_link(struct HeroBody *body);
-void draw_if_visible(struct HeroBody *body);
-void follow_focus_then_pose(struct HeroBody *body);
-void hide_and_reset_slot(struct HeroBody *body);
-void random_timers_init(struct HeroBody *body);
-u32 part_step_start_anim_mode2(struct HeroBody *body);
-void clear_state(struct HeroBody *body);
-void start_anim_mode2(struct HeroBody *body);
-void start_anim_mode3(struct HeroBody *body);
-void start_anim4_fx(struct HeroBody *body);
-void start_anim_by_hero(struct HeroBody *body);
-void start_anim_by_partner(struct HeroBody *body);
-void fx_then_stop(struct HeroBody *body);
-void choose_hero_target(struct HeroBody *body);
-void rise_stop(struct HeroBody *body);
-void wait_child_gone(struct HeroBody *body);
+void spawn_two_children(struct Actor *body);
+void update_pose_timers(struct Actor *body);
+void init_random_timer(struct Actor *body);
+void seek_hero(struct Actor *body);
+void fall_and_release(struct Actor *body);
+void place_at_focus_y(struct Actor *body);
+void update_pair_link(struct Actor *body);
+void draw_if_visible(struct Actor *body);
+void follow_focus_then_pose(struct Actor *body);
+void hide_and_reset_slot(struct Actor *body);
+void random_timers_init(struct Actor *body);
+u32 part_step_start_anim_mode2(struct Actor *body);
+void clear_state(struct Actor *body);
+void start_anim_mode2(struct Actor *body);
+void start_anim_mode3(struct Actor *body);
+void start_anim4_fx(struct Actor *body);
+void start_anim_by_hero(struct Actor *body);
+void start_anim_by_partner(struct Actor *body);
+void fx_then_stop(struct Actor *body);
+void choose_hero_target(struct Actor *body);
+void rise_stop(struct Actor *body);
+void wait_child_gone(struct Actor *body);
 void spawn_child_anim(struct ActorBody *body);
 void follow_hero_anim(struct ActorBody *body);
 u32 part_step_start_anim_by_hero(struct ActorBody *body);

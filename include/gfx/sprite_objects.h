@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct HeroBody;
+struct Actor;
 struct MapObj;
 struct NodeDesc;
 struct OamRow;
@@ -44,7 +44,7 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot);
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow);
 void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step);
 void obj_free_parts(struct SpriteObj *obj);
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y);
+void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y);
 u32 hero_select_index(void);
 s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 damage);
 void display_flush(void);

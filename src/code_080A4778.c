@@ -8,7 +8,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -26,19 +26,19 @@ extern struct World *gWorld;
    the keys set the top nibble of the body's timer (a pending command, low 12 bits kept). A pending
    command with a high enough value steps the hero (hero_b_step_once); otherwise, once the step
    ends, the hero links to its partner (hero_b_link_to_partner). */
-void hero_b_step_with_input(struct HeroBody *body)
+void hero_b_step_with_input(struct Actor *body)
 {
     struct Hero *hero;
-    struct HeroBody *heroBody;
+    struct Actor *heroBody;
     s32 stepEnd;
     s32 stepStart;
-    void (*fn)(struct HeroBody *);
+    void (*fn)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     stepEnd = 0x4000;
     stepStart = 0;
-    state_stack_advance_progress((struct Actor *)heroBody);
+    state_stack_advance_progress(heroBody);
     if (hero->body.progress < stepEnd)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((HERO_WORK(&hero->body)->timing >> 12) != 0)
@@ -68,7 +68,7 @@ after_zero:
         {
             HERO_WORK(heroBody)->timing &= 0xFFF;
             fn = hero_b_step_once;
-            body->state = fn;
+            body->state = (void (*)(struct Actor *))fn;
             fn(body);
             return;
         }
@@ -86,5 +86,5 @@ after_zero:
         heroBody->progress = 0;
         ((struct HeroFlagBits *)&heroBody->flags)->active = 0;
     }
-    body->state = hero_b_link_to_partner;
+    body->state = (void (*)(struct Actor *))hero_b_link_to_partner;
 }

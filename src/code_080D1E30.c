@@ -385,7 +385,7 @@ void hero_a_step_window_20e8(struct Body *body)
         set_body_part((struct SpriteObj *)heroA, 1, 0x20, 0, 0);
         if ((gSys.keys[1].pressed & 1) != 0)
         {
-            body_set_pose(2, (struct HeroBody *)heroA, 0x2E, 0);
+            body_set_pose(2, (struct Actor *)heroA, 0x2E, 0);
             obj_free_parts((struct SpriteObj *)heroA);
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
@@ -436,7 +436,7 @@ void hero_a_step_window_20e8(struct Body *body)
         speeds_normal(heroA, heroB, partner);
     display_flush();
     obj_free_parts((struct SpriteObj *)heroA);
-    body_set_pose(6, (struct HeroBody *)heroA, 0x2E, 0);
+    body_set_pose(6, (struct Actor *)heroA, 0x2E, 0);
 
 after_zero:
     {

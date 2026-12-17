@@ -19,11 +19,11 @@ struct Actor
     s16 subTimer;
     s16 fxLife;
     u16 count;
-    u8 filler26[0x28 - 0x26];
+    u16 timer2;
     struct ActorPart *part;
     struct Actor *owner;
     struct Actor *child;
-    u8 filler34[0x38 - 0x34];
+    struct HeroNode *heroNode;
     s32 baseX;
     s32 baseY;
     s32 baseZ; /* height the current jump arc started from */
@@ -70,7 +70,9 @@ struct Actor
     s16 dx; /* arc flight: start x, y, z in whole units */
     s16 dy;
     s16 dh; /* height offset above baseZ; negative once the arc is falling */
-    u8 fillerB4[0xC3 - 0xB4];
+    u8 fillerB4[0xB8 - 0xB4];
+    u16 jumpInit;
+    u8 fillerBA[0xC3 - 0xBA];
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ;

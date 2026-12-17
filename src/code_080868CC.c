@@ -685,7 +685,7 @@ link:
         return 0;
     }
     obj->owner = partner;
-    actor_init_linked((struct HeroBody *)obj);
+    actor_init_linked(obj);
     return -1;
 }
 

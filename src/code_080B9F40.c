@@ -8,7 +8,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_mirror_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "effect/particle_points.h"
@@ -37,10 +37,10 @@ extern u8 *gParty;
  * pose and faces them by their span. Hero B's state is finished; this body goes on with
  * hero_a_active_anim_none.
  */
-void hero_pair_place_mirror(struct HeroBody *body)
+void hero_pair_place_mirror(struct Actor *body)
 {
-    struct HeroBody *heroA;
-    struct HeroBody *heroB;
+    struct Actor *heroA;
+    struct Actor *heroB;
     struct ActorPart *data;
     s16 *span;
 
@@ -57,8 +57,8 @@ void hero_pair_place_mirror(struct HeroBody *body)
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
         data = heroB->part;
-        place_targets((struct Actor *)heroB, data->targetX / 0x100 + 0x14, data->targetY / 0x100 - 0x10, data->targetH / 0x100, -1);
-        set_motion_start((struct Actor *)heroB, 0x200);
+        place_targets(heroB, data->targetX / 0x100 + 0x14, data->targetY / 0x100 - 0x10, data->targetH / 0x100, -1);
+        set_motion_start(heroB, 0x200);
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
@@ -76,15 +76,15 @@ void hero_pair_place_mirror(struct HeroBody *body)
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
         heroB->state = 0;
-        enter_finish_rebuild((struct Actor *)heroB);
+        enter_finish_rebuild(heroB);
     }
 
     /* hero A: back to its target, standing, facing by its span */
     if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
     {
         data = heroA->part;
-        place_targets((struct Actor *)heroA, data->targetX / 0x100 - 0x14, data->targetY / 0x100 + 0x10, data->targetH / 0x100, -1);
-        set_motion_start((struct Actor *)heroA, 0x200);
+        place_targets(heroA, data->targetX / 0x100 - 0x14, data->targetY / 0x100 + 0x10, data->targetH / 0x100, -1);
+        set_motion_start(heroA, 0x200);
     }
     if ((heroA->mode & 6) == 2 || (heroA->mode & 6) == 4)
     {
@@ -99,18 +99,18 @@ void hero_pair_place_mirror(struct HeroBody *body)
         ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = (span = &HERO_WORK(heroA)->span.a)[0] >= span[1];
         heroA->sprite->flags.bits.mode = 0;
     }
-    body->state = hero_a_active_anim_none;
+    body->state = (void (*)(struct Actor *))hero_a_active_anim_none;
 }
 
 /* Waits for hero B to go idle, then (if A is in one of its two walking modes, mode & 6 of 2 or 4)
    restarts A's move at rate 0x4000 / 0x10 from progress 0 and clears its active flag; this body then
    moves on to hero_a_active_anim_24. */
-void hero_a_rate_wait(struct HeroBody *body)
+void hero_a_rate_wait(struct Actor *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *bodyA = &world->slots[HERO_SLOT_A]->body;
-    struct HeroBody *bodyB = &world->slots[HERO_SLOT_B]->body;
-    u32 bStateValue = (u32)bodyB->state;
+    struct Actor *bodyA = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
+    u32 bStateValue = (u32)(void (*)(struct Actor *))bodyB->state;
 
     if (bStateValue == 0)
     {
@@ -120,7 +120,7 @@ void hero_a_rate_wait(struct HeroBody *body)
             bodyA->progress = bStateValue;
             ((struct HeroFlagBits *)&bodyA->flags)->active = 0;
         }
-        body->state = hero_a_active_anim_24;
+        body->state = (void (*)(struct Actor *))hero_a_active_anim_24;
     }
 }
 
@@ -129,10 +129,10 @@ void hero_a_rate_wait(struct HeroBody *body)
  * or 4) starts action 1 and a 20-frame progress run (rate 0x4000 / 20), clears the timer mode
  * and hands over to hero_a_move_ba294.
  */
-void hero_a_rate_anim(struct HeroBody *body)
+void hero_a_rate_anim(struct Actor *body)
 {
     struct Hero *hero = gWorld->slots[HERO_SLOT_A];
-    struct HeroBody *heroA = &hero->body;
+    struct Actor *heroA = &hero->body;
 
     if ((heroA->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
@@ -148,28 +148,28 @@ void hero_a_rate_anim(struct HeroBody *body)
             ((struct HeroFlagBits *)&heroA->flags)->active = 0;
         }
         HERO_WORK(heroA)->timing &= 0xFFF;
-        body->state = hero_a_move_ba294;
+        body->state = (void (*)(struct Actor *))hero_a_move_ba294;
     }
 }
 
 /* Hero A moves: frame and layer values when the step starts, a body part and pose for hero A on
    the A key inside the step window, the timer mode at the end of the step, then the link state or
    the animations for both heroes and an effect at hero A. */
-void hero_a_move_ba294(struct HeroBody *body)
+void hero_a_move_ba294(struct Actor *body)
 {
-    struct HeroBody *heroA;
-    struct HeroBody *heroB;
-    struct HeroBody *partner;
+    struct Actor *heroA;
+    struct Actor *heroB;
+    struct Actor *partner;
     s32 stepStart;
     s32 stepEnd;
-    void (*nextState)(struct HeroBody *);
+    void (*nextState)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepStart = 0;
     stepEnd = 0x4000;
-    state_stack_advance_progress((struct Actor *)heroA);
+    state_stack_advance_progress(heroA);
 
     if (heroA->progress < stepEnd)
     {
@@ -251,7 +251,7 @@ after_zero:
         {
             HERO_WORK(heroA)->timing &= 0xFFF;
             nextState = hero_pair_fx_anim_a_b;
-            body->state = nextState;
+            body->state = (void (*)(struct Actor *))nextState;
             nextState(body);
             return;
         }
@@ -271,6 +271,6 @@ after_zero:
         sprite_set_action((struct SpriteObj *)heroB, 6, 0x2062, 0);
         heroB->sprite->flags.bits.mode = 1;
     }
-    effect_spawn_at(0, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, (struct Actor *)heroB);
-    body->state = hero_pair_anim_start;
+    effect_spawn_at(0, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroB);
+    body->state = (void (*)(struct Actor *))hero_pair_anim_start;
 }

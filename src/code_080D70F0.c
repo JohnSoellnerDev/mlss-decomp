@@ -10,7 +10,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/owner_moves.h"
 #include "battle/partner_contact.h"
@@ -32,9 +32,9 @@ extern const u8 gRoom149Layer1[];
 // Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
 // hero A 30 px back from its target point at speed 0x300 in its idle pose, facing right, and
 // lets it finish its turn. Hero B copies positions next (hero_b_copy_pos).
-void hero_a_mode_place_finish(struct HeroBody *body)
+void hero_a_mode_place_finish(struct Actor *body)
 {
-    struct HeroBody *body_a;
+    struct Actor *body_a;
     s32 worldMode;
 
     worldMode = gWorld->mode.byte;
@@ -43,9 +43,9 @@ void hero_a_mode_place_finish(struct HeroBody *body)
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        place_targets((struct Actor *)body_a, body_a->baseX / 0x100 + body_a->ofsX - 0x1E,
+        place_targets(body_a, body_a->baseX / 0x100 + body_a->ofsX - 0x1E,
                       body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
-        set_motion_start((struct Actor *)body_a, 0x300);
+        set_motion_start(body_a, 0x300);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
@@ -72,20 +72,20 @@ void hero_a_mode_place_finish(struct HeroBody *body)
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         body_a->state = 0;
-        enter_finish_rebuild((struct Actor *)body_a);
+        enter_finish_rebuild(body_a);
     }
-    body->state = (void (*)(struct HeroBody *))hero_b_copy_pos;
+    body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_copy_pos;
 }
 
 /* Waits until hero A has finished its turn (no state left). Then plays sound 0x2E, starts hero B's
    timed progress over 32 frames and hero A's action 0x2024 (each only if that hero can still act),
    and moves on to hero_b_step_window_d72e4. */
-void hero_b_start_step32_then_next(struct HeroBody *body)
+void hero_b_start_step32_then_next(struct Actor *body)
 {
     struct World *world = gWorld;
-    struct HeroBody *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct HeroBody *body_b = &world->slots[HERO_SLOT_B]->body;
-    u32 stateA = (u32)body_a->state;
+    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    u32 stateA = (u32)(void (*)(struct Actor *))body_a->state;
 
     if (stateA == 0)
     {
@@ -102,6 +102,6 @@ void hero_b_start_step32_then_next(struct HeroBody *body)
             body_a->sprite->flags.bits.mode = 1;
         }
         HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
-        body->state = hero_b_step_window_d72e4;
+        body->state = (void (*)(struct Actor *))hero_b_step_window_d72e4;
     }
 }

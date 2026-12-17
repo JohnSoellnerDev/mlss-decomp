@@ -11,7 +11,7 @@
 #include "struct/hero_cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
@@ -47,15 +47,15 @@ static inline u32 span_done(struct HeroSpan *span)
    command, low 12 bits kept). A pending command of 2 hands the hero on to hero_a_place_targets_anim5
    or body_step_if_near_hero_a. Once the body's flag 0x20 is set, the contact is dropped, the body is
    released, and both heroes get their targets, sprite actions and finish rebuild again. */
-void hero_a_release_body_cf9f4(struct HeroBody *body)
+void hero_a_release_body_cf9f4(struct Actor *body)
 {
     s32 stepLo;
     s32 stepLoAfter;
     s32 stepEnd;
     struct Hero *hero_a;
-    struct HeroBody *body_a;
-    struct HeroBody *body_b;
-    struct HeroBody *partner;
+    struct Actor *body_a;
+    struct Actor *body_b;
+    struct Actor *partner;
     s32 rate;
     s32 leadStep;
 
@@ -64,7 +64,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = 0x4000;
-    step_motion((struct Actor *)body);
+    step_motion(body);
     HERO_WORK(body_a)->step = HERO_WORK(body)->step;
     body_a->motionStart = body->motionStart;
     body_a->progress = body->progress;
@@ -157,9 +157,9 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
             if (timerMode != 0 && step_in_window(body_a, stepLoAfter, stepEnd) && timerMode == 2)
             {
                 if (HERO_MODE_ACTIVE(body->mode))
-                    body->state = (void (*)(struct HeroBody *))body_step_if_near_hero_a;
+                    body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))body_step_if_near_hero_a;
                 if (HERO_MODE_ACTIVE(body_a->mode))
-                    body_a->state = hero_a_place_targets_anim5;
+                    body_a->state = (void (*)(struct Actor *))hero_a_place_targets_anim5;
                 return;
             }
         }
@@ -171,7 +171,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
         {
             body->paramA8 = 0;
             if (HERO_MODE_ACTIVE(body_a->mode))
-                body_a->state = hero_a_spawn_linked_child;
+                body_a->state = (void (*)(struct Actor *))hero_a_spawn_linked_child;
         }
     }
 
@@ -184,7 +184,7 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
     body->count++;
     if (partner->part->hp > 0 || (partner->part->unk111 & 2))
-        effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY, 0, (struct Actor *)partner);
+        effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY, 0, partner);
     obj_release((struct PoolObj *)body);
     if (body_a->child != 0)
         return;
@@ -193,12 +193,12 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
 
     ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 0;
     if (partner->part->hp == 0)
-        obj_stop((struct Actor *)partner);
+        obj_stop(partner);
 
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
-        place_targets((struct Actor *)body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100, body_b->part->targetH / 0x100, -1);
-        set_motion_start((struct Actor *)body_b, 0x400);
+        place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100, body_b->part->targetH / 0x100, -1);
+        set_motion_start(body_b, 0x400);
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
@@ -214,13 +214,13 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         body_b->state = 0;
-        enter_finish_rebuild((struct Actor *)body_b);
+        enter_finish_rebuild(body_b);
     }
 
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
-        place_targets((struct Actor *)body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100, body_a->part->targetH / 0x100, -1);
-        set_motion_start((struct Actor *)body_a, 0x400);
+        place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100, body_a->part->targetH / 0x100, -1);
+        set_motion_start(body_a, 0x400);
     }
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
@@ -236,6 +236,6 @@ void hero_a_release_body_cf9f4(struct HeroBody *body)
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
         body_a->state = 0;
-        enter_finish_rebuild((struct Actor *)body_a);
+        enter_finish_rebuild(body_a);
     }
 }

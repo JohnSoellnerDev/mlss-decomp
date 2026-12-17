@@ -6,7 +6,7 @@
 #include "struct/hero_sprite_bits.h"
 #include "struct/hero_flag_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -25,11 +25,11 @@ extern struct World *gWorld;
 /* Hero B steps through the window: frame and layer values when the progress passes the first mark,
    a body part and pose for hero A on the A key, the timer mode at the end of the step, then the
    next state. */
-void hero_b_step_window_d72e4(struct HeroBody *body)
+void hero_b_step_window_d72e4(struct Actor *body)
 {
-    struct HeroBody *a;
-    struct HeroBody *b;
-    struct HeroBody *partner;
+    struct Actor *a;
+    struct Actor *b;
+    struct Actor *partner;
     s32 mark;
     s32 full;
     s32 rate;
@@ -37,14 +37,14 @@ void hero_b_step_window_d72e4(struct HeroBody *body)
     s32 lead12;
     s32 tmode;
     u32 modeBits;
-    void (*fn)(struct HeroBody *);
+    void (*fn)(struct Actor *);
 
     a = &gWorld->slots[HERO_SLOT_A]->body;
     b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     mark = 0x4000;
     full = 0x4000;
-    state_stack_advance_progress((struct Actor *)b);
+    state_stack_advance_progress(b);
     rate = (s16)b->motionStart;
     lead14 = mark - rate * 14;
     mark -= rate * 12;
@@ -135,7 +135,7 @@ finish:
     {
         HERO_WORK(b)->timing &= 0xFFF;
         fn = hero_pair_spawn_fx_anim_next;
-        body->state = fn;
+        body->state = (void (*)(struct Actor *))fn;
         fn(body);
         return;
     }
@@ -167,5 +167,5 @@ finish:
         b->progress = 0;
         ((struct HeroFlagBits *)&b->flags)->active = 0;
     }
-    body->state = hero_b_active_place_at_partner;
+    body->state = (void (*)(struct Actor *))hero_b_active_place_at_partner;
 }

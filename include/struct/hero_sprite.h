@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The sprite of a hero's body (HeroBody.sprite). */
+/* The sprite of a hero's body (Actor.sprite). */
 struct HeroSprite
 {
     u16 unk0;

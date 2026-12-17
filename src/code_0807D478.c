@@ -932,10 +932,10 @@ void draw_obj_pose(struct SpriteObj *obj)
     case 0:
         break;
     case 1:
-        body_set_pose(4, (struct HeroBody *)obj, -0x20, -0x13);
+        body_set_pose(4, (struct Actor *)obj, -0x20, -0x13);
         break;
     case 2:
-        body_set_pose(5, (struct HeroBody *)obj, -0x20, -0x13);
+        body_set_pose(5, (struct Actor *)obj, -0x20, -0x13);
         break;
     case 3:
         break;

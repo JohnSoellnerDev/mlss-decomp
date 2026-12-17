@@ -12,7 +12,6 @@
 #include "hero/bros_orbit.h"
 #include "hero/bros_random_pause.h"
 #include "system/agb_main.h"
-#include "struct/hero_body.h"
 
 struct PoseMode
 {
@@ -723,7 +722,7 @@ void visible_action_204d(struct Actor *obj)
 #define HERO_SPRITE_ANIM_DONE 8 // HeroSprite.flags: the current animation has finished
 
 /* Ends the hero's hold once its sprite's animation has finished: plays action 0x2000 and returns the body to state 0. */
-void visible_action_2000(struct HeroBody *body)
+void visible_action_2000(struct Actor *body)
 {
     if (body->sprite->flags.byte & HERO_SPRITE_ANIM_DONE)
     {

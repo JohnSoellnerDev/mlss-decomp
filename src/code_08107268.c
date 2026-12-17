@@ -874,7 +874,7 @@ void state_obj_release_when_free(struct Owner *owner)
     {
         if ((gWorld->flags0B.byte & 4) == 0)
         {
-            pair_begin((struct HeroBody *)(gWorld->active + 8));
+            pair_begin((struct Actor *)(gWorld->active + 8));
             change_item_count(gWorld->item349, -1);
             gWorld->item349 = 0xFF;
             owner->state = (void (*)(struct Owner *))state_update_hero_markers;

@@ -2,11 +2,11 @@
 #define GUARD_HERO_BODY_STEPS_H
 
 #include "global.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero_work.h"
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
-static inline u32 step_reached(struct HeroBody *a, s32 x)
+static inline u32 step_reached(struct Actor *a, s32 x)
 {
     u32 r;
     s32 t;
@@ -28,7 +28,7 @@ done:
 }
 
 /* Progress at least lo and step length within hi (both clamped, lo at most hi). */
-static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
+static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
 {
     u32 r;
     s32 t;

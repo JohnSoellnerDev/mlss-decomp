@@ -8,7 +8,7 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -24,7 +24,7 @@ extern struct Sys gSys;
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
-/* HeroBody.flags bit set by state_stack_advance_progress once progress passes 0x3FFF. */
+/* Actor.flags bit set by state_stack_advance_progress once progress passes 0x3FFF. */
 #define HERO_FLAG_PROGRESS_DONE 0x20
 
 extern struct World *gWorld;
@@ -35,11 +35,11 @@ extern u8 *gParty;
 /* Step of hero A's begin state: advances its body. Once the body's flag 0x20 is set, a walking
  * or jumping mode (2 or 4) starts a progress over 8 frames (0x4000 / 8 per frame), the hero's
  * active bit is cleared, and the body moves on to hero_a_show_anim_0. */
-void hero_a_begin_step(struct HeroBody *body)
+void hero_a_begin_step(struct Actor *body)
 {
     struct Hero *hero = gWorld->slots[HERO_SLOT_A];
 
-    step_motion((struct Actor *)(&hero->body));
+    step_motion((&hero->body));
     if ((hero->body.flags & 0x20) != 0)
     {
         if ((hero->body.mode & 6) == 2 || (hero->body.mode & 6) == 4)
@@ -48,11 +48,11 @@ void hero_a_begin_step(struct HeroBody *body)
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
-        body->state = hero_a_show_anim_0;
+        body->state = (void (*)(struct Actor *))hero_a_show_anim_0;
     }
 }
 
-void hero_a_begin_step_sprite(struct HeroBody *body)
+void hero_a_begin_step_sprite(struct Actor *body)
 {
     /* Once the sprite's animation is over (flag 8), starts the slow step. If the hero
        is active on the field, first sets its rate to 0x4000 / 4, resets its progress,
@@ -67,7 +67,7 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
             hero->body.progress = 0;
             ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
         }
-        body->state = hero_a_begin_slow_step;
+        body->state = (void (*)(struct Actor *))hero_a_begin_slow_step;
     }
 }
 
@@ -75,12 +75,12 @@ void hero_a_begin_step_sprite(struct HeroBody *body)
  * flag 0x40000000 on both heroes, plays sound 0x7C and, while the body is active, starts sprite
  * action 0x2024 and a new progress over 20 frames (0x4000 / 20 per frame). Clears the top 4 bits
  * of its timer and moves on to hero_a_step_with_input. */
-void hero_a_begin_slow_step(struct HeroBody *body)
+void hero_a_begin_slow_step(struct Actor *body)
 {
     struct Hero *hero = gWorld->slots[HERO_SLOT_A];
-    struct HeroBody *body_a = &hero->body;
+    struct Actor *body_a = &hero->body;
 
-    state_stack_advance_progress((struct Actor *)body_a);
+    state_stack_advance_progress(body_a);
     if ((hero->body.flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_cur_flags_both(0x40000000);
@@ -97,7 +97,7 @@ void hero_a_begin_slow_step(struct HeroBody *body)
             ((struct HeroFlagBits *)&body_a->flags)->active = 0;
         }
         HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
-        body->state = hero_a_step_with_input;
+        body->state = (void (*)(struct Actor *))hero_a_step_with_input;
     }
 }
 
@@ -106,20 +106,20 @@ void hero_a_begin_slow_step(struct HeroBody *body)
 // window starts a turn, reaching the end of the step sets the step-done bit, and holding the
 // button down starts the next step. A pending action other than the first one switches the
 // body to hero_a_step_once; otherwise the sprite is set up and the body hands over to the partner.
-void hero_a_step_with_input(struct HeroBody *body)
+void hero_a_step_with_input(struct Actor *body)
 {
     struct Hero *hero;
-    struct HeroBody *hero_body;
+    struct Actor *hero_body;
     s32 step_end;
     s32 step_start;
     s32 timer_mode;
-    void (*fn)(struct HeroBody *);
+    void (*fn)(struct Actor *);
 
     hero = gWorld->slots[HERO_SLOT_A];
     hero_body = &hero->body;
     step_end = 0x4000;
     step_start = 0;
-    state_stack_advance_progress((struct Actor *)hero_body);
+    state_stack_advance_progress(hero_body);
     if (hero->body.progress < step_end)
         ((struct HeroFlagBits *)&hero->body.flags)->active = 0;
     if ((HERO_WORK(&hero->body)->timing >> 12) != 0)
@@ -148,7 +148,7 @@ after_zero:
     {
         HERO_WORK(hero_body)->timing &= 0xFFF;
         fn = hero_a_step_once;
-        body->state = fn;
+        body->state = (void (*)(struct Actor *))fn;
         fn(body);
         return;
     }
@@ -165,5 +165,5 @@ after_zero:
         hero_body->progress = 0;
         ((struct HeroFlagBits *)&hero_body->flags)->active = 0;
     }
-    body->state = hero_a_link_to_partner;
+    body->state = (void (*)(struct Actor *))hero_a_link_to_partner;
 }

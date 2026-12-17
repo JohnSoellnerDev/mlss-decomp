@@ -8,7 +8,7 @@
 #include "struct/hero_span.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/sprite_mirror_byte.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/hero.h"
 #include "struct/hero_data.h"
@@ -28,7 +28,7 @@ struct HeroSpriteLink
 /* HeroSprite.flags bit: the current animation has finished. */
 #define SPRITE_FLAG_ANIM_DONE 0x08
 
-/* HeroBody.flags bit: the body's motion/progress step has finished. */
+/* Actor.flags bit: the body's motion/progress step has finished. */
 #define HERO_FLAG_PROGRESS_DONE 0x20
 
 extern struct World *gWorld;

@@ -10,7 +10,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -30,23 +30,23 @@ extern struct World *gWorld;
  * point (place = 0). The motion (height 0x28, offsets 0x600) only starts when B stands on the field
  * (mode 2 or 4). Then hero_b_join_partner waits for it.
  */
-void hero_b_place_beside_partner(struct HeroBody *body)
+void hero_b_place_beside_partner(struct Actor *body)
 {
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct HeroBody *body_b = &hero_b->body;
-    struct HeroBody *target = body->owner;
+    struct Actor *body_b = &hero_b->body;
+    struct Actor *target = body->owner;
 
     if ((target->posX - body_b->posX) / 0x10 < -0x2D0)
     {
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
-            place_targets((struct Actor *)body_b, body_b->baseX / 0x100 + body_b->ofsX - 0x1E,
+            place_targets(body_b, body_b->baseX / 0x100 + body_b->ofsX - 0x1E,
                           body_b->baseY / 0x100 + body_b->ofsY, 0, -1);
             {
                 u16 height = 0x28;
                 hero_b->body.arcHeight = height;
             }
-            set_motion_offsets((struct Actor *)body_b, 0x600);
+            set_motion_offsets(body_b, 0x600);
         }
         body_b->param9C = 1;
     }
@@ -54,18 +54,18 @@ void hero_b_place_beside_partner(struct HeroBody *body)
     {
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
-            place_targets((struct Actor *)body_b, target->baseX / 0x100 + target->ofsX,
+            place_targets(body_b, target->baseX / 0x100 + target->ofsX,
                           target->baseY / 0x100 + target->ofsY,
                           target->baseZ / 0x100 + target->ofsZ, -1);
             {
                 u16 height = 0x28;
                 hero_b->body.arcHeight = height;
             }
-            set_motion_offsets((struct Actor *)body_b, 0x600);
+            set_motion_offsets(body_b, 0x600);
         }
         body_b->param9C = 0;
     }
-    body->state = hero_b_join_partner;
+    body->state = (void (*)(struct Actor *))hero_b_join_partner;
 }
 
 /*
@@ -75,24 +75,24 @@ void hero_b_place_beside_partner(struct HeroBody *body)
  * resolve_contact_action applies the attack, a target that survives (hp left, or flags111 bit 1)
  * gets effect 0x6E3, and B bounces off (action 0x2005, mirrored) into hero_b_set_fall_timers.
  */
-void hero_b_join_partner(struct HeroBody *body)
+void hero_b_join_partner(struct Actor *body)
 {
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct HeroBody *body_b = &hero_b->body;
-    struct HeroBody *target = body->owner;
+    struct Actor *body_b = &hero_b->body;
+    struct Actor *target = body->owner;
     struct ActorPart *targetData;
     u32 result;
 
-    step_motion((struct Actor *)body_b);
+    step_motion(body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
         if (body_b->param9C != 0)
         {
-            effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, (struct Actor *)body_b);
+            effect_spawn_at(0x2FF9, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
             set_slot_value(0x30, -1);
             if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
             {
-                body->state = hero_b_place_beside_partner;
+                body->state = (void (*)(struct Actor *))hero_b_place_beside_partner;
             }
         }
         else
@@ -104,7 +104,7 @@ void hero_b_join_partner(struct HeroBody *body)
             body_b->count = body_b->count + 1;
             if (result == 1)
             {
-                obj_slot_update((struct Actor *)body_b);
+                obj_slot_update(body_b);
             }
             else
             {
@@ -114,7 +114,7 @@ void hero_b_join_partner(struct HeroBody *body)
                     s32 x = target->baseX / 0x100 + target->ofsX;
                     s32 y = target->baseY / 0x100 + target->ofsY;
                     s32 z = target->baseZ / 0x100 + target->ofsZ;
-                    effect_spawn_at(0x6E3, x, y, z, (struct Actor *)target);
+                    effect_spawn_at(0x6E3, x, y, z, target);
                 }
                 if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
                 {
@@ -122,7 +122,7 @@ void hero_b_join_partner(struct HeroBody *body)
                     body_b->sprite->flags.bits.mode = 1;
                 }
                 ((struct HeroMirrorBits *)&body_b->sprite->mirror)->flip = 1;
-                body->state = hero_b_set_fall_timers;
+                body->state = (void (*)(struct Actor *))hero_b_set_fall_timers;
             }
         }
     }
@@ -133,10 +133,10 @@ void hero_b_join_partner(struct HeroBody *body)
    speed. Once it has sunk 4 px below the ground it lands: sound 0x47, height and speeds cleared,
    the motion rate reset (when B stands on the field, mode 2 or 4), and the pair action goes on to
    pair_finish_and_rebuild. */
-void hero_b_fall_and_land(struct HeroBody *body)
+void hero_b_fall_and_land(struct Actor *body)
 {
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct HeroBody *body_b = &hero_b->body;
+    struct Actor *body_b = &hero_b->body;
     s32 slowed;
 
     slowed = (s16)HERO_WORK(body_b)->timing * 0xDE;
@@ -158,7 +158,7 @@ void hero_b_fall_and_land(struct HeroBody *body)
             body_b->progress = 0;
             ((struct HeroFlagBits *)&body_b->flags)->active = 0;
         }
-        body->state = pair_finish_and_rebuild;
+        body->state = (void (*)(struct Actor *))pair_finish_and_rebuild;
     }
 }
 
@@ -167,16 +167,16 @@ void hero_b_fall_and_land(struct HeroBody *body)
 // target position, plays the standing action (animation 0x2002 without a pose, else 0x204F)
 // facing along its span (mirrored when span.a >= span.b), and leaves the pair action through
 // enter_finish_rebuild.
-void pair_finish_and_rebuild(struct HeroBody *body)
+void pair_finish_and_rebuild(struct Actor *body)
 {
     struct Hero *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct HeroBody *body_a = &hero_a->body;
+    struct Actor *body_a = &hero_a->body;
     struct Hero *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct HeroBody *body_b = &hero_b->body;
+    struct Actor *body_b = &hero_b->body;
     struct Sprite *sprite;
     struct HeroSpan *span;
 
-    state_stack_advance_progress((struct Actor *)body_b);
+    state_stack_advance_progress(body_b);
     if ((hero_b->body.flags & 0x20) != 0)
     {
         body_b->posZ = 0;
@@ -185,9 +185,9 @@ void pair_finish_and_rebuild(struct HeroBody *body)
         // Hero B.
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
-            place_targets((struct Actor *)body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100,
+            place_targets(body_b, body_b->part->targetX / 0x100, body_b->part->targetY / 0x100,
                           body_b->part->targetH / 0x100, -1);
-            set_motion_start((struct Actor *)body_b, 0x400);
+            set_motion_start(body_b, 0x400);
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
@@ -208,15 +208,15 @@ void pair_finish_and_rebuild(struct HeroBody *body)
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             body_b->state = 0;
-            enter_finish_rebuild((struct Actor *)body_b);
+            enter_finish_rebuild(body_b);
         }
 
         // Hero A.
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            place_targets((struct Actor *)body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100,
+            place_targets(body_a, body_a->part->targetX / 0x100, body_a->part->targetY / 0x100,
                           body_a->part->targetH / 0x100, -1);
-            set_motion_start((struct Actor *)body_a, 0x400);
+            set_motion_start(body_a, 0x400);
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
@@ -237,7 +237,7 @@ void pair_finish_and_rebuild(struct HeroBody *body)
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             body_a->state = 0;
-            enter_finish_rebuild((struct Actor *)body_a);
+            enter_finish_rebuild(body_a);
         }
     }
 }

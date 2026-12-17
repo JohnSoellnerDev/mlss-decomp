@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct Actor;
-struct HeroBody;
+struct Actor;
 
 /* Random pause jumps and their jump-arc setup for the lead and second hero, including the hold-decay and charge-release arcs. */
 
@@ -46,6 +46,6 @@ void charge_release_arc_rise_d(struct Actor *obj);
 void charge_release_arc_land_c(struct Actor *obj);
 void jump_arc_land(struct Actor *obj);
 void visible_action_204d(struct Actor *obj);
-void visible_action_2000(struct HeroBody *body);
+void visible_action_2000(struct Actor *body);
 
 #endif /* GUARD_HERO_BROS_RANDOM_PAUSE_H */

@@ -7,7 +7,7 @@
 #include "struct/hero_mirror_bits.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/model_parts.h"
@@ -27,7 +27,7 @@ extern u8 *gParty;
 /* HeroSprite.flags bit set once the sprite's current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
 
-/* HeroBody.flags bit the motion steppers set once the body has reached its target. */
+/* Actor.flags bit the motion steppers set once the body has reached its target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
@@ -40,12 +40,12 @@ s32 rand_below(s32 range, u32 seed);
 /* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
    partner and both heroes the same animation, partner and frame, and resets their counters. Then it
    hands over to hero_pair_place_mirror and schedules the partner's pose task. Returns 1. */
-s32 hero_pair_start_c(struct HeroBody *body)
+s32 hero_pair_start_c(struct Actor *body)
 {
     struct ActorPart *data;
-    struct HeroBody *heroA;
-    struct HeroBody *heroB;
-    struct HeroBody *partner;
+    struct Actor *heroA;
+    struct Actor *heroB;
+    struct Actor *partner;
     const u8 *anim;
     s32 pose;
     u8 *poseRecord;
@@ -63,17 +63,17 @@ s32 hero_pair_start_c(struct HeroBody *body)
     heroB->owner = partner;
     heroA->owner = partner;
     anim = body->anim;
-    heroB->anim = (void *)anim;
-    heroA->anim = (void *)anim;
-    partner->unk50 = 0;
-    heroB->unk50 = 0;
-    heroA->unk50 = 0;
+    heroB->anim = (const u8 *)(void *)anim;
+    heroA->anim = (const u8 *)(void *)anim;
+    partner->savedState = 0;
+    heroB->savedState = 0;
+    heroA->savedState = 0;
     partner->motionSpeed = 0x100;
     heroB->motionSpeed = 0x100;
     heroA->motionSpeed = 0x100;
-    body->state = hero_pair_place_mirror;
+    body->state = (void (*)(struct Actor *))hero_pair_place_mirror;
     heroB->count = 0;
     heroA->count = 0;
-    schedule_pose_task((struct Actor *)partner);
+    schedule_pose_task(partner);
     return 1;
 }

@@ -5,7 +5,7 @@
 #include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/world.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/hero.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -23,24 +23,24 @@ extern struct World *gWorld;
 
 /* Hero B steps: its chain follows its position, frame and layer values at the marks around the
    end of the step, a body part and pose on the B key, then the link states for both heroes. */
-void hero_b_step_d8164(struct HeroBody *body)
+void hero_b_step_d8164(struct Actor *body)
 {
-    struct HeroBody *heroA;
-    struct HeroBody *heroB;
-    struct HeroBody *partner;
-    struct HeroBody *child;
+    struct Actor *heroA;
+    struct Actor *heroB;
+    struct Actor *partner;
+    struct Actor *child;
     s32 stepEnd;
     s32 stepStart;
     s32 rate;
     s32 lead;
-    void (*nextState)(struct HeroBody *);
+    void (*nextState)(struct Actor *);
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = 0x4000;
     stepStart = 0x4000;
-    step_motion((struct Actor *)heroB);
+    step_motion(heroB);
     child = heroB->child;
     child->posX = heroB->posX;
     child->posY = heroB->posY;
@@ -127,8 +127,8 @@ after_zero:
         if (timerMode != 0 && step_in_window(heroB, stepStart, stepEnd) && timerMode > 1)
         {
             HERO_WORK(heroB)->timing &= 0xFFF;
-            nextState = (void (*)(struct HeroBody *))hero_b_unlink_a;
-            body->state = nextState;
+            nextState = (void (*)(struct Actor *))hero_b_unlink_a;
+            body->state = (void (*)(struct Actor *))nextState;
             nextState(body);
             return;
         }
@@ -141,7 +141,7 @@ after_zero:
     if (partner->baseZ == 0)
     {
         if ((partner->mode & 6) == 2 || (partner->mode & 6) == 4)
-            partner->state = (void (*)(struct HeroBody *))hero_b_link_a;
+            partner->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_link_a;
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
@@ -151,7 +151,7 @@ after_zero:
     if (heroB->child != 0)
     {
         sprite_set_action((struct SpriteObj *)heroB->child, 0x12, 0x2095, 0);
-        heroB->child->sprite->flags.bits.mode = 0;
+        (heroB->child)->sprite->flags.bits.mode = 0;
     }
     heroB->drawGroup = 0;
     heroB->drawDepth = 0;
@@ -162,5 +162,5 @@ after_zero:
         ((struct HeroActiveBits *)&heroB->flags)->active = 0;
     }
     partner->paramA8 = 1;
-    body->state = (void (*)(struct HeroBody *))hero_b_partner_place_height;
+    body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_partner_place_height;
 }

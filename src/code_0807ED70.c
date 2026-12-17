@@ -7,7 +7,7 @@
 #include "struct/sprite_record.h"
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
-#include "struct/hero_body.h"
+#include "struct/actor.h"
 #include "struct/task.h"
 #include "battle/battle_display.h"
 #include "effect/particle_points.h"
@@ -464,7 +464,7 @@ extern const u16 gPoseKeyRows[];
 /* Places the hero body's sprite part for pose `art` at the body's screen position, clamped to the
    camera's edges. The part is rebound to its pose key row when the key for the current pose has
    changed; for art 2 the party's pose slot is also flagged done and cleared from open. */
-void body_set_pose(u32 art, struct HeroBody *body, s32 x, s32 y)
+void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
 {
     u8 unitByArt[8];
     u16 slotByArt[8];
