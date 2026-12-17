@@ -10,100 +10,9 @@
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
 #include "enemy/enemy_motion.h"
+#include "struct/enemy.h"
 
 struct Enemy;
-
-struct Enemy
-{
-    u8 filler0[0x2];
-    u8 heading;
-    u8 filler3[0xC - 0x3];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 filler25[0x34 - 0x25];
-    s32 unk34;
-    s32 unk38;
-    u8 filler3C[0x54 - 0x3C];
-    u8 unk54;
-    u8 filler55[0xF8 - 0x55];
-    u16 unkF8; /* 0x800: moving towards unk2CC/unk2D0 */
-    u8 fillerFA[0x100 - 0xFA];
-    u16 unk100[4]; /* move speeds to pick from (unk1D0 is the pick) */
-    u16 unk108[4]; /* sprite palettes going with each speed */
-    u16 unk110[4]; /* jump speeds going with each speed (obj_try_start_jump) */
-    u16 unk118[4]; /* jump gravities going with each speed */
-    u16 unk120[4]; /* hop heights going with each speed (obj_try_start_hop), pixels */
-    u16 unk128[4];
-    s16 unk130[2]; /* move lengths to pick from, pixels */
-          u8 filler134[0x136 - 0x134];
-      u8 unk136; /* bit 0: keep a whole move length clear of the area's edges (obj_random_offset) */
-      u8 filler137[0x138 - 0x137];
-      s16 unk138; /* unk138-unk13E: the area's top, bottom, left and right edge, pixels */
-    s16 unk13A;
-    s16 unk13C;
-    s16 unk13E;
-    u8 filler140[0x198 - 0x140];
-    void *unk198;
-    u8 filler19C[0x1AC - 0x19C];
-    u32 unk1AC;
-    u8 filler1B0[0x1B8 - 0x1B0];
-    s16 unk1B8; /* unk1B8/unk1BA: point of a move back (obj_random_pose_short), pixels */
-    s16 unk1BA;
-    u16 unk1BC;
-    u16 unk1BE;
-    s32 unk1C0;
-    u16 unk1C4; /* unk1C4-unk1C8: position (pixels, z with unk18) when the last move started */
-    u16 unk1C6;
-    u16 unk1C8;
-    u8 filler1CA[0x1CC - 0x1CA];
-    s32 unk1CC; /* length of the current move */
-    u16 unk1D0;
-    u16 unk1D2;
-    u8 filler1D4[0x1D6 - 0x1D4];
-    u8 unk1D6;
-    u8 filler1D7[0x20C - 0x1D7];
-    u8 unk20C;
-    u8 unk20D;
-    u8 filler20E[0x216 - 0x20E];
-    u8 unk216;
-    u8 filler217[0x239 - 0x217];
-    u8 unk239;
-    u8 filler23A[0x23E - 0x23A];
-    u16 unk23E; /* move speed */
-    u8 filler240[0x242 - 0x240];
-    u16 unk242; /* unk242/unk244: velocity x/y */
-    u16 unk244;
-    u8 filler246[0x248 - 0x246];
-    s32 unk248; /* deceleration per frame of an approach move (obj_start_hop); a jump's gravity */
-    s32 unk24C; /* unk24C/unk250: height (posZ + unk18) and unk18 when the hop/jump started */
-    s32 unk250;
-    s32 unk254; /* speed a hop/jump started with */
-    s32 unk258; /* a jump's vertical speed, less unk248 every frame (obj_jump_arc_step) */
-    s32 unk25C; /* frames into the hop/jump, -1 when none is under way */
-    u8 filler260[0x294 - 0x260];
-    struct Sprite *sprite;
-    u8 filler298[0x2B5 - 0x298];
-    u8 unk2B5;
-    u8 unk2B6;
-    u8 filler2B7[0x2BC - 0x2B7];
-    s32 unk2BC; /* unk2BC/unk2C0: move start x/y */
-    s32 unk2C0;
-    u8 filler2C4[0x2CC - 0x2C4];
-    s32 unk2CC; /* unk2CC/unk2D0: move target x/y */
-    s32 unk2D0;
-    u8 filler2D4[0x2D8 - 0x2D4];
-    s16 unk2D8; /* unk2D8/unk2DA: move step x/y */
-    s16 unk2DA;
-    u8 filler2DC[0x2DE - 0x2DC];
-    u16 unk2DE; /* frames moved so far */
-    u16 unk2E0; /* move duration in frames */
-    u8 filler2E2[0x33C - 0x2E2];
-    u8 unk33C;
-};
 
 struct Bits2B6
 {
@@ -187,7 +96,7 @@ void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
     if (obj->unk1D2 != 0)
     {
         next[0] = (u32)tick_store;
-        obj->unk1AC = next[1];
+        obj->unk1AC = (void (*)())next[1];
     }
     else
     {
@@ -296,12 +205,12 @@ void obj_random_pose_short(struct Owner *owner, struct Enemy *obj, u32 *out)
     u16 palette;
     u16 startPos;
 
-    speed = obj->unk100;
+    speed = obj->wanderDist;
     startPos = obj->unk1C4;
-    backX = &obj->unk1B8;
+    backX = &obj->vecX;
     *backX = startPos;
     startPos = obj->unk1C6;
-    backY = &obj->unk1BA;
+    backY = &obj->vecY;
     *backY = startPos;
     pick = rand_below(4, mt19937_next());
     sprite = obj->sprite;
@@ -380,7 +289,7 @@ void obj_random_offset(struct Enemy *obj, u16 side)
     u16 zero;
 
     moveBack = (struct MoveBack *)((u8 *)obj + 0x58);
-    route = (struct EnemyRoute *)obj->unk100;
+    route = (struct EnemyRoute *)obj->wanderDist;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
     moveLen = obj->unk130[rand_below(2, mt19937_next())];
@@ -456,7 +365,7 @@ void obj_random_offset_step(struct Enemy *obj)
     u16 palette;
     u32 seed;
 
-    route = (struct EnemyRoute *)obj->unk100;
+    route = (struct EnemyRoute *)obj->wanderDist;
     roll = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     pick = roll;
@@ -464,10 +373,10 @@ void obj_random_offset_step(struct Enemy *obj)
     obj->unk239 = palette;
     sprite->unk20 = palette;
     obj->unk23E = route->speed[pick];
-    obj->unk1D0 = pick;
+    obj->index = pick;
     route->next = route->cur;
-    obj->unk1B8 = route->x[route->cur];
-    obj->unk1BA = route->y[route->cur];
+    obj->vecX = route->x[route->cur];
+    obj->vecY = route->y[route->cur];
     obj->unk1BC = (obj->posZ + obj->unk18) / 256;
     ((struct Bits1D6 *)&obj->unk1D6)->bit0 = 0;
     if ((route->bit3 == 0 && route->bit2 == 0)
@@ -528,7 +437,7 @@ void obj_random_facing_target(struct Enemy *obj)
     struct Sprite *sprite;
     u16 palette;
 
-    speeds = obj->unk100;
+    speeds = obj->wanderDist;
     obj->unk1CC = (s32)obj->unk130[rand_below(2, mt19937_next())] << 8;
     rnd = rand_below(4, mt19937_next());
     sprite = obj->sprite;
@@ -537,7 +446,7 @@ void obj_random_facing_target(struct Enemy *obj)
     sprite->unk20 = palette;
     obj->unk239 = palette;
     obj->unk23E = *(u16 *)((u8 *)speeds + (pick << 1));
-    obj->unk1D0 = pick;
+    obj->index = pick;
 
     facing = ((u32)obj->unk24 << 29) >> 29;
     if ((facing & 2) != 0)
@@ -603,7 +512,7 @@ void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center)
     u16 zero;
 
     fields58 = (struct Fields58 *)((u8 *)obj + 0x58);
-    route = (struct EnemyRoute *)obj->unk100;
+    route = (struct EnemyRoute *)obj->wanderDist;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
     top = center->posY / 0x100 - ((struct EnemyArea *)route)->top;
@@ -691,7 +600,7 @@ void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
     s16 *radii;
 
     moveBack = (struct MoveBack *)((u8 *)obj + 0x58);
-    moveSpeeds = obj->unk100;
+    moveSpeeds = obj->wanderDist;
     sectorWeights = (s16 *)((u8 *)obj + 0x146);
     w = sectorWeights;
     sector = 8;
@@ -712,7 +621,7 @@ void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
         sector++;
         cur = *sectorWeights;
     }
-    total = (u8)(sector * 32 - 0x40 + center->heading + rand_below(0x20, mt19937_next()) - 0x10);
+    total = (u8)(sector * 32 - 0x40 + center->unk2 + rand_below(0x20, mt19937_next()) - 0x10);
     radiusX = *(s16 *)((u8 *)radii + (rand_below(4, mt19937_next()) << 1)) << 4;
     radiusY = radiusX;
     moveBack->backX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
@@ -768,7 +677,7 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
     {
         vx = 0;
     }
-    obj->unk242 = vx;
+    obj->vx = vx;
     obj->unk2D8 = vx;
 
     if (targetY > obj->posY)
@@ -783,7 +692,7 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
     {
         vy = 0;
     }
-    obj->unk244 = vy;
+    obj->vy = vy;
     obj->unk2DA = vy;
     obj->unk2DE = 0;
 
@@ -795,11 +704,11 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
         stepY = *(u16 *)&obj->unk2DA;
         if ((stepX | stepY) != 0)
         {
-            obj->heading = (u32)((u16)angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
+            obj->unk2 = (u32)((u16)angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
         }
         else
         {
-            obj->heading = 0xFF;
+            obj->unk2 = 0xFF;
         }
     }
 
@@ -844,11 +753,11 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     obj->unk2D0 = targetY;
 
     quarterX = (targetX - obj->posX) / 4;
-    velX = (s16 *)&obj->unk242;
+    velX = (s16 *)&obj->vx;
     *velX = quarterX;
     obj->unk2D8 = quarterX;
     quarterY = (targetY - obj->posY) / 4;
-    velY = (s16 *)&obj->unk244;
+    velY = (s16 *)&obj->vy;
     *velY = quarterY;
     obj->unk2DA = quarterY;
 
@@ -862,11 +771,11 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     rawVelY = *(u16 *)velY;
     if ((rawVelX | rawVelY) != 0)
     {
-        obj->heading = (u32)((u16)angle_of_vector16(*velX, *velY) + 0x10) >> 8;
+        obj->unk2 = (u32)((u16)angle_of_vector16(*velX, *velY) + 0x10) >> 8;
     }
     else
     {
-        obj->heading = 0xFF;
+        obj->unk2 = 0xFF;
     }
     moveFlags = (u16 *)(base58 + 0xA0); // &obj->unkF8
     flagValue = *moveFlags | 0x800;
@@ -906,7 +815,7 @@ void obj_start_hop(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY)
     dist = ((s32 (*)(s32))*routines)(targetX + dy * (dy / 4) / 4);
 
     obj->unk2D8 = obj->unk23E;
-    obj->unk242 = obj->unk23E;
+    obj->vx = obj->unk23E;
     speed = (s16)obj->unk23E;
     denom = speed + dist * 8;
     obj->unk248 = -((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(-speed * speed + denom / 2, denom);
@@ -961,7 +870,7 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
         obj->unk2BC = 0;
         vx = 0;
     }
-    obj->unk242 = vx;
+    obj->vx = vx;
     obj->unk2D8 = vx;
 
     if (targetY > obj->posY)
@@ -977,7 +886,7 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
         obj->unk2C0 = 0;
         vy = 0;
     }
-    obj->unk244 = vy;
+    obj->vy = vy;
     obj->unk2DA = vy;
     obj->unk2DE = 0;
 
@@ -989,11 +898,11 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
         stepY = *(u16 *)&obj->unk2DA;
         if ((stepX | stepY) != 0)
         {
-            obj->heading = (u32)((u16)angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
+            obj->unk2 = (u32)((u16)angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
         }
         else
         {
-            obj->heading = 0xFF;
+            obj->unk2 = 0xFF;
         }
     }
 
@@ -1044,8 +953,8 @@ void obj_velocity_from_facing(struct Enemy *obj)
         obj->unk2DA = -obj->unk23E;
         break;
     }
-    obj->unk242 = obj->unk2D8;
-    obj->unk244 = obj->unk2DA;
+    obj->vx = obj->unk2D8;
+    obj->vy = obj->unk2DA;
     obj->unk2DE = 0;
     obj->unkF8 |= 0x800;
 }
@@ -1058,8 +967,8 @@ void obj_try_start_hop(struct Enemy *obj)
 {
     u16 hopHeight;
 
-    hopHeight = obj->unk120[obj->unk1D0];
-    if (obj->unk25C == -1)
+    hopHeight = obj->unk120[obj->index];
+    if (obj->jumpFrames == -1)
     {
         if (hopHeight != 0)
         {
@@ -1070,7 +979,7 @@ void obj_try_start_hop(struct Enemy *obj)
             obj->unk24C = obj->posZ + obj->unk18;
             obj->unk250 = obj->unk18;
             obj->unk254 = (s16)obj->unk23E;
-            obj->unk25C = 0;
+            obj->jumpFrames = 0;
             ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
         }
         else
@@ -1092,9 +1001,9 @@ void obj_try_start_jump(struct Enemy *obj)
     s32 speed;
     s32 gravity;
 
-    speedRaw = obj->unk110[obj->unk1D0];
-    gravityRaw = obj->unk118[obj->unk1D0];
-    if (obj->unk25C == -1)
+    speedRaw = obj->unk110[obj->index];
+    gravityRaw = obj->unk118[obj->index];
+    if (obj->jumpFrames == -1)
     {
         speed = (s16)speedRaw;
         gravity = (s16)gravityRaw;
@@ -1104,9 +1013,9 @@ void obj_try_start_jump(struct Enemy *obj)
             ((struct Bits2B6 *)&obj->unk2B6)->bit6 = 0;
             obj->unk24C = obj->posZ + obj->unk18;
             obj->unk250 = obj->unk18;
-            obj->unk254 = obj->unk258 = speed;
+            obj->unk254 = obj->jumpVz = speed;
             obj->unk248 = gravity;
-            obj->unk25C = 0;
+            obj->jumpFrames = 0;
             ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
         }
         else
@@ -1126,7 +1035,7 @@ void obj_flags_2b6_update(struct Enemy *obj)
     s32 height;
     s32 halfSpeed;
 
-    if (obj->unk25C == -1)
+    if (obj->jumpFrames == -1)
     {
         if (obj->unk1CC != 0)
         {
@@ -1144,7 +1053,7 @@ void obj_flags_2b6_update(struct Enemy *obj)
             obj->unk24C = (s16)obj->unk1BC << 8;
             obj->unk250 = 0;
             obj->unk254 = halfSpeed = (s16)obj->unk23E / 2;
-            obj->unk25C = obj->unk1C0 / (halfSpeed * 8);
+            obj->jumpFrames = obj->unk1C0 / (halfSpeed * 8);
             ((struct Bits2B5 *)&obj->unk2B5)->bit3 = 1;
         }
         else
@@ -1257,8 +1166,8 @@ void obj_drift_with_cap_step(struct Enemy *obj)
     {
         obj->posX += obj->unk2BC;
         obj->posY += obj->unk2C0;
-        obj->unk242 = obj->unk2BC;
-        obj->unk244 = obj->unk2C0;
+        obj->vx = obj->unk2BC;
+        obj->vy = obj->unk2C0;
         obj->unk2BC += obj->unk2D8;
         obj->unk2C0 += obj->unk2DA;
         if (obj->unk2BC > 0x600)

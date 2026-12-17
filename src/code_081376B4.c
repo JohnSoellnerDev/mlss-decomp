@@ -19,99 +19,7 @@
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
 #include "system/agb_main.h"
-
-struct Enemy
-{
-    u8 filler0[0x2];
-    u8 heading;
-    u8 filler3[0xC - 0x3];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 unk18;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 filler25[0x34 - 0x25];
-    s32 unk34;
-    s32 unk38;
-    u8 filler3C[0x54 - 0x3C];
-    u8 unk54;
-    u8 filler55[0xF8 - 0x55];
-    u16 unkF8;
-    u8 fillerFA[0x100 - 0xFA];
-    u16 unk100[4];
-    u16 unk108[4];
-    u16 unk110[4];
-    u16 unk118[4];
-    u16 unk120[4];
-    u16 unk128[4];      /* the waits (frames) to pick from at random after a move; 0: no wait */
-    u8 unk130;
-    u8 unk131;
-    u8 filler132[0x134 - 0x132];
-    u8 filler134[0x137 - 0x134];
-    u8 unk137;
-    s16 unk138;
-    s16 unk13A;
-    s16 unk13C;
-    s16 unk13E;
-    u8 filler140[0x198 - 0x140];
-    void *unk198;
-    u8 filler19C[0x1AC - 0x19C];
-    u32 unk1AC;         /* the handler to go on to once the wait (unk1D2) is over */
-    u8 filler1B0[0x1B8 - 0x1B0];
-    s16 unk1B8;
-    s16 unk1BA;
-    u16 unk1BC;
-    s16 unk1BE;
-    s32 unk1C0;
-    u16 unk1C4;
-    u16 unk1C6;
-    u16 unk1C8;
-    u8 filler1CA[0x1CC - 0x1CA];
-    s32 unk1CC;
-    u16 unk1D0;
-    u16 unk1D2;         /* wait timer: tick_store counts it down, then goes on to unk1AC */
-    u8 filler1D4[0x1D6 - 0x1D4];
-    u8 unk1D6;
-    u8 filler1D7[0x20C - 0x1D7];
-    u8 unk20C;
-    u8 unk20D;
-    u8 filler20E[0x216 - 0x20E];
-    u8 unk216;
-    u8 filler217[0x239 - 0x217];
-    u8 unk239;
-    u8 filler23A[0x23E - 0x23A];
-    u16 unk23E;
-    u8 filler240[0x242 - 0x240];
-    u16 unk242;
-    u16 unk244;
-    u8 filler246[0x248 - 0x246];
-    s32 unk248;
-    s32 unk24C;
-    s32 unk250;
-    s32 unk254;
-    s32 unk258;
-    s32 unk25C;
-    u8 filler260[0x294 - 0x260];
-    struct Sprite *sprite;
-    u8 filler298[0x2B5 - 0x298];
-    u8 unk2B5;
-    u8 unk2B6;
-    u8 filler2B7[0x2BC - 0x2B7];
-    s32 unk2BC;
-    s32 unk2C0;
-    u8 filler2C4[0x2CC - 0x2C4];
-    s32 unk2CC;
-    s32 unk2D0;
-    u8 filler2D4[0x2D8 - 0x2D4];
-    s16 unk2D8;
-    s16 unk2DA;
-    u8 filler2DC[0x2DE - 0x2DC];
-    u16 unk2DE;
-    u16 unk2E0;
-    u8 filler2E2[0x33C - 0x2E2];
-    u8 unk33C;
-};
+#include "struct/enemy.h"
 
 struct Bit01Byte
 {
@@ -157,7 +65,7 @@ void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
     u32 seed;
 
     back = (u8 *)obj + 0x58;
-    route = (struct EnemyRoute *)obj->unk100;
+    route = (struct EnemyRoute *)obj->wanderDist;
     roll = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     pick = roll;
@@ -165,7 +73,7 @@ void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
     obj->unk239 = palette;
     sprite->unk20 = palette;
     obj->unk23E = route->speed[pick];
-    obj->unk1D0 = pick;
+    obj->index = pick;
     route->bit3 ^= 1;
     if ((route->bit3 == 0 && route->bit2 == 0)
         || (route->bit2 && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
@@ -369,7 +277,7 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     if (obj->unk1D2 != 0)
     {
         handlers[0] = (u32)tick_fire;
-        obj->unk1AC = (u32)advance_handler_slot;
+        obj->unk1AC = (void (*)())(u32)advance_handler_slot;
         obj->unk1D6 = (obj->unk1D6 | 2) & clearBit0Mask;
     }
     else
