@@ -305,7 +305,14 @@ u32 screen_wave_frame(struct ScreenView *screen)
 }
 
 u16 arc_tan2(s16 y, s16 x);
-void tween_move_to(struct ScreenView *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, u16 speed)
+void tween_move_to(screen, index, mode, relative, x, y, speed)
+    struct ScreenView *screen;
+    u8 index;
+    u32 mode;
+    u32 relative;
+    s32 x;
+    s32 y;
+    u16 speed;
 {
     s32 dx;
     s32 dy;

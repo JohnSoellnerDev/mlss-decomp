@@ -43,8 +43,9 @@ extern u8 gClaimKindTable[];
 extern u8 gTextWidthTable[];
 
 void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
-void tween_move_to(struct ObjList *list, u32 index, u32 flags, u32 one, u32 v1, u32 v2, s32 v3);
-u32 claim_table_slot(u32 table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
+struct ScreenView;
+void tween_move_to(struct ScreenView *screen, s32 index, u32 mode, u32 relative, s32 x, s32 y, s32 speed);
+u8 claim_table_slot(void *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y, s32 lifetime);
 void update_slot_bounds(u8 **table, u8 idx);
 
 /* A Slot with its flags byte (0x3C) seen as bits. */
@@ -73,7 +74,8 @@ void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, 
 
 struct ScriptObj;
 void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
-void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+struct TextHolder;
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 u32 lang_table_pair(u32 unused0, u8 **table);
 
 /*
@@ -326,7 +328,7 @@ u32 cmd_start_move_list(struct Owner *owner, struct CmdRec *rec, s32 *data)
         if (data[4] != 0)
             owner->list->slots[index].moveSpeed = data[4];
     }
-    tween_move_to(owner->list, index, mode, relative, data[2], data[3], (s16)data[4]);
+    tween_move_to((struct ScreenView *)owner->list, index, mode, relative, data[2], data[3], (s16)data[4]);
     rec->flagsA0 = rec->flagsA0 | 2;
     return 0;
 }
@@ -525,8 +527,8 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     }
     drawW = (s16)boxX - x;
     attr = (u16)(attr - 0x100);
-    draw_text_prim(owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
-                   (u8)args[4], args[5]);
+    draw_text_prim((struct TextHolder *)owner->entry, (u8)args[0], (s16)x, (s16)y, tileW, tileH, (u16)drawW, attr,
+                   (u8)args[4], (u8 **)args[5]);
     return 1;
 }
 
@@ -554,7 +556,7 @@ u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];
-    slot = claim_table_slot(owner->aux, *(u8 *)data, (u8)data[1], *(u8 *)&data[2],
+    slot = claim_table_slot((void *)owner->aux, *(u8 *)data, (u8)data[1], *(u8 *)&data[2],
                             *(s16 *)&data[3], *(s16 *)&data[4], *(u8 *)&data[5]);
     if (slot != 0x3F)
     {
@@ -618,7 +620,7 @@ u32 cmd_start_move(struct Owner *owner, struct CmdRec *rec, u32 *data)
 
     unpack_stream_values(owner->unk1C, data, &x, &y, &h);
     data += 3;
-    tween_move_to(owner->list, index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
+    tween_move_to((struct ScreenView *)owner->list, index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
     rec->flagsA0 = rec->flagsA0 | 2;
     return 0;
 }
@@ -640,10 +642,10 @@ u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args)
 
 /* Script command: sets the owner's mode9A1 to 1, then restores the saved word0 of the owner's
  * script object (at +0x1C) from rec. Returns restore_obj_word0's result. */
-u8 cmd_set_mode_1(struct Owner *owner, u32 rec)
+u32 cmd_set_mode_1(struct Owner *owner, u32 rec, u32 *args)
 {
     owner->unk24->mode9A1 = 1;
-    return restore_obj_word0(owner->unk1C, (struct ScriptObj *)rec);
+    return (u8)restore_obj_word0(owner->unk1C, (struct ScriptObj *)rec);
 }
 
 /*

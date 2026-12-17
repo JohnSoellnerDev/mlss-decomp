@@ -2194,7 +2194,8 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
     return 1;
 }
 
-void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+struct TextHolder;
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 extern u8 gTextWidthTable[];
 /* Draws one list entry, data[0..5]: data[0] the text, data[1] the slot it sits by, data[2] its width
    index and column count, data[3] its attribute bits, data[4] and data[5] the language text. The box
@@ -2349,8 +2350,8 @@ u32 draw_list_item(u8 *owner, u32 unused1, u32 unused2, u32 *data)
     drawX = left;
     boxW = (s16)boxX - drawX;
     flags = (u16)(flags - 0x100);
-    draw_text_prim(*(u8 **)(owner + 0x30), (u8)data[0], (s16)drawX, (s16)top, colsByte, tileW, (u16)boxW, flags,
-                   (u8)data[4], data[5]);
+    draw_text_prim((struct TextHolder *)(*(u8 **)(owner + 0x30)), (u8)data[0], (s16)drawX, (s16)top, colsByte, tileW, (u16)boxW, flags,
+                   (u8)data[4], (u8 **)data[5]);
     return 1;
 }
 

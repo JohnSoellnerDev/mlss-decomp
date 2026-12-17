@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "ram_routines.h"
 #include "struct/owner.h"
 #include "struct/owner_obj.h"
 #include "struct/slot_table.h"
@@ -18,40 +19,10 @@
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "text/text_window.h"
+#include "scene/script_owner.h"
 
 struct ScriptObj;
 
-struct Owner;
-u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data);
-u32 cmd_find_record(struct Owner *owner, u32 *cmd, u32 *args, u8 key);
-u32 cmd_latch_when_free(struct Owner *owner, u32 *rec);
-u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd);
-u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args);
-u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *args);
-u32 cmd_obj_op_ae49(struct Owner *owner, struct ScriptObj *rec, u32 *cmd);
-u32 cmd_obj_setup_global(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_object_op_cur(struct Owner *owner, struct ScriptObj *rec, u32 *cmd);
-u32 cmd_place_obj_flags3(struct Owner *owner, struct ScriptObj *rec, u32 *cmd);
-u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args);
-u32 cmd_place_slot_flags(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args);
-u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args);
-u32 cmd_reset_next_record(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_set_mode_1(void *, void *, void *);
-u32 cmd_set_next_flag4(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_set_obj_flags_list2(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_set_object_flags_list(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd);
-u32 cmd_set_position(struct Owner *owner, u32 unused, u32 *data);
-u32 cmd_set_slot_flag(struct Owner *owner, u32 unused, u32 *cmd);
-struct CmdRec;
-u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur);
-u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *args);
-u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args);
-u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args);
-u32 cmd_start_move(struct Owner *owner, struct CmdRec *rec, u32 *data);
-u32 cmd_start_move_list(struct Owner *owner, struct CmdRec *rec, s32 *data);
 
 static inline u8 *rd_ctx(u8 *owner)
 {
@@ -204,7 +175,6 @@ struct HeapOwner
 
 struct World;
 extern struct World *gWorld;
-extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
@@ -433,7 +403,7 @@ void owner_step(struct Owner *owner)
     }
 }
 
-void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
 {
   u16 sx16;
@@ -597,7 +567,7 @@ void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
   }
   len = ((s16) sx16) - x;
   attr = (u16) (attr - 0x100);
-  draw_text_prim(owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, arg);
+  draw_text_prim((struct TextHolder *)owner->entry, 4, (s16) x, (s16) y, w, 3, (u16) len, attr, 0, (u8 **)arg);
 }
 
 extern u8 *gCurObj;
@@ -733,8 +703,8 @@ void owner_reset(struct Owner *owner)
             count--;
         } while (count > 0);
     }
-    gMemRoutines(0, owner->unk24->params, sizeof(owner->unk24->params));
-    gMemRoutines(0, owner->unk24->vars, 0x99C - 0x908);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, owner->unk24->params, sizeof(owner->unk24->params));
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, owner->unk24->vars, 0x99C - 0x908);
     owner->unk24->mode9A1 = 0;
 }
 
@@ -1083,7 +1053,7 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = cmd_latch_when_free((struct Owner *)owner, (u32 *)rec);
         break;
     case RCMD_SET_MODE_1:
-        result = cmd_set_mode_1(owner, rec, args);
+        result = cmd_set_mode_1((struct Owner *)owner, (u32)rec, args);
         break;
     case RCMD_LIST_MODE:
         result = cmd_list_mode((struct Owner *)owner, (u32)rec, args);

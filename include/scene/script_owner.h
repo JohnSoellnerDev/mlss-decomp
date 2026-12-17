@@ -34,7 +34,7 @@ u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *args);
 u32 cmd_set_mode2_or_latch(struct Owner *owner, u32 *cmd);
 u32 cmd_start_move(struct Owner *owner, struct CmdRec *rec, u32 *data);
 u32 cmd_list_mode(struct Owner *owner, u32 unused, u32 *args);
-u8 cmd_set_mode_1(struct Owner *owner, u32 rec);
+u32 cmd_set_mode_1(struct Owner *owner, u32 rec, u32 *args);
 u32 cmd_latch_when_free(struct Owner *owner, u32 *rec);
 u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args);
 u32 cmd_set_object_flags_list(struct Owner *owner, u32 unused, u32 *cmd);

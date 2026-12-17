@@ -13,7 +13,8 @@ struct TextHolder;
 struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount);
 void release_obj_parts(struct TextHolder *holder, u32 keep);
 void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
-void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, u8 width, u8 height, u16 a6, u16 flags, u8 sound, u8 **langTable);
+/* Old-style definition: callers pass the arguments as full words. */
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, u8 height, u16 a6, u16 flags, u8 sound, u8 *text);
 u16 text_layer_step(struct TextHolder *holder);
 void clear_active_slot_rects(struct ObjWithState *obj);

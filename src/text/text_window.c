@@ -569,7 +569,14 @@ void *init_slot_table(void **tablePtr)
 /* Takes the first free one of the table's 4 sprite slots: loads animation record `record` into its
  * sprite and places it at (x, y), following slot object objIndex when `follow` is set, for
  * `lifetime` frames (0: until cleared). Returns the slot's index, or 0xFF when all are in use. */
-u8 claim_table_slot(void *table, u8 objIndex, u8 record, u8 follow, u16 x, u16 y, u8 lifetime)
+u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
+    void *table;
+    u8 objIndex;
+    u8 record;
+    u8 follow;
+    u16 x;
+    u16 y;
+    u8 lifetime;
 {
     struct SlotEntry *entry;
     struct SlotObj *obj;
@@ -1099,7 +1106,8 @@ void text_mode_update(u32 unused, u32 sound, u32 mode)
     }
 }
 
-void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+struct TextHolder;
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 extern u16 gTextWidthTable[];
 
 /* Fills a rectangle of the text object's tile map (32 tiles a row) with consecutive tile
@@ -1979,7 +1987,7 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
         top = 10;
     else if (top > 0x94 - height * 8)
         top = 0x94 - height * 8;
-    draw_text_prim(obj, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4], args[5]);
+    draw_text_prim(obj, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4], (u8 **)args[5]);
     return 1;
 }
 

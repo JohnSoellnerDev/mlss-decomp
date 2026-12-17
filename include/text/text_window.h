@@ -34,7 +34,8 @@ void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u
 void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
 void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec);
 void *init_slot_table(void **tablePtr);
-u8 claim_table_slot(void *table, u8 objIndex, u8 record, u8 follow, u16 x, u16 y, u8 lifetime);
+/* Old-style definition: callers pass the arguments as full words. */
+u8 claim_table_slot(void *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y, s32 lifetime);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
 void text_stream_step(struct TextStream *st, u32 advance);
 void *format_decimal(void *dst, u16 width, s32 value);

@@ -259,7 +259,17 @@ extern const u8 gHeightTable[];
  * text from the language table), clears the slot's old box, allocates and clears its tile buffer,
  * draws the frame in the style given by flags & 7, and DMAs the buffer to VRAM (or queues the DMA
  * when the slot is in the queue mask). */
-void draw_text_prim(struct TextHolder *holder, u8 slotIndex, u16 left, u16 top, u8 width, u8 height, u16 a6, u16 flags, u8 sound, u8 **langTable)
+void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, sound, langTable)
+    struct TextHolder *holder;
+    u8 slotIndex;
+    u16 left;
+    u16 top;
+    u8 width;
+    u8 height;
+    u16 a6;
+    u16 flags;
+    u8 sound;
+    u8 **langTable;
 {
     struct TextSlot *slot;
     struct TextObj *obj;

@@ -105,7 +105,7 @@ void set_var(u8 *midSlots, u8 *lowSlots, u8 *flagsA, u8 *flagsB, s16 varIndex, u
 void text_window_close(void);
 struct SceneObj;
 void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY);
-u32 claim_table_slot(u8 *table, u32 a, u32 b, u32 c, s32 d, s32 e, u32 f);
+u8 claim_table_slot(void *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y, s32 lifetime);
 void update_slot_bounds(u8 **table, u8 idx);
 void *init_slot_table(void **tablePtr);
 extern const u8 gBgLayerTag[];

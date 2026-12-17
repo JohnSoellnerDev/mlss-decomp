@@ -185,7 +185,8 @@ struct BinaryOpArgs
 extern u8 *gUnk_03000FB8;
 extern u8 *gCurObj;
 extern u8 *gParty;
-void draw_text_prim(void *holder, u32 slotIndex, s32 left, s32 top, u32 width, u32 height, u32 a6, u32 flags, u32 sound, u32 langTable);
+struct TextHolder;
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 u32 mt19937_next(void);
 s32 rand_below(s32 n, u32 value);
 u32 atan2_angle(s32 x, s32 y);
@@ -1483,14 +1484,14 @@ u32 draw_text_item_raw(void *ctx, void *obj, void *unused, struct TextItemRec *r
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    draw_text_prim(obj, rec->byte0, rec->half4, rec->half8, width, height, rec->half10, flags, rec->byte18, rec->word1C);
+    draw_text_prim(obj, rec->byte0, rec->half4, rec->half8, width, height, rec->half10, flags, rec->byte18, (u8 **)rec->word1C);
     return 1;
 }
 
 /* Draws one text item from its record with the draw flags already stored in it (draw_text_item_raw repacks the style word instead). */
 u32 unknown_thumb_080eb9e0(void *ctx, void *holder, void *unused, struct TextItemRec *rec)
 {
-    draw_text_prim(holder, rec->byte0, rec->half4, rec->half8, (u8)(rec->wordC >> 8), (u8)rec->wordC, rec->half10, rec->half14, rec->byte18, rec->word1C);
+    draw_text_prim(holder, rec->byte0, rec->half4, rec->half8, (u8)(rec->wordC >> 8), (u8)rec->wordC, rec->half10, rec->half14, rec->byte18, (u8 **)rec->word1C);
     return 1;
 }
 

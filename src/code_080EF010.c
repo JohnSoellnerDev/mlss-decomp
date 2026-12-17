@@ -280,7 +280,8 @@ struct MoveToSlotArgs
 
 extern u8 gTextWidthTable[];
 extern u8 *gUnk_03000FCC;
-void draw_text_prim(void *a, u32 b, s32 c, s32 d, u32 e, u32 f, u32 g, u32 h, u32 i, u32 j);
+struct TextHolder;
+void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
  * the tail points to, keeps the box inside the screen, then draws it in the text holder gUnk_03000FCC. */
 u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
@@ -479,7 +480,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     left = boxX;
     span = (s16)tailX - left;
     flags = (u16)(flags - 0x100);
-    draw_text_prim(gUnk_03000FCC, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
-                   (u8)args[4], args[5]);
+    draw_text_prim((struct TextHolder *)gUnk_03000FCC, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
+                   (u8)args[4], (u8 **)args[5]);
     return 1;
 }

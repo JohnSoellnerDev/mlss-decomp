@@ -13,7 +13,8 @@ struct WindowObj;
 /* Party stats screen: tweens, window waves, stat numbers, OAM sprite helpers, and opening of party menus. */
 
 u32 screen_wave_frame(struct ScreenView *screen);
-void tween_move_to(struct ScreenView *screen, u8 index, u32 mode, u32 relative, s32 x, s32 y, u16 speed);
+/* Old-style definition: callers pass the arguments as full words. */
+void tween_move_to(struct ScreenView *screen, s32 index, u32 mode, u32 relative, s32 x, s32 y, s32 speed);
 u8 tween_step(struct ScreenView *screen, u8 index);
 void unknown_thumb_08121e42(struct ScreenView *screen);
 void screen_view_update(struct ViewOwner *owner);
