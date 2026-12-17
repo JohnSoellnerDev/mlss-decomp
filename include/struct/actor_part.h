@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/actor.h"
 
+/* The part holds a nested object at +0x08 with the same layout as struct Actor. */
 struct ActorPart
 {
     struct ActorPart *link; /* next part of a multi-part actor */

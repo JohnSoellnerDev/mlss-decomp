@@ -14,24 +14,7 @@
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
-
-struct ActorPart
-{
-    u8 filler0[0xB4];
-    u8 flagB4;
-    u8 fillerB5[0xBA - 0xB5];
-    s16 valueBA;
-    u8 fillerBC[0xD8 - 0xBC];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler1[0xEC - 0xE4];
-    s16 slot;
-    u8 filler2[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler3[0x11E - 0xF8];
-    u16 unk11E;
-};
+#include "struct/actor_part.h"
 
 /* The sprite node an object draws with (sprite_node_take). */
 struct ActorNode
@@ -181,7 +164,7 @@ void obj_child_timer_finish(struct Actor *obj)
         partObj->handler68 = (void (*)(struct Actor *))on_arrive;
         partObj->anim = (const u8 *)(s32)obj->anim;
         obj->anim = 0;
-        if (partObj->part->unkF6 == 0)
+        if (partObj->part->hp == 0)
         {
             obj_stop((struct Actor *)partObj);
             obj_release((struct PoolObj *)obj->child);

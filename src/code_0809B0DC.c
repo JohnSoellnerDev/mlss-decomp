@@ -24,6 +24,7 @@
 #include "gfx/sprite_list.h"
 #include "hero/hero_inline.h"
 #include "struct/hero_body.h"
+#include "struct/hero.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -85,12 +86,6 @@ extern u8 *gWorkBuf;
 extern u8 gUnk_02000460[];
 
 struct Hero;
-
-struct Hero
-{
-    u8 filler0[0x08];
-    struct HeroBody body;
-};
 
 extern struct World *gWorld;
 

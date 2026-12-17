@@ -19,6 +19,7 @@
 #include "gfx/sprite_objects.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/actor_part.h"
 
 extern struct World *gWorld;
 
@@ -36,20 +37,6 @@ struct HalfBits1_2
 #define SYS_OAM_BANK 0x888
 
 
-
-/* The part holds a nested object at +0x08 with the same layout as struct Actor. */
-struct ActorPart
-{
-    u8 filler0[0x08];
-    struct Actor sub8;
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-};
 
 static inline void set_rebuild_flag(struct Actor *obj)
 {
