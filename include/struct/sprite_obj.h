@@ -5,6 +5,15 @@
 
 struct SpritePart;
 
+/* The four 2-bit priority fields of SpriteObj.flags1F. */
+struct Attr1F
+{
+    u8 f0 : 2;
+    u8 f2 : 2;
+    u8 f4 : 2;
+    u8 f6 : 2;
+} __attribute__((packed));
+
 struct SpriteObj
 {
     u16 x;

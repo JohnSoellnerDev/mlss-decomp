@@ -39,14 +39,6 @@ struct TileRing
 };
 
 
-struct Attr1F
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-};
-
 /* One object's init data from the level table; obj_init_from_record copies it into the TransObj. */
 struct InitRecord
 {

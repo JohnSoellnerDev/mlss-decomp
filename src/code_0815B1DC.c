@@ -4,6 +4,7 @@
 #include "struct/half_bit0.h"
 #include "struct/class_vt.h"
 #include "struct/class_obj.h"
+#include "struct/sprite_obj.h"
 #include "struct/step_vt.h"
 #include "struct/game_mode_flags.h"
 #include "gfx/sprite_parts.h"
@@ -26,22 +27,6 @@ struct CamChar
     u32 unk00;
     s32 x;
     s32 y;
-};
-
-struct SpriteObj
-{
-    u8 filler0[0x0C];
-    u16 rotation; /* high byte: angle 0-255 */
-    u16 counter;
-    u8 filler10[0x12 - 0x10];
-    u8 flags12;
-    u8 filler13[0x1F - 0x13];
-    u8 lo2 : 2;
-    u8 b2 : 2;
-    u8 b4 : 2;
-    u8 b6 : 2;
-    u8 filler20;
-    u8 kind;
 };
 
 struct ObjClassVt
@@ -791,7 +776,7 @@ u32 obj_command(struct ClassObj *obj, u32 view, u16 speed, u32 cmd_arg, u8 cmd)
             *(u16 *)&obj->angle = 0x96;
             obj_step_pos18(*(void **)(gUnk_03001020 + 0x1CB8), -3);
             sprite = obj_get_sprite((struct TransObj *)obj);
-            kind = sprite->kind;
+            kind = sprite->unk21;
             *((u8 *)obj + 0x42) = kind;
             if (obj->kind == 0)
                 obj_set_sprite_kind((struct TransObj *)obj, 0x28);
@@ -861,7 +846,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
                 angle = -view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
             else if (obj->kind == 1)
                 angle = -view_angle((void *)view, obj->posX - 0x400, obj->posX + 0x400);
-            obj_get_sprite((struct TransObj *)obj)->rotation = angle << 8;
+            obj_get_sprite((struct TransObj *)obj)->unk0C = angle << 8;
         }
         break;
     case 3:
@@ -893,7 +878,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         obj->unk14 = 0;
         obj->unk1C = 0;
         obj->unk20 = 0;
-        obj_get_sprite((struct TransObj *)obj)->rotation = (*(struct SpriteObj **)obj)->rotation - 0x100;
+        obj_get_sprite((struct TransObj *)obj)->unk0C = (*(struct SpriteObj **)obj)->unk0C - 0x100;
         break;
     case 5:
         obj->state = 6;
@@ -902,7 +887,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
     {
         s32 floor;
 
-        obj_get_sprite((struct TransObj *)obj)->rotation = 0;
+        obj_get_sprite((struct TransObj *)obj)->unk0C = 0;
         obj->unk14 = 0;
         floor = obj->floorY;
         if (obj->posY > floor)
@@ -975,18 +960,18 @@ struct ClassObj *set_class_e7e0_ex(struct ClassObj *obj, void *record, u16 class
     obj->childA = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childA, 0x1C, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->childA);
-    obj->childA->flags12 |= 0x20; /* hidden until armed */
-    obj->childA->counter = obj->byte2C;
-    obj->childA->lo2 = obj->byte2D - 1;
-    obj->childA->b2 = obj->byte2D - 1;
-    obj->childA->b4 = obj->byte2D - 1;
-    obj->childA->b6 = obj->byte2D - 1;
+    obj->childA->unk12 |= 0x20; /* hidden until armed */
+    obj->childA->unkE = obj->byte2C;
+    ((struct Attr1F *)&obj->childA->flags1F)->f0 = obj->byte2D - 1;
+    ((struct Attr1F *)&obj->childA->flags1F)->f2 = obj->byte2D - 1;
+    ((struct Attr1F *)&obj->childA->flags1F)->f4 = obj->byte2D - 1;
+    ((struct Attr1F *)&obj->childA->flags1F)->f6 = obj->byte2D - 1;
 
     obj->childB = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->childB);
-    flags = obj->childB->flags12;
-    obj->childB->flags12 = flags | 0x20; /* hidden until it lands */
+    flags = obj->childB->unk12;
+    obj->childB->unk12 = flags | 0x20; /* hidden until it lands */
     return obj;
 }
 
@@ -1035,8 +1020,8 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
                 break;
             }
             ((struct Bits12 *)obj->childA)->unk12 = 0;
-            obj->childA->counter = 10;
-            obj->childA->lo2 = obj_get_sprite((struct TransObj *)obj)->lo2 - 1;
+            obj->childA->unkE = 10;
+            ((struct Attr1F *)&obj->childA->flags1F)->f0 = ((struct Attr1F *)&obj_get_sprite((struct TransObj *)obj)->flags1F)->f0 - 1;
             break;
         case DROP_STATE_FALL:
             obj->timer--;
@@ -1055,9 +1040,9 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
                 set_slot_value(0x44, -1);
                 sprite = obj_get_sprite((struct TransObj *)obj);
                 layer = &obj->byte2D;
-                sprite->lo2 = *layer - 1;
-                obj_get_sprite((struct TransObj *)obj)->b2 = *layer - 1;
-                obj_get_sprite((struct TransObj *)obj)->b4 = *layer - 1;
+                ((struct Attr1F *)&sprite->flags1F)->f0 = *layer - 1;
+                ((struct Attr1F *)&obj_get_sprite((struct TransObj *)obj)->flags1F)->f2 = *layer - 1;
+                ((struct Attr1F *)&obj_get_sprite((struct TransObj *)obj)->flags1F)->f4 = *layer - 1;
                 ((struct Bits12 *)obj->childB)->unk12 = 0;
                 cam_start_wobble(*(void **)(gUnk_03001020 + 0x1CBC), (s16)obj->vy);
                 obj->timer = 0x14;
@@ -1094,18 +1079,18 @@ struct ClassObj *set_class_e7a0_ex(struct ClassObj *obj, void *record, u16 class
     obj->childA = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childA, 0x20, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->childA);
-    obj->childA->counter = 0;
-    obj->childA->lo2 = 2;
-    obj->childA->b2 = 2;
-    obj->childA->b4 = 2;
-    obj->childA->flags12 |= 0x20; /* hidden */
+    obj->childA->unkE = 0;
+    ((struct Attr1F *)&obj->childA->flags1F)->f0 = 2;
+    ((struct Attr1F *)&obj->childA->flags1F)->f2 = 2;
+    ((struct Attr1F *)&obj->childA->flags1F)->f4 = 2;
+    obj->childA->unk12 |= 0x20; /* hidden */
 
     obj->childB = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->childB);
     {
-        u32 flags = obj->childB->flags12;
-        obj->childB->flags12 = flags | 0x20; /* hidden */
+        u32 flags = obj->childB->unk12;
+        obj->childB->unk12 = flags | 0x20; /* hidden */
     }
     return obj;
 }
