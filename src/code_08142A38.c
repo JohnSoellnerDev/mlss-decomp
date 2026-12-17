@@ -102,7 +102,7 @@ void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg r
 void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
 void load_record_fields_scaled(struct Enemy *obj, s16 index);
 void obj_state_run_advance(void *ctx, struct Enemy *ent);
-void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, ByteArg zero);
+void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relative);
 void enemy_timer_then_cell(u8 *owner, struct Enemy *ent, void **out);
 void enemy_hop_face_partner(void);
 u32 mt19937_next(void);
@@ -195,7 +195,7 @@ void enemy_start_return_home(void *owner, struct Enemy *ent, void **out)
     cell = div(facing, 2);
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
     speed = *(u16 *)(rec + home->index * 2 + 0x46);
-    start_move_to(ent, home->homeX, home->homeY, speed, zero);
+    start_move_to((struct Obj *)ent, home->homeX, home->homeY, speed, zero);
     *out = enemy_wait_after_step_b;
 }
 
@@ -436,7 +436,7 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
         cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(face->dir, 2);
         obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
         speed = *(u16 *)(rec + home->index * 2 + 0x44);
-        start_move_to(ent, partner->posX + partner->vx * 20, partner->posY + partner->vy * 20, speed, zero);
+        start_move_to((struct Obj *)ent, partner->posX + partner->vx * 20, partner->posY + partner->vy * 20, speed, zero);
         return;
     }
     if (!step_pos_xy_plain((struct Obj *)ent))
@@ -528,7 +528,7 @@ void contact_states_enemy_return_home(void *owner, struct Enemy *ent, void **out
     cell = div(facing, 2);
     obj_set_cell_coord((struct FieldObj *)ent, cell, 0);
     speed = *(u16 *)(rec + home->index * 2 + 0x50);
-    start_move_to(ent, home->homeX, home->homeY, speed, zero);
+    start_move_to((struct Obj *)ent, home->homeX, home->homeY, speed, zero);
     *out = enemy_wait_after_step;
 }
 
@@ -921,7 +921,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Enemy *ent, void **o
 {
     register struct Enemy *self asm("r12") = ent;
     register void **nextState asm("r4") = out;
-    ByteArg zero = {0};
+    u8 zero = 0;
     struct Enemy *target;
     register struct Enemy *pos asm("r3");
     u16 speed;
@@ -932,7 +932,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Enemy *ent, void **o
     self->homeX = (pos = self, pos->posX);
     self->homeY = pos->posY;
     speed = *(u16 *)((u8 *)(struct EnemyAiRecord *)self->rec + self->index * 2 + 0x2A);
-    start_move_to(self, target->posX + (target->vx << 4), target->posY + (target->vy << 4), speed, zero);
+    start_move_to((struct Obj *)self, target->posX + (target->vx << 4), target->posY + (target->vy << 4), speed, zero);
     *nextState = enemy_after_step_box_check;
 }
 
