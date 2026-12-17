@@ -260,7 +260,7 @@ void hero_select_step(struct MenuOwner *owner)
         break;
     case 2:
         ((struct FigFlags7F *)&((struct Fig *)gWorld->active)->flags7F)->bit3 = 1;
-        ((struct { u8 low7 : 7; u8 bit7 : 1; } *)&((struct WorldView *)gWorld)->unk345)->bit7 = 1;
+        ((struct { u8 low7 : 7; u8 bit7 : 1; } *)&gWorld->unk345)->bit7 = 1;
         set_world_mode_byte(6);
         owner->state = hero_select_frame;
         set_world_effect(2);
@@ -509,7 +509,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     if (cursor != gWorld->cursor344)
     {
         gWorld->cursor344 = cursor;
-        ((struct LevelBits *)&((struct WorldView *)gWorld)->b2BF)->level = level;
+        ((struct LevelBits *)&gWorld->flags2BF)->level = level;
         hero = (struct PartyHero *)gParty + ~active->unkEC;
         kind = sel > 2 ? (sel <= 5 ? 1 : 2) : 0;
         cost = 0;
@@ -537,7 +537,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     }
     else if (level != oldLevel)
     {
-        ((struct LevelBits *)&((struct WorldView *)gWorld)->b2BF)->level = level;
+        ((struct LevelBits *)&gWorld->flags2BF)->level = level;
         gWorld->levels318 = (gWorld->levels318 & ~(3 << (sel * 2))) | (level << (sel * 2));
         set_world_effect(1);
         upload_obj_tiles((u16)level);
@@ -1155,22 +1155,22 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             switch (gWorld->flags2BF >> 6)
             {
             case 0:
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b2 = 1;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b3 = 1;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b4 = 1;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b5 = 1;
+                ((struct ByteBits *)&gWorld->flagsC)->b2 = 1;
+                ((struct ByteBits *)&gWorld->flagsC)->b3 = 1;
+                ((struct ByteBits *)&gWorld->flagsC)->b4 = 1;
+                ((struct ByteBits *)&gWorld->flagsC)->b5 = 1;
                 break;
             case 1:
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b2 = 0;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b3 = 0;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b4 = 1;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b5 = 1;
+                ((struct ByteBits *)&gWorld->flagsC)->b2 = 0;
+                ((struct ByteBits *)&gWorld->flagsC)->b3 = 0;
+                ((struct ByteBits *)&gWorld->flagsC)->b4 = 1;
+                ((struct ByteBits *)&gWorld->flagsC)->b5 = 1;
                 break;
             case 2:
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b2 = 0;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b3 = 0;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b4 = 0;
-                ((struct ByteBits *)&((struct WorldView *)gWorld)->flagsC)->b5 = 0;
+                ((struct ByteBits *)&gWorld->flagsC)->b2 = 0;
+                ((struct ByteBits *)&gWorld->flagsC)->b3 = 0;
+                ((struct ByteBits *)&gWorld->flagsC)->b4 = 0;
+                ((struct ByteBits *)&gWorld->flagsC)->b5 = 0;
                 break;
             }
             break;
@@ -1241,7 +1241,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
             for (i = 0; i < 8; i++)
                 ((struct ByteBits *)((u8 *)((struct Fig *)gWorld->slots[i]) + 0x122))->b6 = 0;
-            ((struct ByteBits *)&((struct WorldView *)gWorld)->b2C0)->b3 = 1;
+            ((struct ByteBits *)&gWorld->figMode2C0)->b3 = 1;
         }
         else
         {
@@ -1250,7 +1250,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
             for (i = 0; i < 8; i++)
                 ((struct ByteBits *)((u8 *)((struct Fig *)gWorld->slots[i]) + 0x122))->b6 = 0;
-            ((struct ByteBits *)&((struct WorldView *)gWorld)->b2C0)->b3 = 1;
+            ((struct ByteBits *)&gWorld->figMode2C0)->b3 = 1;
         }
         state_status_release((struct Owner *)((struct Panel *)gWorld->statusObj));
         release_marker_object();

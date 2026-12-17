@@ -594,7 +594,7 @@ void start_timer_display(void)
     {
         timerTask = task_create_list_4c((u32)scroll_text_step, 0);
         gWorld->timerObj = timerTask;
-        ((struct Flags0B *)&((struct WorldView *)gWorld)->flags0B)->bit6 = 1;
+        ((struct Flags0B *)&gWorld->flags0B)->bit6 = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, (u32)update_voice_message);
         gWorld->timerObj->unkC = windowLine;
         windowLine->unk16 = gUnk_0200001A;
@@ -1010,7 +1010,7 @@ void child_slide_to_bg2(struct Obj *obj)
    status slots are updated; when it runs out it is reset, the status slots are set up again and updated. */
 void countdown_world_counter(struct Obj *obj)
 {
-    s16 *counter = (s16 *)&((struct WorldView *)gWorld)->counter314;
+    s16 *counter = (s16 *)&gWorld->counter314;
 
     if ((*counter -= 0x400) > 0)
     {

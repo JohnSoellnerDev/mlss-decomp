@@ -410,7 +410,7 @@ void state_update_hero_markers(struct StateOwner *owner)
     }
     if (modes == 0)
     {
-        ((struct ChooseBit0 *)&((struct WorldView *)gWorld)->level2BF)->b0 = 0;
+        ((struct ChooseBit0 *)&gWorld->flags2BF)->b0 = 0;
         if (gWorld->timer2D6 != 0)
             state_hero_anim_begin(owner);
         else

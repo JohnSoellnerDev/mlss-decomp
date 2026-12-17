@@ -1314,7 +1314,7 @@ void start_voice_message(struct Owner *owner)
             break;
         more = track_run(voice);
     } while (more != 0);
-    *(s8 *)&((struct WorldView *)gWorld)->flags0B &= ~0x40;
+    *(s8 *)&gWorld->flags0B &= ~0x40;
     owner->state = (void (*)(struct Owner *))scroll_text_step;
     owner->timer = 90;
 }

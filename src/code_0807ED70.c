@@ -202,7 +202,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                            ((struct DispObj *)((void *)gWorld->menu248))->unk36, ((struct DispObj *)((void *)gWorld->menu248))->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)((void *)gWorld->menu248))->unk36;
         sub_08117380((void *)gWorld->menu248);
-        ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0C)->bit1 = 1;
+        ((struct Bits0C *)&gWorld->flagsC)->bit1 = 1;
     }
 }
 
@@ -514,7 +514,7 @@ void body_set_pose(s32 art, struct HeroBody *body, s32 x, s32 y)
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
-        ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0B)->bit0 = 1;
+        ((struct Bits0C *)&gWorld->flags0B)->bit0 = 1;
         if ((gWorld->mode.byte & 0xC0) == 0xC0)
         {
             switch (gWorld->unk0E)
@@ -762,7 +762,7 @@ void display_flush(void)
     if (gWorld->flagsC & 2)
     {
         sub_0811733C((void *)gWorld->menu248, 1);
-        ((struct Bits0C *)&((struct SpriteState *)gWorld)->flags0C)->bit1 = 0;
+        ((struct Bits0C *)&gWorld->flagsC)->bit1 = 0;
     }
 }
 

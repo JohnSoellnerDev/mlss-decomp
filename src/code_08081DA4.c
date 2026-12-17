@@ -452,7 +452,7 @@ void state_wait_arrival(struct SpriteTask *task)
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = hp;
-        ((struct SpriteLo2Bits *)&((struct SpriteState *)gWorld)->unk2C0)->lo2 = 1;
+        ((struct SpriteLo2Bits *)&gWorld->figMode2C0)->lo2 = 1;
         world = (struct SpriteState *)gWorld;
         notOdd = ~obj->head->unkEC & 1;
         ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
@@ -817,7 +817,7 @@ void state_clear_mode_bit(struct SpriteTask *task)
 {
     if (gWorld->flags2BF & 0x20)
     {
-        ((struct SpriteModeBits *)&((struct SpriteState *)gWorld)->unk2BF)->bit5 = 0;
+        ((struct SpriteModeBits *)&gWorld->flags2BF)->bit5 = 0;
         set_flag_2_2((void *)gWorld->cur);
         task->next = state_wait_idle;
         task->next(task);
@@ -1043,7 +1043,7 @@ void state_wait_mode_bit1(struct SpriteTask *task)
     }
     else if (gWorld->flags0B & 2)
     {
-        ((struct SpriteStateBits *)&((struct SpriteState *)gWorld)->unkB)->bit1 = 0;
+        ((struct SpriteStateBits *)&gWorld->flags0B)->bit1 = 0;
     }
     else
     {
@@ -1163,12 +1163,12 @@ void refresh_sprite_display(void)
             }
         }
     }
-    ((struct WorldUnpackBits *)&((struct SpriteState *)gWorld)->unkB)->unpackBusy = 0;
+    ((struct WorldUnpackBits *)&gWorld->flags0B)->unpackBusy = 0;
     for (i = 0; i < 0x20; i++)
     {
         if (gUnk_03000C88[i] != 0)
         {
-            ((struct WorldUnpackBits *)&((struct SpriteState *)gWorld)->unkB)->unpackBusy = 1;
+            ((struct WorldUnpackBits *)&gWorld->flags0B)->unpackBusy = 1;
             break;
         }
     }

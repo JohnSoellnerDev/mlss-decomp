@@ -570,7 +570,7 @@ void state_message(struct StateOwner *owner)
     figPart = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
     msgText = (world->flags2C0 & 4) ? 0x2039 : 0x2068;
     sprite_set_action(figPart, 2, msgText, 0);
-    ((struct FigBits *)&((struct FigWorld *)gWorld)->flags2C0)->mode = 2;
+    ((struct FigBits *)&gWorld->figMode2C0)->mode = 2;
     owner->callback = (u32)state_fig_active_call;
 }
 
@@ -774,7 +774,7 @@ void figure_pair_step(struct FigObj *obj)
         *(u32 *)dstY = part->unk14;
         dstH = dstY + 4;
         *(u32 *)dstH = part->unk18;
-        ((struct FigBits *)&((struct FigWorld *)gWorld)->flags2C0)->mode = 2;
+        ((struct FigBits *)&gWorld->figMode2C0)->mode = 2;
         obj->unk4 = *(u32 *)(gWorkBuf + 0x8E58);
         obj->unk10 = 0xA;
     }

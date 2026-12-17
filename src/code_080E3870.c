@@ -116,7 +116,7 @@ struct SpinTask *sub_080E3870(s32 n)
         *slot = *(void **)&sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
-    ((struct FlagsB *)&((struct WorldRef *)gWorld)->flagsB)->bit5 = 0;
+    ((struct FlagsB *)&gWorld->flags0B)->bit5 = 0;
     task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, 0);
     task->unk12 = (n > 0) ? 0 : 0x4000;
     task->unk14 = n;

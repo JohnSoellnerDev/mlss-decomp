@@ -403,7 +403,7 @@ void obj_slot_update(struct Actor *obj)
     {
         second = (struct Rec *)obj->data;
         if ((s32)((struct Rec *)gWorld->fig[1]) != 0)
-            first = ((struct CandMgr *)gWorld)->slotTab[*slot + 8];
+            first = (struct Rec *)gWorld->slots[*slot + 8];
         else
             first = NULL;
     }
@@ -411,7 +411,7 @@ void obj_slot_update(struct Actor *obj)
     {
         first = (struct Rec *)obj->data;
         if ((s32)((struct Rec *)gWorld->fig[1]) != 0)
-            second = ((struct CandMgr *)gWorld)->slotTab[*slot + 8];
+            second = (struct Rec *)gWorld->slots[*slot + 8];
         else
             second = NULL;
     }
@@ -436,7 +436,7 @@ void obj_slot_update(struct Actor *obj)
                 ((struct Actor *)((u8 *)second + 8))->state = start_placement;
         }
     }
-    ((struct PoseFlags11 *)&((struct CandMgr *)gWorld)->flags0C)->bit6 = 0;
+    ((struct PoseFlags11 *)&gWorld->flagsC)->bit6 = 0;
     obj->state = obj_place_start;
 }
 

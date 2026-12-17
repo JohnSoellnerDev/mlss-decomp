@@ -671,7 +671,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         h->unk12D = entry[0x38] + 1;
         part_add_bonus(h);
         if (h->unk12D == 0x1D)
-            ((struct Bit0Byte *)&((struct SpriteWorld *)gWorld)->unkD)->bit0 = 1;
+            ((struct Bit0Byte *)&gWorld->flags)->bit0 = 1;
     }
     else
     {
@@ -814,7 +814,7 @@ void release_object(struct SpriteEntry *obj)
         bits->kind = 0;
         if (obj->type == 0x1D)
         {
-            ((struct Bit0Byte *)&((struct SpriteWorld *)gWorld)->unkD)->bit0 = 0;
+            ((struct Bit0Byte *)&gWorld->flags)->bit0 = 0;
         }
     }
 }
@@ -1536,7 +1536,7 @@ void draw_sprite_nodes(void)
         if (anyPlaced)
             gModelCtx->unk38 = oamCursor;
     }
-    ((struct OamRowBits *)&((struct SpriteWorld *)gWorld)->oamRow)->layer = oamLayer;
+    ((struct OamRowBits *)&gWorld->lock)->layer = oamLayer;
 }
 
 /* Writes `count` sprite parts into the OAM entry list at *oamList (each entry links to the next at +0x10,
@@ -1761,6 +1761,6 @@ u32 emit_active_parts_oam(u32 oam)
         }
         level--;
     }
-    ((struct OamRowBits *)&((struct SpriteWorld *)gWorld)->oamRow)->layer = level;
+    ((struct OamRowBits *)&gWorld->lock)->layer = level;
     return out;
 }

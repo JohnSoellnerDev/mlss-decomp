@@ -310,7 +310,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             owner->callback = (u32)state_free_saved_list;
             for (i = 0; i < 8; i++)
                 ((struct FlagBits56 *)&((struct WorldObj *)gWorld->slots[i])->flags122)->b6 = 0;
-            ((struct FlagBit3 *)&((struct WorldView *)gWorld)->figMode)->b3 = 1;
+            ((struct FlagBit3 *)&gWorld->figMode2C0)->b3 = 1;
             state_status_release(gWorld->statusObj);
             release_marker_object();
             spawn_linked_children();
