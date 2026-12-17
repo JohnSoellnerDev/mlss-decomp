@@ -469,8 +469,8 @@ void state_create_result_entries(struct Owner *owner)
     for (; i < 6; i++)
     {
         ((struct WorldView *)gWorld)->entry380[i] = create_display_entry(owner,
-            ((struct LevelUpBuf *)gWorkBuf)->stats[i] - ((struct LevelUpBuf *)gWorkBuf)->before[i],
-            ((struct LevelUpBuf *)gWorkBuf)->before[i], 0x999,
+            ((struct LevelUpBuf *)gWorkBuf)->stats[i] - ((struct LevelUpBuf *)gWorkBuf)->before.list[i],
+            ((struct LevelUpBuf *)gWorkBuf)->before.list[i], 0x999,
             row_y2, row_y, row_y, 0xC, 0xC0, stat_x, width, gain_x, width);
         gain_x += 0x10;
         stat_x += 0x10;

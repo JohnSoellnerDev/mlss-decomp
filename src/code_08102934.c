@@ -5,6 +5,7 @@
 #include "struct/sprite_bits1_f.h"
 #include "struct/sprite_flags.h"
 #include "struct/figure.h"
+#include "struct/level_up_buf.h"
 #include "struct/display_entry.h"
 #include "struct/text_row12.h"
 #include "struct/sprite.h"
@@ -23,26 +24,6 @@
 extern struct World *gWorld;
 
 extern struct Sys gSys;
-
-/* gWorkBuf during the level-up screens: a hero's six stats before the level-up, after it, and the
- * gains (the 16-bit bit-fields store the value before working out the address, as the game does). */
-struct LevelUpBuf
-{
-    u8 filler0[0x8E10];
-    u16 hp : 16;
-    u16 bp : 16;
-    u16 pow : 16;
-    u16 def : 16;
-    u16 speed : 16;
-    u16 stache : 16;
-    u16 stats[6];
-    u16 hpGain : 16;
-    u16 bpGain : 16;
-    u16 powGain : 16;
-    u16 defGain : 16;
-    u16 speedGain : 16;
-    u16 stacheGain : 16;
-};
 
 struct FigureFlags81
 {
@@ -947,12 +928,12 @@ void state_figure_jump_start(struct Owner *owner)
     work->defGain = defGain;
     work->speedGain = speedGain;
     work->stacheGain = stacheGain;
-    work->hp = *(u16 *)((u8 *)member + 0x10);
-    work->bp = *(u16 *)((u8 *)member + 0x16);
-    work->pow = *(u16 *)((u8 *)member + 0x1A);
-    work->def = *(u16 *)((u8 *)member + 0x22);
-    work->speed = *(u16 *)((u8 *)member + 0x1E);
-    work->stache = *(u16 *)((u8 *)member + 0x26);
+    work->before.stat.hp = *(u16 *)((u8 *)member + 0x10);
+    work->before.stat.bp = *(u16 *)((u8 *)member + 0x16);
+    work->before.stat.pow = *(u16 *)((u8 *)member + 0x1A);
+    work->before.stat.def = *(u16 *)((u8 *)member + 0x22);
+    work->before.stat.speed = *(u16 *)((u8 *)member + 0x1E);
+    work->before.stat.stache = *(u16 *)((u8 *)member + 0x26);
     owner->scrollStep = partyIdx;
 }
 

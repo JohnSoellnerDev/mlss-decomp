@@ -5,7 +5,6 @@
 #include "struct/entry.h"
 #include "struct/item_entry.h"
 #include "struct/menu.h"
-#include "struct/owner.h"
 #include "struct/work.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
@@ -25,6 +24,24 @@
 extern struct World *gWorld;
 
 extern struct Sys gSys;
+
+struct Owner
+{
+    u32 unk0;
+    void (*state)(struct Owner *);
+    struct Sprite *sprite;
+    struct Figure *fig;
+    s16 timer;
+    s16 posX;
+    s16 posY;
+    s16 index;
+    s16 scrollStep;
+    u8 filler1A[0x38 - 0x1A];
+    s32 baseX;
+    s32 baseY;
+    u8 filler40[0x6C - 0x40];
+    struct ModeBlock *block;
+};
 
 struct MsBits
 {
