@@ -1255,7 +1255,8 @@ void refresh_hud_tiles(u8 *ctx)
 /* Writes one OAM entry for a sprite at (x, y) and returns the next entry. Nothing is written when the
    sprite lies entirely above the screen: y is negative and above the limit gTimeTemplate[shape][size]
    (sprite heights, indexed by shape and size). */
-u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV)
+u16 *draw_sprite(oam, x, y, mode, shape, size, tile, prio, palette, flipH, flipV)
+    u16 *oam; s16 x; s16 y; u8 mode; u8 shape; u8 size; u16 tile; u8 prio; u8 palette; u8 flipH; u8 flipV;
 {
     u8 heights[3][4];
     u16 attrY;

@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/obj_pos.h"
+#include "struct/game_state.h"
 #include "structs.h"
 #include "transition.h"
 #include "minigame/jump_rope.h"
@@ -11,9 +13,9 @@
 
 extern struct Sys gSys;
 
-extern u8 *gGamePtr;
+extern struct GameState *gGamePtr;
 extern u16 gUnk_02000048[]; // WININ shadow (WIN0H/WIN0V at -8/-4, BLDCNT/BLDALPHA at +8)
-extern u8 gUnk_02000050[];
+extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
 extern u16 gUnk_0200000C;
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionRec[];
@@ -67,7 +69,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
             vu16 *p;
 
             *(vu16 *)0x02000000 &= 0xFBFF;
-            p = (vu16 *)gUnk_02000050;
+            p = &gUnk_02000050;
             *p = skip_flag;
             p += 2;
             *p = skip_flag;
@@ -81,7 +83,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
         if (obj_anim_fall_step(*(void **)(game + 0x1CA0)) != 3)
             break;
         obj->unk24 = gUnk_0200000C & 3;
-        player = (u32 *)(gGamePtr + 0x1C9C);
+        player = (u32 *)&gGamePtr->charB;
         obj->stepX = (*(s32 *)(*player + 4) - 0x7800) / 50;
         obj->stepY = (*(s32 *)(*player + 8) - 0x5000) / 50;
         obj->size = 0xA000;
@@ -122,7 +124,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
         {
             rec = heap_alloc2(0xC, 1, gHeapTagTransitionRec, 0);
             obj_reset_e400(rec);
-            ((struct TransRec *)rec)->klass4 = (u32)gTransitionClassDf20;
+            ((struct TransRec *)rec)->table = (const struct ClassVt *)gTransitionClassDf20;
             *(u32 *)((u8 *)rec + 8) = 0;
             *(void **)(game + GAME_1CAC) = rec;
         }
@@ -134,10 +136,10 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 #include "transition.h"
 
 extern u8 gGameMode[];
-extern u8 *gGamePtr;
+extern struct GameState *gGamePtr;
 extern u8 *gUnk_03001014;
 extern u8 gText[];
-extern u8 gUnk_02000050[];
+extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
 extern u16 gUnk_02000008;
 extern u16 gUnk_02000004;
 extern u16 gUnk_02000080;
@@ -210,7 +212,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
             sync_script_vars();
         if (status == 1)
         {
-            if (GAME_MODE_S5 > 5 && gGamePtr[GAME_STATE] > 4)
+            if (GAME_MODE_S5 > 5 && gGamePtr->sceneState > 4)
             {
                 struct TransRec *rec;
 
@@ -218,7 +220,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
                 obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
                 rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
                 obj_reset_e400((struct TransObj *)rec);
-                rec->klass4 = (u32)gTransitionClassDec0;
+                rec->table = (const struct ClassVt *)gTransitionClassDec0;
                 rec->unk14 = 0;
                 *(void **)(game + GAME_1CAC) = rec;
             }
@@ -238,7 +240,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
             obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
             rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
             obj_reset_e400((struct TransObj *)rec);
-            rec->klass4 = (u32)gTransitionClassDec0;
+            rec->table = (const struct ClassVt *)gTransitionClassDec0;
             rec->unk14 = 0;
             *(void **)(game + GAME_1CAC) = rec;
             return 1;
@@ -247,7 +249,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         {
             if (GAME_MODE_S5 > 5)
             {
-                if (*(s16 *)(*(u8 **)(gGamePtr + 0x1CB0) + 0x1C) == 0)
+                if (*(s16 *)((u8 *)gGamePtr->mainObj + 0x1C) == 0)
                     game_var_write(0x1D, 0);
                 else
                     game_var_write(0x1D, 1);
@@ -348,7 +350,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         skip = gGameMode[1] & 0x80;
         if (skip)
         {
-            vu16 *bld = (vu16 *)gUnk_02000050;
+            vu16 *bld = &gUnk_02000050;
 
             *bld = 0;
             bld += 2;
@@ -356,7 +358,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         }
         else
         {
-            reg = (vu16 *)gUnk_02000050;
+            reg = &gUnk_02000050;
             *reg = 0xDF;
             REG_BLDCNT = *reg;
             reg += 2;
@@ -373,18 +375,13 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 #include "ram_routines.h"
 
 /* x, y in 24.8 fixed point */
-struct DdfPos
-{
-    s32 x;
-    s32 y;
-};
 
 /* an object of the game's pool (and the two characters) */
 struct DdfChar
 {
     u8 filler0[4];
-    struct DdfPos pos;      /* 0x04 */
-    struct DdfPos prev;     /* 0x0C */
+    struct ObjPos pos;      /* 0x04 */
+    struct ObjPos prev;     /* 0x0C */
     u16 unk14;
     u8 filler16[2];
     u16 unk18;
@@ -454,17 +451,17 @@ struct TransDf00
     s32 state;
     struct TransSub *sub;
     s32 timer;
-    struct DdfPos savedA;           /* 0x0C */
-    struct DdfPos savedB;           /* 0x14 */
+    struct ObjPos savedA;           /* 0x0C */
+    struct ObjPos savedB;           /* 0x14 */
     s32 value;                      /* 0x1C */
-    struct DdfPos pos5;             /* 0x20 */
-    struct DdfPos pos6;             /* 0x28 */
+    struct ObjPos pos5;             /* 0x20 */
+    struct ObjPos pos6;             /* 0x28 */
     void *win;                      /* 0x30 */
     u8 filler34[4];
     struct DdfChar *mark;           /* 0x38 */
     s32 base;                       /* 0x3C */
     s32 iris;                       /* 0x40 */
-    struct DdfPos savedFocus;       /* 0x44 */
+    struct ObjPos savedFocus;       /* 0x44 */
     struct DdfChar *focus;          /* 0x4C */
 };
 
@@ -496,7 +493,7 @@ static inline struct DdfChar *ddf_find_kind(struct DdfGame *game, s32 kind)
 }
 
 /* Puts a character back at a saved position (its previous position too). */
-static inline void ddf_char_put(struct DdfChar *o, struct DdfPos *pos)
+static inline void ddf_char_put(struct DdfChar *o, struct ObjPos *pos)
 {
     o->pos = *pos;
     o->prev = *pos;
@@ -594,14 +591,14 @@ void obj_set_flag_08(struct Obj *obj, s32 on);
 void obj_set_flag_01(struct Obj *obj);
 struct CamXY;
 void obj_place_on_screen(struct Obj *obj, struct CamXY *cam);
-struct DdfPos *obj_ofs_addr(void *obj);
+struct ObjPos *obj_ofs_addr(struct Obj *obj);
 s32 obj_get_base(struct Obj *obj);
 
 /* Puts the camera back over character A. */
 static inline void ddf_cam_to_char(struct DdfGame *game)
 {
-    struct DdfPos pos;
-    struct DdfPos *rel;
+    struct ObjPos pos;
+    struct ObjPos *rel;
 
     *&pos = game->charA->pos;
     pos.x -= game->camX;
@@ -660,7 +657,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         break;
     case 0x21:
     {
-        struct DdfPos pos;
+        struct ObjPos pos;
 
         if ((gSys.keys[0].pressed & 1) == 0)
             break;
@@ -706,16 +703,16 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         break;
     case 0x1A:
     {
-        struct DdfPos pos;
-        struct DdfPos *rel;
-        struct DdfPos *ofs;
+        struct ObjPos pos;
+        struct ObjPos *rel;
+        struct ObjPos *ofs;
         s32 dx;
         s32 dy;
 
         obj_slide_advance(game->win);
         *&pos = game->charA->pos;
-        pos.x += obj_ofs_addr(game->cam)->x;
-        ofs = obj_ofs_addr(game->cam);
+        pos.x += obj_ofs_addr((struct Obj *)game->cam)->x;
+        ofs = obj_ofs_addr((struct Obj *)game->cam);
         rel = &pos;
         rel->y += ofs->y;
         dx = game->charB->pos.x - pos.x;
@@ -1174,7 +1171,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
         rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
         obj_reset_e400(rec);
-        ((struct TransRec *)rec)->klass4 = (u32)gTransitionClassDec0;
+        ((struct TransRec *)rec)->table = (const struct ClassVt *)gTransitionClassDec0;
         ((struct TransRec *)rec)->unk14 = 0;
         *next = rec;
         return 1;

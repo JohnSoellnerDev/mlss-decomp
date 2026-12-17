@@ -40,12 +40,19 @@ struct TransIris
     s32 unk24;
 };
 
+struct ClassVt;
+struct TransChar;
+
+/* A transition step record: its state, the class table it runs, the two characters and its timers. */
 struct TransRec
 {
-    u8 filler0[4];
-    u32 klass4;
-    u8 filler8[0xC];
+    u32 state;
+    const struct ClassVt *table;
+    struct TransChar *objA;
+    struct TransChar *objB;
+    s32 timer;
     s32 unk14;
+    s32 fade;
 };
 
 #endif // GUARD_TRANSITION_H

@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/game_state.h"
+#include "struct/char_obj.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sub_obj.h"
@@ -60,25 +62,6 @@ struct Pair
     s32 unk04;
 };
 
-struct GameVars
-{
-    u8 filler0[0x1898 - 0x0];
-    void *objects[256];
-    struct SceneObj *unk1C98; /* the lead character the camera follows */
-    u8 filler1C9C[0x1CAC - 0x1C9C];
-    void *unk1CAC; /* transition scene object, stored by store_at_1cac */
-    u8 filler1CB0[0x1CB4 - 0x1CB0];
-    void *unk1CB4; /* camera object, placed by sub_0815A054 */
-    s32 unk1CB8; /* camera scroll X, 8.8 fixed point */
-    s32 unk1CBC; /* camera scroll Y */
-    u8 filler1CC0[0x1CC4 - 0x1CC0];
-    u16 unk1CC4;
-    u8 filler1CC6[0x1F20 - 0x1CC6];
-    u8 unk1F20;
-    u8 filler1F21[0x1F28 - 0x1F21];
-    s16 unk1F28; /* sound id last started by game_set_1f28; 0 once its cooldown ends */
-    u16 unk1F2A; /* frames left on that sound's cooldown (game_set_1f28 sets 0x5A) */
-};
 
 /* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
    water effect (gUnk_03001020 points at the scene): below the water line the hblank handlers
@@ -179,10 +162,10 @@ struct LineTables
     u16 unk1CC[0xE4];  /* per scanline: backdrop colour (BG palette entry 0) */
 };
 
-extern u8 gUnk_02000048[];
-extern u8 gUnk_02000050[];
+extern u16 gUnk_02000048[];
+extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
 extern u8 *gUnk_03001014;
-extern struct GameVars *gGamePtr;
+extern struct GameState *gGamePtr;
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
 extern const u8 gClassE280[];
@@ -432,11 +415,11 @@ void obj_set_char_offset(struct SceneObj *obj)
 
     if (obj->unk25 == 0)
     {
-        offset = gSceneStateTable_083CCAC0[gGamePtr->unk1F20].unk1C;
+        offset = gSceneStateTable_083CCAC0[gGamePtr->sceneState].unk1C;
     }
     else
     {
-        offset = gSceneStateTable_083CCAC0[gGamePtr->unk1F20].unk1C - 0x64;
+        offset = gSceneStateTable_083CCAC0[gGamePtr->sceneState].unk1C - 0x64;
     }
     obj->unk14 = offset;
     obj->unk24 = 2;
@@ -528,26 +511,26 @@ struct SceneObj *obj_create_e3c0(struct SceneObj *obj, void *record, u16 flags)
 }
 
 /* Counts down the cooldown of the sound set by game_set_1f28; when it runs out, clears the sound id. */
-void game_countdown_1f2a(struct GameVars *game)
+void game_countdown_1f2a(struct GameState *game)
 {
     s32 remaining;
 
-    remaining = game->unk1F2A - 1;
-    game->unk1F2A = remaining;
+    remaining = game->cooldownFrames - 1;
+    game->cooldownFrames = remaining;
     if ((s16)remaining < 0)
     {
-        game->unk1F28 = 0;
+        game->cooldownSound = 0;
     }
 }
 
 /* Plays sound `sound` (set_slot_value) and starts its 90-frame cooldown, unless it is already the
    sound that is cooling down. Hitting a hero with a field object calls this with sound 0x46. */
-void game_set_1f28(struct GameVars *game, s32 sound)
+void game_set_1f28(struct GameState *game, s32 sound)
 {
-    if (game->unk1F28 != sound)
+    if (game->cooldownSound != sound)
     {
-        game->unk1F28 = sound;
-        game->unk1F2A = 0x5A;
+        game->cooldownSound = sound;
+        game->cooldownFrames = 0x5A;
         set_slot_value(sound, -1);
     }
 }
@@ -581,7 +564,7 @@ void set_win_blend_shadow(void *unused, s32 mode)
         vu16 *p;
 
         *(vu16 *)0x02000000 &= 0xFBFF;
-        p = (vu16 *)gUnk_02000050;
+        p = &gUnk_02000050;
         *p = mode;
         p += 2;
         *p = mode;
@@ -589,16 +572,16 @@ void set_win_blend_shadow(void *unused, s32 mode)
 }
 
 /* Stores the transition scene object (value) in the game's transition slot. */
-void store_at_1cac(struct GameVars *game, void *value)
+void store_at_1cac(struct GameState *game, void *value)
 {
     game->unk1CAC = value;
 }
 
 /*
- * Returns the first object in the game's object pool (GameVars.objects, 0x100 entries, empty ones are
+ * Returns the first object in the game's object pool (GameState.objects, 0x100 entries, empty ones are
  * null) whose kind byte (unk25) is `kind` and whose sub byte (unk26) is `sub`. Returns 0 if none is.
  */
-struct SceneObj *pool_find_kind2(struct GameVars *game, s32 kind, s32 sub)
+struct SceneObj *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
 {
     s32 i = 0;
     void **entry = game->objects;
@@ -621,7 +604,7 @@ struct SceneObj *pool_find_kind2(struct GameVars *game, s32 kind, s32 sub)
 }
 
 /* Returns the first object in the game's pool (256 slots at objects) whose kind (unk25) is kind, or 0. */
-struct SceneObj *sub_08159F18(struct GameVars *game, s32 kind)
+struct SceneObj *sub_08159F18(struct GameState *game, s32 kind)
 {
     s32 i = 0;
     void **slot = game->objects;
@@ -638,7 +621,7 @@ struct SceneObj *sub_08159F18(struct GameVars *game, s32 kind)
 
 /* Creates an object from record in the first free slot of the game's object pool (objects, 0x100
    entries), stores it there and returns it. */
-void *sub_08159F78(struct GameVars *game, void *record)
+void *sub_08159F78(struct GameState *game, void *record)
 {
     s32 i;
     s32 slot;
@@ -656,9 +639,9 @@ found:
     return game->objects[slot] = obj_create(game, record);
 }
 
-/* Returns the index of the first empty entry in the game's object pool (GameVars.objects,
+/* Returns the index of the first empty entry in the game's object pool (GameState.objects,
    0x100 entries), or -1 if the pool is full. */
-s32 pool_first_free_slot(struct GameVars *game)
+s32 pool_first_free_slot(struct GameState *game)
 {
     void **entry;
     s32 slot;
@@ -675,22 +658,22 @@ s32 pool_first_free_slot(struct GameVars *game)
 }
 
 /* Puts the transition scene's camera object on screen: the lead character's position minus the
-   camera scroll (GameVars.unk1CB8/unk1CBC), placed by obj_place_on_screen. Same as the
+   camera scroll (GameState.camX/camY), placed by obj_place_on_screen. Same as the
    trans_place_cam_obj helper in code_081581B8. */
-void sub_0815A054(struct GameVars *game)
+void sub_0815A054(struct GameState *game)
 {
     struct Pair pos;
     s32 *p;
-    pos = *(struct Pair *)&game->unk1C98->unk04;
+    pos = *(struct Pair *)&game->charA->x;
     p = &pos.unk00;
-    p[0] -= game->unk1CB8;
-    p[1] -= game->unk1CBC;
-    obj_place_on_screen(game->unk1CB4, (struct CamXY *)p);
+    p[0] -= game->camX;
+    p[1] -= game->camY;
+    obj_place_on_screen((struct Obj *)game->camTarget, (struct CamXY *)p);
 }
 
 /* Runs the transition object's check (vtable slot unk14, given the object's data at unk10). When it
    returns 0 the transition has finished, and the scene is torn down with mode 3. */
-void transition_end_check(struct GameVars *game)
+void transition_end_check(struct GameState *game)
 {
     struct NewObj *transition = game->unk1CAC;
     const struct SceneVt *vtable = transition->unk04;
@@ -712,7 +695,7 @@ void irq_hblank_line(void)
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - scanline;
     REG_WIN0H = ((struct LineTables *)gUnk_03001014)->unk4[scanline];
-    if ((gGamePtr->unk1CC4 & 4) == 0)
+    if ((gGamePtr->flags & 4) == 0)
     {
         *(vu16 *)BG_PLTT = ((struct LineTables *)gUnk_03001014)->unk1CC[scanline];
     }
@@ -726,7 +709,7 @@ void irq_copy_tilemaps(void)
     *(u16 *)0x04000040 = *(u16 *)(gUnk_03001014 + 4);
     dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x1C));
     dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x840));
-    if ((gGamePtr->unk1CC4 & 4) != 0)
+    if ((gGamePtr->flags & 4) != 0)
     {
         dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x1064));
     }
@@ -1389,7 +1372,7 @@ static inline void transition_phaz_create(void **slot)
    display shadows, unpacks its tiles into VRAM, loads the palette with every channel doubled, keeps
    a shifted copy of the first 64 colours, creates its camera, score sprites, hblank line table and
    phase object, and fills the hblank lines. */
-struct GameVars *transition_scene_init(struct GameVars *game, u8 kind, u8 *data)
+struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *data)
 {
     const u8 *src;
     void *buf;
@@ -1422,7 +1405,7 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind, u8 *data)
     gUnk_03001020 = (u8 *)game;
 
     {
-        vu16 *p = (vu16 *)gUnk_02000050;
+        vu16 *p = &gUnk_02000050;
         *p = 0xDF;
         REG_BLDCNT = *p;
         p += 2;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/game_state.h"
 #include "structs.h"
 #include "struct/sub_obj.h"
 #include "struct/class_vt.h"
@@ -37,25 +38,6 @@ struct TileRing
     u16 mapH;
 };
 
-struct GameVars
-{
-    u8 filler0[0x1898 - 0x0];
-    void *objects[256];
-    struct SceneObj *unk1C98; /* the lead character the camera follows */
-    u8 filler1C9C[0x1CAC - 0x1C9C];
-    void *unk1CAC; /* transition scene object, stored by store_at_1cac */
-    u8 filler1CB0[0x1CB4 - 0x1CB0];
-    void *unk1CB4; /* camera object, placed by sub_0815A054 */
-    s32 unk1CB8; /* camera scroll X, 8.8 fixed point */
-    s32 unk1CBC; /* camera scroll Y */
-    u8 filler1CC0[0x1CC4 - 0x1CC0];
-    u16 unk1CC4;
-    u8 filler1CC6[0x1F20 - 0x1CC6];
-    u8 unk1F20;
-    u8 filler1F21[0x1F28 - 0x1F21];
-    s16 unk1F28; /* sound id last started by game_set_1f28; 0 once its cooldown ends */
-    u16 unk1F2A; /* frames left on that sound's cooldown (game_set_1f28 sets 0x5A) */
-};
 
 struct Attr1F
 {
@@ -181,7 +163,7 @@ extern const u8 gClassE4c0[];
 extern const u8 gClassE430[];
 extern const u8 gReleaseVtableE920[];
 extern const u8 gClassE8a0[];
-extern struct GameVars *gGamePtr;
+extern struct GameState *gGamePtr;
 
 u32 mt19937_next(void);
 extern const u8 gTransitionTagPhaz[];
@@ -978,7 +960,7 @@ void store_at_1e94(u8 *game, void *child)
     *(void **)(game + 0x1E94) = child;
 }
 
-struct SceneObj *pool_find_kind1_2(struct GameVars *game, s32 kind)
+struct SceneObj *pool_find_kind1_2(struct GameState *game, s32 kind)
 {
     s32 i = 0;
     void **slot = game->objects;
@@ -997,7 +979,7 @@ struct SceneObj *pool_find_kind1_2(struct GameVars *game, s32 kind)
 
 /* Spawns an object of the kind described by spec in the first free slot of the game's object pool
    (objects, 0x100 entries), stores it there and returns it. */
-void *sub_081604EC(struct GameVars *game, u8 *spec)
+void *sub_081604EC(struct GameState *game, u8 *spec)
 {
     s32 i;
     s32 slot;
@@ -1015,8 +997,8 @@ found:
     return game->objects[slot] = obj_spawn_by_kind(game, spec);
 }
 
-/* Index of the first empty slot in the game's object pool (GameVars.objects, 0x100 entries), or -1 if the pool is full. */
-s32 pool_first_free_slot_3(struct GameVars *game)
+/* Index of the first empty slot in the game's object pool (GameState.objects, 0x100 entries), or -1 if the pool is full. */
+s32 pool_first_free_slot_3(struct GameState *game)
 {
     s32 slot;
 
@@ -1034,7 +1016,7 @@ extern void *gUnk_0300101C;
  * (gUnk_0300101C, its lines start at +4) into the registers, then calls the scene's
  * frame handler. If the handler returns 0, the transition is over and transition_exit tears it down.
  */
-void game_dma3_scroll(struct GameVars *gv)
+void game_dma3_scroll(struct GameState *gv)
 {
     vu32 *dma3;
     u8 *scene;
@@ -1042,7 +1024,7 @@ void game_dma3_scroll(struct GameVars *gv)
     u32 done;
 
     dma3 = (vu32 *)0x040000D4;
-    dma3[0] = gv->unk1CBC;
+    dma3[0] = gv->camY;
     dma3[1] = (u32)gUnk_0300101C + 4;
     dma3[2] = 0x84000140;
     (void)dma3[2];

@@ -429,8 +429,8 @@ void obj_create_sprite_record(struct RecObj *obj)
 
 extern vu16 gUnk_02000004;
 extern u16 gUnk_02000040;
-extern u8 gUnk_02000048[];
-extern u8 gUnk_02000050[];
+extern u16 gUnk_02000048[];
+extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionBasic[];
 struct TransObj;
@@ -509,7 +509,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
             vu16 *p;
 
             *(vu16 *)0x02000000 &= 0xFBFF;
-            p = (vu16 *)gUnk_02000050;
+            p = &gUnk_02000050;
             *p = mode;
             p += 2;
             *p = mode;

@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/game_state.h"
+#include "transition.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/class_vt.h"
@@ -118,14 +120,14 @@ extern const u8 gClassE380[];
 extern const u8 gTransitionClassDea0[];
 extern const u8 gTransitionClassDf00[];
 extern const u8 gHeapTagObjInitBuf[];
-extern u8 gGameMode;
+extern u8 gGameMode[];
 
 u32 mt19937_next(void);
 extern const u8 gTransitionClassDee0[];
 u32 rand_below(u32 n, u32 r);
 
-extern u8 *gGamePtr;
-extern s16 *gUnk_03001014;
+extern struct GameState *gGamePtr;
+extern u8 *gUnk_03001014;
 
 struct TransCamObj
 {
@@ -167,16 +169,6 @@ struct GameModeSigned
 };
 
 
-struct TransRec
-{
-    u32 state;
-    const struct ClassVt *table;
-    struct TransChar *objA;
-    struct TransChar *objB;
-    s32 timer;
-    u8 filler14[4];
-    s32 fade;
-};
 
 struct TransGame
 {
@@ -496,7 +488,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
             obj_set_sprite_kind((struct TransObj *)scene->charB, 0xB);
         else
             obj_set_sprite_kind((struct TransObj *)scene->charB, 0xC);
-        mode = gGameMode & 0x1F;
+        mode = gGameMode[0] & 0x1F;
         if (mode == 1 || mode == 6)
             trans->aux = effect_create_sprites(heap_alloc2(0x10, 1, gHeapTagTransitionAux, 0));
         else
@@ -504,7 +496,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
         trans->state++;
         goto move;
     case 3:
-        mode = gGameMode & 0x1F;
+        mode = gGameMode[0] & 0x1F;
         if (mode == 1 || mode == 6)
             done = effect_step_c(trans->aux);
         else
@@ -542,7 +534,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
     case 5:
         if (--trans->timer > 0)
             goto move;
-        keepBlend = ((struct GameModeBytes *)&gGameMode)->flags1 & 0x80;
+        keepBlend = ((struct GameModeBytes *)gGameMode)->flags1 & 0x80;
         if (keepBlend)
         {
             vu16 *blend = &gUnk_02000050;
@@ -636,7 +628,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         trans->state++;
         /* fall through */
     case 3:
-        if (((struct GameModeSigned *)&gGameMode)->mode <= 5)
+        if (((struct GameModeSigned *)gGameMode)->mode <= 5)
             done = effect_step_d(trans->effD);
         else
             done = effect_step_a(trans->effA);
@@ -680,7 +672,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
-        keepBlend = ((struct GameModeBytes *)&gGameMode)->flags1 & 0x80;
+        keepBlend = ((struct GameModeBytes *)gGameMode)->flags1 & 0x80;
         if (keepBlend)
         {
             vu16 *blend = &gUnk_02000050;
@@ -757,7 +749,7 @@ struct TransObj *obj_init_alloc(struct TransObj *obj)
     obj->unk14.word = 0;
     obj->unk08.word = 0;
     obj->unk0C = 0;
-    mode = ((s32)((u32)gGameMode << 27)) >> 27;
+    mode = ((s32)((u32)gGameMode[0] << 27)) >> 27;
     if (mode <= 5)
     {
         buf = heap_alloc2(0x34, 1, gHeapTagObjInitBuf, 0);
@@ -776,11 +768,11 @@ struct TransObj *obj_init_alloc(struct TransObj *obj)
 void obj_update_scroll(struct TransObj *obj, u8 *arg)
 {
     struct ScrollSub *sub = obj->unk4C;
-    u8 *game = gGamePtr;
-    s32 *camX = (s32 *)(game + 0x1CB8);
+    struct GameState *game = gGamePtr;
+    s32 *camX = &game->camX;
     s32 subX = sub->unk04;
     s32 dx = (subX - *camX) >> 8;
-    void *target = *(void **)(game + 0x1CA8);
+    void *target = game->window;
 
     win_draw_text(target, arg, dx, 0x50, 1);
 }
@@ -797,11 +789,11 @@ s32 obj_is_ready(struct TransObj *obj)
 }
 
 /* Initialises a transition object (its fields cleared, unk04 set to the Df00 class) and points its
- * unk4C at the first object in the game's object pool (GameVars.unk1898, 0x100 slots) whose kind
+ * unk4C at the first object in the game's object pool (GameState.objects, 0x100 slots) whose kind
  * byte (unk25) is 0x13, or NULL when there is none. */
 struct TransObj *obj_init_find_type13(struct TransObj *obj)
 {
-    u8 *game;
+    struct GameState *game;
     u32 *poolSlot;
     s32 i;
     void *found;
@@ -814,7 +806,7 @@ struct TransObj *obj_init_find_type13(struct TransObj *obj)
     obj->unk38.word = 0;
     game = gGamePtr;
     i = 0;
-    poolSlot = (u32 *)(game + 0x1898);
+    poolSlot = (u32 *)game->objects;
     for (; i <= 0xFF; i++)
     {
         if (poolSlot[0] != 0 && ((u8 *)poolSlot[0])[0x25] == 0x13)
@@ -1023,11 +1015,11 @@ s32 obj_byte24_is_zero(struct TransObj *obj)
     return obj->unk24.byte == 0;
 }
 
-/* Sets up a timed transition: its start offset is the negated halfword at gGamePtr + 0x1F1C, it loads
+/* Sets up a timed transition: its start offset is the negated jumpSpeed of gGamePtr, it loads
  * record 2 into the object's sprite, and it runs for 10 frames in state 2. */
 void obj_init_timed_state(struct TransObj *obj)
 {
-    obj->unk18.half = -*(u16 *)(gGamePtr + 0x1F1C);
+    obj->unk18.half = -gGamePtr->jumpSpeed;
     obj_load_record((void *)obj->unk00.word, 2, 0, 0, 0);
     obj->unk34.pair.unk36 = 0xA;
     obj->unk24.byte = 2;
@@ -1202,7 +1194,7 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
         {
             s32 camY = cam->y;
 
-            sprite->attr1 = (((s32)*gUnk_03001014 << 8) - camY) >> 8;
+            sprite->attr1 = (((s32)*(s16 *)gUnk_03001014 << 8) - camY) >> 8;
         }
     }
 }

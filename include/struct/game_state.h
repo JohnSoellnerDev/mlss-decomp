@@ -35,6 +35,8 @@ struct GameState
     u8 filler1F21[0x1F24 - 0x1F21];
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
     s16 scoreRecord;
+    s16 cooldownSound; /* sound id last started by game_set_1f28; 0 once its cooldown ends */
+    u16 cooldownFrames; /* frames left on that sound's cooldown (game_set_1f28 sets 0x5A) */
 };
 
 #endif // GUARD_STRUCT_GAME_STATE_H

@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "struct/party.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/obj_list.h"
@@ -18,33 +19,13 @@
 
 extern struct Sys gSys;
 
-extern u8 *gParty;
+extern struct Party *gParty;
 extern u8 *gUnk_03000FF8;
 extern u8 *gUnk_03000FC0;
 struct SysTimer {
     u8 filler0[0x24];
     u32 frames;
 };
-
-/* One bro's stats in gParty (as in code_081171F8.c). */
-struct PartyHero
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u16 hpMaxBase;
-    u16 hpMax;
-    u16 bp;
-    u16 bpMaxBase;
-    u16 bpMax;
-    u8 filler1A[0x3C - 0x1A];
-};
-
-/* gParty, as an array of the two bros. */
-struct Party
-{
-    struct PartyHero members[2];
-};
-
 
 /* The object's second group of sprite slot lists (at +0x68: two words, then five lists). */
 struct SlotGroup
@@ -718,7 +699,7 @@ u32 draw_party_overview(u8 *screen, u32 oam)
 
     if (screen[0x188] != 0)
         oam = draw_bro_levels(screen, oam);
-    oam = draw_decimal_sprites(0x10, *(u16 *)(gParty + 0x88), oam, 0x6C, 8, 4, -1, 7);
+    oam = draw_decimal_sprites(0x10, gParty->coins, oam, 0x6C, 8, 4, -1, 7);
     frames = gSys.playTime;
     if (frames > 0x014988F0)
     {
@@ -763,11 +744,11 @@ u32 draw_party_overview(u8 *screen, u32 oam)
 
         for (member = 0; member <= 1; member++)
         {
-            oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].hp, oam, (u16)(0xA0 - member * 0x60), 0x50, 3, -1, -1);
-            oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].hpMax, oam, (u16)(0xC0 - member * 0x60), 0x54, 3, -1, -1);
+            oam = draw_decimal_sprites(8, gParty->bros[member].hp, oam, (u16)(0xA0 - member * 0x60), 0x50, 3, -1, -1);
+            oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, (u16)(0xC0 - member * 0x60), 0x54, 3, -1, -1);
             oam = (u32)draw_sprite((u16 *)oam, (s16)(0xB9 - member * 0x60), 0x58, 0, 0, 0, 0x49, 1, 0, 0, 0);
-            oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].bp, oam, (u16)(0xA0 - member * 0x60), 0x68, 3, -1, -1);
-            oam = draw_decimal_sprites(8, ((struct Party *)gParty)->members[member].bpMax, oam, (u16)(0xC0 - member * 0x60), 0x6C, 3, -1, -1);
+            oam = draw_decimal_sprites(8, gParty->bros[member].bp, oam, (u16)(0xA0 - member * 0x60), 0x68, 3, -1, -1);
+            oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, (u16)(0xC0 - member * 0x60), 0x6C, 3, -1, -1);
             oam = (u32)draw_sprite((u16 *)oam, (s16)(0xB9 - member * 0x60), 0x70, 0, 0, 0, 0x49, 1, 0, 0, 0);
             oam = (u32)draw_sprite((u16 *)oam, (s16)(0xBC - member * 0x60), 0x2C, 0, 0, 2, (u16)(tiles[member] + 0x20), 3, pals[member], 0, 0);
             oam = (u32)draw_sprite((u16 *)oam, (s16)(0xBC - member * 0x60), 0x4C, 0, 1, 1, (u16)(tiles[member] + 0x30), 3, pals[member], 0, 0);

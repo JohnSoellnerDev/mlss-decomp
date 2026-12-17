@@ -20,7 +20,7 @@
 #include "system/agb_main.h"
 #include "system/save_game.h"
 
-u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
+u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
 extern u8 *gUnk_03000FC0;
@@ -113,7 +113,7 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
             iconTile = 0x1DA;
         else if ((obj->mode & 0x7F) == 2)
             iconTile = 0x1DE;
-        oam = draw_sprite(oam, (s16)(obj->x >> 8), (s16)(obj->y >> 8), 0, 0, 0, iconTile, 2, 2, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, (s16)(obj->x >> 8), (s16)(obj->y >> 8), 0, 0, 0, iconTile, 2, 2, 0, 0);
     }
 
     switch (obj->mode & 0x7F)
@@ -153,19 +153,19 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
 
     if (obj->mode & 0x80)
     {
-        oam = draw_sprite(oam, 0x60, 0, 0, 2, 2, (u16)((obj->mode & 0x7F) * 8 + 0x260), 2, 2, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x60, 0, 0, 2, 2, (u16)((obj->mode & 0x7F) * 8 + 0x260), 2, 2, 0, 0);
     }
     else
     {
         /* raised by 8 with flag 0x222 and by 16 more with flag 0x220 */
-        oam = draw_sprite(oam, 0x60,
-                          0x20 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 16
-                              - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 8,
+        oam = (u32)draw_sprite((u16 *)oam, 0x60,
+                          0x20 - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x220) * 16
+                              - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x222) * 8,
                           0, 2, 2, 0x260, 2, 2, 0, 0);
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220))
-            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x60, 0x30 - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222))
-            oam = draw_sprite(oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
     }
 
     if (obj->mode & 0x80)
@@ -177,7 +177,7 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
         if (obj->count[obj->mode & 0x7F] > 6)
         {
             for (i = 0; i < 2; i++)
-                oam = draw_sprite(oam, 0x98, 0xF + i * 0x4A, 0, 0, 0, 0x67, 0, 2, 0, i);
+                oam = (u32)draw_sprite((u16 *)oam, 0x98, 0xF + i * 0x4A, 0, 0, 0, 0x67, 0, 2, 0, i);
         }
         for (row = 0; row < (obj->count[obj->mode & 0x7F] > 5 ? 6 : obj->count[obj->mode & 0x7F]); row++)
         {
@@ -213,19 +213,19 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
                 else if (obj->gear8[slot] == gParty->bros[1].gear[2])
                     mark = 2;
             }
-            oam = draw_sprite(oam, 0x64, (s16)(row * 11 + 0x18), 0, 0, 0, rowTile, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x64, (s16)(row * 11 + 0x18), 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (mark == 3)
             {
                 slot--;
                 /* Mario's marker at x 0x56, Luigi's at 0x5C */
                 for (i = 0; i < 2; i++)
-                    oam = draw_sprite(oam, 0x56 + i * 6, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                    oam = (u32)draw_sprite((u16 *)oam, 0x56 + i * 6, (s16)(row * 11 + 0x18), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
             }
             else
             {
                 slot--;
                 if (mark != 0)
-                    oam = draw_sprite(oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
+                    oam = (u32)draw_sprite((u16 *)oam, 0x5C, (s16)(row * 11 + 0x18), 0, 0, 0, mark + 0xEF, 2, 2, 0, 0);
             }
             if (slot < 0)
                 slot = obj->count[obj->mode & 0x7F] - 1;
@@ -233,16 +233,16 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
 
         if ((obj->mode & 0x7F) == 0)
         {
-            oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
-            oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxHp, oam, 0x28, 0x64, 3, -1, -1);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].speed, oam, 0x90, 0x64, 3, -1, -1);
             oam = draw_party_stats(oam, obj->member, sel[obj->mode & 0x7F], lists[obj->mode & 0x7F][obj->cursor], 0);
         }
         else if ((obj->mode & 0x7F) == 1)
         {
-            oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
-            oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxBp, oam, 0x28, 0x64, 3, -1, -1);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].pow, oam, 0x90, 0x64, 3, -1, -1);
             oam = draw_party_stats_2(oam, obj->member, sel[obj->mode & 0x7F], lists[obj->mode & 0x7F][obj->cursor], 0);
@@ -257,15 +257,15 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
     {
         if (obj->mode == 0)
         {
-            oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
-            oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxHpBase, oam, 0x28, 0x64, 3, -1, -1);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].speedBase, oam, 0x90, 0x64, 3, -1, -1);
         }
         else if (obj->mode == 1)
         {
-            oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
-            oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].maxBpBase, oam, 0x28, 0x64, 3, -1, -1);
             oam = draw_decimal_sprites(9, gParty->bros[obj->member].powBase, oam, 0x90, 0x64, 3, -1, -1);
         }
@@ -283,41 +283,41 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
  * icons of the worn gear. */
 u32 draw_member_status_page(struct StatusScreen *screen, u32 oam)
 {
-    oam = draw_sprite(oam, 0x10, 0x80, 0, 0, 2, 0x1E0, 2, 5, 0, 0);
-    oam = draw_sprite(oam, 0x18, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x10, 0x80, 0, 0, 2, 0x1E0, 2, 5, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x18, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203))
     {
         u8 palette = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) + (u8)(test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205) + 5);
 
-        oam = draw_sprite(oam, 0x30, 0x80, 0, 0, 2, 0x1F0, 2, palette, 0, 0);
-        oam = draw_sprite(oam, 0x38, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x30, 0x80, 0, 0, 2, 0x1F0, 2, palette, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x38, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     }
     if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x208 + screen->member))
     {
-        oam = draw_sprite(oam, 0x50, 0x80, 0, 0, 2, (u16)(screen->member * 16 + 0x200), 2, 5, 0, 0);
-        oam = draw_sprite(oam, 0x58, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x50, 0x80, 0, 0, 2, (u16)(screen->member * 16 + 0x200), 2, 5, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x58, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     }
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].level, oam, 0x90, 0x18, 2, -1, -1);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].hp, oam, 0x68, 0x28, 3, -1, -1);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].maxHp, oam, 0x88, 0x2C, 3, -1, -1);
-    oam = draw_sprite(oam, 0x80, 0x32, 0, 0, 0, 0x49, 1, 0, 0, 0);
-    oam = draw_sprite(oam, 0x48, 0x28, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x80, 0x32, 0, 0, 0, 0x49, 1, 0, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x48, 0x28, 0, 1, 2, 0xC0, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].bp, oam, 0x68, 0x40, 3, -1, -1);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].maxBp, oam, 0x88, 0x44, 3, -1, -1);
-    oam = draw_sprite(oam, 0x80, 0x4A, 0, 0, 0, 0x49, 1, 0, 0, 0);
-    oam = draw_sprite(oam, 0x48, 0x40, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x80, 0x4A, 0, 0, 0, 0x49, 1, 0, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0x48, 0x40, 0, 1, 2, 0xC8, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].pow, oam, 0xC8, 0x18, 3, -1, -1);
-    oam = draw_sprite(oam, 0xA8, 0x18, 0, 1, 2, 0xD0, 2, 2, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA8, 0x18, 0, 1, 2, 0xD0, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].speed, oam, 0xC8, 0x28, 3, -1, -1);
-    oam = draw_sprite(oam, 0xA8, 0x28, 0, 1, 2, 0xD8, 2, 2, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA8, 0x28, 0, 1, 2, 0xD8, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].def, oam, 0xC8, 0x38, 3, -1, -1);
-    oam = draw_sprite(oam, 0xA8, 0x38, 0, 1, 2, 0xE0, 2, 2, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA8, 0x38, 0, 1, 2, 0xE0, 2, 2, 0, 0);
     oam = draw_decimal_sprites(8, gParty->bros[screen->member].stache, oam, 0xC8, 0x48, 3, -1, -1);
-    oam = draw_sprite(oam, 0xA8, 0x48, 0, 1, 2, 0xE8, 2, 2, 0, 0);
+    oam = (u32)draw_sprite((u16 *)oam, 0xA8, 0x48, 0, 1, 2, 0xE8, 2, 2, 0, 0);
     oam = draw_decimal_sprites(0x10, gParty->bros[screen->member].exp, oam, 0xB0, 0x68, 6, -1, -1);
     if (gParty->bros[screen->member].level == 99)
     {
-        oam = draw_sprite(oam, 0xD8, 0x8A, 0, 0, 0, 0x4D, 2, 0, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0xD8, 0x8A, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
     else
     {
@@ -330,17 +330,17 @@ u32 draw_member_status_page(struct StatusScreen *screen, u32 oam)
         /* raised by 6 with flag 0x222 and by 5 more with flag 0x220 */
         s32 y = 0x6C - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 5 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 6;
 
-        oam = draw_sprite(oam, 0xD, y, 0, 0, 0, (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].wearers11), 2, 2, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0xD, y, 0, 0, 0, (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].wearers11), 2, 2, 0, 0);
     }
     if (gParty->bros[screen->member].gear[0] != 0xFF)
     {
         u8 f222 = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222);
         s32 y = 0x72 - f222 * 6;
 
-        oam = draw_sprite(oam, 0xD, y, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0xD, y, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
     }
     if (gParty->bros[screen->member].gear[2] != 0xFF)
-        oam = draw_sprite(oam, 0xD, 0x77, 0, 0, 0, 0x1DE, 2, 2, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0xD, 0x77, 0, 0, 0, 0x1DE, 2, 2, 0, 0);
     return oam;
 }
 
@@ -367,7 +367,7 @@ u32 screen_helpers_obj_draw_grid(struct GridWindow *obj, u32 oam)
             {
                 for (col = 0; col < obj->gridWidth[block] >> 3; col++)
                 {
-                    oam = draw_sprite(oam, (s16)(col * 8 + obj->gridX[block]), (s16)(obj->gridY[block] + row * 8),
+                    oam = (u32)draw_sprite((u16 *)oam, (s16)(col * 8 + obj->gridX[block]), (s16)(obj->gridY[block] + row * 8),
                                       0, 0, 0, (u16)(base + row * (obj->gridWidth[block] >> 3) + col), 0, 0, 0, 0);
                 }
             }

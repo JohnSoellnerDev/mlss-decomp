@@ -9,7 +9,7 @@
 #include "menu/screen_redraw.h"
 #include "text/text_window.h"
 
-u32 draw_sprite(u32 oam, u32 x, u32 y, u32 mode, u32 form, u32 size, u32 tile, u32 prio, u32 palette, u32 flipH, u32 flipV);
+u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 void *memcpy(void *dst, const void *src, unsigned long n);
 
 extern struct ItemRow gItemTable[];
@@ -116,7 +116,7 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
             s32 n;
 
             for (n = 0; n < 2; n++)
-                oam = draw_sprite(oam, 0x7C, (s16)(n * 0x49), 0, 0, 0, 0x67, 0, 2, 0, (u8)n);
+                oam = (u32)draw_sprite((u16 *)oam, 0x7C, (s16)(n * 0x49), 0, 0, 0, 0x67, 0, 2, 0, (u8)n);
         }
         if (obj->cursor != 1)
         {
@@ -135,22 +135,22 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
                     tile += 0x1B5;
                 else
                     tile = (u16)(0x1AC + gItemTable[tile].icon);
-                oam = draw_sprite(oam, 0x46, (s16)(slot * 11 + 9), 0, 0, 0, (u16)(tile + 0x20), 2, 2, 0, 0);
+                oam = (u32)draw_sprite((u16 *)oam, 0x46, (s16)(slot * 11 + 9), 0, 0, 0, (u16)(tile + 0x20), 2, 2, 0, 0);
                 idx++;
                 if (idx >= obj->slotCount[obj->cursor])
                     idx = 0;
             }
         }
-        oam = draw_sprite(oam, 0x20, 4, 0, 0, 2, (u16)(obj->cursor * 16 + 0x220), 1, 2, 0, 0);
+        oam = (u32)draw_sprite((u16 *)oam, 0x20, 4, 0, 0, 2, (u16)(obj->cursor * 16 + 0x220), 1, 2, 0, 0);
         for (i = 0; i < 2; i++)
         {
             u8 mark = obj->cursor + i + 1;
 
             if (mark > 2)
                 mark -= 3;
-            oam = draw_sprite(oam, (s16)(0x20 - i * 0x18), 0x30, 0, 0, 1, (u16)(mark * 4 + 0x250), 1, 2, 0, 0);
-            oam = draw_sprite(oam, (s16)(0x20 - i * 0x18), 0x40, 0, 0, 1, (u16)(0x152 - i * 4), 1, 0, 0, 0);
-            oam = draw_sprite(oam, (s16)(0x18 - i * 0x18), 0x28, 0, 0, 2, 0x70, 1, 0, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x20 - i * 0x18), 0x30, 0, 0, 1, (u16)(mark * 4 + 0x250), 1, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x20 - i * 0x18), 0x40, 0, 0, 1, (u16)(0x152 - i * 4), 1, 0, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x18 - i * 0x18), 0x28, 0, 0, 2, 0x70, 1, 0, 0, 0);
         }
         for (member = 0; member < 2; member++)
         {
@@ -172,7 +172,7 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
                     oam = draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
                 else
                     oam = draw_decimal_sprites(0, cur[stat] + row->bonus, oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
-                oam = draw_sprite(oam, (s16)(0xC2 - member * 0x70), 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+                oam = (u32)draw_sprite((u16 *)oam, (s16)(0xC2 - member * 0x70), 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             }
             else if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind == 10)
             {
@@ -180,20 +180,20 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
                 if (cur[obj->pickedStat] == max[obj->pickedStat])
                     goto portraits;
                 oam = draw_decimal_sprites(0, cur[obj->pickedStat] + row->bonus, oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
-                oam = draw_sprite(oam, (s16)(0xC2 - member * 0x70), 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+                oam = (u32)draw_sprite((u16 *)oam, (s16)(0xC2 - member * 0x70), 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             }
             else
             {
                 oam = draw_decimal_sprites(0x10, gParty->bros[member].hp, oam, (u16)(0xA8 - member * 0x70), 0x64, 3, -1, -1);
                 oam = draw_decimal_sprites(1, gParty->bros[member].maxHp, oam, (u16)(0xC8 - member * 0x70), 0x64, 3, -1, -1);
-                oam = draw_sprite(oam, (s16)(0xC2 - member * 0x70), 0x6C, 0, 0, 0, 0x49, 1, 0, 0, 0);
+                oam = (u32)draw_sprite((u16 *)oam, (s16)(0xC2 - member * 0x70), 0x6C, 0, 0, 0, 0x49, 1, 0, 0, 0);
                 oam = draw_decimal_sprites(0x10, gParty->bros[member].bp, oam, (u16)(0xA8 - member * 0x70), 0x74, 3, -1, -1);
                 oam = draw_decimal_sprites(1, gParty->bros[member].maxBp, oam, (u16)(0xC8 - member * 0x70), 0x74, 3, -1, -1);
-                oam = draw_sprite(oam, (s16)(0xC2 - member * 0x70), 0x7C, 0, 0, 0, 0x49, 1, 0, 0, 0);
+                oam = (u32)draw_sprite((u16 *)oam, (s16)(0xC2 - member * 0x70), 0x7C, 0, 0, 0, 0x49, 1, 0, 0, 0);
             }
         portraits:
-            oam = draw_sprite(oam, (s16)(0x78 - member * 0x70), 0x58, 0, 0, 2, (u16)(tileBases[member] + 0x20), 3, palettes[member], 0, 0);
-            oam = draw_sprite(oam, (s16)(0x78 - member * 0x70), 0x78, 0, 1, 1, (u16)(tileBases[member] + 0x30), 3, palettes[member], 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x78 - member * 0x70), 0x58, 0, 0, 2, (u16)(tileBases[member] + 0x20), 3, palettes[member], 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x78 - member * 0x70), 0x78, 0, 1, 1, (u16)(tileBases[member] + 0x30), 3, palettes[member], 0, 0);
         }
     }
     return oam;
@@ -213,17 +213,17 @@ u32 obj_draw_list(struct ListWindow *obj, u32 oam)
         if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind > 3
             && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind <= 9)
         {
-            oam = draw_sprite(oam, (s16)(0x88 - i * 0x70), 0x6C, 0, 1, 2,
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x88 - i * 0x70), 0x6C, 0, 1, 2,
                               (u16)(tiles[gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind - 4] + 0x20), 2, 2, 0, 0);
         }
         else if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind == 10)
         {
-            oam = draw_sprite(oam, (s16)(0x88 - i * 0x70), 0x6C, 0, 1, 2, (u16)(tiles[obj->pickedStat] + 0x20), 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x88 - i * 0x70), 0x6C, 0, 1, 2, (u16)(tiles[obj->pickedStat] + 0x20), 2, 2, 0, 0);
         }
         else
         {
-            oam = draw_sprite(oam, (s16)(0x88 - i * 0x70), 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
-            oam = draw_sprite(oam, (s16)(0x88 - i * 0x70), 0x74, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x88 - i * 0x70), 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+            oam = (u32)draw_sprite((u16 *)oam, (s16)(0x88 - i * 0x70), 0x74, 0, 1, 2, 0xC8, 2, 2, 0, 0);
         }
     }
     return oam;

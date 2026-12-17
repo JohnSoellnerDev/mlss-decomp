@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/game_state.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/class_vt.h"
@@ -95,7 +96,7 @@ extern const u8 gClassE380[];
 u32 mt19937_next(void);
 u32 rand_below(u32 n, u32 r);
 
-extern u8 *gGamePtr;
+extern struct GameState *gGamePtr;
 
 /* Gives the transition object the E0C0 class, then resets it (obj_reset; arg is its flags). */
 void set_class_e0c0(struct TransObj *obj, u32 flags)
@@ -149,8 +150,8 @@ void set_class_e100(struct TransObj *obj, u32 flags)
     obj_reset(obj, flags);
 }
 
-/* Transition phase update: in phase 1 the object checks the two characters (gGamePtr+0x1C98
- * and +0x1C9C). A character the object is still left of gets state 6; once the object is
+/* Transition phase update: in phase 1 the object checks the two characters (gGamePtr->charA
+ * and charB). A character the object is still left of gets state 6; once the object is
  * left of both it moves on to phase 2. Returns 1 in phase 2 (done), else 0. */
 s32 obj_phase_update(struct TransObj *obj)
 {
@@ -175,13 +176,13 @@ s32 obj_phase_update(struct TransObj *obj)
 
 phase_one:
     count = 0;
-    hero = *(struct TransObj **)(gGamePtr + 0x1C98);
+    hero = (struct TransObj *)gGamePtr->charA;
     if (obj->unk04 - hero->unk04 < 0)
     {
         count = 1;
         hero->unk24.byte = 6;
     }
-    hero = *(struct TransObj **)(gGamePtr + 0x1C9C);
+    hero = (struct TransObj *)gGamePtr->charB;
     if (obj->unk04 - hero->unk04 < 0)
     {
         count += 1;

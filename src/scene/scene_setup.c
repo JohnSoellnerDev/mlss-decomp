@@ -2,6 +2,7 @@
  * and dropping-object message handlers. */
 
 #include "global.h"
+#include "struct/obj_pos.h"
 #include "struct/game_state.h"
 #include "struct/game_mode_flags.h"
 #include "struct/sys.h"
@@ -597,9 +598,9 @@ void obj_set_iris(struct Obj *obj, s32 *target, s32 *anchor, s32 radius)
 }
 
 // Address of the object's position block (x, at offset 0xC), so a caller can reach x, y and h from one pointer.
-void *obj_ofs_addr(struct Obj *obj)
+struct ObjPos *obj_ofs_addr(struct Obj *obj)
 {
-    return &obj->x;
+    return (struct ObjPos *)&obj->x;
 }
 
 /* Nudges the object 4 pixels (0x400 in 24.8 fixed point) a frame while the d-pad is held in the system's raw
@@ -1382,7 +1383,7 @@ s32 transition_scene_update(struct GameState *game)
     s32 j;
 
     result = 0;
-    game_countdown_1f2a((struct GameVars *)game);
+    game_countdown_1f2a((struct GameState *)game);
     cam = *(struct Vec2 *)&game->camX;
     if (!(game->flags & 0x10))
     {
@@ -1478,7 +1479,7 @@ s32 transition_scene_update(struct GameState *game)
 
                 if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)) && !(game->flags & 0x10))
                 {
-                    game_set_1f28((struct GameVars *)game, 0x46);
+                    game_set_1f28((struct GameState *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 }
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
@@ -1491,7 +1492,7 @@ s32 transition_scene_update(struct GameState *game)
 
                 if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)) && !(game->flags & 0x10))
                 {
-                    game_set_1f28((struct GameVars *)game, 0x46);
+                    game_set_1f28((struct GameState *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 5);
                 }
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);

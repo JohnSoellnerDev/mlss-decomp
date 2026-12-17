@@ -229,7 +229,7 @@ void scene_init_objects(struct TransScene *scene)
         ((struct GameModeFlags *)&gGameMode)->bit5 = 0;
 }
 
-/* A scene character (GameVars.heroA / heroB) as transition_scene_step drives it. */
+/* A scene character (TransScene.heroA / heroB) as transition_scene_step drives it. */
 struct StepChar
 {
     u8 filler0[4];

@@ -2,6 +2,7 @@
 #define GUARD_SCENE_SCENE_SETUP_H
 
 #include "global.h"
+#include "struct/obj_pos.h"
 
 struct CamXY;
 struct DropObj;
@@ -32,7 +33,7 @@ void obj_set_flag_01(struct Obj *obj);
 void obj_set_vy_if_free(struct Obj *obj, s32 vy);
 u32 obj_point_in_iris(struct Obj *obj, s32 *target, s32 *anchor);
 void obj_set_iris(struct Obj *obj, s32 *target, s32 *anchor, s32 radius);
-void *obj_ofs_addr(struct Obj *obj);
+struct ObjPos *obj_ofs_addr(struct Obj *obj);
 void obj_apply_flag_offsets(struct Obj *obj);
 void obj_destroy_iris(struct Obj *obj, u32 freeFlags);
 void sync_script_vars(void);
