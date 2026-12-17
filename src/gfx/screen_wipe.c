@@ -7,31 +7,7 @@
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"
 #include "gfx/gfx_inline.h"
-
-struct SpriteObj
-{
-    u8 filler0[0x08];
-    struct SpriteEntry *entry;
-    u8 filler0C[0x28 - 0x0C];
-    struct SpriteObj *main;
-    struct SpriteObj *owner;
-    struct SpriteObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    void (*callback)(struct SpriteObj *obj);
-    u8 filler50[0x9C - 0x50];
-    u32 mode;
-    u32 unkA0;
-    u32 phaseTimer;
-    u32 phase;
-    u16 timer;
-    u16 timer2;
-    u8 fillerB0[0x113 - 0xB0];
-    u8 unk113;
-};
+#include "struct/sprite_obj.h"
 
 /*
  * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from

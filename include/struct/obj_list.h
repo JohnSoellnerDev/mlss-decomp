@@ -12,7 +12,7 @@ struct ObjList
     u8 filler10[0x3C - 0x10];
     void *unk3C;
     u8 filler40[0x158 - 0x40];
-    struct Slot *slots;
+    struct Slot *slots; /* 12 slot objects */
     u8 filler15C[0x208 - 0x15C];
     u8 unk208;
     u8 filler209[0x25C - 0x209];

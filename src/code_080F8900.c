@@ -19,6 +19,7 @@
 #include "text/text_window.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/obj_list.h"
 
 extern struct World *gWorld;
 
@@ -817,14 +818,6 @@ struct TextEntry
     u32 unk0;
     struct TextLayer *layer;
 };
-
-struct ObjList
-{
-    u8 filler0[0x158];
-    struct SlotObjectEntry *slots; /* 12 slot objects */
-};
-
-
 
 extern u8 *gCurObj;
 extern const u8 gOwnerEntryTag[];

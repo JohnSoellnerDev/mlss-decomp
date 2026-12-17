@@ -15,6 +15,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "struct/sys.h"
+#include "struct/sprite_obj.h"
 
 extern struct Sys gSys;
 
@@ -111,43 +112,6 @@ struct SpriteRing
     u8 flags111;
     u8 filler112[0x11E - 0x112];
     u16 flags11E;
-};
-
-struct SpriteObj
-{
-    u8 filler0[0x08];
-    struct SpriteRecord *record;
-    u8 filler0C[0x28 - 0x0C];
-    struct SpriteRing *ring;
-    u8 filler2C[0x30 - 0x2C];
-    struct SpriteObj *parent;
-    struct SpriteObj *activeNext;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s8 boxMinX; /* box around the position, in pixels */
-    s8 boxMaxX;
-    s8 boxMinZ;
-    s8 boxMaxZ;
-    s8 boxMinY;
-    s8 boxMaxY;
-    u8 filler4A[0x4C - 0x4A];
-    u32 stateFn;
-    u8 filler50[0x54 - 0x50];
-    u32 unk54;
-    ObjHandler handlers[4];
-    u32 unk68;
-    u8 filler6C[0x76 - 0x6C];
-    u8 flags76;
-    u8 flags77;
-    u8 filler78[0xB8 - 0x78];
-    u16 b8;
-    u8 fillerBA[0xBE - 0xBA];
-    u8 popupShown; /* 1 while number_popup shows this object's number */
-    u8 fillerBF[0xC3 - 0xBF];
-    u8 ofsX;
-    u8 ofsY;
-    u8 ofsZ;
 };
 
 // A scanline (VCOUNT) interrupt entry. Nodes come from the same free pool as tasks
@@ -803,22 +767,22 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
 
     if (value < 0)
         return;
-    x += obj->posX / 0x100 + (s8)obj->ofsX;
-    y += obj->posY / 0x100 + (s8)obj->ofsY;
-    z += obj->posZ / 0x100 + (s8)obj->ofsZ;
+    x += obj->unk38 / 0x100 + (s8)obj->ofsX;
+    y += obj->unk3C / 0x100 + (s8)obj->ofsY;
+    z += obj->unk40 / 0x100 + (s8)(u8)obj->unkC5;
     switch (kind)
     {
     case 0:
     case 1:
     case 2:
-        if (obj->ring->kind < 0)
+        if (((struct SpriteRing *)obj->ring)->kind < 0)
             number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, &obj->popupShown);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, &obj->popupShown);
         break;
     case 4:
         gWorld->flags12 |= 0x4000;
-        if (obj->ring->kind < 0)
+        if (((struct SpriteRing *)obj->ring)->kind < 0)
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, &obj->popupShown);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
@@ -829,7 +793,7 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
-        if (obj->ring->kind < 0)
+        if (((struct SpriteRing *)obj->ring)->kind < 0)
             popup_digit_spawn(value, x, y, z, 1);
         else
             popup_digit_spawn(value, x, y, z, 0);
@@ -864,7 +828,7 @@ void draw_obj_pose(struct SpriteObj *obj)
     posY = *(s16 *)popupPos;
     posZ = *(s16 *)((u8 *)obj + 0xC0);
     kind = *((u8 *)obj + 0xC2);
-    ring = obj->ring;
+    ring = (struct SpriteRing *)obj->ring;
     if (popupValue >= 0 && !((struct ObjDrawBits *)((u8 *)obj + 0x78))->noPopup)
     {
         switch (kind)
@@ -924,14 +888,14 @@ void draw_obj_pose(struct SpriteObj *obj)
             }
             shift = ring->kind + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
-            ((struct RecordStateBits *)&obj->record->unk12)->mid2 = 1;
+            ((struct RecordStateBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mid2 = 1;
             ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
         }
         else
         {
             if (!((struct RingFlags111 *)&ring->flags111)->timed)
                 effect_spawn_at(pose, posX, posY, posZ, (struct Actor *)obj);
-            busy = obj->record->unk12 & 0x20;
+            busy = ((struct SpriteRecord *)obj->entry)->unk12 & 0x20;
             if (busy == 0)
             {
                 if (((struct RingFlags111 *)&ring->flags111)->timed)
@@ -988,7 +952,7 @@ void draw_obj_pose(struct SpriteObj *obj)
  * flag 0x80 is set and ring->f6 is 0, clears that flag and points the matching unk54 at obj_start_pose. */
 void sprite_objects_obj_set_mode(struct SpriteObj *obj, s32 mode)
 {
-    struct SpriteRing *ring = obj->ring;
+    struct SpriteRing *ring = (struct SpriteRing *)obj->ring;
     struct World **worldSlot;
     struct World *world;
     struct Task *task;
@@ -1047,7 +1011,7 @@ void sprite_objects_obj_set_mode(struct SpriteObj *obj, s32 mode)
     default:
         return;
     }
-    ((struct RecordStateBits *)&obj->record->unk12)->mid2 = 0;
+    ((struct RecordStateBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mid2 = 0;
     ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
     obj->b8 = 0;
     taskFn = (u32)obj_step_task;
@@ -1078,20 +1042,20 @@ void task_begin_obj(struct Task *task)
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
 
     ((struct Flags76Bits *)&obj->flags76)->mid3 = 0;
-    if (obj->ring->f6 == 0)
+    if (((struct SpriteRing *)obj->ring)->f6 == 0)
     {
-        ((struct RingFlagsBits *)&obj->ring->flags111)->bit0 = 1;
+        ((struct RingFlagsBits *)&((struct SpriteRing *)obj->ring)->flags111)->bit0 = 1;
         task_release_obj(task);
         load_table_entries(0x24);
         return;
     }
-    if (obj->ring->kind == -1)
+    if (((struct SpriteRing *)obj->ring)->kind == -1)
         sprite_set_action(obj, 0, 0x2000, 0);
     else
         sprite_set_action(obj, 0, 0x204D, 0);
-    if (obj->ring->flags11E & 0x200)
+    if (((struct SpriteRing *)obj->ring)->flags11E & 0x200)
     {
-        if (obj->ring->kind == -1)
+        if (((struct SpriteRing *)obj->ring)->kind == -1)
             set_slot_value(0x47, -1);
         else
             set_slot_value(0x47, -1);
@@ -1108,10 +1072,10 @@ void task_release_obj(struct Task *task)
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
     struct SpriteRecord *record;
 
-    release_object((struct SpriteEntry *)obj->ring);
-    obj->stateFn = 0;
+    release_object((struct SpriteEntry *)(struct SpriteRing *)obj->ring);
+    obj->callback = 0;
     obj->unk68 = 0;
-    if (obj->ring->kind == -1)
+    if (((struct SpriteRing *)obj->ring)->kind == -1)
     {
         sprite_set_action(obj, 1, 0x2028, 0);
         set_slot_value(0x71, -1);
@@ -1121,9 +1085,9 @@ void task_release_obj(struct Task *task)
         sprite_set_action(obj, 1, 0x2057, 0);
         set_slot_value(0x71, -1);
     }
-    record = obj->record;
+    record = (struct SpriteRecord *)obj->entry;
     ((struct RecordStateBits *)&record->unk12)->mid2 = 0;
-    place_targets((struct Actor *)obj, obj->posX / 0x100 - 0x16, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
+    place_targets((struct Actor *)obj, obj->unk38 / 0x100 - 0x16, obj->unk3C / 0x100, obj->unk40 / 0x100, 0x100);
     set_motion_start((struct Actor *)obj, 0x80);
     task->fn = (u32)obj_update_pose;
 }
@@ -1144,8 +1108,8 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
     s32 handlerResult;
     u32 levelBit;
 
-    if (obj->stateFn == (u32)effect_follow)
-        owner = obj->parent;
+    if ((u32)obj->callback == (u32)effect_follow)
+        owner = obj->child;
     else
         owner = obj;
     handlerIndex = ((struct PartIndexBits *)&part->index)->low;
@@ -1284,8 +1248,8 @@ s32 obj_try_run_part(struct SpriteObj *obj, struct SpritePart *part)
     index = part->index;
     if ((index & 7) == 0)
         goto none;
-    if (obj->stateFn == (u32)effect_follow)
-        owner = obj->parent;
+    if ((u32)obj->callback == (u32)effect_follow)
+        owner = obj->child;
     else
         owner = obj;
     offset = (u32)(index << 29) >> 27; /* (index & 7) * sizeof(ObjHandler) */
@@ -1384,13 +1348,13 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
     w = obj->boxMaxX - obj->boxMinX;
     depthY = y - obj->boxMinY;
     h = z - obj->boxMinZ;
-    if (obj->record->flags11 & 0x40)
+    if (((struct SpriteRecord *)obj->entry)->flags11 & 0x40)
         x = -obj->boxMaxX;
     else
         x = obj->boxMinX;
-    x += obj->posX / 256;
-    y += obj->posY / 256;
-    z += obj->posZ / 256;
+    x += obj->unk38 / 256;
+    y += obj->unk3C / 256;
+    z += obj->unk40 / 256;
     offset_three_words(gWorld->camera, &x, &y, &z, 0);
     if (w <= 8 && h <= 32)
     {

@@ -13,20 +13,9 @@
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
 #include "system/agb_main.h"
+#include "struct/sprite_obj.h"
 
 struct TileObj;
-
-struct SpriteObj
-{
-    u16 x;
-    u16 y;
-    u16 unk04;
-    u16 unk06;
-    u8 filler08[0x0C - 0x08];
-    u16 unk0C;
-    u8 filler0E[0x12 - 0x0E];
-    u8 unk12;
-};
 
 struct ObjKlassA
 {
@@ -1212,7 +1201,7 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
         {
             s32 camY = cam->y;
 
-            sprite->y = (((s32)*gUnk_03001014 << 8) - camY) >> 8;
+            sprite->attr1 = (((s32)*gUnk_03001014 << 8) - camY) >> 8;
         }
     }
 }

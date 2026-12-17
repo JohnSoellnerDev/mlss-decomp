@@ -7,6 +7,7 @@
 #include "ram_routines.h"
 #include "field/obj_flags.h"
 #include "field/obj_move.h"
+#include "struct/sprite_obj.h"
 
 struct SlotBuf
 {
@@ -42,21 +43,6 @@ struct Lo4Hi2Byte
     u8 lo4 : 4;
     u8 hi2 : 2;
     u8 rest : 2;
-};
-
-struct SpriteObj
-{
-    u16 posX;
-    u16 posY;
-    u8 filler4[0xA];
-    u16 unkE;
-    u8 filler10;
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x1C - 0x13];
-    u16 unk1C;
-    u8 unk1E;
-    u8 flags1F;
 };
 
 /* SpriteObj.flags1F as sync_levels_with_list reads it: two 2-bit layer levels, byte-wide. */
@@ -310,24 +296,24 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
             continue;
         if (x + halfW <= other->unk6 - (other->width282 >> 1))
             continue;
-        y = (s16)obj->sub->posY;
-        if (y >= (s16)other->sub->posY + other->depth283)
+        y = (s16)obj->sub->attr1;
+        if (y >= (s16)other->sub->attr1 + other->depth283)
             continue;
-        if (y <= (s16)other->sub->posY - other->depth283)
+        if (y <= (s16)other->sub->attr1 - other->depth283)
             continue;
         if ((obj->y / 0x100 >= other->y / 0x100
              || obj->unk14 + obj->unk18 >= other->unk14 + other->unk18 + other->unk274)
             && !(obj->flags352 & 0x40))
         {
-            if (y - 0x10 < (s16)other->sub->posY && SPRITE_LEVELS(obj->sub)->hi > SPRITE_LEVELS(other->sub)->hi)
+            if (y - 0x10 < (s16)other->sub->attr1 && SPRITE_LEVELS(obj->sub)->hi > SPRITE_LEVELS(other->sub)->hi)
                 SPRITE_LEVELS(obj->sub)->hi = SPRITE_LEVELS(other->sub)->hi;
-            if ((s16)obj->sub->posY - obj->depth283 < (s16)other->sub->posY - 0x10
+            if ((s16)obj->sub->attr1 - obj->depth283 < (s16)other->sub->attr1 - 0x10
                 && SPRITE_LEVELS(obj->sub)->lo > SPRITE_LEVELS(other->sub)->lo)
                 SPRITE_LEVELS(obj->sub)->lo = SPRITE_LEVELS(other->sub)->lo;
-            if ((s16)obj->sub->posY - 0x10 > (s16)other->sub->posY
+            if ((s16)obj->sub->attr1 - 0x10 > (s16)other->sub->attr1
                 && SPRITE_LEVELS(obj->sub)->lo > SPRITE_LEVELS(other->sub)->hi)
                 SPRITE_LEVELS(obj->sub)->lo = SPRITE_LEVELS(other->sub)->hi;
-            if ((s16)obj->sub->posY < (s16)other->sub->posY
+            if ((s16)obj->sub->attr1 < (s16)other->sub->attr1
                 && SPRITE_LEVELS(obj->sub)->hi > SPRITE_LEVELS(other->sub)->lo)
                 SPRITE_LEVELS(obj->sub)->hi = SPRITE_LEVELS(other->sub)->lo;
             if ((*(u32 *)&obj->bits214 & 0x1E000) == (*(u32 *)&other->bits214 & 0x1E000)
@@ -336,25 +322,25 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
         }
         else
         {
-            if ((s16)other->sub->posY - 0x10 < (s16)obj->sub->posY
+            if ((s16)other->sub->attr1 - 0x10 < (s16)obj->sub->attr1
                 && SPRITE_LEVELS(other->sub)->hi > SPRITE_LEVELS(obj->sub)->hi)
             {
                 SPRITE_LEVELS(other->sub)->hi = SPRITE_LEVELS(obj->sub)->hi;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->posY - other->depth283 < (s16)obj->sub->posY - 0x10
+            if ((s16)other->sub->attr1 - other->depth283 < (s16)obj->sub->attr1 - 0x10
                 && SPRITE_LEVELS(other->sub)->lo > SPRITE_LEVELS(obj->sub)->lo)
             {
                 SPRITE_LEVELS(other->sub)->lo = SPRITE_LEVELS(obj->sub)->lo;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->posY - 0x10 > (s16)obj->sub->posY
+            if ((s16)other->sub->attr1 - 0x10 > (s16)obj->sub->attr1
                 && SPRITE_LEVELS(other->sub)->lo > SPRITE_LEVELS(obj->sub)->hi)
             {
                 SPRITE_LEVELS(other->sub)->lo = SPRITE_LEVELS(obj->sub)->hi;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->posY < (s16)obj->sub->posY
+            if ((s16)other->sub->attr1 < (s16)obj->sub->attr1
                 && SPRITE_LEVELS(other->sub)->hi > SPRITE_LEVELS(obj->sub)->lo)
             {
                 SPRITE_LEVELS(other->sub)->hi = SPRITE_LEVELS(obj->sub)->lo;

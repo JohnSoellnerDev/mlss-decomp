@@ -8,6 +8,8 @@
 #include "scene/obj_blocks.h"
 #include "scene/transition_scene.h"
 #include "system/agb_main.h"
+#include "struct/scene_obj.h"
+#include "struct/sprite_obj.h"
 
 struct TileObj;
 // TileRing.cursor: where the next tile goes in the 32x32 ring
@@ -35,34 +37,6 @@ struct TileRing
     u16 mapH;
 };
 
-struct SceneObj
-{
-    struct ObjCore *core;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s16 unk14;
-    u8 filler16[2];
-    s16 unk18;
-    u8 filler1A[2];
-    u16 unk1C;
-    u8 filler1E[6];
-    u8 unk24;
-    u8 unk25; /* kind: the pool lookups (pool_find_kind1_2) match objects by it */
-    u8 unk26;
-    u8 filler27;
-    u8 unk28;
-    u8 unk29;
-    u8 filler2A[6];
-    const void *unk30;
-    u16 unk34;
-    u16 unk36;
-    u32 unk38;
-    struct SceneObj *unk3C;
-    struct SubObj *unk40;
-    s32 unk44;
-};
 struct GameVars
 {
     u8 filler0[0x1898];
@@ -81,23 +55,6 @@ struct GameVars
     u8 filler1F21[7];
     s16 unk1F28;
     u16 unk1F2A;
-};
-
-struct SpriteObj
-{
-    u16 x;
-    u16 y;
-    u16 unk04;
-    u16 unk06;
-    u8 filler08[4];
-    u16 unk0C;
-    u16 unk0E;
-    u8 filler10[2];
-    u8 unk12;
-    u8 filler13[0x1F - 0x13];
-    u8 unk1F;
-    u8 filler20;
-    u8 unk21;
 };
 
 struct Attr1F
@@ -509,7 +466,7 @@ void transition_children_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos
     if (obj->slot34.sprite != 0)
     {
         obj->slot34.sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->slot34.sprite->y = (-cam->y + obj->posY) >> 8;
+        obj->slot34.sprite->attr1 = (-cam->y + obj->posY) >> 8;
     }
 }
 
@@ -615,8 +572,8 @@ void obj_finish_sprites(struct TransObj *obj)
     obj_create_sprite(obj, 0);
     if (obj->unk26 == 1)
     {
-        obj_get_sprite(obj)->unk04 = 0x140;
-        obj_get_sprite(obj)->unk06 = 0x140;
+        obj_get_sprite(obj)->unk4 = 0x140;
+        obj_get_sprite(obj)->unk6 = 0x140;
     }
     obj->posY = 0xA000;
     cls = obj->behavior;
@@ -731,8 +688,8 @@ struct TransObj *set_class_e6e0_ex(struct TransObj *obj, u32 record, u16 kind)
     obj_create_sprite(obj, 0);
     if (obj->unk26 == 0)
     {
-        obj->sprite->unk04 = 0x120;
-        obj->sprite->unk06 = 0x120;
+        obj->sprite->unk4 = 0x120;
+        obj->sprite->unk6 = 0x120;
     }
     return obj;
 }
@@ -821,12 +778,12 @@ void obj_sync_sprites_a(struct TransObj *obj, struct CamPos *cam)
     if (obj->slot3C.sprite != 0)
     {
         obj->slot3C.sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->slot3C.sprite->y = ((-cam->y + obj->slot38.word) >> 8) + 8;
+        obj->slot3C.sprite->attr1 = ((-cam->y + obj->slot38.word) >> 8) + 8;
     }
     if (obj->slot40.sprite != 0)
     {
         obj->slot40.sprite->x = obj_get_sprite(obj)->x;
-        obj->slot40.sprite->y = obj_get_sprite(obj)->y;
+        obj->slot40.sprite->attr1 = obj_get_sprite(obj)->attr1;
     }
 }
 
@@ -834,8 +791,8 @@ void obj_sync_sprites_a(struct TransObj *obj, struct CamPos *cam)
 void obj_finish_sprites_c0(struct TransObj *obj)
 {
     obj_create_sprite(obj, 0);
-    obj_get_sprite(obj)->unk04 = 0xC0;
-    obj_get_sprite(obj)->unk06 = 0xC0;
+    obj_get_sprite(obj)->unk4 = 0xC0;
+    obj_get_sprite(obj)->unk6 = 0xC0;
 }
 
 /* Switches the object to the gClassE7a0 class: releases its two child
@@ -865,12 +822,12 @@ void obj_sync_sprites_b(struct TransObj *obj, struct CamPos *cam)
     if (obj->slot40.sprite != 0)
     {
         obj->slot40.sprite->x = obj_get_sprite(obj)->x;
-        obj->slot40.sprite->y = obj_get_sprite(obj)->y;
+        obj->slot40.sprite->attr1 = obj_get_sprite(obj)->attr1;
     }
     if (obj->slot3C.sprite != 0)
     {
         obj->slot3C.sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->slot3C.sprite->y = ((-cam->y + obj->slot38.word) >> 8) + 8;
+        obj->slot3C.sprite->attr1 = ((-cam->y + obj->slot38.word) >> 8) + 8;
     }
 }
 
@@ -1253,13 +1210,13 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
         return;
     }
     obj->sprite = (struct SpriteObj *)create_obj_de4(obj->filler27[0], obj->filler27[3], 0, -1, -1, -1, -1);
-    obj->sprite->unk0E = obj->filler27[5];
-    ((struct Attr1F *)&obj->sprite->unk1F)->f0 = obj->filler27[6];
-    ((struct Attr1F *)&obj->sprite->unk1F)->f2 = obj->filler27[6];
-    ((struct Attr1F *)&obj->sprite->unk1F)->f4 = obj->filler27[6];
-    ((struct Attr1F *)&obj->sprite->unk1F)->f6 = obj->filler27[6];
+    obj->sprite->unkE = obj->filler27[5];
+    ((struct Attr1F *)&obj->sprite->flags1F)->f0 = obj->filler27[6];
+    ((struct Attr1F *)&obj->sprite->flags1F)->f2 = obj->filler27[6];
+    ((struct Attr1F *)&obj->sprite->flags1F)->f4 = obj->filler27[6];
+    ((struct Attr1F *)&obj->sprite->flags1F)->f6 = obj->filler27[6];
     obj->sprite->x = obj->posX >> 8;
-    obj->sprite->y = obj->posY >> 8;
+    obj->sprite->attr1 = obj->posY >> 8;
     /* the last argument is 0: the old, empty sprite pointer */
     obj_load_record((struct RecObj *)obj->sprite, obj->filler27[4], -1, (void (*)(void *, s32))0, (u32)sprite);
 }
@@ -1320,7 +1277,7 @@ void sprite_set_pos_rel_cam(struct TransObj *obj, struct CamPos *cam)
     if (obj->sprite != 0)
     {
         obj->sprite->x = (-cam->x + obj->posX) >> 8;
-        obj->sprite->y = (-cam->y + obj->posY) >> 8;
+        obj->sprite->attr1 = (-cam->y + obj->posY) >> 8;
     }
 }
 

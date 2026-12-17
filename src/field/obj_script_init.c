@@ -10,6 +10,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_script_init.h"
 #include "text/text_window.h"
+#include "struct/sprite_obj.h"
 
 struct ObjVtable
 {
@@ -32,16 +33,6 @@ struct ObjVtable
     struct VtSlot slot70;
     u8 filler78[0x10];
     struct VtSlot slot88;
-};
-
-struct SpriteObj
-{
-    s16 posX;
-    s16 posY;
-    u8 filler4[0xA];
-    u16 unkE;
-    u8 filler10[0x1F - 0x10];
-    u8 flags1F;
 };
 
 struct MainObj
@@ -100,8 +91,8 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
 {
     if (((struct MainObj *)obj)->flags20F & 2)
     {
-        ((struct MainObj *)obj)->sprite->posX = ((struct MainObj *)obj)->x / 0x100;
-        ((struct MainObj *)obj)->sprite->posY = ((struct MainObj *)obj)->y / 0x100;
+        ((struct MainObj *)obj)->sprite->x = ((struct MainObj *)obj)->x / 0x100;
+        ((struct MainObj *)obj)->sprite->attr1 = ((struct MainObj *)obj)->y / 0x100;
         ((struct MainObj *)obj)->sprite->unkE = ((struct MainObj *)obj)->unk214_13 << 12;
     }
 }

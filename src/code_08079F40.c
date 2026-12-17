@@ -12,33 +12,9 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "gfx/gfx_inline.h"
+#include "struct/sprite_obj.h"
 
 struct Actor;
-
-struct SpriteObj
-{
-    u8 filler0[0x08];
-    struct SpriteEntry *entry;
-    u8 filler0C[0x28 - 0x0C];
-    struct SpriteObj *main;
-    struct SpriteObj *owner;
-    struct SpriteObj *child;
-    u8 filler34[0x38 - 0x34];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    void (*callback)(struct SpriteObj *obj);
-    u8 filler50[0x9C - 0x50];
-    u32 mode;
-    u32 unkA0;
-    u32 phaseTimer;
-    u32 phase;
-    u16 timer;
-    u16 timer2;
-    u8 fillerB0[0x113 - 0xB0];
-    u8 unk113;
-};
 
 /*
  * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from
@@ -369,10 +345,10 @@ u32 check_and_place(struct SpriteObj *obj, struct Actor *slot)
     }
     obj_list_remove(obj);
     set_slot_value(0xE3, -1);
-    effect_spawn_at(0x2AA6, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
+    effect_spawn_at(0x2AA6, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     obj_release((struct PoolObj *)obj);
-    obj->main->phaseTimer = 1;
-    obj->main->unk113 = 1;
+    obj->ring->phaseTimer = 1;
+    obj->ring->unk113 = 1;
     return -1;
 }
 
@@ -381,7 +357,7 @@ void place_child_and_clear(struct SpriteObj *obj)
 {
     struct SpriteObj *child = obj->child;
 
-    effect_spawn_at(0x2AA6, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100, (struct Actor *)child);
+    effect_spawn_at(0x2AA6, child->unk38 / 0x100, child->unk3C / 0x100, child->unk40 / 0x100, (struct Actor *)child);
     obj_release((struct PoolObj *)obj->child);
     obj->callback = NULL;
     set_slot_value(0x55, -1);
@@ -439,7 +415,7 @@ void wait_child_then_pass_mode(struct SpriteObj *obj)
 void set_anim_f_place(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0xF, 0, 0);
-    effect_spawn_at(0x2A8B, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
+    effect_spawn_at(0x2A8B, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     set_slot_value(0x119, -1);
     obj->callback = set_anim_10_spawn_child_random;
 }
@@ -450,7 +426,7 @@ void anim_from_phase_plus5(struct SpriteObj *obj)
 {
     if (obj->entry->flags & 8)
     {
-        sprite_set_action(obj, obj->phase + 5, 0, 0);
+        sprite_set_action(obj, (u32)obj->phase + 5, 0, 0);
         obj->timer = 0x14;
         obj->callback = spawn_child_4030_with_nodes;
     }
@@ -461,7 +437,7 @@ void anim_from_phase_plus5(struct SpriteObj *obj)
 void anim_15_place_2a58(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0x15, 0, 0);
-    effect_spawn_at(0x2A58, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
+    effect_spawn_at(0x2A58, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     obj->callback = anim16_timer6_mode0;
 }
 
@@ -470,7 +446,7 @@ void anim_15_place_2a58(struct SpriteObj *obj)
 void anim_13_place_29d2(struct SpriteObj *obj)
 {
     sprite_set_action(obj, 0x13, 0, 0);
-    effect_spawn_at(0x29D2, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
+    effect_spawn_at(0x29D2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     set_slot_value(0x10C, -1);
     obj->callback = set_anim_14_spawn_child;
 }
@@ -625,7 +601,7 @@ void phase_step(struct SpriteObj *obj)
         spawn_child_4059_moving(obj);
         set_slot_value(0x86, -1);
         obj->phaseTimer = 6;
-        nextPhase = obj->phase + 1;
+        nextPhase = (u32)obj->phase + 1;
         obj->phase = nextPhase;
         if (nextPhase > 5)
         {

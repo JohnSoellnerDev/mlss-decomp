@@ -24,33 +24,13 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "struct/world.h"
+#include "struct/scene_obj.h"
 
 extern struct World *gWorld;
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
 extern const u32 gRecordPtrTable[];
-
-struct SceneObj
-{
-    s8 kind;
-    u8 filler1[0x0B];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 dz;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24; // bits 0-2: facing direction (FACING_DIR), 0-7 in 45° steps like angle >> 13
-    u8 filler25[0x1D6 - 0x25];
-    u8 unk1D6;
-    u8 filler1D7[0x20C - 0x1D7];
-    u8 unk20C;
-    u8 unk20D;
-    u8 filler20E[0x216 - 0x20E];
-    u8 unk216;
-    u8 filler217[0x352 - 0x217];
-    u8 unk352;
-};
 
 // The facing direction (0-7) in a SceneObj.unk24 byte.
 #define FACING_DIR(bits) (((u32)(bits) << 29) >> 29)

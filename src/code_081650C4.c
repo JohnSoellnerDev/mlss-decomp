@@ -15,6 +15,7 @@ void thunk_set_r0_91_jump(void);
 #include "struct/voice.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
+#include "struct/obj_list.h"
 
 extern struct Sys gSys;
 
@@ -49,13 +50,6 @@ struct Obj
     u16 unk5A;
     u8 filler5C[0x64 - 0x5C];
     void *unk64;
-};
-
-struct ObjList
-{
-    struct Obj *head;
-    struct Obj *tail;
-    u32 count;
 };
 
 /* two groups of three child objects after the first word */

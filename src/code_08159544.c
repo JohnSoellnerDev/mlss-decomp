@@ -6,18 +6,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
-
-struct SpriteObj
-{
-    u16 x;
-    u16 y;
-    u16 unk04;
-    u16 unk06;
-    u8 filler08[0x0C - 0x08];
-    u16 unk0C;
-    u8 filler0E[0x12 - 0x0E];
-    u8 unk12;
-};
+#include "struct/sprite_obj.h"
 
 struct TransObj
 {
@@ -142,7 +131,7 @@ void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *
         {
             s32 camY = cam->y;
 
-            sprite->y = (obj->unk08.word - camY) >> 8;
+            sprite->attr1 = (obj->unk08.word - camY) >> 8;
         }
     }
 }
@@ -253,8 +242,8 @@ void transition_states_obj_setup_sprites(struct TransObj *obj)
     obj_create_sprite(obj, 0);
     if (obj->unk24.bytes[2] == 1)
     {
-        obj_get_sprite(obj)->unk04 = 0x140;
-        obj_get_sprite(obj)->unk06 = 0x140;
+        obj_get_sprite(obj)->unk4 = 0x140;
+        obj_get_sprite(obj)->unk6 = 0x140;
     }
     obj->unk08.word = 0xA000;
     klass = obj->klass30;
@@ -477,6 +466,6 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
     if (obj->unk40 != 0)
     {
         obj->unk40->x = obj_get_sprite(obj)->x;
-        obj->unk40->y = obj_get_sprite(obj)->y;
+        obj->unk40->y = obj_get_sprite(obj)->attr1;
     }
 }

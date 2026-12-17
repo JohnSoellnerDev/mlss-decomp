@@ -27,6 +27,7 @@
 #include "text/window.h"
 #include "field/obj_flags.h"
 #include "struct/sys.h"
+#include "struct/sprite_obj.h"
 
 extern struct Sys gSys;
 
@@ -51,16 +52,6 @@ struct ObjVtable
     struct VtSlot slot70;
     u8 filler78[0x10];
     struct VtSlot slot88;
-};
-
-struct SpriteObj
-{
-    s16 posX;
-    s16 posY;
-    u8 filler4[0xA];
-    u16 unkE;
-    u8 filler10[0x1F - 0x10];
-    u8 flags1F;
 };
 
 struct MainObj

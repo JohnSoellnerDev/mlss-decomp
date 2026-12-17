@@ -5,9 +5,10 @@
 
 struct ActionObj
 {
-    u8 filler0[0x8 - 0x0];
+    u8 filler0[0x4 - 0x0];
+    struct SpriteTake *take;
     struct ActionRecord *record;
-    u8 fillerC[0x10 - 0xC];
+    struct LayoutNode *chain;
     s32 posX;
     s32 posY;
     s32 posZ;

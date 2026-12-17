@@ -17,6 +17,7 @@
 #include "field/map_loader.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/sprite_obj.h"
 
 extern struct World *gWorld;
 
@@ -48,31 +49,6 @@ struct SpriteRecordBits
 {
     u8 unk0 : 1;
     u8 mode : 2;
-};
-
-struct SpriteObj
-{
-    u8 filler0[0x8];
-    struct SpriteRecord *record;
-    u8 filler0C[0x18 - 0xC];
-    s32 unk18;
-    u8 filler1C[0x28 - 0x1C];
-    struct SpriteHead *head;
-    u8 filler2C[0x38 - 0x2C];
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    u8 filler44[0x6C - 0x44];
-    u16 **seq6C;
-    u8 filler70[0x74 - 0x70];
-    u8 unk74;
-    u8 unk75;
-    u8 filler76[0x79 - 0x76];
-    u8 flags79;
-    u8 filler7A[0x9C - 0x7A];
-    u32 unk9C;
-    u8 filler0A0[0xC5 - 0xA0];
-    s8 unkC5;
 };
 
 struct SpriteHead
@@ -255,25 +231,25 @@ void move_slots_toward(struct SpriteObj *obj)
         target = (struct SpriteObj *)((u8 *)slotPart + 8);
         if ((slotPart->mode & 6) == 4)
         {
-            damage = hit_damage(obj->head->unk102, target->head->unk104);
-            if (obj->unk9C != 0)
+            damage = hit_damage(((struct SpriteHead *)obj->ring)->unk102, ((struct SpriteHead *)target->ring)->unk104);
+            if (obj->mode != 0)
                 damage *= 2;
-            if (obj->head->unk12B == 9)
+            if (((struct SpriteHead *)obj->ring)->unk12B == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
             if (gWorld->flags.byte & 1)
                 damage *= 2;
-            if (target->head->timerF6 <= damage)
+            if (((struct SpriteHead *)target->ring)->timerF6 <= damage)
             {
-                target->head->timerF6 = 0;
+                ((struct SpriteHead *)target->ring)->timerF6 = 0;
                 obj_stop((struct Actor *)target);
             }
             else
             {
-                target->head->timerF6 -= damage;
+                ((struct SpriteHead *)target->ring)->timerF6 -= damage;
             }
             number_popup(damage, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100 + target->unkC5, 0, 0xB, 0);
             effect_spawn_at(0x17B, target->unk38 / 0x100, target->unk3C / 0x100, target->unk40 / 0x100, target);
-            hitAction = target->head->unkE4[8];
+            hitAction = ((struct SpriteHead *)target->ring)->unkE4[8];
             if (hitAction != -1)
                 hitAction = 1;
             sprite_set_action(target, hitAction, 0, 0);
@@ -293,12 +269,12 @@ static inline void show_part_scaled(struct SpriteObj *obj, s32 index)
 
     if ((part->mode & 6) == 4)
     {
-        objSize = obj->head->size108;
-        slotSize = slotObj->head->size108;
-        kind = *(s16 *)&obj->head->unkEC;
+        objSize = ((struct SpriteHead *)obj->ring)->size108;
+        slotSize = ((struct SpriteHead *)slotObj->ring)->size108;
+        kind = *(s16 *)&((struct SpriteHead *)obj->ring)->unkEC;
         scale = (kind == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
-        anim_bit100_step((struct AnimObj *)slotObj->head, ratio);
+        anim_bit100_step((struct AnimObj *)(struct SpriteHead *)slotObj->ring, ratio);
         sprite_set_action(slotObj, 0, -1, 0);
     }
 }
@@ -324,7 +300,7 @@ void state_show_and_scale(struct SpriteTask *task)
         anim -= 0x2F;
     }
     sprite_set_action(obj, 3, anim, 0);
-    ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 0;
+    ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 0;
     effect_spawn_at(0x1E0, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, obj);
     /* parts 0-5, two at a time */
     for (part = 0; part <= 5; part += 2)
@@ -361,7 +337,7 @@ void state_random_step(struct SpriteTask *task)
     {
         damage <<= 1;
     }
-    hp = &obj->head->timerF6;
+    hp = &((struct SpriteHead *)obj->ring)->timerF6;
     if (*hp <= damage)
     {
         hpLeft = 0;
@@ -378,14 +354,14 @@ void state_random_step(struct SpriteTask *task)
         anim++;
     }
     sprite_set_action(obj, 0, anim, 0);
-    ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 0;
+    ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 0;
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    homeX = &obj->head->unkD8;
+    homeX = &((struct SpriteHead *)obj->ring)->unkD8;
     three = 3;
     hopX = div((*homeX + obj->unk38 * three) / 0x100, 4);
-    hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->head->unkDC + obj->unk3C * three) / 0x100, 4);
+    hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((struct SpriteHead *)obj->ring)->unkDC + obj->unk3C * three) / 0x100, 4);
     place_targets((struct Actor *)obj, hopX, hopY, 0, 0x100);
     set_step_and_offsets((struct Actor *)obj, 0x700, obj->unk40 / 0x100 + 0x18);
     task->timer--;
@@ -411,8 +387,8 @@ void state_timed_motion(struct SpriteTask *task)
     {
         hopsLeft = (s16)task->timer;
         /* (home + position * (n - 1)) / n, in whole pixels */
-        hopX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->head->unkD8 + obj->unk38 * (hopsLeft - 1)) / 0x100, hopsLeft);
-        hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->head->unkDC + obj->unk3C * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((struct SpriteHead *)obj->ring)->unkD8 + obj->unk38 * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((struct SpriteHead *)obj->ring)->unkDC + obj->unk3C * (hopsLeft - 1)) / 0x100, hopsLeft);
         place_targets((struct Actor *)obj, hopX, hopY, 0, 0x100);
         set_step_and_offsets((struct Actor *)obj, 0x700, obj->unk40 / 0x100 + 0x14);
         task->timer--;
@@ -434,7 +410,7 @@ void state_timed_motion(struct SpriteTask *task)
 void state_wait_arrival(struct SpriteTask *task)
 {
     struct SpriteObj *obj = task->obj;
-    struct SpriteHead *head = obj->head;
+    struct SpriteHead *head = (struct SpriteHead *)obj->ring;
     s32 hp = head->timerF6;
     struct SpriteState *world;
     u8 notOdd;
@@ -447,7 +423,7 @@ void state_wait_arrival(struct SpriteTask *task)
         task->timer = hp;
         gWorld->figMode2C0.bits.mode = 1;
         world = (struct SpriteState *)gWorld;
-        notOdd = ~obj->head->unkEC & 1;
+        notOdd = ~((struct SpriteHead *)obj->ring)->unkEC & 1;
         ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
     }
     else
@@ -461,7 +437,7 @@ void state_wait_arrival(struct SpriteTask *task)
         else
         {
             sprite_set_action(obj, 0, -1, 0);
-            ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 0;
+            ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 0;
             task->next = state_set_flags_and_run;
         }
     }
@@ -475,7 +451,7 @@ void state_draw_pose(struct SpriteTask *task)
     s32 effectType;
     s32 flag;
 
-    anim_bit200_step((struct AnimObj *)obj->head, 0xC8);
+    anim_bit200_step((struct AnimObj *)(struct SpriteHead *)obj->ring, 0xC8);
     flag = gWorld->status.byte & 1;
     effectType = 0x166;
     if (flag == 0)
@@ -490,7 +466,7 @@ void state_draw_pose(struct SpriteTask *task)
 /* Waits while the head's flag 1 is set; once it clears, the task moves on to state_set_flags_and_run. */
 void state_wait_flag(struct SpriteTask *task)
 {
-    struct SpriteHead *head = task->obj->head;
+    struct SpriteHead *head = (struct SpriteHead *)task->obj->ring;
 
     if (!(head->flags111 & 1))
     {
@@ -530,13 +506,13 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     s32 y;
 
     sprite_sum_parts(obj);
-    head = obj->head;
+    head = (struct SpriteHead *)obj->ring;
     x = head->unkD8 / 0x100;
     y = head->unkDC / 0x100;
     place_targets((struct Actor *)obj, x, y, 0, 0x100);
     set_step_and_offsets((struct Actor *)obj, 0x600, obj->unk40 / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
-    ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 1;
+    ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 1;
     task->timer = 0x14;
     task->next = state_countdown_start;
 }
@@ -604,7 +580,7 @@ void noop_callback_0808261C(void)
  * group's ids are made resident with ensure_code_entry. A 0 ends the list early. */
 void run_sequence_of_obj(struct SpriteObj *obj)
 {
-    u16 *base = *obj->seq6C;
+    u16 *base = *((u16 **)obj->unk6C);
     u16 *cursor = (u16 *)base + 1;
     u16 item;
 
@@ -648,7 +624,7 @@ void run_sequence_of_obj(struct SpriteObj *obj)
    ensure_code_entry. Returns at the 0 that ends the list. */
 void run_sequence_of_obj_b(struct SpriteObj *obj)
 {
-    u16 *cursor = *obj->seq6C;
+    u16 *cursor = *((u16 **)obj->unk6C);
     u16 id;
 
     if (cursor == 0)
@@ -900,7 +876,7 @@ void state_countdown_reset(struct SpriteTask *task)
     else
     {
         sprite_set_action(obj, 0, -1, 0);
-        ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 0;
+        ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 0;
         task->next = state_set_flags_and_run;
     }
 }
@@ -961,7 +937,7 @@ void state_move_then_check(struct SpriteTask *task)
     if (obj->unk40 >= obj->unk18)
     {
         sprite_set_action(obj, 6, 0, 0);
-        ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 1;
+        ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 1;
         task->next = state_move_then_image;
     }
 }
@@ -1008,10 +984,10 @@ void state_move_then_check_bit3(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    if (obj->record->unk12 & 8)
+    if (((struct SpriteRecord *)obj->entry)->unk12 & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        ((struct SpriteRecordBits *)&obj->record->unk12)->mode = 0;
+        ((struct SpriteRecordBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mode = 0;
         task->next = state_wait_mode_bit1;
     }
 }
@@ -1555,7 +1531,7 @@ void write_screen_entry(struct ScreenCamera *camera, struct SpriteObj *obj)
     s32 order;
     s32 base;
 
-    entry = (struct ScreenEntry *)obj->record;
+    entry = (struct ScreenEntry *)(struct SpriteRecord *)obj->entry;
     if (entry == 0)
     {
         return;
