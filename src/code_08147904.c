@@ -345,7 +345,9 @@ void enemy_release_body(struct Owner *owner, struct Enemy *ent)
     ent->unk1A0[0] = enemy_zone_pick;
 }
 
-void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
+struct MapTile;
+/* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
+struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 void enemy_timer_expire(struct Owner *owner, struct Enemy *ent, u32 *out);
 /* Makes the enemy's body jump onto the active partner's position: a long leap (0x39 units ahead of the
    partner when both partners are in state 4), otherwise a short one (0x20 ahead). The jump is skipped if
@@ -374,7 +376,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
     if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)owner->tgtB)->unk4 == 4)
     {
-        blocked = *(u8 *)tile_query(ent->layer290, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39,
+        blocked = *((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))tile_query)(ent->layer290, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39,
                                     &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
         if (blocked)
             return;
@@ -385,7 +387,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     else
     {
-        solid = *(u8 *)tile_query(ent->layer290, partner->posX + partner->vx * 0x20, partner->posY + partner->vy * 0x20,
+        solid = *((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))tile_query)(ent->layer290, partner->posX + partner->vx * 0x20, partner->posY + partner->vy * 0x20,
                                   &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
         if (solid)
             return;
