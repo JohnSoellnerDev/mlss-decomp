@@ -12,23 +12,9 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
-
-// The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
-static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
-    copy_flags77_bits(obj, child);
-}
-
 
 /* Once the pose's animation is done (pose flags bit 3), plays sprite action 0. Then it waits for
    the next index when param9C is 0; otherwise it counts down from paramA0 (0 for param9C 1, 0x96

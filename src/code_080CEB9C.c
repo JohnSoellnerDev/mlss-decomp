@@ -20,16 +20,12 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "hero/hero_inline.h"
 
 extern struct World *gWorld;
 
 
 extern struct KeyState gSys;
-
-static inline void *tracked_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 struct HeroBit0
 {

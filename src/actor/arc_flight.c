@@ -21,6 +21,7 @@
 #include "structs.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 /* The sprite node an object draws with (sprite_node_take). */
 struct ActorNode
@@ -133,12 +134,6 @@ void obj_spawn_part_start(struct ActorObj *obj)
 }
 
 u32 mt19937_next(void);
-
-static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)parent)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)parent)->bit5;
-}
 
 static inline s32 base_to_px(s32 v)
 {

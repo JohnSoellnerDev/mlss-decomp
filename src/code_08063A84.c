@@ -15,6 +15,7 @@
 #include "gfx/sprite_objects.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 /* Sets flag 0x20 of flags79: start_motion's target is an absolute position, not an offset from the actor. */
 static inline void set_motion_absolute(struct ActorObj *obj)
@@ -29,14 +30,6 @@ static inline void copy_part_flags(struct ActorObj *child, struct ActorPart *par
 {
     ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->sub8)->bit6;
     ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->sub8)->bit5;
-}
-
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
 void wait_for_index(struct ActorObj *obj);

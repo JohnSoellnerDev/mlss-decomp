@@ -13,6 +13,7 @@
 #include "hero/pair_child.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "hero/hero_inline.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -25,11 +26,6 @@
 
 extern struct World *gWorld;
 
-
-static inline void *tracked_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 /* Moves hero A's child until its motion is done. Then sound 0x9C plays and an active child jumps
    (height 0x28, offsets 0x500) to hero B's spot: 6 px right of hero B's target plus its offsets, at

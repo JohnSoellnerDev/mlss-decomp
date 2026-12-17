@@ -10,6 +10,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/script_owner.h"
+#include "scene/scene_inline.h"
 
 struct Slot
 {
@@ -52,12 +53,6 @@ struct SlotFlagBits
     u8 b0 : 1;
     u8 rest : 7;
 };
-
-// Sets the mirror bit (bit 6 of the sprite byte at +0x11).
-static inline void spr_set_b6(u8 *spr, u32 flag)
-{
-    ((struct SprBits11 *)(spr + 0x11))->b6 = flag;
-}
 
 void set_tween_anim(struct ObjList *list, u32 a, u32 b, u32 c);
 void ensure_tween_sprite(struct ObjList *list, u32 a, u32 b);

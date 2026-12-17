@@ -24,6 +24,7 @@
 #include "actor/actor_candidates.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "hero/hero_inline.h"
 
 struct WorldModeHigh
 {
@@ -42,11 +43,6 @@ struct WorldModeLow
 extern struct World *gWorld;
 extern u8 *gParty;
 extern struct KeyState gSys;
-
-static inline void *focus_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

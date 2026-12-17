@@ -8,15 +8,7 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
-
-// The child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
+#include "actor/actor_inline.h"
 
 /* Spawns object 0x40A4 just above this one and throws it in an arc to the owner's target X: the arc
    lasts one frame per 2 pixels of distance and peaks 0x3000 (48 pixels) above its start. The child

@@ -17,16 +17,10 @@
 #include "menu/char_menu.h"
 #include "system/agb_main.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 /* ActorPose.flags bit: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
-
-// The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
-static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
 
 extern struct ActorCands *gWorld;
 extern u32 gUnk_03000E3C; /* the attack's hitbox: the follower effect_from_table_obj spawns */

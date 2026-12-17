@@ -22,6 +22,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "hero/hero_inline.h"
 
 struct Actor;
 
@@ -149,13 +150,6 @@ struct Hero
 };
 
 extern struct World *gWorld;
-
-static inline void *focus_obj(void)
-{
-    return gWorld->focus24C;
-}
-
-
 
 /* Once the sprite's animation flag (bit 3) is set: switches to action 0xB, spawns effect 0xD5F at
    the target and a trail child up and to the left of it that gets the body's partner and 19

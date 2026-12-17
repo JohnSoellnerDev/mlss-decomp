@@ -13,6 +13,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 struct ActorDirBits
 {
@@ -26,13 +27,6 @@ u32 rand_below(u32 n, u32 r);
 static inline void pose_set_mode_2(struct ActorObj *obj)
 {
     ((struct ActorPoseFlagBits *)&obj->pose->flags)->mode = 1;
-}
-
-// The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
-static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
 // Once the pose's animation has finished (flags bit 3), throws child object 0x4138 from

@@ -11,6 +11,7 @@
 #include "system/agb_main.h"
 #include "text/text_box.h"
 #include "text/text_window.h"
+#include "scene/scene_inline.h"
 
 struct ScriptObj;
 
@@ -39,13 +40,6 @@ extern u8 *gEffectState;
 extern u8 *gMemRoutines;
 extern u8 gUnk_03000C80[];
 extern u8 gClaimKindTable[];
-
-
-// Sets the mirror bit (bit 6 of the sprite byte at +0x11).
-static inline void spr_set_b6(u8 *spr, u32 flag)
-{
-    ((struct SprBits11 *)(spr + 0x11))->b6 = flag;
-}
 
 
 /* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the object's

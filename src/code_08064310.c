@@ -14,6 +14,7 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
@@ -23,16 +24,6 @@ struct PoseScale
     u16 scaleX;
     u16 scaleY;
 };
-
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
-
-
 
 /*
  * Counts an effect's timer down while its pose flag 8 is set. When the timer runs out, plays

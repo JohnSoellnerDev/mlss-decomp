@@ -13,6 +13,7 @@
 #include "gfx/sprite_objects.h"
 #include "struct/actor_obj.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -22,14 +23,6 @@ static inline void set_rebuild_flag(struct ActorObj *obj)
     u8 *flags = &obj->flags;
 
     *flags = *flags | 0x20;
-}
-
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
 }
 
 u32 mt19937_next(void);

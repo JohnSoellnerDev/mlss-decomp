@@ -21,6 +21,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "hero/hero_inline.h"
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -659,11 +660,6 @@ void hero_a_place_pose_finish(struct HeroBody *body)
             enter_finish_rebuild((struct Actor *)body_a);
         }
     }
-}
-
-static inline void *focus_obj(void)
-{
-    return gWorld->focus24C;
 }
 
 /*

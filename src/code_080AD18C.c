@@ -14,6 +14,7 @@
 #include "hero/pair_to_partner.h"
 #include "system/agb_main.h"
 #include "hero/world_mode.h"
+#include "hero/hero_inline.h"
 
 struct HeroBody
 {
@@ -103,12 +104,6 @@ extern struct World *gWorld;
 
 // HeroBody.mode: the hero is in play (bits 1-2 are 1 or 2).
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
-
-static inline void *tracked_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 
 /* Step 16 of hero A, once hero B is idle: if A is in one of its two walking modes (mode & 6 is 2 or 4)

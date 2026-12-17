@@ -6,6 +6,7 @@
 #include "effect/particle_points.h"
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"
+#include "gfx/gfx_inline.h"
 
 struct SpriteObj
 {
@@ -202,19 +203,6 @@ extern s16 gShapeTable[];
 /* Corner (a, b) rotated by the 256-step angle ang, in 1/256 pixels. */
 #define WIPE_ROT_X(a, b, ang) ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
 #define WIPE_ROT_Y(a, b, ang) ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
-
-/* Turns the point (*pa, *pb) by the 256-step angle a (nothing to do for 0). The table values are
-   used at 1/64 and the products divided by 256. */
-static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
-{
-    if (a != 0)
-    {
-        s32 a0 = *pa;
-
-        *pa = (a0 * (gCosineTable[a] / 64) - *pb * (gSineTable[a] / 64)) / 256;
-        *pb = (*pb * (gCosineTable[a] / 64) + a0 * (gSineTable[a] / 64)) / 256;
-    }
-}
 
 /* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out. */
 void iris_timer_step(struct SpriteObj *self)

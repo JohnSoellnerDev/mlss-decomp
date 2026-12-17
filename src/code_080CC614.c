@@ -21,6 +21,7 @@
 #include "actor/actor_candidates.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "hero/hero_inline.h"
 
 /* Bits 1-2 of HeroBody.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -664,11 +665,6 @@ u32 hero_pair_init_pose_partner(struct HeroBody *body)
     heroA->count = 0;
     schedule_pose_task((struct Actor *)partner);
     return 1;
-}
-
-static inline void *tracked_obj(void)
-{
-    return gWorld->focus24C;
 }
 
 /* Sets up the hero pair for the pose mode: sets the party flags in the world mode, places both heroes

@@ -21,6 +21,7 @@
 #include "actor/actor_candidates.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
+#include "hero/hero_inline.h"
 
 struct ListNode
 {
@@ -40,11 +41,6 @@ extern const u8 gRoom149Layer1[];
 extern struct KeyPad gSys;
 
 
-
-static inline void *tracked_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 struct WorldModeBits
 {

@@ -20,6 +20,7 @@
 #include "hero/bros_walk_partner.h"
 #include "hero/pair_to_partner.h"
 #include "system/agb_main.h"
+#include "hero/hero_inline.h"
 
 extern struct World *gWorld;
 extern u8 *gParty;
@@ -28,11 +29,6 @@ extern u8 *gParty;
 
 
 
-
-static inline void *tracked_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

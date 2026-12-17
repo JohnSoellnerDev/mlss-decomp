@@ -22,6 +22,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "hero/hero_inline.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -147,11 +148,6 @@ struct Hero
 };
 
 extern struct World *gWorld;
-
-static inline void *focus_obj(void)
-{
-    return gWorld->focus24C;
-}
 
 /* Once start_anim4_fx's animation has finished: holds action 5 of 0x40BE and spawns two linked
  * children with art 0x40C0, one per hero (unk20 = 0 / 1), each starting on its hero's first pose

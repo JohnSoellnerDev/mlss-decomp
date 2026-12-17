@@ -17,6 +17,7 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "text/text_window.h"
+#include "battle/battle_inline.h"
 
 struct ChooseBit0
 {
@@ -63,12 +64,6 @@ struct ChainBit5
     u8 b5 : 1;
     u8 rest : 2;
 };
-
-/* The bit for the object's mode (mode76 bits 1-2), for the masks of busy modes. */
-static inline u32 obj_mode_bit(struct WorldObj *obj)
-{
-    return 1 << (((u32)obj->mode76 << 29) >> 30);
-}
 
 /* the actor part of a world object, at +8 */
 struct HeroActor

@@ -10,6 +10,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 u32 effect_from_table_obj(struct ActorObj *obj, u32 id);
 u32 lookup_slot();
@@ -19,14 +20,6 @@ u32 query_contact();
 
 
 void on_arrive(struct ActorObj *obj);
-
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct ActorObj *obj, struct ActorObj *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->dir)->kind = kind >> 5;
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
 
 /* Counts the timer down; when it runs out, switches to action 4 and throws a child sprite (kind 0x40DC)
    from 0x30 px right of the owner's target point, 0x48 px above this object. The child takes over the

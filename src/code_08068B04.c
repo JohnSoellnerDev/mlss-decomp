@@ -15,13 +15,8 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
+#include "actor/actor_inline.h"
 
-
-static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)parent)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)parent)->bit5;
-}
 
 static inline s32 base_to_px(s32 v)
 {

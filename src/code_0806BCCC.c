@@ -17,19 +17,13 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 extern struct ActorWorld *gWorld;
 extern u32 gUnk_03000E3C;
 
 /* ActorPose.flags: the current animation has ended */
 #define POSE_FLAG_ANIM_END 8
-
-// The spawned child takes over flag bits 5 and 6 of its parent.
-static inline void copy_flags77_bits(struct ActorObj *obj, struct ActorObj *child)
-{
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-}
 
 u32 lookup_slot();
 void obj_stop(struct ActorObj *obj);
