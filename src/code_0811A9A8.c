@@ -35,68 +35,103 @@ struct PageSpriteBits
     u8 rest : 4;
 };
 
-/* The menu window object (as in code_08118A0C.c) */
 struct WindowObj
 {
-    u8 filler0[0x14];
+    u8 state;
+    u8 filler1[0x14 - 0x1];
     struct MenuParent *parent14;
-    u8 filler18[0x20 - 0x18];
+    const void *cls18;
+    struct WindowChild *child1C;
     void *menu20;
-    u8 filler24[0x2C - 0x24];
-    void *anim2C;
+    void *owner24;
+    struct WindowGfx *sub28;
+    void *buf2C;
     struct SpriteRec *sprite30;
-    u8 filler34[0x3C - 0x34];
+    struct SpriteRec *sprite34;
+    struct SpriteRec *sprite38;
     struct PageSprite *page3C;
     void *icon40;
-    u8 filler44[0x88 - 0x44];
+    u8 filler44[0x4C - 0x44];
+    u32 words4C[2];
+    u32 unk54;
+    u32 words58[4];
+    u32 words68[7];
+    void *ptr84;
     struct WindowSlide *slide88;
-    u8 list8C[0xA6 - 0x8C];  /* entries of the place (build_menu_list, 0xFF = end) */
-    u8 kindA6[0xDE - 0xA6];  /* kind of each entry (index into gSymbolTable) */
-    u8 textDE[0x10C - 0xDE]; /* rows of the three categories, for char_menu_cell */
-    u8 text10C[0x138 - 0x10C];
-    u8 text138[0x144 - 0x138];
-    u8 filler144[0x14F - 0x144];
+    u8 list8C[26]; /* build_menu_list buffers */
+    u8 kindA6[56]; /* kind of each entry (index into gSymbolTable) */
+    u8 textDE[46]; /* char_menu_cell rows, picked by b19E bits 0-6 */
+    u8 text10C[44];
+    u8 text138[12];
+    u8 filler144[0x14A - 0x144];
+    u8 slideMax14A;
+    u8 slideStep14B;
+    u8 slideMin14C;
+    u8 b14D;
+    u8 b14E;
     u8 state14F;
-    u8 filler150[0x152 - 0x150];
+    u8 unk150;
+    u8 flags151;
     u8 redraw152;
     u8 redraw153;
     u8 byte154;
-    u8 filler155;
+    u8 b155;
     u8 sub156;
     u8 filler157[0x164 - 0x157];
     u16 unk164;
     u8 filler166;
     u8 unk167;
-    u8 filler168[0x17C - 0x168];
-    u16 tile17C;
+    u8 b168;
+    u8 filler169[0x16C - 0x169];
+    s32 size16C; /* size of the unpacked graphics in p174 */
+    u8 filler170[0x178 - 0x170];
+    s32 size178;
+    u16 vram17C;
     u16 blend17E;
     struct MenuKeys *keys180;
-    u8 filler184[0x18B - 0x184];
+    u16 shadow184; /* enabled keys before the window opened */
+    u8 unk186; /* key repeat delay before the window opened */
+    u8 unk187; /* key repeat rate before the window opened */
+    u8 b188;
+    u8 cursor189;
+    u8 count18A;
     u8 symbol18B[3]; /* entry of each place (index into list8C), bit 7: chosen */
-    u8 row18E[3];    /* cursor row of each place */
-    u8 count191[3];  /* entries of each place */
-    u8 place194;     /* place under the cursor */
+    u8 row18E[3]; /* cursor row of each place */
+    u8 count191[3]; /* entries of each place */
+    u8 place194; /* place under the cursor */
     u8 filler195;
-    u8 mark196;      /* target of the chosen entry (0xFD both bros, 0xFF none) */
-    u8 rebuild197;   /* the icon sprite has to be set up again */
-    u8 mode198;      /* 0 rolling, 1 stopped, 2 holding */
-    u8 pick199;      /* stat picked by the reel (0xFF: none) */
+    u8 mark196; /* target of the chosen entry (0xFD both bros, 0xFF none) */
+    u8 rebuild197; /* the icon sprite has to be set up again */
+    u8 mode198; /* 0 rolling, 1 stopped, 2 holding */
+    u8 pick199; /* stat picked by the reel (0xFF: none) */
     u8 pickPrev19A;
     u8 timer19B;
     u8 filler19C[0x19E - 0x19C];
-    u8 sel19E;     /* category (bits 0-6), bit 7: the category is entered */
-    u8 side19F;    /* page side */
-    u8 mode1A0;    /* 0 browse, 1 switch page side, 2 open */
+    u8 sel19E; /* category (bits 0-6), bit 7: the category is entered */
+    u8 side19F; /* page side */
+    u8 mode1A0; /* 0 browse, 1 switch page side, 2 open */
     u8 counts1A1[3]; /* rows of each category */
     u8 row1A4;
     u8 column1A5;
     u8 b1A6;
     u8 filler1A7;
-    s32 path1A8;
+    s32 path1A8; /* poll_spline_path outputs */
     s32 path1AC;
     s16 anim1B0[6];
-    u8 filler1BC[0x1C8 - 0x1BC];
-    u16 attr1C8[12];
+    u8 b1BC;
+    u8 b1BD;
+    u8 b1BE;
+    u8 area1BF[2]; /* area ids of the two map labels */
+    u8 labelWidth[2]; /* pixel width of each label, rounded up */
+    u8 labelX1C3[2];
+    u8 labelY1C5[2];
+    u8 filler1C7;
+    u16 h1C8[12];
+    void *screenGfx[11];
+    u8 filler20C[0x220 - 0x20C];
+    void *ptr220;
+    u8 filler224[0x258 - 0x224];
+    void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
 };
 
 /* A bro's record in gParty (0x3C bytes) */
@@ -196,7 +231,7 @@ static inline void reel_show_marker(struct WindowObj *obj)
 /* BG2 control value of place 0 for the entry kinds 4 to 9, which use the second tile block */
 static inline u16 reel_bg_scroll(struct WindowObj *obj)
 {
-    return ((((obj->tile17C + 0x800) / 0x800) & 0x1F) << 8) | 2;
+    return ((((obj->vram17C + 0x800) / 0x800) & 0x1F) << 8) | 2;
 }
 
 /* The same marker placement, written out where the place address is shared with the code around it */
@@ -220,7 +255,7 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
             if ((u8)(REEL_ITEM_KIND(obj) - 4) <= 5)                                               \
                 gUnk_0200000C = reel_bg_scroll(obj);                                              \
             else                                                                                  \
-                gUnk_0200000C = (((obj)->tile17C / 0x800) << 8) | 2;                              \
+                gUnk_0200000C = (((obj)->vram17C / 0x800) << 8) | 2;                              \
         }                                                                                         \
         else if ((obj)->place194 == 1)                                                            \
         {                                                                                         \
@@ -255,7 +290,7 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
         else if ((obj)->place194 == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9)         \
             gUnk_0200000C = reel_bg_scroll(obj);                                                  \
         else                                                                                      \
-            gUnk_0200000C = (((obj)->tile17C / 0x800) << 8) | 2;                                  \
+            gUnk_0200000C = (((obj)->vram17C / 0x800) << 8) | 2;                                  \
         set_slot_value(0x5F, -1);                                                                 \
         PLACE_MARKER(obj);                                                                        \
         (obj)->redraw152 = 1;                                                                     \
@@ -552,7 +587,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
         obj->byte154 = 1;
         set_slot_value(0x61, -1);
         obj->slide88->state = 3;
-        obj->slide88->layers[0].tile = obj->attr1C8[1];
+        obj->slide88->layers[0].tile = obj->h1C8[1];
         obj->slide88->layers[0].on = 1;
         obj->slide88->layers[0].y = 0xFF80;
         obj->slide88->layers[0].dy = 0x10;
@@ -623,7 +658,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             obj->byte154 = 1;
             set_slot_value(0x61, -1);
             obj->slide88->state = 3;
-            obj->slide88->layers[0].tile = obj->attr1C8[1];
+            obj->slide88->layers[0].tile = obj->h1C8[1];
             obj->slide88->layers[0].on = 1;
             obj->slide88->layers[0].y = 0xFF78;
             obj->slide88->layers[0].dy = 0x10;
@@ -658,7 +693,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->side19F ^= 1;
                 obj_load_record((struct RecObj *)obj->page3C, obj->side19F + 1, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
-                gUnk_0200000C = ((obj->attr1C8[obj->side19F + 3] >> 11) << 8) | 2;
+                gUnk_0200000C = ((obj->h1C8[obj->side19F + 3] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
             }
@@ -690,7 +725,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     obj->anim1B0[5] = 8;
                     obj->anim1B0[2] = 0x50;
                     obj->anim1B0[3] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->anim1B0[1] + obj->anim1B0[5], 2);
-                    init_anim_record(obj->anim2C, obj->anim1B0, 3, 0x1000);
+                    init_anim_record(obj->buf2C, obj->anim1B0, 3, 0x1000);
                     obj->path1A8 = 0x6400;
                     obj->path1AC = (obj->column1A5 * 11 + 0x18) << 8;
                     set_slot_value(0x60, -1);
@@ -703,7 +738,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             else if ((u16)(obj->keys180->newKeys2 & 2))
             {
                 obj->sel19E = obj->sel19E & 0x7F;
-                gUnk_0200000A = ((obj->attr1C8[6] >> 11) << 8) | 2;
+                gUnk_0200000A = ((obj->h1C8[6] >> 11) << 8) | 2;
                 place_category(obj);
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
@@ -751,7 +786,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->column1A5 = 0;
                 obj->sel19E |= 0x80;
                 obj->sprite30->y = obj->column1A5 * 11 + 0x1C;
-                gUnk_0200000A = ((obj->attr1C8[5] >> 11) << 8) | 2;
+                gUnk_0200000A = ((obj->h1C8[5] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
                 set_slot_value(0x5F, -1);

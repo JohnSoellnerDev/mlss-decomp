@@ -49,7 +49,7 @@ struct WindowObj
 {
     u8 state;
     u8 filler1[0x14 - 0x1];
-    struct WindowObj *unk14;
+    struct MenuParent *parent14;
     const void *cls18;
     struct WindowChild *child1C;
     void *menu20;
@@ -59,23 +59,21 @@ struct WindowObj
     struct SpriteRec *sprite30;
     struct SpriteRec *sprite34;
     struct SpriteRec *sprite38;
-    u8 filler3C[0x40 - 0x3C];
-    void *ptr40;
+    struct PageSprite *page3C;
+    void *icon40;
     u8 filler44[0x4C - 0x44];
     u32 words4C[2];
     u32 unk54;
     u32 words58[4];
     u32 words68[7];
     void *ptr84;
-    struct WindowSlide *p88;
-    u8 list8C[0xA6 - 0x8C];   /* build_menu_list buffers */
-    u8 listA6[0xDA - 0xA6];
-    u8 listDA[0xDE - 0xDA];
-    u8 textDE[0x10C - 0xDE];   /* char_menu_cell rows, picked by b19E bits 0-6 */
-    u8 text10C[0x138 - 0x10C];
-    u8 text138[0x144 - 0x138];
-    void *p144;
-    u8 filler148[0x14A - 0x148];
+    struct WindowSlide *slide88;
+    u8 list8C[26]; /* build_menu_list buffers */
+    u8 kindA6[56]; /* kind of each entry (index into gSymbolTable) */
+    u8 textDE[46]; /* char_menu_cell rows, picked by b19E bits 0-6 */
+    u8 text10C[44];
+    u8 text138[12];
+    u8 filler144[0x14A - 0x144];
     u8 slideMax14A;
     u8 slideStep14B;
     u8 slideMin14C;
@@ -84,69 +82,64 @@ struct WindowObj
     u8 state14F;
     u8 unk150;
     u8 flags151;
-    u8 byte152;
-    u8 byte153;
+    u8 redraw152;
+    u8 redraw153;
     u8 byte154;
     u8 b155;
     u8 sub156;
-    u8 filler157[0x158 - 0x157];
-    void *p158;
-    void *p15C;
-    u8 filler160[0x164 - 0x160];
+    u8 filler157[0x164 - 0x157];
     u16 unk164;
     u8 filler166;
     u8 unk167;
     u8 b168;
     u8 filler169[0x16C - 0x169];
-    s32 size16C;   /* size of the unpacked graphics in p174 */
-    void *p170;    /* packed ROM data being loaded */
-    void *p174;    /* work buffer */
+    s32 size16C; /* size of the unpacked graphics in p174 */
+    u8 filler170[0x178 - 0x170];
     s32 size178;
     u16 vram17C;
     u16 blend17E;
-    u8 *settings180; /* gUnk_03000388: [8] key repeat delay, [9] repeat rate, +0x3C enabled keys (10 bits) */
-    u16 shadow184;   /* enabled keys before the window opened */
-    u8 unk186;       /* key repeat delay before the window opened */
-    u8 unk187;       /* key repeat rate before the window opened */
+    struct MenuKeys *keys180;
+    u16 shadow184; /* enabled keys before the window opened */
+    u8 unk186; /* key repeat delay before the window opened */
+    u8 unk187; /* key repeat rate before the window opened */
     u8 b188;
     u8 cursor189;
     u8 count18A;
-    u8 a18B[3];
-    u8 a18E[3];
-    u8 menuCounts[3];  /* build_menu_list results; read as one word with b190 */
-    u8 b194;
-    u8 filler195[0x197 - 0x195];
-    u8 b197;
-    u8 b198;
-    u8 b199;
-    u8 b19A;
-    u8 b19B;
+    u8 symbol18B[3]; /* entry of each place (index into list8C), bit 7: chosen */
+    u8 row18E[3]; /* cursor row of each place */
+    u8 count191[3]; /* entries of each place */
+    u8 place194; /* place under the cursor */
+    u8 filler195;
+    u8 mark196; /* target of the chosen entry (0xFD both bros, 0xFF none) */
+    u8 rebuild197; /* the icon sprite has to be set up again */
+    u8 mode198; /* 0 rolling, 1 stopped, 2 holding */
+    u8 pick199; /* stat picked by the reel (0xFF: none) */
+    u8 pickPrev19A;
+    u8 timer19B;
     u8 filler19C[0x19E - 0x19C];
-    u8 b19E;
-    u8 b19F;
-    u8 b1A0;
-    u8 b1A1;
-    u8 b1A2;
-    u8 b1A3;
-    u8 b1A4;
-    u8 b1A5;
+    u8 sel19E; /* category (bits 0-6), bit 7: the category is entered */
+    u8 side19F; /* page side */
+    u8 mode1A0; /* 0 browse, 1 switch page side, 2 open */
+    u8 counts1A1[3]; /* rows of each category */
+    u8 row1A4;
+    u8 column1A5;
     u8 b1A6;
-    u8 filler1A7[0x1A8 - 0x1A7];
+    u8 filler1A7;
     s32 path1A8; /* poll_spline_path outputs */
     s32 path1AC;
-    u8 filler1B0[0x1BC - 0x1B0];
+    s16 anim1B0[6];
     u8 b1BC;
     u8 b1BD;
     u8 b1BE;
-    u8 area1BF[2];   /* area ids of the two map labels */
+    u8 area1BF[2]; /* area ids of the two map labels */
     u8 labelWidth[2]; /* pixel width of each label, rounded up */
     u8 labelX1C3[2];
     u8 labelY1C5[2];
     u8 filler1C7;
     u16 h1C8[12];
-    void *p1E0[11];
+    void *screenGfx[11];
     u8 filler20C[0x220 - 0x20C];
-    void *p220;
+    void *ptr220;
     u8 filler224[0x258 - 0x224];
     void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
 };
@@ -299,8 +292,8 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
             if ((u8)sub_obj_running(obj->menu20) == 0)
             {
                 obj->sub156 = 0;
-                if (obj->state14F == 1 && obj->b194 == 1)
-                    sprite_update_cd0(obj->ptr40);
+                if (obj->state14F == 1 && obj->place194 == 1)
+                    sprite_update_cd0(obj->icon40);
             }
         }
         return 0;
@@ -333,11 +326,11 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
                 obj_load_record(obj->ptr84, 6, -1, 0, 0);
                 sprite_update_cd0(obj->ptr84);
                 ((struct SpriteRecBits *)obj->ptr84)->mode = 2;
-                row = obj->b19E & 0x7F;
-                char_menu_cell(row, rows[row][obj->b1A4], obj->b19F, 0);
+                row = obj->sel19E & 0x7F;
+                char_menu_cell(row, rows[row][obj->row1A4], obj->side19F, 0);
                 obj->b1A6 = 2;
-                obj->byte152 = 1;
-                obj->byte153 = 1;
+                obj->redraw152 = 1;
+                obj->redraw153 = 1;
                 set_slot_value(0x67, -1);
             }
         }
@@ -368,7 +361,7 @@ void cpu_fast_set(const void *src, void *dst, u32 control);
    set), B returns 2, and the last check returns menu_cancel's result. */
 u8 menu_cursor_state0(struct WindowObj *obj)
 {
-    struct MenuKeys *menuKeys = (struct MenuKeys *)obj->settings180;
+    struct MenuKeys *menuKeys = (struct MenuKeys *)(u8 *)obj->keys180;
 
     if (menuKeys->repeatKeys6 & 0x40)
     {
@@ -377,7 +370,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         else
             obj->cursor189--;
         set_slot_value(0x5F, -1);
-        obj->byte152 = 1;
+        obj->redraw152 = 1;
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
@@ -392,7 +385,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         else
             obj->cursor189++;
         set_slot_value(0x5F, -1);
-        obj->byte152 = 1;
+        obj->redraw152 = 1;
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
@@ -402,33 +395,33 @@ u8 menu_cursor_state0(struct WindowObj *obj)
     }
     else if (menuKeys->newKeys2 & 1)
     {
-        if (obj->cursor189 == 0 && (*(u32 *)&obj->a18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
+        if (obj->cursor189 == 0 && (*(u32 *)&obj->row18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
             sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 6;
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[0], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[1], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[2], (void *)(obj->vram17C + 0x06001000), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[0], (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[1], (void *)(obj->vram17C + 0x06000800), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[2], (void *)(obj->vram17C + 0x06001000), 0x800);
             obj->blend17E = 0x3C40;
             gUnk_02000048 = 0x1B;
             obj->byte154 = 1;
-            obj->p88->state = 1;
-            obj->p88->layers[0].tile = obj->vram17C;
-            obj->p88->layers[0].on = 1;
-            obj->p88->layers[0].x = 0xFF78;
-            obj->p88->layers[0].dx = 0xF0;
-            obj->p88->layers[0].y = 0xFFB0;
-            obj->p88->layers[0].dy = 9;
-            obj->p88->layers[0].unkD = 1;
-            obj->p88->layers[1].tile = obj->vram17C + 0x1000;
-            obj->p88->layers[1].on = 1;
-            obj->p88->layers[1].x = 0;
-            obj->p88->layers[1].dx = 2;
-            obj->p88->layers[1].y = 0x50;
-            obj->p88->layers[1].dy = 0xFA;
-            obj->p88->layers[1].unkD = 0;
-            obj->byte152 = 3;
+            obj->slide88->state = 1;
+            obj->slide88->layers[0].tile = obj->vram17C;
+            obj->slide88->layers[0].on = 1;
+            obj->slide88->layers[0].x = 0xFF78;
+            obj->slide88->layers[0].dx = 0xF0;
+            obj->slide88->layers[0].y = 0xFFB0;
+            obj->slide88->layers[0].dy = 9;
+            obj->slide88->layers[0].unkD = 1;
+            obj->slide88->layers[1].tile = obj->vram17C + 0x1000;
+            obj->slide88->layers[1].on = 1;
+            obj->slide88->layers[1].x = 0;
+            obj->slide88->layers[1].dx = 2;
+            obj->slide88->layers[1].y = 0x50;
+            obj->slide88->layers[1].dy = 0xFA;
+            obj->slide88->layers[1].unkD = 0;
+            obj->redraw152 = 3;
             obj->unk164 = 1;
             obj->unk167 = 0;
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
@@ -443,10 +436,10 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 8;
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[7], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[8], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[9], (void *)(obj->vram17C + 0x06001000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[10], (void *)(obj->vram17C + 0x06001800), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[7], (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[8], (void *)(obj->vram17C + 0x06000800), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[9], (void *)(obj->vram17C + 0x06001000), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[10], (void *)(obj->vram17C + 0x06001800), 0x800);
             obj->h1C8[3] = obj->vram17C;
             obj->h1C8[4] = obj->vram17C + 0x800;
             obj->h1C8[5] = obj->vram17C + 0x1000;
@@ -454,22 +447,22 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->blend17E = 0x3C40;
             gUnk_02000048 = 0x1B;
             obj->byte154 = 1;
-            obj->p88->state = 1;
-            obj->p88->layers[0].tile = obj->h1C8[obj->b19F + 3];
-            obj->p88->layers[0].on = 1;
-            obj->p88->layers[0].x = 0xFF78;
-            obj->p88->layers[0].dx = 0xF0;
-            obj->p88->layers[0].y = 0xFF60;
-            obj->p88->layers[0].dy = 0x14;
-            obj->p88->layers[0].unkD = 1;
-            obj->p88->layers[1].tile = obj->h1C8[6];
-            obj->p88->layers[1].on = 1;
-            obj->p88->layers[1].x = 0;
-            obj->p88->layers[1].dx = 2;
-            obj->p88->layers[1].y = 0x50;
-            obj->p88->layers[1].dy = 0xF8;
-            obj->p88->layers[1].unkD = 0;
-            obj->byte152 = 3;
+            obj->slide88->state = 1;
+            obj->slide88->layers[0].tile = obj->h1C8[obj->side19F + 3];
+            obj->slide88->layers[0].on = 1;
+            obj->slide88->layers[0].x = 0xFF78;
+            obj->slide88->layers[0].dx = 0xF0;
+            obj->slide88->layers[0].y = 0xFF60;
+            obj->slide88->layers[0].dy = 0x14;
+            obj->slide88->layers[0].unkD = 1;
+            obj->slide88->layers[1].tile = obj->h1C8[6];
+            obj->slide88->layers[1].on = 1;
+            obj->slide88->layers[1].x = 0;
+            obj->slide88->layers[1].dx = 2;
+            obj->slide88->layers[1].y = 0x50;
+            obj->slide88->layers[1].dy = 0xF8;
+            obj->slide88->layers[1].unkD = 0;
+            obj->redraw152 = 3;
             obj->unk164 = 1;
             obj->unk167 = 0;
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
@@ -484,10 +477,10 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 10;
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[3], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[4], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[5], (void *)(obj->vram17C + 0x06001000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->p1E0[6], (void *)(obj->vram17C + 0x06001800), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[3], (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[4], (void *)(obj->vram17C + 0x06000800), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[5], (void *)(obj->vram17C + 0x06001000), 0x800);
+            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[6], (void *)(obj->vram17C + 0x06001800), 0x800);
             obj->h1C8[3] = obj->vram17C;
             obj->h1C8[4] = obj->vram17C + 0x800;
             obj->h1C8[5] = obj->vram17C + 0x1000;
@@ -495,22 +488,22 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->blend17E = 0x3C40;
             gUnk_02000048 = 0x19;
             obj->byte154 = 1;
-            obj->p88->state = 1;
-            obj->p88->layers[0].tile = obj->h1C8[obj->b1BC * 2 + 4];
-            obj->p88->layers[0].on = 1;
-            obj->p88->layers[0].x = 0xFF88;
-            obj->p88->layers[0].dx = 0xF1;
-            obj->p88->layers[0].y = 0xFF60;
-            obj->p88->layers[0].dy = 0x14;
-            obj->p88->layers[0].unkD = 1;
-            obj->p88->layers[1].tile = obj->h1C8[obj->b1BC * 2 + 3];
-            obj->p88->layers[1].on = 1;
-            obj->p88->layers[1].x = 0;
-            obj->p88->layers[1].dx = 8;
-            obj->p88->layers[1].y = 0xFF60;
-            obj->p88->layers[1].dy = 0x14;
-            obj->p88->layers[1].unkD = 0;
-            obj->byte152 = 3;
+            obj->slide88->state = 1;
+            obj->slide88->layers[0].tile = obj->h1C8[obj->b1BC * 2 + 4];
+            obj->slide88->layers[0].on = 1;
+            obj->slide88->layers[0].x = 0xFF88;
+            obj->slide88->layers[0].dx = 0xF1;
+            obj->slide88->layers[0].y = 0xFF60;
+            obj->slide88->layers[0].dy = 0x14;
+            obj->slide88->layers[0].unkD = 1;
+            obj->slide88->layers[1].tile = obj->h1C8[obj->b1BC * 2 + 3];
+            obj->slide88->layers[1].on = 1;
+            obj->slide88->layers[1].x = 0;
+            obj->slide88->layers[1].dx = 8;
+            obj->slide88->layers[1].y = 0xFF60;
+            obj->slide88->layers[1].dy = 0x14;
+            obj->slide88->layers[1].unkD = 0;
+            obj->redraw152 = 3;
             obj->unk164 = 1;
             obj->unk167 = 0;
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
@@ -533,30 +526,30 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         cpu_fast_set((void *)(((u32)obj->labelGfx[1] + 0x1F) & ~0x1F), (void *)(0x06018000 - obj->labelWidth[0] * 8 - obj->labelWidth[1] * 8), obj->labelWidth[1] * 2);
             obj->blend17E = 0x3C40;
             obj->byte154 = 1;
-            obj->p88->state = 1;
-            obj->p88->layers[0].tile = 0xF600;
-            obj->p88->layers[0].on = 1;
-            obj->p88->layers[0].x = 0xFF88;
-            obj->p88->layers[0].dx = 0xF1;
-            obj->p88->layers[0].y = 0xA0;
-            obj->p88->layers[0].dy = 0xEC;
-            obj->p88->layers[0].unkD = 1;
-            obj->p88->layers[1].tile = 0xE800;
-            obj->p88->layers[1].on = 1;
-            obj->p88->layers[1].x = 0;
-            obj->p88->layers[1].dx = 8;
-            obj->p88->layers[1].y = 0xA0;
-            obj->p88->layers[1].dy = 0xEC;
-            obj->p88->layers[1].unkD = 0;
+            obj->slide88->state = 1;
+            obj->slide88->layers[0].tile = 0xF600;
+            obj->slide88->layers[0].on = 1;
+            obj->slide88->layers[0].x = 0xFF88;
+            obj->slide88->layers[0].dx = 0xF1;
+            obj->slide88->layers[0].y = 0xA0;
+            obj->slide88->layers[0].dy = 0xEC;
+            obj->slide88->layers[0].unkD = 1;
+            obj->slide88->layers[1].tile = 0xE800;
+            obj->slide88->layers[1].on = 1;
+            obj->slide88->layers[1].x = 0;
+            obj->slide88->layers[1].dx = 8;
+            obj->slide88->layers[1].y = 0xA0;
+            obj->slide88->layers[1].dy = 0xEC;
+            obj->slide88->layers[1].unkD = 0;
             if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
             {
-                obj->p88->layers[2].tile = 0xE000;
-                obj->p88->layers[2].on = 1;
-                obj->p88->layers[2].x = 0;
-                obj->p88->layers[2].dx = 8;
-                obj->p88->layers[2].y = 0xA0;
-                obj->p88->layers[2].dy = 0xEC;
-                obj->p88->layers[2].unkD = 0;
+                obj->slide88->layers[2].tile = 0xE000;
+                obj->slide88->layers[2].on = 1;
+                obj->slide88->layers[2].x = 0;
+                obj->slide88->layers[2].dx = 8;
+                obj->slide88->layers[2].y = 0xA0;
+                obj->slide88->layers[2].dy = 0xEC;
+                obj->slide88->layers[2].unkD = 0;
             }
             gUnk_02000048 = 0x18;
             obj->unk164 = 1;
