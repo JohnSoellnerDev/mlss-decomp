@@ -16,6 +16,7 @@
 #include "enemy/enemy_motion.h"
 #include "field/obj_flags.h"
 #include "struct/enemy.h"
+#include "struct/owner.h"
 
 
 struct Flags8
@@ -29,14 +30,6 @@ struct Flags8
     u8 bit6 : 1;
     u8 bit7 : 1;
 } __attribute__((packed));
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Partner *party[4];
-    u8 filler38[0x208 - 0x38];
-    struct OwnerFlags flags208;
-};
 
 struct RecBox
 {
@@ -192,7 +185,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
 
     if (find_active_entry((u8 *)owner, &leadIdx) == 0)
     {
-        leadIdx = owner->flags208.bit2;
+        leadIdx = ((struct OwnerFlags *)&owner->flags208)->bit2;
     }
     bro = *(struct Partner **)((u8 *)owner + leadIdx * 4 + 0x28);
     dx = bro->posX - ent->posX;
@@ -312,7 +305,7 @@ void enemy_start_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     if (find_active_entry((u8 *)owner, &partnerIdx) != 0)
         partner = *(struct Partner **)((u8 *)owner + partnerIdx * 4 + 0x28);
     else
-        partner = *(struct Partner **)((u8 *)owner + owner->flags208.bit1 * 4 + 0x28);
+        partner = *(struct Partner **)((u8 *)owner + ((struct OwnerFlags *)&owner->flags208)->bit1 * 4 + 0x28);
     speed = ((u16 *)table)[rand_below(2, mt19937_next()) + 0x18];
     collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)partner, speed, ((u16 *)table)[side], (s8)table[0x40], (s8)table[0x41], 0x22, 0);
     if ((ent->vx | ent->vy) != 0)
@@ -463,7 +456,7 @@ void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
   }
   else
   {
- do { active = owner->flags208.bit1; } while (0);
+ do { active = ((struct OwnerFlags *)&owner->flags208)->bit1; } while (0);
   }
   bro = *((struct Partner **) ((((u8 *) owner) + (active * 4)) + 0x28));
   dx = bro->posX - ent->posX;
@@ -521,7 +514,7 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     else
     {
-        active = owner->flags208.bit1;
+        active = ((struct OwnerFlags *)&owner->flags208)->bit1;
     }
     target = *(struct Partner **)((u8 *)owner + active * 4 + 0x28);
     mirrorX = target->posX + (target->posX - ent->posX);
@@ -666,7 +659,7 @@ void enemy_engage(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 
     if (find_active_entry((u8 *)owner, &partyIdx) == 0)
     {
-        partyIdx = owner->flags208.bit2;
+        partyIdx = ((struct OwnerFlags *)&owner->flags208)->bit2;
     }
     {
         struct Partner *partner = *(struct Partner **)((u8 *)owner + partyIdx * 4 + 0x28);
@@ -833,7 +826,7 @@ void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
 
     if (find_active_entry((u8 *)owner, &broIndex) == 0)
     {
-        broIndex = owner->flags208.bit2;
+        broIndex = ((struct OwnerFlags *)&owner->flags208)->bit2;
     }
     bro = *(struct Partner **)((u8 *)owner + broIndex * 4 + 0x28);
     dx = bro->posX - ent->posX;
@@ -981,7 +974,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
 
         if (find_active_entry((u8 *)owner, &broIndex) == 0)
         {
-            broIndex = owner->flags208.bit2;
+            broIndex = ((struct OwnerFlags *)&owner->flags208)->bit2;
         }
         bro = *(struct Partner **)((u8 *)owner + broIndex * 4 + 0x28);
         sightBox[0] = *boxBytes << 4;
@@ -1149,7 +1142,7 @@ void enemy_push_by_mode(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     if (find_active_entry((u8 *)owner, &active_idx) != 0)
         partner = *(struct Partner **)((u8 *)owner + active_idx * 4 + 0x28);
     else
-        partner = *(struct Partner **)((u8 *)owner + owner->flags208.bit1 * 4 + 0x28);
+        partner = *(struct Partner **)((u8 *)owner + ((struct OwnerFlags *)&owner->flags208)->bit1 * 4 + 0x28);
     mode = *(s16 *)(*(u8 **)(ai + 0x158) + 0x1A);
     switch (mode)
     {

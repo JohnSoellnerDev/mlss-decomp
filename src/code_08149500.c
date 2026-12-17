@@ -16,6 +16,7 @@
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
 #include "struct/enemy.h"
+#include "struct/owner.h"
 
 
 
@@ -24,15 +25,6 @@ struct Mode2
     u8 low : 2;
     u8 mode : 2;
     u8 rest : 4;
-};
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Partner *party[4];
-    u8 filler38[0x200 - 0x38];
-    struct Partner *unk200[2];
-    u8 unk208;
 };
 
 u32 mt19937_next(void);
