@@ -163,7 +163,7 @@ struct BgReqBlend
 extern u8 *gBgRequestPtr;
 extern u32 gUnk_03000D40;
 extern u8 *gUnk_03000FC0;
-extern u8 *gStyleRecordPtrs[];
+extern struct OverlayChoice *gStyleRecordPtrs[];
 
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
@@ -288,7 +288,7 @@ void overlay_update(struct OverlayObj *obj)
       obj->timer1C = timer;
       if (obj->timer1C == 0)
       {
-        u8 *rec = gStyleRecordPtrs[obj->style35] + ((obj->sel36 * 16) - 16);
+        struct OverlayChoice *rec = &gStyleRecordPtrs[obj->style35][obj->sel36 - 1];
         u8 *owner = obj->owner14;
         struct BroStats *bros;
         u16 *wait;
@@ -300,7 +300,7 @@ void overlay_update(struct OverlayObj *obj)
           overlay_delete(obj, 3);
         }
         set_flags_2_3(owner);
-        *((u8 **) (owner + 0xE4)) = rec;
+        *((struct OverlayChoice **) (owner + 0xE4)) = rec;
         wait = (u16 *) (owner + 0x128);
         zero = 0;
         *wait = zero;

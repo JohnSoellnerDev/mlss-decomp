@@ -201,19 +201,6 @@ struct OverlaySaveFile
     struct OverlaySaveSlot slots[3];
 };
 
-/* One choice of a Game Over style (gStyleRecordPtrs[style], 16 bytes each). */
-struct OverlayChoice
-{
-    u8 filler0[4];
-    u16 lo4 : 6;                    /* 0x04 */
-    u16 area : 9;                   /* text id for area_table_lookup_081240AC */
-    u16 hi4 : 1;
-    u8 filler6[4];
-    u8 flagsA;                      /* 0x0A: bit 1 = the last choice */
-    u8 fillerB;
-    u8 **text;                      /* 0x0C: one per language */
-};
-
 /* x and y of the four sprites at OverlayObj.sprites58 */
 struct OverlayXY
 {
