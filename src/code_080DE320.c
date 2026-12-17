@@ -1,4 +1,6 @@
 #include "global.h"
+#include "struct/world.h"
+#include "struct/action_entry.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -26,17 +28,12 @@
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
-extern u8 *gWorld;
+extern struct World *gWorld;
 extern u8 *gParty;
 u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 r);
+u32 rand_below(u32 range, u32 seed);
 extern struct ItemEntry gItemTable[];
 extern const u16 gEffectCodeTable[];
-
-static inline u16 entry_value_at(s32 k)
-{
-    return *(u16 *)(*(u8 **)(gWorld + k) + 8);
-}
 
 static inline struct Actor *obj_spawn_entry_child(struct Actor *obj, u8 *entry, u32 base)
 {
@@ -418,15 +415,15 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
    the item's effect to the owner. */
 void obj_spawn_linked_child_jump(struct Actor *obj)
 {
-    u8 *world = gWorld;
+    struct World *world = gWorld;
     struct Actor *receiver = obj->owner;
     struct Actor *itemObj;
-    u8 *item;
+    struct ActionEntry *item;
     s32 height;
     s32 heightSq;
 
-    item = *(u8 **)(world + 0x2DC); /* the item being used */
-    itemObj = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4188 + item[2], (struct PoolObj *)0);
+    item = world->curEntry; /* the item being used */
+    itemObj = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4188 + item->kind, (struct PoolObj *)0);
     itemObj->baseZ += (s8)obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -462,7 +459,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
    item to the owner's HP, SP or stat boost, then releases the item. */
 void obj_rebuild_after_motion(struct Actor *item)
 {
-    u8 **pw = &gWorld;
+    struct World **pw = &gWorld;
     struct Actor *owner = item->owner;
     s32 cursor;
     s32 t;
@@ -470,13 +467,13 @@ void obj_rebuild_after_motion(struct Actor *item)
     step_motion(item);
     if (((struct ObjFlags79 *)item)->bit5)
     {
-        effect_spawn_at(gEffectCodeTable[(*pw)[0x349]], owner->posX / 0x100, owner->posY / 0x100 + 2,
+        effect_spawn_at(gEffectCodeTable[(*pw)->item349], owner->posX / 0x100, owner->posY / 0x100 + 2,
                         owner->posZ / 0x100 - 2, owner);
-        t = (*(u8 **)((*pw) + 0x2DC))[0] - 1;
+        t = (*pw)->curEntry->type - 1;
         switch (t)
         {
         case 0: /* HP */
-            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->curEntry->menuKind);
             popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, owner->ofsZ, 1);
             owner->part->hp = cursor;
             break;
@@ -490,26 +487,26 @@ void obj_rebuild_after_motion(struct Actor *item)
             anim_clear_high_bits((struct AnimObj *)owner->part);
             break;
         case 10: /* SP */
-            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, gWorld->curEntry->menuKind);
             popup_digit_spawn(cursor - owner->part->sp, owner->baseX / 0x100, owner->baseY / 0x100, owner->ofsZ, 1);
             owner->part->sp = cursor;
             break;
         case 11: /* HP and SP */
-            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            cursor = menu_cursor_pos(owner->part->sp, owner->part->maxSp, gWorld->curEntry->menuKind);
             popup_digit_spawn(cursor - owner->part->sp, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4, owner->ofsZ, 1);
             owner->part->sp = cursor;
-            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, *(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8));
+            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->curEntry->menuKind);
             popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4, owner->ofsZ, 1);
             owner->part->hp = cursor;
             break;
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2, owner);
-            anim_set_motion_a((struct AnimObj *)owner->part, (u16)(*(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8) + 0x100), 0xC8);
+            anim_set_motion_a((struct AnimObj *)owner->part, (u16)(gWorld->curEntry->menuKind + 0x100), 0xC8);
             anim_bit400_step((struct AnimObj *)owner->part, 0xC8);
             break;
         case 13: /* stat boost B */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2, owner);
-            anim_set_motion_b((struct AnimObj *)owner->part, (u16)(*(u16 *)(*(u8 **)(gWorld + 0x2DC) + 8) + 0x100), 0xC8);
+            anim_set_motion_b((struct AnimObj *)owner->part, (u16)(gWorld->curEntry->menuKind + 0x100), 0xC8);
             anim_chance_start((struct AnimObj *)owner->part, 0xC8);
             break;
         default:

@@ -213,12 +213,13 @@ struct RingNode;
 void task_list_remove(struct RingNode *head);
 void obj_detach_active(void *obj);
 void draw_sprite_small(u32 kind, u32 x, u32 y);
-struct FxScriptTask *task_create_list_40(void (*fn)(void));
+struct TaskNode;
+struct TaskNode *task_create_list_40(void *fn);
 void display_finish(u32 a, s32 b);
 extern s16 gOffsetRows[];
 struct TaskNode;
 struct TaskNode *task_push_list_50(void *next, void *obj);
-struct FxScriptTask *task_create_list_4c(void (*fn)(void), void *obj);
+struct TaskNode *task_create_list_4c(void *fn, void *obj);
 
 extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
@@ -236,7 +237,7 @@ void sprite_load_tables(u32 index);
 void ensure_code_entry(u32 id);
 u32 is_state_busy(void);
 u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
+u32 rand_below(u32 range, u32 seed);
 struct SpriteObj;
 void obj_list_push_default(struct SpriteObj *obj);
 void obj_list_remove(struct SpriteObj *obj);
@@ -990,7 +991,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         break;
     case FX_OP_TIMED_SPRITE:
         draw_sprite_small(4, (u16)x, y);
-        countdown = task_create_list_40((void (*)(void))count_down_then_stop);
+        countdown = (struct FxScriptTask *)task_create_list_40(count_down_then_stop);
         countdown->delay10 = h;
         return countdown;
     case FX_OP_DISPLAY_FINISH:
@@ -1144,7 +1145,7 @@ void fx_script_step(struct FxSpawnList *fx)
             if (!(gWorld->flagsC.byte & 2))
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
-                task_create_list_40((void (*)(void))count_down_then_stop)->delay10 = args[2];
+                ((struct FxScriptTask *)task_create_list_40(count_down_then_stop))->delay10 = args[2];
                 gWorld->flagsC.byte |= 2;
             }
             args += 3;
@@ -1220,7 +1221,7 @@ void fx_script_step(struct FxSpawnList *fx)
         {
             struct Actor *owner = fx->owner;
 
-            task_create_list_4c((void (*)(void))alloc_slot_refresh_for_node, owner->sprite)->valueC = (s16)args[0];
+            ((struct FxScriptTask *)task_create_list_4c(alloc_slot_refresh_for_node, owner->sprite))->valueC = (s16)args[0];
             args++;
             break;
         }
@@ -1663,7 +1664,8 @@ struct SpriteNode;
 struct SpriteNode *sprite_node_alloc_default(void);
 u32 sprite_node_release(struct SpriteNode *node);
 void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 flags);
-u8 sub_obj_running(void *obj);
+struct MenuTable;
+u32 sub_obj_running(struct MenuTable *menu);
 void effect_obj_frame(struct NodeFxObj *obj)
 {
     u16 *oam;
@@ -1705,7 +1707,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = gPartListsA[7][1];
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
             gSys.objPalDirty |= 1 << 15;
-            if (sub_obj_running((void *)gWorld->menu248))
+            if ((u8)sub_obj_running((void *)gWorld->menu248))
                 MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
         }
         obj->callback = 0;
@@ -1816,7 +1818,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = gPartListsA[7][1];
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
         gSys.objPalDirty |= 1 << 15;
-        if (sub_obj_running((void *)gWorld->menu248))
+        if ((u8)sub_obj_running((void *)gWorld->menu248))
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
     }
     obj->callback = 0;

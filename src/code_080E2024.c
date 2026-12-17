@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/world.h"
 #include "ram_routines.h"
 #include "struct/owner_obj.h"
 #include "struct/stream_obj.h"
@@ -75,7 +76,7 @@ extern const u8 gCellVtable[];
 extern u16 gUnk_02000018;
 extern u16 gUnk_0200001A;
 extern u16 gUnk_0200000C;
-extern u8 *gWorld;
+extern struct World *gWorld;
 extern u8 *gWorkBuf;
 extern u8 gPaletteGrayPink[];
 extern u8 gUnk_02000180[];
@@ -299,7 +300,7 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
  vu32 *win0;
  typeof(gWorld) *worldPtr = &gWorld;
  typeof(gWorkBuf) *buf;
- (*(void (**)(void))(*worldPtr + 0x260))();
+ (*(void (**)(void))&(*worldPtr)->saved260)();
  dma = (vu32 *)0x040000B0;
  ((vu16 *)dma)[5] &= 0xC5FF;
  ((vu16 *)dma)[5] &= 0x7FFF;

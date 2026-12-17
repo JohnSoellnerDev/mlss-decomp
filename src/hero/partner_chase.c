@@ -2,6 +2,7 @@
  * the item's effect on the target. */
 
 #include "global.h"
+#include "struct/action_entry.h"
 #include "struct/hero_work.h"
 #include "struct/actor_part.h"
 #include "struct/flags78_bits.h"
@@ -51,17 +52,6 @@ struct ActiveBits
 };
 
 // The item being used in battle.
-struct ActionEntry
-{
-    u8 type;   // ITEM_TYPE_*
-    u8 filler1;
-    u8 kind;
-    u8 filler3[0x05 - 0x03];
-    u8 switchByte;
-    u8 filler6[0x08 - 0x06];
-    u16 menuKind; // amount: points, or one of AMOUNT_* (see menu_cursor_pos)
-};
-
 // ActionEntry.type
 #define ITEM_TYPE_HP      1  // restores HP
 #define ITEM_TYPE_CURE    2  // cures every status ailment
