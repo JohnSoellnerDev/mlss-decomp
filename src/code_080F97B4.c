@@ -20,6 +20,8 @@
 #include "script/slot_values.h"
 #include "text/text_window.h"
 #include "scene/script_owner.h"
+#include "struct/slot_entry.h"
+#include "struct/owner_state.h"
 
 struct ScriptObj;
 
@@ -141,19 +143,6 @@ enum RecordCmd
     RCMD_LATCH_WHEN_FREE = 0x59,
     RCMD_SET_MODE_1 = 0x5A,
     RCMD_LIST_MODE = 0x5B,
-};
-
-struct SlotEntry
-{
-    void *sprite;
-    u16 unk4;
-    u16 unk6;
-    u16 unk8;
-    u16 unkA;
-    u8 objIndex; /* the slot object (0-11) the sprite follows while `follow` is set */
-    u8 count0D;
-    u8 follow;
-    u8 flag0F;
 };
 
 struct PartCtl
@@ -298,21 +287,6 @@ enum ScriptThreadFlags
     THREAD_UNK80 = 0x80,           /* like THREAD_PAUSED, stops a slot thread's waits counting down */
 };
 
-// A script owner's state: thread 0 runs the main script, threads 1-12 one slot object each.
-struct OwnerState
-{
-    struct ScriptThread threads[13];
-    u8 filler888[0x908 - 0x888];
-    u8 vars[0x994 - 0x908]; /* script variables (rd_vars) */
-    u32 curSlot; /* slot of the thread being run (a script variable) */
-    u8 bgArg998[4]; /* given to flags_vars_setup_bg_layer by owner_init_entry */
-    u8 params[4];   /* rd_params */
-    u8 cur9A0;   /* thread being run */
-    u8 mode9A1;
-    u8 busy9A2;
-    u8 flags9A3; /* bit 0: the owner keeps its own 12 slot objects */
-};
-
 struct TextLayer
 {
     u8 filler0[0x1B2];
@@ -387,13 +361,13 @@ void owner_step(struct Owner *owner)
                     {
                         v += 0xFF;
                     }
-                    entry->unk8 = v >> 8;
+                    entry->offsetX = v >> 8;
                     v = obj->yFix;
                     if (v < 0)
                     {
                         v += 0xFF;
                     }
-                    entry->unkA = (v >> 8) - obj->unk3D;
+                    entry->offsetY = (v >> 8) - obj->unk3D;
                 }
                 update_slot_bounds((u8 **)((struct SlotTable *)owner->aux), (u8)i);
             }

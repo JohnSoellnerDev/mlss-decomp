@@ -24,7 +24,9 @@ struct PartyMember
     u16 unk24;
     u16 unk26; /* unk28 without gear */
     u16 stat28;
-    u8 filler2A[0x30 - 0x2A];
+    u8 filler2A[0x2C - 0x2A];
+    u16 unk2C; /* bros_orbit copies it into the hero part's damageScale */
+    u8 filler2E[0x30 - 0x2E];
     u8 level;
     u8 unk31; /* a gRowTableC row, or 0xFF */
     u8 unk32; /* a gRowTable row */

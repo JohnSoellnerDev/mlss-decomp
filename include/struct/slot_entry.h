@@ -15,11 +15,6 @@ struct SlotEntry
     u8 lifetime;
     u8 follow;
     u8 inUse;
-    s16 off10;
-    u16 unk12;
-    u8 filler14[0x2C - 0x14];
-    u16 v2C;
-    u8 filler2E[0x3C - 0x2E];
 };
 
 #endif // GUARD_STRUCT_SLOT_ENTRY_H

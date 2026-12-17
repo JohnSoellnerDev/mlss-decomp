@@ -5,7 +5,7 @@
 #include "struct/actor.h"
 #include "struct/lo3_bits.h"
 #include "struct/flags77_bits.h"
-#include "struct/slot_entry.h"
+#include "struct/party_member.h"
 #include "struct/pose_flag_bits.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -203,12 +203,12 @@ s32 setup_slot_by_flags(struct Actor *hero)
     ((struct Flags77Bits *)&hero->flags77.byte)->bit5 = 0;
     {
         u32 *dest;
-        struct SlotEntry *member;
+        struct PartyMember *member;
 
         dest = &hero->part->damageScale;
-        member = (struct SlotEntry *)gParty;
+        member = (struct PartyMember *)gParty;
         member += ~hero->part->slot;
-        *dest = member->v2C;
+        *dest = member->unk2C;
     }
     hero->state = dispatch_slot_spawn_ext;
     hero->handler68 = end_action;
