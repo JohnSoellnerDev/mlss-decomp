@@ -42,7 +42,8 @@ struct ChainMember
 
 extern void wait_for_index(void);
 extern void on_arrive(void);
-extern s32 step_motion(struct Actor *body);
+struct Actor;
+u8 step_motion(struct Actor *obj);
 extern void obj_stop(struct Actor *body);
 extern void motion_timed(struct Actor *body, s32 frames, s32 zero);
 u32 lookup_slot();

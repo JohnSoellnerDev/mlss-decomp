@@ -65,7 +65,7 @@ static inline s32 lerp_fifths(s32 from, s32 delta, s32 step)
 }
 
 void set_motion_from_value(struct Actor *body, u32 value);
-extern s32 step_motion(struct Actor *body);
+u8 step_motion(struct Actor *obj);
 struct Actor;
 u32 state_stack_advance_progress(struct Actor *obj);
 void enter_finish_rebuild(struct Actor *body);
