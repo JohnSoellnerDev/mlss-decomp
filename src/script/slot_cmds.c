@@ -166,8 +166,8 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
 void refresh_slot_view(void *unused0, s16 idx);
 u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
 void slot_reload_record(void *unused0, s32 idx, s32 record);
-void slot_set_flag6(struct Owner *owner, s32 idx, s32 flag);
-void slot_set_bias(struct Owner *owner, u32 idx, s32 value);
+void slot_set_flag6(void *unused0, s32 idx, s32 flag);
+void slot_set_bias(void *unused0, s32 idx, s32 bias);
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 
 /* Script command: cmd[0] is a slot, cmd[1] what to set from cmd[2]: 0 the entry's 8.8 value

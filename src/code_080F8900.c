@@ -198,9 +198,9 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
 void refresh_slot_view(void *unused0, s16 idx);
 void slot_reload_record(void *unused0, s32 idx, s32 record);
-void slot_set_flag6(void *obj, s32 idx, s32 flag);
+void slot_set_flag6(void *unused0, s32 idx, s32 flag);
 void start_timer_display(void);
-void voice_message_step(void);
+void voice_message_step(struct Obj *obj);
 u32 slot_find_max_key(void *unused0, s32 threshold);
 u32 slot_find_min_key(void *unused0, s32 threshold);
 u32 slot_widest_span(void *unused0, s32 threshold);
@@ -622,9 +622,9 @@ u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
         break;
     case 2:
         set_text_ptrs(p[0]);
-        if (*(u32 *)&gWorld->timerObj != 0)
+        if (gWorld->timerObj != NULL)
         {
-            voice_message_step();
+            voice_message_step(gWorld->timerObj);
         }
         else
         {

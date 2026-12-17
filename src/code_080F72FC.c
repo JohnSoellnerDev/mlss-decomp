@@ -925,7 +925,7 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 
 /* Sets the 6-bit field (bit6 = flag) in the byte at 0x110 of slot `idx` (its world slot entry, when
  * idx <= 7), and the same field in the sprite object that goes with it, when there is one. */
-void slot_set_flag6(void *unused0, s16 idx, u8 flag)
+void slot_set_flag6(unused0, idx, flag) void *unused0; s16 idx; u8 flag;
 {
     struct SlotBits110
     {
@@ -964,7 +964,7 @@ void slot_set_flag6(void *unused0, s16 idx, u8 flag)
 }
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher
  * ones objects of gWorkBuf, as in slot_set_timer. */
-void slot_set_bias(void *unused0, s16 idx, u8 bias)
+void slot_set_bias(unused0, idx, bias) void *unused0; s16 idx; u8 bias;
 {
     s32 slot = idx;
     struct Actor *obj;
