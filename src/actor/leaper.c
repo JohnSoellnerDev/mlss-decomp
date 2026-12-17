@@ -9,20 +9,9 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "actor/leaper.h"
+#include "struct/char_obj.h"
 
 struct InitRecord;
-
-struct CharObj {
-    u8 filler0[4];
-    u32 unk04;
-    s32 unk08;
-    u8 filler0C[8];
-    u16 unk14;
-    u8 filler16[0x24 - 0x16];
-    u8 unk24;
-    u8 filler25[0x44 - 0x25];
-    s32 unk44;
-};
 
 extern struct GameState *gGamePtr;
 

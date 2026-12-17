@@ -22,22 +22,11 @@
 #include "system/agb_main.h"
 #include "scene/transition_scene.h"
 #include "struct/sys.h"
+#include "struct/char_obj.h"
 
 extern struct Sys gSys;
 
 struct InitRecord;
-
-struct CharObj {
-    u8 filler0[4];
-    u32 unk04;
-    s32 unk08;
-    u8 filler0C[8];
-    u16 unk14;
-    u8 filler16[0x24 - 0x16];
-    u8 unk24;
-    u8 filler25[0x44 - 0x25];
-    s32 unk44;
-};
 
 struct CharSpeedS {
     u8 filler0[0x14];
@@ -466,14 +455,14 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     sys = &gSys;
     sys->palMask = -1;
     heroA = scene->charA;
-    heroA->unk08 = heroA->unk44 = (s16)view_coord((struct TileObj *)((u32)scene + 0x1C), heroA->unk04) << 8;
+    heroA->y = heroA->unk44 = (s16)view_coord((struct TileObj *)((u32)scene + 0x1C), heroA->x) << 8;
     heroA->unk24 = 9;
     heroB = scene->charB;
-    heroB->unk08 = heroB->unk44 = (s16)view_coord((struct TileObj *)((u32)scene + 0x840), heroB->unk04) << 8;
+    heroB->y = heroB->unk44 = (s16)view_coord((struct TileObj *)((u32)scene + 0x840), heroB->x) << 8;
     heroB->unk24 = 9;
     ref.x = 0x7800;
-    ref.y = scene->charB->unk08;
-    *&pos = *(struct CharXY *)&scene->charA->unk04;
+    ref.y = scene->charB->y;
+    *&pos = *(struct CharXY *)&scene->charA->x;
     pos.x -= scene->camX;
     rel = &pos;
     rel->y -= scene->camY;

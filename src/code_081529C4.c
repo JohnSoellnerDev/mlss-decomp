@@ -19,21 +19,9 @@
 #include "effect/effect_scene.h"
 #include "struct/sys.h"
 #include "struct/game_state.h"
+#include "struct/char_obj.h"
 
 extern struct Sys gSys;
-
-struct CharObj
-{
-    u8 filler0[4];
-    s32 x;
-    s32 y;
-    u8 filler0C[0x14 - 0xC];
-    u16 unk14;
-    u8 filler16[0x30 - 0x16];
-    struct ChildTable *table;
-    u8 filler34[0x36 - 0x34];
-    u16 flags; /* CHAR_FLAG_* */
-};
 
 /* Per-scanline horizontal scroll of the heat-wave effect (gUnk_03001014). */
 struct WaveRows

@@ -10,20 +10,9 @@
 #include "structs.h"
 #include "actor/pickup_collect.h"
 #include "scene/transition_states.h"
+#include "struct/char_obj.h"
 
 struct TileObj;
-
-struct CharObj {
-    u8 filler0[4];
-    u32 unk04;
-    s32 unk08;
-    u8 filler0C[8];
-    u16 unk14;
-    u8 filler16[0x24 - 0x16];
-    u8 unk24;
-    u8 filler25[0x44 - 0x25];
-    s32 unk44;
-};
 
 struct CharSpeedS {
     u8 filler0[0x14];
@@ -89,7 +78,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return OBJ_KEEP;
-        obj->velX = ((s32)gGamePtr->charA->unk04 + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
+        obj->velX = ((s32)gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
         obj->velY = 0xFE70;
         obj->state = PICKUP_LANDING;
         return OBJ_KEEP;
@@ -121,7 +110,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
                 obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
                 obj->velX = gGamePtr->charA->unk14;
-                obj->x = gGamePtr->charA->unk04;
+                obj->x = gGamePtr->charA->x;
                 obj_get_sprite(obj)->unkE = 0x13;
                 obj_set_sprite_kind(obj, 0x26);
                 obj->state = PICKUP_COLLECTED;
@@ -135,7 +124,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
                 obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
                 obj->velX = gGamePtr->charB->unk14;
-                obj->x = gGamePtr->charB->unk04;
+                obj->x = gGamePtr->charB->x;
                 obj_get_sprite(obj)->unkE = 0x1D;
                 obj_set_sprite_kind(obj, 0x26);
                 obj->state = PICKUP_COLLECTED;
@@ -146,7 +135,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         } else {
             return OBJ_KEEP;
         }
-        if ((s32)hero->unk04 - obj->x > 0x3000 && (game->flags & 0x20) != 0)
+        if ((s32)hero->x - obj->x > 0x3000 && (game->flags & 0x20) != 0)
             return OBJ_MISSED;
         return OBJ_KEEP;
     }
@@ -206,7 +195,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return OBJ_KEEP;
-        obj->velX = ((s32)gGamePtr->charA->unk04 + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
+        obj->velX = ((s32)gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
         obj->velY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LANDING;
         return OBJ_KEEP;
@@ -239,7 +228,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj_add_value(gGamePtr->mainObj, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = gGamePtr->charA->unk14;
-            obj->x = gGamePtr->charA->unk04;
+            obj->x = gGamePtr->charA->x;
             obj_get_sprite(obj)->unkE = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
@@ -250,7 +239,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj_add_value(gGamePtr->mainObj, 1);
             obj->velY = PICKUP_JUMP_SPEED;
             obj->velX = gGamePtr->charB->unk14;
-            obj->x = gGamePtr->charB->unk04;
+            obj->x = gGamePtr->charB->x;
             obj_get_sprite(obj)->unkE = 0x1D;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
