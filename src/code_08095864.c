@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
@@ -548,7 +549,7 @@ void pair_place_targets(struct HeroBody *body)
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
             else
                 sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
-            ((struct SpriteMirrorBits *)&body_a->sprite->mirror)->flip = (span = &body_a->span.a)[0] >= span[1];
+            ((struct SpriteMirrorBits *)&body_a->sprite->mirror)->flip = (span = &HERO_WORK(body_a)->span.a)[0] >= span[1];
             body_a->sprite->flags.bits.mode = 0;
         }
         if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
@@ -572,7 +573,7 @@ hero_b:
             {
                 sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
             }
-            ((struct SpriteMirrorBits *)&body_b->sprite->mirror)->flip = (span = &body_b->span.a)[0] >= span[1];
+            ((struct SpriteMirrorBits *)&body_b->sprite->mirror)->flip = (span = &HERO_WORK(body_b)->span.a)[0] >= span[1];
             body_b->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -1073,7 +1074,7 @@ void step_motion_arrive(struct HeroBody *body)
         body->posX = partner->posX;
         body->posY = partner->posY;
         body->posZ = partner->posZ;
-        body->step = 0x18;
+        HERO_WORK(body)->step = 0x18;
         set_slot_value(0xAE, -1);
         body->state = (void (*)(struct HeroBody *))pair_countdown_spawn;
     }
@@ -1171,7 +1172,7 @@ void child_launch(struct HeroBody *item)
         sprite_set_action((struct SpriteObj *)target, 2, action, 0);
         target->sprite->flags.bits.mode = 1;
         obj_release((struct Actor *)item);
-        target->step = 0x18;
+        HERO_WORK(target)->step = 0x18;
         target->state = menu_cursor_follow;
     }
 }
@@ -1193,9 +1194,9 @@ void menu_cursor_follow(struct HeroBody *body)
     s32 placeY;
 
     hero_a = &gWorld->heroA->body;
-    if (body->step > 0)
+    if (HERO_WORK(body)->step > 0)
     {
-        body->step--;
+        HERO_WORK(body)->step--;
         return;
     }
     data = body->data;

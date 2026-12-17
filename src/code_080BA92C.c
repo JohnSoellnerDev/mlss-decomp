@@ -1,4 +1,5 @@
 #include "global.h"
+#include "struct/hero_work.h"
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/sprite.h"
@@ -240,7 +241,7 @@ void hero_pair_place_finish_b_sprite(void)
             sprite = body_b->sprite;
             {
                 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -267,7 +268,7 @@ void hero_pair_place_finish_b_sprite(void)
             sprite = body_a->sprite;
             {
                 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -341,7 +342,7 @@ void hero_a_sprite_place_partner(struct HeroBody *body)
             sprite_set_action((struct SpriteObj *)body_a, 6, 0x2024, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        body_a->timer &= 0xFFF;
+        HERO_WORK(body_a)->timing &= 0xFFF;
         body->state = hero_a_partner_action_b054;
     }
 }
@@ -374,7 +375,7 @@ static inline u32 pair_step_reached(struct HeroBody *a, s32 x)
         x = 0;
     if (x > 0x7FFF)
         x = 0x7FFF;
-    if (a->step <= x)
+    if (HERO_WORK(a)->step <= x)
     {
         t = a->progress;
         r = 1;
@@ -404,7 +405,7 @@ static inline u32 pair_step_in_window(struct HeroBody *a, s32 lo, s32 hi)
         lo = hi;
     if (a->progress >= lo)
     {
-        t = a->step;
+        t = HERO_WORK(a)->step;
         r = 1;
         if (t <= hi)
             goto done;
@@ -515,7 +516,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     if (a_body->progress < end)
         ((struct HeroFlagBits *)&a_body->flags)->active = 0;
 
-    if ((a_body->timer >> 12) != 0)
+    if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
     if (pair_step_reached(a_body, lead_far))
@@ -552,7 +553,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
                     pair_frames_full(a_body, b_body, partner);
                 display_flush();
             }
-            a_body->timer = (a_body->timer & 0xFFF) | 0x3000;
+            HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x3000;
         }
         else if ((gSys.keys[1].pressed & 2) != 0)
         {
@@ -568,17 +569,17 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
                     pair_frames_full(a_body, b_body, partner);
                 display_flush();
             }
-            a_body->timer = (a_body->timer & 0xFFF) | 0x2000;
+            HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x2000;
         }
     }
 
-    if ((a_body->timer >> 12) != 0)
+    if ((HERO_WORK(a_body)->timing >> 12) != 0)
         goto after_zero;
 
     if (pair_step_reached(a_body, end))
     {
         pair_mode_set(2);
-        a_body->timer = (a_body->timer & 0xFFF) | 0x1000;
+        HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
         if ((gWorld->flagsC.byte & 8) != 0)
             pair_frames_full(a_body, b_body, partner);
         else
@@ -599,7 +600,7 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
     if (pair_mode_other(2))
         goto after_zero;
 
-    a_body->timer = (a_body->timer & 0xFFF) | 0x1000;
+    HERO_WORK(a_body)->timing = (HERO_WORK(a_body)->timing & 0xFFF) | 0x1000;
     obj_free_parts((struct SpriteObj *)a_body);
     if ((gWorld->flagsC.byte & 8) != 0)
         pair_frames_full(a_body, b_body, partner);
@@ -611,20 +612,20 @@ void hero_a_partner_action_b054(struct HeroBody *owner)
 
 after_zero:
     {
-        s32 tmode = a_body->timer >> 12;
+        s32 tmode = HERO_WORK(a_body)->timing >> 12;
 
         if (tmode != 0 && pair_step_in_window(a_body, full, end))
         {
             if (tmode == 2)
             {
-                a_body->timer &= 0xFFF;
+                HERO_WORK(a_body)->timing &= 0xFFF;
                 owner->state = hero_a_place_jump_arc;
                 owner->state(owner);
                 return;
             }
             if (tmode == 3)
             {
-                a_body->timer &= 0xFFF;
+                HERO_WORK(a_body)->timing &= 0xFFF;
                 owner->state = hero_a_ready_place_mode;
                 owner->state(owner);
                 return;
@@ -792,7 +793,7 @@ void hero_pair_a_active_place_finish(struct HeroBody *body)
             sprite = body_a->sprite;
             {
                 flip = 0;
-                span = &body_a->span;
+                span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -868,7 +869,7 @@ void hero_b_active_place_finish(struct HeroBody *body)
             sprite = body_b->sprite;
             {
                 flip = 0;
-                span = &body_b->span;
+                span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
                 ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
@@ -930,7 +931,7 @@ void hero_a_place_jump_arc(struct HeroBody *body)
         body_a->height = top;
         set_motion_offsets((struct Actor *)body_a, 0x300);
     }
-    body_a->timer &= 0xFFF;
+    HERO_WORK(body_a)->timing &= 0xFFF;
     body->state = hero_a_jump_step_bc114;
 }
 
@@ -940,7 +941,7 @@ void hero_a_place_jump_arc(struct HeroBody *body)
 /* World.layerFlags: slow everything down while a timed press is due. */
 #define WORLD_SLOW_TIMING 8
 
-/* The top four bits of HeroBody.timer hold the result of a timed button press. */
+/* The top four bits of HeroWork.timing hold the result of a timed button press. */
 #define TIMING_PENDING 0
 #define TIMING_MISSED  1
 #define TIMING_HIT     2
@@ -960,7 +961,7 @@ static inline u32 step_reached(struct HeroBody *a, s32 x)
         x = 0;
     if (x > 0x7FFF)
         x = 0x7FFF;
-    if (a->step <= x)
+    if (HERO_WORK(a)->step <= x)
     {
         t = a->progress;
         r = 1;
@@ -988,7 +989,7 @@ static inline u32 step_in_window(struct HeroBody *a, s32 lo, s32 hi)
         lo = hi;
     if (a->progress >= lo)
     {
-        t = a->step;
+        t = HERO_WORK(a)->step;
         r = 1;
         if (t <= hi)
             goto done;
@@ -1099,7 +1100,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   {
     ((struct HeroFlagBits *) (&heroA->flags))->active = 0;
   }
-  if (TIMING_RESULT(heroA->timer) != TIMING_PENDING)
+  if (TIMING_RESULT(HERO_WORK(heroA)->timing) != TIMING_PENDING)
   {
     goto judged;
   }
@@ -1114,17 +1115,17 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
     if ((gSys.keys[1].pressed & KEY_A) != 0)
     {
       body_set_pose(2, heroA, -8, -0x24);
-      heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_HIT);
+      HERO_WORK(heroA)->timing = WITH_TIMING_RESULT(HERO_WORK(heroA)->timing, TIMING_HIT);
     }
   }
-  if (TIMING_RESULT(heroA->timer) != TIMING_PENDING)
+  if (TIMING_RESULT(HERO_WORK(heroA)->timing) != TIMING_PENDING)
   {
     goto judged;
   }
   if (step_reached(heroA, landing))
   {
     world_mode_set_bit4();
-    heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
+    HERO_WORK(heroA)->timing = WITH_TIMING_RESULT(HERO_WORK(heroA)->timing, TIMING_MISSED);
     if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
     {
       frames_full(heroA, heroB, partner);
@@ -1153,7 +1154,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   {
     goto judged;
   }
-  heroA->timer = WITH_TIMING_RESULT(heroA->timer, TIMING_MISSED);
+  HERO_WORK(heroA)->timing = WITH_TIMING_RESULT(HERO_WORK(heroA)->timing, TIMING_MISSED);
   if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
   {
     frames_full(heroA, heroB, partner);
@@ -1167,7 +1168,7 @@ void hero_a_jump_step_bc114(struct HeroBody *body)
   body_set_pose(6, heroA, -8, -0x24);
   judged:
   {
-    s32 result = TIMING_RESULT(heroA->timer);
+    s32 result = TIMING_RESULT(HERO_WORK(heroA)->timing);
     if (((result != TIMING_PENDING) && step_in_window(heroA, hitFrom, landing)) && (result == TIMING_HIT))
     {
       if (HERO_MODE_ACTIVE(heroA->mode))
