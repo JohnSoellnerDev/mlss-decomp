@@ -1062,7 +1062,14 @@ extern u16 gUnk_02000008[];
  * buffers (allocated and cleared), its base position, and its scale and wave step (waveFlags bits
  * 4-5: 0 gives 4, 1 gives 1, 2 gives 2, 3 gives 8; bits 0-1 make Y or X 4 instead). Its two BG
  * control registers get the shadow bits for the screens in bgBits. */
-struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *spriteCtx)
+struct MapLoaderObj *obj_setup_map_object(obj, kind, data, selector, x, y, spriteCtx)
+    struct MapLoaderObj *obj;
+    u8 kind;
+    u8 *data;
+    u16 selector;
+    u16 x;
+    u16 y;
+    void *spriteCtx;
 {
     u32 zero;
     u8 bgIndex0;

@@ -60,7 +60,8 @@ void obj_clear_vram(u8 *obj);
 void stub_nop_destroy_08cddc68(void);
 void sub_0805AA20(u8 *obj, u32 kind);
 u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data);
-struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, u8 kind, u8 *data, u16 selector, u16 x, u16 y, void *spriteCtx);
+/* Old-style definition: callers pass the arguments as full words. */
+struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *spriteCtx);
 void map_obj_update(struct MapLoaderObj *obj);
 void map_obj_draw(u8 *obj);
 void map_load_chunks(struct MapLoaderObj *loader);

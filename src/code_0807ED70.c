@@ -122,7 +122,8 @@ struct SysHalves
 
 extern u8 gUnk_02000080[];
 u32 sub_obj_running(struct MenuTable *menu);
-void obj_draw_tile_rows(void *disp, void *rows, void *palette, u32 res, u32 height, u32 p30, u32 zero);
+struct PaletteFadeObj;
+void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 
 static inline __typeof__((void *)gWorld->menu248) get_world_display(void)
 {

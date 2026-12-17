@@ -47,7 +47,8 @@ extern u32 gMapTable[];
 extern u8 gUnk_02000180[];
 void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 extern const u8 gSpriteObjectTag[];
-void obj_setup_map_object(struct PartObj *obj, u32 prio, u8 *arg, u32 cfg, s32 a, s32 b, u32 ptr);
+struct MapLoaderObj;
+struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *spriteCtx);
 
 /* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
 struct FramePose
@@ -79,7 +80,7 @@ struct Bits0
  * descriptor, and clears its four 16-bit fields at 0x774..0x77A. */
 struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr)
 {
-    obj_setup_map_object(obj, prio, (u8 *)arg, cfg, x, y, ptr);
+    obj_setup_map_object((struct MapLoaderObj *)obj, prio, (u8 *)arg, cfg, x, y, (void *)ptr);
     obj->descriptor = gMapObjDescriptor;
     obj->unk778 = 0;
     obj->unk774 = 0;
@@ -92,7 +93,7 @@ struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg,
    descriptor and clears its four 16-bit fields at 0x774..0x77A. */
 struct PartObj *map_object_init_default(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, u32 ptr)
 {
-    obj_setup_map_object(obj, prio, (u8 *)arg, cfg, 0, 0, ptr);
+    obj_setup_map_object((struct MapLoaderObj *)obj, prio, (u8 *)arg, cfg, 0, 0, (void *)ptr);
     obj->descriptor = gMapObjDescriptor;
     obj->unk778 = 0;
     obj->unk774 = 0;

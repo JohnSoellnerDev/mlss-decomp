@@ -124,24 +124,28 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
-void task_begin_obj(struct TaskNode *task);
+struct Task;
+void task_begin_obj(struct Task *task);
 void task_wait_idle(struct TaskNode *task);
 void obj_finish_anim(struct Actor *obj);
 void task_slide_back(struct TaskNode *task);
-void popup_wave_step(void);
+void popup_wave_step(struct Task *task);
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-void oam_write_tiles(void *tiles, s32 x, s32 y, u32 prio, u32 right);
-u8 is_state_busy(void);
-void state_clear_mode_bit(void);
-void state_set_flags_and_run(void);
-void state_show_and_scale(void);
-void state_random_step(void);
-void state_set_anim_and_draw(void);
-void state_draw_pose(void);
+void oam_write_tiles(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign);
+u32 is_state_busy(void);
+struct SpriteTask;
+void state_clear_mode_bit(struct SpriteTask *task);
+void state_set_flags_and_run(struct SpriteTask *task);
+void state_show_and_scale(struct SpriteTask *task);
+void state_random_step(struct SpriteTask *task);
+void state_set_anim_and_draw(struct SpriteTask *task);
+void state_draw_pose(struct SpriteTask *task);
 extern const u8 gTaskPickTable[];
 void load_table_entries(u16 code);
-void destroy_map_obj(void *obj, u32 param);
-void *create_map_object(void *mem, u32 prio, const void *tag, u32 cfg, u32 a, u32 b, u32 ptr);
+struct MapObj;
+void destroy_map_obj(struct MapObj *obj, u32 kind);
+struct PartObj;
+struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr);
 extern const u8 gMapObjTag[];
 void task_init_map(struct TaskNode *task);
 extern u8 *gWorkBuf;
@@ -156,7 +160,7 @@ extern const u16 gTileHalfTable[];
 extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_020003C0[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
-void state_run_handler(void);
+void state_run_handler(struct SpriteTask *task);
 
 /* Counts the world's 8 battle parts whose mode (bits 1-2 of byte 0x7E: 1 = on the field, so
    targetable) is `mode`, leaving out those with flag 0x20 of flags110 set (skipped by every
@@ -548,7 +552,7 @@ void task_step_z(struct TaskNode *task)
 {
     if (obj_step_z(task->obj) == 0)
     {
-        task_begin_obj(task);
+        task_begin_obj((struct Task *)task);
     }
 }
 
@@ -559,7 +563,7 @@ void task_slide_step(struct TaskNode *task)
     struct SlideData *data = task->data;
 
     data->posB += data->step;
-    oam_write_tiles(task->obj, data->posA / 0x100, data->posB / 0x100, 0xE, 0);
+    oam_write_tiles((u32)task->obj, data->posA / 0x100, data->posB / 0x100, 0xE, 0);
     {
         u8 *worldFlags = &gWorld->flags0B.byte;
 
@@ -599,7 +603,7 @@ void task_slide_back(struct TaskNode *task)
 {
     struct SlideData *data = task->data;
 
-    oam_write_tiles(task->obj, data->posA / 0x100, data->posB / 0x100, 0xE, 0);
+    oam_write_tiles((u32)task->obj, data->posA / 0x100, data->posB / 0x100, 0xE, 0);
     {
         u8 *worldFlags = &gWorld->flags0B.byte;
 
@@ -709,7 +713,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         slot = &gWorld->focus24C;
         mem = heap_alloc2(0x77C, 0, gMapObjTag, 0);
         mode = gWorld->unk2B8;
-        mapObj = create_map_object(mem, 9, gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->menu248);
+        mapObj = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->menu248);
         *slot = mapObj;
         task->fn = (void *)task_init_map;
     }
@@ -858,7 +862,7 @@ void sprite_update_parts(struct TaskNode *task)
     s32 i;
     s32 j;
 
-    if (is_state_busy())
+    if ((u8)is_state_busy())
         return;
     slots = ((struct PartBlock *)gWorld->unk1C)->slots;
     for (i = 0; i < 6; i++)
@@ -963,7 +967,7 @@ void task_spawn_objects(struct TaskNode *task)
     s32 poseFrames;
     s32 randomPose;
 
-    if (is_state_busy() == 0)
+    if ((u8)is_state_busy() == 0)
     {
         out = (u16 *)(gWorkBuf + 0x3A68);
         for (i = 0; i < 8; i++)
@@ -1044,7 +1048,7 @@ void task_spawn_objects(struct TaskNode *task)
    follow-up). */
 extern const u16 gActionCodes[2][6][3];
 void run_sequence(s32 index);
-void state_fill_table_and_spawn(struct TaskNode *task);
+void state_fill_table_and_spawn(struct SpriteTask *task);
 /*
  * Loads the code entries (sprite and sound codes) the current stage needs, once the game state is
  * idle: the sequences of active parts, the common codes, the action codes for the first group
@@ -1055,7 +1059,7 @@ void task_load_part_codes(struct TaskNode *task)
 {
     s32 i;
 
-    if (is_state_busy() == 0)
+    if ((u8)is_state_busy() == 0)
     {
         for (i = 0; i < 6; i++)
         {

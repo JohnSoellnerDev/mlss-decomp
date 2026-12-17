@@ -160,11 +160,11 @@ struct SpriteState
 
 extern const u8 gMapObjDescriptor[];
 
-void run_obj_entry();
+void run_obj_entry(u32 arg);
 extern const u8 gPartTemplates[];
 struct Actor;
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
-u16 *load_table_value(s32 *count, u16 code);
+u32 load_table_value(s32 *value, u32 index);
 
 /* Resource ids (lookup_or_alloc_14b8): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
 #define RES_BANK_MASK 0xF000
@@ -891,7 +891,7 @@ void state_countdown_start(struct SpriteTask *task)
         task->timer--;
     else
         task->timer = 1;
-    run_obj_entry();
+    ((void (*)(void))run_obj_entry)();
     task_create_list_4c(owner_wait_entry, 0);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
@@ -1174,7 +1174,7 @@ void unknown_code_08082f54(u16 *list)
         stop = PRELOAD_GROUPS_END;
         do
         {
-            group = load_table_value(&count, code);
+            group = (u16 *)load_table_value(&count, code);
             count--;
             while (count != none)
             {
@@ -1286,7 +1286,7 @@ void load_table_entries(u16 code)
     s32 index;
     u16 *table;
 
-    table = load_table_value(&index, (u16)code);
+    table = (u16 *)load_table_value(&index, (u16)code);
     index--;
     while (index != -1)
     {
@@ -1329,7 +1329,7 @@ void load_table_entries_typed(u16 code)
     s32 count;
     u16 *table;
 
-    table = load_table_value(&count, (u16)code);
+    table = (u16 *)load_table_value(&count, (u16)code);
     count--;
     while (count != -1)
     {

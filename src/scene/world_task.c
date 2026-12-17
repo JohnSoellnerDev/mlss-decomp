@@ -50,7 +50,8 @@ extern void (*gUnk_03000FE0)(void);
 void vcount_store(u8 *out);
 void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
-void destroy_map_obj(void *obj, u32 kind);
+struct MapObj;
+void destroy_map_obj(struct MapObj *obj, u32 kind);
 extern u16 gUnk_02000010[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
 struct FlagBit6
 {
