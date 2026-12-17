@@ -137,7 +137,7 @@ extern const u8 gTransitionClassDf20[];
 extern const u8 gTransitionClassDf60[];
 extern const u8 gSceneDisplayClass[];
 extern u16 gUnk_02000004;
-extern void *gUnk_0300101C;
+extern u16 *gUnk_0300101C;
 extern u8 *gUnk_03001020;
 extern const u8 gClassE420[];
 
@@ -801,7 +801,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     }
     ((struct SysPalBank *)&gSys)->bit5 = 1;
     transition_score_create(&((struct HblankFxState *)game)->unk1CB8);
-    gUnk_0300101C = (struct HblankTable *)heap_alloc_raw(1, 0x504, gHeapTagHbwk);
+    gUnk_0300101C = heap_alloc_raw(1, 0x504, gHeapTagHbwk);
     transition_phaz_create(&((struct HblankFxState *)game)->unk1E94);
     for (k = 0; k < 0xA0; k++)
     {

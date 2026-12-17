@@ -180,7 +180,7 @@ struct TransScene
 #define BG2CNT_SHADOW (*(vu16 *)&gUnk_0200000C)
 #define DISPCNT_SHADOW (*(u16 *)EWRAM_START)
 
-extern const struct LayerSetupRec gSceneLayerSetupTable[];
+extern const struct SceneStateEntry gSceneLayerSetupTable[];
 extern u8 *gUnk_03001020;
 extern u8 gGameMode;
 extern u16 gUnk_0200000C;

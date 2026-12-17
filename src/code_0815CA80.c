@@ -26,8 +26,8 @@ struct MotionClass
     struct VtSlot slot38;
 };
 
-extern u8 gClassE8a0[];
-extern u8 gClassE620[];
+extern const u8 gClassE8a0[];
+extern const u8 gClassE620[];
 
 struct SprChild
 {
@@ -119,14 +119,7 @@ struct E620Obj
 extern u8 *gUnk_03001020;
 extern s16 gCosineTable[];
 /* An entry of gSceneLayerSetupTable (one per level). */
-struct SceneLayerSetup
-{
-    u8 filler0[0x1A];
-    u8 unk1A; /* obj_cmd_follow: what PICKUP_COUNTER must reach before it lets the heroes on */
-    u8 filler1B[0x20 - 0x1B];
-};
-
-extern const struct SceneLayerSetup gSceneLayerSetupTable[];
+extern const struct SceneStateEntry gSceneLayerSetupTable[];
 
 enum HomingState
 {

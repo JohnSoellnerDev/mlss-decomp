@@ -137,7 +137,7 @@ struct TransObj
     s32 unk44;
 };
 
-extern const struct LayerSetupRec gSceneLayerSetupTable[];
+extern const struct SceneStateEntry gSceneLayerSetupTable[];
 
 extern const u8 gClassE940[];
 extern const u8 gClassE4e0[];
@@ -1010,7 +1010,7 @@ s32 pool_first_free_slot_3(struct GameState *game)
     return -1;
 }
 
-extern void *gUnk_0300101C;
+extern u16 *gUnk_0300101C;
 /*
  * Runs once per frame for the scroll effect: DMA3 copies the hblank line table
  * (gUnk_0300101C, its lines start at +4) into the registers, then calls the scene's

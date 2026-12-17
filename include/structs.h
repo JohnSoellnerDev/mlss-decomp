@@ -1088,14 +1088,14 @@ struct SceneSpriteBits
 
 struct SceneStateEntry
 {
-    const void *tilesA;  /* BG tiles for 0x0600B800 */
+    const void *tilesA;  /* BG1 tile map for 0x0600B800 and its extra word (obj_setup_tiles) */
     u32 extraA;
-    const void *tilesB;  /* BG tiles for 0x0600E800 */
+    const void *tilesB;  /* BG3 tile map for 0x0600E800 and its extra word */
     u32 extraB;
     u8 *objs;            /* 16-byte object records, ended by a zero word */
-    const void *tilemap; /* BG tiles for 0x0600E000 */
-    u16 unk18;
-    u8 unk1A;
+    const void *tilemap; /* BG0 tile map for 0x0600E000 */
+    u16 unk18;           /* level width in 256 px units */
+    u8 unk1A;            /* obj_cmd_follow: what PICKUP_COUNTER must reach before it lets the heroes on */
     u8 unk1B;
     u16 unk1C;
     u8 filler1E[0x2];

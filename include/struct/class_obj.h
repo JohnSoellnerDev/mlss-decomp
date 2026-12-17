@@ -23,7 +23,7 @@ struct ClassObj
     u8 byte2C;
     u8 byte2D;
     u8 filler2E[0x30 - 0x2E];
-    void *klass;
+    const void *klass;
     u16 classIdx;
     u16 timer; /* bit 0: blinking/animating, bit 8: the button for this object is held */
     u32 angle; /* low half: frames left of the blink */
