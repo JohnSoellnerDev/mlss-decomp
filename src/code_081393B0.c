@@ -13,19 +13,7 @@
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
 #include "struct/enemy.h"
-
-struct Owner
-{
-    u8 filler0[0x28];
-    struct Partner *party[4];
-    u8 filler38[0x10B - 0x38];
-    u8 unk10B;
-    u8 filler10C[0x208 - 0x10C];
-    u8 flags208;
-    u8 filler209[0x246 - 0x209];
-    u8 unk246;
-};
-
+#include "struct/owner.h"
 
 /* An enemy's multi-part sprite layout, loaded by load_part_offsets from its record. */
 struct PartOffsets
@@ -560,7 +548,7 @@ u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z
     s32 px = x, py = y, pz = z;
     s32 partnerW, partnerH, halfW, myHalfW, left;
 
-    partner = owner->party[1];
+    partner = owner->entries[1];
     t = partner->posX;
     if (t < 0)
     {
