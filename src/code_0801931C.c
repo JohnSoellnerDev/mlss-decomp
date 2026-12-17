@@ -500,14 +500,14 @@ void sound_dma_reset(void)
  * bit 0 of the flag byte at gSys + 0x88C. */
 void sound_stop_all_reset(void)
 {
-    u8 *sys;
+    struct Sys *sys;
 
     queue_player_key_off(0);
     queue_player_key_off(1);
     queue_stop_all();
     sound_dma_reset();
-    sys = (u8 *)&gSys;
-    ((struct FlagBits2 *)(sys + 0x88C))->unk0 = 0;
+    sys = &gSys;
+    sys->unk88C_0 = 0;
 }
 
 /* Reciprocal of x: with x in 8.8 fixed point, returns 1/x in 8.8 fixed point (0x10000 / x). */
@@ -1170,7 +1170,7 @@ void frame_update(void);
  * for the picture. */
 struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data)
 {
-  u8 *sys;
+  struct Sys *sys;
   struct GfxObj *gfx;
   u32 mask;
   u32 flags;
@@ -1178,8 +1178,8 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   task_insert(obj, kind, taskData);
   gfx = (struct GfxObj *) obj;
   gfx->handler = (void *) gObjHandler;
-  sys = (u8 *)&gSys;
-  ((struct SysBits88A *) (&sys[0x88A]))->bit3 = 0;
+  sys = &gSys;
+  sys->resetCombo = 0;
   gfx->unk1C = 0x10;
   gfx->data2C = data;
   gfx->unk1E = 0;
@@ -1190,9 +1190,9 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   cpu_fast_set(gObjInitBgPalette, gUnk_02000080, 0x80);
   dma_copy_or_queue((void *) gObjInitBgTiles, (void *) 0x06008000, 0x4000, 0x20, 0);
   dma_copy_or_queue((void *) gScreenMapObjInit, (void *) 0x06000000, 0x500, 0x20, 0);
-  flags = *((u32 *) (sys + 0x884));
-  *((u32 *) (sys + 0x884)) = flags | (mask = 0xFFFF);
-  *((u16 *) (sys + 2)) = mask | (*((u16 *) (sys + 2)));
+  flags = sys->palMask;
+  sys->palMask = flags | (mask = 0xFFFF);
+  sys->bgPalDirty = mask | (sys->bgPalDirty);
   frame_update();
   {
     register u16 *shadow asm("r1");
@@ -1281,10 +1281,10 @@ void anim_state_step(struct AnimObj *task)
         {
             if (task != NULL)
             {
-                u8 *sys;
+                struct Sys *sys;
                 task->handler = (void *)gObjHandler;
-                sys = (u8 *)&gSys;
-                sys[0x88A] |= 8; /* SysBits88A.bit3 */
+                sys = &gSys;
+                sys->resetCombo = 1; /* SysBits88A.bit3 */
                 *(vu16 *)&REG_BUF_DISPCNT = 0;
                 *(vu16 *)&REG_BUF_BLDCNT = 0;
                 task_remove((struct ListNode *)task, 3);
@@ -1310,8 +1310,8 @@ void anim_state_step(struct AnimObj *task)
         task->dpadPressTime = now;
         if (lastPress != 0 && now - lastPress <= 3)
         {
-            u8 *sys = (u8 *)&gSys;
-            ((struct LinkModeBits *)&sys[0x888])->mode = 1;
+            struct Sys *sys = &gSys;
+            sys->linkMode = 1;
             ((struct LinkStateBits *)&gUnk_03000D18)->b1_3 = 0;
         }
     }
@@ -1324,10 +1324,10 @@ void anim_state_step(struct AnimObj *task)
    (reload 0x8000, 64-cycle ticks, IRQ on). */
 void serial_link_enable(void)
 {
-    u8 *base = (u8 *)&gSys;
+    struct Sys *base = &gSys;
     u32 zero;
 
-    if (((struct LinkModeBits *)(base + 0x888))->mode == 1)
+    if (base->linkMode == 1)
     {
         serial_clear_timer();
         ((struct LinkStateBits *)&gUnk_03000D18)->b4_5 = 0;
@@ -1373,9 +1373,9 @@ void serial_link_enable(void)
    puts SIO back in multiplayer mode and stops timer 3 (reload 0x8000, control 0). */
 void serial_link_disable(void)
 {
-    u8 *base = (u8 *)&gSys;
+    struct Sys *base = &gSys;
 
-    if (((struct LinkModeBits *)(base + 0x888))->mode == 1)
+    if (base->linkMode == 1)
     {
         ((struct LinkStateBits *)&gUnk_03000D18)->b0 = 0;
         ((struct LinkStateBits *)&gUnk_03000D18)->b1_3 = 0;

@@ -89,12 +89,6 @@ struct Particle
     s16 dx;
 };
 
-struct SysFlagArea
-{
-    u8 filler0[0x888];
-    u8 sysFlags; /* bits 1-2: the serial link mode, 0 when not linked */
-};
-
 /* The script effect_obj_frame runs: a header, then the data its node functions read. */
 struct NodeFxHeader
 {
@@ -1650,7 +1644,7 @@ void start_obj_frame(struct FrameObj *obj)
     queue_display_entry(2, (void *)(gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (entries[rec->index] << 2))), (void *)0x06016800, 0x100, 0, 0);
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     palEntry = rec->index + 1;
-    if ((((struct SysFlagArea *)&gSys)->sysFlags & 6) != 0)
+    if (gSys.linkMode != 0)
     {
         palEntryOfs = (palEntry + 1) << 1;
     }
@@ -1712,7 +1706,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
         {
             u8 *pal;
 
-            if ((((struct SysFlagArea *)&gSys)->sysFlags & 6) == 2 && gPartListsA[7] != NULL)
+            if (gSys.linkMode == 1 && gPartListsA[7] != NULL)
                 pal = gPartListsB[7][1];
             else
                 pal = gPartListsA[7][1];
@@ -1823,7 +1817,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
     {
         u8 *pal;
 
-        if ((((struct SysFlagArea *)&gSys)->sysFlags & 6) == 2 && gPartListsA[7] != NULL)
+        if (gSys.linkMode == 1 && gPartListsA[7] != NULL)
             pal = gPartListsB[7][1];
         else
             pal = gPartListsA[7][1];

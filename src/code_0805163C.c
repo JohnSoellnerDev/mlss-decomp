@@ -321,13 +321,13 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     u8 *block;
     u8 *fader;
     u8 *map;
-    u8 *sys;
+    struct Sys *sys;
 
     task_insert((struct ListNode *)window, kind, taskData);
     ((struct WinHead *)window)->class18 = (u32)gWindowStateClass;
     *(u16 *)0x02000000 = 0; /* display control: everything off */
-    sys = (u8 *)&gSys;
-    *(u32 *)(sys + 0x884) = 0; /* no palettes to reload */
+    sys = &gSys;
+    sys->palMask = 0; /* no palettes to reload */
     window->id = id;
     window->mapLayout = 0x200;
     window->scrollX = 0;
@@ -375,7 +375,7 @@ void window_state_step(struct MapWindow *window)
     u16 *height;
     s32 i;
     u32 dir;
-    u8 *sys;
+    struct Sys *sys;
     struct FramePos *points;
 
     switch (((struct WinHead *)window)->state)
@@ -422,8 +422,8 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = -1; /* reload every palette */
+        sys = &gSys;
+        sys->palMask = -1; /* reload every palette */
         sub_08115F54(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
                            | DISPCNT_OBJ_1D_MAP;

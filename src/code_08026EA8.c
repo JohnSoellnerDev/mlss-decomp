@@ -711,12 +711,12 @@ void object_teardown(struct SceneObj *obj)
  * with the signed field in state12C bits 2-7. */
 void object_start_kind(struct SceneObj *obj)
 {
-    u8 *sys;
+    struct Sys *sys;
 
     set_flag_2_2(gCurObj);
     serial_link_disable();
-    sys = (u8 *)&gSys;
-    obj->timer1FA = *(u16 *)(sys + 0x89C);
+    sys = &gSys;
+    obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
         u32 flags = obj->flagsFC;
@@ -740,12 +740,12 @@ void object_start_kind(struct SceneObj *obj)
  * the flag's menu object. */
 void object_start_flag(struct SceneObj *obj)
 {
-    u8 *sys;
+    struct Sys *sys;
 
     set_flag_2_2(gCurObj);
     serial_link_disable();
-    sys = (u8 *)&gSys;
-    obj->timer1FA = *(u16 *)(sys + 0x89C);
+    sys = &gSys;
+    obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
         u32 flags = obj->flagsFC;
@@ -771,11 +771,11 @@ void object_start_flag(struct SceneObj *obj)
 void object_start_sign(struct SceneObj *obj)
 {
     void *window;
-    u8 *sys;
+    struct Sys *sys;
 
     serial_link_disable();
-    sys = (u8 *)&gSys;
-    obj->timer1FA = *(u16 *)(sys + 0x89C);
+    sys = &gSys;
+    obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
         u32 flags = obj->flagsFC;
@@ -806,11 +806,11 @@ void object_start_sign(struct SceneObj *obj)
 void obj_start_scene_mode2(struct SceneObj *obj)
 {
     u32 request;
-    u8 *sys;
+    struct Sys *sys;
 
     serial_link_disable();
-    sys = (u8 *)&gSys;
-    obj->timer1FA = *(u16 *)(sys + 0x89C);
+    sys = &gSys;
+    obj->timer1FA = sys->slotVol[0];
     set_slot_fields(0, 0x80, 8);
     {
         u32 flags = obj->flagsFC;

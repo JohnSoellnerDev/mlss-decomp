@@ -1276,7 +1276,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     u32 slots;
     struct ObjB *task;
     u16 *reg;
-    u8 *sys;
+    struct Sys *sys;
     u16 winPrio;
     s32 i;
 
@@ -1366,8 +1366,8 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     set_irq_callback(2, start_hblank_scroll_dma);
     reg = gUnk_02000080;
     *reg = 0;
-    sys = (u8 *)&gSys;
-    ((struct SysHead *)sys)->unk2 = 0xFFFF;
+    sys = &gSys;
+    sys->bgPalDirty = 0xFFFF;
     return screen;
 }
 

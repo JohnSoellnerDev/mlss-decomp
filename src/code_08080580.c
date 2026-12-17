@@ -708,8 +708,8 @@ void task_init_sprites(struct TaskNode *task)
     s32 i;
 
     {
-        u8 *sys = (u8 *)&gSys;
-        *(u32 *)(sys + 0x884) = 0;
+        struct Sys *sys = &gSys;
+        sys->palMask = 0;
     }
     slot = &gWorld->unk248;
     *slot = (u32)menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
@@ -754,8 +754,8 @@ void task_init_sprites(struct TaskNode *task)
     ((struct PoolNode1C *)(gWorkBuf + 0x24E0))[i].next = NULL;
 
     {
-        u8 *sys = (u8 *)&gSys;
-        gWorld->unk25C = *(u32 *)(sys + 0x8C4);
+        struct Sys *sys = &gSys;
+        gWorld->unk25C = sys->irqCallback;
     }
     set_irq_callback(2, task_frame_update);
     sprites = &gWorld->unk250;

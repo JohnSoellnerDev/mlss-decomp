@@ -642,7 +642,7 @@ void sub_080E2598(struct ViewModel *model, u32 *slotCounter)
         if (invD < -0x7FFF)
             continue;
         page = gSys.oamBank << 10;
-        slotAddr = (affIndex << 5) + (u32)(((u8 *)&gSys) + 0x80);
+        slotAddr = (affIndex << 5) + (u32)&gSys.oam;
         cell = (vu16 *)(page + slotAddr);
         cell[3];
         cell[3] = invA;
@@ -793,7 +793,7 @@ void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
     u32 page;
     u32 mat;
     vu16 *cell;
-    u8 *sys = (u8 *)&gSys;
+    struct Sys *sys = &gSys;
     u8 *mats = gUnk_030003CC;
     s32 pos[3];
 
@@ -884,7 +884,7 @@ void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
             continue;
         if (pd < -0x7FFF)
             continue;
-        page = (((u32)sys[0x888] << 0x1C) >> 0x1F) << 10;
+        page = (sys->oamBank) << 10;
         mat = (rotIndex << 5) + (u32)mats;
         cell = (vu16 *)(page + mat);
         cell[3];

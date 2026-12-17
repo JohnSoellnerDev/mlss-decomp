@@ -1186,7 +1186,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     if (unpacked != 0)
         heap_free_a(unpacked);
 
-    if ((((struct SysFlags888View *)&gSys)->flags888 & 6) == 2)
+    if (gSys.linkMode == 1)
         cpu_fast_set(gScenePaletteB, &gUnk_02000080, 0x80);
     else
         cpu_fast_set(gScenePaletteA, &gUnk_02000080, 0x80);

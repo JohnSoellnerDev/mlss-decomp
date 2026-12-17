@@ -393,9 +393,9 @@ void init_vt_08cdd748_reset(struct AnimTask *task, u32 kind)
 {
     task->unk18 = gObjHandler;
     {
-        u8 *sys = (u8 *)&gSys;
+        struct Sys *sys = &gSys;
 
-        sys[0x88A] |= 8;
+        sys->resetCombo = 1;
     }
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000050 = 0;

@@ -8,6 +8,9 @@
 #include "gfx/model_parts.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct StripObj
 {
@@ -39,7 +42,6 @@ extern u16 gUnk_0200004A;
 extern u16 gUnk_02000040;
 extern u8 *gWorkBuf;
 extern u16 gUnk_0200025C;
-extern u8 gSys[];
 extern u8 gUnk_02000180[];
 
 u32 mt19937_next(void);
@@ -162,7 +164,7 @@ void enter_special_mode(u32 mode)
     {
         world->tile26C = gUnk_02000050;
         world->tile26E = gUnk_0200004A;
-        sys = gSys;
+        sys = (u8 *)&gSys;
         world->saved260 = *(u32 *)(sys + 0x8C4);
         gUnk_02000050 = 0x3744;
         gUnk_0200004A = 0x3F3B;
@@ -600,7 +602,7 @@ void show_frame_pair(u32 index)
     saveCopy(gUnk_02000180, gWorkBuf + 0x3DF0, palSize);
     loadCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     srcEntry = palEntry;
-    if ((gSys[0x888] & 6) != 0)
+    if (gSys.linkMode != 0)
     {
         srcEntry = altPalEntry;
     }
@@ -612,7 +614,7 @@ void show_frame_pair(u32 index)
     {
         roundedSize += 0x1F;
     }
-    ((struct SysHead *)gSys)->unk2 |= (0xFF00 >> (8 - (roundedSize >> 5))) & 0xFF00;
+    gSys.bgPalDirty |= (0xFF00 >> (8 - (roundedSize >> 5))) & 0xFF00;
     task_push_list_50(copy_bg_block_flipped, 0);
 }
 
@@ -638,7 +640,7 @@ void frame_copy_fade_clear(void)
     palSize -= *palOfs;
     bgPal = gUnk_02000180;
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3DF0, bgPal, palSize);
-    sys = (struct SysHead *)gSys;
+    sys = (struct SysHead *)&gSys;
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     if (palSize < 0)
     {
@@ -747,9 +749,9 @@ void unknown_thumb_080e16b8(void)
         if (pd < -0x7FFF)
             return;
         slot = ((struct WorldAffineBits *)gWorld)->affineNext--;
-        bank = ((u32)gSys[0x888] << 28) >> 31;
+        bank = gSys.oamBank;
         bank <<= 10;
-        off = (slot << 5) + (u32)(gSys + 0x80);
+        off = (slot << 5) + (u32)&gSys.oam;
         affine = (struct OamAffineParams *)(bank + off);
         affine->pa = pa;
         affine->pb = pb;

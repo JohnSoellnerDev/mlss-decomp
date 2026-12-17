@@ -10,6 +10,9 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 struct SpinTask
 {
@@ -71,7 +74,6 @@ struct OamHalf
 } __attribute__((packed, aligned(2)));
 
 extern struct WorldRef *gWorld;
-extern u8 gSys[];
 extern u8 *gMemRoutines;
 extern u8 gShadowShapes083a16c8[];
 extern u8 *gWorkBuf;
@@ -108,7 +110,7 @@ struct SpinTask *sub_080E3870(s32 n)
     sub_080E377C(n);
     {
         void **slot = &gWorld->unk260;
-        u8 *sys = gSys;
+        u8 *sys = (u8 *)&gSys;
         *slot = *(void **)(sys + 0x8C4);
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
@@ -275,7 +277,7 @@ void zoom_spin_task(struct SpinTask *task)
         dst[3] = (vofs << 16) | h3;
         dst += 4;
     }
-    oamBase = (u16 *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x80));
+    oamBase = (u16 *)((gSys.oamBank << 10) + (u32)&gSys.oam);
     oam = oamBase;
     if (speed > 0)
     {
@@ -289,28 +291,28 @@ void zoom_spin_task(struct SpinTask *task)
 
         scale = step2 + 0x100;
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][112]);
             aff[0].affine = 0x100;
             aff[1].affine = 0;
             aff[2].affine = 0;
             aff[3].affine = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][116]);
             aff[0].affine = 0xFF00;
             aff[1].affine = 0;
             aff[2].affine = 0;
             aff[3].affine = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][120]);
             aff[0].affine = 0x100;
             aff[1].affine = 0;
             aff[2].affine = 0;
             aff[3].affine = -scale;
         }
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][124]);
             aff[0].affine = 0xFF00;
             aff[1].affine = 0;
             aff[2].affine = 0;
@@ -359,28 +361,28 @@ void zoom_spin_task(struct SpinTask *task)
 
         scale = step + 0x100;
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x400));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][112]);
             aff[0].affine = 0x100;
             aff[1].affine = 0;
             aff[2].affine = 0;
             aff[3].affine = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x420));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][116]);
             aff[0].affine = 0xFF00;
             aff[1].affine = 0;
             aff[2].affine = 0;
             aff[3].affine = scale;
         }
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x440));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][120]);
             aff[0].affine = 0x100;
             aff[1].affine = 0;
             aff[2].affine = 0;
             aff[3].affine = -scale;
         }
         {
-            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)(((((u32)gSys[0x888] << 28) >> 31) << 10) + (u32)(gSys + 0x460));
+            volatile struct ShadowOamEntry *aff = (volatile struct ShadowOamEntry *)((gSys.oamBank << 10) + (u32)&gSys.oam[0][124]);
             aff[0].affine = 0xFF00;
             aff[1].affine = 0;
             aff[2].affine = 0;
@@ -524,7 +526,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
             dst++;
             src++;
         }
-        *(u16 *)gSys |= 1 << i;
+        gSys.objPalDirty |= 1 << i;
         gUnk_03000F78[i] = pal;
     }
 found:
@@ -584,7 +586,7 @@ void run_obj_entry(u32 arg)
         n = obj->unkA;
     sub_08115F54(gWorld->entry248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
-        u8 *base = gSys;
+        u8 *base = (u8 *)&gSys;
         *(u32 *)(base + 0x884) = -1;
     }
 }
@@ -606,7 +608,7 @@ u8 poll_flag_bd0(void)
     if (busy != 0)
         return 1;
     {
-        u8 *base = gSys;
+        u8 *base = (u8 *)&gSys;
         *(u32 *)(base + 0x884) = busy;
     }
     return 0;
@@ -627,9 +629,9 @@ void clear_ewram_from_obj(void)
     ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x200);
     fillValue |= fillValue << 16;
     ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x400);
-    ((struct SysBlock *)gSys)->unk2 = 0xFFFF;
-    ((struct SysBlock *)gSys)->unk0 = -1;
-    ((struct SysBlock *)gSys)->unk884 = -1;
+    gSys.bgPalDirty = 0xFFFF;
+    gSys.objPalDirty = -1;
+    ((struct SysBlock *)&gSys)->unk884 = -1;
 }
 
 /* Computes two coefficients (*outA, *outB) for an arc from (startX, startY) to (endX, endY), both above
@@ -1075,7 +1077,7 @@ struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
     s32 pos[3];
     struct SpinMesh *p;
     s32 i;
-    u8 *sys = gSys;
+    u8 *sys = (u8 *)&gSys;
     u8 *mats = gUnk_030003CC;
 
     if (gUnk_03000F90 == 0)

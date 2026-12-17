@@ -1110,7 +1110,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         ((struct HudCounterObj *)scene->hud)->value = 9;
     obj_list_update_pos(scene->list, 0, 0);
     *(u16 *)gUnk_02000080 = 0;
-    ((struct SysPalDirty *)&gSys)->bgPalDirty = 0xFFFF; // upload every palette
+    gSys.bgPalDirty = 0xFFFF; // upload every palette
     return scene;
 }
 

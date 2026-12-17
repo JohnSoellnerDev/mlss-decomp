@@ -83,7 +83,7 @@ static inline struct AffineSet *oam_affine_group_of(struct Actor *obj)
     u32 bank = gSys.oamBank;
     u32 off;
     bank <<= 10;
-    off = (((struct Oam *)obj->routine4)->index << 5) + (u32)(((u8 *)&gSys) + 0x80);
+    off = (((struct Oam *)obj->routine4)->index << 5) + (u32)&gSys.oam;
     return (struct AffineSet *)(bank + off);
 }
 

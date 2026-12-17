@@ -727,7 +727,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
     u8 b5 : 1;
     u8 hi : 2;
   };
-  u8 *sys;
+  struct Sys *sys;
   u8 *save;
   struct SaveFlags7 *flags;
   struct CfgFlags8 *cfg;
@@ -741,15 +741,11 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   task_insert((struct ListNode *)obj, prio, tag);
   obj->vtable = gMapSceneClass;
   gUnk_02000080 = 0x7FFF;
-  sys = (u8 *)&gSys;
-  ((struct 
-  {
-    u16 unk0;
-    u16 unk2;
-  } *) sys)->unk2 = 1;
+  sys = &gSys;
+  sys->bgPalDirty = 1;
   *((u16 *) 0x02000000) = 0;
   frame_update();
-  sys[0x31] = 8;
+  sys->keys[0].interval = 8;
   save = ptr_03000ffc_plus_1ff8();
   *((u32 *) gUnk_0203FFF8) = *((u32 *) save);
   gUnk_0203FFF8[4] = save[4];
@@ -759,7 +755,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   flags->b2 = cfg->b3;
   flags->b3 = cfg->b5;
   flags->b4 = cfg->lo3;
-  flags->b7 = ((struct SysFlags888 *) (sys + 0x888))->mode;
+  flags->b7 = sys->linkMode;
   gUnk_03000DA0 = (u8 *) heap_alloc2(0x154, 0, gMapScrollTag, 1);
   digitsSlot = (void **) (((u8 *) obj) + 0xB8);
   *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, (u8 *)gDigitsObjTag, *((u32 *) gUnk_0203FFF8), gUnk_0203FFF8[4]);

@@ -805,7 +805,7 @@ extern u16 gUnk_02000008;
 extern const s16 gRomObjPairs[];
 struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
 {
-    u8 *sys;
+    struct Sys *sys;
     u16 *tilemap;
     u16 *p;
     u16 tile;
@@ -826,9 +826,9 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     clear_anim_record((struct AnimRec *)obj->animRecord);
     *(u16 *)0x02000000 = 0;
     *(u16 *)0x02000080 = 0;
-    sys = (u8 *)&gSys;
-    *(u16 *)(sys + 2) |= 1;
-    sys[0x88A] |= 0x20;
+    sys = &gSys;
+    sys->bgPalDirty |= 1;
+    sys->unk88A_5 = 1;
     slot_reset(0);
     frame_update();
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->cleared, 0xC0);

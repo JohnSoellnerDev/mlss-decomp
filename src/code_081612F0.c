@@ -587,12 +587,12 @@ static inline void obj_task_teardown(struct EffectObj *obj)
  * its child's (unk20) update method with obj, and tears it down when that says it's done (nonzero). */
 void obj_task_update(struct EffectObj *obj)
 {
-    u16 *sys = (u16 *)&gSys;
+    struct Sys *sys = &gSys;
     struct ChildVt4 *child;
     struct ObjVtableB *vtable;
 
     // gSys + 0x2A: the keys newly pressed this frame
-    if ((sys[0x15] & SELECT_BUTTON) != 0)
+    if ((sys->keys[0].pressed & SELECT_BUTTON) != 0)
     {
         if (obj == NULL)
         {

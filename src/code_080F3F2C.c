@@ -1180,7 +1180,7 @@ u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
     palette += idx;
     args++;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    archiveEntry = gTileHalfTable[*args + ((((struct SysPal *)&gSys)->unk888 & 6) != 0)];
+    archiveEntry = gTileHalfTable[*args + (gSys.linkMode != 0)];
     src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
     copy(src, gUnk_02000280 + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;

@@ -768,12 +768,12 @@ void hero_wait_then_hand_over(struct HeroBody *body)
 {
     struct HeroBody *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct HeroBody *partner = body->partner;
-    u8 *sys;
+    struct Sys *sys;
     s32 randY;
     s32 partnerHeight;
 
-    sys = (u8 *)&gSys;
-    if ((*(u16 *)(sys + 0x3E) & 3) != 0)
+    sys = &gSys;
+    if ((sys->keys[1].pressed & 3) != 0)
     {
         if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
             body->state = hero_a_hand_over;

@@ -913,11 +913,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->unk6C = 0;
   obj->tick = 0;
   gUnk_02000080[0] = 0;
-  ((struct 
-  {
-    u16 unk0;
-    u16 unk2;
-  } *) ((struct RawKeys *)&gSys))->unk2 = 0xFFFF;
+  gSys.bgPalDirty = 0xFFFF;
   return obj;
 }
 

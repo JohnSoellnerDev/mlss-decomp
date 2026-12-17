@@ -623,7 +623,7 @@ void textbox_step(struct TextboxObj *obj)
         if (((s8 *)&obj->unk40)[1] > 0)
         {
             s32 frames;
-            u8 *sys;
+            struct Sys *sys;
 
             window_anim_step(&obj->unk40);
             frames = ((s8 *)&obj->unk40)[1];
@@ -648,21 +648,21 @@ void textbox_step(struct TextboxObj *obj)
             ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
             ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 0;
             *(u16 *)0x02000000 |= 0x400;
-            sys = (u8 *)&gSys;
-            ((struct FlagBits *)&sys[0x88A])->b3 = 0;
-            ((struct FlagBits *)&sys[0x88C])->b0 = 0;
+            sys = &gSys;
+            sys->resetCombo = 0;
+            sys->unk88C_0 = 0;
             break;
         }
         nextIndex = save_blocks_write(((struct SaveTextbox *)obj)->saveIndex, 8);
         if (nextIndex == NO_SAVE_BLOCK)
         {
-            u8 *sys = (u8 *)&gSys;
+            struct Sys *sys = &gSys;
 
-            ((struct FlagBits *)&sys[0x88C])->b0 = 1;
-            sys[0x8C0] = LANG_RESET;
-            ((struct FlagBits *)&sys[0x88A])->b4 = 0;
-            ((struct FlagBits *)&sys[0x88B])->b0 = 0;
-            ((struct FlagBits *)&sys[0x88A])->b3 = 1;
+            sys->unk88C_0 = 1;
+            sys->lang = LANG_RESET;
+            sys->optA = 0;
+            sys->optB = 0;
+            sys->resetCombo = 1;
             dma_copy_or_queue((u8 *)obj->unk24 + 0xF000, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
             dma_copy_or_queue((u8 *)obj->unk28 + 0x2000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
             obj->filler1D[0] = 0xF0;
@@ -675,13 +675,13 @@ void textbox_step(struct TextboxObj *obj)
         if (*(volatile u16 *)&obj->unk3C != SAVE_INDEX_END)
             break;
         {
-            u8 *sys = (u8 *)&gSys;
+            struct Sys *sys = &gSys;
 
-            ((struct FlagBits *)&sys[0x88C])->b0 = 1;
-            sys[0x8C0] = LANG_RESET;
-            ((struct FlagBits *)&sys[0x88A])->b4 = 0;
-            ((struct FlagBits *)&sys[0x88B])->b0 = 0;
-            ((struct FlagBits *)&sys[0x88A])->b3 = 1;
+            sys->unk88C_0 = 1;
+            sys->lang = LANG_RESET;
+            sys->optA = 0;
+            sys->optB = 0;
+            sys->resetCombo = 1;
         }
         ((struct DispCntHi *)&gBgRequestPtr[1])->win1On = 0;
         dma_copy_or_queue((u8 *)obj->unk24 + 0xB400, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
@@ -719,7 +719,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
 {
     u32 zero_word;
     void *tiles;
-    u8 *sys;
+    struct Sys *sys;
     u32 lang_idx;
     u32 text_ptr;
     const u8 *box_sizes;
@@ -758,8 +758,8 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
         cpu_fast_set(gPaletteRomB, &gUnk_02000080, 0x78);
     }
     gUnk_02000080 = 0x7FFF;
-    sys = (u8 *)&gSys;
-    ((struct SysBlock *)sys)->unk2 = 0xFFFF;
+    sys = &gSys;
+    sys->bgPalDirty = 0xFFFF;
     obj->unk2C = heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
     driver_tables_init(obj->unk2C, gDriverParams);
     obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
@@ -768,10 +768,10 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     obj->unk28 = heap_alloc(0x2000, 1, gTagBwsw, 1);
     zero_word = 0;
     cpu_fast_set(&zero_word, (void *)0x06004000, 0x01000008);
-    lang_idx = sys[0x8C0] == 7 ? 0 : sys[0x8C0];
+    lang_idx = sys->lang == 7 ? 0 : sys->lang;
     text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
     box_sizes = gLangBoxSizes;
-    box_w = *(const u16 *)(box_sizes + (sys[0x8C0] << 2));
+    box_w = *(const u16 *)(box_sizes + (sys->lang << 2));
     voice_setup_params(obj->unk30, obj->unk24, box_w, 0, 0, 0, 1, 2, 5, 0);
     voice_set_data_ptr(obj->unk30, 0, 0x48, (void *)(text_ptr + 2));
     do

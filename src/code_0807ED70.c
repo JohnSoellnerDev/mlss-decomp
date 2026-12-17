@@ -198,7 +198,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                            (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)gWorld->display)->unk4A << 5,
                                                                          ((struct DispObj *)gWorld->display)->unk34),
                            ((struct DispObj *)gWorld->display)->unk36, ((struct DispObj *)gWorld->display)->unk30, 0);
-        ((struct SysHalves *)&gSys)->w2 |= ((struct DispObj *)gWorld->display)->unk36;
+        gSys.bgPalDirty |= ((struct DispObj *)gWorld->display)->unk36;
         sub_08117380(gWorld->display);
         ((struct Bits0C *)&gWorld->flags0C)->bit1 = 1;
     }
@@ -948,7 +948,7 @@ void oam_write_tiles(u32 digits, s32 x, s32 y, s32 prio, s32 rightAlign)
         x = number_right_edge(digits, x);
     }
     y &= 0xFF;
-    oam = ((struct SysOam *)&gSys)->oamPtr;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (digits & 0xF) * 2 + 0x49;
@@ -960,7 +960,7 @@ void oam_write_tiles(u32 digits, s32 x, s32 y, s32 prio, s32 rightAlign)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
-    ((struct SysOam *)&gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 /* Counts a number's frames down without drawing it: sets the world's pending flag (flags0B bit 1)

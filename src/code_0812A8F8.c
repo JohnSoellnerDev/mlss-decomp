@@ -747,7 +747,7 @@ void status_screen_update(struct StatusCtx *ctx)
     {
         if (view->unk67 != 0)
             status_view_redraw(view);
-        if (!(((struct SysView *)&gSys)->flags888 & 0x10))
+        if (!gSys.oamHold)
         {
             if (!(view->flagsB0 & 1))
             {

@@ -14,6 +14,9 @@
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
+#include "struct/sys.h"
+
+extern struct Sys gSys;
 
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
@@ -193,7 +196,6 @@ extern struct World *gWorld;
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
 extern u8 *gMemRoutines;
-extern u8 gSys[];
 extern u8 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000440[]; /* shadow of OBJ palette 14 */
@@ -224,7 +226,7 @@ static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32
         x = number_right_edge(tiles, x);
     }
     y &= 0xFF;
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (tiles & 0xF) * 2 + 0x49;
@@ -236,7 +238,7 @@ static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32
         oam += 4;
         tiles >>= 4;
     } while (tiles != 0);
-    ((struct SysOam *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 
@@ -447,10 +449,10 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     table = gGlyphIndexTable;
-    glyphIndex = ((gSys[0x888] & 6) != 0) ? 0x1C : 0x1A;
+    glyphIndex = (gSys.linkMode != 0) ? 0x1C : 0x1A;
     glyphTile = *(u16 *)(table + glyphIndex);
     copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gUnk_02000440, 0x20);
-    ((struct { u16 unk0; } *)gSys)->unk0 |= 0x4000;
+    gSys.objPalDirty |= 0x4000;
     zero = 0;
     pworld = &gWorld;
     state = *pworld;
@@ -530,12 +532,12 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
         oam_write_tiles_inline(digits, x, y, 0xE, 0);
         return;
     }
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     affineSlot = ((struct WorldAffineBits *)gWorld)->affineNext--;
     invScale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, scale);
-    bank = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+    bank = gSys.oamBank;
     bank <<= 10;
-    off = (affineSlot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+    off = (affineSlot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
     params = (struct OamAffineParams *)(bank + off);
     params->pa = invScale;
     params->pb = 0;
@@ -556,7 +558,7 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
-    ((struct SysOam *)gSys)->oamPtr = oam;
+    gSys.oamCur = oam;
 }
 
 // Turns on the VCOUNT interrupt and adds a raster node (taken from the task free pool) that calls
@@ -822,9 +824,9 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
                   copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         table = gGlyphIndexTable;
-        paletteEntry = ((gSys[0x888] & 6) != 0) ? 0x24 : 0x22;
+        paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
         copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(table + paletteEntry) << 2)), gUnk_02000440, 0x20);
-        ((struct { u16 unk0; } *)gSys)->unk0 |= 0x4000;
+        gSys.objPalDirty |= 0x4000;
         break;
     case 3:
         if (obj->ring->kind < 0)
@@ -883,9 +885,9 @@ void draw_obj_pose(struct SpriteObj *obj)
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, popupPos);
             copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
             glyphTable = gGlyphIndexTable;
-            paletteEntry = ((gSys[0x888] & 6) != 0) ? 0x24 : 0x22;
+            paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
             copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(glyphTable + paletteEntry) << 2)), gUnk_02000440, 0x20);
-            ((struct { u16 unk0; } *)gSys)->unk0 |= 0x4000;
+            gSys.objPalDirty |= 0x4000;
             break;
         case 3:
             if (ring->kind < 0)
@@ -1376,7 +1378,7 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
     s32 x, y, z;
     s32 w, depthY, h;
 
-    oam = ((struct SysOam *)gSys)->oamPtr;
+    oam = gSys.oamCur;
     y = obj->boxMaxY;
     z = obj->boxMaxZ;
     w = obj->boxMaxX - obj->boxMinX;
@@ -1395,9 +1397,9 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
         u32 affine;
         u32 off;
 
-        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine = gSys.oamBank;
         affine <<= 10;
-        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
         affine += off;
         ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
         ((struct OamAffineParams *)affine)->pb = 0;
@@ -1419,9 +1421,9 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
         u32 affine;
         u32 off;
 
-        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine = gSys.oamBank;
         affine <<= 10;
-        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
         affine += off;
         ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
         ((struct OamAffineParams *)affine)->pb = 0;
@@ -1443,9 +1445,9 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
         u32 affine;
         u32 off;
 
-        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine = gSys.oamBank;
         affine <<= 10;
-        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
         affine += off;
         ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, w);
         ((struct OamAffineParams *)affine)->pb = 0;
@@ -1467,9 +1469,9 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
         u32 affine;
         u32 off;
 
-        affine = ((u32)gSys[SYS_OAM_BANK] << 28) >> 31;
+        affine = gSys.oamBank;
         affine <<= 10;
-        off = (slot << 5) + (u32)(gSys + SYS_OAM_BUFFER);
+        off = (slot << 5) + (u32)(((u8 *)&gSys) + SYS_OAM_BUFFER);
         affine += off;
         ((struct OamAffineParams *)affine)->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, w);
         ((struct OamAffineParams *)affine)->pb = 0;
@@ -1490,6 +1492,6 @@ s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
     {
         oam -= 8;
     }
-    ((struct SysOam *)gSys)->oamPtr = oam + 8;
+    gSys.oamCur = oam + 8;
     return slot;
 }

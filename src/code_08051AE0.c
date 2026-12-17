@@ -156,12 +156,6 @@ struct TextPrinter
     u8 *text; /* the next byte to read */
 };
 
-struct SysBusy
-{
-    u8 filler0[0x888];
-    u8 busy; /* bits 1-2: link mode (1: serial link, see serial_link_enable) */
-};
-
 struct WinObj
 {
     u8 filler0[0x18];
@@ -456,7 +450,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     ((struct SpritePos *) tb->unk50)->x = 0x28;
     ((struct SpritePos *) tb->unk50)->y = 0x2F;
   }
-  if ((((struct SysBusy *)&gSys)->busy & 6) == 0)
+  if (gSys.linkMode == 0)
   {
     cpu_fast_set(gTextboxObjPaletteA, gUnk_02000280, 0x10);
     cpu_fast_set(gPaletteRomA, &gUnk_02000080, 0x78);
@@ -581,7 +575,7 @@ static inline void tb_close_step(struct TextBox *tb)
     tb->unk48[0] |= 1;
     tb->unk48[1] = 7;
     *(u16 *)0x04000000 &= 0xFEFF;
-    ((u8 *)&gSys)[0x88B] |= 1;
+    gSys.optB = 1;
     tb->unk1D = 0x10;
     serial_schedule(0, 0x10, 0);
     set_slot_value(0x60, -1);
@@ -733,7 +727,7 @@ void textbox_task_step(struct TextBox *tb)
             set_slot_value(0x5F, -1);
             break;
         case 2:
-            if ((((struct SysBusy *)&gSys)->busy & 6) != 2)
+            if (gSys.linkMode != 1)
                 break;
             if (!(2 & ((struct BoxOpts *)&tb->unk3C)->opts))
             {
@@ -1063,7 +1057,7 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
     do
     {
         /* printer, tiles, line width 32 tiles, margins 4/0, spacing 0/1, space width 2, colour, font 0 */
-        if ((((struct SysBusy *)&gSys)->busy & 6) != 2 && item == 2)
+        if (gSys.linkMode != 1 && item == 2)
         {
             voice_setup_params(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, item, 7, 0);
         }

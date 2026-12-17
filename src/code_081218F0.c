@@ -521,7 +521,7 @@ void screen_view_update(struct ViewOwner *owner)
     {
         screen_pending_redraw((struct MenuScreen *)screen);
     }
-    if (!(SYS_VIEW->flags888 & SYS_FLAG_NO_DRAW))
+    if (!gSys.oamHold)
     {
         if (screen->slide->state == SLIDE_MOVE_LEFT)
         {
