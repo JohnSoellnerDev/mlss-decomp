@@ -1,5 +1,12 @@
+/* Sprite nodes and object pool: per-frame sprite updates, slot allocation, object spawn and
+ * release, and OAM output of active parts. */
+
 #include "global.h"
-#include "structs.h"
+#include "struct/slot_sprite.h"
+#include "struct/frame_rec.h"
+#include "struct/sys.h"
+#include "struct/world.h"
+#include "struct/sprite_obj.h"
 #include "struct/party_member.h"
 #include "struct/sprite_flags12.h"
 #include "struct/part_template.h"
@@ -8,20 +15,495 @@
 #include "struct/rec_flags11.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
+#include "ram_routines.h"
+#include "gfx/sprite_list.h"
+#include "gfx/sprite_objects.h"
+#include "text/text_window.h"
+#include "structs.h"
 #include "battle/battle_display.h"
 #include "gfx/model_parts.h"
-#include "gfx/sprite_list.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "script/part_cmds.h"
 #include "system/agb_main.h"
-#include "gfx/sprite_objects.h"
-#include "struct/sys.h"
-#include "struct/world.h"
 
 extern struct World *gWorld;
 
 extern struct Sys gSys;
+
+struct SlotHero
+{
+    u8 filler0[0x10];
+    struct SlotSprite *sprite;
+    u8 filler14[0x11E - 0x14];
+    u16 unk11E;
+};
+
+struct SlotWorld
+{
+    u8 filler0[0x70];
+    struct SlotHero *heroA;
+    struct SlotHero *heroB;
+    u8 filler78[0x220 - 0x78];
+    struct SlotSprite *slots[2];
+};
+
+/* FrameSpr.flags12 bit by bit */
+struct SprFlags12
+{
+    u8 b0 : 1;
+    u8 mode : 2;
+    u8 b3 : 1;
+    u8 b4 : 1;
+    u8 hidden : 1;
+    u8 hi : 2;
+} __attribute__((packed));
+
+/* The sprite an actor draws with (FrameActor.spr). */
+struct FrameSpr
+{
+    s16 x;
+    s16 y;
+    u16 h4;
+    u16 h6;
+    u16 h8;
+    u16 hA;
+    u16 hC;
+    u8 filler0E[0x11 - 0x0E];
+    u8 lo11 : 6;
+    u8 flip6 : 1;
+    u8 flip7 : 1;
+    u8 flags12;     /* struct SprFlags12 */
+    u8 filler13[0x16 - 0x13];
+    u16 anim;
+    u8 filler18[0x1E - 0x18];
+    u8 bank : 4;
+    u8 hi1E : 4;
+    u8 filler1F;
+    u8 b20;
+    u8 b21;
+    u8 filler22;
+    u8 b23;
+};
+
+struct FrameLink
+{
+    u8 filler0[0x1C];
+    u8 flags1C;
+};
+
+/* An actor: a node of gWorld's draw list (list78), also embedded at +8 in each hero. */
+struct FrameActor
+{
+    struct FrameActor *next;
+    u32 unk4;
+    struct FrameSpr *spr;
+    u8 filler0C[0x10 - 0x0C];
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 filler1C[0x28 - 0x1C];
+    struct FrameHero *owner;
+    u8 filler2C[0x30 - 0x2C];
+    struct FrameActor *link30;      /* the children (chained by their own link30) */
+    u8 filler34[0x38 - 0x34];
+    s32 savedX;
+    s32 savedY;
+    s32 savedZ;
+    u8 filler44[0x75 - 0x44];
+    u8 depth75;
+    u8 filler76[0x79 - 0x76];
+    u8 flags79;
+    u8 filler7A[0xC7 - 0x7A];
+    u8 stepXC7;
+    u8 fillerC8[0xDC - 0xC8];
+    u16 *stateDC;
+    u8 fillerE0[0xE4 - 0xE0];
+    s16 sE4;
+    u8 fillerE6[0xE8 - 0xE6];
+    struct FrameLink *linkE8;
+    u8 fillerEC[0xEE - 0xEC];
+    s16 sEE;
+    u8 fillerF0[0x10A - 0xF0];
+    u8 step10A;
+    u8 filler10B[0x116 - 0x10B];
+    u16 flags116;
+};
+
+/* A hero (gWorld->groups): a ring of heroes chained by next, with its own actor at +8. */
+struct FrameHero
+{
+    struct FrameHero *next;
+    u32 unk4;
+    struct FrameActor actor;
+};
+
+struct FrameRecTable
+{
+    u8 filler0[0x2C];
+    struct FrameRec *recs;
+};
+
+/* gAnimStepTable: (dx, dy, until) triples, the step to add until the frame counter passes `until`;
+   until == -1 ends the table. */
+extern const s16 gAnimStepTable[];
+
+extern u32 gUnk_03000FC0;
+extern u16 gGlyphIndexTable[];
+extern u32 gMapTable[];
+extern u8 gUnk_02000280[];
+extern u8 iwram_copy[];
+
+void sprite_frame_update(void)
+{
+    s32 i;
+    struct FrameActor *node;
+
+    /* Per-frame pass over the sprite world: refreshes record flags, binds slots,
+       moves grouped actors with their group leader, syncs the paired pair of heroes,
+       then writes screen entries and advances the animation step table. */
+    gWorld->mode.bits.m2 &= ~gWorld->mode.bits.f45;
+    gWorld->mode.bits.f45 = 0;
+
+    for (i = 0; i < 8; i++)
+    {
+        u32 bit = 1 << i;
+
+        if (!(((struct FrameRecTable *)gWorld->menu248)->recs[i].flags & 3))
+            gWorld->recMask &= ~bit;
+        else
+            gWorld->recMask |= bit;
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        struct FrameSpr *sprite = (struct FrameSpr *)gWorld->sprites[i];
+
+        if (!((struct SprFlags12 *)&sprite->flags12)->hidden)
+        {
+            if (((struct SprFlags12 *)&sprite->flags12)->b3)
+                obj_bind_slots((struct PoolRecord *)sprite);
+        }
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        struct FrameHero *grp = (struct FrameHero *)gWorld->slots[i];
+        struct FrameHero *ring = grp->next;
+
+        if (ring != NULL && grp->actor.linkE8 != NULL && (grp->actor.linkE8->flags1C & 0x80))
+        {
+            s32 dx = grp->actor.x - grp->actor.savedX;
+            s32 dy = grp->actor.y - grp->actor.savedY;
+            s32 dz = grp->actor.z - grp->actor.savedZ;
+
+            for (; ring != grp; ring = ring->next)
+            {
+                ring->actor.x += dx;
+                ring->actor.y += dy;
+                ring->actor.z += dz;
+            }
+        }
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        struct FrameHero *grp = (struct FrameHero *)gWorld->slots[i];
+        s32 dx = grp->actor.x - grp->actor.savedX;
+        s32 dy = grp->actor.y - grp->actor.savedY;
+        s32 dz = grp->actor.z - grp->actor.savedZ;
+        struct FrameActor *child;
+
+        for (child = grp->actor.link30; child != NULL; child = child->link30)
+        {
+            if (child->flags79 & 8)
+            {
+                child->x += dx;
+                child->y += dy;
+                child->z += dz;
+            }
+        }
+    }
+
+    if (gWorld->flagsC.byte & 0x80)
+    {
+        struct FrameHero *leadHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_A];
+        struct FrameActor *src;
+        struct FrameActor *dst;
+        struct FrameSpr *spr;
+
+        if (leadHero->actor.sEE != 0)
+        {
+            struct FrameHero *followHero;
+
+            src = &leadHero->actor;
+            followHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_B];
+            dst = &followHero->actor;
+            spr = dst->spr;
+            if ((spr->anim | ((spr->bank + 1) << 12)) == 0x206D)
+                followHero->actor.depth75 = leadHero->actor.depth75 + 1;
+            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x206E)
+            {
+                if (spr->b21 == 1 && spr->b23 <= 9)
+                    followHero->actor.depth75 = leadHero->actor.depth75 + 1;
+                else
+                    dst->depth75 = src->depth75 - 1;
+            }
+            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x2075)
+            {
+                if (spr->b21 == 0)
+                    followHero->actor.depth75 = leadHero->actor.depth75 + 1;
+                else
+                    followHero->actor.depth75 = leadHero->actor.depth75 - 1;
+            }
+            else if ((spr->anim | ((spr->bank + 1) << 12)) != 0x206C)
+                followHero->actor.depth75 = leadHero->actor.depth75 - 1;
+            else if ((spr->b21 == 2 && spr->b23 > 3) || spr->b21 == 3 || (spr->b21 == 5 && spr->b23 > 1))
+                dst->depth75 = src->depth75 - 1;
+            else
+                dst->depth75 = src->depth75 + 1;
+        }
+        else
+        {
+            struct FrameHero *followHero;
+
+            followHero = (struct FrameHero *)gWorld->slots[HERO_SLOT_B];
+            src = &followHero->actor;
+            dst = &leadHero->actor;
+            spr = dst->spr;
+            if ((spr->anim | ((spr->bank + 1) << 12)) == 0x203E)
+                leadHero->actor.depth75 = followHero->actor.depth75 + 1;
+            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x203F)
+            {
+                if (spr->b21 == 1 && spr->b23 <= 9)
+                    leadHero->actor.depth75 = followHero->actor.depth75 + 1;
+                else
+                    dst->depth75 = src->depth75 - 1;
+            }
+            else if ((spr->anim | ((spr->bank + 1) << 12)) == 0x2046)
+            {
+                if (spr->b21 == 0)
+                    leadHero->actor.depth75 = followHero->actor.depth75 + 1;
+                else
+                    leadHero->actor.depth75 = followHero->actor.depth75 - 1;
+            }
+            else if ((spr->anim | ((spr->bank + 1) << 12)) != 0x203D)
+                leadHero->actor.depth75 = followHero->actor.depth75 - 1;
+            else if ((spr->b21 == 2 && spr->b23 > 3) || spr->b21 == 3 || (spr->b21 == 5 && spr->b23 > 1))
+                dst->depth75 = src->depth75 - 1;
+            else
+                dst->depth75 = src->depth75 + 1;
+        }
+        dst->x = src->x;
+        dst->y = src->y;
+        dst->z = src->z;
+        dst->spr->h4 = src->spr->h4;
+        dst->spr->h6 = src->spr->h6;
+        dst->spr->h8 = src->spr->h8;
+        dst->spr->hA = src->spr->hA;
+        dst->spr->hC = src->spr->hC;
+        dst->spr->flip6 = src->spr->flip6;
+        dst->spr->flip7 = src->spr->flip7;
+        ((struct SprFlags12 *)&dst->spr->flags12)->mode = ((struct SprFlags12 *)&src->spr->flags12)->mode;
+        ((struct SprFlags12 *)&dst->spr->flags12)->b4 = ((struct SprFlags12 *)&src->spr->flags12)->b4;
+        dst->spr->b20 = src->spr->b20;
+    }
+
+    for (node = (struct FrameActor *)gWorld->layers; node != NULL; node = node->next)
+    {
+        struct FrameSpr *spr;
+        struct FrameHero *owner;
+        struct FrameHero *hero;
+
+        node->savedX = node->x;
+        node->savedY = node->y;
+        node->savedZ = node->z;
+        spr = node->spr;
+        if (spr == NULL || ((struct SprFlags12 *)&spr->flags12)->hidden)
+            continue;
+        if (node->unk4 != 0)
+        {
+            spr->x = 0x78;
+            node->spr->y = 0x50;
+            continue;
+        }
+        owner = node->owner;
+        if (owner == NULL || &owner->actor != node)
+        {
+            write_screen_entry(gWorld->focus24C, (struct SpriteObj *)node);
+            continue;
+        }
+        if (*owner->actor.stateDC == 0)
+            continue;
+        write_screen_entry(gWorld->focus24C, (struct SpriteObj *)node);
+        hero = node->owner;
+        if (hero == NULL || &hero->actor != node || hero->actor.sE4 < 0)
+            continue;
+        if (hero->actor.flags116 & 0x100)
+        {
+            const s16 *step;
+            u32 frame;
+            struct FrameActor *child;
+            struct FrameHero *ring;
+
+            step = gAnimStepTable;
+            frame = hero->actor.step10A++;
+            while (step[2] < (s32)frame)
+            {
+                step += 3;
+                if (step[2] == -1)
+                {
+                    step = gAnimStepTable;
+                    hero->actor.step10A = 0;
+                    break;
+                }
+            }
+            hero->actor.stepXC7 = step[0];
+            hero->actor.spr->x += step[0];
+            hero->actor.spr->y += step[1];
+            for (child = hero->actor.link30; child != NULL; child = child->link30)
+            {
+                if (child->flags79 & 8)
+                {
+                    child->spr->x += step[0];
+                    child->spr->y += step[1];
+                }
+            }
+            if (hero->next != NULL)
+            {
+                for (ring = hero->next; ring != hero; ring = ring->next)
+                {
+                    ring->actor.spr->x += step[0];
+                    ring->actor.spr->y += step[1];
+                    for (child = ring->actor.link30; child != NULL; child = child->link30)
+                    {
+                        if (child->flags79 & 8)
+                        {
+                            child->spr->x += step[0];
+                            child->spr->y += step[1];
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            hero->actor.step10A = 0;
+        }
+    }
+}
+
+void update_slot_sprites(void)
+{
+    u32 palBase = (u32)gUnk_02000280;
+    u32 level;
+    s32 i;
+    struct SlotSprite *obj;
+    u32 bit;
+    s32 mask;
+    u8 *pal;
+    struct SlotHero *hero;
+    void (*copy)(u8 *, u8 *, u32);
+    u32 idx;
+
+    if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
+    {
+        if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x204) == 0)
+        {
+            level = test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x203) != 0;
+        }
+        else
+        {
+            level = 2;
+        }
+    }
+    else
+    {
+        level = 3;
+    }
+    if (level == 0)
+    {
+        return;
+    }
+    for (i = 0; i < 2; i++)
+    {
+        obj = ((struct SlotWorld *)gWorld)->slots[i];
+        if (obj == NULL || (obj->unk13 & 3) != 0)
+        {
+            continue;
+        }
+        ((struct SlotWorld *)gWorld)->slots[i] = NULL;
+        bit = 0;
+        mask = obj->palMask;
+        while (((mask >> bit) & 1) == 0)
+        {
+            bit++;
+        }
+        pal = (u8 *)((bit << 5) + palBase);
+        hero = (struct SlotHero *)gWorld->slots[HERO_SLOT_A];
+        if (hero->sprite != obj)
+        {
+            hero = (struct SlotHero *)gWorld->slots[HERO_SLOT_B];
+            if (hero->unk11E & 2)
+            {
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[gSys.linkMode ? 0x1A : 0x19];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+            }
+            else if (hero->unk11E & 1)
+            {
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[gSys.linkMode ? 0x18 : 0x17];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+            }
+        }
+        else
+        {
+            if (hero->unk11E & 2)
+            {
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[gSys.linkMode ? 0x16 : 0x15];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+            }
+            else if (hero->unk11E & 1)
+            {
+                copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
+                idx = gGlyphIndexTable[gSys.linkMode ? 0x14 : 0x13];
+                copy((u8 *)gMapTable + *(gMapTable + idx), pal, 0x20);
+            }
+        }
+        if (gSys.linkMode == 0)
+        {
+            if (level == 1)
+            {
+                ((u16 *)pal)[1] = 0x214A;
+            }
+            else if (level == 2)
+            {
+                ((u16 *)pal)[1] = 0x56F7;
+            }
+            else if (level == 3)
+            {
+                ((u16 *)pal)[1] = 0x33BF;
+            }
+        }
+        else
+        {
+            if (level == 1)
+            {
+                ((u16 *)pal)[1] = 0x14E6;
+            }
+            else if (level == 2)
+            {
+                ((u16 *)pal)[1] = 0x4A93;
+            }
+            else if (level == 3)
+            {
+                ((u16 *)pal)[1] = 0x275B;
+            }
+        }
+    }
+}
 
 struct SpriteLink
 {
@@ -181,10 +663,6 @@ extern u8 *gMemRoutines;
 #define OBJ_FIXED_OFFSET 0x980
 #define OBJ_FIXED_FIRST 8
 #define OBJ_FIXED_LAST 15
-
-/* struct PoolFlags.mode of a pool object */
-#define OBJ_MODE_FREE 0
-#define OBJ_MODE_SPAWNED 2 /* taken by obj_spawn */
 #define OBJ_MODE_FIXED 3   /* a fixed slot taken by pool_slot_init */
 
 /* pool_slot_init's height that leaves the object's height at 0 */
@@ -231,22 +709,6 @@ struct DrawChild
 struct DrawNodeBits
 {
     u8 layer : 5; /* OAM layer it was drawn on, 0: drawn without one */
-    u8 rest : 3;
-};
-
-/* struct DrawChild.flags */
-struct DrawChildFlags
-{
-    u8 lo4 : 4;
-    u8 prio : 2;   /* OBJ priority */
-    u8 mirror : 1;
-    u8 hide : 1;
-};
-
-/* struct SpriteWorld.oamRow */
-struct OamRowBits
-{
-    u8 layer : 5;
     u8 rest : 3;
 };
 
@@ -310,12 +772,6 @@ struct StateBits
     u8 mode : 2;
     u8 kind : 3;
     u8 top : 2;
-};
-
-struct MaskEntry
-{
-    u8 filler0[0x14];
-    u16 mask;
 };
 
 struct SpriteFlags13

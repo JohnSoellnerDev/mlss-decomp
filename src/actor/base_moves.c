@@ -1,26 +1,23 @@
+/* Base-move actors: approach and move-to-owner flights, drop to base, hover and linked waits,
+ * with their sprite actions. */
+
 #include "global.h"
-#include "ram_routines.h"
-#include "struct/sprite.h"
-#include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/sprite.h"
+#include "struct/actor_flags77_byte.h"
+#include "ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/base_moves.h"
-#include "actor/pose_steps.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
-#include "system/link_window.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-#include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 
-struct PartnerObj;
-
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 /* gParamTable is indexed by ActorObj.param9C (the variant, 0 or 1). */
 struct ParamEntry
 {
@@ -1016,5 +1013,185 @@ void obj_begin_linked_wait(struct Actor *obj)
         obj->timer = 0;
         obj->state = (void (*)(struct Actor *))obj_wait_timer_sprite_notify;
         set_slot_value(0x81, -1);
+    }
+}
+
+
+
+static inline void set_rebuild_flag(struct Actor *obj)
+{
+    u8 *flags = &obj->flags;
+
+    *flags = *flags | 0x20;
+}
+
+
+/* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's
+   base and starts the count again. Object 0 also stops song 0x81, sets the timer to 8
+   and moves to obj_timer_action_a_idle. */
+void obj_wait_timer_sprite_notify(struct Actor *obj)
+{
+    s32 timer = obj->timer;
+
+    timer++;
+    obj->timer = timer;
+    if ((s16)timer > 15)
+    {
+        effect_spawn_at(0xED2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        obj->timer = 0;
+    }
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(0x81);
+        obj->timer = 8;
+        obj->state = obj_timer_action_a_idle;
+    }
+}
+
+/* Links obj to a slot through partner. If lookup_slot already finds one, that result is returned.
+   Otherwise the song 0x81 is stopped and the contact action is resolved (0x13 when partner's part
+   has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
+u32 obj_try_link_slot(struct Actor *obj, struct Actor *partner)
+{
+    u32 found = lookup_slot(obj, partner);
+
+    if (found != 0)
+    {
+        return found;
+    }
+    sound_stop_song(0x81);
+    resolve_contact_action((struct PartnerObj *)partner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+                           partner->part->slot != -1 ? 0x13 : 0x12);
+    obj->state = (void (*)(struct Actor *))wait_for_index;
+    return 0;
+}
+
+/* Releases the link to partner while the object is idle: stops song 0x81, clears the link (mode 0xFF)
+ * and goes back to wait_for_index. Returns 0. */
+u32 obj_release_link_idle(struct Actor *obj, struct Actor *partner)
+{
+    sound_stop_song(0x81);
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    obj->state = (void (*)(struct Actor *))wait_for_index;
+    return 0;
+}
+
+/* Counts obj->timer down one frame. When it runs out, obj plays action 0xA and goes back to
+ * wait_for_index. */
+void obj_timer_action_a_idle(struct Actor *obj)
+{
+    s32 timer = obj->timer;
+
+    timer--;
+    obj->timer = timer;
+    if ((timer << 16) <= 0)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 0xA, 0, 0);
+        obj->state = (void (*)(struct Actor *))wait_for_index;
+    }
+}
+
+/* Sets param9C to 0 when the owner part has no link slot (slot == -1), otherwise to 1, then waits
+ * for the action-2 ready state in obj_wait_ready_action2_next. Always returns 1. */
+u32 obj_param_from_slot_c(struct Actor *obj)
+{
+    if (obj->owner->part->slot == -1)
+    {
+        obj->param9C = 0;
+    }
+    else
+    {
+        obj->param9C = 1;
+    }
+    obj->state = obj_wait_ready_action2_next;
+    return 1;
+}
+
+/* Waits until no state is busy (is_state_busy), then starts sprite action 2 (the ready pose) and moves
+ * on to obj_action3_place_sprite. */
+void obj_wait_ready_action2_next(struct Actor *obj)
+{
+    if (is_state_busy() == 0)
+    {
+        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+        obj->state = obj_action3_place_sprite;
+    }
+}
+
+/* Places the sprite once the object's pose is ready (flag 8): spawns the placement effect at its base,
+ * plays sprite action 3, hands the object to obj_begin_move_fixed_x, and clears slot 0x127. */
+void obj_action3_place_sprite(struct Actor *obj)
+{
+    if (obj->sprite->flags.byte & 8)
+    {
+        effect_spawn_at(0xE92, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        obj->state = obj_begin_move_fixed_x;
+        set_slot_value(0x127, -1);
+    }
+}
+
+/* Starts a move to a fixed X target when the object's pose has flag 8:
+ * sets the target (X 0x6800, Y from paramA0, height from baseH), starts the
+ * motion and sprite action 4, and hands the object to obj_notify_action5_or_7. */
+void obj_begin_move_fixed_x(struct Actor *obj)
+{
+    if (obj->sprite->flags.byte & 8)
+    {
+        obj->targetX = 0x6800;
+        obj->targetY = obj->paramA0 << 8;
+        obj->targetZ = obj->baseZ;
+        set_rebuild_flag(obj);
+        obj->motionSpeed = 0x200;
+        obj->motionStart = 0;
+        start_motion((struct MotionObj *)obj);
+        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        obj->state = obj_notify_action5_or_7;
+        set_slot_value(0x81, -1);
+    }
+}
+
+/* Runs when the fixed-X move ends for the first object: stops song 0x81, plays sprite action 5 (or 7
+   when param9C is set), and waits 4 frames in obj_timer_action6_or_8. */
+void obj_notify_action5_or_7(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(0x81);
+        if (obj->param9C == 0)
+        {
+            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
+        }
+        else
+        {
+            sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
+        }
+        obj->timer = 4;
+        obj->state = obj_timer_action6_or_8;
+    }
+}
+
+/* While the pose has flag 8, counts the object's timer down. When it runs below zero, plays action 6
+ * (or action 8 when param9C is set) and moves the object on to obj_begin_linked_wait. */
+void obj_timer_action6_or_8(struct Actor *obj)
+{
+    if (obj->sprite->flags.byte & 8)
+    {
+        s32 timer = obj->timer;
+
+        timer--;
+        obj->timer = timer;
+        if ((timer << 16) < 0)
+        {
+            if (obj->param9C == 0)
+            {
+                sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
+            }
+            else
+            {
+                sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
+            }
+            obj->state = obj_begin_linked_wait;
+        }
     }
 }
