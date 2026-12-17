@@ -1,30 +1,33 @@
+/* Reads and writes slot values and positions for scripts, plus world flags and item rewards. */
+
 #include "global.h"
 #include "struct/owner.h"
-#include "struct/lo3_bits.h"
-#include "struct/flags8.h"
 #include "struct/party_member.h"
 #include "struct/task_obj.h"
 #include "struct/bit0_bits.h"
 #include "struct/obj_flags.h"
-#include "struct/effect.h"
 #include "struct/cam_target.h"
 #include "struct/spr_bits11.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/world.h"
+#include "struct/effect.h"
+#include "struct/owner_obj.h"
+#include "struct/sys.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
 #include "battle/turn_states.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
-#include "gfx/sprite_parts.h"
 #include "script/part_cmds.h"
 #include "script/party_rewards.h"
 #include "script/scene_task.h"
-#include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "effect/particle_points.h"
-#include "struct/actor.h"
-#include "struct/actor_part.h"
-#include "struct/slot_sprite.h"
-#include "struct/world.h"
+#include "structs.h"
+#include "actor/actor_candidates.h"
+#include "menu/result_screen.h"
+#include "text/text_window.h"
 
 struct OwnerState
 {
@@ -142,23 +145,6 @@ extern u8 gItemTable[];
 #define WORK_SLOT_OBJS 0x300
 #define WORK_SLOT_OBJ_SIZE 0xD0
 
-// SlotObj.state76 bit 0: the slot's flip flag, saved by refresh_slot_view
-struct SlotState76
-{
-    u8 filler0[0x76];
-    u8 savedFlip : 1;
-    u8 rest : 7;
-};
-
-// Slot.flag110 bit 6: the slot faces the other way (mirrored)
-struct SlotFlag110
-{
-    u8 filler0[0x110];
-    u8 lo6 : 6;
-    u8 flip : 1;
-    u8 bit7 : 1;
-};
-
 extern const u8 gRomMotionTable[];
 void run_slot_script(s32 index);
 
@@ -170,8 +156,6 @@ void display_pause(void);
 void obj_detach_active(void *obj);
 u8 sub_obj_running(void *menu);
 void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
-struct SpriteObj;
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 void task_spawn_wait_idle(void *obj);
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
@@ -1150,8 +1134,6 @@ u32 owner_state_set(struct Owner *owner)
     ((struct StateBits *)&owner->unk2C->state179D)->lo2 = 1;
     return 1;
 }
-
-void offset_three_words(void *camera, s32 *a, s32 *b, s32 *c, u32 hide);
 /* Script command: spawns effect args[1] at the position of slot args[0] plus the offsets args[2..4] (in pixels).
  * Slots 0-7 keep their object at slot + 8; higher indices use the SlotObj records in gWorkBuf (0xD0 bytes each,
  * starting at +0x300). Returns 1. */
@@ -1186,9 +1168,6 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     effect_spawn_at(effectId, x, y, z, obj);
     return 1;
 }
-
-extern const u8 gRomMotionTable[];
-void run_slot_script(s32 index);
 /* Script command: records a hit on slot args[0], places that slot's part at its spot in gRomMotionTable
  * for the current layout, runs the slot's script and refreshes its sprite. Returns 1. */
 u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
@@ -1369,4 +1348,502 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
 {
     pool_slot_init(args[0], args[1]);
     return 1;
+}
+
+extern struct Sys gSys;
+
+struct WorldSlotTable
+{
+    u8 filler0[0x58];
+    u8 *slots[8];
+};
+void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
+void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
+void refresh_slot_view(void *unused0, s16 idx);
+void slot_reload_record(void *unused0, s32 idx, s32 record);
+void slot_set_flag6(void *unused0, s32 idx, s32 flag);
+void start_timer_display(void);
+void voice_message_step(struct Obj *obj);
+u32 slot_find_max_key(void *unused0, s32 threshold);
+u32 slot_find_min_key(void *unused0, s32 threshold);
+u32 slot_widest_span(void *unused0, s32 threshold);
+s32 slot_get_field(void *unused0, s16 slotIdx, s32 field);
+
+u32 change_item_count(u8 index, s16 amount);
+void set_mark_callbacks(void);
+void spawn_slot_markers(void);
+void set_world_flag0(u8 flag);
+void update_slot_markers(void);
+void release_slot_objects(void);
+void release_timer_tiles(void);
+
+struct Flags110
+{
+    u8 lo5 : 5;
+    u8 bit5 : 1;
+    u8 hi2 : 2;
+};
+
+/* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0. Returns 1 (done). */
+u32 cmd_slot_flag_20(void *obj, u32 unused, u32 *args)
+{
+    u8 *slot = ((u8 *)gWorld->slots[args[1]]);
+    u32 flag = 0;
+
+    if (args[0] == 0)
+    {
+        flag = 1;
+    }
+    ((struct Flags110 *)(slot + 0x110))->bit5 = flag;
+    return 1;
+}
+
+/* Script command: picks the slot entry by args[0], then sets its halfword at +0xD0 to args[1], its 7-bit field
+ * at +0xD4 to args[2] with bit 7 set, and its halfword at +0xD2 to args[3]. Returns 1 (done). */
+u32 cmd_slot_set_fields(struct OwnerObj *obj, u32 unused, u32 *p)
+{
+    u8 *entry = (u8 *)gWorld->slots[*(p++)];
+    long value = *(p++);
+    u32 halfword;
+    u16 *dst;
+    u32 flagsByte;
+    u8 *flags;
+
+    *((u16 *)(entry + 0xD0)) = value;
+    flagsByte = (0, *p);
+    halfword = flagsByte;
+    ;
+    flags = entry + 0xD4;
+    ((struct Lo7Bits *)flags)->lo7 = (*(p++)) & 0x7F;
+    halfword = (0, *p);
+    *(dst = (u16 *)(entry + 0xD2)) = halfword;
+    ((struct Lo7Bits *)flags)->bit7 = 1;
+    return 1;
+}
+
+/* Script command: sets the slot that node's index byte (+0xFD) picks in the world's slot table. Writes
+ * args[0] to the slot's halfword at +0xD0, args[1] (7 bits) to the flags at +0xD4 with bit 7 set, and
+ * args[2] to the halfword at +0xD2. Returns 1 (done). */
+u32 obj_slot_set_fields(struct OwnerObj *owner, u8 *node, u32 *args)
+{
+    u8 *entry = ((u8 *)gWorld->slots[((u32)node[0xFD] << 28) >> 28]);
+    u32 value = *args++;
+    u32 field;
+    u32 value2;
+    u8 *flags;
+
+    *(u16 *)(entry + 0xD0) = value;
+    field = *args;
+    value2 = field;
+    flags = entry + 0xD4;
+    ((struct Lo7Bits *)flags)->lo7 = *args++ & 0x7F;
+    value2 = *args;
+    *(u16 *)(entry + 0xD2) = value2;
+    ((struct Lo7Bits *)flags)->bit7 = 1;
+    return 1;
+}
+
+/* Script command 0x74: when args[0] is negative, takes the current record (world +0x7C); otherwise
+ * takes slot args[0] of the world's slot table. If that record's +0x54 word is set, its target at +8
+ * goes to set_targets_from_record. Always returns 1. */
+u32 cmd_call_cf0(void *obj, u32 unused, s32 *args)
+{
+    u8 *world = (u8 *)gWorld;
+    u8 *cur = *(u8 **)(world + 0x7C);
+
+    if (cur != 0)
+    {
+        s32 slot = args[0];
+        u8 *rec;
+
+        if (slot < 0)
+        {
+            rec = cur;
+        }
+        else
+        {
+            rec = ((struct WorldSlotTable *)world)->slots[slot];
+        }
+        if (*(u32 *)(rec + 0x54) != 0)
+        {
+            set_targets_from_record((struct Actor *)(rec + 8));
+        }
+    }
+    return 1;
+}
+
+/* Object-chain command. Opcode 0 waits until an entry in the record's slot chain (the list that starts at
+ * slot + 8 and links through each entry's first word) has its +0x4C word set, then sets bit 0x200 in the
+ * record's flags at +0xA0. Opcode 1 waits until the slot's +0x54 word is set, then copies the record's saved
+ * word at +0x14 over its first word. Returns 1 while it has to wait, 0 when done. */
+u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
+{
+    switch (args[0])
+    {
+    case 0:
+    {
+        u8 *entry = ((u8 *)gWorld->slots[((u32)rec[0xFD] << 28) >> 28]) + 8;
+        u16 *flags;
+        register u16 oldFlags asm("r1");
+        register u32 bit asm("r3");
+        register u32 newFlags asm("r0");
+
+        while (entry != 0)
+        {
+            if (*(u32 *)(entry + 0x4C) != 0)
+                break;
+            entry = *(u8 **)entry;
+        }
+        if (entry == 0)
+            return 1;
+        flags = (u16 *)(rec + 0xA0);
+        oldFlags = *flags;
+        bit = 0x200;
+        newFlags = bit | oldFlags;
+        *flags = newFlags;
+        break;
+    }
+    case 1:
+    {
+        u8 *slot = ((u8 *)gWorld->slots[((u32)rec[0xFD] << 28) >> 28]);
+
+        if (*(u32 *)(slot + 0x54) != 0)
+        {
+            *(u32 *)rec = *(u32 *)(rec + 0x14);
+            break;
+        }
+        return 1;
+    }
+    }
+    return 0;
+}
+
+/* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld + 0x2C1. Always returns 1. */
+u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
+{
+    u8 *world = (u8 *)gWorld;
+    u32 value = args[0];
+
+    *(u16 *)(world + 0x2B4) = value;
+    world[0x2C1] |= 8;
+    return 1;
+}
+
+/* Script command: sets which of the 10 key bits are enabled from args[0]. A set bit in args[0] means
+ * that key is disabled, so the stored enable mask is its inverse. */
+u32 cmd_key_word(void *obj, u32 unused, u32 *args)
+{
+    struct Sys *sys = &gSys;
+    u16 enable = ~*args & 0x3FF;
+
+    sys->keyMask = enable;
+    return 1;
+}
+
+/* Script command: swaps two of the world's 8 slots, args[0] and args[1] (slot pointers at gWorld + 0x58),
+ * and stores each object's new slot index at its byte 0xF4. */
+u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
+{
+    u8 *world = (u8 *)gWorld;
+    u32 indexA = args[0];
+    u32 off = indexA << 2;
+    u8 **table = (u8 **)(world + 0x58);
+    u8 **slotA = (u8 **)((u8 *)table + off);
+    u8 *oldA = *slotA;
+    u8 **slotB = table + args[1];
+    u8 *oldB = *slotB;
+
+    *slotA = oldB;
+    *slotB = oldA;
+    (*slotA)[0xF4] = indexA;
+    ((u8 *)gWorld->slots[args[1]])[0xF4] = args[1];
+    return 1;
+}
+
+struct WorkRec
+{
+    u8 filler0[0xD0];
+};
+
+/* World-mode script command: the first word is the sub-op and the word after it the value. Sub-op 0
+   spawns the slot markers (or only sets their callbacks when the value is 0), 1 sets the world flag,
+   2 stores (value == 0) in gWorld bit 3 and updates or releases the slot objects, 3 starts or
+   releases the timer display, 4 stores the value in gWorld bit 4. Returns 1. */
+u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *args)
+{
+    switch (*args++)
+    {
+    case 0:
+        if (args[0] != 0)
+        {
+            spawn_slot_markers();
+        }
+        else
+        {
+            set_mark_callbacks();
+        }
+        break;
+    case 1:
+        set_world_flag0((u8)args[0]);
+        break;
+    case 2:
+        gWorld->flags0B.bits.bit3 = (args[0] == 0);
+        if (args[0] != 0)
+        {
+            update_slot_markers();
+        }
+        else
+        {
+            release_slot_objects();
+        }
+        break;
+    case 3:
+        if (args[0] != 0)
+        {
+            start_timer_display();
+        }
+        else
+        {
+            release_timer_tiles();
+        }
+        break;
+    case 4:
+        gWorld->flags2BF.bits.bit4 = args[0];
+        break;
+    }
+    return 1;
+}
+
+struct EffectMode
+{
+    u8 filler0[5];
+    u8 mode : 2;
+};
+
+/* Script command 0x6C: sets the effect's 2-bit mode from the command's first argument: mode 0 when
+   bit 0 is set, otherwise mode 1 when bit 1 is set and mode 2 when it isn't. Then makes the world
+   apply the hero stats again (state_apply_hero_stats). */
+u32 cmd_effect_mode(void *obj, u32 unused, u32 *args)
+{
+    u8 *effect = (u8 *)gWorld->oldEffect;
+    u32 op = *args;
+    u32 mode;
+
+    if ((((u8)op ^ 1) & 1) != 0)
+    {
+        u32 bit = op & 2;
+
+        mode = 2;
+        if (bit != 0)
+        {
+            mode = 1;
+        }
+    }
+    else
+    {
+        mode = 0;
+    }
+    ((struct EffectMode *)effect)->mode = mode;
+    *(void **)&gWorld->callback24 = state_apply_hero_stats;
+    return 1;
+}
+
+
+/* Script command 0x34 (reward / item change): a record whose first field is 0 and whose kind
+ * (bits 7 and up of the flag word) is 4 changes an item count. The item is the flag word's low
+ * 7 bits, the amount is the record's word 4 (negated when word 3 is set), and the change goes
+ * through change_item_count. Any other record is handed to cmd_update_and_store. */
+u8 cmd_reward_or_update(struct OwnerObj *obj, u32 rec, u32 *cmd, u32 vars)
+{
+    if (cmd[1] == 0)
+    {
+        if ((s32)cmd[2] >> 7 == 4)
+        {
+            cmd[2] &= 0x7F;
+            if (cmd[3] != 0)
+            {
+                cmd[4] = -cmd[4];
+            }
+            change_item_count(((u8 *)cmd)[8], *(s16 *)((u8 *)cmd + 0x10));
+            return 1;
+        }
+    }
+    return cmd_update_and_store((u8 *)obj + 0x1C, (struct ScriptObj *)rec, (s32 *)cmd, vars);
+}
+
+/* Script command: find a slot by the record's key (the largest key for mode 0,
+   the smallest for mode 1, the widest span for mode 2) and store its result in
+   the record's variable. */
+u32 cmd_find_slot_set_var(struct OwnerObj *obj, u8 *var, s16 *rec, u8 *ctx)
+{
+    u32 value;
+
+    switch (*(s32 *)(rec + 2))
+    {
+    case 0:
+        value = slot_find_max_key(obj, *(s32 *)(rec + 4));
+        break;
+    case 1:
+        value = slot_find_min_key(obj, *(s32 *)(rec + 4));
+        break;
+    case 2:
+        value = slot_widest_span(obj, *(s32 *)(rec + 4));
+        break;
+    }
+    set_var(ctx, var + 0x18, obj->state + 0x1794, var + 0xA8, rec[0], value);
+    return 1;
+}
+
+/* Script command 0x64: sets the variable named by args[0] to one field of a slot (slot index in
+   args[2], the field selector a 32-bit value at args + 4), then returns 1 to carry on. */
+u32 cmd_slot_get_set_var(struct OwnerObj *obj, u8 *thread, s16 *args, u8 *frame)
+{
+    u32 value = slot_get_field(obj, args[2], *(s32 *)(args + 4));
+
+    set_var(frame, thread + 0x18, obj->state + 0x1794, thread + 0xA8, args[0], value);
+    return 1;
+}
+
+/* Runs one flag record command. The opcode at *p selects the action: 0 ORs the operand into the world's
+   flag word unless world[0x2F8] is set; 1 ends the record (copies dst[5] to dst[0]) when the state's
+   flag word lacks the operand's bit; 2 sets the text pointers, then runs the voice message or the timer
+   display. Returns 0 when the record ends, 1 to carry on. */
+u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
+{
+    switch ((s32)*p++)
+    {
+    case 0:
+    {
+        u8 *world = (u8 *)gWorld;
+
+        if (world[0x2F8] == 0)
+        {
+            *(u32 *)(world + 0x2F4) |= p[0];
+        }
+        break;
+    }
+    case 1:
+        if ((*(u32 *)(obj->state + 0x1788) & p[0]) == 0)
+        {
+            dst[0] = dst[5];
+            return 0;
+        }
+        break;
+    case 2:
+        set_text_ptrs(p[0]);
+        if (gWorld->timerObj != NULL)
+        {
+            voice_message_step(gWorld->timerObj);
+        }
+        else
+        {
+            start_timer_display();
+        }
+        break;
+    }
+    return 1;
+}
+
+/* Script command: sets the world's flag at gWorld + 0x2F8 (flag2F8) to 1 when args[0] is 0, and to 0
+ * when args[0] is 1. Other values leave it alone. Always returns 1. */
+u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *args)
+{
+    u8 *dst;
+    u8 val;
+
+    switch (args[0])
+    {
+    case 0:
+        dst = ((u8 *)gWorld) + 0x2F8;
+        val = 1;
+        break;
+    case 1:
+        dst = ((u8 *)gWorld) + 0x2F8;
+        val = 0;
+        break;
+    default:
+        return 1;
+    }
+    *dst = val;
+    return 1;
+}
+
+// Script command: refreshes slot args[0] (its view, record and flag 6), then marks the slot's
+// entry as changed (bit 4 of the byte at +0x12). Slots below 8 live in the world's slot table;
+// higher numbers index the work buffer. Returns 1.
+u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *args)
+{
+    u8 *entry;
+    s32 slot;
+
+    refresh_slot_view(obj, args[0]);
+    slot_reload_record(obj, args[0], args[2]);
+    slot_set_flag6(obj, args[0], ((s8 *)args)[8]);
+    slot = *(s32 *)args;
+    if (slot < 8)
+    {
+        struct WorldSlotTable *world = (struct WorldSlotTable *)gWorld;
+        u8 *offset = (u8 *)(slot * sizeof(u8 *));
+        u32 slots;
+        slots = (u32)world->slots;
+        slots += (u32)offset;
+        entry = *(u8 **)slots + 8;
+    }
+    else
+    {
+        u32 offset;
+        u8 **work = (u8 **)&gWorkBuf;
+        offset = sizeof(struct WorkRec) * slot;
+        offset += (u32)*work;
+        entry = (u8 *)offset + 0x300;
+    }
+    ((u8 *)*(u8 **)(entry + 8))[0x12] |= 0x10;
+    return 1;
+}
+
+/*
+ * Script command: moves slot `args[0]`'s position by the offsets args[1..3] and sets the owner's
+ * slot for the current base (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well)
+ * to that position. Returns 0.
+ */
+u32 cmd_slot_shift_pos(struct OwnerObj *obj, u32 unused, s32 *args)
+{
+    u8 slotBase = obj->state[0x179C];
+    u8 slot;
+    s16 curX, curY, curZ;
+
+    if (slotBase < 7)
+    {
+        slot = slotBase - 1;
+    }
+    else
+    {
+        slot = slotBase - 7;
+    }
+    slot_read_pos(obj, (s16)args[0], &curX, &curY, &curZ);
+    slot_set_pos_abs(obj, slot, args[1] + curX, args[2] + curY, args[3] + curZ);
+    return 0;
+}
+
+/*
+ * Script command: reads the position of slot args[0] and sets the owner's slot for the current base
+ * (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well) to that position. Returns 0.
+ */
+u32 cmd_slot_resync_pos(struct OwnerObj *obj, u32 unused, s16 *args)
+{
+    u8 slotBase = obj->state[0x179C];
+    u8 slot;
+    s16 x, y, z;
+
+    if (slotBase < 7)
+    {
+        slot = slotBase - 1;
+    }
+    else
+    {
+        slot = slotBase - 7;
+    }
+    slot_read_pos(obj, args[0], &x, &y, &z);
+    slot_set_pos_abs(obj, slot, x, y, z);
+    return 0;
 }
