@@ -116,7 +116,7 @@ struct WorldView
     void *focus24C;
     void *slot4;
     u8 filler254[0x278 - 0x254];
-    struct HeroRef *hero278;
+    struct HeroActor *hero278;
     u8 filler27C[0x2BD - 0x27C];
     u8 mode2BD;
     u8 b2BE; /* bit 6: the command was confirmed */
