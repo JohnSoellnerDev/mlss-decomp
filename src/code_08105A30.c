@@ -6,6 +6,7 @@
 #include "struct/item_entry.h"
 #include "struct/menu.h"
 #include "struct/work.h"
+#include "struct/task_node.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "battle/battle_end.h"
@@ -20,6 +21,7 @@
 #include "gfx/screen_wipe.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/sprite.h"
 
 extern struct World *gWorld;
 
@@ -57,23 +59,6 @@ struct PoseTail
     u8 filler0[0xC4];
     s8 unkC4; /* aim point offset Y (pixels), as Obj.unkCC */
     s8 unkC5; /* aim point offset height, as Obj.unkCD */
-};
-
-struct Sprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0x8 - 0x4];
-    u32 unk8;
-    u8 filler0C[0xE - 0xC];
-    u16 unk0E;
-    u16 unk10;
-    u8 flags;
-    u8 filler13[0x14 - 0x13];
-    u16 unk14;
-    u8 filler16[0x1F - 0x16];
-    u8 unk1F;
-    u8 unk20;
 };
 
 struct Obj
@@ -422,8 +407,8 @@ void state_draw_pose_digits(struct Owner *owner)
         heroIdx = owner->posX;
         hero = gParty + heroIdx * 0x3C;
         digits = to_bcd(hero[0x30]);
-        ((struct Sprite *)gWorld->digitObj)->unk8 = digits;
-        ((struct Sprite *)gWorld->digitObj)->unk10 = 0x1E;
+        ((struct TaskNode *)gWorld->digitObj)->obj = (void *)digits;
+        ((struct TaskNode *)gWorld->digitObj)->timer = 0x1E;
         memRoutines = &gMemRoutines;
         vramBase = 0x06010000;
         ((void (*)(u32, void *, u32))*memRoutines)(0, (void *)0x06017200, 0x400);
@@ -453,7 +438,7 @@ void state_build_hero_sprites(struct Owner *owner)
     s32 x;
     s32 y;
 
-    if ((s16)((struct Sprite *)gWorld->digitObj)->unk10 > 0)
+    if ((s16)((struct TaskNode *)gWorld->digitObj)->timer > 0)
     {
         return;
     }
@@ -889,11 +874,11 @@ void state_marker_show(struct Owner *owner)
         y = groundY >> 8;
         marker->y = hero->unkCC + y - hero->unkCD;
         /* MsBits mode (bits 1-2) = 1 */
-        flags = marker->flags;
+        flags = marker->flags.byte;
         mask = ~6;
         mask &= flags;
         mask |= 2;
-        marker->flags = mask;
+        marker->flags.byte = mask;
         owner->timer = gClaimKindTable[3];
         owner->state = state_marker_reset;
         set_slot_value(gWorld->hero33F ? 0xFD : 0xEF, -1);
@@ -963,11 +948,11 @@ void state_marker_place_hero(struct Owner *owner)
         y >>= 8;
         marker->y = hero->unkCC + y - hero->unkCD;
         /* MsBits mode (bits 1-2) = 1 */
-        flags = marker->flags;
+        flags = marker->flags.byte;
         mask = ~6;
         mask &= flags;
         mask |= 2;
-        marker->flags = mask;
+        marker->flags.byte = mask;
         owner->timer = gClaimKindTable[1];
         owner->state = state_marker_reset_then_text;
         set_slot_value(0x29, -1);
@@ -997,7 +982,7 @@ void state_marker_text_place(struct Owner *owner)
         s32 y;
 
         sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
-        ((struct MsBits *)&body->sprite->flags)->mode = 1;
+        body->sprite->flags.bits.mode = 1;
         switch (gSys.lang)
         {
         case 0:
@@ -1032,7 +1017,7 @@ void state_marker_text_place(struct Owner *owner)
         }
         y >>= 8;
         marker->y = ((struct PoseTail *)body)->unkC4 + y - ((struct PoseTail *)body)->unkC5;
-        ((struct MsBits *)&marker->flags)->mode = 1;
+        marker->flags.bits.mode = 1;
         set_slot_value(0x155, keep);
         owner->timer = 0x40;
         owner->state = state_marker_reset_then_anim;
@@ -1082,11 +1067,11 @@ void state_marker_gfx_place(struct Owner *owner)
         y >>= 8;
         marker->y = hero->unkCC + y - hero->unkCD;
         /* MsBits mode (bits 1-2) = 1 */
-        flags = marker->flags;
+        flags = marker->flags.byte;
         mask = ~6;
         mask &= flags;
         mask |= 2;
-        marker->flags = mask;
+        marker->flags.byte = mask;
         owner->timer = gClaimKindTable[0];
         owner->state = state_hero_anim_notify;
         set_slot_value(0x28, -1);
@@ -1114,11 +1099,11 @@ void state_hero_anim_notify(struct Owner *owner)
         obj_release_node((struct SpriteObj *)owner->sprite);
         hero = (struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero340 + 6]) + 8);
         sprite_set_action((struct SpriteObj *)hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
-        spriteFlags = hero->sprite->flags;
+        spriteFlags = hero->sprite->flags.byte;
         newFlags = ~6;
         newFlags &= spriteFlags;
         newFlags |= 2;
-        hero->sprite->flags = newFlags;
+        hero->sprite->flags.byte = newFlags;
         owner->state = state_hero_anim_when_active;
         set_slot_value(gWorld->hero340 ? 0x102 : 0xE9, -1);
     }
@@ -1135,12 +1120,12 @@ void state_hero_anim_when_active(struct Owner *owner)
 
     heroIndex = gWorld->hero340;
     body = (struct Owner *)((u8 *)((struct Obj *)gWorld->slots[heroIndex + 6]) + 8);
-    if ((body->sprite->flags & 8) != 0)
+    if ((body->sprite->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
         body = (struct Owner *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8);
         sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
-        ((struct MsBits *)&body->sprite->flags)->mode = 1;
+        body->sprite->flags.bits.mode = 1;
         owner->state = state_hero_sprite_check;
         set_slot_value(0x53, -1);
     }
@@ -1222,8 +1207,8 @@ void state_menu_build(struct Owner *owner)
         sprite_entry_update((struct SpriteEnt *)menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
-        menu->unk0E = 0;
-        ((struct MsBits *)&menu->flags)->b4 = 1;
+        menu->unkE = 0;
+        menu->flags.bits.bit4 = 1;
         bgMask = 0xFFFF;
         heroMask = ((struct Obj *)gWorld->fig[0])->link->unk14;
         menuMask = menu->unk14;
@@ -1264,8 +1249,8 @@ void state_menu_slide_in(struct Owner *owner)
         if ((s16)newY > 0x5F)
         {
             menu->y = 0x60;
-            ((struct MsBits *)&menu->flags)->b4 = 0;
-            ((struct MsBits *)&menu->flags)->mode = 1;
+            menu->flags.bits.bit4 = 0;
+            menu->flags.bits.mode = 1;
             owner->timer = 0x60;
             owner->state = state_menu_alloc_scene;
             set_slot_value(0x8B, -1);
