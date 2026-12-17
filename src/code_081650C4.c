@@ -144,7 +144,7 @@ extern const u8 gObjScript08213b8a[];
 extern const s16 gAnimLangSingleChild[];
 extern const u8 gPackedGfxBufferTag[];
 extern u32 gUnk_03001028;
-extern void (*gUnk_03000C84)(const u8 *src, void *dst);
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 typedef union __attribute__((packed)) { u8 value; } ByteArg __attribute__((transparent_union));
 

@@ -232,7 +232,7 @@ extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat r
 #define KEY_REPEAT_RATE 9           /* byte of gUnk_03000388: frames between repeats */
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
-extern void (*gUnk_03000C84)(const u8 *src, void *dst);
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 void cpu_set(const void *src, void *dst, u32 ctl);
 
@@ -290,13 +290,13 @@ s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
     if (direct != 0)
     {
         dst = heap_alloc_raw(1, size, gUnpackTag);
-        (*gUnk_03000C84)(src, dst);
+        gUnk_03000C84(src, dst);
         return size;
     }
     else
     {
         void *unpacked = heap_alloc_raw(1, size, gUnpackTag);
-        (*gUnk_03000C84)(src, unpacked);
+        gUnk_03000C84(src, unpacked);
         {
             u32 copyBytes = size;
             if (size < 0)

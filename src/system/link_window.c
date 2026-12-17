@@ -123,7 +123,7 @@ typedef union __attribute__((packed)) { struct SceneByte b; u8 value; } SceneByt
 void init_scene_obj();
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
-extern u32 gUnk_03000C84;
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 struct AnimGfx
 {
@@ -789,7 +789,7 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
     task->unk18 = gTimerDesc;
     glyphs = heap_alloc(read_varlen_plus1((u8 *)gFontGlyphParts), 1, gHeapTagAnimTask, 0);
     task->unk1C = glyphs;
-    ((void (*)(const void *, void *))gUnk_03000C84)(gFontGlyphParts, glyphs);
+    gUnk_03000C84(gFontGlyphParts, glyphs);
     task->unk20 = 0;
     task->filler22[0] = 0;
     task->filler22[1] = 0;

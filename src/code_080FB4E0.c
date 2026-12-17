@@ -387,4 +387,4 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u8 *arg)
     return owner;
 }
 
-extern const u32 gRecordPtrTable[];
+extern u8 *const gRecordPtrTable[];

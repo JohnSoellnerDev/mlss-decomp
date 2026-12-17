@@ -103,7 +103,7 @@ struct SpriteBits10
     u32 hi20 : 20;
 };
 
-extern u8 *gRecordPtrTable[];
+extern u8 *const gRecordPtrTable[];
 void obj_set_active(u8 *obj, s32 value);
 struct FieldObj;
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);

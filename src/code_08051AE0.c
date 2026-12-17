@@ -39,7 +39,7 @@ extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
 extern u8 iwram_overlay[];
 extern u8 *gUnk_03000FFC;
-extern u32 (*gUnk_03000C84)();
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern const u8 gDescTextbox[];
 extern const u8 gDescChild[];
 extern const u8 gTagOtdr[];

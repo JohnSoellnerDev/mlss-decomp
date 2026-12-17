@@ -97,7 +97,7 @@ extern const u8 gTagBwsw[];
 extern const u8 gSharedBg083a26d4[];
 extern const u8 gPaletteRomA[];
 extern const u8 gPaletteRomB[];
-extern u32 (*gUnk_03000C84)();
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern const u8 gTagBoxTask[];
 extern const u8 gTagMapTmp[];
 extern const u8 gTagTrack[];

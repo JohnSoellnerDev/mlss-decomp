@@ -1083,7 +1083,7 @@ extern u16 gUnk_0200000A;
 extern u16 gUnk_02000080;
 extern const u8 gUnk_08002D2C[];
 
-extern u32 gUnk_03000C84;
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern const u8 gSceneDisplayClass[];
 extern const u8 gTransitionClassDf60[];
 extern const u8 gSceneTilemap[];
@@ -1185,7 +1185,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
 
     packedGfx = gUnk_08002D2C + 0x81F4;
     unpacked = heap_alloc(read_varlen_plus1((u8 *)packedGfx), 1, gHeapTagSceneUnpack, 0);
-    ((void (*)(const void *, void *))gUnk_03000C84)(packedGfx, unpacked);
+    gUnk_03000C84(packedGfx, unpacked);
     cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
     if (unpacked != 0)
         heap_free_a(unpacked);

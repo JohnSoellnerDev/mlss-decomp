@@ -165,7 +165,7 @@ void init_scene_obj();
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
 extern const u8 gTimerDesc[];
-extern u32 gUnk_03000C84;
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 struct AnimGfx
 {

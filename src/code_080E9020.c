@@ -523,7 +523,7 @@ void text_window_close(void)
 extern u8 gWindowData[];
 extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
-extern void (*gUnk_03000C84)(void *a, void *b);
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 void set_03001074(void *fn);
 
 struct WindowData

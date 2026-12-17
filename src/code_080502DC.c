@@ -29,29 +29,7 @@
 #include "field/map_loader.h"
 #include "menu/menu_objects.h"
 #include "struct/sprite_obj.h"
-
-struct ObjVtable
-{
-    u8 filler0[8];
-    struct VtSlot slot8;
-    struct VtSlot slot10;
-    struct VtSlot slot18;
-    s16 thisOffset;
-    u16 filler22;
-    void (*update)(void *);
-    struct VtSlot slot28;
-    struct VtSlot slot30;
-    u8 filler38[8];
-    struct VtSlot slot40;
-    struct VtSlot slot48;
-    struct VtSlot slot50;
-    struct VtSlot slot58;
-    struct VtSlot slot60;
-    struct VtSlot slot68;
-    struct VtSlot slot70;
-    u8 filler78[0x10];
-    struct VtSlot slot88;
-};
+#include "struct/obj_vtable.h"
 
 struct MainObj
 {

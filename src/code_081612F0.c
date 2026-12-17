@@ -120,7 +120,7 @@ void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gUnk_08002D2C[];
 extern const u16 gScenePaletteA[];
 extern const u8 gBgDecompBufferTag[];
-extern u32 gUnk_03000C84;
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u8 gUnk_02000080[];
 extern u8 gUnk_0200000A[];
 extern u32 gClassE9a0[];
@@ -696,7 +696,7 @@ void init_bg_gfx()
     const u8 *packed = gUnk_08002D2C + 0x81F4;
     u8 *tiles = heap_alloc(read_varlen_plus1((u8 *)packed), 1, gBgDecompBufferTag, 0);
 
-    ((void (*)(const void *, void *))gUnk_03000C84)(packed, tiles);
+    gUnk_03000C84(packed, tiles);
     cpu_fast_set(tiles, (void *)VRAM, 0x8000 / 4);
     if (tiles != NULL)
     {

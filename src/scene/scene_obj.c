@@ -639,7 +639,7 @@ extern const u8 gObjUpdateOamTaskClass[];
 extern u8 gUnk_03000C80;
 extern const u8 gOtherBg083a07c0[];
 extern const u8 gSceneObjState13Tilemap[];
-extern u32 (*gUnk_03000C84)();
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u16 gUnk_02000008;
 extern const u8 gScript08220949[];
 extern u8 gFlowState;

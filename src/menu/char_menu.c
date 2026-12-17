@@ -563,7 +563,7 @@ extern const struct SelEntry gSelTableA[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
 extern void (*gUnk_03000C78)(void);
-extern void (*gUnk_03000C84)(void *src, void *dst);
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];
 extern u8 gUnk_02000080[];

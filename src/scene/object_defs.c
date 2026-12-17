@@ -50,7 +50,7 @@ struct DefObj
 
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 
-extern const u32 gRecordPtrTable[];
+extern u8 *const gRecordPtrTable[];
 /* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8 fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
 struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
 {
@@ -65,7 +65,7 @@ struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
     u32 enabled;
     u32 v;
 
-    table_hdr = (u8 *)*(gRecordPtrTable + def);
+    table_hdr = *(gRecordPtrTable + def);
     entry = table_hdr - ((table_hdr[7] << 8) | table_hdr[6]) + index * 20;
     frac_x = entry[3] & 0x1F;
     x = ((entry[0] << 4) + ((entry[3] & 0x10) ? (frac_x | ~0x1F) : frac_x)) << 8;
@@ -177,7 +177,7 @@ u32 find_def_index(u16 bank, u8 *index, u8 *obj)
     u16 key;
     u16 cur;
 
-    header = (u8 *)*(gRecordPtrTable + bank);
+    header = *(gRecordPtrTable + bank);
     base = header - ((header[3] << 8) | header[2]);
     entry = (u8 *)(gTeeheeValleyRodsAndOrbsAnim + 0x15E1E);
     key = *(u16 *)(base + obj[0x222] * 2);
@@ -206,7 +206,7 @@ u32 object_def_mode(u16 bank, u8 index)
     {
         return 0;
     }
-    header = (u8 *)*(gRecordPtrTable + bank);
+    header = *(gRecordPtrTable + bank);
     defs = header - ((header[7] << 8) | header[6]);
     def = defs + index * 20;
     return (def[0x12] >> 3) & 7;
@@ -216,7 +216,7 @@ u32 object_def_mode(u16 bank, u8 index)
    and returns it. */
 u8 bank_byte1_high(u16 bank, u8 *out)
 {
-    u8 *header = (u8 *)*(gRecordPtrTable + bank);
+    u8 *header = *(gRecordPtrTable + bank);
 
     *out = header[1] >> 3;
     return *out;
@@ -226,7 +226,7 @@ u8 bank_byte1_high(u16 bank, u8 *out)
  * start of the bank's data, which the header's 16-bit offset (bytes 4-5) points back from. */
 u8 *bank_data_5bit(u16 bank, u8 *count)
 {
-    u8 *header = (u8 *)*(gRecordPtrTable + bank);
+    u8 *header = *(gRecordPtrTable + bank);
 
     *count = ((header[1] << 2) | (header[0] >> 6)) & 0x1F;
     return header - ((header[5] << 8) | header[4]);
@@ -236,7 +236,7 @@ u8 *bank_data_5bit(u16 bank, u8 *count)
  * start of the bank's data, which the header's 16-bit offset (bytes 2-3) points back from. */
 u8 *bank_data_6bit(u16 bank, u8 *count)
 {
-    u8 *header = (u8 *)*(gRecordPtrTable + bank);
+    u8 *header = *(gRecordPtrTable + bank);
 
     *count = header[0] & 0x3F;
     return header - ((header[3] << 8) | header[2]);

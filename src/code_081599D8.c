@@ -240,7 +240,7 @@ extern const u8 gHeapTagScor[];
 extern const u8 gHeapTagHbwk[];
 extern const u8 gHeapTagPhaz[];
 extern const struct SceneStateEntry gSceneLayerSetupTable[];
-extern void (*gUnk_03000C84)(const u8 *src, void *dst);
+extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 /* Creates the object's sprite, then sets the sprite's u16 fields at +0x04 and +0x06 to 0xC0. */
 void obj_create_sprite_c0(struct SceneObj *obj)
@@ -1465,7 +1465,7 @@ struct GameVars *transition_scene_init(struct GameVars *game, u8 kind, u8 *data)
 
     src = gUnk_08002D2C + 0x81F4;
     buf = heap_alloc(read_varlen_plus1((u8 *)src), 1, gHeapTagWork, 0);
-    (*gUnk_03000C84)(src, buf);
+    gUnk_03000C84(src, buf);
     cpu_fast_set(buf, (void *)0x06000000, 0x2000);
     if (buf != 0)
     {

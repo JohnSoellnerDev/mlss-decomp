@@ -83,7 +83,7 @@ void setup_sprite_buffers(u8 mask)
 
 extern u8 gSys[];
 extern u32 gUnk_03000C78;
-extern u32 gUnk_03000C84; /* the RAM copy of the decompressor */
+extern void (*gUnk_03000C84)(const void *src, void *dst); /* the RAM copy of the decompressor */
 void sub_0800063C(void);
 
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
@@ -161,7 +161,7 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
                     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->buf4C + n, d);
                     ((struct RecObjBits *)obj)->len28 = n / 0x20;
                 }
-                ((void (*)(u32, u32))gUnk_03000C84)(obj->ptr48[1], obj->ptr48[2]);
+                gUnk_03000C84((const void *)obj->ptr48[1], (void *)obj->ptr48[2]);
                 *obj->ptr48 = 0;
                 obj->data50 = NULL;
                 ((struct RecObjBits *)obj)->hi2_12 = ((struct SysBits888 *)gSys)->bit5_2 + 1;

@@ -308,7 +308,7 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
 
 extern u8 *gMemRoutines;
 extern const u8 gAreaEntryTable[];
-extern u8 *gRecordPtrTable[];
+extern u8 *const gRecordPtrTable[];
 void set_flag(u32 a, u32 b, u32 value, u32 flag);
 
 /* Script command (area, record, value): sets the "done" flag of one of an area's object records,

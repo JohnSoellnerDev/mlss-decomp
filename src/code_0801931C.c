@@ -181,7 +181,7 @@ extern const u8 decompress_routine_end[];  /* = sub_0800063C, the end of the rou
 extern const u8 gHeapTags[];
 extern const u8 gDefaultTaskDesc[];
 void sub_0800063C(void);
-extern u32 gUnk_03000C84;   /* decompress function: the RAM copy of decompress_routine, (src, dst) */
+extern void (*gUnk_03000C84)(const void *src, void *dst);   /* decompress function: the RAM copy of decompress_routine, (src, dst) */
 extern u32 gUnk_03000C78;   /* unpack mode: sub_0800063C queues jobs, 0 decompresses them at once */
 extern u8 gUnk_03000D08;    /* unpack queue head: the slot the search for a free one starts at */
 extern u8 gUnk_03000C80;    /* number of jobs waiting in the unpack queue */
@@ -601,7 +601,7 @@ u32 table_register(struct UnpackJob *job)
     }
     else
     {
-        ((void (*)(const void *, void *))gUnk_03000C84)(job->src, job->dst);
+        gUnk_03000C84(job->src, job->dst);
         job->state = UNPACK_DONE;
     }
     return 0;
@@ -641,7 +641,7 @@ void load_rom_table(void)
     u8 *buf;
     len -= (u32)decompress_routine;
     buf = heap_alloc(len, 0, gHeapTags + 0x48, 0);
-    gUnk_03000C84 = (u32)buf;
+    gUnk_03000C84 = (void (*)(const void *, void *))buf;
     if (len < 0)
         len += 3;
     cpu_set(decompress_routine, buf, ((((u32)len) << 9) >> 11) | 0x04000000);

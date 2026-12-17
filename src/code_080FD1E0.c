@@ -30,7 +30,7 @@ extern struct World *gWorld;
 
 extern const u32 gEffectArgTable[];
 extern const u32 gSceneObjDataPtrTable[];
-extern const u32 gRecordPtrTable[];
+extern u8 *const gRecordPtrTable[];
 
 // The facing direction (0-7) in a SceneObj.unk24 byte.
 #define FACING_DIR(bits) (((u32)(bits) << 29) >> 29)

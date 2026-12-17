@@ -185,7 +185,7 @@ void set_half_23e(void *obj, s32 speed);
 #define MOTION_BY_SPEED 3
 #define MOTION_BY_TIME 4
 extern u8 *gEffectState;
-extern const u32 gRecordPtrTable[];
+extern u8 *const gRecordPtrTable[];
 struct FieldObj;
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
@@ -495,7 +495,6 @@ struct PartySpriteRec
 };
 
 extern u32 gUnk_03000FF8; /* -> struct PartySpriteRec[2] */
-extern const u32 gRecordPtrTable[];
 
 /* gEffectState's key filters (+0x554) and the flag byte after them (+0x55A). */
 struct EffectKeyState

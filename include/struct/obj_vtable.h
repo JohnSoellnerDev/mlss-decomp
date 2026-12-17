@@ -2,14 +2,13 @@
 #define GUARD_STRUCT_OBJ_VTABLE_H
 
 #include "global.h"
-#include "struct/vt_slot8.h"
 #include "struct/vt_slot.h"
 #include "struct/vt_entry.h"
 
 struct ObjVtable
 {
     u8 filler0[0x8 - 0x0];
-    struct VtSlot8 slot8;
+    struct VtSlot slot8;
     struct VtSlot slot10;
     struct VtSlot slot18;
     s16 thisOffset;
