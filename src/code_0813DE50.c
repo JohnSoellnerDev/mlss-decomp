@@ -1056,7 +1056,7 @@ void load_record_state_b(u8 *owner, struct Enemy *ent, EnemyFn *out)
     out[3] = enemy_dash_to_owner_target;
 }
 
-void start_move_to(struct Enemy *obj, u32 x, u32 y, u32 speed, ByteArg flag);
+void start_move_to(struct Enemy *obj, s32 x, s32 y, s32 speed, SlotFlagArg flag);
 
 // Heads back to where the current move started (ai->homeX/homeY): sets the 256-step heading
 // and the 4-way facing cell toward it, the animation speed (record byte table at +0x36) and

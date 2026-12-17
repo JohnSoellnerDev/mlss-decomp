@@ -93,7 +93,7 @@ u32 mt19937_next(void);
 s32 rand_below(s32 range, u32 seed);
 u8 boxes_overlap(s16 *bounds, struct Enemy *a, struct Enemy *b, s32 zAbove, s32 zBelow);
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, SlotFlagArg flag);
-void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, ByteArg zero);
+void start_move_to(struct Enemy *ent, s32 x, s32 y, s32 speed, SlotFlagArg zero);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 struct SceneObj;
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
