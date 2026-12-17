@@ -2,7 +2,6 @@
 #include "structs.h"
 #include "ram_routines.h"
 #include "struct/party_member.h"
-#include "struct/entry.h"
 #include "struct/item_entry.h"
 #include "struct/menu.h"
 #include "struct/work.h"
@@ -251,7 +250,7 @@ void state_hero_select_confirm(struct Owner *owner)
 {
     struct PartyMember *member;
     struct Figure *figure;
-    struct Entry *task;
+    struct Owner *task;
     s32 partyIndex;
 
     if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
@@ -268,8 +267,8 @@ void state_hero_select_confirm(struct Owner *owner)
     {
         if (owner->fig != figure)
         {
-            task = (struct Entry *)list_add_task((struct TaskNode **)(&gWorld->list4C), state_move_to_target);
-            task->target = figure;
+            task = (struct Owner *)list_add_task((struct TaskNode **)(&gWorld->list4C), state_move_to_target);
+            task->fig = figure;
             display_finish(1, -1);
             gWorld->menu248->unk34 = 0x20;
             gWorld->menu248->unk4A = 0xC;

@@ -178,14 +178,6 @@ struct Callback
     void (*fn)(void *);
 };
 
-struct Entry
-{
-    u8 filler0[0xC];
-    void *unkC;
-    u8 filler10[0x12 - 0x10];
-    u16 unk12;
-};
-
 struct Chance
 {
     u8 filler0[0x28];
@@ -748,12 +740,12 @@ void state_spawn_list_entry(struct Owner *owner)
 {
     if (!(u8)is_state_busy())
     {
-        struct Entry *entry = (struct Entry *)list_add_task((struct TaskNode **)(&gWorld->list4C), state_wait_result_then_close);
+        struct Owner *entry = (struct Owner *)list_add_task((struct TaskNode **)(&gWorld->list4C), state_wait_result_then_close);
 
         s32 posX = owner->posX;
 
-        entry->unk12 = posX;
-        entry->unkC = (struct Obj *)owner->fig;
+        entry->posX = posX;
+        entry->fig = owner->fig;
         owner->state = state_figure_jump_start;
     }
 }
