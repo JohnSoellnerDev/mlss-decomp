@@ -6,7 +6,7 @@
 struct ClassObj
 {
     struct VtEntry *vtable;
-    const void *unk04;
+    s32 posX;
     s32 posY;
     u8 fillerC[0x14 - 0xC];
     u16 unk14;
@@ -19,7 +19,10 @@ struct ClassObj
     u8 filler22[0x24 - 0x22];
     u8 state;
     u8 kind;
-    u8 filler26[0x2C - 0x26];
+    u8 filler26[0x28 - 0x26];
+    u8 width;  /* collision box (obj_overlap_box), centred on the position */
+    u8 height;
+    u8 filler2A[0x2C - 0x2A];
     u8 byte2C;
     u8 byte2D;
     u8 filler2E[0x30 - 0x2E];

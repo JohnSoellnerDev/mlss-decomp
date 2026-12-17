@@ -1065,7 +1065,7 @@ void obj_class_e920_free(struct ChildRec *obj, u32 flags)
 /* Resets a child record and gives it the E440 class (its klass04 vtable pointer). Returns the record. */
 struct ChildRec *init_child_e440(struct ChildRec *obj)
 {
-    obj_reset_e920((struct Obj *)obj);
+    obj_reset_e920((struct TransitionStep *)obj);
     obj->klass04 = gClassE440;
     return obj;
 }
@@ -1103,7 +1103,7 @@ void obj_class_e920_free_3(struct ChildRec *obj, u32 flags)
 /* Resets a child record and gives it the E480 class (its klass04 vtable pointer). Returns the record. */
 struct ChildRec *init_child_e480(struct ChildRec *obj)
 {
-    obj_reset_e920((struct Obj *)obj);
+    obj_reset_e920((struct TransitionStep *)obj);
     obj->klass04 = gClassE480;
     return obj;
 }
@@ -1142,7 +1142,7 @@ void obj_class_e920_free_5(struct ChildRec *obj, u32 flags)
 /* Resets a child record and gives it the E4C0 class (its klass04 vtable pointer). Returns the record. */
 struct ChildRec *init_child_e4c0(struct ChildRec *child)
 {
-    obj_reset_e920((struct Obj *)child);
+    obj_reset_e920((struct TransitionStep *)child);
     child->klass04 = gClassE4c0;
     return child;
 }

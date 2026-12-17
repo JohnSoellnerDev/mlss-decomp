@@ -429,7 +429,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 struct StepChar **hero = (struct StepChar **)&game->heroA;
 
-                if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)(*hero)))
+                if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)(*hero)))
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0);
             }
@@ -439,7 +439,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 struct StepChar **hero = (struct StepChar **)&game->heroB;
 
-                if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)(*hero)))
+                if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)(*hero)))
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->unk1CA0, &game->scrollX, 5);
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[1], game->unk1CA0, &game->scrollX, 0);
             }
@@ -449,7 +449,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 struct StepChar *heroA;
 
-                if (obj_overlap_box((struct SceneObj *)game->objects[i], (struct SceneObj *)game->heroA))
+                if (obj_overlap_box((struct ClassObj *)game->objects[i], (struct ClassObj *)game->heroA))
                 {
                     heroA = (struct StepChar *)game->heroA;
                     heroA->table->update((u8 *)heroA + heroA->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
@@ -467,7 +467,7 @@ s32 transition_scene_step(struct TransScene *game)
         case 9:
             if (cam_target_within_range(game->cam, (struct Pair *)(&obj->x), (struct Pair *)(&((struct StepChar *)game->heroA)->x)))
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 7);
-            if (obj_overlap_box((struct SceneObj *)game->objects[i], (struct SceneObj *)game->heroA))
+            if (obj_overlap_box((struct ClassObj *)game->objects[i], (struct ClassObj *)game->heroA))
             {
                 struct StepChar *heroA = (struct StepChar *)game->heroA;
 
@@ -535,7 +535,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 struct StepChar **hero = (struct StepChar **)&game->heroA;
 
-                if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)(*hero)))
+                if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)(*hero)))
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 5);
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0);
             }
@@ -545,7 +545,7 @@ s32 transition_scene_step(struct TransScene *game)
             break;
         case 17:
         {
-            u32 hit = obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)game->heroA);
+            u32 hit = obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)game->heroA);
 
             if (hit)
             {
@@ -858,9 +858,9 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         else if (obj->posY >= obj->floorY)
         {
             if (obj->kind == 0)
-                angle = -view_angle((void *)view, (s32)obj->unk04 - 0x800, (s32)obj->unk04 + 0x800);
+                angle = -view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
             else if (obj->kind == 1)
-                angle = -view_angle((void *)view, (s32)obj->unk04 - 0x400, (s32)obj->unk04 + 0x400);
+                angle = -view_angle((void *)view, obj->posX - 0x400, obj->posX + 0x400);
             obj_get_sprite((struct TransObj *)obj)->rotation = angle << 8;
         }
         break;
@@ -872,7 +872,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
             obj->timer &= ~0x100;
             if (obj->kind == 0)
                 cam_start_wobble(((struct TransScene *)gUnk_03001020)->cam, (s16)obj->vy);
-            slope = view_angle((void *)view, (s32)obj->unk04 - 0x800, (s32)obj->unk04 + 0x800);
+            slope = view_angle((void *)view, obj->posX - 0x800, obj->posX + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
                 obj->state = 2;
@@ -1019,14 +1019,14 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
         break;
     default:
         /* obj->angle holds the ground height under the object here (24.8 fixed point) */
-        obj->angle = ((s16)view_coord(ground, ((s32)obj->unk04)) << 8);
+        obj->angle = ((s16)view_coord(ground, obj->posX) << 8);
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_WAIT:
-            dist_to_lead = (s32)obj->unk04 - ((struct CamChar *)*(u32 *)(gUnk_03001020 + 0x1C98))->x;
+            dist_to_lead = obj->posX - ((struct CamChar *)*(u32 *)(gUnk_03001020 + 0x1C98))->x;
             if (dist_to_lead <= 0x81FF)
             {
                 obj->timer = 0xF;
@@ -1046,7 +1046,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
             obj->unk14 += obj->unk1C;
             fall_accel = (s16)gravity;
             obj->vy += fall_accel + obj->unk20;
-            obj->unk04 += (s16)obj->unk14;
+            obj->posX += (s16)obj->unk14;
             obj->posY += (s16)obj->vy;
             if (obj->posY > (s32)obj->angle)
             {

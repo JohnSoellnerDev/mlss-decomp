@@ -12,20 +12,9 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "struct/cam_obj.h"
+#include "struct/transition_step.h"
 
 extern struct Sys gSys;
-
-struct Obj
-{
-    void *unk00;
-    void *klass04;
-    void *unk08;
-    void *child0C;
-    void *unk10;
-    void *unk14;
-    u8 filler18[0x1A - 0x18];
-    u8 unk1A;
-};
 
 /* The scene transition's banner: five sprites side by side, 16 px apart, moved by obj_anim_e620. */
 struct Anim
@@ -514,7 +503,7 @@ extern vu16 gUnk_02000004;
 /* Sets up a scene transition: places both heroes on the ground of their views, aims the scene's
    iris camera from heroB to heroA's midpoint, turns on the hblank effects, ends the previous step
    (if any) and creates the iris step. */
-s32 transition_setup(struct Obj *prevStep, struct TransScene *scene)
+s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
 {
     struct Sys *sys;
     struct TransChar *heroA;
@@ -574,7 +563,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
     void **parts;
     s32 offsetX;
     const struct ClassVt *cls;
-    struct Obj *next;
+    struct TransitionStep *next;
 
     transition_scene_step(scene);
     switch (step->state)
@@ -650,7 +639,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
 /* Runs the scene transition's step while obj is active. When the step returns 1 or 2 (the step is
  * over), obj is released (mode 3) and the game's child slot at +0x1E94 gets the next object: a
  * scan-pool child for 1, a fresh E440-class object for 2. Always returns 1. */
-s32 transition_spawn_child(struct Obj *obj, u8 *game)
+s32 transition_spawn_child(struct TransitionStep *obj, u8 *game)
 {
     const struct ClassVt *klass;
     void *child;
@@ -671,7 +660,7 @@ s32 transition_spawn_child(struct Obj *obj, u8 *game)
             klass->fn0C((u8 *)obj + klass->thisOffset, 3);
             child = heap_alloc2(0x18, 1, gTransitionTagPhaz, 0);
             obj_reset_e920(child);
-            ((struct Obj *)child)->klass04 = (void *)gClassE440;
+            ((struct TransitionStep *)child)->klass04 = (void *)gClassE440;
             *(void **)(game + 0x1E94) = child;
         }
     }
@@ -706,7 +695,7 @@ static inline struct Entry25 *pool_find_kind(struct PoolGame *game, u8 kind)
 /* Sets up the transition step of class E460 (transition_spawn_child makes it on mode 1): clears
    its fields, finds the scene's pool objects of kind 0xC and 0xD, and shows (sprite_update_cd0)
    each of the nine sprites of the scene's group9 that exists. Returns the step. */
-void *transition_children_obj_init_scan_pool(struct Obj *step, u8 *game)
+void *transition_children_obj_init_scan_pool(struct TransitionStep *step, u8 *game)
 {
     struct Obj9 *group;
     void **sprites;
@@ -819,7 +808,7 @@ extern const u8 gTransitionTagClea[];
 s32 transition_children_transition_step_d(struct TransFadeStep *step, struct TransScene *scene)
 {
     vu16 *bldReg;
-    struct Obj *nextStep;
+    struct TransitionStep *nextStep;
 
     switch (step->state)
     {
@@ -1027,7 +1016,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
 
 /* Sets up a scene transition step object: its class is gClassE4a0, its unk10 starts at 0x7E00 and the
  * rest is cleared. Returns obj. */
-struct Obj *obj_init_e4a0(struct Obj *obj)
+struct TransitionStep *obj_init_e4a0(struct TransitionStep *obj)
 {
     obj->unk00 = 0;
     obj->klass04 = (void *)gClassE4a0;
@@ -1039,7 +1028,7 @@ struct Obj *obj_init_e4a0(struct Obj *obj)
 }
 
 /* Switches the object to the E920 release class (its klass04 becomes gReleaseVtableE920) and clears unk00. */
-void obj_reset_e920(struct Obj *obj)
+void obj_reset_e920(struct TransitionStep *obj)
 {
     obj->klass04 = (void *)gReleaseVtableE920;
     obj->unk00 = 0;
@@ -1047,7 +1036,7 @@ void obj_reset_e920(struct Obj *obj)
 
 /* Releases each of the object's five owned sub-objects that is set, and frees the object's own
  * memory when bit 0 of freeFlags is set. */
-void obj_free_slots_flag(struct Obj *obj, u32 freeFlags)
+void obj_free_slots_flag(struct TransitionStep *obj, u32 freeFlags)
 {
     if (obj->unk00 != 0)
         release_obj_131c(obj->unk00);
@@ -1118,7 +1107,7 @@ void obj_release_children_9(struct Obj9 *obj, u32 flags)
 }
 
 /* Releases the sprites this object holds: the slots at klass04 and unk08, child0C, unk10 and unk14. */
-void obj_free_ptr_fields_a(struct Obj *obj)
+void obj_free_ptr_fields_a(struct TransitionStep *obj)
 {
     void **links = &obj->klass04;
 
@@ -1131,7 +1120,7 @@ void obj_free_ptr_fields_a(struct Obj *obj)
 
 /* Releases the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14) that are set, then frees
  * the object itself when flags bit 0 is set. */
-void obj_release_children_5(struct Obj *obj, u32 flags)
+void obj_release_children_5(struct TransitionStep *obj, u32 flags)
 {
     void **links = &obj->klass04;
 
@@ -1151,7 +1140,7 @@ void obj_release_children_5(struct Obj *obj, u32 flags)
 
 /* Refreshes the sprite of each of the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14)
    with sprite_update_cd0. */
-void obj_free_ptr_fields_b(struct Obj *obj)
+void obj_free_ptr_fields_b(struct TransitionStep *obj)
 {
     void **children = &obj->klass04;
 
@@ -1164,7 +1153,7 @@ void obj_free_ptr_fields_b(struct Obj *obj)
 
 /* Releases the five child objects of obj (empty slots are skipped). If bit 0 of flags is set,
    obj's own memory is freed too. */
-void obj_free_ptr_fields_c(struct Obj *obj, u32 flags)
+void obj_free_ptr_fields_c(struct TransitionStep *obj, u32 flags)
 {
     void **p = &obj->klass04;
 
@@ -1183,7 +1172,7 @@ void obj_free_ptr_fields_c(struct Obj *obj, u32 flags)
 }
 
 /* Unlinks the child sprite (SpriteEntry flags12 bit 5, SPRITE_ENTRY_UNLINKED) and clears the object's unk1A. */
-void obj_set_child_flag20(struct Obj *obj)
+void obj_set_child_flag20(struct TransitionStep *obj)
 {
     ((u8 *)obj->child0C)[0x12] |= 0x20;
     obj->unk1A = 0;

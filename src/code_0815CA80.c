@@ -681,7 +681,7 @@ u32 obj_cmd_motion(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unu
     case PICKUP_WAITING:
         if (obj->collector == 0)
         {
-            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_A) == 0)
+            if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)PICKUP_HERO_A) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
@@ -694,7 +694,7 @@ u32 obj_cmd_motion(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 unu
         }
         else if (obj->collector == 1)
         {
-            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_B) == 0)
+            if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)PICKUP_HERO_B) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
@@ -799,7 +799,7 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32
     case PICKUP_WAITING:
         if (obj->collector == 0)
         {
-            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_A) == 0)
+            if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)PICKUP_HERO_A) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
@@ -812,7 +812,7 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32
         }
         else if (obj->collector == 1)
         {
-            if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)PICKUP_HERO_B) == 0)
+            if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)PICKUP_HERO_B) == 0)
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(PICKUP_COUNTER, 1);
@@ -976,7 +976,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
             obj->unk24 = 6;
             return 0;
         }
-        if (obj_overlap_box((struct SceneObj *)obj, (struct SceneObj *)LEAD_CHAR) != 0)
+        if (obj_overlap_box((struct ClassObj *)obj, (struct ClassObj *)LEAD_CHAR) != 0)
         {
             heroClass = LEAD_CHAR->cls30;
             heroClass->slot10.fn((u8 *)LEAD_CHAR + heroClass->slot10.offset, ctx, (s16)gravity, arg3, 5);

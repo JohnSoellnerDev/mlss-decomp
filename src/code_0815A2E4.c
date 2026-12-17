@@ -15,6 +15,9 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "struct/cam_obj.h"
+#include "struct/class_obj.h"
+#include "struct/task_obj.h"
+#include "struct/transition_step.h"
 
 extern struct Sys gSys;
 
@@ -25,35 +28,6 @@ struct ObjBit5
     u8 lo5 : 5;
     u8 bit5 : 1;
     u8 hi2 : 2;
-};
-
-struct SceneObj
-{
-    struct ObjCore *core;
-    s32 unk04;
-    s32 unk08;
-    s32 unk0C;
-    s32 unk10;
-    s16 unk14;
-    u8 filler16[2];
-    s16 unk18;
-    u8 filler1A[2];
-    u16 unk1C;
-    u8 filler1E[6];
-    u8 unk24;
-    u8 unk25;
-    u8 unk26;
-    u8 filler27;
-    u8 unk28;
-    u8 unk29;
-    u8 filler2A[6];
-    const void *unk30;      /* class table (gClassE280, gClassE2c0, ...): picks the object's behaviour */
-    u16 unk34;
-    u16 unk36;
-    u32 unk38;
-    struct SceneObj *unk3C;
-    struct SubObj *unk40;   /* sub-sprite object from create_obj_de4, released on reset */
-    s32 unk44;
 };
 
 struct Pair
@@ -119,16 +93,6 @@ struct HblankTable
     s16 unk0;               /* first scanline of the water effect (water line plus its bob) */
     u16 unk2;               /* height of the black bars at the top and bottom of the screen, scanlines */
     struct HblankLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
-};
-
-struct ClassObj
-{
-    u8 filler0[4];
-    const void *unk04;
-    s32 unk08;
-    u8 filler0C[8];
-    s32 unk14;
-    const void *unk18;
 };
 
 extern const u8 gClassE400[];
@@ -624,7 +588,7 @@ void irq_hblank_fx_blend(void)
  * position (x at unk04, y at unk08, 24.8 fixed point) and is unk28 wide and unk29 high. Returns 1
  * when they overlap, 0 when they are apart on either axis.
  */
-u32 obj_overlap_box(struct SceneObj *a, struct SceneObj *b)
+u32 obj_overlap_box(struct ClassObj *a, struct ClassObj *b)
 {
     s32 halfWidthA;
     s32 halfHeightA;
@@ -635,14 +599,14 @@ u32 obj_overlap_box(struct SceneObj *a, struct SceneObj *b)
     s32 dx;
     s32 dy;
 
-    halfWidthA = a->unk28 >> 1;
-    halfHeightA = a->unk29 >> 1;
-    halfWidthB = b->unk28 >> 1;
-    halfHeightB = b->unk29 >> 1;
-    dx = ((u32)((a->unk04 > b->unk04) ? a->unk04 - b->unk04
-              : (a->unk04 < b->unk04) ? b->unk04 - a->unk04 : 0) << 8) >> 16;
-    topA = (a->unk08 >> 8) - halfHeightA;
-    topB = (b->unk08 >> 8) - halfHeightB;
+    halfWidthA = a->width >> 1;
+    halfHeightA = a->height >> 1;
+    halfWidthB = b->width >> 1;
+    halfHeightB = b->height >> 1;
+    dx = ((u32)((a->posX > b->posX) ? a->posX - b->posX
+              : (a->posX < b->posX) ? b->posX - a->posX : 0) << 8) >> 16;
+    topA = (a->posY >> 8) - halfHeightA;
+    topB = (b->posY >> 8) - halfHeightB;
     dy = (u16)((topA > topB) ? topA - topB : (topA < topB) ? topB - topA : 0);
     if ((s16)dx > halfWidthA + halfWidthB)
     {
@@ -701,21 +665,21 @@ static inline void transition_score_create(void **slot)
 /* creates the transition scene's child task (class gClassE430) into *slot */
 static inline void transition_task_create(void **slot, void *scene)
 {
-    struct ClassObj *task = heap_alloc2(0x1C, 1, gHeapTagOtkd, 0);
+    struct TaskObj *task = heap_alloc2(0x1C, 1, gHeapTagOtkd, 0);
 
     ((void (*)(void *, u8, const void *))task_insert)(task, 8, gHeapTagOtkd);
-    task->unk18 = gClassE430;
+    task->cb18 = gClassE430;
     *slot = task;
-    task->unk14 = (s32)scene;
+    task->owner14 = scene;
 }
 
 /* creates the transition scene's class gClassE4c0 object into *slot */
 static inline void transition_phaz_create(void **slot)
 {
-    struct ClassObj *obj = heap_alloc2(8, 1, gHeapTagPhaz, 0);
+    struct TransitionStep *obj = heap_alloc2(8, 1, gHeapTagPhaz, 0);
 
-    obj_reset_e920((struct Obj *)obj);
-    obj->unk04 = gClassE4c0;
+    obj_reset_e920(obj);
+    obj->klass04 = (void *)gClassE4c0;
     *slot = obj;
 }
 
