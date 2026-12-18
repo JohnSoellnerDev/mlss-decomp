@@ -38,20 +38,10 @@
 #include "globals.h"
 #include "field/obj_tweens.h"
 #include "text/text_box.h"
+#include "struct/room.h"
 
-/* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
-#define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
-
-struct ObjList
-{
-    u8 filler0[0x28 - 0x0];
-    struct Entity *entries[120];
-    u8 unk208;
-    u8 filler209[0x25C - 0x209];
-    u32 unk25C;
-    u8 filler260[0x304 - 0x260];
-    void *table304;
-};
+/* Room.flags208 bit 2: which of the two heroes (room entries 0 and 1) leads. */
+#define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
 
 struct TextHolder;
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
@@ -76,8 +66,8 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     s32 span;
     s32 left;
 
-    speaker = owner->list->entries[args[1]];
-    entity_camera_offset((struct Room *)owner->list, args[1], &boxX, &boxY);
+    speaker = owner->room->entries[args[1]];
+    entity_camera_offset(owner->room, args[1], &boxX, &boxY);
     tailX = boxX;
     boxH = gTextWidthTable[(u8)args[2]];
     flags = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
@@ -90,11 +80,11 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     }
     if ((flags & 0x300) == 0)
     {
-        struct ObjList *list = owner->list;
-        u32 leadIdx = LIST_LEAD_HERO(list);
-        struct Entity *partner = *(struct Entity **)((u8 *)list + leadIdx * 4 + 0x28);
+        struct Room *room = owner->room;
+        u32 leadIdx = ROOM_LEAD_HERO(room);
+        struct Entity *partner = *(room->entries + leadIdx);
 
-        entity_camera_offset((struct Room *)list, leadIdx, &leadX, &leadY);
+        entity_camera_offset(room, leadIdx, &leadX, &leadY);
         if ((speaker->unk283 >> 1) + 0x50 < boxY)
         {
             side = 2;
@@ -1697,7 +1687,7 @@ struct PlaceArgs
     s32 relative;  /* add to the object's position instead of setting it */
 };
 
-typedef u32 (*KindHandler)(struct ObjList *list, void *slot);
+typedef u32 (*KindHandler)(struct Room *room, void *slot);
 struct EffectWatch;
 
 
@@ -1707,7 +1697,7 @@ void step_status_1f8(struct OwnerObj **self)
     u8 *effectState = gEffectState;
     u8 *thread = effectState + 0x1f8;
     u16 *threadFlags = (u16 *)(thread + 0xa0);
-    if ((*threadFlags & 0x100) && (u8)obj_has_pending_bits((struct Room *)(*self)->list) == 0)
+    if ((*threadFlags & 0x100) && (u8)obj_has_pending_bits((*self)->room) == 0)
         *threadFlags ^= 0x100;
     if (*(u16 *)(thread + 0xa0) & 0x10)
         tick_obj_timer((u8 *)*self + 0x1c, (struct ScriptObj *)thread);
@@ -1786,7 +1776,7 @@ u32 dispatch_kind_handler(struct OwnerObj *owner, u32 value, u32 *dst, u32 *bloc
     if (value != 0)
         *slot = value;
     table = (KindHandler *)gKindHandlerTable;
-    result = table[block[0]](owner->list, slot);
+    result = table[block[0]](owner->room, slot);
     if ((u8)result == block[1])
         *dst = block[2];
     return 1;
@@ -1822,7 +1812,7 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
 
     if (flags & 2)
     {
-        u8 *count = (u8 *)owner->list + 0x10B;
+        u8 *count = &owner->room->entryCount;
         s32 entryId = *args;
 
         if (entryId >= *count)
@@ -1836,7 +1826,7 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
     {
         s32 index = *args;
 
-        record->obj = (u8 *)*(owner->list->entries + index);
+        record->obj = (u8 *)*(owner->room->entries + index);
     }
     return 1;
 }
@@ -1848,7 +1838,7 @@ u32 set_var_from_halfwords(struct OwnerObj *owner, u8 *dst, s16 *args, u8 *value
 {
     u8 *target = dst + 0x18;
     u8 *vars = gSaveData + 0x38C;
-    set_var(value, target, vars, (u8 *)0, args[0], *(u16 *)((u8 *)owner->list + 0x11E));
+    set_var(value, target, vars, (u8 *)0, args[0], owner->room->half11E);
     return 1;
 }
 
@@ -1866,7 +1856,7 @@ u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u8 *state)
         args[2] >>= 4;
         args[3] >>= 4;
     }
-    tile = (void *)tile_ptr_at(owner->list->table304, ((s16 *)args)[4], ((s16 *)args)[6]);
+    tile = (void *)tile_ptr_at(owner->room->map304, ((s16 *)args)[4], ((s16 *)args)[6]);
     slot = thread + 0x18;
     vars = gSaveData + 0x38C;
     set_var(state, slot, vars, (u8 *)0, ((s16 *)args)[0], (u32)tile);
@@ -1887,8 +1877,8 @@ struct VarDirCmd
  * the save variable cmd->var, through set_var at var_mid. The octant is only computed when cmd->flag is 0. */
 u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd, u8 *var_mid)
 {
-    struct Entity *from = owner->list->entries[cmd->from];
-    struct Entity *to = owner->list->entries[cmd->to];
+    struct Entity *from = owner->room->entries[cmd->from];
+    struct Entity *to = owner->room->entries[cmd->to];
     u32 direction;
     u8 *slot;
     u8 *saveFlags;
@@ -1907,7 +1897,7 @@ u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd
 u32 process_list_if_idle(struct OwnerObj *owner, void *unused, u32 *flag_ref)
 {
     if (*flag_ref == 0)
-        process_obj_item_list((struct Room *)owner->list);
+        process_obj_item_list(owner->room);
     return 1;
 }
 
@@ -1916,7 +1906,7 @@ u32 process_list_if_idle(struct OwnerObj *owner, void *unused, u32 *flag_ref)
 u32 list_query_copy_word(struct OwnerObj *owner, u32 *record)
 {
     u32 result;
-    if ((u8)is_either_sub_above_12((struct Room *)owner->list) == 0)
+    if ((u8)is_either_sub_above_12(owner->room) == 0)
     {
         result = 1;
     }
@@ -1933,7 +1923,7 @@ u32 list_query_copy_word(struct OwnerObj *owner, u32 *record)
 u32 list_probe_copy_word(struct OwnerObj *owner, u32 *dst)
 {
     u32 result;
-    if ((u8)obj_flag_291_bit0((struct Room *)owner->list) == 0)
+    if ((u8)obj_flag_291_bit0(owner->room) == 0)
     {
         result = 1;
     }
@@ -1954,13 +1944,13 @@ u32 obj_fc_command(struct OwnerObj *owner, void *unused, u32 *args)
     switch (op)
     {
     case 0:
-        set_sub_pair_action((struct Room *)owner->list, *args, 0);
+        set_sub_pair_action(owner->room, *args, 0);
         break;
     case 1:
-        reset_obj_fc((struct Room *)owner->list, 0);
+        reset_obj_fc(owner->room, 0);
         break;
     case 2:
-        finish_obj_fc((struct Room *)owner->list);
+        finish_obj_fc(owner->room);
         break;
     }
     return 1;
@@ -1971,7 +1961,7 @@ u32 obj_mode_notify(struct OwnerObj *owner, void *unused, u32 *cmd)
 {
     u32 mode = *cmd;
     if (mode != 5)
-        call_9a20_pair((struct Room *)owner->list, mode);
+        call_9a20_pair(owner->room, mode);
     return 1;
 }
 
@@ -1984,28 +1974,28 @@ u32 obj_list_command(struct OwnerObj *owner, void *unused, u32 *args)
     switch (mode)
     {
     case 5:
-        shift_sub_pair_frames((struct Room *)owner->list);
+        shift_sub_pair_frames(owner->room);
         break;
     case 6:
-        reset_sub_pair((struct Room *)owner->list);
+        reset_sub_pair(owner->room);
         break;
     case 7:
-        clear_sub_pair((struct Room *)owner->list);
+        clear_sub_pair(owner->room);
         break;
     case 8:
-        probe_sub_pair_target((struct Room *)owner->list, 1);
+        probe_sub_pair_target(owner->room, 1);
         break;
     case 9:
-        apply_test_level((struct SceneObj *)owner->list);
+        apply_test_level((struct SceneObj *)owner->room);
         break;
     case 10:
-        advance_sub_a_state((struct Room *)owner->list);
+        advance_sub_a_state(owner->room);
         break;
     case 11:
-        set_sub_pair_state_b2((struct Room *)owner->list);
+        set_sub_pair_state_b2(owner->room);
         break;
     default:
-        pair_set_mode((struct Room *)owner->list, mode, 0);
+        pair_set_mode(owner->room, mode, 0);
         break;
     }
     return 1;
@@ -2025,11 +2015,11 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
         switch (cmd_word & 1)
         {
         case 0:
-            pair_start_state_27((struct Room *)owner->list);
+            pair_start_state_27(owner->room);
             break;
         case 1:
             /* 1 while the pair is still in state 0x27/0x28 */
-            if ((u8)wait_sub_a_state_27_28((struct Room *)owner->list) != 0)
+            if ((u8)wait_sub_a_state_27_28(owner->room) != 0)
             {
                 out[0] = out[5];
                 return 0;
@@ -2041,11 +2031,11 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
         switch (mode & cmd_word)
         {
         case 0:
-            pair_start_state_2a((struct Room *)owner->list);
+            pair_start_state_2a(owner->room);
             break;
         case 1:
             /* 1 while the pair is still in state 0x2A/0x2B */
-            if ((u8)wait_sub_a_state_2a_2b((struct Room *)owner->list) != 0)
+            if ((u8)wait_sub_a_state_2a_2b(owner->room) != 0)
             {
                 out[0] = out[5];
                 return 0;
@@ -2057,12 +2047,12 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
     return 1;
 }
 
-/* Script command: waits (returns 1) while the pair moves together (ObjList.unk208 bit 4). Otherwise copies
+/* Script command: waits (returns 1) while the pair moves together (Room.flags208 bit 4). Otherwise copies
  * out[5] to out[0] and finishes (returns 0). */
 u32 obj_bit4_copy_word(struct OwnerObj *owner, u32 *out, u32 *args)
 {
     u32 result;
-    if (owner->list->unk208 & 0x10)
+    if (owner->room->flags208 & 0x10)
     {
         result = 1;
     }
@@ -2074,12 +2064,12 @@ u32 obj_bit4_copy_word(struct OwnerObj *owner, u32 *out, u32 *args)
     return result;
 }
 
-/* Script command: stores the flag at *flag (0 or 1) in bit 0 of the owner's list unk208, then finishes (returns 1). */
+/* Script command: stores the flag at *flag (0 or 1) in bit 0 of the room's flags208, then finishes (returns 1). */
 u32 obj_set_bit0_208(struct OwnerObj *owner, void *unused, u32 *flag)
 {
-    struct ObjList *list = owner->list;
+    struct Room *room = owner->room;
     u32 value = *flag;
-    ((struct Bit0Only *)&list->unk208)->b0 = value;
+    ((struct Bit0Only *)&room->flags208)->b0 = value;
     return 1;
 }
 
@@ -2113,10 +2103,10 @@ u32 scene_mode_command(struct OwnerObj *owner, void *unused, u32 *args)
     switch (*args)
     {
     case 0:
-        set_scene_loaded((struct Room *)owner->list);
+        set_scene_loaded(owner->room);
         break;
     case 1:
-        set_scene_flag_20((struct Room *)owner->list);
+        set_scene_flag_20(owner->room);
         break;
     }
     return 1;
@@ -2127,9 +2117,9 @@ u32 obj_12c_command(struct OwnerObj *owner, void *unused, s32 *args)
 {
     s32 value = *args;
     if (value != -0x20)
-        set_obj_12c_field((struct Room *)owner->list, value);
+        set_obj_12c_field(owner->room, value);
     else
-        set_obj_flags_12c_bit0((struct Room *)owner->list);
+        set_obj_flags_12c_bit0(owner->room);
     return 0;
 }
 
@@ -2143,10 +2133,10 @@ u32 obj_fc_state_command(struct OwnerObj *owner, void *unused, s32 *args)
     {
     case 0:
     case 1:
-        set_obj_fc_state((struct Room *)owner->list, mode);
+        set_obj_fc_state(owner->room, mode);
         break;
     case 2:
-        call_7380_for_state((struct Room *)owner->list);
+        call_7380_for_state(owner->room);
         break;
     }
     return 1;
@@ -2157,7 +2147,7 @@ u32 obj_fc_state_command(struct OwnerObj *owner, void *unused, s32 *args)
 u32 obj_mode_check_copy(struct OwnerObj *owner, u32 *args)
 {
     u32 result;
-    if ((u8)object_mode_check((struct Room *)owner->list) != 1)
+    if ((u8)object_mode_check(owner->room) != 1)
     {
         result = 1;
     }
@@ -2174,7 +2164,7 @@ u32 obj_mode_check_copy(struct OwnerObj *owner, u32 *args)
  * u16s at bytes 0x14 and 0x18 are the two block masks. */
 u32 set_object_mode_block(struct OwnerObj *owner, void *unused, u32 *block)
 {
-    struct ObjList *list = owner->list;
+    struct Room *room = owner->room;
     u32 flags = block[0];
     u32 mode = 1;
     u32 drawArgA;
@@ -2187,7 +2177,7 @@ u32 set_object_mode_block(struct OwnerObj *owner, void *unused, u32 *block)
     drawArgB |= block[4] << 10;
     drawArgB <<= 16;
     drawArgB >>= 16;
-    set_object_mode((struct Room *)list, mode, drawArgA, drawArgB, ((u16 *)block)[10], ((u16 *)block)[12]);
+    set_object_mode(room, mode, drawArgA, drawArgB, ((u16 *)block)[10], ((u16 *)block)[12]);
     return 1;
 }
 
@@ -2200,15 +2190,15 @@ u32 set_object_mode_limit(struct OwnerObj *owner, void *unused, u32 *block)
     u32 modeFlag;
     u32 limit = 0;
     u32 mode;
-    struct ObjList *list;
+    struct Room *room;
     if (limitFlag)
         limit = 0x7FFF;
-    list = owner->list;
+    room = owner->room;
     modeFlag = flags & 1;
     mode = 1;
     if (modeFlag)
         mode = 2;
-    set_object_mode((struct Room *)list, mode, block[1], limit, ((u16 *)block)[4], ((u16 *)block)[6]);
+    set_object_mode(room, mode, block[1], limit, ((u16 *)block)[4], ((u16 *)block)[6]);
     return 1;
 }
 
@@ -2241,14 +2231,14 @@ u32 obj_display_command(struct OwnerObj *owner, void *unused, u32 *args)
     case 5:
         mode = 1;
     case 4:
-        entity_camera_offset((struct Room *)owner->list, (*(u8 **)((u8 *)owner->list + 0x200))[ENTITY_LIST_INDEX], &x, &y);
-        object_setup_wipe((struct Room *)owner->list, mode + 6, *args, (s16)x, (s16)(y - 16));
+        entity_camera_offset(owner->room, ((u8 *)owner->room->subA)[ENTITY_LIST_INDEX], &x, &y);
+        object_setup_wipe(owner->room, mode + 6, *args, (s16)x, (s16)(y - 16));
         return 1;
     default:
         mode = *args;
         break;
     }
-    set_object_mode((struct Room *)owner->list, mode, *args, limit, 0xFFFF, 0xFFFF);
+    set_object_mode(owner->room, mode, *args, limit, 0xFFFF, 0xFFFF);
     return 1;
 }
 
@@ -2257,7 +2247,7 @@ u32 obj_set_bit2_f9(struct OwnerObj *owner, void *unused, u32 *args)
 {
     if ((((s32)*args >> 1) & 1) == 0)
     {
-        ((struct Bit2Field *)((u8 *)owner->list + 0xF9))->b2 = *args & 1;
+        ((struct Bit2Field *)((u8 *)owner->room + 0xF9))->b2 = *args & 1;
     }
     return 1;
 }
@@ -2311,28 +2301,28 @@ u32 effect_flag_55f_set(void *unused0, void *unused1, u32 *args)
 /* Script command: sets state sprite slot args[0] of the owner's table to args[4]. */
 u32 call_table_two_bytes(struct OwnerObj *owner, void *unused, u8 *args)
 {
-    set_state_sprite_value(owner->list->table304, args[0], args[4]);
+    set_state_sprite_value(owner->room->map304, args[0], args[4]);
     return 1;
 }
 
 /* Command handler: creates the state sprite for the entry whose index is the command's first byte. */
 u32 call_table_byte(struct OwnerObj *owner, void *unused, u8 *args)
 {
-    create_state_sprite(owner->list->table304, args[0]);
+    create_state_sprite(owner->room->map304, args[0]);
     return 1;
 }
 
-/* Script command: starts map animation args[0] on the owner's table (table304). Returns 0. */
+/* Script command: starts map animation args[0] on the room's map (map304). Returns 0. */
 u32 call_table_half_a(struct OwnerObj *owner, void *unused, u16 *args)
 {
-    map_anim2_start_0805BCCC(owner->list->table304, args[0]);
+    map_anim2_start_0805BCCC(owner->room->map304, args[0]);
     return 0;
 }
 
-/* Script command: runs layer-3 entry args[0] of the owner's table (table304). Returns 0. */
+/* Script command: runs layer-3 entry args[0] of the room's map (map304). Returns 0. */
 u32 call_table_half_b(struct OwnerObj *owner, void *unused, u16 *args)
 {
-    map_layer3_entry(owner->list->table304, args[0]);
+    map_layer3_entry(owner->room->map304, args[0]);
     return 0;
 }
 
@@ -2377,9 +2367,9 @@ u32 start_move_to_target(struct OwnerObj *owner, u8 *thread, s32 *args)
     u32 bit;
     if (args[0] == 0)
         args[1] = (args[1] & 0x40) ? ((args[1] & 0xF) << 4) : (args[1] << 8);
-    bit = ((u32)owner->list->unk208 << 29) >> 31;
-    entity_camera_offset((struct Room *)owner->list, bit, &x, &y);
-    sprites_obj_set_move_target((struct Room *)owner->list, args[0] + 1, 1, x - 0x78, y - 0x64, ((s16 *)args)[2]);
+    bit = ((u32)owner->room->flags208 << 29) >> 31;
+    entity_camera_offset(owner->room, bit, &x, &y);
+    sprites_obj_set_move_target(owner->room, args[0] + 1, 1, x - 0x78, y - 0x64, ((s16 *)args)[2]);
     {
         struct { u8 pad[0xA0]; u16 flags; } *fo = (void *)thread;
         fo->flags |= 0x100;
@@ -2426,7 +2416,7 @@ u32 write_packed_entry(struct OwnerObj *owner, void *unused, s32 *args)
     {
         top = (top > 1) ? 3 : 0;
     }
-    record = *(u8 **)((u8 *)owner->list + 0xD4);
+    record = *(u8 **)((u8 *)owner->room + 0xD4);
     *(u16 *)(record + 12) = (packed_mid_bits(mid) | packed_top_bits(top)) | (args[0] << 3) | args[0];
     return 0;
 }
@@ -2459,7 +2449,7 @@ u32 start_move_params(struct OwnerObj *owner, u8 *rec, s32 *args)
             speed = packed << 8;
         block[4] = speed;
     }
-    sprites_obj_set_move_target((struct Room *)owner->list, (flags >> 1) & 3, flags & 1,
+    sprites_obj_set_move_target(owner->room, (flags >> 1) & 3, flags & 1,
         block[2], block[3], ((s16 *)block)[8]);
     {
         struct { u8 pad[0xA0]; u16 flags; } *fo = (void *)rec;
@@ -2479,7 +2469,7 @@ u32 reinit_object_block(struct OwnerObj *owner, void *unused, struct ReinitBlock
     block->z = block->z << 8;
     if (block->w == -1)
         block->w = 0;
-    obj_reinit((struct Room *)owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
+    obj_reinit(owner->room, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
     return 0;
 }
 
@@ -2495,7 +2485,7 @@ u32 reinit_object_block_scaled(struct OwnerObj *owner, void *unused, struct Rein
     block->z = (block->z << 11) / 5;
     if (block->w == -1)
         block->w = 0;
-    obj_reinit((struct Room *)owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
+    obj_reinit(owner->room, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
     return 0;
 }
 
@@ -2636,7 +2626,7 @@ u32 set_motion_channels(void *unused0, void *obj, void *unused2, s32 *block)
 u32 obj_top_bit_check(struct OwnerObj *owner, u32 *dst, u32 *args)
 {
     u32 index = *args++;
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     struct ObjEntry *obj = *(struct ObjEntry **)(base + 0x28);
     u32 bit = (~obj->unk25C) >> 31;
@@ -2689,7 +2679,7 @@ u32 obj_motion_command(void *unused0, void *obj, void *thread, u32 *args)
 u32 probe_object_entry(struct OwnerObj *owner, void *ent, void *rec, s32 *block)
 {
     u32 index = block[0];
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     s32 *entry = *(s32 **)(base + 0x28);
     u32 result;
@@ -2712,12 +2702,12 @@ u32 probe_object_entry(struct OwnerObj *owner, void *ent, void *rec, s32 *block)
 u32 place_object_track(struct OwnerObj *owner, void *entity, void *unused2, s32 *block)
 {
     u32 index = block[0];
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     s32 *entry = *(s32 **)(base + 0x28);
     obj_set_or_add_pos(entity, entry[3], entry[4], entry[5] + entry[6], 1, 0);
     {
-        u32 cur = (u32)owner->list;
+        u32 cur = (u32)owner->room;
         if (*(u8 *)(cur + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW)
         {
             u32 half = *(u16 *)(cur + SCENE_CAMERA_TARGET);
@@ -2752,14 +2742,14 @@ u32 place_object_scaled(struct OwnerObj *owner, u8 *obj, void *unused2, s32 *blo
     }
     obj_set_or_add_pos((struct FieldObj *)obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
     listFocus = 0;
-    if (*((u8 *)owner->list + 0xF8) & 0x40)
+    if (owner->room->flagsF8 & 0x40)
     {
-        u32 field = ((u32)*(u16 *)((u8 *)owner->list + 0xFA) << 22) >> 27;
+        u32 field = ((u32)*(u16 *)((u8 *)owner->room + 0xFA) << 22) >> 27;
         if (field == *(obj + ENTITY_LIST_INDEX))
             listFocus = 1;
     }
     if (listFocus & args->warp)
-        camera_track_entity((struct Room *)owner->list, *(obj + ENTITY_LIST_INDEX), 0);
+        camera_track_entity(owner->room, *(obj + ENTITY_LIST_INDEX), 0);
     return 0;
 }
 
@@ -2768,7 +2758,7 @@ u32 place_object_scaled(struct OwnerObj *owner, u8 *obj, void *unused2, s32 *blo
 u32 probe_object_entry_plain(struct OwnerObj *owner, void *ent, void *rec, s32 *block)
 {
     u32 index = block[0];
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     s32 *entry = *(s32 **)(base + 0x28);
     u32 result;

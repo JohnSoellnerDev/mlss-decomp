@@ -10,7 +10,7 @@ struct OwnerObj
     void *unk8;
     void *unkC;
     u8 filler10[0x14 - 0x10];
-    struct ObjList *list;
+    struct Room *room; /* the room whose objects the script works on */
     u8 filler18[0x20 - 0x18];
     u8 *textEntries[2]; /* text holders made by create_text_entry */
     void *slotTable; /* init_obj_slot_table, see setup_bg_entry */

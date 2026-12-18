@@ -28,6 +28,7 @@
 #include "struct/motion_slot.h"
 #include "struct/flags20_d.h"
 #include "script/entity_cmds.h"
+#include "struct/room.h"
 
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
@@ -514,8 +515,8 @@ struct ObjStateArgs
 
 #define ENTITY_MODE_COUNT 0x34 /* entries of gEntityModeDataTable */
 
-/* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
-#define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
+/* Room.flags208 bit 2: which of the two heroes (room entries 0 and 1) leads. */
+#define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
 
 /* A scripted camera or entity move. flags: bit 0 = x and y are whole pixels (shifted to 1/16 here);
  * bits 1-2 = move type (1 = z is a 1/16 fraction or a whole number of 1/256 units, see start_track_move). */
@@ -529,13 +530,6 @@ struct Track
 };
 
 extern void *const gEntityModeDataTable[];
-
-struct ObjList
-{
-    u8 filler0[0x28];
-    struct Entity *entries[(0x208 - 0x28) / 4];
-    u8 unk208;
-};
 
 struct SubFlags
 {
@@ -608,7 +602,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
     struct Entity *ent;
 
     slot = *args++;
-    ent = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
+    ent = *(owner->room->entries + slot);
     switch (*args++)
     {
     case 0:
@@ -622,7 +616,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 3:
     {
-        u16 record_set = *(u16 *)((u8 *)owner->list + 0x126);
+        u16 record_set = owner->room->unk126;
         u8 *records = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (record_set << 2));
         u8 *rec;
 
@@ -692,9 +686,9 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
     {
     case 0:
         if (args[0] & 0x40)
-            ent = *(struct Entity **)((u8 *)owner->list + ((struct Flags20D *)&owner->list->unk208)->bit2 * 4 + 0x28);
+            ent = *(owner->room->entries + (((struct Flags20D *)&owner->room->flags208)->bit2));
         else
-            ent = *(struct Entity **)((u8 *)owner->list + args[0] * 4 + 0x28);
+            ent = *(owner->room->entries + args[0]);
         {
             s32 speed = args[1];
             if ((args[1] & PARAM_FRACTION) != 0)
@@ -713,7 +707,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 1:
         slot = *args++;
-        ent = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
+        ent = *(owner->room->entries + slot);
         {
             struct SubObj *sub = ent->sub294;
             s32 value = args[0];
@@ -722,7 +716,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 2:
         slot = *args++;
-        ent = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
+        ent = *(owner->room->entries + slot);
         {
             s32 value = args[0];
             ((struct Flags20C *)((u8 *)ent + 0x20C))->mid = value & 7;
@@ -730,12 +724,12 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         break;
     case 3:
         slot = *args++;
-        ent = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
+        ent = *(owner->room->entries + slot);
         ent->unk270 = args[0];
         break;
     case 4:
         slot = *args++;
-        ent = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
+        ent = *(owner->room->entries + slot);
         {
             u32 on = ((s32)args[0] >> 15) & 1;
             if (ent->unk54 <= 1)
@@ -784,18 +778,18 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
 {
     if (args[0] != CAMERA_TARGET_LEAD)
     {
-        ((struct Mid5Half *)((u8 *)owner->list + SCENE_CAMERA_TARGET))->mid5 = args[0];
-        set_flag_f8_40((struct Room *)owner->list);
+        ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = args[0];
+        set_flag_f8_40(owner->room);
     }
     else
     {
-        u32 leadIndex = ((u32)*(u8 *)((u8 *)owner->list + SCENE_LEAD_FLAGS) << 29) >> 31;
-        ((struct Mid5Half *)((u8 *)owner->list + SCENE_CAMERA_TARGET))->mid5 = leadIndex;
-        set_bit6_f8(owner->list, args[1]);
+        u32 leadIndex = ((u32)*(u8 *)((u8 *)owner->room + SCENE_LEAD_FLAGS) << 29) >> 31;
+        ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = leadIndex;
+        set_bit6_f8(owner->room, args[1]);
     }
-    if ((*(u8 *)((u8 *)owner->list + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
-        camera_track_entity((struct Room *)owner->list, ((u32)*(u16 *)((u8 *)owner->list + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
-    *(u32 *)(gEffectState + 0x530) = ((u32)*(u16 *)((u8 *)owner->list + SCENE_CAMERA_TARGET) << 22) >> 27;
+    if ((*(u8 *)((u8 *)owner->room + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
+        camera_track_entity(owner->room, ((u32)*(u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
+    *(u32 *)(gEffectState + 0x530) = ((u32)*(u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27;
     return 1;
 }
 
@@ -804,8 +798,8 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
 u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
 {
     u32 index = args[0];
-    struct ObjList *list = owner->list;
-    struct Entity *entry = *(struct Entity **)((u8 *)list + 0x28 + (index << 2));
+    struct Room *room = owner->room;
+    struct Entity *entry = *(room->entries + index);
 
     obj_set_state((struct FieldObj *)entry, 0);
     obj_load_record((struct RecObj *)entry->sub294, entry->sub294->unk21, args[1], (void (*)(void *, s32))0, 0);
@@ -866,7 +860,7 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
 {
     struct MethodEntry *method;
     u32 slot = args->slot;
-    struct Entity *obj = *(struct Entity **)((u8 *)owner->list + slot * 4 + 0x28);
+    struct Entity *obj = *(owner->room->entries + slot);
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     if (args->wait != 0)
@@ -915,7 +909,7 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     struct PartySpriteRec **recordsPtr = &gPartySpriteRecs;
     u32 slot = *args++;
     struct PartySpriteRec *rec = &(*recordsPtr)[slot];
-    u16 recordSet = *(u16 *)((u8 *)owner->list + 0x126);
+    u16 recordSet = owner->room->unk126;
     u8 *block = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (recordSet << 2));
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
     u8 *spriteIds = block - ((block[3] << 8) | block[2]);
@@ -938,7 +932,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
     ((struct EffectKeyState *)gEffectState)->keys[slot] = args[0];
     if (args[0] != 0)
     {
-        apply_key_filter((struct Room *)owner->list, args[0]);
+        apply_key_filter(owner->room, args[0]);
         if (slot == 1)
         {
             if (ent != NULL)
@@ -955,7 +949,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
     }
     else
     {
-        apply_key_filter((struct Room *)owner->list, ((struct EffectKeyState *)gEffectState)->keys[0]);
+        apply_key_filter(owner->room, ((struct EffectKeyState *)gEffectState)->keys[0]);
         ((struct EffectKeyState *)gEffectState)->keySet = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
         ((struct EffectKeyState *)gEffectState)->mode = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
     }
@@ -978,7 +972,7 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
     u32 index = *args++;
 
     test = args;
-    entity = *(struct Entity **)((u8 *)owner->list + index * 4 + 0x28);
+    entity = *(owner->room->entries + index);
     record = (struct Record *)((u8 *)entity + 0x58);
     switch ((s32)test[0] >> 1)
     {
@@ -995,8 +989,8 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         passed = (entity->unk25 & 0x78) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
         break;
     case 4:
-        passed = ((s32)(owner->list->entries[118]->unk33C << 25) >> 25 == entity->unk54
-            || (s32)(owner->list->entries[119]->unk33C << 25) >> 25 == entity->unk54) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
+        passed = ((s32)(((struct Entity *)owner->room->subA)->unk33C << 25) >> 25 == entity->unk54
+            || (s32)(((struct Entity *)owner->room->subB)->unk33C << 25) >> 25 == entity->unk54) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
         break;
     case 5:
         passed = (test[0] & 1) == ((u32)entity->unk20C << 31) >> 31;
@@ -1127,7 +1121,7 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct
     s32 fixed_axis;
     u8 started;
 
-    target = *(struct Entity **)((u8 *)owner->list + args->slot * 4 + 0x28);
+    target = *(owner->room->entries + args->slot);
     fixed_axis = args->fixed_axis;
     switch (fixed_axis)
     {
@@ -1207,8 +1201,8 @@ u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Recor
         break;
     case 2:
         if (*args == -1)
-            *args = LIST_LEAD_HERO(owner->list);
-        target = *(struct Entity **)((u8 *)owner->list + *args * 4 + 0x28); /* owner->list->entries[*args] */
+            *args = ROOM_LEAD_HERO(owner->room);
+        target = *(owner->room->entries + *args);
         dir = (u8)direction_octant((u8 *)owner + 0x1C, obj->unkC, obj->unk10, target->unkC, target->unk10);
         break;
     case 3:
@@ -1597,8 +1591,8 @@ u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *t
             speed = packed << 8;
         track->z = speed;
     }
-    entity_camera_offset((struct Room *)owner->list, track->mode, &camX, &camY);
-    sprites_obj_set_move_target((struct Room *)owner->list, (track->flags >> 1) & 3, 1,
+    entity_camera_offset(owner->room, track->mode, &camX, &camY);
+    sprites_obj_set_move_target(owner->room, (track->flags >> 1) & 3, 1,
         camX + track->x - 0x78, camY + track->y - 0x70, *(s16 *)&track->z);
     rec->unkA0 = rec->unkA0 | 0x100;
     return 0;

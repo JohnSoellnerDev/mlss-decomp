@@ -26,17 +26,7 @@
 #include "globals.h"
 #include "struct/slot_entry.h"
 #include "script/object_cmds.h"
-
-struct ObjList
-{
-    u8 filler0[0x28];
-    void *entries[(0x208 - 0x28) / 4];
-    u8 unk208;
-    u8 filler209[0x25C - 0x209];
-    u32 unk25C;
-    u8 filler260[0x304 - 0x260];
-    void *table304;
-};
+#include "struct/room.h"
 
 
 
@@ -59,7 +49,7 @@ struct ListEntryArgs
 u32 obj_entry_command(struct OwnerObj *owner, void *unused, u32 *block)
 {
     u32 index = *block++;
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     void *obj = *(void **)(base + 0x28);
     s32 action = *block;
@@ -84,7 +74,7 @@ u32 obj_entry_command(struct OwnerObj *owner, void *unused, u32 *block)
 u32 obj_request_command(struct OwnerObj *owner, void *unused, u32 *block)
 {
     u32 entryIndex = *block++;
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 entryAddr = entryIndex * 4 + list;
     obj_request_entry(*(void **)(entryAddr + 0x28), *(u16 *)block);
     return 1;
@@ -126,7 +116,7 @@ u32 obj_request_halfword(void *unused0, void *obj, void *unused2, u16 *args)
 u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args)
 {
     struct Entity *target;
-    target = ((struct Entity **)((u8 *)owner->list + 0x28))[args[0]];
+    target = *(owner->room->entries + args[0]);
     obj_set_state((struct FieldObj *)target, 1);
     obj_sync_sub_slot((struct FieldObj *)target, args[3]);
     obj_set_cell_coord((struct FieldObj *)target, args[1], 0);
@@ -166,7 +156,7 @@ u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
 {
     struct Entity *obj;
     u32 slot = args[0];
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 entry = slot * 4 + list;
     obj = *(struct Entity **)(entry + 0x28);
     obj_set_state((struct FieldObj *)obj, 0);
@@ -188,7 +178,7 @@ u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
 u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block)
 {
     struct Entity *obj;
-    obj = ((struct Entity **)((u8 *)owner->list + 0x28))[block[0]];
+    obj = *(owner->room->entries + block[0]);
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, block[3]);
     obj_set_cell_coord((struct FieldObj *)obj, block[1], 0);
@@ -205,7 +195,7 @@ u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block)
 u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
 {
     u32 index = args[0];
-    u32 list_addr = (u32)owner->list;
+    u32 list_addr = (u32)owner->room;
     u32 slot_addr = index * 4 + list_addr;
     struct Entity *entity = *(struct Entity **)(slot_addr + 0x28);
     struct MethodEntry *method;
@@ -230,9 +220,9 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
 {
     struct Entity *entity;
     u32 index = args->index;
-    struct ObjList *list = owner->list;
+    struct Room *room = owner->room;
 
-    entity = *(struct Entity **)((u8 *)list + 0x28 + (index << 2));
+    entity = *(room->entries + index);
     obj_set_state((struct FieldObj *)entity, 1);
     obj_sync_sub_slot((struct FieldObj *)entity, 0);
     if (args->unk10 != 0)
@@ -253,7 +243,7 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
 u32 obj_set_state_entry(struct OwnerObj *owner, void *unused, u32 *block)
 {
     u32 index = *block++;
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     obj_set_state(*(void **)(base + 0x28), *(u8 *)block);
     return 1;
@@ -263,7 +253,7 @@ u32 obj_set_state_entry(struct OwnerObj *owner, void *unused, u32 *block)
 u32 cmd_apply_list_entry(struct OwnerObj *owner, void *unused, u32 *cmd)
 {
     u32 index = cmd[0];
-    u32 list = (u32)owner->list;
+    u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
     obj_apply_state_a(*(void **)(base + 0x28));
     return 1;
@@ -282,7 +272,7 @@ u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block)
 
     if (want != 0xFF)
     {
-        u32 pairFlags = owner->list->unk208;
+        u32 pairFlags = owner->room->flags208;
 
         if (((pairFlags << 29) >> 31) != want)
         {
@@ -290,20 +280,20 @@ u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block)
             bit4 = pairFlags & bit4;
             if (bit4 != 0)
             {
-                swap_sub_pair((struct SceneObj *)owner->list, block[1]);
+                swap_sub_pair((struct SceneObj *)owner->room, block[1]);
             }
             else
             {
-                start_sub_pair_step((struct SceneObj *)owner->list, block[1]);
+                start_sub_pair_step((struct SceneObj *)owner->room, block[1]);
             }
         }
         stored = block[0];
-        set_208_bit1_copy_100((struct Room *)owner->list);
+        set_208_bit1_copy_100(owner->room);
     }
     else
     {
         stored = 0xFF;
-        clear_208_bit1_set_351_bit6((struct Room *)owner->list);
+        clear_208_bit1_set_351_bit6(owner->room);
     }
     state = gEffectState;
     *(u32 *)(state + 0x528) = stored;
@@ -411,7 +401,7 @@ u32 cmd_toggle_flag(struct OwnerObj *owner, struct Entity *obj, void *unused, vo
 {
     u32 index = *block;
     if (index != 0x3F)
-        obj = ((struct Entity **)((u8 *)owner->list + 0x28))[index];
+        obj = *(owner->room->entries + index);
     ++block;
     {
         u32 flip = obj->sub294->unk11.bits.bit6;
@@ -428,7 +418,7 @@ u32 cmd_set_sprite_slot(struct OwnerObj *owner, void *obj, void *unused, volatil
     register void *target asm("r4") = obj;
     u32 listIndex = *block;
     if (listIndex != 0x3F)
-        target = ((struct ObjList *)((u8 *)self->list + listIndex * 4))->entries[0];
+        target = *(self->room->entries + listIndex);
     ++block;
     obj_set_sprite_slot(target, *block);
     return 1;
