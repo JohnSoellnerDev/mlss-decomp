@@ -474,7 +474,6 @@ struct ScreenTextList
 };
 
 extern struct ScreenTextList *gScreenRedrawLangList[];
-extern const struct ItemEntry gItemTable[];
 
 
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)

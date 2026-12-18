@@ -17,6 +17,7 @@
 #include "scene/obj_blocks.h"
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/slot_rect.h"
 #include "struct/obj_state.h"
@@ -419,7 +420,6 @@ struct PartyHero
 
 #define PARTY_HERO_COUNT 2
 
-extern u8 gItemTable[];
 extern u8 *gParty;
 extern void *gVarBitsDecodeFn;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
@@ -793,21 +793,10 @@ void *format_decimal(void *dst, u16 width, s32 value)
  * name in each language. */
 char *text_copy_entry(char *dst, u16 idx)
 {
-    u8 *items;
-    u8 *item;
-    u32 lang;
-    u8 **names;
     u8 *src;
     u8 *out;
-    u32 offset;
 
-    items = gItemTable;
-    offset = (idx & 0xFF) << 4;
-    items += 0xC;
-    item = items + offset;
-    lang = gSys.lang;
-    names = *(u8 ***)item;
-    src = *(u8 **)names[lang];
+    src = gItemTable[idx & 0xFF].names[gSys.lang][0];
     out = (u8 *)dst;
     while (*src != 0)
     {

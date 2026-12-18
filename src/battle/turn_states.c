@@ -31,6 +31,7 @@
 #include "gfx/sprite_list.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/flag_bits56.h"
 #include "struct/world_unk7_c.h"
@@ -1436,16 +1437,6 @@ struct MarkerBits
     u8 bit7 : 1;
 };
 
-/* One entry (16 bytes) of gItemTable. */
-struct ItemData
-{
-    u8 kind;
-    u8 filler1[4];
-    u8 b5;
-    u8 filler6[0xC - 6];
-    u32 **names; /* per language: the item's text block (names[lang][1] is its description) */
-};
-
 struct Node
 {
     u32 unk0;
@@ -1989,7 +1980,6 @@ void hero_select_pick_step(struct MenuOwner *owner)
     set_slot_value(0x47, -1);
 }
 
-extern struct ItemData gItemTable[];
 extern u8 **gStatusTextTable[];
 
 /* The walking pose for a figure's body (actions 0 and 0xE become 1). */

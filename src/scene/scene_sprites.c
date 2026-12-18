@@ -11,6 +11,7 @@
 #include "effect/effect_state.h"
 #include "scene/scene_sprites.h"
 #include "struct/sys.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/ent_desc.h"
 #include "struct/ent_desc1.h"
@@ -402,7 +403,6 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
         set_slot_value(gSlotByCount[count], -1);
 }
 
-extern u8 gItemTable[];
 extern u8 *gPrefixPtr;
 
 struct FcBits

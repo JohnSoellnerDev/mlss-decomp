@@ -605,17 +605,6 @@ struct ItemCounts
     u8 count[1];
 };
 
-struct ItemRow
-{
-    u8 kind;
-    u8 unk1;
-    u8 icon;
-    u8 filler3[0x5];
-    u16 bonus;
-    u8 fillerA[0x2];
-    u32 **names;
-};
-
     struct KeyWord
     {
         u16 low : 10;

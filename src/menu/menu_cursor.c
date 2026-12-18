@@ -539,7 +539,6 @@ struct Party
 };
 
 extern struct Party *gParty;
-extern const struct ItemEntry gItemTable[];
 extern const struct IconPair gIconPtrs;
 
 struct ObjNode;

@@ -5,7 +5,6 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/menu_keys.h"
-#include "struct/menu_item_entry.h"
 #include "struct/gear_row.h"
 #include "struct/sub_obj.h"
 #include "struct/sys.h"
@@ -28,6 +27,7 @@
 #include "menu/menu_screen.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 
 
@@ -192,7 +192,6 @@ extern const u8 gMenuOwnerTag[];
 extern const struct MenuStageTables gMenuStageTables;
 extern const u8 gMenuRowIds[];
 extern const u8 gMenuListCounts[];
-extern const struct MenuItemEntry gItemTable[];
 void decompress_routine_tail(void);
 
 void menu_screen_state_step(struct MenuObj *obj)
@@ -1644,7 +1643,7 @@ rows:
             role = 0;
             if (idx < obj->countAA)
             {
-                rowTile = 0x1CC + gItemTable[item].tile2;
+                rowTile = 0x1CC + gItemTable[item].icon;
             }
             else if (obj->countAA <= idx && idx < obj->countAA + obj->countAE && obj->countAE != 0)
             {
@@ -1815,7 +1814,7 @@ rows:
 
         if ((obj->cursorC4 & 0x7F) < obj->countAA)
         {
-            tailTile = 0x1CC + gItemTable[item].tile2;
+            tailTile = 0x1CC + gItemTable[item].icon;
             carriedCount = gParty->items[item];
         }
         else if (obj->countAA <= (obj->cursorC4 & 0x7F) && (obj->cursorC4 & 0x7F) < obj->countAA + obj->countAE

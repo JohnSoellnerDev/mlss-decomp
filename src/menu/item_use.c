@@ -10,17 +10,11 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/bro_stats_block.h"
+#include "struct/item_entry.h"
+#include "globals.h"
 
 extern u8 *gParty;
-struct ItemRec
-{
-    u8 unk0;
-    u8 unk1;
-    u8 filler2[14];
-};
-
 extern const u8 gDropRollTable[];
-extern struct ItemRec gItemTable[];
 void give_reward(u32 item, u32 amount, u32 flag);
 
 /* One hero's record in gParty (Mario, then Luigi), as in text/text_window.c. */
@@ -55,7 +49,7 @@ struct PartyHero
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     const u8 *entry;
-    struct ItemRec *items;
+    const struct ItemEntry *items;
     u32 drop;
     u32 amount;
     u32 count;
@@ -115,7 +109,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         break;
     case 4:
         items = gItemTable;
-        drop = items[amount].unk1;
+        drop = items[amount].tile1;
         break;
     case 5:
         drop = 5;
@@ -162,7 +156,7 @@ u8 build_menu_list(u8 *out, u8 mask, u8 mode)
             if (mode == 1 ? (lists[mode][i >> 3] >> (i & 7)) & 1
                           : (lists[mode][i] != 0 && lists[mode][i] != 0xFF))
             {
-                if (mode != 0 || (gItemTable[i].filler2[2] & mask))
+                if (mode != 0 || (gItemTable[i].flags4 & mask))
                 {
                     count++;
                     if (out != NULL)
@@ -251,12 +245,12 @@ u32 text_block_busy(void)
     return result;
 }
 
-/* Which bro an owned item can be used on, by item kind (item[0]): 0 or 1, 0xFD or 0xFE when either
+/* Which bro an owned item can be used on, by item kind (item->kind): 0 or 1, 0xFD or 0xFE when either
  * bro can take it, 0xFF when it is not owned or would have no effect. Case 10 picks the first bro whose
  * six base stats are not all at 999. */
 u32 text_slot_status(u8 id)
 {
-    u8 *item = (u8 *)gItemTable + (id << 4);
+    const struct ItemEntry *item = &gItemTable[id];
     u32 result = 0xFF;
     u8 *counts;
     struct PartyHero *heroes;
@@ -268,7 +262,7 @@ u32 text_slot_status(u8 id)
     if (counts[id] == 0xFF || counts[id] == 0)
         return 0xFF;
 
-    switch (item[0])
+    switch (item->kind)
     {
     case 1:
         if (id >= 4 && id <= 7)
@@ -472,15 +466,6 @@ static inline s32 text_raise(u16 *p, s32 range, s32 step)
 
 #define STAT_MAX 999
 
-// An entry of gItemTable (16 bytes per item id).
-struct ItemDef
-{
-    u8 kind; // enum ItemKind
-    u8 filler1[7];
-    u16 amount; // or ITEM_AMOUNT_QUARTER/HALF/FULL for restoring items
-    u8 fillerA[6];
-};
-
 #define ITEM_TARGET_BOTH 0xFD // text_slot_set target: both bros
 #define ITEM_STAT_NONE 0xFF   // text_slot_set stat: none chosen
 
@@ -506,7 +491,7 @@ enum ItemKind
 // Note: raising max BP clamps maxBpBase twice and never maxBp (original behaviour).
 u32 text_slot_set(u8 id, u8 target, u8 stat)
 {
-    struct ItemDef *item = (struct ItemDef *)((u8 *)gItemTable + (id << 4));
+    const struct ItemEntry *item = &gItemTable[id];
     u8 kind;
 
     if (((struct ItemCounts *)gParty)->count[id] == 0xFF)

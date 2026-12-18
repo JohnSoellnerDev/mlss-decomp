@@ -9,6 +9,7 @@ struct GameState;
 struct Gear8Row;
 struct GearRow;
 struct IoShadow;
+struct ItemEntry;
 struct Layer3Info;
 struct LevelExp;
 struct MotionEntry;
@@ -148,6 +149,7 @@ extern u32 gTextModePtrs[];
 extern u32 gTextHalfPtrs[];
 extern const u16 gTextWidthTable[]; /* text box height in tiles, by box size */
 extern const struct LevelExp gLevelExpTable[2][99];
+extern const struct ItemEntry gItemTable[];
 extern const struct SymbolEntry gSymbolTable[];
 extern const struct TextRow12 gStringTable12[];
 extern struct GearRow gRowTableC[];

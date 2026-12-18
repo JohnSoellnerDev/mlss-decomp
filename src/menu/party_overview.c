@@ -11,6 +11,7 @@
 #include "menu/party_stats.h"
 #include "text/text_window.h"
 #include "structs.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 
 
@@ -93,7 +94,6 @@ u32 draw_party_overview(u8 *screen, u32 oam)
 }
 
 
-extern struct ItemRow gItemTable[];
 extern const u16 gListRowTileTable[];
 extern const u16 gMaxValueTable[];
 
@@ -170,7 +170,7 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
         }
         for (member = 0; member < 2; member++)
         {
-            struct ItemRow *row = &gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]];
+            const struct ItemEntry *row = &gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]];
             struct BroStats *bro = &gParty->bros[member];
             u16 cur[6] = { bro->maxHpBase, bro->def, bro->stache, bro->maxBpBase, bro->pow, bro->speed };
             u16 max[6];
@@ -184,10 +184,10 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
                 oam = draw_decimal_sprites(0x11, cur[stat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
                 if (cur[stat] > max[stat])
                     goto portraits;
-                if (cur[stat] + row->bonus >= max[stat])
+                if (cur[stat] + row->amount >= max[stat])
                     oam = draw_decimal_sprites(0, max[stat], oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
                 else
-                    oam = draw_decimal_sprites(0, cur[stat] + row->bonus, oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                    oam = draw_decimal_sprites(0, cur[stat] + row->amount, oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
                 oam = (u32)draw_sprite((u16 *)oam, (s16)(0xC2 - member * 0x70), 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             }
             else if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind == 10)
@@ -195,7 +195,7 @@ u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
                 oam = draw_decimal_sprites(0x11, cur[obj->pickedStat], oam, (u16)(0xA8 - member * 0x70), 0x6C, 3, -1, -1);
                 if (cur[obj->pickedStat] == max[obj->pickedStat])
                     goto portraits;
-                oam = draw_decimal_sprites(0, cur[obj->pickedStat] + row->bonus, oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
+                oam = draw_decimal_sprites(0, cur[obj->pickedStat] + row->amount, oam, (u16)(0xC8 - member * 0x70), 0x6C, 3, -1, -1);
                 oam = (u32)draw_sprite((u16 *)oam, (s16)(0xC2 - member * 0x70), 0x74, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             }
             else

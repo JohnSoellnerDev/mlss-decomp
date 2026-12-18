@@ -51,7 +51,6 @@
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
 extern u8 *gParty;
-extern struct ItemEntry gItemTable[];
 
 
 /*
@@ -238,8 +237,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         {
             u32 slotMask = 0x7F;
             s32 *spawnId = &obj->paramA8;
-            u8 *table = (u8 *)gItemTable;
-            s32 id = (table[(slotMask & *(volatile u8 *)itemCode) * 16 + 2] & 7) + 0x4188;
+            s32 id = (gItemTable[slotMask & *(volatile u8 *)itemCode].icon & 7) + 0x4188;
 
             *spawnId = id;
             ensure_code_entry(id);
@@ -1148,8 +1146,7 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
     {
         u32 indexMask = 0x7F;
         u32 *codeIdSlot = &obj->paramA8;
-        u8 *itemTable = (u8 *)gItemTable;
-        u32 codeId = (itemTable[(indexMask & *(volatile u8 *)heldItem) * 16 + 2] & 7) + 0x4188;
+        u32 codeId = (gItemTable[indexMask & *(volatile u8 *)heldItem].icon & 7) + 0x4188;
 
         *codeIdSlot = codeId;
         ensure_code_entry(codeId);

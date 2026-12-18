@@ -30,6 +30,7 @@
 #include "actor/actor_candidates.h"
 #include "menu/result_screen.h"
 #include "text/text_window.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/world_slot_table.h"
 #include "struct/work_rec.h"
@@ -131,7 +132,6 @@ struct WorkHits
     u8 hitCounts[4];
 };
 extern u8 *gParty;
-extern u8 gItemTable[];
 
 /* A slot index below WORLD_SLOT_COUNT is an object of gWorld->slots; the others are objects of
    gWorkBuf, WORK_SLOT_OBJ_SIZE bytes each, indexed from gWorkBuf + WORK_SLOT_OBJS. */
@@ -442,7 +442,6 @@ u32 change_item_count(u8 index, s16 amount)
   u8 *counters = gParty + 0x8A;
   s16 left = gWorld->count2;
   u8 *counter;
-  u8 *table;
   for (; left != 0; left--, entry++)
   {
     if ((*entry) == index)
@@ -483,8 +482,7 @@ u32 change_item_count(u8 index, s16 amount)
       amount = 99 - *counter;
     }
     give_reward(4, index, (u8) amount);
-    table = gItemTable;
-    if ((table + (index << 4))[2] == 0)
+    if (gItemTable[index].icon == 0)
     {
       bro_recalc_both();
     }
@@ -508,8 +506,7 @@ u32 change_item_count(u8 index, s16 amount)
       counters[index] = 0;
       gWorld->count2--;
     }
-    table = gItemTable;
-    if ((table + (index << 4))[2] == 0)
+    if (gItemTable[index].icon == 0)
     {
       bro_recalc_both();
     }

@@ -30,6 +30,7 @@
 #include "system/mt19937.h"
 #include "text/text_printer.h"
 #include "system/interwork_glue.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 
 struct AnimObj
@@ -2987,7 +2988,6 @@ static inline struct Fig *fig_handle(struct Fig *f)
 }
 
 
-extern const struct ItemRow gItemTable[];
 extern u32 *gTextLangTable[];
 
 struct EffRow
@@ -3199,7 +3199,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 pal = 3;
             }
             y = (u16)(row * 0xB + 1);
-            draw_text(bank, 0xF, 8, y, (u8 *)(*gItemTable[item].names[gSys.lang]), pal);
+            draw_text(bank, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
             vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, 0);
             break;
         }
@@ -3308,16 +3308,14 @@ void draw_obj_display(void *obj)
         {
             s32 y = i * 11;
             s32 idx = *scroll + i;
-            u8 *entry;
-            u32 itemKind;
+            u32 icon;
 
             if (idx >= gWorld->count2)
                 idx -= gWorld->count2;
-            entry = (u8 *)gItemTable + gWorld->table32C[idx] * 16;
-            itemKind = entry[2];
+            icon = gItemTable[gWorld->table32C[idx]].icon;
             *oam++ = (y + 0x21) & 0xFF;
             *oam++ = 0x6E;
-            *oam = (itemKind + 0xA8) | (((itemKind == 5 || itemKind == 7) ? 1 : 0) + 11) << 12;
+            *oam = (icon + 0xA8) | (((icon == 5 || icon == 7) ? 1 : 0) + 11) << 12;
             oam += 2;
         }
         gSys.oamCur = oam;

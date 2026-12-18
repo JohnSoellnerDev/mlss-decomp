@@ -7,7 +7,6 @@
 #include "struct/status_obj_rec.h"
 #include "struct/obj_lists.h"
 #include "struct/party.h"
-#include "struct/menu_item_entry.h"
 #include "struct/menu_sub.h"
 #include "struct/view_owner.h"
 #include "struct/status_sprite.h"
@@ -39,6 +38,7 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "struct/gear_row.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/io_shadow.h"
 
@@ -114,7 +114,6 @@ struct MenuList
     u8 unkC6;
 };
 
-extern struct MenuItemEntry gItemTable[];
 extern const u8 gScreenTagOpen[];
 extern struct ObjLists gObjLists;
 
@@ -530,11 +529,8 @@ void menu_cursor_update(struct MenuList *menu)
 {
     if ((menu->cursorC4 & 0x7F) < menu->firstAA)
     {
-        const u8 *items;
-
         menu->kindB6 = 3;
-        items = (const u8 *)gItemTable;
-        menu->indexB4 = items[menu->items40[menu->cursorC4 & 0x7F] * 16 + 3];
+        menu->indexB4 = gItemTable[menu->items40[menu->cursorC4 & 0x7F]].index3;
     }
     else if (menu->firstAA <= (menu->cursorC4 & 0x7F) && (menu->cursorC4 & 0x7F) < menu->firstAA + menu->countAE
              && menu->countAE != 0)

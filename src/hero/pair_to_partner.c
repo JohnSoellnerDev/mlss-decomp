@@ -33,6 +33,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/gear_row.h"
+#include "struct/item_entry.h"
 #include "globals.h"
 
 
@@ -519,15 +520,6 @@ struct HeroDrops
     u16 item0 : 11;
     u16 weight1 : 5;
     u16 item1 : 11;
-};
-
-/* gItemTable rows (0x10 bytes) and gRowTable / gRowTableC rows (0x14 bytes). */
-struct HeroItemRow
-{
-    u8 filler0[0x02];
-    u8 fx;
-    u8 filler3[0x0C - 0x03];
-    u32 **names;
 };
 
 /* Actor.flags78 bits 5-7. */
@@ -1149,7 +1141,6 @@ void hero_a_key_toggle_step(struct Actor *body)
 }
 
 extern const u8 gAttachPhaseTable[];
-extern const struct HeroItemRow gItemTable[];
 /* Attach step of a hero pair: while A is pressed, body_a presses its way to the
    partner's drop, and when the press count is high enough the partner gives up
    an item (a reward for the slot machine), and the attach ends with the pair arriving. */
@@ -1200,7 +1191,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             item_kind = item_id >> 7;
             if (item_kind == 4)
             {
-                fx_id = gItemTable[item_id & 0x7F].fx + 0x4188;
+                fx_id = gItemTable[item_id & 0x7F].icon + 0x4188;
                 show_slot4_text_left((void *)(*gItemTable[item_id & 0x7F].names[gSys.lang]));
                 set_slot_value(0x67, -1);
             }

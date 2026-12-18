@@ -307,7 +307,6 @@ struct ListNode
 extern u8 *gParty;
 
 /* Table records that start with (or hold) a per-language list of text pointers. */
-extern const struct ItemEntry gItemTable[];
 extern u8 **gStatusDefaultTextTable[];
 /* Draws the status rows (each 0xB lines apart, starting at owner->timer) with their icon, value
    and name, until the rows are done or the frame's scanline passes 0x8C. It then copies the rows'
