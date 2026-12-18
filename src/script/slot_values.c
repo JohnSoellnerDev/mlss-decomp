@@ -1110,7 +1110,7 @@ u32 owner_state_copy(struct Owner *owner, struct CopyNode *node)
 }
 
 /* Marks the owner's state as busy: sets shakeCtrl.stop to 1, which owner_state_copy waits on. Returns 1. */
-u32 owner_state_set(struct Owner *owner)
+u32 owner_state_set(struct Owner *owner, void *unused)
 {
     owner->unk2C->shakeCtrl.bits.stop = 1;
     return 1;
@@ -1174,7 +1174,7 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
 }
 
 /* Script command that does nothing and reports success (1) at once. */
-u32 cmd_noop(void)
+u32 cmd_noop(void *unused0, void *unused1, u32 *args)
 {
     return 1;
 }
@@ -1360,7 +1360,7 @@ struct Flags110
 };
 
 /* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0. Returns 1 (done). */
-u32 cmd_slot_flag_20(void *obj, u32 unused, u32 *args)
+u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
 {
     u8 *slot = ((u8 *)gWorld->slots[args[1]]);
     u32 flag = 0;
@@ -1375,7 +1375,7 @@ u32 cmd_slot_flag_20(void *obj, u32 unused, u32 *args)
 
 /* Script command: picks the slot entry by args[0], then sets its halfword at +0xD0 to args[1], its 7-bit field
  * at +0xD4 to args[2] with bit 7 set, and its halfword at +0xD2 to args[3]. Returns 1 (done). */
-u32 cmd_slot_set_fields(struct OwnerObj *obj, u32 unused, u32 *p)
+u32 cmd_slot_set_fields(struct OwnerObj *obj, void *unused, u32 *p)
 {
     u8 *entry = (u8 *)gWorld->slots[*(p++)];
     long value = *(p++);
@@ -1421,7 +1421,7 @@ u32 obj_slot_set_fields(struct OwnerObj *owner, u8 *node, u32 *args)
 /* Script command 0x74: when args[0] is negative, takes the current record (world +0x7C); otherwise
  * takes slot args[0] of the world's slot table. If that record's +0x54 word is set, its target at +8
  * goes to set_targets_from_record. Always returns 1. */
-u32 cmd_call_cf0(void *obj, u32 unused, s32 *args)
+u32 cmd_call_cf0(void *obj, void *unused, s32 *args)
 {
     u8 *world = (u8 *)gWorld;
     u8 *cur = *(u8 **)(world + 0x7C);
@@ -1494,7 +1494,7 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
 }
 
 /* Script command: stores args[0] in the u16 at gWorld + 0x2B4 and sets bit 3 of the byte at gWorld + 0x2C1. Always returns 1. */
-u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
+u32 cmd_world_flag_2b4(void *obj, void *unused, u32 *args)
 {
     u8 *world = (u8 *)gWorld;
     u32 value = args[0];
@@ -1506,7 +1506,7 @@ u32 cmd_world_flag_2b4(void *obj, u32 unused, u32 *args)
 
 /* Script command: sets which of the 10 key bits are enabled from args[0]. A set bit in args[0] means
  * that key is disabled, so the stored enable mask is its inverse. */
-u32 cmd_key_word(void *obj, u32 unused, u32 *args)
+u32 cmd_key_word(void *obj, void *unused, u32 *args)
 {
     struct Sys *sys = &gSys;
     u16 enable = ~*args & 0x3FF;
@@ -1517,7 +1517,7 @@ u32 cmd_key_word(void *obj, u32 unused, u32 *args)
 
 /* Script command: swaps two of the world's 8 slots, args[0] and args[1] (slot pointers at gWorld + 0x58),
  * and stores each object's new slot index at its byte 0xF4. */
-u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
+u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
 {
     u8 *world = (u8 *)gWorld;
     u32 indexA = args[0];
@@ -1539,7 +1539,7 @@ u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
    spawns the slot markers (or only sets their callbacks when the value is 0), 1 sets the world flag,
    2 stores (value == 0) in gWorld bit 3 and updates or releases the slot objects, 3 starts or
    releases the timer display, 4 stores the value in gWorld bit 4. Returns 1. */
-u32 world_cmds_cmd_world_mode(void *obj, u32 unused, u32 *args)
+u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
 {
     switch (*args++)
     {
@@ -1593,7 +1593,7 @@ struct EffectMode
 /* Script command 0x6C: sets the effect's 2-bit mode from the command's first argument: mode 0 when
    bit 0 is set, otherwise mode 1 when bit 1 is set and mode 2 when it isn't. Then makes the world
    apply the hero stats again (state_apply_hero_stats). */
-u32 cmd_effect_mode(void *obj, u32 unused, u32 *args)
+u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
 {
     u8 *effect = (u8 *)gWorld->oldEffect;
     u32 op = *args;
@@ -1716,7 +1716,7 @@ u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
 
 /* Script command: sets the world's flag at gWorld + 0x2F8 (flag2F8) to 1 when args[0] is 0, and to 0
  * when args[0] is 1. Other values leave it alone. Always returns 1. */
-u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *args)
+u32 cmd_world_flag_2f8(void *obj, void *unused, u32 *args)
 {
     u8 *dst;
     u8 val;
@@ -1741,7 +1741,7 @@ u32 cmd_world_flag_2f8(void *obj, u32 unused, u32 *args)
 // Script command: refreshes slot args[0] (its view, record and flag 6), then marks the slot's
 // entry as changed (bit 4 of the byte at +0x12). Slots below 8 live in the world's slot table;
 // higher numbers index the work buffer. Returns 1.
-u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *args)
+u32 cmd_slot_refresh(struct OwnerObj *obj, void *unused, s16 *args)
 {
     u8 *entry;
     s32 slot;
@@ -1776,7 +1776,7 @@ u32 cmd_slot_refresh(struct OwnerObj *obj, u32 unused, s16 *args)
  * slot for the current base (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well)
  * to that position. Returns 0.
  */
-u32 cmd_slot_shift_pos(struct OwnerObj *obj, u32 unused, s32 *args)
+u32 cmd_slot_shift_pos(struct OwnerObj *obj, void *unused, s32 *args)
 {
     u8 slotBase = obj->state[0x179C];
     u8 slot;
@@ -1799,7 +1799,7 @@ u32 cmd_slot_shift_pos(struct OwnerObj *obj, u32 unused, s32 *args)
  * Script command: reads the position of slot args[0] and sets the owner's slot for the current base
  * (state byte 0x179C: 1-6 map to slots 0-5, 7 and up to 0-5 as well) to that position. Returns 0.
  */
-u32 cmd_slot_resync_pos(struct OwnerObj *obj, u32 unused, s16 *args)
+u32 cmd_slot_resync_pos(struct OwnerObj *obj, void *unused, s16 *args)
 {
     u8 slotBase = obj->state[0x179C];
     u8 slot;

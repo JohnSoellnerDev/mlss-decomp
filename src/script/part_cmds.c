@@ -122,8 +122,10 @@ u32 cmd_slot_set_stream(struct OwnerObj *obj, u8 *node, u32 *stream)
 /* Wait command: the source selects a world flag (0: the word at gWorld + 0x40; 1: bit 1 of the world's
    flagsB, which is cleared when read; 2: bit 0 of flagsB). Once it is set, copies rec[5] into rec[0] and
    finishes (returns 0); until then the script keeps waiting (returns 1). */
-u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *rec, u32 *p, u32 flag)
+u32 cmd_wait_flag_copy(struct OwnerObj *obj, u32 *rec, u32 *p)
 {
+    u32 flag;
+
     switch ((s32)*p)
     {
     case 0:
@@ -299,7 +301,7 @@ u32 cmd_reset_obj_part(struct OwnerObj *obj, u8 *state, u32 *params, u8 slot)
 
 /* Command handler: for part p[0] of the owner's state (0x100 bytes per part), clears the u16 at +0x7A0
    and shifts the u32 at +0x704 down into +0x700 (the previous value is dropped). Returns 1 (done). */
-u32 cmd_part_shift(struct OwnerObj *obj, u32 unused, u32 *p)
+u32 cmd_part_shift(struct OwnerObj *obj, void *unused, u32 *p)
 {
     u8 *part = obj->state + (p[0] << 8);
     u8 *base = part + 0x700;
@@ -341,7 +343,7 @@ u32 cmd_find_part_copy(struct OwnerObj *obj, u32 *dst, u32 *args, u8 key)
 }
 /* Script command: args[0] == 0 sets, == 1 clears, bit 0x4 of the u16 flags at +0x7A0 of part record
  * args[1] (records are 0x100 bytes from the owner's state). Any other op does nothing. Returns 1. */
-u32 cmd_part_flag4(struct OwnerObj *obj, u32 unused, u32 *args)
+u32 cmd_part_flag4(struct OwnerObj *obj, void *unused, u32 *args)
 {
     u16 flagBit = 4;
     u8 *part = obj->state + (args[1] << 8);
