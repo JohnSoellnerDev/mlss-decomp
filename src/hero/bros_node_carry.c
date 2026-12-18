@@ -264,7 +264,7 @@ after_zero:
     set_slot_value(0x158, -1);
     {
         struct Sprite *spr = (struct Sprite *)body_a->heroNode;
-        obj_load_record((struct RecObj *)spr, 1, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(spr, 1, -1, (void (*)(void *, s32))0, 0);
         spr->flags.bits.mode = 0;
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -952,7 +952,7 @@ after_zero:
     {
         struct HeroNode *rec = heroBody->heroNode;
 
-        obj_load_record((struct RecObj *)rec, 1, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)rec, 1, -1, (void (*)(void *, s32))0, 0);
         ((struct Sprite *)rec)->flags.bits.mode = 0;
     }
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)

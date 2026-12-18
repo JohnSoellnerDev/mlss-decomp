@@ -290,14 +290,14 @@ void obj_list_pass_0a8c(void)
                     obj->flags29.bits.sharesPal = 0;
                 }
                 rangeShared = 0;
-                if (obj->block44 != 0)
+                if (obj->block44 != NULL)
                 {
                     if (list->mode & 1)
                     {
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (*(u32 *)earlier->block48 == 0 && !(earlier->flags.byte & 0x20)
+                            if (*earlier->block48 == 0 && !(earlier->flags.byte & 0x20)
                                 && (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF)
                                 && earlier->unk18 == obj->unk18
                                 && earlier->unk1A == obj->unk1A
@@ -329,7 +329,7 @@ void obj_list_pass_0a8c(void)
                 }
                 oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->oamUsed));
                 palNext += ((u32)*(u16 *)&obj->unk10 << 22) >> 28;
-                if (obj->block44 != 0 && !rangeShared)
+                if (obj->block44 != NULL && !rangeShared)
                     rangeNext += obj->rangeLen;
             }
             obj = obj->next;

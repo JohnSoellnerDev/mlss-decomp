@@ -1424,7 +1424,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             owner->unk72 = attr;
             owner->sprite->callback5C = flush_pending_count;
             owner->sprite->flags29.bits.bit1 = 0;
-            owner->sprite->data60 = owner->part;
+            owner->sprite->data60 = (s32)owner->part;
             return 0;
         case 9:
             routine = start_obj_frame;

@@ -1194,7 +1194,7 @@ void pair_state_2e_3a(struct Room *obj)
             {
                 u8 *bSprite = (u8 *)obj->subB->sprite;
 
-                obj_load_record((struct RecObj *)bSprite, bSprite[0x21] + 5, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)bSprite, bSprite[0x21] + 5, 0, (void (*)(void *, s32))0, 0);
             }
             {
                 struct PairSub *b = obj->subB;

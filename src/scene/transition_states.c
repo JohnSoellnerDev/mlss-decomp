@@ -109,22 +109,22 @@ void obj_create_sprite_record(struct SlideSprite *obj)
     obj->unk04 = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
     switch (gSys.lang) {
     case 0:
-        obj_load_record((struct RecObj *)obj->unk04, 0x1C, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->unk04, 0x1C, -1, (void (*)(void *, s32))0, 0);
         break;
     case 1:
-        obj_load_record((struct RecObj *)obj->unk04, 0x1D, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->unk04, 0x1D, -1, (void (*)(void *, s32))0, 0);
         break;
     case 2:
-        obj_load_record((struct RecObj *)obj->unk04, 0x1E, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->unk04, 0x1E, -1, (void (*)(void *, s32))0, 0);
         break;
     case 3:
-        obj_load_record((struct RecObj *)obj->unk04, 0x1F, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->unk04, 0x1F, -1, (void (*)(void *, s32))0, 0);
         break;
     case 4:
-        obj_load_record((struct RecObj *)obj->unk04, 0x20, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->unk04, 0x20, -1, (void (*)(void *, s32))0, 0);
         break;
     default:
-        obj_load_record((struct RecObj *)obj->unk04, 0x1B, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->unk04, 0x1B, -1, (void (*)(void *, s32))0, 0);
         break;
     }
     sprite_update_cd0(obj->unk04);
@@ -2968,7 +2968,7 @@ struct TransView *obj_create_e280(struct TransView *obj, void *record, u16 kind)
     obj->unk3C = 0;
     obj_create_sprite_c0(obj);
     obj->unk40 = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)obj->unk40);
     sub = obj->unk40;
     flags = sub->unk12.byte;
@@ -3037,7 +3037,7 @@ struct TransView *obj_create_e2c0(struct TransView *obj, void *record, u16 kind)
     obj->unk3C = 0;
     obj_create_sprite((struct TransObj *)obj, 0);
     obj->unk40 = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)obj->unk40);
     sprite = obj->unk40;
     spriteFlags = sprite->unk12.byte;

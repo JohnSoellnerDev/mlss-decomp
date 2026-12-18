@@ -626,7 +626,7 @@ void hero_pair_follow_step(struct Actor *body)
     zLimit = body_b->ofsZ - 0xC;
     if (body_a->posZ / 0x100 < zLimit)
     {
-        if ((s16)body_b->sprite->scale == 0x100)
+        if (body_b->sprite->scale == 0x100)
             set_slot_value(0x7C, -1);
         body_b->sprite->scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body_a->posZ, zLimit);
     }
@@ -774,15 +774,15 @@ void hero_a_link_to_partner_fx(struct Actor *body)
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
-    s32 scale;
+    u16 scale;
     s32 result;
 
     step_motion(body_a);
     scale = body_b->sprite->scale;
-    if ((s16)body_b->sprite->scale <= 0xFF)
+    if (body_b->sprite->scale <= 0xFF)
     {
         body_b->sprite->scale = scale + 0x10;
-        if ((s16)body_b->sprite->scale > 0x100)
+        if (body_b->sprite->scale > 0x100)
             body_b->sprite->scale = 0x100;
     }
     if ((body_a->flags & HERO_FLAG_PROGRESS_DONE) != 0)
@@ -1014,14 +1014,14 @@ void hero_a_active_step_12(struct Actor *body)
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
-    s32 scale;
+    u16 scale;
 
     step_motion(body_a);
     scale = body_b->sprite->scale;
-    if ((s16)body_b->sprite->scale <= 0xFF)
+    if (body_b->sprite->scale <= 0xFF)
     {
         body_b->sprite->scale = scale + 0x10;
-        if ((s16)body_b->sprite->scale > 0x100)
+        if (body_b->sprite->scale > 0x100)
             body_b->sprite->scale = 0x100;
     }
     if ((body_a->flags & HERO_FLAG_PROGRESS_DONE) != 0)

@@ -415,7 +415,7 @@ void pair_state_7a_7f(struct Room *obj)
                 {
                     if (entry->tick == obj->timer26E)
                     {
-                        obj_load_record((struct RecObj *)obj->subB->rec, entry->rec, 0, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct Sprite *)obj->subB->rec, entry->rec, 0, (void (*)(void *, s32))0, 0);
                         if (obj->timer26E == 0x3B)
                         {
                             sound_stop_song(0x87);
@@ -468,7 +468,7 @@ void pair_state_7a_7f(struct Room *obj)
                 obj->subA->state4 = 0x79;
                 b2->state4 = 0x79;
             }
-            obj_load_record((struct RecObj *)(*slotB)->rec, 5, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)(*slotB)->rec, 5, 0, (void (*)(void *, s32))0, 0);
             (*slotB)->rec->flags12.bits.mode = 1;
             break;
         }
@@ -496,7 +496,7 @@ void pair_state_7a_7f(struct Room *obj)
             pair_turn_and_sample((struct SceneObj *)obj, 0);
             ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 1;
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 2;
-            obj_load_record((struct RecObj *)(*slotB)->rec, 6, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)(*slotB)->rec, 6, 0, (void (*)(void *, s32))0, 0);
             obj_set_id((struct UnitObj *)(*slotA), 0x1035);
             obj_set_id((struct UnitObj *)(*slotB), 0x104C);
             obj->timer26E = 0xF0;

@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
-#include "struct/rec_obj.h"
 #include "struct/actor.h"
 
 // The child takes over bits 5 and 6 of the parent's flag byte at +0x77.

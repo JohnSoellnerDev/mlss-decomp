@@ -301,7 +301,7 @@ void obj_update_entities(struct EntObj *obj)
       {
         obj_set_sprite_link((struct FieldObj *)e, 0);
         ((struct Lo3Bits *) (&(*slot)->flags214))->lo3 = 0;
-        obj_load_record((struct RecObj *)(*slot)->record, 0, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)(*slot)->record, 0, 0, (void (*)(void *, s32))0, 0);
         ((struct RecBits12 *) (&(*slot)->record->flags12))->b12 = 0;
         ((struct RecBits12 *) (&(*slot)->record->flags12))->b3 = 0;
       }

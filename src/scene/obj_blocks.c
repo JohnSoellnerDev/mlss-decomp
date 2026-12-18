@@ -122,7 +122,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
     u8 *dataTbl;
     u8 *src;
     u32 palette;
-    s32 part;
+    u16 *part;
 
     if (index != -1)
     {
@@ -157,9 +157,9 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
             struct Sys *sys = &gSys;
 
             if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-                part = (s32)gPartListsB[bank2][index2];
+                part = gPartListsB[bank2][index2];
             else
-                part = (s32)gPartListsA[bank2][index2];
+                part = gPartListsA[bank2][index2];
         }
         if (tiles == -1)
         {
@@ -253,7 +253,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     u8 *dataTbl;
     u8 *dataSrc;
     u32 palette;
-    s32 partList;
+    u16 *partList;
 
     if (obj->key16 != 0xFFFF)
     {
@@ -310,9 +310,9 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
         struct Sys *sys = &gSys;
 
         if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-            partList = (s32)gPartListsB[bank2][index2];
+            partList = gPartListsB[bank2][index2];
         else
-            partList = (s32)gPartListsA[bank2][index2];
+            partList = gPartListsA[bank2][index2];
     }
     if (tiles == -1)
     {
@@ -675,7 +675,7 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
             if ((mode == 0 && other->unk18 == obj->unk18)
                 || (mode == 1 && other->unk1A == obj->unk1A)
                 || (mode == 3 && other->rangeStart == obj->rangeStart)
-                || (mode == 4 && other->unk18 == obj->unk18 && other->block44 == 0))
+                || (mode == 4 && other->unk18 == obj->unk18 && other->block44 == NULL))
                 return (u32)other;
         }
         other = other->next;
@@ -700,7 +700,7 @@ static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
  * (find_block_kind) or allocates one, and points obj's data at it. A link block (kind 3) holds the
  * object's offset table, or table - w when the table carries one. Without a link block, obj takes
  * a range from the bump allocator (gObjTileBumpPtr), or the range of an object sharing its data. */
-void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
+void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
 {
     u8 *sharedBlk;
     u8 *linkBlk;
@@ -714,25 +714,25 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, 
         if (sharedBlk == NULL)
         {
             newBlk = alloc_list_entry(2, tileBytes + 0x10, ((u32)obj->b1E.byte << 28) >> 28, obj->unk18);
-            obj->block48 = (u32)newBlk;
-            obj->block50 = dataSrc;
-            obj->block4C = (u32)(newBlk + 0x10);
+            obj->block48 = (u32 *)newBlk;
+            obj->block50 = (u8 *)dataSrc;
+            obj->block4C = newBlk + 0x10;
             fill_record_08f4((struct RecordSource *)obj);
             obj->flags13.bits.ownsBlock48 = 1;
         }
         else
         {
-            obj->block48 = (u32)sharedBlk;
-            obj->block50 = *(u32 *)(sharedBlk + 4);
-            obj->block4C = (u32)(sharedBlk + 0x10);
+            obj->block48 = (u32 *)sharedBlk;
+            obj->block50 = *(u8 **)(sharedBlk + 4);
+            obj->block4C = sharedBlk + 0x10;
             obj->flags13.bits.ownsBlock48 = 0;
         }
     }
     else
     {
-        obj->block4C = dataSrc;
-        obj->block48 = 0;
-        obj->block50 = 0;
+        obj->block4C = (u8 *)dataSrc;
+        obj->block48 = NULL;
+        obj->block50 = NULL;
     }
     if (linkBytes != 0)
     {
@@ -750,7 +750,7 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, 
         }
         else
             linkBlk = table - linkOffset;
-        obj->block44 = (u32)linkBlk;
+        obj->block44 = linkBlk;
     }
     else if (noRange == 0)
     {
@@ -762,11 +762,11 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, 
         }
         else
             obj->rangeStart = sharer->rangeStart;
-        obj->block44 = 0;
+        obj->block44 = NULL;
     }
     obj->unk38 = table;
     obj->unk54 = partList;
-    obj->unk58 = 0;
+    obj->unk58 = NULL;
 }
 
 /* Frees obj's blocks as it goes: a block it owns (block48, block44) is freed unless another object
@@ -778,21 +778,21 @@ void obj_release_blocks(struct Sprite *obj)
     struct Sprite *sharer;
     struct ObjListHead *list;
 
-    if (obj->block48 != 0 && (obj->flags13.byte & OBJ_OWNS_BLOCK48))
+    if (obj->block48 != NULL && (obj->flags13.byte & OBJ_OWNS_BLOCK48))
     {
         sharer = (struct Sprite *)find_obj_1a2c(obj, 0);
         if (sharer == NULL)
-            release_block((void *)obj->block48);
+            release_block(obj->block48);
         else
             sharer->flags13.byte |= OBJ_OWNS_BLOCK48;
     }
-    if (obj->block44 != 0)
+    if (obj->block44 != NULL)
     {
-        if (obj->block44 <= 0x07FFFFFF && (obj->flags13.byte & OBJ_OWNS_BLOCK44))
+        if ((u32)obj->block44 <= 0x07FFFFFF && (obj->flags13.byte & OBJ_OWNS_BLOCK44))
         {
             sharer = (struct Sprite *)find_obj_1a2c(obj, 1);
             if (sharer == NULL)
-                release_block((void *)obj->block44);
+                release_block(obj->block44);
             else
                 sharer->flags13.byte |= OBJ_OWNS_BLOCK44;
         }

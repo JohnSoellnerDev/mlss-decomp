@@ -178,9 +178,9 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         if (!test_flag(gSaveData + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 2, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 2, 0, (void (*)(void *, s32))0, 0);
         else
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
     }
     else if (menuKeys->repeatKeys6 & 0x80)
     {
@@ -193,9 +193,9 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         if (!test_flag(gSaveData + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 2, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 2, 0, (void (*)(void *, s32))0, 0);
         else
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
     }
     else if (menuKeys->newKeys2 & 1)
     {
@@ -228,7 +228,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->redraw152 = 3;
             obj->unk164 = 1;
             obj->unk167 = 0;
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
             ((struct SpriteRecFlags *)obj->sprite34)->bit4 = 1;
             set_slot_value(0x60, -1);
             obj->slideMax14A = obj->sprite34->y;
@@ -269,7 +269,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->redraw152 = 3;
             obj->unk164 = 1;
             obj->unk167 = 0;
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
             ((struct SpriteRecFlags *)obj->sprite34)->bit4 = 1;
             set_slot_value(0x60, -1);
             obj->slideMax14A = obj->sprite34->y;
@@ -310,7 +310,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->redraw152 = 3;
             obj->unk164 = 1;
             obj->unk167 = 0;
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
             ((struct SpriteRecFlags *)obj->sprite34)->bit4 = 1;
             set_slot_value(0x60, -1);
             obj->slideMax14A = obj->sprite34->y;
@@ -358,7 +358,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             gWinInShadow = 0x18;
             obj->unk164 = 1;
             obj->unk167 = 0;
-            obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
             ((struct SpriteRecFlags *)obj->sprite34)->bit4 = 1;
             set_slot_value(0x60, -1);
             obj->slideMax14A = obj->sprite34->y;
@@ -555,7 +555,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
         obj->mark196 = 0;
         obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
         REEL_FIX_COUNTS(obj, oldCount);
-        obj_load_record((struct RecObj *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, 0);
         reel_show_marker(obj);
         set_slot_value(0x67, -1);
         obj->redraw152 = 1;
@@ -677,7 +677,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
                 obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
                 REEL_FIX_COUNTS(obj, oldCount);
             }
-            obj_load_record((struct RecObj *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, 0);
             reel_place_marker(obj);
             set_slot_value(0x67, -1);
             obj->redraw152 = 1;
@@ -689,7 +689,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
         obj->symbol18B[obj->place194] &= 0x7F;
         obj->mark196 = pressed;
         set_slot_value(0x61, -1);
-        obj_load_record((struct RecObj *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, pressed);
+        obj_load_record((struct Sprite *)obj->sprite30, 0, 0, (void (*)(void *, s32))0, pressed);
         PLACE_MARKER(obj);
         obj->redraw152 = 1;
         obj->redraw153 = 1;
@@ -771,7 +771,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             {
                 obj->sprite30->x = 0x66;
                 obj->sprite30->y = 0x35;
-                obj_load_record((struct RecObj *)obj->sprite30, 5, 0, (void (*)(void *, s32))0, aPlace);
+                obj_load_record((struct Sprite *)obj->sprite30, 5, 0, (void (*)(void *, s32))0, aPlace);
             }
             obj->symbol18B[obj->place194] |= 0x80;
             set_slot_value(0x60, -1);
@@ -905,7 +905,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             {
                 obj->mode1A0 = 0;
                 obj->side19F ^= 1;
-                obj_load_record((struct RecObj *)obj->page3C, obj->side19F + 1, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record(obj->page3C, obj->side19F + 1, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
                 gBg2CntShadow = ((obj->h1C8[obj->side19F + 3] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
@@ -1091,7 +1091,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(6, -1);
                 }
                 obj->mode1A0 = 1;
-                obj_load_record((struct RecObj *)obj->page3C, 0, 5, (void (*)(void *, s32))0, 0);
+                obj_load_record(obj->page3C, 0, 5, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
                 obj->page3C->animSpeed = 0xF0;
                 obj->page3C->flags.bits.mode = 1;
@@ -1110,7 +1110,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(0x19, -1);
                 }
                 obj->mode1A0 = 1;
-                obj_load_record((struct RecObj *)obj->page3C, 0, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record(obj->page3C, 0, 0, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0(obj->page3C);
                 obj->page3C->animSpeed = 0x10;
                 obj->page3C->flags.bits.mode = 1;
@@ -1181,7 +1181,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
             {
                 obj->b1BD = 0;
                 obj->b1BC ^= 1;
-                obj_load_record((struct RecObj *)obj->page3C, obj->b1BC + 1, -1, 0, 0);
+                obj_load_record(obj->page3C, obj->b1BC + 1, -1, 0, 0);
                 sprite_update_cd0(obj->page3C);
                 *(vu16 *)0x0200000C = ((obj->h1C8[obj->b1BC * 2 + 4] >> 11) << 8) | 2;
                 *(vu16 *)0x0200000A = ((obj->h1C8[obj->b1BC * 2 + 3] >> 11) << 8) | 2;
@@ -1212,7 +1212,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
                     set_slot_value(0x19, -1);
                 }
                 obj->b1BD = 1;
-                obj_load_record((struct RecObj *)obj->page3C, 0, 0, 0, 0);
+                obj_load_record(obj->page3C, 0, 0, 0, 0);
                 sprite_update_cd0(obj->page3C);
                 obj->page3C->animSpeed = 0x10;
                 obj->page3C->flags.bits.mode = 1;
@@ -1231,7 +1231,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
                     set_slot_value(6, -1);
                 }
                 obj->b1BD = 1;
-                obj_load_record((struct RecObj *)obj->page3C, 0, 5, 0, 0);
+                obj_load_record(obj->page3C, 0, 5, 0, 0);
                 sprite_update_cd0(obj->page3C);
                 obj->page3C->animSpeed = 0xF0;
                 obj->page3C->flags.bits.mode = 1;
@@ -1317,7 +1317,7 @@ s32 obj_sprite_refresh(struct WindowObj *obj)
         {
             set_slot_value(0x5F, -1);
             *form ^= 1;
-            obj_load_record((struct RecObj *)obj->sprite30, *form, -1, 0, 0);
+            obj_load_record((struct Sprite *)obj->sprite30, *form, -1, 0, 0);
             sprite_update_cd0((struct Sprite *)obj->sprite30);
         }
     }
@@ -1380,7 +1380,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     party = obj->party;
     find_or_alloc_obj_slots(5, 0x6000, 0, 0, 0, obj->slots, -1);
     obj->cursor = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->cursor, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(obj->cursor, 0, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0(obj->cursor);
     if (obj->mode151 != 0xFF)
     {
@@ -1410,9 +1410,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
     obj->page = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
     if (obj->mode151 != 0xFF && obj->page14F != 0)
-        obj_load_record((struct RecObj *)obj->page, obj->page14F + 1, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->page, obj->page14F + 1, -1, (void (*)(void *, s32))0, 0);
     else
-        obj_load_record((struct RecObj *)obj->page, 1, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->page, 1, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0(obj->page);
     obj->page->x = 0x18;
     if (obj->mode151 != 0xFF && obj->page14F != 0)
@@ -1434,7 +1434,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->page->flags29.bits.bit5 = 0;
 
     obj->badge = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->badge, 6, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(obj->badge, 6, -1, (void (*)(void *, s32))0, 0);
     obj->badge->x = 0x6C;
     obj->badge->y = 0x10;
     obj->badge->unkE = 0xEFFF;
@@ -1454,9 +1454,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         {
             obj->marks[i] = create_obj_de4(7, 0x80D8, 1, -1, -1, -1, -1);
             if ((read_var(0x1BC8) == 0x16 || read_var(0x1BC8) == 0x19) && i == 0)
-                obj_load_record((struct RecObj *)obj->marks[i], 2, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record(obj->marks[i], 2, -1, (void (*)(void *, s32))0, 0);
             else
-                obj_load_record((struct RecObj *)obj->marks[i], i, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record(obj->marks[i], i, -1, (void (*)(void *, s32))0, 0);
             if (read_var(0x1BC8) == 0x16 && i == 0)
             {
                 obj->marks[i]->x = gLayoutTable[21].x;
@@ -1508,7 +1508,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
                 if ((read_var(0x1B9A) & bit) == 0)
                 {
                     obj->keys[j] = create_obj_de4(7, 0x80DA, 1, -1, -1, -1, -1);
-                    obj_load_record((struct RecObj *)obj->keys[j], j, -1, (void (*)(void *, s32))0, 0);
+                    obj_load_record(obj->keys[j], j, -1, (void (*)(void *, s32))0, 0);
                     if (j == 0 && (read_var(0x1B9A) & 0x40))
                     {
                         obj->keys[j]->x = gLayoutTable[slot + 4].x;
@@ -1533,7 +1533,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         else if (read_var(0x1BC8) != 0 && read_var(0x1BC8) != 0x19)
         {
             obj->mark = create_obj_de4(7, 0x80DB, 1, -1, -1, -1, -1);
-            obj_load_record((struct RecObj *)obj->mark, 0, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(obj->mark, 0, -1, (void (*)(void *, s32))0, 0);
             obj->mark->x = gLayoutTable[read_var(0x1BC8)].x;
             obj->mark->y = gLayoutTable[read_var(0x1BC8)].y;
             obj->mark->unk1F.bits.prio0 = 1;
@@ -1559,7 +1559,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
                 if ((read_var(0x1B9E) & bit) == 0)
                 {
                     obj->beans[j] = create_obj_de4(7, 0x80D9, 1, -1, -1, -1, -1);
-                    obj_load_record((struct RecObj *)obj->beans[j], j, -1, (void (*)(void *, s32))0, 0);
+                    obj_load_record(obj->beans[j], j, -1, (void (*)(void *, s32))0, 0);
                     obj->beans[j]->x = gLayoutTable[slot].x;
                     obj->beans[j]->y = gLayoutTable[slot].y;
                     obj->beans[j]->unk1F.bits.prio0 = 1;
@@ -1587,7 +1587,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     {
         obj->bro = create_obj_de4(5, 0x6002, 1, -1, -1, -1, -1);
     }
-    obj_load_record((struct RecObj *)obj->bro, 1, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(obj->bro, 1, -1, (void (*)(void *, s32))0, 0);
     obj->bro->x = 0x28;
     obj->bro->y = 0x2E;
     obj->bro->unkE = 0xEFFF;
@@ -1602,7 +1602,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     if (obj->hasItem192 != 0)
     {
         obj->item = create_obj_de4(7, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].sprite, 1, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)obj->item, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].record, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record(obj->item, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].record, -1, (void (*)(void *, s32))0, 0);
         obj->item->x = 0xC8;
         obj->item->y = 0x34;
         obj->item->unkE = 0xEFFF;
@@ -1622,7 +1622,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         {
             find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, obj->slots, -1);
             obj->bros[k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-            obj_load_record((struct RecObj *)obj->bros[k], k, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(obj->bros[k], k, -1, (void (*)(void *, s32))0, 0);
             sprite_update_cd0(obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
@@ -1639,8 +1639,8 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         {
             find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0, 0, obj->slots, -1);
             obj->bros[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
-            obj_load_record((struct RecObj *)obj->bros[k], gPartySpriteRecs[k].record, -1, (void (*)(void *, s32))0, 0);
-            obj_load_record((struct RecObj *)obj->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, (void (*)(void *, s32))0, 0);
+            obj_load_record(obj->bros[k], gPartySpriteRecs[k].record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(obj->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, (void (*)(void *, s32))0, 0);
             sprite_update_cd0(obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
@@ -1658,7 +1658,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     }
 
     obj->title = create_obj_de4(5, 0x6001, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->title, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(obj->title, 0, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0(obj->title);
     obj->title->x = 0x78;
     obj->title->y = 0x20;

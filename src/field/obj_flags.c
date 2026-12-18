@@ -301,7 +301,7 @@ void flags_obj_set_mode(obj, mode)
  * so they follow any change to the group. */
 void obj_refresh_sub_attr(struct FieldObj *obj)
 {
-    obj_load_record((struct RecObj *)obj->sub, obj->sub->unk21, 0, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->sub, obj->sub->unk21, 0, (void (*)(void *, s32))0, 0);
 }
 
 /* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (unk260) is not touched. */
@@ -966,8 +966,8 @@ void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16
     if ((obj->savedAttrFlags & 1) != 0)
     {
         obj->attr = (struct FieldAttrEntry *)create_obj_de4(0, obj->attrSpriteId, 1, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, -1, (void (*)(void *, s32))0, 0);
-        obj_load_record((struct RecObj *)obj->attr, obj->savedAnim, obj->savedFrame, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)obj->attr, obj->savedAnim, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)obj->attr, obj->savedAnim, obj->savedFrame, (void (*)(void *, s32))0, 0);
         obj_queue_update((struct Sprite *)obj->attr);
         ((struct FieldBit6 *)&obj->attr->unk11)->bit6 = (((u32)obj->savedAttrFlags << 30) >> 31);
         ((struct FieldBits1F *)&obj->attr->unk1F)->lo = (((u32)obj->savedAttrFlags << 28) >> 30);
@@ -1062,7 +1062,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             extraFlag = 1;
         if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
         {
-            obj_load_record((struct RecObj *)obj->sub, frameIndex, extraFlag, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sub, frameIndex, extraFlag, (void (*)(void *, s32))0, 0);
             ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dirBit;
         }
     }
@@ -1273,7 +1273,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
         }
         if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
         {
-            obj_load_record((struct RecObj *)obj->sub, frameIndex, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sub, frameIndex, 0, (void (*)(void *, s32))0, 0);
             ((struct FieldBit6 *)&obj->sub->unk11)->bit6 = dirBit;
         }
     }
@@ -1551,7 +1551,7 @@ void obj_setup_aux_sprite(struct UnitObj *obj, u32 offsetSet)
 
     obj->auxId370 = obj->variant54 == 0 ? 0x1059 : 0x105A;
     setup_obj_10bc((struct Sprite *)obj->aux36C, 0, obj->auxId370, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
     obj_queue_update((struct Sprite *)obj->aux36C);
     offsets = gAuxOffsetTable + offsetSet * 24;
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
@@ -1578,7 +1578,7 @@ void obj_setup_aux_1045(struct UnitObj *obj)
 
     obj->auxId370 = 0x1045;
     setup_obj_10bc((struct Sprite *)obj->aux36C, 0, 0x1045, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->aux36C, 1, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->aux36C, 1, -1, (void (*)(void *, s32))0, 0);
     obj_queue_update((struct Sprite *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = 0;
@@ -1609,7 +1609,7 @@ void obj_setup_aux_1054(struct UnitObj *obj)
 
     obj->auxId370 = 0x1054;
     setup_obj_10bc((struct Sprite *)obj->aux36C, 0, 0x1054, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
     obj_queue_update((struct Sprite *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = 0;
@@ -1641,7 +1641,7 @@ void obj_setup_aux_8004(struct UnitObj *obj)
 
     obj->auxId370 = 0x8004;
     setup_obj_10bc((struct Sprite *)obj->aux36C, 0, 0x8004, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->aux36C, 0, -1, (void (*)(void *, s32))0, 0);
     obj_queue_update((struct Sprite *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
     obj->auxOfs372 = 0;
@@ -1673,7 +1673,7 @@ void attach_sprite_setup(struct UnitObj *obj)
 
     obj->auxId370 = 0x800B;
     setup_obj_10bc((struct Sprite *)obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->aux36C, 2, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->aux36C, 2, -1, (void (*)(void *, s32))0, 0);
     obj_queue_update((struct Sprite *)obj->aux36C);
     ((struct Bit0Byte *)&obj->flags353)->bit0 = 0;
     obj->auxOfs372 = 0;
@@ -1709,7 +1709,7 @@ void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim)
     case 0:
         obj->auxId370 = 0x800B;
         setup_obj_10bc((struct Sprite *)obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)obj->aux36C, anim, -1, (void (*)(void *, s32))0, mode);
+        obj_load_record((struct Sprite *)obj->aux36C, anim, -1, (void (*)(void *, s32))0, mode);
         obj_queue_update((struct Sprite *)obj->aux36C);
         ((struct Bit0Byte *)&obj->flags353)->bit0 = 0;
         ((struct Bit6Byte *)&obj->aux36C->flags11)->bit6 = 0;

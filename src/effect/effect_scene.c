@@ -992,7 +992,7 @@ void sprites_obj_refresh_sprite(struct EffectObj *obj, u32 update)
 
     if (!(sprite[0x29] & 0x40))
     {
-        obj_load_record((struct RecObj *)sprite, *(s8 *)&obj->unk08, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)sprite, *(s8 *)&obj->unk08, -1, (void (*)(void *, s32))0, 0);
     }
     if (update != 0)
     {
@@ -1541,19 +1541,19 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
     switch (gSys.lang) // language
     {
     case 0:
-        obj_load_record((struct RecObj *)banner->sprite, 0x22, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)banner->sprite, 0x22, -1, (void (*)(void *, s32))0, 0);
         break;
     case 1:
-        obj_load_record((struct RecObj *)banner->sprite, 0x23, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)banner->sprite, 0x23, -1, (void (*)(void *, s32))0, 0);
         break;
     case 2:
-        obj_load_record((struct RecObj *)banner->sprite, 0x24, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)banner->sprite, 0x24, -1, (void (*)(void *, s32))0, 0);
         break;
     case 3:
-        obj_load_record((struct RecObj *)banner->sprite, 0x25, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)banner->sprite, 0x25, -1, (void (*)(void *, s32))0, 0);
         break;
     case 4:
-        obj_load_record((struct RecObj *)banner->sprite, 0x26, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)banner->sprite, 0x26, -1, (void (*)(void *, s32))0, 0);
         break;
     default:
         obj_load_record(sprite, 0x21, -1, 0, 0);

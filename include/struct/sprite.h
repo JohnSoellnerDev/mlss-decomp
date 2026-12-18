@@ -11,7 +11,7 @@ struct SpriteFlagsBits
     u8 animDone : 1; /* set when the animation has reached its end */
     u8 hold : 1; /* freezes the animation on its current frame */
     u8 refresh : 1; /* queued for a sprite refresh (OBJ_FLAG_REFRESH) */
-    u8 unused6 : 2;
+    u8 tiles : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (obj_load_record) */
 } __attribute__((packed));
 
 union SpriteFlagsByte
@@ -41,9 +41,9 @@ struct SpriteFlipBits
     u8 unused0 : 2;
     u8 mode : 2;
     u8 bit4 : 1;
-    u8 unused5 : 1;
+    u8 tableBit : 1; /* bit 7 of byte 6 of the record table (obj_load_record) */
     u8 flip : 1; /* flipped horizontally */
-    u8 bit7 : 1;
+    u8 vflip : 1; /* flipped vertically */
 } __attribute__((packed));
 
 union SpriteFlipByte
@@ -117,12 +117,12 @@ union SpriteFlags29Byte
  * position and affine values, tiles and palette slots, animation, OAM nodes and list links. */
 struct Sprite
 {
-    u16 x; /* screen x */
+    s16 x; /* screen x */
     s16 y; /* screen y */
-    u16 unk04; /* the four affine values, 0x100 = 1.0 (create_obj_de4) */
-    u16 scale; /* 0x100 is normal size */
-    u16 unk08;
-    u16 unk0A;
+    s16 unk04; /* the four affine values, 0x100 = 1.0 (create_obj_de4) */
+    s16 scale; /* 0x100 is normal size */
+    s16 unk08;
+    s16 unk0A;
     s16 rotation;
     u16 unkE;
     union SpriteUnk10Byte unk10;
@@ -136,13 +136,15 @@ struct Sprite
     u16 unk1C;
     union SpriteBankByte b1E;
     union SpritePrioByte unk1F; /* attribute byte */
-    u8 animSpeed; /* 0x10 = normal */
+    s8 animSpeed; /* 0x10 = normal */
     u8 anim; /* current animation (set by obj_load_record) */
     u8 unk22;
     u8 frame; /* current frame of the animation */
     u8 unk24;
     u8 unk25;
-    u8 filler26[0x29 - 0x26];
+    u8 byte26;
+    u8 byte27;
+    u8 byte28;
     union SpriteFlags29Byte flags29;
     s16 unk2A;
     s16 unk2C;
@@ -150,16 +152,17 @@ struct Sprite
     u16 rangeLen;
     u8 filler32[0x34 - 0x32];
     struct OamNode *ring;
-    void *unk38;
-    u8 filler3C[0x44 - 0x3C];
-    u32 block44;
-    u32 block48;
-    u32 block4C;
-    u32 block50;
-    s32 unk54;
-    s32 unk58;
-    void (*callback5C)();
-    void *data60;
+    u8 *unk38;
+    u8 *table3C;
+    u8 *result40;
+    u8 *block44;
+    u32 *block48;
+    u8 *block4C;
+    u8 *block50;
+    u16 *unk54;
+    u8 *unk58;
+    void (*callback5C)(); /* called by sprite_step_e6a0 with the sprite and data60 */
+    s32 data60;
     struct Sprite *prev;
     struct Sprite *next;
     u8 filler6C[0xBA - 0x6C];

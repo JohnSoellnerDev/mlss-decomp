@@ -376,7 +376,7 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
     }
     x /= 256;
     y = (y - z - h) / 256;
-    obj_load_record((struct RecObj *)slot->rec, recordId, 0, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)slot->rec, recordId, 0, (void (*)(void *, s32))0, 0);
     obj_queue_update((struct Sprite *)slot->rec);
     ((struct DescFlags12 *)&slot->rec->flags12)->mode = 2;
     slot->rec->unkE = 0x800 - y;

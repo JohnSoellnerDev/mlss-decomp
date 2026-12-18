@@ -2452,7 +2452,7 @@ void slot_reload_record(unused0, idx, record)
         u32 saved5C = sprite->unk5C;
         u32 saved60 = sprite->unk60;
         u8 bit29 = sprite->bit1_29;
-        obj_load_record((struct RecObj *)sprite, sprite->action, (s16)record, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)sprite, sprite->action, (s16)record, (void (*)(void *, s32))0, 0);
         sprite->flip = flip;
         sprite->depth = savedE;
         sprite->unk5C = saved5C;

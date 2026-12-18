@@ -3949,7 +3949,7 @@ void update_slot_display(u32 index)
         rec = (struct Sprite *)spawn_obj_by_id(0x7001, 0, 2, 1);
         obj->unk8 = (struct Child *)rec;
     }
-    obj_load_record((struct RecObj *)rec, frame, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(rec, frame, -1, (void (*)(void *, s32))0, 0);
     rec->x = fig->unkD8 / 0x100 - 0xE;
     rec->y = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
     rec->unk1F.bits.prio3 = 1;
@@ -3963,7 +3963,7 @@ void update_slot_display(u32 index)
     storedState = ((s32)((u32)obj->unk16 << 16) >> 17) & 0xF;
     if (storedState == gWorld->stateByte)
     {
-        if ((s16)rec->unk04 == 0x100)
+        if (rec->unk04 == 0x100)
         {
             sprite_entry_update(rec);
             obj->unk4 = clear_slot_entry;
@@ -4047,7 +4047,6 @@ void step_slot_object(struct Obj *obj)
     struct Sprite *child;
     struct Obj *slotObj;
     s32 slot;
-    s32 scale;
 
     if (gWorld->flags0B.byte & 0x80)
     {
@@ -4063,10 +4062,9 @@ void step_slot_object(struct Obj *obj)
     else
     {
         child = (struct Sprite *)obj->unk8;
-        scale = child->scale - 0x40;
-        child->scale = scale;
-        child->unk04 = scale;
-        if ((s16)scale <= 0x100)
+        child->scale -= 0x40;
+        child->unk04 = child->scale;
+        if (child->scale <= 0x100)
         {
             child->scale = 0x100;
             child->unk04 = 0x100;

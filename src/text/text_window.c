@@ -454,7 +454,7 @@ u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
         if (entry->inUse == 0)
         {
             obj = entry->obj;
-            obj_load_record((struct RecObj *)obj, record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj, record, -1, (void (*)(void *, s32))0, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = x;

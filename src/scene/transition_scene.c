@@ -1692,7 +1692,7 @@ struct ClassObj *set_class_e7e0_ex(struct ClassObj *obj, void *record, u16 class
     obj_create_sprite((struct TransObj *)obj, 0);
 
     obj->childA = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->childA, 0x1C, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->childA, 0x1C, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)obj->childA);
     obj->childA->unk12 |= 0x20; /* hidden until armed */
     obj->childA->unkE = obj->byte2C;
@@ -1702,7 +1702,7 @@ struct ClassObj *set_class_e7e0_ex(struct ClassObj *obj, void *record, u16 class
     obj->childA->flags1F.bits.b67 = obj->byte2D - 1;
 
     obj->childB = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)obj->childB);
     flags = obj->childB->unk12;
     obj->childB->unk12 = flags | 0x20; /* hidden until it lands */
@@ -1811,7 +1811,7 @@ struct ClassObj *set_class_e7a0_ex(struct ClassObj *obj, void *record, u16 class
     obj_finish_sprites_c0((struct TransObj *)obj);
 
     obj->childA = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->childA, 0x20, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->childA, 0x20, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)obj->childA);
     obj->childA->unkE = 0;
     obj->childA->flags1F.bits.lo2 = 2;
@@ -1820,7 +1820,7 @@ struct ClassObj *set_class_e7a0_ex(struct ClassObj *obj, void *record, u16 class
     obj->childA->unk12 |= 0x20; /* hidden */
 
     obj->childB = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)obj->childB);
     {
         u32 flags = obj->childB->unk12;
@@ -2687,7 +2687,7 @@ u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param)
     obj_create_sprite((struct TransObj *)obj, 0);
     child = (struct ChildSprite *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj->child38 = (struct ChildSprite *)child;
-    obj_load_record((struct RecObj *)child, 0x27, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)child, 0x27, -1, (void (*)(void *, s32))0, 0);
     obj->child38->unkE = obj->unk2C;
     obj->child38->g0 = obj->unk2D;
     obj->child38->g2 = obj->unk2D;
@@ -2847,11 +2847,11 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     level = &GAME_LEVEL;
     if (*level <= 3)
     {
-        obj_load_record((struct RecObj *)obj->child34, *level + 0x30, none, (void (*)(void *, s32))0, zero);
+        obj_load_record((struct Sprite *)obj->child34, *level + 0x30, none, (void (*)(void *, s32))0, zero);
     }
     else
     {
-        obj_load_record((struct RecObj *)obj->child34, 0x30, none, (void (*)(void *, s32))0, zero);
+        obj_load_record((struct Sprite *)obj->child34, 0x30, none, (void (*)(void *, s32))0, zero);
     }
     sprite_update_cd0((struct Sprite *)obj->child34);
     ((struct SprBits12 *)obj->child34)->bit5 = 1;
@@ -3116,13 +3116,13 @@ struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
     for (i = 0; i < 3; i++)
     {
         g->digit[i] = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)g->digit[i], SCORE_DIGIT_RECORD, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)g->digit[i], SCORE_DIGIT_RECORD, -1, (void (*)(void *, s32))0, 0);
         sprite_update_cd0((struct Sprite *)g->digit[i]);
         g->digit[i]->unk0 = 0xD8 + i * 8;
         g->digit[i]->unk2 = 0x10;
     }
     g->childC = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)g->childC, 0x26, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)g->childC, 0x26, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)g->childC);
     g->childC->unk0 = SPRITE_OFFSCREEN;
     g->childC->unk2 = SPRITE_OFFSCREEN;
@@ -3151,21 +3151,21 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
     hundreds = (struct ChildSprite *)obj->digit[0];
     if (digit != (s32)hundreds->unk21 - SCORE_DIGIT_RECORD)
     {
-        obj_load_record((struct RecObj *)hundreds, digit + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)hundreds, digit + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value / 10);
     tens = (struct ChildSprite *)obj->digit[1];
     if (digit != (s32)tens->unk21 - SCORE_DIGIT_RECORD)
     {
-        obj_load_record((struct RecObj *)tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value % 10);
     ones = (struct ChildSprite *)obj->digit[2];
     if (digit != (s32)ones->unk21 - SCORE_DIGIT_RECORD)
     {
-        obj_load_record((struct RecObj *)ones, digit + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)ones, digit + SCORE_DIGIT_RECORD, 0, (void (*)(void *, s32))0, 0);
     }
     switch (obj->unk1A)
     {
@@ -5375,7 +5375,7 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
     obj->sprite->x = obj->posX >> 8;
     obj->sprite->attr1 = obj->posY >> 8;
     /* the last argument is 0: the old, empty sprite pointer */
-    obj_load_record((struct RecObj *)obj->sprite, obj->filler27[4], -1, (void (*)(void *, s32))0, (u32)sprite);
+    obj_load_record((struct Sprite *)obj->sprite, obj->filler27[4], -1, (void (*)(void *, s32))0, (u32)sprite);
 }
 
 /* Returns the object's sprite (the unk34 union read as a sprite pointer). */
@@ -5423,7 +5423,7 @@ void obj_set_sprite_kind(struct TransObj *obj, s16 kind)
     {
         if (sprite->unk21 != kind)
         {
-            obj_load_record((struct RecObj *)sprite, kind, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)sprite, kind, 0, (void (*)(void *, s32))0, 0);
         }
     }
 }

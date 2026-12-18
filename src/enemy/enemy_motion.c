@@ -5314,7 +5314,7 @@ void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out)
     ent->sprite->animSpeed = ((u8 *)rec)[ent->index + 0x22];
     ent->unk214.bits.mode = 1;
     ent->sprite->flags.bits.mode = 1;
-    obj_load_record((struct RecObj *)ent->sprite, 3, 0, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, 3, 0, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
     ent->sprite->flags.bits.mode = 1;
     out[0] = enemy_wait_sprite_flag_then_load;
@@ -5330,7 +5330,7 @@ void load_record_state_b(u8 *owner, struct Enemy *ent, EnemyFn *out)
     ent->sprite->animSpeed = ((u8 *)rec)[ent->index + 0x22];
     ent->unk214.bits.mode = 1;
     ent->sprite->flags.bits.mode = 0;
-    obj_load_record((struct RecObj *)ent->sprite, 4, 0, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, 4, 0, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
     ent->unk1D2 = ((s8 *)rec)[ent->index + 0x26];
     out[0] = tick_store;
@@ -7085,7 +7085,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct Enemy *ent, void **
         cand->unk33C.bits.field1 = 0;
         cand->sprite->flags.bits.hold = 0;
         cand->unk214.bits.mode = 3;
-        obj_load_record((struct RecObj *)cand->sprite, 3, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record(cand->sprite, 3, 0, (void (*)(void *, s32))0, 0);
         sprite_step_e6a0(cand->sprite);
         break;
     }

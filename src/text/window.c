@@ -165,7 +165,7 @@ void window_state_step(struct MapWindow *window)
             ((struct FramePos *)arrows[i])->y = points[i].y;
         }
         window->marker = (u8 *)create_obj_de4(0, 0x80FD, 1, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)window->marker, 0, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)window->marker, 0, -1, (void (*)(void *, s32))0, 0);
         ((struct SpriteFlags *)window->marker)->lo2 = 2;
         set_flags_2_3(window->block);
         copy_track_limits(window->map, 2, width, height);

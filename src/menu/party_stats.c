@@ -556,7 +556,7 @@ void screen_view_update(struct ViewOwner *owner)
                 if (screen->pick != 0xFF)
                 {
                     setup_obj_10bc(screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
-                    obj_load_record((struct RecObj *)screen->cursor, screen->pick, -1, (void (*)(void *, s32))0, 0);
+                    obj_load_record(screen->cursor, screen->pick, -1, (void (*)(void *, s32))0, 0);
                     sprite_update_cd0(screen->cursor);
                     screen->cursor->x = 0xDA;
                     screen->cursor->y = 0xA;
@@ -568,7 +568,7 @@ void screen_view_update(struct ViewOwner *owner)
                 {
                     setup_obj_10bc(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }
-                obj_load_record((struct RecObj *)screen->cursor, 0, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record(screen->cursor, 0, -1, (void (*)(void *, s32))0, 0);
                 screen->cursor->x = 0x18;
                 screen->cursor->y = 0x46 - screen->count * 8 + screen->cursorIdx * 0x18;
                 sprite_update_cd0(screen->cursor);
@@ -702,7 +702,7 @@ u32 stub_return_0(struct ObjList *list)
 /* Loads animation record animId, at frame cell, into the sprite of tween slot tweenIndex. */
 void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell)
 {
-    obj_load_record((struct RecObj *)ctx->tweens[tweenIndex].sprite, animId, cell, (void (*)(void *, s32))0, 0);
+    obj_load_record(ctx->tweens[tweenIndex].sprite, animId, cell, (void (*)(void *, s32))0, 0);
 }
 
 /* Makes sure tween slot idx has a sprite for spriteId (bank = (spriteId >> 12) - 1). A missing sprite is created

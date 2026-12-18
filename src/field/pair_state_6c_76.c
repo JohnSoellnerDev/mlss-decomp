@@ -406,7 +406,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 {
                     struct PairSub *a;
 
-                    obj_load_record((struct RecObj *)obj->subB->attached36C, row->rec, 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)obj->subB->attached36C, row->rec, 0, (void (*)(void *, s32))0, 0);
                     a = obj->subA;
                     a->field239 = a->sprite->value20 = row->value;
                     if ((s16)obj->timer26E == 59)
@@ -461,7 +461,7 @@ void pair_state_6c_76_step(struct Room *obj)
             obj->subA->state4 = 0x6E;
             b2->state4 = 0x6E;
         }
-        obj_load_record((struct RecObj *)(*slotB)->attached36C, 5, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)(*slotB)->attached36C, 5, 0, (void (*)(void *, s32))0, 0);
         ((struct ModeBits12 *)&(*slotB)->attached36C->flags12)->mode = 1;
         break;
     }
@@ -501,7 +501,7 @@ void pair_state_6c_76_step(struct Room *obj)
         }
         pair_turn_and_sample((struct SceneObj *)obj, 0);
         ((struct StateLo3 *)&(*slotB)->stateBits214)->lo3 = 4;
-        obj_load_record((struct RecObj *)(*slotB)->attached36C, 7, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)(*slotB)->attached36C, 7, 0, (void (*)(void *, s32))0, 0);
         obj_set_id((struct UnitObj *)(*slotA), 0x104E);
         obj_set_id((struct UnitObj *)(*slotB), 0x1033);
         ((struct Bit3 *)&obj->flags20A)->bit3 = 0;

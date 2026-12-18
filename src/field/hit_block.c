@@ -274,7 +274,7 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
             return;
         }
         OBJ_PENDING_SPRITE(obj) = (struct SpriteObj *)create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
-        obj_load_record((struct RecObj *)OBJ_PENDING_SPRITE(obj), 3, -1, (void (*)(void *, s32))0, replace_now);
+        obj_load_record((struct Sprite *)OBJ_PENDING_SPRITE(obj), 3, -1, (void (*)(void *, s32))0, replace_now);
         if (*flags & 1)
         {
             return;
@@ -302,7 +302,7 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     spr = (struct SpriteObj *)create_obj_de4(2, sel, 0, -1, -1, -1, -1);
     ((struct Lo4Bits *)(obj + 0x216))->b23 = 0;
     ((struct Bits8 *)(obj + 0x216))->b4 = 0;
-    obj_load_record((struct RecObj *)spr, anim, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)spr, anim, -1, (void (*)(void *, s32))0, 0);
     /* widen the sprite to its graphics' size */
     gfx = *(u8 **)((u8 *)spr + 0x48);
     if (gfx != NULL)

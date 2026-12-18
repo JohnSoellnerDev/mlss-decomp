@@ -271,7 +271,7 @@ void zone_entry_handler(struct Room *parent, struct Obj *obj)
                     fb = (struct Bits3 *)&obj->flags24.byte;
                     fb->field0 = ((~dy) >> 31) & four;
                 }
-                obj_load_record((struct RecObj *)obj->cell, ((struct Spr *)obj->cell)->record21, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->cell, ((struct Spr *)obj->cell)->record21, -1, (void (*)(void *, s32))0, 0);
                 face = ((u32)obj->flags24.byte << 29) >> 30;
                 obj_set_cell_coord((struct FieldObj *)obj, face, 0);
                 obj_halt(obj, 0);
@@ -922,7 +922,7 @@ void obj_init_from_link(struct Obj *obj)
     tbl = obj->tbl;
     obj_set_or_add_pos((struct FieldObj *)obj, obj->linked->x, obj->linked->y, obj->linked->z + obj->linked->dz, 1, 0);
     obj->mode.bits.field0 = 4;
-    obj_load_record((struct RecObj *)obj->cell, 0xC, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->cell, 0xC, -1, (void (*)(void *, s32))0, 0);
     obj->flags20D.bits.b3 = 1;
     obj->flags20D.bits.b5 = 0;
     obj->flags20D.bits.b6 = 0;
@@ -1084,11 +1084,11 @@ void obj_place_linked(struct Obj *obj, u8 alt)
     obj_set_or_add_pos((struct FieldObj *)linked, x, y, obj->z + obj->dz + 0x600, 1, 0);
     if (alt != 0)
     {
-        obj_load_record((struct RecObj *)linked->cell, 0xC, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)linked->cell, 0xC, -1, (void (*)(void *, s32))0, 0);
     }
     else
     {
-        obj_load_record((struct RecObj *)linked->cell, 0xD, -1, (void (*)(void *, s32))0, alt);
+        obj_load_record((struct Sprite *)linked->cell, 0xD, -1, (void (*)(void *, s32))0, alt);
     }
     sprite_step_e6a0(linked->cell);
     obj_set_active((struct FieldObj *)linked, 1);
@@ -1345,10 +1345,10 @@ void obj_load_kind_record(s32 unused, struct Obj *obj, void **handler)
     switch (kind)
     {
     case 0:
-        obj_load_record((struct RecObj *)obj->cell, 6, -1, 0, kind);
+        obj_load_record((struct Sprite *)obj->cell, 6, -1, 0, kind);
         break;
     case 1:
-        obj_load_record((struct RecObj *)obj->cell, 7, -1, 0, 0);
+        obj_load_record((struct Sprite *)obj->cell, 7, -1, 0, 0);
         break;
     }
     obj->mode.bits.field0 = 1;

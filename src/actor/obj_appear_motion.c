@@ -444,7 +444,7 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
     release_item_8(sub);
     sub->unk1C = anim;
     sub->unk08 = (struct PartObj *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)sub->unk08, anim, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)sub->unk08, anim, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)sub->unk08);
     bits = (struct FxBits1FLow *)sub->unk08;
     bits->d = prio;
@@ -476,7 +476,7 @@ void anim_update_frame(struct AnimSub *sub)
                     u32 record = 0x7F & frame;
                     u32 mirror = frame >> 7;
 
-                    obj_load_record((struct RecObj *)sub->unk08, record + recordBases[mode], 0, (void (*)(void *, s32))sub->unk38, sub->unk3C);
+                    obj_load_record((struct Sprite *)sub->unk08, record + recordBases[mode], 0, (void (*)(void *, s32))sub->unk38, sub->unk3C);
                     ((struct RecFlags11 *)sub->unk08)->bit6 = mirror;
                     if (*((s8 *)sub + 0x1C) == 0)
                         sub->unk23 = 1;
@@ -701,7 +701,7 @@ u32 obj_is_idle_08135604(struct AnimSub *sub)
 
 static inline void item_load_record(struct ItemObj *item, s32 record, s32 b, u32 c, u32 d)
 {
-    obj_load_record((struct RecObj *)item, record, b, (void (*)(void *, s32))c, d);
+    obj_load_record((struct Sprite *)item, record, b, (void (*)(void *, s32))c, d);
 }
 
 // Picks the animation record for the zone the sub's position is in. Zones 0-2 load
@@ -868,7 +868,7 @@ void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize
 {
     release_item_c(sub);
     sub->unk0C = (struct ItemObj *)create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record((struct RecObj *)sub->unk0C, recordId, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)sub->unk0C, recordId, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct Sprite *)sub->unk0C);
     ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
     ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;
