@@ -5483,7 +5483,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
         }
     }
 
-    part = (struct Sprite *)obj->entry;
+    part = obj->entry;
     poseAnim = part->animSpeed;
     defImage = part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
     defMode = obj->defMode;
@@ -5653,7 +5653,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     sprite_update_part(ring->part, mode, flags, flip, bit4, poseAnim);
     for (child = ring->children; child != 0; child = child->child) {
         if (child->flags79 & 8) {
-            sprite_update_part((struct Sprite *)child->entry, mode, flags, flip, bit4, poseAnim);
+            sprite_update_part(child->entry, mode, flags, flip, bit4, poseAnim);
         }
     }
 
@@ -5665,7 +5665,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
         sprite_update_part(node->part, mode, flags, flip, bit4, poseAnim);
         for (child = node->children; child != 0; child = child->child) {
             if (child->flags79 & 8) {
-                sprite_update_part((struct Sprite *)child->entry, mode, flags, flip, bit4, poseAnim);
+                sprite_update_part(child->entry, mode, flags, flip, bit4, poseAnim);
             }
         }
         node = node->next;
@@ -5710,7 +5710,7 @@ void apply_pose_to_parts(struct SpriteObj *obj)
     s32 bit4;
     s32 anim;
 
-    part = (struct Sprite *)obj->entry;
+    part = obj->entry;
     a = part->unk04;
     b = part->scale;
     c = part->unk08;
@@ -5732,7 +5732,7 @@ void apply_pose_to_parts(struct SpriteObj *obj)
     for (child = ring->children; child != 0; child = child->child)
     {
         if (child->flags79 & 8)
-            sprite_copy_pose((struct Sprite *)child->entry, a, b, c, d, e, flip, mid, bit4, anim);
+            sprite_copy_pose(child->entry, a, b, c, d, e, flip, mid, bit4, anim);
     }
 
     node = ring->next;
@@ -5744,7 +5744,7 @@ void apply_pose_to_parts(struct SpriteObj *obj)
         for (child = node->children; child != 0; child = child->child)
         {
             if (child->flags79 & 8)
-                sprite_copy_pose((struct Sprite *)child->entry, a, b, c, d, e, flip, mid, bit4, anim);
+                sprite_copy_pose(child->entry, a, b, c, d, e, flip, mid, bit4, anim);
         }
         node = node->next;
     }

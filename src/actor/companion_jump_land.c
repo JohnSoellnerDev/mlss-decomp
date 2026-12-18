@@ -526,7 +526,7 @@ void anim_b_then_wait(struct Actor *body)
         struct Sprite *spr;
 
         sprite_set_action((struct SpriteObj *)body, 0xB, 0, 0);
-        spr = (struct Sprite *)body->sprite;
+        spr = body->sprite;
         flags = spr->flags.byte;
         bits = -7;
         bits &= flags;
@@ -546,7 +546,7 @@ s32 part_step_spawn_hero_children(struct Actor *body)
    the state. */
 void stop_anim_when_shown(struct Actor *body)
 {
-    if ((((struct Sprite *)body->sprite)->flags.byte & 8) != 0)
+    if ((body->sprite->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)body, 0, -1, 0);
         body->state = 0;
@@ -606,7 +606,7 @@ void move_between_poses(struct Actor *body)
  * the body is reset to idle with the child linked to it. */
 void spawn_child_part(struct Actor *body)
 {
-    struct Sprite *spr = (struct Sprite *)body->sprite;
+    struct Sprite *spr = body->sprite;
     struct Actor *child;
     struct Actor *partner;
     struct ActorPart *partnerData;
@@ -858,7 +858,7 @@ void counter_then_begin_motion(struct Actor *body)
     }
     else
     {
-        u8 spriteState = ((struct Sprite *)body->sprite)->anim;
+        u8 spriteState = body->sprite->anim;
 
         if (spriteState == 0)
         {
@@ -928,7 +928,7 @@ void reset_to_counter_state(struct Actor *body)
 /* Once body's sprite has finished its animation (flag 8), body waits for its index. */
 void set_state_when_shown(struct Actor *body)
 {
-    if ((((struct Sprite *)body->sprite)->flags.byte & 8) != 0)
+    if ((body->sprite->flags.byte & 8) != 0)
     {
         body->state = (void (*))(u32)(void *)wait_for_index;
     }
@@ -979,7 +979,7 @@ void anim_by_partner_pose(struct Actor *body)
 // type 0x4018-0x401E, then plays action 3 with sprite mode 1 and waits in anim4_with_effect_rate.
 void anim_by_sprite_key(struct Actor *body)
 {
-    struct Sprite *sprite = (struct Sprite *)body->sprite;
+    struct Sprite *sprite = body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
     u32 type = sprite->key16 | ((((u32)sprite->b1E.byte << 28) >> 16) + 0x1000);
     s32 newFlags;
@@ -1031,7 +1031,7 @@ void anim_by_sprite_key(struct Actor *body)
     sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
 
     /* sprite mode (flags bits 1-2) = 1 */
-    spr = (struct Sprite *)body->sprite;
+    spr = body->sprite;
     oldFlags = spr->flags.byte;
     newFlags = ~6;
     newFlags &= oldFlags;
@@ -1179,7 +1179,7 @@ void step_and_detach_child(struct Actor *body)
 /* Releases the body once its data group has gone idle (group state 0). */
 void remove_when_group_idle(struct Actor *body)
 {
-    if (((struct Sprite *)body->part->body.sprite)->anim == 0)
+    if (body->part->body.sprite->anim == 0)
     {
         obj_release((struct PoolObj *)body);
     }
