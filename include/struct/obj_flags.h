@@ -10,8 +10,8 @@ struct ObjFlags
     u8 filler21[0xA0 - 0x21];
     u16 flagsA0;
     u8 fillerA2[0xFE - 0xA2];
-    u8 bitsFE;
-    u8 fillerFF;
+    u16 level : 3;
+    u16 restFE : 13;
 };
 
 #endif // GUARD_STRUCT_OBJ_FLAGS_H

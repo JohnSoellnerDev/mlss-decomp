@@ -1208,7 +1208,7 @@ u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
 }
 
 /* Script command on an object's flags. Sub-command 0 records a hit on the slot named by the next word
- * (gWorld's slot table at +0x58). Sub-command 1 sets the object's low 3 bits of bitsFE from the next
+ * (gWorld's slot table at +0x58). Sub-command 1 sets the object's level (low 3 bits at 0xFE) from the next
  * byte, and sets bit 0x1000 of flagsA0. Returns 0 when the command was handled here, 1 otherwise. */
 u32 cmd_obj_flags(void *unused0, struct ObjFlags *obj, u32 *args)
 {
@@ -1224,15 +1224,7 @@ u32 cmd_obj_flags(void *unused0, struct ObjFlags *obj, u32 *args)
         }
         case 1:
         {
-            u8 *flags = &obj->bitsFE;
-            register u8 mask asm("r0") = 7;
-            u32 value = mask & *(u8 *)args;
-            u32 oldFlags = *flags;
-            s32 cleared = ~7;
-
-            cleared &= oldFlags;
-            cleared |= value;
-            *flags = cleared;
+            obj->level = *args;
             obj->flagsA0 |= 0x1000;
             return 0;
         }
@@ -1433,10 +1425,6 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
     case 0:
     {
         u8 *entry = ((u8 *)gWorld->slots[((u32)rec[0xFD] << 28) >> 28]) + 8;
-        u16 *flags;
-        register u16 oldFlags asm("r1");
-        register u32 bit asm("r3");
-        register u32 newFlags asm("r0");
 
         while (entry != 0)
         {
@@ -1446,11 +1434,7 @@ u32 cmd_obj_chain(struct OwnerObj *owner, u8 *rec, u32 *args)
         }
         if (entry == 0)
             return 1;
-        flags = (u16 *)(rec + 0xA0);
-        oldFlags = *flags;
-        bit = 0x200;
-        newFlags = bit | oldFlags;
-        *flags = newFlags;
+        ((struct ObjFlags *)rec)->flagsA0 |= 0x200;
         break;
     }
     case 1:
