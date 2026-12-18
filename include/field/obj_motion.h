@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct ContactObj;
+struct FieldObj;
 struct FieldObj;
 struct OamNode;
 
@@ -23,12 +23,12 @@ void obj_copy_sub_fields(struct FieldObj *obj);
 void obj_refresh_motion_state(struct FieldObj *obj, u32 force);
 void obj_sync_sub_state(struct FieldObj *obj, u8 force);
 void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs);
-void obj_update_cell_levels(struct ContactObj *obj);
-struct OamNode *obj_emit_entry(struct ContactObj *obj, struct OamNode *oam, struct ContactObj **list);
-void obj_load_part_shape(struct ContactObj *obj);
-void obj_set_part_sizes(struct ContactObj *obj, u32 boxNo, u8 width, u8 depth, u8 height);
-void obj_try_ride_platform(struct ContactObj *obj, struct ContactObj **list);
-void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 count, u8 flag);
-u32 obj_step_toward_goal(struct ContactObj *obj);
+void obj_update_cell_levels(struct FieldObj *obj);
+struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list);
+void obj_load_part_shape(struct FieldObj *obj);
+void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height);
+void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list);
+void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 flag);
+u32 obj_step_toward_goal(struct FieldObj *obj);
 
 #endif /* GUARD_FIELD_OBJ_MOTION_H */

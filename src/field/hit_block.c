@@ -325,7 +325,7 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     }
     ((struct MainObj *)obj)->sprite = spr;
     ((struct ObjShadow298 *)obj)->active = 0;
-    obj_load_part_shape((struct ContactObj *)obj);
+    obj_load_part_shape((struct FieldObj *)obj);
 }
 
 /* Saves a sprite's attributes into the object's shadow (ObjShadow298): those of the pending

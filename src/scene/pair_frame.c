@@ -634,11 +634,11 @@ void pair_frame_update(struct CtPair *room)
                 room->subs[1]->zStep = room->subs[0]->zStep;
         }
         for (i = 2, entries = room->entries; i < room->count10B; i++)
-            obj_try_ride_platform((struct ContactObj *)room->entries[i], (struct ContactObj **)room->entries);
+            obj_try_ride_platform((struct FieldObj *)room->entries[i], (struct FieldObj **)room->entries);
         obj_update_entities((struct EntObj *)room);
         process_obj_entries((struct EntObj *)room);
-        obj_try_ride_platform((struct ContactObj *)entries[0], (struct ContactObj **)entries);
-        obj_try_ride_platform((struct ContactObj *)entries[1], (struct ContactObj **)entries);
+        obj_try_ride_platform((struct FieldObj *)entries[0], (struct FieldObj **)entries);
+        obj_try_ride_platform((struct FieldObj *)entries[1], (struct FieldObj **)entries);
     }
     if (room->flagsFB & 4)
     {

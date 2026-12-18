@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The bit fields obj_resolve_contacts uses, laid over a ContactObj. */
+/* The bit fields obj_resolve_contacts uses, laid over a FieldObj. */
 struct ContactBits
 {
     u8 b0 : 1;

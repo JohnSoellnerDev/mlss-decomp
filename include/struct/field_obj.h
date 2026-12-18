@@ -3,6 +3,24 @@
 
 #include "global.h"
 
+/* FieldObj.flags210 as bits */
+struct FieldObjFlags210Bits
+{
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 unused4 : 2;
+    u8 b6 : 1;
+    u8 b7 : 1;
+} __attribute__((packed));
+
+union FieldObjFlags210Byte
+{
+    u8 byte;
+    struct FieldObjFlags210Bits bits;
+} __attribute__((packed));
+
 struct FieldObj
 {
     u8 unk00;
@@ -10,9 +28,9 @@ struct FieldObj
     u8 unk02;
     u8 filler3;
     s16 action; /* 1 walking, 2/3 jumping (rising, falling), else unk242/unk244's value (obj_update_state) */
-    s16 screenX; /* px, from x and the camera */
+    s16 screenX; /* screen position in px, from x and the camera */
     s16 screenY; /* px, from y and posZ and the camera */
-    s16 unkA;
+    s16 unkA; /* height above the ground in px */
     s32 posX; /* x, 1/256 px */
     s32 posY; /* y, 1/256 px */
     s32 posZ; /* z (height), 1/256 px; unk18 is the jump height above it */
@@ -21,7 +39,7 @@ struct FieldObj
     u32 *ptr20;
     u8 unk24; /* bits 0-2: facing direction 0-7 (unk02 = direction * 32) */
     u8 unk25;
-    u8 flags26;
+    u8 flags26; /* bit 1: on the upper level (obj_update_cell_levels reads LevelTile.lvlB) */
     u8 filler27;
     u8 unk28;
     s8 unk29;
@@ -58,14 +76,14 @@ struct FieldObj
     u8 flags20D;
     u8 flags20E;
     u8 flags20F;
-    u8 flags210;
+    union FieldObjFlags210Byte flags210;
     u8 flags211;
     u8 flags212; /* bit 5: obj_load_part_shape has run */
     u8 flags213;
     u8 state214; /* struct StateBits214; bit 7: id218 was overridden, the old id is in nextId21A */
     u8 flags215; /* struct SlotBits; bit 0: id218 was overridden, the old id is in prevId21C */
     u8 flags216;
-    u8 flags217;
+    u8 flags217; /* bit 0: recompute the cell levels even when not moving */
     u16 id218;
     u16 nextId21A; /* id218 to restore when state214 bit 7 is undone */
     u16 prevId21C; /* id218 to restore when flags215 bit 0 is undone */
@@ -74,15 +92,16 @@ struct FieldObj
     u8 anim221; /* sprite animation saved in slot 1 */
     u8 unk222; /* index into idTable (0xFF: use sprite 0x8006) */
     u8 unk223; /* index into extras2AC */
-    u8 filler224[0x230 - 0x224];
-    s32 unk230;
+    u8 *hitTile; /* the map cell obj_step_toward_goal was last stopped by */
+    u8 filler228[0x230 - 0x228];
+    s32 unk230; /* the position obj_update_cell_levels reads the cell at (unused when < 0) */
     s32 unk234;
     s8 linkIndex;
     u8 unk239;
     s8 unk23A; /* px added to the main sprite's position (obj_update_mode wobbles it) */
     s8 unk23B;
-    u8 unk23C;
-    u8 unk23D;
+    u8 unk23C; /* OAM priority of the overhead icon */
+    u8 unk23D; /* overhead icon: 0 none, else gOamEntryTemplateTable index + 1 */
     s16 moveSpeed; /* walking speed; the air speed while jumping */
     u16 savedMoveSpeed; /* moveSpeed before the jump, restored on landing */
     s16 unk242; /* x speed per frame */
@@ -102,17 +121,20 @@ struct FieldObj
     u8 filler26A[0x26C - 0x26A];
     u16 spriteId; /* sprite key for entry: 0xFFFF while the entry is free */
     u8 entry; /* sprite entry from sprite_alloc (see obj_alloc_entry), 0xFF = none */
-    u8 filler26F[0x274 - 0x26F];
-    u16 unk274;
-    u8 filler276[0x278 - 0x276];
-    u16 width; /* 8.8 fixed point */
-    u8 filler27A[0x27C - 0x27A];
-    u16 height; /* 8.8 fixed point */
-    u8 filler27E[0x282 - 0x27E];
-    u8 unk282;
-    u8 unk283;
+    u8 filler26F;
+    s16 boxOfsY; /* collision box Y offset from posY (8.8 fixed point px) */
+    u16 boxWidth; /* collision box (8.8 fixed point px): X width */
+    u16 boxHeight; /* collision box: Z height */
+    u16 boxDepth; /* collision box: Y depth */
+    u16 width; /* second box (8.8 fixed point px): X width */
+    u16 box2Height; /* second box: Z height */
+    u16 height; /* second box: Y depth */
+    u16 box2InnerWidth; /* second box width, 8 px narrower unless flags20E & 0x38 */
+    u16 box2InnerDepth; /* second box depth, 2 px shallower unless flags20E & 0x38 */
+    u8 unk282; /* width in whole px */
+    u8 unk283; /* height in whole px */
     u8 filler284[0x290 - 0x284];
-    void *owner;
+    void *owner; /* the map its cells are read from (tile_ptr_at) */
     struct FieldSub *sub;
     u8 subSave[14]; /* struct SubSpriteSave */
     u8 filler2A6[0x2A8 - 0x2A6];

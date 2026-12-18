@@ -5,6 +5,7 @@
 #include "struct/sub_obj.h"
 #include "struct/sub_bits12.h"
 #include "struct/seq_bits.h"
+#include "struct/field_bits24.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
@@ -13,6 +14,7 @@
 #include "field/obj_entry_update.h"
 #include "struct/tile.h"
 #include "struct/byte_bits.h"
+#include "struct/field_obj.h"
 
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
@@ -44,52 +46,9 @@ struct LedgeObj
     u8 seqTimer;
 };
 
-struct SettleObj
-{
-    u8 filler0;
-    s8 link01;
-    u8 filler2[0x0C - 0x02];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    s32 posZB;
-    u8 filler1C[0x20 - 0x1C];
-    struct Tile *tile20;
-    u16 w24;
-    u8 ground26;
-    u8 filler27[0x34 - 0x27];
-    s32 tgtX;
-    s32 tgtY;
-    s32 tgtZ;
-    s32 tgtZB;
-    u8 filler44[0x20C - 0x44];
-    u8 flags20C;
-    u8 flags20D;
-    u8 filler20E[0x210 - 0x20E];
-    u8 flags210;
-    u8 filler211[0x216 - 0x211];
-    u8 flags216;
-    u8 filler217[0x230 - 0x217];
-    s32 savedX;
-    s32 savedY;
-    u8 filler238[0x23E - 0x238];
-    s16 unk23E;
-    u8 filler240[0x250 - 0x240];
-    s32 accum250;
-    u8 filler254[0x25C - 0x254];
-    s32 counter25C;
-    u8 filler260[0x27A - 0x260];
-    u16 sizeZ;
-    u8 filler27C[0x27E - 0x27C];
-    u16 sizeX;
-    u16 sizeY;
-    u8 filler282[0x290 - 0x282];
-    u8 *world;
-};
-
 extern s16 gTableLedge[];
 
-void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
+void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 {
     u8 zero = 0;
     s32 surf;
@@ -135,7 +94,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
             return;
         if (obj->flags216 & 0x20)
             return;
-        if ((obj->flags20D & 0x20) && !(obj->flags210 & 1))
+        if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
         {
             s32 x;
             s32 y;
@@ -145,26 +104,26 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
             tx = obj->tgtX;
             x = obj->posX;
             y = obj->posY;
-            if (x == tx && y == obj->tgtY && obj->posZ == obj->tgtZ && obj->posZB == obj->tgtZB)
+            if (x == tx && y == obj->tgtY && obj->posZ == obj->unk3C && obj->unk18 == obj->unk40)
                 return;
-            obj->tile20 = (struct Tile *)tile_query(obj->world, x, y, &surf, &lo, &hi, zero, (u8)((obj->flags20D >> 3) & 1));
+            obj->ptr20 = (u32 *)(struct Tile *)tile_query(obj->owner, x, y, &surf, &lo, &hi, zero, (u8)((obj->flags20D >> 3) & 1));
             on = 0;
-            if (hi != -1 && obj->posZ + obj->posZB >= hi)
+            if (hi != -1 && obj->posZ + obj->unk18 >= hi)
                 on = 1;
-            ((struct GroundBits *)&obj->ground26)->onTile = on;
-            obj->savedX = obj->posX;
-            obj->savedY = obj->posY;
-            if (((struct GroundBits *)&obj->ground26)->onTile)
+            ((struct GroundBits *)&obj->flags26)->onTile = on;
+            obj->unk230 = obj->posX;
+            obj->unk234 = obj->posY;
+            if (((struct GroundBits *)&obj->flags26)->onTile)
             {
-                obj->posZB = obj->posZ + obj->posZB - hi;
+                obj->unk18 = obj->posZ + obj->unk18 - hi;
                 obj->posZ = hi;
             }
             else
             {
-                obj->posZB = obj->posZ + obj->posZB - surf;
+                obj->unk18 = obj->posZ + obj->unk18 - surf;
                 obj->posZ = surf;
             }
-            ((struct GroundBits *)&obj->ground26)->art = 0;
+            ((struct GroundBits *)&obj->flags26)->art = 0;
             return;
         }
     }
@@ -172,9 +131,9 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
     curX = obj->posX;
     goalX = obj->tgtX;
     z = obj->posZ;
-    tz = obj->tgtZ;
-    tzb = obj->tgtZB;
-    if (curX != goalX || obj->posY != obj->tgtY || z != tz || obj->posZB != tzb || cellStep != 0)
+    tz = obj->unk3C;
+    tzb = obj->unk40;
+    if (curX != goalX || obj->posY != obj->tgtY || z != tz || obj->unk18 != tzb || cellStep != 0)
     {
         found = 0;
         bestTile = 0;
@@ -182,16 +141,16 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
         kindA = 0;
         kindC = 0;
         topTgt = tz + tzb;
-        topTgtExt = topTgt + obj->sizeZ;
-        topCur = z + obj->posZB;
+        topTgtExt = topTgt + obj->box2Height;
+        topCur = z + obj->unk18;
 
         /* probe 0: the object's position */
-        tile = (struct Tile *)tile_query(obj->world, obj->posX, obj->posY, &outA, &outB, &outC,
-                          (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
+        tile = (struct Tile *)tile_query(obj->owner, obj->posX, obj->posY, &outA, &outB, &outC,
+                          (u8)(!(obj->flags20D & 0x20) || (obj->flags210.byte & 1)), (u8)((obj->flags20D >> 3) & 1));
         candA = outA;
         if (tile->kindA > 3u)
             candA += 0x1000;
-        if (obj->flags210 & 0x40)
+        if (obj->flags210.byte & 0x40)
         {
             candB = outC;
             if (outC >= 0)
@@ -223,12 +182,12 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
         }
 
         /* probe 1: left edge */
-        probeX = bestAX - (obj->sizeX >> 1);
+        probeX = bestAX - (obj->box2InnerWidth >> 1);
         probeY = bestAY;
-        tile = (struct Tile *)tile_query(obj->world, probeX, probeY, &outA, &outB, &outC,
-                          (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
+        tile = (struct Tile *)tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC,
+                          (u8)(!(obj->flags20D & 0x20) || (obj->flags210.byte & 1)), (u8)((obj->flags20D >> 3) & 1));
         if (tile->kindA == 5)
-            outA -= obj->sizeX >> 1;
+            outA -= obj->box2InnerWidth >> 1;
         if (candA < outA && candB <= outA && bestA < outA)
         {
             bestA = outA;
@@ -239,10 +198,10 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
             if (tile->kindA > 3u)
                 candA = bestA + 0x1000;
         }
-        if (obj->flags210 & 0x40)
+        if (obj->flags210.byte & 0x40)
         {
             if (tile->kindC == 5)
-                outC -= obj->sizeX >> 1;
+                outC -= obj->box2InnerWidth >> 1;
             if (candA < outC && candB < outC && bestC < outC)
             {
                 bestC = outC;
@@ -256,12 +215,12 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
         }
 
         /* probe 2: right edge */
-        probeX = obj->posX + ((obj->sizeX >> 1) - 0x100);
+        probeX = obj->posX + ((obj->box2InnerWidth >> 1) - 0x100);
         probeY = obj->posY;
-        tile = (struct Tile *)tile_query(obj->world, probeX, probeY, &outA, &outB, &outC,
-                          (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
+        tile = (struct Tile *)tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC,
+                          (u8)(!(obj->flags20D & 0x20) || (obj->flags210.byte & 1)), (u8)((obj->flags20D >> 3) & 1));
         if (tile->kindA == 4)
-            outA = outA - ((obj->sizeX >> 1) - 0x100);
+            outA = outA - ((obj->box2InnerWidth >> 1) - 0x100);
         if (candA < outA && candB <= outA && bestA < outA)
         {
             bestA = outA;
@@ -272,10 +231,10 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
             if (tile->kindA > 3u)
                 candA = bestA + 0x1000;
         }
-        if (obj->flags210 & 0x40)
+        if (obj->flags210.byte & 0x40)
         {
             if (tile->kindC == 4)
-                outC = outC - ((obj->sizeX >> 1) - 0x100);
+                outC = outC - ((obj->box2InnerWidth >> 1) - 0x100);
             if (candA < outC && candB < outC && bestC < outC)
             {
                 bestC = outC;
@@ -289,7 +248,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
         }
 
         /* the cell at the back edge */
-        cell = (struct Tile *)tile_ptr_at(obj->world, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->sizeY - 0x100)) & ~0xFFF) / 0x1000);
+        cell = (struct Tile *)tile_ptr_at(obj->owner, (obj->posX & ~0xFFF) / 0x1000, ((obj->posY - (obj->box2InnerDepth - 0x100)) & ~0xFFF) / 0x1000);
 
         {
             s32 modeA;
@@ -297,22 +256,22 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 
             /* probe 3: back left corner */
             modeA = 0;
-            probeX = obj->posX - (obj->sizeX >> 1);
-            probeY = obj->posY - (obj->sizeY - 0x100);
-            tile = (struct Tile *)tile_query(obj->world, probeX, probeY, &outA, &outB, &outC,
-                              (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
+            probeX = obj->posX - (obj->box2InnerWidth >> 1);
+            probeY = obj->posY - (obj->box2InnerDepth - 0x100);
+            tile = (struct Tile *)tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC,
+                              (u8)(!(obj->flags20D & 0x20) || (obj->flags210.byte & 1)), (u8)((obj->flags20D >> 3) & 1));
             if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
                 modeA = tile->mode;
             if (tile->kindA == 5)
-                outA -= obj->sizeX >> 1;
+                outA -= obj->box2InnerWidth >> 1;
             else if (tile->kindA == 4)
             {
-                outA += obj->sizeX >> 1;
+                outA += obj->box2InnerWidth >> 1;
                 if (cell->kindA != 4 && cell->kindC != 4)
                     outA &= 0xFFFFF000;
             }
             else if (tile->kindA == 6)
-                outA = outA - (obj->sizeY - 0x100);
+                outA = outA - (obj->box2InnerDepth - 0x100);
             if (candA < outA && candB <= outA && bestA < outA)
             {
                 bestA = outA;
@@ -321,18 +280,18 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                 bestATile = tile;
                 kindA = 3;
             }
-            if (obj->flags210 & 0x40)
+            if (obj->flags210.byte & 0x40)
             {
                 if (tile->kindC == 5)
-                    outC -= obj->sizeX >> 1;
+                    outC -= obj->box2InnerWidth >> 1;
                 else if (tile->kindC == 4)
                 {
-                    outC += obj->sizeX >> 1;
+                    outC += obj->box2InnerWidth >> 1;
                     if (cell->kindA != 4 && cell->kindC != 4)
                         outC &= 0xFFFFF000;
                 }
                 else if (tile->kindC == 6)
-                    outC = outC - (obj->sizeY - 0x100);
+                    outC = outC - (obj->box2InnerDepth - 0x100);
                 if (candA < outC && candB < outC && bestC < outC)
                 {
                     bestC = outC;
@@ -345,23 +304,23 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 
             /* probe 4: back right corner */
             modeB = 0;
-            probeX = obj->posX + ((obj->sizeX >> 1) - 0x100);
-            probeY = obj->posY - (obj->sizeY - 0x100);
-            tile = (struct Tile *)tile_query(obj->world, probeX, probeY, &outA, &outB, &outC,
-                              (u8)(!(obj->flags20D & 0x20) || (obj->flags210 & 1)), (u8)((obj->flags20D >> 3) & 1));
+            probeX = obj->posX + ((obj->box2InnerWidth >> 1) - 0x100);
+            probeY = obj->posY - (obj->box2InnerDepth - 0x100);
+            tile = (struct Tile *)tile_query(obj->owner, probeX, probeY, &outA, &outB, &outC,
+                              (u8)(!(obj->flags20D & 0x20) || (obj->flags210.byte & 1)), (u8)((obj->flags20D >> 3) & 1));
             if (tile->mode != 0 && (tile->kindA != 3 || tile->shape != 8 || tile->kindC != 3))
                 modeB = tile->mode;
             adj = 0;
             if (tile->kindA == 4)
-                outA = outA - ((obj->sizeX >> 1) - 0x100);
+                outA = outA - ((obj->box2InnerWidth >> 1) - 0x100);
             else if (tile->kindA == 5)
             {
-                outA = outA + ((obj->sizeX >> 1) - 0x100);
+                outA = outA + ((obj->box2InnerWidth >> 1) - 0x100);
                 if (modeA & modeB)
                     adj = 0x1000;
             }
             else if (tile->kindA == 6)
-                outA = outA - (obj->sizeY - 0x100);
+                outA = outA - (obj->box2InnerDepth - 0x100);
             else if (modeA & modeB)
                 adj = -0x1000;
             if (candA < outA && candB <= outA && bestA < outA + adj)
@@ -372,14 +331,14 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                 bestATile = tile;
                 kindA = 4;
             }
-            if (obj->flags210 & 0x40)
+            if (obj->flags210.byte & 0x40)
             {
                 adj = 0;
                 if (tile->kindC == 4)
-                    outC = outC - ((obj->sizeX >> 1) - 0x100);
+                    outC = outC - ((obj->box2InnerWidth >> 1) - 0x100);
                 else if (tile->kindC == 5)
                 {
-                    s32 half = (obj->sizeX >> 1) - 0x100;
+                    s32 half = (obj->box2InnerWidth >> 1) - 0x100;
 
                     if ((outC & 0xFFF) != 0 && 0x1000 - (outC & 0xFFF) > half)
                     {
@@ -389,7 +348,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                 }
                 else if (tile->kindC == 6)
-                    outC = outC - (obj->sizeY - 0x100);
+                    outC = outC - (obj->box2InnerDepth - 0x100);
                 else if (modeA & modeB)
                     adj = -0x1000;
                 if (candA < outC && candB < outC && bestC < outC + adj)
@@ -413,8 +372,8 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                 topLim = bestA;
         }
         topExt = 0;
-        if (bestTile->mode & ((struct GroundBits *)&obj->ground26)->art)
-            topExt = obj->unk23E;
+        if (bestTile->mode & ((struct GroundBits *)&obj->flags26)->art)
+            topExt = obj->moveSpeed;
 
         edgeOk = 0;
         if (bestC > 0)
@@ -435,7 +394,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 
             if (kc >= 4 && kc <= 6)
             {
-                ((struct GroundBits *)&obj->ground26)->side = kc - 3;
+                ((struct GroundBits *)&obj->flags26)->side = kc - 3;
                 switch (kindC)
                 {
                 case 1:
@@ -446,7 +405,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile_query(obj->world, obj->posX - (obj->sizeX >> 1), obj->posY, &outA, &outB, &outC, (u8)kindC, (u8)((obj->flags20D >> 3) & 1));
+                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)kindC, (u8)((obj->flags20D >> 3) & 1));
                         bestC = outC;
                     }
                     break;
@@ -458,14 +417,14 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile_query(obj->world, obj->posX + ((obj->sizeX >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         bestC = outC;
                     }
                     break;
                 case 3:
                     if (bestTile->kindC == 4 || bestTile->kindC == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->world, obj->posX, obj->posY - (obj->sizeY - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile = (struct Tile *)tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -482,7 +441,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile = (struct Tile *)tile_query(obj->world, obj->posX - (obj->sizeX >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile = (struct Tile *)tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -497,7 +456,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                 case 4:
                     if (bestTile->kindC == 4 || bestTile->kindC == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->world, obj->posX, obj->posY - (obj->sizeY - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile = (struct Tile *)tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -514,7 +473,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestTile->kindC == 6)
                     {
-                        tile = (struct Tile *)tile_query(obj->world, obj->posX + ((obj->sizeX >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile = (struct Tile *)tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         if (bestTile->mode & tile->mode)
                         {
                             if (outA >= bestC - 0x1000 && outA < bestC + 0x1000)
@@ -529,23 +488,23 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                 }
             }
             else
-                ((struct GroundBits *)&obj->ground26)->side = 0;
+                ((struct GroundBits *)&obj->flags26)->side = 0;
 
             zb = topLim - bestC;
-            if (cellStep == 0 && obj->posZB == 0 && zb <= obj->unk23E + 0x100
-                && ((obj->flags20D & 8) || (obj->tgtZB == 0 && (bestTile->mode & ((struct GroundBits *)&obj->ground26)->art))))
+            if (cellStep == 0 && obj->unk18 == 0 && zb <= obj->moveSpeed + 0x100
+                && ((obj->flags20D & 8) || (obj->unk40 == 0 && (bestTile->mode & ((struct GroundBits *)&obj->flags26)->art))))
                 zb = 0;
-            obj->posZB = zb;
+            obj->unk18 = zb;
             obj->posZ = bestC;
-            ((struct GroundBits *)&obj->ground26)->onTile = 1;
-            obj->savedX = bestCX;
-            obj->savedY = bestCY;
-            obj->tile20 = bestTile;
-            if (((((struct ByteBits *)&obj->flags20D)->b5 ^ 1) | ((struct ByteBits *)&obj->flags210)->b0) == 0
+            ((struct GroundBits *)&obj->flags26)->onTile = 1;
+            obj->unk230 = bestCX;
+            obj->unk234 = bestCY;
+            obj->ptr20 = (u32 *)bestTile;
+            if (((((struct ByteBits *)&obj->flags20D)->b5 ^ 1) | obj->flags210.bits.b0) == 0
                 || bestTile->mode == 0 || bestTile->kindA == 3 || bestTile->kindC == 3 || bestTile->shape == 8)
-                ((struct GroundBits *)&obj->ground26)->art = 0;
+                ((struct GroundBits *)&obj->flags26)->art = 0;
             else
-                ((struct GroundBits *)&obj->ground26)->art = bestTile->mode;
+                ((struct GroundBits *)&obj->flags26)->art = bestTile->mode;
         }
         else
         {
@@ -554,7 +513,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 
             if (ka >= 4 && ka <= 6)
             {
-                ((struct GroundBits *)&obj->ground26)->side = ka - 3;
+                ((struct GroundBits *)&obj->flags26)->side = ka - 3;
                 switch (kindA)
                 {
                 case 1:
@@ -565,7 +524,7 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->world, obj->posX - (obj->sizeX >> 1), obj->posY, &outA, &outB, &outC, (u8)kindA, (u8)((obj->flags20D >> 3) & 1));
+                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)kindA, (u8)((obj->flags20D >> 3) & 1));
                         bestA = outA;
                     }
                     break;
@@ -577,14 +536,14 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->world, obj->posX + ((obj->sizeX >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         bestA = outA;
                     }
                     break;
                 case 3:
                     if (bestATile->kindA == 4 || bestATile->kindA == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->world, obj->posX, obj->posY - (obj->sizeY - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile = (struct Tile *)tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         if (bestATile->mode & tile->mode)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
@@ -601,14 +560,14 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->world, obj->posX - (obj->sizeX >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile_query(obj->owner, obj->posX - (obj->box2InnerWidth >> 1), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         bestA = outA;
                     }
                     break;
                 case 4:
                     if (bestATile->kindA == 4 || bestATile->kindA == 5)
                     {
-                        tile = (struct Tile *)tile_query(obj->world, obj->posX, obj->posY - (obj->sizeY - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile = (struct Tile *)tile_query(obj->owner, obj->posX, obj->posY - (obj->box2InnerDepth - 0x100), &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         if (bestATile->mode & tile->mode)
                         {
                             if (outA >= bestA - 0x1000 && outA < bestA + 0x1000)
@@ -625,51 +584,51 @@ void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
                     }
                     else if (bestATile->kindA == 6)
                     {
-                        tile_query(obj->world, obj->posX + ((obj->sizeX >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
+                        tile_query(obj->owner, obj->posX + ((obj->box2InnerWidth >> 1) - 0x100), obj->posY, &outA, &outB, &outC, (u8)1, (u8)((obj->flags20D >> 3) & 1));
                         bestA = outA;
                     }
                     break;
                 }
             }
             else
-                ((struct GroundBits *)&obj->ground26)->side = 0;
+                ((struct GroundBits *)&obj->flags26)->side = 0;
 
             zb = topLim - bestA;
-            if (cellStep == 0 && obj->posZB == 0 && zb <= obj->unk23E + 0x100
-                && ((obj->flags20D & 8) || (obj->tgtZB == 0 && (bestATile->mode & ((struct GroundBits *)&obj->ground26)->art))))
+            if (cellStep == 0 && obj->unk18 == 0 && zb <= obj->moveSpeed + 0x100
+                && ((obj->flags20D & 8) || (obj->unk40 == 0 && (bestATile->mode & ((struct GroundBits *)&obj->flags26)->art))))
                 zb = 0;
-            obj->posZB = zb;
+            obj->unk18 = zb;
             obj->posZ = bestA;
             if (bestA + zb < 0)
             {
-                obj->posZB = 0;
+                obj->unk18 = 0;
                 obj->posZ = 0;
             }
-            ((struct GroundBits *)&obj->ground26)->onTile = 0;
-            obj->savedX = bestAX;
-            obj->savedY = bestAY;
-            obj->tile20 = bestATile;
-            if (((((struct ByteBits *)&obj->flags20D)->b5 ^ 1) | ((struct ByteBits *)&obj->flags210)->b0) == 0
+            ((struct GroundBits *)&obj->flags26)->onTile = 0;
+            obj->unk230 = bestAX;
+            obj->unk234 = bestAY;
+            obj->ptr20 = (u32 *)bestATile;
+            if (((((struct ByteBits *)&obj->flags20D)->b5 ^ 1) | obj->flags210.bits.b0) == 0
                 || bestATile->mode == 0 || bestATile->kindA == 3 || bestATile->kindC == 3 || bestATile->shape == 8)
-                ((struct GroundBits *)&obj->ground26)->art = 0;
+                ((struct GroundBits *)&obj->flags26)->art = 0;
             else
-                ((struct GroundBits *)&obj->ground26)->art = bestATile->mode;
+                ((struct GroundBits *)&obj->flags26)->art = bestATile->mode;
         }
 
-        if (obj->counter25C >= 0)
-            obj->accum250 += obj->tgtZ - obj->posZ;
+        if (obj->jumpFrame >= 0)
+            obj->jumpStartHeight += obj->unk3C - obj->posZ;
         if (found)
-            ((struct Word24 *)&obj->w24)->mode = 1;
-        else if (obj->posZB == 0)
-            ((struct Word24 *)&obj->w24)->mode = 2;
+            ((struct FieldBits24 *)&obj->unk24)->b15 = 1;
+        else if (obj->unk18 == 0)
+            ((struct FieldBits24 *)&obj->unk24)->b15 = 2;
     }
 
-    if (obj->posZB > 0 && obj->counter25C == -1 && (obj->flags20D & 0x40) && obj->link01 == -1 && cellStep == 0)
+    if (obj->unk18 > 0 && obj->jumpFrame == -1 && (obj->flags20D & 0x40) && (s8)obj->unk01 == -1 && cellStep == 0)
     {
-        if (obj->posZB <= obj->unk23E && ((struct GroundBits *)&obj->ground26)->art)
-            obj->posZB = 0;
+        if (obj->unk18 <= obj->moveSpeed && ((struct GroundBits *)&obj->flags26)->art)
+            obj->unk18 = 0;
         else
-            obj_init_motion((struct FieldObj *)obj, 0, -1, obj->unk23E);
+            obj_init_motion(obj, 0, -1, obj->moveSpeed);
     }
 }
 

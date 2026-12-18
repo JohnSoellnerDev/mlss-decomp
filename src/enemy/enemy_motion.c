@@ -4967,7 +4967,7 @@ void tile_step_probe(struct Room *ctx, struct Enemy *body, EnemyFn *nextFn)
                     sprite = body->sprite;
                     sprite->flags.bits.mode = 1;
                     obj_set_sprite_link((struct FieldObj *)body, 1);
-                    obj_settle_on_tiles((struct SettleObj *)body, 1);
+                    obj_settle_on_tiles((struct FieldObj *)body, 1);
                     body->unk217 |= 1;
                     body->unk20E.byte |= 4;
                     *nextFn = face_partner;

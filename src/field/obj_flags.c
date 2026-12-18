@@ -5,6 +5,7 @@
 #include "struct/sub_bits12.h"
 #include "struct/field_data.h"
 #include "struct/field_obj.h"
+#include "struct/field_bits24.h"
 #include "struct/flags216_bits.h"
 #include "struct/field_sub.h"
 #include "struct/bits1_f.h"
@@ -205,18 +206,6 @@ struct FieldBit4
     u8 low : 4;
     u8 bit4 : 1;
     u8 high : 3;
-};
-
-struct FieldBits24
-{
-    u32 low : 3;
-    u32 b3 : 4;
-    u32 b7 : 2;
-    u32 b9 : 1;
-    u32 b10 : 1;
-    u32 b11 : 4;
-    u32 b15 : 2;
-    u32 rest : 15;
 };
 
 struct FieldLow3
@@ -528,7 +517,7 @@ void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
     if (obj->linkIndex != -1)
     {
         linked = list[obj->linkIndex];
-        if (obj->posZ >= linked->posZ + linked->unk18 + linked->unk274)
+        if (obj->posZ >= linked->posZ + linked->unk18 + linked->boxHeight)
         {
             obj->unk29 = 0xFF;
             obj->unk01 = 0xFF;
@@ -538,7 +527,7 @@ void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
     }
     drawH = obj->posZ;
     if (linked != 0)
-        drawH += linked->unk18 + linked->unk274;
+        drawH += linked->unk18 + linked->boxHeight;
     obj->unk1C = drawH;
 }
 
@@ -755,7 +744,7 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
     ((struct FieldBits352 *)&obj->unk352)->b4 = 0;
     ((struct FieldBits352 *)&obj->unk352)->b5 = 0;
     set_u8_bits(&obj->flags211, 1);
-    ((struct FieldBit7 *)&obj->flags210)->b7 = 1;
+    obj->flags210.bits.b7 = 1;
     set_u8_bits(&obj->unk353, 8);
     obj->attr = NULL;
     return obj;

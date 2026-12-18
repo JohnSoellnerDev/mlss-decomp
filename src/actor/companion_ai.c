@@ -2836,7 +2836,7 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
 
     if ((((struct CompanionObj *)owner->entries[0])->flags20C.byte & 1) == 0 || (((struct CompanionObj *)owner->entries[1])->flags20C.byte & 1) == 0)
     {
-        obj_set_part_sizes((struct ContactObj *)obj, 0, 0xE, 2, 8);
+        obj_set_part_sizes((struct FieldObj *)obj, 0, 0xE, 2, 8);
         *slot = (u32)ai_wander_random;
         return;
     }

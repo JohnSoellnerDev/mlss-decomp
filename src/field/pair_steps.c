@@ -58,11 +58,11 @@ void obj_pair_tick(struct Room *obj)
     if (obj->phase12A != 0)
     {
         for (i = 2; i < obj->entryCount; i++)
-            obj_try_ride_platform((struct ContactObj *)obj->entries[i], (struct ContactObj **)obj->entries);
+            obj_try_ride_platform((struct FieldObj *)obj->entries[i], (struct FieldObj **)obj->entries);
         obj_update_entities((struct EntObj *)obj);
         process_obj_entries((struct EntObj *)obj);
         for (i = 0; i < 2; i++)
-            obj_try_ride_platform((struct ContactObj *)obj->entries[i], (struct ContactObj **)obj->entries);
+            obj_try_ride_platform((struct FieldObj *)obj->entries[i], (struct FieldObj **)obj->entries);
         if ((obj->flags209 & 0x20) != 0)
             dispatch_sub_state((struct SceneObj *)obj);
         else

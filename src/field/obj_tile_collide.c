@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/step_obj.h"
 #include "struct/tile_obj.h"
+#include "struct/field_bits24.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
@@ -655,9 +656,9 @@ void obj_step_tile_collide(struct StepObj *obj, u8 cellStep, u8 force)
         if (obj->counter25C >= 0)
             obj->accum250 += obj->tgtZ - obj->posZ;
         if (found)
-            ((struct Word24 *)&obj->w24)->mode = 1;
+            ((struct FieldBits24 *)&obj->w24)->b15 = 1;
         else if (obj->posZB == 0)
-            ((struct Word24 *)&obj->w24)->mode = 2;
+            ((struct FieldBits24 *)&obj->w24)->b15 = 2;
     }
 
     if (obj->posZB > 0 && obj->counter25C == -1 && (obj->flags20D.byte & 0x40) && obj->link01 == -1 && cellStep == 0)

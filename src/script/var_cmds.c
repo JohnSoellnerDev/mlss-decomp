@@ -2110,7 +2110,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 89:
         return (s8)cmd_toggle_flag((struct OwnerObj *)owner, (struct Entity *)ent, thread, (volatile u32 *)args);
     case 90:
-        obj_set_part_sizes((struct ContactObj *)ent, args[0], (u8)args[1], (u8)args[3], (u8)args[2]);
+        obj_set_part_sizes((struct FieldObj *)ent, args[0], (u8)args[1], (u8)args[3], (u8)args[2]);
         break;
     case 91:
         return (s8)cmd_commit_or_activate(owner, ent, thread, args);

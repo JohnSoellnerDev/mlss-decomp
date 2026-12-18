@@ -1194,13 +1194,6 @@ struct WindowSlide
     struct SlideLayer layers[3];
 };
 
-struct Word24
-{
-    u32 lo : 15;
-    u32 mode : 2;
-    u32 hi : 15;
-};
-
 /* World byte 7: the next free OAM affine matrix, counted down. */
 struct WorldAffineBits
 {

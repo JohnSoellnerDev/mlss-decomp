@@ -234,7 +234,7 @@ u8 update_if_active(struct Obj *obj)
     if ((obj->unk20C & 0x801) == 0x801 && (obj->unk35A & 2) == 0) {
         obj->unk348 = obj->unkC;
         obj->unk34C = obj->unk10;
-        moved = obj_step_toward_goal((struct ContactObj *)obj);
+        moved = obj_step_toward_goal((struct FieldObj *)obj);
     }
     return moved;
 }
@@ -658,7 +658,7 @@ u32 forward_child_68(u8 *obj)
     struct VtSlot *slot;
     u32 result;
 
-    result = obj_step_toward_goal((struct ContactObj *)obj);
+    result = obj_step_toward_goal((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -677,7 +677,7 @@ void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
     u8 flag8;
 
     flag8 = flag;
-    obj_resolve_contacts((struct ContactObj *)obj, (struct ContactObj **)list, count, flag8);
+    obj_resolve_contacts((struct FieldObj *)obj, (struct FieldObj **)list, count, flag8);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -710,7 +710,7 @@ u32 forward_child_50(u8 *obj, u32 a, u32 b)
     struct VtSlot *entry;
     u32 result;
 
-    result = (u32)obj_emit_entry((struct ContactObj *)obj, (struct OamNode *)a, (struct ContactObj **)b);
+    result = (u32)obj_emit_entry((struct FieldObj *)obj, (struct OamNode *)a, (struct FieldObj **)b);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
@@ -743,7 +743,7 @@ void forward_child_48(u8 *obj)
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_update_cell_levels((struct ContactObj *)obj);
+    obj_update_cell_levels((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {
