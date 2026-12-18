@@ -1,18 +1,6 @@
 #ifndef GUARD_MODEL_OAM_H
 #define GUARD_MODEL_OAM_H
 
-/* An OAM entry in the model context's list of free entries (gModelCtx + 0x38) */
-struct OamOut
-{
-    u16 a0;
-    s16 a1;
-    u16 a2;
-    u16 a6;
-    u32 a8;
-    u8 filler0C[4];
-    struct OamOut *next;
-};
-
 extern u8 *gModelCtx;
 extern u8 gModelOamMatrices[];
 extern u8 gObjPaletteShadow[];

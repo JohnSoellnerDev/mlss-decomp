@@ -2,6 +2,7 @@
  * attached child. */
 
 #include "global.h"
+#include "struct/sprite.h"
 #include "struct/lo3_bits.h"
 #include "struct/sprite_rec.h"
 #include "struct/half_bit0.h"
@@ -69,14 +70,6 @@ struct ObjBits33D
     u8 rest : 5;
 };
 
-struct OamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u8 filler4[0xA];
-    u16 attrE;
-};
-
 struct Obj
 {
     u8 flags0;
@@ -101,7 +94,7 @@ struct Obj
     u16 unk36;
     u8 filler38[0x40 - 0x38];
     u8 *map40;
-    struct OamEntry *oam44;
+    struct Sprite *oam44;
     u8 filler48[0x54 - 0x48];
     u8 unk54;
     u8 filler55[0x20C - 0x55];
@@ -163,14 +156,14 @@ extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern const u8 gFacingTable[];
 
-/* Writes the OAM entry of obj (obj->oam44) from its position: attr0 and attr1 get the screen X and Y
-   (the position in 8.8 fixed point, less the camera scroll cam_x and cam_y), attrE gets the palette
+/* Writes the sprite of obj (obj->oam44) from its position: x and y get the screen X and Y
+   (the position in 8.8 fixed point, less the camera scroll cam_x and cam_y), unkE gets the palette
    bank from flags0 and the sprite's priority from its Y position. */
 void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y)
 {
-    obj->oam44->attr0 = (obj->unk8 / 0x100) - ((s32)((u32)cam_x << 16) >> 16);
-    obj->oam44->attr1 = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((s32)((u32)cam_y << 16) >> 16);
-    obj->oam44->attrE = ((((u32)*(u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
+    obj->oam44->x = (obj->unk8 / 0x100) - ((s32)((u32)cam_x << 16) >> 16);
+    obj->oam44->y = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((s32)((u32)cam_y << 16) >> 16);
+    obj->oam44->unkE = ((((u32)*(u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
 }
 
 /* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of flags0. */

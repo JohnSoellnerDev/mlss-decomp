@@ -11,6 +11,7 @@
 #include "struct/world.h"
 #include "globals.h"
 #include "struct/mode_block.h"
+#include "struct/oam_node.h"
 
 
 struct Owner
@@ -78,18 +79,6 @@ struct WorldView
     u8 filler380[0x3A5 - 0x380];
     u8 mode3A5;
 };
-/* An OAM entry from the sprite pool, kept in a ring of entries */
-struct MarkerNode
-{
-    s16 x;    /* OAM attr0: despite the name, the screen y (low 8 bits) */
-    s16 y;    /* OAM attr1: the screen x (low 9 bits) */
-    u16 tile; /* OAM attr2: palette, priority and tile */
-    u16 unk6;
-    u8 filler8[4];
-    struct MarkerNode *prev;
-    struct MarkerNode *next;
-};
-
 struct MarkerLink
 {
     u16 unk0; /* the unit sprite's screen x */
@@ -99,7 +88,7 @@ struct MarkerLink
     u8 filler13[0x14 - 0x13];
     u16 mask14;
     u8 filler16[0x34 - 0x16];
-    struct MarkerNode *poseList;
+    struct OamNode *poseList;
 };
 
 struct MarkerData
@@ -145,7 +134,7 @@ struct MarkerPool
     u8 filler0[2];
     u8 used;
     u8 filler3[0x38 - 0x3];
-    struct MarkerNode *free;
+    struct OamNode *free;
 };
 
 extern u8 *gModelCtx;
@@ -242,10 +231,10 @@ void marker_flag100_update(struct MarkerObj *obj)
 {
     struct MarkerLink *link;
     struct MarkerPool *oamPool;
-    struct MarkerNode *sprA;
-    struct MarkerNode *sprB;
-    struct MarkerNode *poseRing;
-    struct MarkerNode *ringPrev;
+    struct OamNode *sprA;
+    struct OamNode *sprB;
+    struct OamNode *poseRing;
+    struct OamNode *ringPrev;
     s32 ticksLeft;
     s32 xA;
     s32 yA;
@@ -269,7 +258,7 @@ void marker_flag100_update(struct MarkerObj *obj)
         }
     }
     link = obj->link;
-    if (link->poseList != 0 && link->poseList->unk6 == 0)
+    if (link->poseList != 0 && link->poseList->attr3 == 0)
     {
         hidden = link->flags12 & 0x20;
         if (hidden == 0)
@@ -280,19 +269,19 @@ void marker_flag100_update(struct MarkerObj *obj)
             frameIdx = gMarkerFrameIndexTable[(s8)obj->frame];
             oamPool->free = sprB->next;
             oamPool->used += 2;
-            sprB->unk6 = 0;
-            sprA->unk6 = 0;
+            sprB->attr3 = 0;
+            sprA->attr3 = 0;
             xA = (s8)obj->data->unk5 + (u16)link->y2 - (s8)((struct MarkerDataU6 *)obj->data)->unk6;
-            sprA->x = ((s8)gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
+            sprA->attr0 = ((s8)gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
             yA = (s8)obj->data->unk4 + (u16)link->unk0;
-            sprA->y = ((s8)gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
-            sprA->tile = 0xB89B;
+            sprA->attr1 = ((s8)gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
+            sprA->attr2 = 0xB89B;
             xB = (s8)obj->data->unk5 + (u16)link->y2 - (s8)((struct MarkerDataU6 *)obj->data)->unk6;
             otherIdx = frameIdx ^ 1;
-            sprB->x = ((s8)gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
+            sprB->attr0 = ((s8)gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
             yB = (s8)obj->data->unk4 + (u16)link->unk0;
-            sprB->y = ((s8)gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
-            sprB->tile = 0xB89C;
+            sprB->attr1 = ((s8)gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
+            sprB->attr2 = 0xB89C;
             if (obj->poseCache == 0)
             {
                 obj->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
@@ -330,12 +319,12 @@ void marker_flag1_update(struct MarkerObj *obj)
         }
     }
     link = obj->link;
-    if (link->poseList != NULL && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         struct MarkerPool *pool = (struct MarkerPool *)gModelCtx;
-        struct MarkerNode *oam = pool->free;
-        struct MarkerNode *ring;
-        struct MarkerNode *ringPrev;
+        struct OamNode *oam = pool->free;
+        struct OamNode *ring;
+        struct OamNode *ringPrev;
         register struct Sprite **cache asm("r5");
         s32 top;
         s32 rest;
@@ -343,7 +332,7 @@ void marker_flag1_update(struct MarkerObj *obj)
 
         pool->free = oam->next;
         pool->used++;
-        oam->unk6 = 0;
+        oam->attr3 = 0;
         top = link->y2 + obj->data->unk5 - obj->data->unk6;
         rest = top - 8;
         /* up by one pixel a frame for frames 0-4, back down for 5-7 */
@@ -357,9 +346,9 @@ void marker_flag1_update(struct MarkerObj *obj)
 
             screenY = low + (s8)obj->frame;
         }
-        oam->x = screenY & 0xFF;
-        oam->y = ((s8)obj->data->unk4 + link->unk0 - 3) & 0x1FF;
-        oam->tile = 0xB899;
+        oam->attr0 = screenY & 0xFF;
+        oam->attr1 = ((s8)obj->data->unk4 + link->unk0 - 3) & 0x1FF;
+        oam->attr2 = 0xB899;
         cache = &obj->poseCache;
         if (*cache == NULL)
         {
@@ -409,12 +398,12 @@ void marker_flag2_update(struct MarkerObj *obj)
         }
     }
     link = obj->link;
-    if (link->poseList != NULL && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         struct MarkerPool *pool = (struct MarkerPool *)gModelCtx;
-        struct MarkerNode *oam = pool->free;
-        struct MarkerNode *ring;
-        struct MarkerNode *ringPrev;
+        struct OamNode *oam = pool->free;
+        struct OamNode *ring;
+        struct OamNode *ringPrev;
         register struct Sprite **cache asm("r5");
         s32 top;
         s32 rest;
@@ -422,7 +411,7 @@ void marker_flag2_update(struct MarkerObj *obj)
 
         pool->free = oam->next;
         pool->used++;
-        oam->unk6 = 0;
+        oam->attr3 = 0;
         top = link->y2 + obj->data->unk5 - obj->data->unk6;
         rest = top - 8;
         /* up by one pixel a frame for frames 0-4, back down for 5-7 */
@@ -436,9 +425,9 @@ void marker_flag2_update(struct MarkerObj *obj)
 
             screenY = low + (s8)obj->frame;
         }
-        oam->x = screenY & 0xFF;
-        oam->y = ((s8)obj->data->unk4 + link->unk0 - 3) & 0x1FF;
-        oam->tile = 0xB89A;
+        oam->attr0 = screenY & 0xFF;
+        oam->attr1 = ((s8)obj->data->unk4 + link->unk0 - 3) & 0x1FF;
+        oam->attr2 = 0xB89A;
         cache = &obj->poseCache;
         if (*cache == NULL)
         {
@@ -482,27 +471,27 @@ void marker_cursor_update(struct MarkerObj *obj)
         return;
     }
     link = obj->link;
-    if (link->poseList != NULL && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         struct MarkerPool *pool = (struct MarkerPool *)gModelCtx;
-        struct MarkerNode *a = pool->free;
-        struct MarkerNode *b = a->next;
+        struct OamNode *a = pool->free;
+        struct OamNode *b = a->next;
         struct Sprite **cache;
         s32 bob;
         s32 bx;
 
         pool->free = b->next;
         pool->used += 2;
-        b->unk6 = 0;
-        a->unk6 = 0;
-        a->x = ((s8)obj->data->unkC + link->y2 - 0xC) & 0xFF;
-        a->y = (((s8)obj->data->unkB + link->unk0 - 8) & 0x1FF) | 0x4000;
+        b->attr3 = 0;
+        a->attr3 = 0;
+        a->attr0 = ((s8)obj->data->unkC + link->y2 - 0xC) & 0xFF;
+        a->attr1 = (((s8)obj->data->unkB + link->unk0 - 8) & 0x1FF) | 0x4000;
         {
             s32 tile = (sel >> 1) * 4 + 0x89;
             s32 attr2;
 
             attr2 = (sel > 3 ? 0xC800 : 0xB800) | tile;
-            a->tile = attr2;
+            a->attr2 = attr2;
         }
         sel &= 1;
         bob = 0;
@@ -512,9 +501,9 @@ void marker_cursor_update(struct MarkerObj *obj)
         }
         bx = link->y2 + (s8)obj->data->unkC - 0xC + (sel ? 2 : -2) * bob;
         bx = (bx & 0xFF) | 0x8000;
-        b->x = bx;
-        b->y = ((s8)obj->data->unkB + link->unk0 + 8) & 0x1FF;
-        b->tile = (sel * 2 + 0x95) | 0xB800;
+        b->attr0 = bx;
+        b->attr1 = ((s8)obj->data->unkB + link->unk0 + 8) & 0x1FF;
+        b->attr2 = (sel * 2 + 0x95) | 0xB800;
         cache = &obj->poseCache;
         if (*cache == NULL)
         {
@@ -538,10 +527,10 @@ void marker_flag400_update(struct MarkerObj *obj)
 {
     struct MarkerLink *link;
     struct MarkerPool *pool;
-    struct MarkerNode *partA;
-    struct MarkerNode *partB;
-    struct MarkerNode *ring;
-    struct MarkerNode *ringPrev;
+    struct OamNode *partA;
+    struct OamNode *partB;
+    struct OamNode *ring;
+    struct OamNode *ringPrev;
     s32 remaining = obj->timer - 1;
     s16 bank;
     s32 screenY;
@@ -561,7 +550,7 @@ void marker_flag400_update(struct MarkerObj *obj)
         obj->timer = gTable400Timer[(s8)obj->frame];
     }
     link = obj->link;
-    if (link->poseList != 0 && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != 0 && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         bank = 0;
         mask = link->mask14;
@@ -575,15 +564,15 @@ void marker_flag400_update(struct MarkerObj *obj)
         partB = partA->next;
         pool->free = partB->next;
         pool->used += 2;
-        partB->unk6 = 0;
-        partA->unk6 = 0;
-        partA->x = screenY & 0xFF;
-        partA->y = ((unitX - 0xC) & 0x1FF) | 0x4000;
+        partB->attr3 = 0;
+        partA->attr3 = 0;
+        partA->attr0 = screenY & 0xFF;
+        partA->attr1 = ((unitX - 0xC) & 0x1FF) | 0x4000;
         tileBank = bank << 12;
-        partA->tile = tileBank | 0x8BA;
-        partB->x = (screenY & 0xFF) | 0x8000;
-        partB->y = (unitX + 4) & 0x1FF;
-        partB->tile = tileBank | 0x8BE;
+        partA->attr2 = tileBank | 0x8BA;
+        partB->attr0 = (screenY & 0xFF) | 0x8000;
+        partB->attr1 = (unitX + 4) & 0x1FF;
+        partB->attr2 = tileBank | 0x8BE;
 
         partA->prev->next = partB->next;
         partB->next->prev = partA->prev;
@@ -602,11 +591,11 @@ void marker_flag400_update(struct MarkerObj *obj)
 void marker_flag800_update(struct MarkerObj *obj)
 {
     struct MarkerLink *link;
-    struct MarkerNode *head;
-    struct MarkerNode *cur;
-    struct MarkerNode *headPrev;
-    struct MarkerNode *ring;
-    struct MarkerNode *ringPrev;
+    struct OamNode *head;
+    struct OamNode *cur;
+    struct OamNode *headPrev;
+    struct OamNode *ring;
+    struct OamNode *ringPrev;
     s32 linkX;
     s32 linkY;
     s32 timerLeft;
@@ -639,7 +628,7 @@ void marker_flag800_update(struct MarkerObj *obj)
         }
     }
     link = obj->link;
-    if (link->poseList != 0 && link->poseList->unk6 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != 0 && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         bank = 0;
         mask = link->mask14;
@@ -666,14 +655,14 @@ void marker_flag800_update(struct MarkerObj *obj)
             {
                 rel = frameS - rangeLo;
                 tileIdx = (rel + (s8)gTable800Ofs[ringIndex]) % 10;
-                cur->x = ((s8)gTable800Y[ringIndex] + linkY - rel) & 0xFF;
+                cur->attr0 = ((s8)gTable800Y[ringIndex] + linkY - rel) & 0xFF;
                 baseX = gTable800X[ringIndex] + linkX;
                 screenX = gTable800X2[tileIdx] + baseX;
-                cur->y = (screenX & 0x1FF) | ((s8)gTable800Flip[tileIdx] << 12);
+                cur->attr1 = (screenX & 0x1FF) | ((s8)gTable800Flip[tileIdx] << 12);
                 bankAttr = (bank << 16) >> 4;
-                cur->tile = (bankAttr | 0x800) | ((s8)gTable800Tile[tileIdx] + 0xB8);
+                cur->attr2 = (bankAttr | 0x800) | ((s8)gTable800Tile[tileIdx] + 0xB8);
                 ((struct MarkerPool *)gModelCtx)->used += 1;
-                cur->unk6 = 0;
+                cur->attr3 = 0;
                 cur = cur->next;
             }
         }

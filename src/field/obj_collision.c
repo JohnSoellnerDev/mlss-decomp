@@ -2,6 +2,7 @@
  * and motion sweep across tiles. */
 
 #include "global.h"
+#include "struct/sprite.h"
 #include "struct/sprite_flags12.h"
 #include "struct/tile_obj.h"
 #include "struct/sprite_flags11.h"
@@ -16,7 +17,6 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "globals.h"
-#include "struct/oam_entry.h"
 
 /* TileObj.unk0: bit 6 set when the object has a real sprite; bits 3-5 its kind
    (kind - 2 indexes gAttachedSpriteProtoTable). TileObj.unk1 bits 3-5: its facing. */
@@ -1008,7 +1008,7 @@ struct Obj
     u16 unk36;
     u8 filler38[0x40 - 0x38];
     u8 *map40;
-    struct OamEntry *oam44;
+    struct Sprite *oam44;
     u8 filler48[0x54 - 0x48];
     u8 unk54;
     u8 filler55[0x20C - 0x55];

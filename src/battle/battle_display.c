@@ -5,7 +5,7 @@
 #include "struct/world.h"
 #include "struct/anim_task.h"
 #include "struct/dialog_voice.h"
-#include "struct/oam_entry.h"
+#include "struct/oam_node.h"
 #include "struct/world_obj.h"
 #include "struct/status_obj.h"
 #include "struct/sys.h"
@@ -1575,7 +1575,7 @@ struct OamList
     u8 filler0[0x2];
     u8 count;
     u8 filler3[0x38 - 0x3];
-    struct OamEntry *head;
+    struct OamNode *head;
 };
 
 struct Pic
@@ -1589,7 +1589,7 @@ struct Pic
     u8 filler12[0x21 - 0x12];
     u8 kind;
     u8 filler22[0x34 - 0x22];
-    struct OamEntry *anchor;
+    struct OamNode *anchor;
 };
 
 /* Pic.flags11 as bits */
@@ -1962,11 +1962,11 @@ void status_slots_update(struct Owner *owner)
  * The free list's head is left at the first entry not used. */
 void oam_link_slot_entries(void)
 {
-    struct OamEntry *entry;
-    struct OamEntry *next;
-    struct OamEntry *prev;
-    struct OamEntry *anchorNext;
-    struct OamEntry *anchor;
+    struct OamNode *entry;
+    struct OamNode *next;
+    struct OamNode *prev;
+    struct OamNode *anchorPrev;
+    struct OamNode *anchor;
     struct BattleObj *slot;
     struct Pic *pic;
     s32 i;
@@ -2008,18 +2008,18 @@ void oam_link_slot_entries(void)
                 entry->attr1 = attrX | 0x4000;
             }
             entry->attr2 = tile | 0xD800;
-            next = entry->unk10;
-            prev = entry->unkC;
+            next = entry->next;
+            prev = entry->prev;
             anchor = slot->pic->anchor;
-            anchorNext = anchor->unkC;
-            entry->unk6 = 0;
-            entry->unk8 = anchorNext->unk8;
-            next->unkC = prev;
-            prev->unk10 = next;
-            entry->unkC = anchorNext;
-            entry->unk10 = anchor;
-            anchorNext->unk10 = entry;
-            anchor->unkC = entry;
+            anchorPrev = anchor->prev;
+            entry->attr3 = 0;
+            entry->key = anchorPrev->key;
+            next->prev = prev;
+            prev->next = next;
+            entry->prev = anchorPrev;
+            entry->next = anchor;
+            anchorPrev->next = entry;
+            anchor->prev = entry;
             gModelCtx->count++;
             entry = next;
         }

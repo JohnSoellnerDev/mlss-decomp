@@ -48,6 +48,7 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/oam_node.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
@@ -2220,28 +2221,17 @@ struct StripRec
 };
 extern u16 gBgPalette14Color14Shadow;
 
-struct ChainSpr
-{
-    u16 unk0;
-    u16 unk2;
-    u16 unk4;
-    u16 unk6;
-    u32 unk8;
-    u8 fillerC[4];
-    struct ChainSpr *next;
-};
-
 struct SprPool
 {
     u8 filler0[0x38];
-    struct ChainSpr *freeSpr;
+    struct OamNode *freeSpr;
 };
 
 extern u8 *gModelCtx;
 
 void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 {
-    struct ChainSpr *spr;
+    struct OamNode *spr;
     s32 pos[3];
     s32 i;
     u32 flags;
@@ -2275,15 +2265,15 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
         pal = 1;
         if (pos[0] >= -4 && pos[1] >= -4 && pos[0] <= 244 && pos[1] <= 164)
         {
-            spr->unk6 = zero;
-            spr->unk8 = (pos[2] << 14) | 0x80000000;
-            spr->unk0 = zero;
-            spr->unk2 = zero;
-            spr->unk4 = zero;
+            spr->attr3 = zero;
+            spr->key = (pos[2] << 14) | 0x80000000;
+            spr->attr0 = zero;
+            spr->attr1 = zero;
+            spr->attr2 = zero;
             part_set_screen_position((struct PartObj *)spr, pos[0], pos[1]);
-            spr->unk4 = (spr->unk4 & 0xFC00) | 4 | bits;
-            spr->unk4 = (spr->unk4 & 0x0FFF) | (pal << 12) | bits;
-            spr->unk4 = (spr->unk4 & 0xF3FF) | ((spr->unk8 >> 30) << 10);
+            spr->attr2 = (spr->attr2 & 0xFC00) | 4 | bits;
+            spr->attr2 = (spr->attr2 & 0x0FFF) | (pal << 12) | bits;
+            spr->attr2 = (spr->attr2 & 0xF3FF) | ((spr->key >> 30) << 10);
             spr = spr->next;
         }
     }
@@ -3606,7 +3596,7 @@ struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct Mode
 /* Projects the model's faces to the screen: rotates and scales the entry table, then for each face that faces the camera writes its affine inverse into the affine slot, lights it, and emits one OAM entry. *slotCounter counts the faces emitted so far. */
 void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
 {
-    struct OamOut *oam;
+    struct OamNode *oam;
     s32 i;
     struct ModelEntryA *entry;
     s32 angle;
@@ -3653,7 +3643,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     s32 pos[3];
 
     paletteBuf = (u16 *)gObjPaletteShadow;
-    oam = *(struct OamOut **)(gModelCtx + 0x38);
+    oam = *(struct OamNode **)(gModelCtx + 0x38);
     for (i = 0; i < model->countA; i++)
     {
         entry = &model->tableA[i];
@@ -3789,18 +3779,18 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
             color = (((rb * f + addRB) >> 5) & 0x7C1F) | (((color * f + addG) >> 5) & 0x3E0);
         }
         paletteBuf[model->unkE * 16 + ++slot] = color;
-        oam->a0 = (pos[1] & 0xFF) | 0x100;
-        oam->a1 = (s16)((pos[0] & 0x1FF) | 0x8000) | (affIndex << 9);
+        oam->attr0 = (pos[1] & 0xFF) | 0x100;
+        oam->attr1 = (s16)((pos[0] & 0x1FF) | 0x8000) | (affIndex << 9);
         affIndex++;
-        oam->a2 = tileAttr;
+        oam->attr2 = tileAttr;
         tileAttr += 0x10;
-        oam->a8 = (pos[2] << 14) | 0x80000000;
-        oam->a6 = 0;
+        oam->key = (pos[2] << 14) | 0x80000000;
+        oam->attr3 = 0;
         oam = oam->next;
     }
     *slotCounter = slot;
     gSys.objPalDirty |= 1 << model->unkE;
-    *(struct OamOut **)(gModelCtx + 0x38) = oam;
+    *(struct OamNode **)(gModelCtx + 0x38) = oam;
 }
 
 void owner_obj_free_bufs_4_8(struct OwnerObj *obj, u32 flags)
@@ -3862,7 +3852,7 @@ struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct Mod
 
 void spin_model_draw(struct SpinModel *arg, u32 *arg1)
 {
-    struct OamOut *out;
+    struct OamNode *out;
     s32 i;
     u32 base;
     s32 rotIndex;
@@ -3893,7 +3883,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     u8 *mats = gModelOamMatrices;
     s32 pos[3];
 
-    out = *(struct OamOut **)(gModelCtx + 0x38);
+    out = *(struct OamNode **)(gModelCtx + 0x38);
     for (i = 0; i < arg->countA; i++)
     {
         ea = &arg->tableA[i];
@@ -3991,18 +3981,18 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
         cell[11] = pc;
         cell[15];
         cell[15] = pd;
-        out->a0 = (pos[1] & 0xFF) | 0x300;
-        out->a1 = (pos[0] & 0x1FF) | 0x4000;
-        out->a1 |= rotIndex << 9;
+        out->attr0 = (pos[1] & 0xFF) | 0x300;
+        out->attr1 = (pos[0] & 0x1FF) | 0x4000;
+        out->attr1 |= rotIndex << 9;
         rotIndex++;
-        out->a2 = attr2 | eb->tile;
-        out->a8 = (pos[2] << 14) | 0x80000000;
-        out->a6 = 0;
+        out->attr2 = attr2 | eb->tile;
+        out->key = (pos[2] << 14) | 0x80000000;
+        out->attr3 = 0;
         out = out->next;
     }
     *arg1 = base;
     gSys.objPalDirty |= 1 << arg->b8;
-    *(struct OamOut **)(gModelCtx + 0x38) = out;
+    *(struct OamNode **)(gModelCtx + 0x38) = out;
 }
 
 /* Frees the buffers at unk4 and unkC; flags bit 0 also frees obj itself. */
@@ -4235,18 +4225,6 @@ struct WorldRef
     struct ObjA *obj2D8;
 };
 
-/* An OAM record of gModelCtx's list: the OBJ attributes, a sort key and the next free record. */
-struct OamRec
-{
-    u16 attr0;
-    u16 attr1;
-    u16 attr2;
-    u16 attr3;
-    u32 key;
-    u8 fillerC[4];
-    struct OamRec *next;
-};
-
 struct PendingCtx
 {
     u8 filler0[2];
@@ -4254,7 +4232,7 @@ struct PendingCtx
     u8 filler3[0xC - 0x3];
     u16 pending[16]; /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
     u8 filler2C[0x38 - 0x2C];
-    struct OamRec *cursor; /* next free OAM record */
+    struct OamNode *cursor; /* next free OAM record */
 };
 
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */
@@ -4630,7 +4608,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     u32 pal;
     s32 i;
     struct PendingCtx *ctx;
-    struct OamRec *oam;
+    struct OamNode *oam;
 
     offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
     /* BG control and scroll shadows, written as plain EWRAM addresses. */
@@ -5228,7 +5206,7 @@ extern u8 gModelOamMatrices[];
  * screen-space area. Each remaining face is projected to the screen, its 2x2 matrix is written to
  * affine slot n of the OAM shadow, and an object entry with a depth key is added. With bit 2 of the
  * mesh flags set, the palette is shaded by the face normal. */
-struct OamRec *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
+struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s32 n)
 {
     s32 pos[3];
     struct SpinMesh *p;
