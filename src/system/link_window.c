@@ -143,14 +143,14 @@ void serial_free_buffers(void)
 {
     u32 zero;
 
-    if (((struct SaveCtl *)&gSaveSlotCtl)->serial)
+    if (gSaveSlotCtl.bits.serial)
     {
         free_var_block();
         free_flag_block();
         anim_global_free();
         zero = 0;
         cpu_set(&zero, &gSaveSlotCtl, 0x05000001);
-        ((struct SaveCtl *)&gSaveSlotCtl)->serial = 0;
+        gSaveSlotCtl.bits.serial = 0;
     }
 }
 
@@ -158,12 +158,12 @@ void serial_free_buffers(void)
  * them as allocated. */
 void serial_alloc_buffers(u32 unused)
 {
-    if (!((struct SaveCtl *)&gSaveSlotCtl)->serial)
+    if (!gSaveSlotCtl.bits.serial)
     {
         anim_global_create(1);
         alloc_flag_block();
         alloc_var_block();
-        ((struct SaveCtl *)&gSaveSlotCtl)->serial = 1;
+        gSaveSlotCtl.bits.serial = 1;
     }
 }
 

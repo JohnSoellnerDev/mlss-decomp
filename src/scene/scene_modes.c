@@ -1173,7 +1173,7 @@ void scene_transition_step(struct Room *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
         if ((u8)save_slot_in_use() != 0)
         {
-            ((struct SaveCtl *)&gSaveSlotCtl)->bit1 = 1;
+            gSaveSlotCtl.bits.bit1 = 1;
             load_save_slot();
             state_load();
             link_window_open(1);

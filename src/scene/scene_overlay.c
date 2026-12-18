@@ -135,7 +135,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     sys = (u8 *)&gSys;
     ((struct ByteBits *)&sys[0x889])->b0 = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
-    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl << 28) >> 30].data[4] : NULL;
+    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].data[4] : NULL;
     obj->style35 = style;
     obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
@@ -552,11 +552,11 @@ void overlay_update(struct OverlayObj *obj)
         }
         state_free();
         gBgRequestPtr->effect = 0;
-        ((struct SaveCtl *) (&gSaveSlotCtl))->bit1 = 1;
+        gSaveSlotCtl.bits.bit1 = 1;
         ((void (*)(u32, void *, u32)) gMemRoutines)(0, gSaveData, 0x570);
         load_save_slot();
         state_load();
-        set_sys24_request(((struct SaveFile *) gSaveImageBuf)->slots[(gSaveSlotCtl << 28) >> 30].playTime);
+        set_sys24_request(((struct SaveFile *) gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].playTime);
         link_window_open(1);
         return;
       }

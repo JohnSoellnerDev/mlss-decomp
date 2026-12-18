@@ -13,4 +13,11 @@ struct SaveCtl
     u8 filler1;
 };
 
+/* gSaveSlotCtl, read as a whole word or by its bits */
+union SaveSlotCtl
+{
+    u32 word;
+    struct SaveCtl bits;
+};
+
 #endif // GUARD_STRUCT_SAVE_CTL_H

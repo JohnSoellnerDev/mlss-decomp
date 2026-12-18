@@ -1,6 +1,7 @@
 /* Copies the live game state to and from the selected save slot. */
 
 #include "global.h"
+#include "struct/save_ctl.h"
 #include "system/save_slots.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
@@ -10,7 +11,7 @@
  * slot +0x548 is copied to +0x394. The slot is picked from gSaveSlotCtl bits 2-3 and sits 0x6F8 bytes apart from 0x10. */
 void load_save_slot(void)
 {
-    u8 *slot = (u8 *)gSaveImageBuf + (((gSaveSlotCtl << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+    u8 *slot = (u8 *)gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     {
         vu32 *dma = (vu32 *)REG_ADDR_DMA3SAD;
         dma[0] = (u32)(slot + 0x1DC);
@@ -26,7 +27,7 @@ void load_save_slot(void)
  * Two DMA-style copies: the 0xDB-word variable block from +0x20, and the 0xD4-word block at +0x394. */
 void store_save_slot(void)
 {
-    u8 *slot = (u8 *)gSaveImageBuf + (((gSaveSlotCtl << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+    u8 *slot = (u8 *)gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     {
         vu32 *dma = (vu32 *)REG_ADDR_DMA3SAD;
         dma[0] = (u32)((u8 *)gSaveData + 0x20);

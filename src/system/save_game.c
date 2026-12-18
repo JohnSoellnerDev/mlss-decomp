@@ -58,7 +58,7 @@
 
 
 /* The selected save slot, from gSaveSlotCtl. */
-#define CUR_SAVE_SLOT (((struct SaveCtl *)&gSaveSlotCtl)->slot)
+#define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)
 
 static inline u32 save_checksum(u8 *data, s32 size)
 {
@@ -467,7 +467,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
         if (tries == 5)
             break;
         src += 8;
-        if (blk + firstBlock + 1 == (((gSaveSlotCtl << 28) >> 30) + 1) * 223 + 2)
+        if (blk + firstBlock + 1 == (((gSaveSlotCtl.word << 28) >> 30) + 1) * 223 + 2)
         {
             stop = blk + 1;
             break;
@@ -489,7 +489,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
             if (tries == 5)
                 break;
             src += 8;
-            if (vblk + firstBlock + 1 == (((gSaveSlotCtl << 28) >> 30) + 1) * 223 + 2)
+            if (vblk + firstBlock + 1 == (((gSaveSlotCtl.word << 28) >> 30) + 1) * 223 + 2)
                 break;
         }
     }
@@ -504,7 +504,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     }
     else if (firstBlock == 0)
     {
-        firstBlock = ((gSaveSlotCtl << 28) >> 30) * 223 + 2;
+        firstBlock = ((gSaveSlotCtl.word << 28) >> 30) * 223 + 2;
     }
     else if (stop != 0xFF)
     {
@@ -1255,7 +1255,7 @@ u8 *ptr_03000ffc_plus_1ff8(void)
 u8 save_slot_in_use(void)
 {
     s32 flags = (gSaveImageBuf)[6];
-    if (((flags >> ((gSaveSlotCtl << 0x1C) >> 0x1E)) & 1) != 0)
+    if (((flags >> ((gSaveSlotCtl.word << 0x1C) >> 0x1E)) & 1) != 0)
         return 1;
     return 0;
 }
@@ -1600,11 +1600,11 @@ void save_screen_task(struct ScreenObj *obj)
                 }
                 if (obj->modeF0 == 2)
                 {
-                    ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->order154[obj->unkFB - 1];
+                    gSaveSlotCtl.bits.slot = obj->order154[obj->unkFB - 1];
                     obj->slotFA = obj->order154[obj->unkFB - 1];
                     save_slot(1);
                 }
-                ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
+                gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 ((struct SaveFile *)obj->save48)->slots[obj->slotFA].index = 0xFF;
                 obj->unkF9 = 0;
@@ -1622,7 +1622,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->state = 15;
                 break;
             }
-            if (obj->blockE8 != (((gSaveSlotCtl << 28) >> 30) + 1) * 0xDF + 2)
+            if (obj->blockE8 != (((gSaveSlotCtl.word << 28) >> 30) + 1) * 0xDF + 2)
                 break;
             if (obj->modeF0 == 3)
             {
@@ -1630,7 +1630,7 @@ void save_screen_task(struct ScreenObj *obj)
 
                 for (i = 0; i < 2; i++)
                     release_obj_131c((struct Sprite *)obj->slotSprites20[obj->slotFA * 2 + i]);
-                ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
+                gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
@@ -1691,7 +1691,7 @@ void save_screen_task(struct ScreenObj *obj)
                     obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b1_29 = 0;
                     obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b5_29 = 0;
                 }
-                ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
+                gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
@@ -1719,7 +1719,7 @@ void save_screen_task(struct ScreenObj *obj)
             if (obj->modeF0 == 3)
             {
                 obj->timerEC |= 0xFFFF;
-                ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->slotFA;
+                gSaveSlotCtl.bits.slot = obj->slotFA;
                 save_slot(1);
                 obj->blockE8 = 0;
                 sound_dma_reset();
@@ -1727,7 +1727,7 @@ void save_screen_task(struct ScreenObj *obj)
             else if (obj->modeF0 == 2)
             {
                 obj->timerEC |= 0xFFFF;
-                ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->order154[obj->unkFB - 1];
+                gSaveSlotCtl.bits.slot = obj->order154[obj->unkFB - 1];
                 cpu_set(((struct SaveFile *)obj->save48)->slots[obj->slotFA].data.bytes,
                     ((struct SaveFile *)obj->save48)->slots[obj->order154[obj->unkFB - 1]].data.bytes, 0x378);
                 save_slot(2);
@@ -1799,18 +1799,18 @@ void save_screen_task(struct ScreenObj *obj)
         }
         if ((obj->slotsUsedF1 >> obj->slotFA) & 1)
         {
-            ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->slotFA;
-            ((struct SaveCtl *)&gSaveSlotCtl)->bit1 = 1;
+            gSaveSlotCtl.bits.slot = obj->slotFA;
+            gSaveSlotCtl.bits.bit1 = 1;
             if (obj != NULL)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_sys24_request(((struct SaveFile *)obj->save48)->slots[(gSaveSlotCtl << 28) >> 30].playTime);
+            set_sys24_request(((struct SaveFile *)obj->save48)->slots[(gSaveSlotCtl.word << 28) >> 30].playTime);
             link_window_open(1);
             break;
         }
-        ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->slotFA;
-        ((struct SaveCtl *)&gSaveSlotCtl)->bit1 = 0;
+        gSaveSlotCtl.bits.slot = obj->slotFA;
+        gSaveSlotCtl.bits.bit1 = 0;
         zero = 0;
         dma = (vu32 *)0x040000D4;
         dma[0] = (u32)&zero;
@@ -2855,7 +2855,7 @@ struct MenuVtbl
 static inline u16 save_area_entry(u8 *image)
 {
     struct SaveFile *file = (struct SaveFile *)image;
-    register u32 bits asm("r2") = gSaveSlotCtl << 28;
+    register u32 bits asm("r2") = gSaveSlotCtl.word << 28;
 
     return file->slots[bits >> 30].data.fields.areas[file->slots[bits >> 30].data.fields.area].entry;
 }
@@ -3068,7 +3068,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unkAF = 0;
         obj->width2 = 0;
         obj->width1 = 0;
-        if (((obj->saveFile[6] >> ((gSaveSlotCtl << 28) >> 30)) & 1) == 0)
+        if (((obj->saveFile[6] >> ((gSaveSlotCtl.word << 28) >> 30)) & 1) == 0)
         {
             obj->unkB0 = 1;
             ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk70, 0x1C);
@@ -3437,7 +3437,7 @@ void save_menu_step(struct SaveMenu *obj)
             if (obj->unkBA == 0xFFFF)
             {
                 sound_driver_init();
-                ((struct SaveFile *)obj->saveFile)->slots[(gSaveSlotCtl << 28) >> 30].index = 0xFF;
+                ((struct SaveFile *)obj->saveFile)->slots[(gSaveSlotCtl.word << 28) >> 30].index = 0xFF;
                 sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
@@ -3449,7 +3449,7 @@ void save_menu_step(struct SaveMenu *obj)
                 obj->state = 15;
                 break;
             }
-            if (obj->unkBA == (((gSaveSlotCtl << 28) >> 30) + 1) * 0xDF + 2)
+            if (obj->unkBA == (((gSaveSlotCtl.word << 28) >> 30) + 1) * 0xDF + 2)
             {
                 sound_driver_init();
                 obj->unkA4 = zero;
@@ -4159,7 +4159,7 @@ void *member_panel_draw(struct StatusView *view, void *oam)
         u32 t;
 
         t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
-            ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].playTime, 216000);
+            ((struct SaveFile *)view->owner5C)->slots[gSaveSlotCtl.bits.slot].playTime, 216000);
         if (t > 0x63)
         {
             minutes = 0x3B;
@@ -4169,13 +4169,13 @@ void *member_panel_draw(struct StatusView *view, void *oam)
         {
             hoursCl = t;
             t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
-                ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].playTime, 0xE10);
+                ((struct SaveFile *)view->owner5C)->slots[gSaveSlotCtl.bits.slot].playTime, 0xE10);
             minutes = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 0x3C);
         }
         oam = text_sprites_b(oam, hoursCl, minutes,
-                             ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].data.fields.party.coins);
-        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].data.fields.party.sprites[0].hud,
-                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].data.fields.party.sprites[1].hud);
+                             ((struct SaveFile *)view->owner5C)->slots[gSaveSlotCtl.bits.slot].data.fields.party.coins);
+        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[gSaveSlotCtl.bits.slot].data.fields.party.sprites[0].hud,
+                                 ((struct SaveFile *)view->owner5C)->slots[gSaveSlotCtl.bits.slot].data.fields.party.sprites[1].hud);
     }
     else
     {

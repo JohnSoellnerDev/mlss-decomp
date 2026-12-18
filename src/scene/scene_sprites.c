@@ -2,6 +2,7 @@
  * palettes and sprite setup. */
 
 #include "global.h"
+#include "struct/save_ctl.h"
 #include "structs.h"
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
@@ -195,7 +196,7 @@ struct Room
 
 void obj_fill_sprite_entry(struct Obj *obj)
 {
-    u8 *base = (u8 *)gSaveImageBuf + (((gSaveSlotCtl << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+    u8 *base = (u8 *)gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     struct SaveField *field = (struct SaveField *)(base + 4);
     struct SaveBro *lead;
     struct SaveBro *partner;
