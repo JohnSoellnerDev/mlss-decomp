@@ -2,7 +2,7 @@
 #define GUARD_STRUCT_WORLD_H
 
 #include "global.h"
-#include "struct/voice.h"
+#include "struct/dialog_voice.h"
 
 struct Actor;
 struct DispEntry;
@@ -234,7 +234,7 @@ struct World
     struct WorldEffect *effect;
     struct Obj *timerObj;
     u8 filler294[0x29C - 0x294];
-    struct Voice voice29C;
+    struct DialogVoice voice29C;
     u32 word2B0;
     u16 unk2B4;
     u16 unk2B6;

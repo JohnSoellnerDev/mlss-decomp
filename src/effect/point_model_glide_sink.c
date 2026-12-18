@@ -5,14 +5,13 @@
 #include "struct/part_obj.h"
 #include "struct/point1_local.h"
 #include "struct/point1_obj.h"
-#include "struct/fall_obj.h"
+#include "struct/point_obj.h"
 #include "point1_obj.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
 #include "effect/point_model_glide_sink.h"
-#include "struct/fall_record.h"
 #include "struct/fall_local.h"
 
 // Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
@@ -480,7 +479,7 @@ void obj_fall_accel_fc78(struct Point1Obj *obj)
  * and offset by the object's position, is placed on screen through the camera. Afterwards the
  * y offset grows by the speed and the speed by 0x80 (half a pixel per frame).
  */
-void obj_fall_accel_fd84(struct FallObj *obj)
+void obj_fall_accel_fd84(struct PointObj *obj)
 {
     struct FallLocal pt;
     s32 *data;
@@ -568,11 +567,11 @@ void obj_fall_accel_fd84(struct FallObj *obj)
  * object is flipped and offset by the object's position, is placed on screen through the camera.
  * Afterwards the drift speed grows by 8 and goes to rec->unkC as x speed (negated when flipped).
  */
-void obj_rec_x_drift_fe90(struct FallObj *obj)
+void obj_rec_x_drift_fe90(struct PointObj *obj)
 {
     struct FallLocal pt;
     s32 *data;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     u32 pieceCount;
     u32 cursorSaved;
     s32 i;
@@ -655,7 +654,7 @@ void obj_rec_x_drift_fe90(struct FallObj *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // FALL_OBJ_MIRRORED is set), pushed down by a fall distance that grows with a speed accelerating by
 // half a pixel (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
-void obj_fall_accel_ffc0(struct FallObj *obj)
+void obj_fall_accel_ffc0(struct PointObj *obj)
 {
     struct FallLocal pt;
     s32 *state;
@@ -743,7 +742,7 @@ void obj_fall_accel_ffc0(struct FallObj *obj)
  * mirrored when the object is flipped and offset by the object's position, is placed on screen
  * through the camera. Afterwards the y offset grows by the speed and the speed by 0x80.
  */
-void obj_fall_accel_00cc(struct FallObj *obj)
+void obj_fall_accel_00cc(struct PointObj *obj)
 {
     struct FallLocal pt;
     s32 *data;
@@ -832,11 +831,11 @@ void obj_fall_accel_00cc(struct FallObj *obj)
  * on screen through the camera. Afterwards the drift speed grows by 8 and goes to rec->unkC as
  * x speed (negated when flipped).
  */
-void obj_rec_x_drift_01d8(struct FallObj *obj)
+void obj_rec_x_drift_01d8(struct PointObj *obj)
 {
     struct FallLocal pt;
     s32 *data;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     u32 pieceCount;
     u32 cursorSaved;
     s32 i;
@@ -923,12 +922,12 @@ void obj_rec_x_drift_01d8(struct FallObj *obj)
  * mirrored when the object is flipped, offset by the object's position and placed on screen
  * through the camera. Afterwards the burst grows by its velocity (which decays by 7/8) and spins on.
  */
-void obj_zoom_spin8_0308(struct FallObj *obj)
+void obj_zoom_spin8_0308(struct PointObj *obj)
 {
     s16 *cosEntry;
     s16 *sinEntry;
     struct FallLocal pt;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleVel;
     s32 spin;
@@ -1041,7 +1040,7 @@ void obj_zoom_spin8_0308(struct FallObj *obj)
  * the object is flipped, offset by the object's position and placed on screen through the
  * camera. Afterwards the burst grows by its velocity (which decays by 7/8) and spins on.
  */
-void obj_zoom_spin8_0578(struct FallObj *obj)
+void obj_zoom_spin8_0578(struct PointObj *obj)
 {
     s16 *cosEntry;
     s16 *sinEntry;
@@ -1049,7 +1048,7 @@ void obj_zoom_spin8_0578(struct FallObj *obj)
     s32 scale;
     s32 scaleVel;
     s32 spin;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     u32 *data;
     u32 pieceCount;
     u32 cursorSaved;
@@ -1157,7 +1156,7 @@ void obj_zoom_spin8_0578(struct FallObj *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    spin around the vertical axis, are tilted by a fixed angle (12/256) and drawn 8 px higher;
    state is 3 words in obj->data (scale, scale speed, yaw). */
-void obj_zoom_spin8_07fc(struct FallObj *obj)
+void obj_zoom_spin8_07fc(struct PointObj *obj)
 {
     s16 *cosp;
     s16 *sinp;
@@ -1165,7 +1164,7 @@ void obj_zoom_spin8_07fc(struct FallObj *obj)
     s32 scale;
     s32 scaleSpeed;
     s32 yaw;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     u32 *state;
     u32 attr;
     u32 modelSaved;

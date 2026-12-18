@@ -42,6 +42,7 @@
 #include "globals.h"
 #include "struct/obj_bit5.h"
 #include "struct/point_xy.h"
+#include "struct/trans_obj.h"
 
 
 /* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
@@ -959,7 +960,7 @@ struct StepChar
 };
 
 /* One of the scene's pooled objects as transition_scene_step drives it. */
-struct StepObj
+struct TransPoolObj
 {
     u8 filler0[4];
     s32 x;
@@ -1098,7 +1099,7 @@ s32 transition_scene_step(struct TransScene *game)
 
     for (i = 2; i < 0x100; i++)
     {
-        struct StepObj *obj = (struct StepObj *)game->objects[i];
+        struct TransPoolObj *obj = (struct TransPoolObj *)game->objects[i];
         s32 visible;
         u8 *flags;
 
@@ -1183,7 +1184,7 @@ s32 transition_scene_step(struct TransScene *game)
                 }
                 if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
                 {
-                    struct StepObj *dead = (struct StepObj *)game->objects[i];
+                    struct TransPoolObj *dead = (struct TransPoolObj *)game->objects[i];
 
                     if (dead != NULL)
                         dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -1210,7 +1211,7 @@ s32 transition_scene_step(struct TransScene *game)
                 {
                     if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[1], game->unk1CA0, &game->scrollX, 0))
                     {
-                        struct StepObj *dead = (struct StepObj *)game->objects[i];
+                        struct TransPoolObj *dead = (struct TransPoolObj *)game->objects[i];
 
                         if (dead != NULL)
                             dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -1221,7 +1222,7 @@ s32 transition_scene_step(struct TransScene *game)
                 {
                     if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
                     {
-                        struct StepObj *dead = (struct StepObj *)game->objects[i];
+                        struct TransPoolObj *dead = (struct TransPoolObj *)game->objects[i];
 
                         if (dead != NULL)
                             dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -1233,7 +1234,7 @@ s32 transition_scene_step(struct TransScene *game)
         case 11:
             if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
             {
-                struct StepObj *dead = (struct StepObj *)game->objects[i];
+                struct TransPoolObj *dead = (struct TransPoolObj *)game->objects[i];
 
                 if (dead != NULL)
                     dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -1276,11 +1277,11 @@ s32 transition_scene_step(struct TransScene *game)
 
             if (hit)
             {
-                struct StepObj *dead;
+                struct TransPoolObj *dead;
 
                 set_slot_value(0x51, -1);
                 cam_start_scroll_to(game->cam, 0x10000);
-                dead = (struct StepObj *)game->objects[i];
+                dead = (struct TransPoolObj *)game->objects[i];
                 if (dead != NULL)
                     dead->table->release((u8 *)dead + dead->table->off8, 3);
                 game->objects[i] = NULL;
@@ -1299,7 +1300,7 @@ s32 transition_scene_step(struct TransScene *game)
 
     for (j = 0; j < 0x100; j++)
     {
-        struct StepObj *o = (struct StepObj *)game->objects[j];
+        struct TransPoolObj *o = (struct TransPoolObj *)game->objects[j];
 
         if (o != NULL)
             o->table->idle((u8 *)o + o->table->off18, &game->scrollX);
@@ -2394,7 +2395,7 @@ struct PickupHero
 #define PICKUP_COUNTER (*(void **)(gHblankFxState + 0x1CB8))
 
 /* An object that waits for both heroes to get past it (obj_cmd_follow). */
-struct FollowObj
+struct TransFollower
 {
     u8 filler0[4];
     s32 x;
@@ -2910,7 +2911,7 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
  * counted and sent its follow cue; once both are past, the follower waits. Returns 1 when both heroes
  * are idle, so the scene can go on.
  */
-u32 obj_cmd_follow(struct FollowObj *obj, struct TileObj *ctx, u32 arg2, u32 arg3, u8 cmd)
+u32 obj_cmd_follow(struct TransFollower *obj, struct TileObj *ctx, u32 arg2, u32 arg3, u8 cmd)
 {
     struct MotionClass *cls;
     struct MotionObj *hero;
@@ -4353,63 +4354,6 @@ struct ChildRec
     const void *vt18;
 };
 
-struct TransObj
-{
-    struct SpriteObj *sprite;
-    s32 posX;
-    s32 posY;
-    s32 prevX;
-    s32 prevY;
-    s16 speedX;
-    u8 filler16[2];
-          s16 speedY;
-      u8 unk1A;     /* set to 1 (speed down) or 2 (speed up) by obj_add_speed_y */
-      u8 unk1B;     /* timer, set to 100 by obj_add_speed_y */
-      u16 unk1C;    /* acceleration X per frame */
-      u8 filler1E[2];
-      u16 unk20;    /* acceleration Y per frame */
-      u8 filler22[2];
-    u8 state;
-    u8 filler25;
-    u8 unk26;
-    /* copied from the InitRecord by obj_init_from_record, used by obj_create_sprite:
-     * [0] sprite bank, [3] sprite id (0xFF: none), [4] animation, [5] the sprite's unk0E,
-     * [6] the 2-bit value put in all four fields of the sprite's unk1F; [1], [2] unknown */
-    u8 filler27[0x2E - 0x27];
-    u8 flags2E; /* bit 0: near the screen */
-    u8 filler2F;
-    const void *behavior;
-    union
-    {
-        struct TransObj *child;
-        struct SpriteObj *sprite;
-        struct
-        {
-            s16 kind;
-            u16 unk36;
-        } pair;
-    } slot34;
-    union
-    {
-        u16 half;
-        s32 word;
-        struct TransObj *child;
-    } slot38;
-    union
-    {
-        u16 half;
-        s32 word;
-        struct TransObj *child;
-        struct SpriteObj *sprite;
-    } slot3C;
-    union
-    {
-        u16 half;
-        struct TransObj *child;
-        struct SpriteObj *sprite;
-    } slot40;
-    s32 unk44;
-};
 
 extern const u8 gClassE940[];
 extern const u8 gClassE4e0[];

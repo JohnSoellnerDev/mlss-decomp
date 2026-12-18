@@ -1,6 +1,8 @@
 /* Spring-bobbing and bouncing point effects, and spinning point rings. */
 
 #include "global.h"
+#include "struct/part_obj.h"
+#include "struct/point_obj.h"
 #include "struct/model_ctx.h"
 #include "structs.h"
 #include "gfx/model_parts.h"
@@ -21,7 +23,7 @@ extern struct ModelCtx *gModelCtx;
  * flipped, offset by the object's position and placed on screen through the camera. Afterwards
  * the spring moves on: the displacement grows by the velocity, which is pulled back by 1/128 of it.
  */
-void obj_spring_turn_points_2eb8(struct PtObj *obj)
+void obj_spring_turn_points_2eb8(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -150,7 +152,7 @@ void obj_spring_turn_points_2eb8(struct PtObj *obj)
  * Afterwards the spring moves on: the displacement grows by the velocity, which is pulled back by
  * 1/128 of it.
  */
-void obj_spring_turn_points_3120(struct PtObj *obj)
+void obj_spring_turn_points_3120(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -277,7 +279,7 @@ void obj_spring_turn_points_3120(struct PtObj *obj)
  * drawn around the object (mirrored in X when flag 0x80 is set).
  * Same as obj_spring_turn_points_2c50.
  */
-void obj_spring_turn_points_3388(struct PtObj *obj)
+void obj_spring_turn_points_3388(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *state;
@@ -405,7 +407,7 @@ void obj_spring_turn_points_3388(struct PtObj *obj)
  * by the displacement, tilted by 12/256 of a turn, raised by the displacement, mirrored when the
  * object is flipped, offset by its position and placed through the camera. Then the spring moves on.
  */
-void obj_spring_turn_points_35f0(struct PtObj *obj)
+void obj_spring_turn_points_35f0(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -531,13 +533,13 @@ void obj_spring_turn_points_35f0(struct PtObj *obj)
  * offset by the object's position and placed on screen through the camera. Afterwards the drift
  * grows by 3 pixels and the scale by 8/256.
  */
-void obj_scroll_point_3858(struct PtObj *obj)
+void obj_scroll_point_3858(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
     s32 drift;
     s32 scale;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     u32 pieceCount;
     u32 cursorSaved;
     s32 *py;
@@ -623,7 +625,7 @@ void obj_scroll_point_3858(struct PtObj *obj)
  * pulls the bounce down, landing (height > 0) kicks it back up at -0x600, and the scale grows by
  * 4/256.
  */
-void obj_scroll_bounce_point_3978(struct PtObj *obj)
+void obj_scroll_bounce_point_3978(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -631,7 +633,7 @@ void obj_scroll_bounce_point_3978(struct PtObj *obj)
     s32 bounce;
     s32 bounceVel;
     s32 scale;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     u32 pieceCount;
     u32 cursorSaved;
     s32 i;
@@ -728,7 +730,7 @@ void obj_scroll_bounce_point_3978(struct PtObj *obj)
  * offset by the object's position and placed on screen through the camera. Each frame the scale
  * grows by 1.0, the angle by 4 and the height drops by 1.0.
  */
-void obj_grow_turn_points_3ac0(struct PtObj *obj)
+void obj_grow_turn_points_3ac0(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s16 *cosEntry;
@@ -852,7 +854,7 @@ void obj_grow_turn_points_3ac0(struct PtObj *obj)
 /* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
    spin around the vertical axis, are tilted by a fixed angle (12/256) and rise steadily;
    state is 4 words in obj->data. */
-void obj_damped_zoom_turn_points_3d24(struct PtObj *obj)
+void obj_damped_zoom_turn_points_3d24(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s16 *cosp;
@@ -982,7 +984,7 @@ void obj_damped_zoom_turn_points_3d24(struct PtObj *obj)
  * screen through the camera. Afterwards gravity (0x40) pulls the velocity down; on landing the
  * sprite is launched again at counter * 256, each bounce lower, until the counter reaches 0.
  */
-void obj_bounce_point_3fb0(struct PtObj *obj)
+void obj_bounce_point_3fb0(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -1083,7 +1085,7 @@ void obj_bounce_point_3fb0(struct PtObj *obj)
  * which gravity pulls down by 0x40; on landing (height > 0) the rebound weakens by 1 (stopping at 0)
  * and kicks the velocity back up to rebound * 256.
  */
-void obj_bounce_point_40dc(struct PtObj *obj)
+void obj_bounce_point_40dc(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;

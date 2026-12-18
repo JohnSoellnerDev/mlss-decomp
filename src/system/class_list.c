@@ -8,7 +8,8 @@
 #include "globals.h"
 #include "system/agb_main.h"
 
-struct ClassObj
+/* The object a list node carries, seen through its class. */
+struct ListedObj
 {
     struct VtEntry *vtable; // entry 1 (+0x08) is the destructor
 };
@@ -25,7 +26,7 @@ struct ListNode
 {
     struct ListNode *prev; // +0x00
     struct ListNode *next; // +0x04
-    struct ClassObj obj;   // +0x08
+    struct ListedObj obj;   // +0x08
 };
 
 // An object whose class pointer sits at +0x338.

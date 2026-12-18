@@ -1,10 +1,10 @@
-#ifndef GUARD_STRUCT_VOICE_H
-#define GUARD_STRUCT_VOICE_H
+#ifndef GUARD_STRUCT_DIALOG_VOICE_H
+#define GUARD_STRUCT_DIALOG_VOICE_H
 
 #include "global.h"
 
 /* text voice state embedded in the dialog object at +8 */
-struct Voice
+struct DialogVoice
 {
     u8 flags;
     u8 filler1;
@@ -18,4 +18,4 @@ struct Voice
     u32 unk10;
 };
 
-#endif // GUARD_STRUCT_VOICE_H
+#endif // GUARD_STRUCT_DIALOG_VOICE_H

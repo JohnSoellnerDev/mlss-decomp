@@ -891,30 +891,6 @@ struct PoseModeBits
     u8 rest : 5;
 };
 
-struct PtObj
-{
-    u8 filler0[8];
-    struct PtRecord *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
-struct PtRecord
-{
-    u8 filler0[0x4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x4];
-    u16 unkC;
-    u8 fillerE[0x26];
-    u32 model;
-};
-
 struct RecXYZ
 {
     s32 x;

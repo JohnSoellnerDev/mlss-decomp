@@ -1,6 +1,7 @@
 /* Bouncing zoom points and spinning models that rise. */
 
 #include "global.h"
+#include "struct/point_obj.h"
 #include "struct/model_ctx.h"
 #include "struct/part_obj.h"
 #include "struct/point1_obj.h"
@@ -24,7 +25,7 @@ extern struct ModelCtx *gModelCtx;
  * step and the height falls under gravity (0x40 per frame); on landing the zoom step halves and
  * the sprite bounces back up with counter * 256, until the counter reaches 0.
  */
-void obj_bounce_zoom_point_a(struct PtObj *obj)
+void obj_bounce_zoom_point_a(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -150,7 +151,7 @@ void obj_bounce_zoom_point_a(struct PtObj *obj)
 /* Bouncing effect: draws the sprite at one model point, zoomed and tilted by angle 12, at a height
  * that falls under gravity. Each time it lands it bounces back up a little less high and zooms half
  * as fast, until it comes to rest. */
-void obj_bounce_zoom_point_b(struct PtObj *obj)
+void obj_bounce_zoom_point_b(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;
@@ -286,7 +287,7 @@ void obj_bounce_zoom_point_b(struct PtObj *obj)
  * step and the height falls under gravity (0x40 per frame); on landing the zoom step halves and
  * the sprites bounce back up with counter * 256, until the counter reaches 0.
  */
-void obj_bounce_zoom_model10(struct PtObj *obj)
+void obj_bounce_zoom_model10(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *data;

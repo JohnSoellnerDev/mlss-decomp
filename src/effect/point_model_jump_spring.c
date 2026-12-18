@@ -1,6 +1,8 @@
 /* Jumping and spinning point groups, and spring-turn point effects. */
 
 #include "global.h"
+#include "struct/part_obj.h"
+#include "struct/point_obj.h"
 #include "struct/model_ctx.h"
 #include "structs.h"
 #include "gfx/model_parts.h"
@@ -19,14 +21,14 @@ extern struct ModelCtx *gModelCtx;
 // point), turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12,
 // lowered by the fall and drawn at the object (mirrored when flags bit 7 is set). Every frame the
 // zoom grows by a speed that slows down by 0x14, the yaw turns by 1 and gravity (0x60) speeds up the fall.
-void obj_jump_zoom_turn_points_1cb8(struct PtObj *obj)
+void obj_jump_zoom_turn_points_1cb8(struct PointObj *obj)
 {
     struct PointLocal pt;
     s16 *cosYaw;
     s16 *sinYaw;
     s16 *cosTilt;
     s16 *sinTilt;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
@@ -145,12 +147,12 @@ void obj_jump_zoom_turn_points_1cb8(struct PtObj *obj)
  * flipped, offset by the object's position and placed on screen through the camera. Each frame the
  * height drops by 0x100 and the angle advances by 12.
  */
-void obj_rise_turn_points_1f4c(struct PtObj *obj)
+void obj_rise_turn_points_1f4c(struct PointObj *obj)
 {
     struct PointLocal pt;
     s16 *cosEntry;
     s16 *sinEntry;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 *words;
     s32 height;
     s32 angle;
@@ -246,12 +248,12 @@ void obj_rise_turn_points_1f4c(struct PtObj *obj)
     *words = angle;
 }
 
-void obj_grow_spin_points_2180(struct PtObj *obj)
+void obj_grow_spin_points_2180(struct PointObj *obj)
 {
     struct PointLocal pt;
     u32 *words;
     s16 *new_var;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 timer;
     u32 h;
     u32 saved;
@@ -367,12 +369,12 @@ void obj_grow_spin_points_2180(struct PtObj *obj)
     *words = timer;
 }
 
-void obj_grow_spin_points_2428(struct PtObj *obj)
+void obj_grow_spin_points_2428(struct PointObj *obj)
 {
     struct PointLocal pt;
     u32 *words;
     s16 *new_var;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 timer;
     u32 h;
     u32 saved;
@@ -488,12 +490,12 @@ void obj_grow_spin_points_2428(struct PtObj *obj)
     *words = timer;
 }
 
-void obj_grow_spin_points_26d0(struct PtObj *obj)
+void obj_grow_spin_points_26d0(struct PointObj *obj)
 {
     u32 *words;
     s16 *new_var;
     struct PointLocal pt;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 timer;
     u32 h;
     u32 saved;
@@ -611,12 +613,12 @@ void obj_grow_spin_points_26d0(struct PtObj *obj)
     *words = timer;
 }
 
-void obj_grow_spin_points_2980(struct PtObj *obj)
+void obj_grow_spin_points_2980(struct PointObj *obj)
 {
   struct PointLocal pt;
   u32 *words;
   s16 *new_var;
-  struct PtRecord *rec;
+  struct PartObj *rec;
   s32 timer;
   u32 h;
   u32 saved;
@@ -745,7 +747,7 @@ void obj_grow_spin_points_2980(struct PtObj *obj)
  * (the angle also lifts them in Y), tilted by a fixed pitch (angle 12), then
  * drawn around the object (mirrored in X when flag 0x80 is set).
  */
-void obj_spring_turn_points_2c50(struct PtObj *obj)
+void obj_spring_turn_points_2c50(struct PointObj *obj)
 {
     struct { s32 x; s32 y; s32 z; u32 model; } pt;
     s32 *state;

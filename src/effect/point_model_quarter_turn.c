@@ -2,14 +2,14 @@
 
 #include "global.h"
 #include "struct/model_ctx.h"
-#include "struct/fall_obj.h"
+#include "struct/point_obj.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/ram_routines.h"
 #include "structs.h"
 #include "effect/point_model_quarter_turn.h"
-#include "struct/fall_record.h"
+#include "struct/part_obj.h"
 #include "struct/fall_local.h"
 #include "struct/point_local.h"
 
@@ -17,12 +17,12 @@ extern struct ModelCtx *gModelCtx;
 
 /* Effect update: draws 6 pieces that spread out (scale grows by a slowing speed), spin around the
    vertical axis, are tilted by a fixed angle (12/256) and fall with gravity; state is 5 words in obj->data. */
-void obj_zoom_fall6_0a80(struct FallObj *obj)
+void obj_zoom_fall6_0a80(struct PointObj *obj)
 {
     s16 *cosp;
     s16 *sinp;
     struct FallLocal pt;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleSpeed;
     s32 yaw;
@@ -137,7 +137,7 @@ void obj_zoom_fall6_0a80(struct FallObj *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    are tipped over by a quarter turn (64/256) around the x axis, spin in the screen plane (around the
    z axis) and are drawn 16 px higher; state is 3 words in obj->data (scale, scale speed, spin). */
-void obj_zoom_quarter_spin8_0d14(struct FallObj *obj)
+void obj_zoom_quarter_spin8_0d14(struct PointObj *obj)
 {
     s16 *cosTable;
     s16 *cosQuarter;
@@ -146,7 +146,7 @@ void obj_zoom_quarter_spin8_0d14(struct FallObj *obj)
     s16 *cosp;
     s16 *sinp;
     struct FallLocal pt;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
@@ -262,7 +262,7 @@ void obj_zoom_quarter_spin8_0d14(struct FallObj *obj)
  * and placed on screen through the camera. Afterwards the scale springs: it grows by its
  * velocity, which is pulled back by 1/128 of the scale, and the ring spins on by 4.
  */
-void obj_zoom_quarter_spin8_0f78(struct FallObj *obj)
+void obj_zoom_quarter_spin8_0f78(struct PointObj *obj)
 {
     s16 *cosTable;
     s16 *cosQuarter;
@@ -271,7 +271,7 @@ void obj_zoom_quarter_spin8_0f78(struct FallObj *obj)
     s16 *cosEntry;
     s16 *sinEntry;
     struct FallLocal pt;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleVel;
     s32 spin;
@@ -385,12 +385,12 @@ void obj_zoom_quarter_spin8_0f78(struct FallObj *obj)
 /* Zoom burst at 8 model points: each frame the scale grows by its speed, which is pulled back
    by scale / 0x80; the points spin about the vertical axis, tilt towards the camera by a fixed
    angle (table index 12) and rise by the spin angle. */
-void obj_zoom_tilt_rise8_11dc(struct FallObj *obj)
+void obj_zoom_tilt_rise8_11dc(struct PointObj *obj)
 {
     s16 *cosEntry;
     s16 *sinEntry;
     struct FallLocal pt;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
@@ -498,10 +498,10 @@ void obj_zoom_tilt_rise8_11dc(struct FallObj *obj)
 /* Effect update: draws 10 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a quarter turn (64/256) around the x axis and lifted 16 pixels; state is 2 words in obj->data
    (scale, scale speed). */
-void obj_zoom_quarter10_1440(struct FallObj *obj)
+void obj_zoom_quarter10_1440(struct PointObj *obj)
 {
     struct FallLocal pt;
-    struct FallRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 scaleSpeed;
     u32 *state;
@@ -594,11 +594,11 @@ void obj_zoom_quarter10_1440(struct FallObj *obj)
  * data[1] the zoom's speed. Each point is scaled, rotated with the table entries at index 12 (the
  * tilt), lowered by 0x800, offset by the object's position and placed through the camera. Then the
  * zoom grows by its speed and the speed decays by an eighth. */
-void obj_zoom_tilt10_1620(struct PtObj *self)
+void obj_zoom_tilt10_1620(struct PointObj *self)
 {
-    register struct PtObj *obj asm("r6") = self;
+    register struct PointObj *obj asm("r6") = self;
     struct PointLocal l;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 zoom;
     s32 speed;
     u32 *cursor;
@@ -689,10 +689,10 @@ void obj_zoom_tilt10_1620(struct PtObj *self)
  * through the camera. Each frame the scale drops by the speed, which grows by 0x20, and the angle
  * advances by 3.
  */
-void obj_zoom_quarter_spin8_1804(struct PtObj *obj)
+void obj_zoom_quarter_spin8_1804(struct PointObj *obj)
 {
     struct PointLocal pt;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 scale;
     s32 shrinkSpeed;
     s32 angle;
@@ -796,14 +796,14 @@ void obj_zoom_quarter_spin8_1804(struct PtObj *obj)
 // turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, shifted
 // along y by the yaw itself and drawn at the object (mirrored when flags bit 7 is set). Every frame
 // the zoom drops by a speed that grows by 0x20, and the yaw turns by 3.
-void obj_zoom_tilt_rise8_1a5c(struct PtObj *obj)
+void obj_zoom_tilt_rise8_1a5c(struct PointObj *obj)
 {
     struct PointLocal pt;
     s16 *cosYaw;
     s16 *sinYaw;
     s16 *cosTilt;
     s16 *sinTilt;
-    struct PtRecord *rec;
+    struct PartObj *rec;
     s32 zoom;
     s32 shrinkVel;
     s32 yaw;

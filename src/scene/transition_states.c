@@ -34,24 +34,22 @@
 #include "struct/lang_text.h"
 
 
-/* A sprite that slides in from the left, holds, then slides out to the right (obj_anim_fall_step). */
-struct FallObj {
+/* A sprite that slides in from the left, holds, then slides out to the right (obj_anim_fall_step);
+   obj_create_sprite_record creates its sprite. */
+struct SlideSprite {
     u16 unk00;            /* hold timer, frames */
     u8 filler02[2];
     struct Sprite *unk04; /* its sprite */
     u16 unk08;            /* 1: slide in, 2: hold, 3: slide out */
     u8 filler0A[2];
     u32 unk0C;            /* x (8.8) */
-    u8 filler10[4];
+    u32 unk10;            /* y (8.8) */
     u32 unk14;            /* x speed (8.8) */
     u8 filler18[4];
     u32 unk1C;            /* x acceleration (8.8) */
 };
 
-/* Steps a sliding sprite: state 1 slides in, slowing down until it turns back; state 2 holds for
- * 60 frames, then plays song 0x4B and returns 3; state 3 speeds up to the right and, once past
- * x = 240 px, releases the sprite and returns 2. Returns 0 while nothing happens. */
-u32 obj_anim_fall_step(struct FallObj *obj)
+u32 obj_anim_fall_step(struct SlideSprite *obj)
 {
     s32 state = (s16)obj->unk08;
 
@@ -92,16 +90,6 @@ slide_out:
     return 2;
 }
 
-/* The same object as FallObj, seen from obj_create_sprite_record. */
-struct RecObj {
-    u8 filler0[4];
-    struct Sprite *unk04; /* its sprite */
-    u16 unk08;            /* state of obj_anim_fall_step, 1: moving */
-    u8 filler0A[2];
-    u32 unk0C;            /* x (8.8) */
-    u32 unk10;            /* y (8.8) */
-};
-
 struct SceneStep {
     u8 filler0[4];
     const struct StepVt *klass;
@@ -116,7 +104,7 @@ struct CharXY {
 /* Creates obj's sprite with the record for the game's language (0x1C-0x20 for languages 0-4,
    0x1B otherwise), puts it at obj's position in whole pixels and starts obj_anim_fall_step
    (state 1). */
-void obj_create_sprite_record(struct RecObj *obj)
+void obj_create_sprite_record(struct SlideSprite *obj)
 {
     obj->unk04 = (struct Sprite *)create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
     switch (gSys.lang) {
@@ -2924,7 +2912,9 @@ struct SceneObj
     s32 unk44;
 };
 
-struct ClassObj
+/* A transition object as its class setters and destructors (obj_set_class_*, obj_free_dd*) see it:
+   its class table at unk04. */
+struct TransClassObj
 {
     u8 filler0[4];
     const void *unk04;
@@ -3477,7 +3467,7 @@ void irq_copy_tilemaps(void)
 }
 
 /* Inserts obj into the task list with the given kind, then gives it the scene display class (gSceneDisplayClass). Returns obj. */
-struct ClassObj *obj_set_class_de90(struct ClassObj *obj, u8 kind, u8 *data)
+struct TransClassObj *obj_set_class_de90(struct TransClassObj *obj, u8 kind, u8 *data)
 {
     task_insert((struct ListNode *)obj, kind, data);
     obj->unk18 = gSceneDisplayClass;
@@ -3494,8 +3484,8 @@ void stub_nop_0815a1bc(void)
 {
 }
 
-/* Destructor for a ClassObj: sets its class to gClassE400, then frees the object when flags bit 0 is set. */
-void obj_free_ddec0(struct ClassObj *obj, u32 flags)
+/* Destructor for a TransClassObj: sets its class to gClassE400, then frees the object when flags bit 0 is set. */
+void obj_free_ddec0(struct TransClassObj *obj, u32 flags)
 {
     obj->unk04 = gClassE400;
     if ((flags & 1) != 0)
@@ -3506,7 +3496,7 @@ void obj_free_ddec0(struct ClassObj *obj, u32 flags)
 
 /* Resets the transition object, points it at the class table gTransitionClassDec0 and clears
  * its counter unk14. Returns the object. */
-struct ClassObj *obj_set_class_dec0(struct ClassObj *obj)
+struct TransClassObj *obj_set_class_dec0(struct TransClassObj *obj)
 {
     obj_reset_e400((struct TransObj *)obj);
     obj->unk04 = gTransitionClassDec0;
@@ -3521,7 +3511,7 @@ void stub_nop_0815a1fc(void)
 
 /* Releases a class object: resets its class table (unk04) to gClassE400, and frees the object itself
  * when flags bit 0 is set. */
-void obj_free_ddee0(struct ClassObj *obj, u32 flags)
+void obj_free_ddee0(struct TransClassObj *obj, u32 flags)
 {
     obj->unk04 = gClassE400;
     if ((flags & 1) != 0)
@@ -3536,7 +3526,7 @@ void stub_nop_0815a220(void)
 }
 
 /* Resets the object's class to gClassE400. flags bit 0 also frees the object. */
-void obj_free_ddf00(struct ClassObj *obj, u32 flags)
+void obj_free_ddf00(struct TransClassObj *obj, u32 flags)
 {
     obj->unk04 = gClassE400;
     if ((flags & 1) != 0)
@@ -3551,7 +3541,7 @@ void stub_nop_0815a244(void)
 }
 
 /* Resets the object's class to gClassE400. When flags bit 0 is set, also frees the object. */
-void obj_free_ddf20(struct ClassObj *obj, u32 flags)
+void obj_free_ddf20(struct TransClassObj *obj, u32 flags)
 {
     obj->unk04 = gClassE400;
     if ((flags & 1) != 0)
@@ -3562,7 +3552,7 @@ void obj_free_ddf20(struct ClassObj *obj, u32 flags)
 
 /* Resets the transition object, points it at the class table gTransitionClassDf20 and clears
  * its field unk08. Returns the object. */
-struct ClassObj *obj_set_class_df20(struct ClassObj *obj)
+struct TransClassObj *obj_set_class_df20(struct TransClassObj *obj)
 {
     obj_reset_e400((struct TransObj *)obj);
     obj->unk04 = gTransitionClassDf20;
@@ -3575,8 +3565,8 @@ void stub_nop_0815a284(void)
 {
 }
 
-/* Destructor for a ClassObj: sets its class to gClassE400, then frees the object when flags bit 0 is set. */
-void obj_free_ddf40(struct ClassObj *obj, u32 flags)
+/* Destructor for a TransClassObj: sets its class to gClassE400, then frees the object when flags bit 0 is set. */
+void obj_free_ddf40(struct TransClassObj *obj, u32 flags)
 {
     obj->unk04 = gClassE400;
     if ((flags & 1) != 0)
@@ -3591,7 +3581,7 @@ void stub_nop_0815a2a8(void)
 }
 
 /* Resets the object's class to gClassE400. When free_flag bit 0 is set, also frees the object. */
-void obj_free_ddf60(struct ClassObj *obj, u32 free_flag)
+void obj_free_ddf60(struct TransClassObj *obj, u32 free_flag)
 {
     obj->unk04 = gClassE400;
     if ((free_flag & 1) != 0)
@@ -3601,7 +3591,7 @@ void obj_free_ddf60(struct ClassObj *obj, u32 free_flag)
 }
 
 /* Initializes a transition object: resets it, then tags it with the transition class (gTransitionClassDf60). */
-struct ClassObj *obj_init_class_df60(struct ClassObj *obj)
+struct TransClassObj *obj_init_class_df60(struct TransClassObj *obj)
 {
     obj_reset_e400((struct TransObj *)obj);
     obj->unk04 = gTransitionClassDf60;

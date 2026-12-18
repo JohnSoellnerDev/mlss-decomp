@@ -12,7 +12,7 @@ struct ChildRec;
 struct ClassObj;
 struct E620Obj;
 struct FallObj;
-struct FollowObj;
+struct TransFollower;
 struct GameState;
 struct Group5;
 struct Group9;
@@ -78,7 +78,7 @@ u32 obj_cmd_move_spawn(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32
 u32 obj_init_e8a0(struct InitObj *obj, u32 rec, u16 param);
 u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg);
 u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param);
-u32 obj_cmd_follow(struct FollowObj *obj, struct TileObj *ctx, u32 arg2, u32 arg3, u8 cmd);
+u32 obj_cmd_follow(struct TransFollower *obj, struct TileObj *ctx, u32 arg2, u32 arg3, u8 cmd);
 u32 obj_cmd_fly(struct MotionObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 mode);
 u32 obj_cmd_drop(struct MotionObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 mode);
 struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g);

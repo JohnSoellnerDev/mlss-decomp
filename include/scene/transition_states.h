@@ -4,17 +4,16 @@
 #include "global.h"
 
 struct CamPos;
-struct ClassObj;
 struct DdfGame;
-struct FallObj;
 struct GameState;
 struct GameState;
 struct ObjPair;
 struct PointXY;
-struct RecObj;
 struct SceneObj;
 struct SceneStep;
+struct SlideSprite;
 struct TileObj;
+struct TransClassObj;
 struct TransDf00;
 struct TransGame;
 struct TransIris;
@@ -26,8 +25,8 @@ struct TransStep;
 
 /* Transition state machines and their transition object classes: setup, per-frame steps, sprites and state changes. */
 
-u32 obj_anim_fall_step(struct FallObj *obj);
-void obj_create_sprite_record(struct RecObj *obj);
+u32 obj_anim_fall_step(struct SlideSprite *obj);
+void obj_create_sprite_record(struct SlideSprite *obj);
 s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene);
 s32 transition_step_a(struct TransIris *obj, u8 *game);
 s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game);
@@ -132,22 +131,22 @@ void transition_place_camera_obj(struct GameState *game);
 void transition_end_check(struct GameState *game);
 void irq_hblank_line(void);
 void irq_copy_tilemaps(void);
-struct ClassObj *obj_set_class_de90(struct ClassObj *obj, u8 kind, u8 *data);
+struct TransClassObj *obj_set_class_de90(struct TransClassObj *obj, u8 kind, u8 *data);
 void stub_nop_0815a1b8(void);
 void stub_nop_0815a1bc(void);
-void obj_free_ddec0(struct ClassObj *obj, u32 flags);
-struct ClassObj *obj_set_class_dec0(struct ClassObj *obj);
+void obj_free_ddec0(struct TransClassObj *obj, u32 flags);
+struct TransClassObj *obj_set_class_dec0(struct TransClassObj *obj);
 void stub_nop_0815a1fc(void);
-void obj_free_ddee0(struct ClassObj *obj, u32 flags);
+void obj_free_ddee0(struct TransClassObj *obj, u32 flags);
 void stub_nop_0815a220(void);
-void obj_free_ddf00(struct ClassObj *obj, u32 flags);
+void obj_free_ddf00(struct TransClassObj *obj, u32 flags);
 void stub_nop_0815a244(void);
-void obj_free_ddf20(struct ClassObj *obj, u32 flags);
-struct ClassObj *obj_set_class_df20(struct ClassObj *obj);
+void obj_free_ddf20(struct TransClassObj *obj, u32 flags);
+struct TransClassObj *obj_set_class_df20(struct TransClassObj *obj);
 void stub_nop_0815a284(void);
-void obj_free_ddf40(struct ClassObj *obj, u32 flags);
+void obj_free_ddf40(struct TransClassObj *obj, u32 flags);
 void stub_nop_0815a2a8(void);
-void obj_free_ddf60(struct ClassObj *obj, u32 free_flag);
-struct ClassObj *obj_init_class_df60(struct ClassObj *obj);
+void obj_free_ddf60(struct TransClassObj *obj, u32 free_flag);
+struct TransClassObj *obj_init_class_df60(struct TransClassObj *obj);
 
 #endif /* GUARD_SCENE_TRANSITION_STATES_H */

@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/world.h"
 #include "struct/anim_task.h"
-#include "struct/voice.h"
+#include "struct/dialog_voice.h"
 #include "struct/oam_entry.h"
 #include "struct/world_obj.h"
 #include "struct/status_obj.h"
@@ -893,7 +893,7 @@ struct WorldView
     struct WorldEffect *effect;
     struct Obj *timerObj;
     u8 filler294[0x29C - 0x294];
-    struct Voice voice29C;
+    struct DialogVoice voice29C;
     u32 unk2B0;
     u8 filler2B4[0x2BC - 0x2B4];
     u8 uploadState;
@@ -2735,7 +2735,7 @@ void tile_upload_step(u16 block)
 void start_voice_message(struct Owner *owner)
 {
     void *tiles;
-    struct Voice *voice;
+    struct DialogVoice *voice;
     u32 text;
     s16 more;
 
@@ -2773,7 +2773,7 @@ void start_voice_message(struct Owner *owner)
 void update_voice_message(struct Owner *owner)
 {
     struct Owner *timerObj;
-    struct Voice *voice;
+    struct DialogVoice *voice;
     u8 *buf;
     s32 zero;
     s16 more;
