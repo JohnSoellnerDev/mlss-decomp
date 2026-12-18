@@ -161,19 +161,6 @@ struct AnimPoseFlags
 // One of the rope's 15 points (as in minigame/jump_rope.c).
 struct AvgSample { s32 v; s32 pad[2]; };
 
-struct BgReqWin
-{
-    u8 filler0[0x40];
-    u8 win0Right;
-    u8 win0Left;
-    u8 win1Right;
-    u8 win1Left;
-    u8 win0Bottom;
-    u8 win0Top;
-    u8 win1Bottom;
-    u8 win1Top;
-};
-
 struct Bit0Byte
 {
     u8 bit0 : 1;
@@ -1343,18 +1330,6 @@ struct WavePose
     u8 filler0[0x11];
     u8 unk11;
     u8 flags;
-};
-
-/* What shows in a window: one byte of WININ / WINOUT in the buffered I/O copy (gBgRequestPtr) */
-struct WinLayerBits
-{
-    u8 bg0 : 1;
-    u8 bg1 : 1;
-    u8 bg2 : 1;
-    u8 bg3 : 1;
-    u8 obj : 1;
-    u8 effects : 1;
-    u8 rest : 2;
 };
 
 struct WindowSlide

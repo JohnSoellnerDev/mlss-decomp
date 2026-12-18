@@ -5,7 +5,7 @@
 #include "struct/entity.h"
 #include "struct/bits2_a9.h"
 #include "struct/part_obj.h"
-#include "struct/bg_req_bits.h"
+#include "struct/io_shadow.h"
 #include "struct/obj_flags28.h"
 #include "struct/sys.h"
 #include "struct/sprite_entry.h"
@@ -334,9 +334,6 @@ extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
 extern u8 gSaveSlotCtl;
 
-
-extern u8 *const gBgRequestPtr;
-
 struct Bit1Of291
 {
     u8 b0 : 1;
@@ -359,16 +356,6 @@ struct Bits1C246
     u8 rest : 3;
 };
 
-/* BG0HOFS / BG0VOFS in the buffered I/O copy (gBgRequestPtr) */
-struct BgReqOfs
-{
-    u8 filler0[0x10];
-    u16 bg0Hofs : 9;
-    u16 hofsRest : 7;
-    u16 bg0Vofs : 9;
-    u16 vofsRest : 7;
-};
-
 /* Puts the screen back into the scene's normal display setup: mode 0 with BG0-3 and 1D sprites on;
    if flagged (flags291 bit 1), restores BG0CNT from half294 and clears BG0's first tile and its map;
    turns window 0 off; settles pending pair-ring state (flags2B8); then flushes the other pending
@@ -386,7 +373,7 @@ void apply_display_state(struct SceneObj *obj)
         ((struct Bit1Of291 *)&obj->flags291)->b1 = 0;
     }
     // DISPCNT bit 13 (window 0 on) in the buffered I/O copy
-    ((struct BgReqBits *)gBgRequestPtr)->win0On = 0;
+    gBgRequestPtr->win0On = 0;
     if (obj->flags2B8 & 1)
     {
         if (obj->flags2B8 & 0x10)
@@ -557,10 +544,10 @@ void object_setup_wipe(obj, mode, duration, x, y)
     }
     gBgPalette15Color9Shadow = 0;
     gSys.bgPalDirty |= 0x8000;
-    ((struct BgReqOfs *)gBgRequestPtr)->bg0Vofs = 0;
-    ((struct BgReqOfs *)gBgRequestPtr)->bg0Hofs = 0;
+    gBgRequestPtr->bg0Vofs = 0;
+    gBgRequestPtr->bg0Hofs = 0;
     gBg0CntShadow = 0x190C;
-    gBgRequestPtr[1] |= 1;
+    gBgRequestPtr->bg0On = 1;
     ((struct FcModeBits *)&obj->flagsFC)->mode = mode;
 }
 

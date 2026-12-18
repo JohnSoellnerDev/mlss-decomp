@@ -7,6 +7,7 @@ struct AreaEntry;
 struct EepromType;
 struct GameState;
 struct Gear8Row;
+struct IoShadow;
 struct Layer3Info;
 struct LevelExp;
 struct MotionEntry;
@@ -118,6 +119,7 @@ extern const u8 gPartCScriptAfterARelease[];
 extern const u8 gPartBScriptWindowLayout[];
 extern const u8 gPartCScriptWindowLayout[];
 extern s16 gOffsetRows[];
+extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
 extern const u32 gTableEntryRows[];
 extern u8 *gWindowData[];
 extern u16 **gPartListsA[];

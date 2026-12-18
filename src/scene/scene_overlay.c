@@ -37,7 +37,7 @@
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-
+#include "struct/io_shadow.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern u16 gBgPaletteShadow;
@@ -491,29 +491,6 @@ extern u8 gMapStartObjectTable[];
 extern u8 gMapPaletteA[];
 extern u8 gMapPaletteB[];
 
-/* BLDCNT / BLDY bytes in the buffered I/O copy (gBgRequestPtr + 0x50 / + 0x54) */
-struct BldBits
-{
-    u8 lo6 : 6;
-    u8 effect : 2;
-} __attribute__((packed));
-struct BldyBits
-{
-    u8 level : 5;
-    u8 rest : 3;
-} __attribute__((packed));
-
-/* The blend registers in the buffered I/O copy (gBgRequestPtr). */
-struct BgReqBlend
-{
-    u8 filler0[0x50];
-    struct BldBits bldcnt;          /* 0x50 */
-    u8 filler51[3];
-    struct BldyBits bldy;           /* 0x54 */
-};
-
-extern u8 *gBgRequestPtr;
-
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
 {
@@ -542,8 +519,8 @@ void overlay_update(struct OverlayObj *obj)
       s32 timer = obj->timer1C - 1;
 
       obj->timer1C = timer;
-      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = timer;
-      if (((struct BgReqBlend *) gBgRequestPtr)->bldy.level == 0)
+      gBgRequestPtr->evy = timer;
+      if (gBgRequestPtr->evy == 0)
       {
         obj->timer1C = 60;
         obj->state++;
@@ -617,7 +594,7 @@ void overlay_update(struct OverlayObj *obj)
           obj_teardown_subs(obj->owner14, 3);
         }
         state_free();
-        ((struct BgReqBlend *) gBgRequestPtr)->bldcnt.effect = 0;
+        gBgRequestPtr->effect = 0;
         ((struct SaveCtl *) (&gSaveSlotCtl))->bit1 = 1;
         ((void (*)(u32, void *, u32)) gMemRoutines)(0, gSaveData, 0x570);
         load_save_slot();
@@ -626,7 +603,7 @@ void overlay_update(struct OverlayObj *obj)
         link_window_open(1);
         return;
       }
-      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - timer;
+      gBgRequestPtr->evy = 0x10 - timer;
       break;
     }
 
@@ -674,7 +651,7 @@ void overlay_update(struct OverlayObj *obj)
         bros[1].bp = bros[1].maxBp;
         return;
       }
-      ((struct BgReqBlend *) gBgRequestPtr)->bldy.level = 0x10 - timer;
+      gBgRequestPtr->evy = 0x10 - timer;
       break;
     }
   }
@@ -1265,23 +1242,23 @@ void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count)
   obj->unkDC->unkE = 1;
   sprite_update_cd0((struct ObjNode *)obj->unkDC);
   ((struct Lo4Bits *) (&obj->flags1D))->lo2 = 1;
-  gBgRequestPtr[1] |= 0x20;
-  gBgRequestPtr[0x40] = 0xF0;
-  gBgRequestPtr[0x41] = 0;
-  gBgRequestPtr[0x44] = 0xA0;
-  gBgRequestPtr[0x45] = 0x90;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg0 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg1 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg2 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->bg3 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->obj = 0;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x48]))->effects = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg0 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg1 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg2 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->bg3 = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->obj = 1;
-  ((struct WinLayerBits *) (&gBgRequestPtr[0x4A]))->effects = 1;
+  gBgRequestPtr->win0On = 1;
+  gBgRequestPtr->win0Right = 0xF0;
+  gBgRequestPtr->win0Left = 0;
+  gBgRequestPtr->win0Bottom = 0xA0;
+  gBgRequestPtr->win0Top = 0x90;
+  gBgRequestPtr->in0Bg0 = 1;
+  gBgRequestPtr->in0Bg1 = 1;
+  gBgRequestPtr->in0Bg2 = 1;
+  gBgRequestPtr->in0Bg3 = 1;
+  gBgRequestPtr->in0Obj = 0;
+  gBgRequestPtr->in0Eff = 1;
+  gBgRequestPtr->outBg0 = 1;
+  gBgRequestPtr->outBg1 = 1;
+  gBgRequestPtr->outBg2 = 1;
+  gBgRequestPtr->outBg3 = 1;
+  gBgRequestPtr->outObj = 1;
+  gBgRequestPtr->outEff = 1;
   *(u16 *)0x02000018 = 0;
   *(u16 *)0x0200001A = 0;
   *(u16 *)0x02000020 = 0x100;
@@ -1851,23 +1828,23 @@ void map_scene_update(struct MapScene *obj)
                         obj->sprites[7]->unkE = 1;
                         sprite_update_cd0((struct ObjNode *)obj->sprites[7]);
                         obj->menuAnim = 0;
-                        gBgRequestPtr[1] |= 0x20;
-                        gBgRequestPtr[0x40] = 0xF0;
-                        gBgRequestPtr[0x41] = 0;
-                        gBgRequestPtr[0x44] = 0xA0;
-                        gBgRequestPtr[0x45] = 0x90;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg0 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg1 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg2 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg3 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->obj = 0;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x48])->effects = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg3 = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
-                        ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 1;
+                        gBgRequestPtr->win0On = 1;
+                        gBgRequestPtr->win0Right = 0xF0;
+                        gBgRequestPtr->win0Left = 0;
+                        gBgRequestPtr->win0Bottom = 0xA0;
+                        gBgRequestPtr->win0Top = 0x90;
+                        gBgRequestPtr->in0Bg0 = 1;
+                        gBgRequestPtr->in0Bg1 = 1;
+                        gBgRequestPtr->in0Bg2 = 1;
+                        gBgRequestPtr->in0Bg3 = 1;
+                        gBgRequestPtr->in0Obj = 0;
+                        gBgRequestPtr->in0Eff = 1;
+                        gBgRequestPtr->outBg0 = 1;
+                        gBgRequestPtr->outBg1 = 1;
+                        gBgRequestPtr->outBg2 = 1;
+                        gBgRequestPtr->outBg3 = 1;
+                        gBgRequestPtr->outObj = 1;
+                        gBgRequestPtr->outEff = 1;
                         sio_multi_setup();
                         obj->state = 5;
                     }

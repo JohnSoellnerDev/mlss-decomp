@@ -33,7 +33,7 @@
 #include "globals.h"
 #include "struct/sub_table338.h"
 #include "struct/gfx_task.h"
-
+#include "struct/io_shadow.h"
 
 struct PairSub
 {
@@ -137,13 +137,6 @@ struct Field2A9Bits
     u8 rest : 2;
 } __attribute__((packed));
 
-/* A 9-bit scroll offset in a halfword. */
-struct Ofs9
-{
-    u16 ofs : 9;
-    u16 rest : 7;
-} __attribute__((packed, aligned(2)));
-
 /* The parts of gSys used by update_obj_gfx_state. */
 struct SysRam
 {
@@ -158,7 +151,6 @@ struct SysRam
     u8 speed8C1;
 };
 
-extern u8 *gBgRequestPtr;
 extern struct AnimGfx *gPointModelGfx; /* the point model's bitmap */
 extern s16 (*gPointModelVerts)[3];   /* its 20 vertices, x y z */
 extern u8 *gPointModelFaceOrder;         /* its 26 faces, sorted by depth */
@@ -206,7 +198,7 @@ void update_obj_gfx_state(struct PairObj *obj)
     {
     case 0:
         gSys.oamHold = 1;
-        ((struct ByteBits *)&gBgRequestPtr[1])->b0 = 0;
+        gBgRequestPtr->bg0On = 0;
         set_flag_2_2(*obj->effect31C);
         if (obj->menu314 != NULL)
             menu_obj_free(obj->menu314, 3);
@@ -260,12 +252,12 @@ void update_obj_gfx_state(struct PairObj *obj)
         break;
     case 2:
         build_gradient_table((struct GradObj *)gPointModelGfx);
-        ((struct Ofs9 *)(gBgRequestPtr + 0x12))->ofs = 0;
-        ((struct Ofs9 *)(gBgRequestPtr + 0x10))->ofs = 0;
+        gBgRequestPtr->bg0Vofs = 0;
+        gBgRequestPtr->bg0Hofs = 0;
         gBg0CntShadow = 0x1508;
         cpu_set(gGradientPaletteTable, gBgPalette15Shadow, 0x04000008);
         gSys.bgPalDirty |= 0x8000;
-        gBgRequestPtr[1] |= 1;
+        gBgRequestPtr->bg0On = 1;
         if (*(u8 *)&obj->word208 & 0x50)
             set_slot_value(gSlotValueTable[((struct Field2A9Bits *)&obj->field2A9)->slot], -1);
         else if (obj->flags291 & 4)

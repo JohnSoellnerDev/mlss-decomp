@@ -6,7 +6,7 @@
 #include "struct/sprite_flags.h"
 #include "struct/sys.h"
 #include "struct/sprite_pos.h"
-#include "struct/bg_req_bits.h"
+#include "struct/io_shadow.h"
 #include "struct/save_opts.h"
 #include "struct/lang_text.h"
 #include "struct/sys_flags888.h"
@@ -316,7 +316,6 @@ void obj_emit_oam(void)
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
 extern u8 **gVoiceListTable[];
-extern u8 *gBgRequestPtr;
 struct WinObj;
 struct TextBox;
 extern u8 **gRowPtrTable[];
@@ -568,23 +567,23 @@ void window_place(window, map, x, y, w, h, vram)
     ((struct AnimWin *)window)->y = y * 8;
     ((struct AnimWin *)window)->width = w * 8;
     ((struct AnimWin *)window)->height = h * 8;
-    gBgRequestPtr[1] |= 0x20;
-    ((struct BgReqWin *)gBgRequestPtr)->win0Right = (w >> 1) + x;
-    ((struct BgReqWin *)gBgRequestPtr)->win0Left = (w >> 1) + x;
-    ((struct BgReqWin *)gBgRequestPtr)->win0Bottom = y + (h >> 1);
-    ((struct BgReqWin *)gBgRequestPtr)->win0Top = y + (h >> 1);
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg0 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg1 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg2 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->bg3 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->obj = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x48])->effects = 0;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 0;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 0;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg3 = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
-    ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 0;
+    gBgRequestPtr->win0On = 1;
+    gBgRequestPtr->win0Right = (w >> 1) + x;
+    gBgRequestPtr->win0Left = (w >> 1) + x;
+    gBgRequestPtr->win0Bottom = y + (h >> 1);
+    gBgRequestPtr->win0Top = y + (h >> 1);
+    gBgRequestPtr->in0Bg0 = 1;
+    gBgRequestPtr->in0Bg1 = 1;
+    gBgRequestPtr->in0Bg2 = 1;
+    gBgRequestPtr->in0Bg3 = 1;
+    gBgRequestPtr->in0Obj = 1;
+    gBgRequestPtr->in0Eff = 0;
+    gBgRequestPtr->outBg0 = 0;
+    gBgRequestPtr->outBg1 = 0;
+    gBgRequestPtr->outBg2 = 1;
+    gBgRequestPtr->outBg3 = 1;
+    gBgRequestPtr->outObj = 1;
+    gBgRequestPtr->outEff = 0;
     REG_BUF_DISPCNT |= DISPCNT_BG1_ON;
 }
 
@@ -610,10 +609,10 @@ void window_anim_step(struct AnimWin *win)
     halfWidth = (s32)(width * step) / 16;
     halfHeight = (win->height * step) / 16;
 
-    ((struct BgReqWin *)gBgRequestPtr)->win0Right = halfWidth + ((width >> 1) + win->x);
-    ((struct BgReqWin *)gBgRequestPtr)->win0Left = ((win->width >> 1) + win->x) - halfWidth;
-    ((struct BgReqWin *)gBgRequestPtr)->win0Bottom = halfHeight + ((win->height >> 1) + win->y);
-    ((struct BgReqWin *)gBgRequestPtr)->win0Top = ((win->height >> 1) + win->y) - halfHeight;
+    gBgRequestPtr->win0Right = halfWidth + ((width >> 1) + win->x);
+    gBgRequestPtr->win0Left = ((win->width >> 1) + win->x) - halfWidth;
+    gBgRequestPtr->win0Bottom = halfHeight + ((win->height >> 1) + win->y);
+    gBgRequestPtr->win0Top = ((win->height >> 1) + win->y) - halfHeight;
 
     closing = win->flags & 1;
     if (closing == 0)
@@ -621,7 +620,7 @@ void window_anim_step(struct AnimWin *win)
         oldStep = win->step;
         if (win->step == 8)
         {
-            ((struct BgReqBits *)gBgRequestPtr)->win0On = 0;
+            gBgRequestPtr->win0On = 0;
             win->step = closing;
         }
         else
@@ -635,7 +634,7 @@ void window_anim_step(struct AnimWin *win)
         win->step = next;
         if ((next << 24) == 0)
         {
-            ((struct BgReqBits *)gBgRequestPtr)->win0On = 0;
+            gBgRequestPtr->win0On = 0;
             REG_BUF_DISPCNT &= ~DISPCNT_BG1_ON;
         }
     }
@@ -959,7 +958,7 @@ void textbox_task_step(struct TextBox *tb)
                         ((struct BoxOpts *)&tb->unk3C)->lang = tb->unk3E;
                         load_tiles_and_voice((struct WinObj *)tb, 1);
                     }
-                    gBgRequestPtr[1] |= 0x20;
+                    gBgRequestPtr->win0On = 1;
                     tb->unk48[0] |= 1;
                     tb->unk48[1] = 7;
                     set_slot_value(0x60, -1);
@@ -969,7 +968,7 @@ void textbox_task_step(struct TextBox *tb)
                 ((struct BoxOpts *)&tb->unk3C)->lang = tb->unk3E;
                 if ((u8)apply_display_flags(tb))
                 {
-                    gBgRequestPtr[1] |= 0x20;
+                    gBgRequestPtr->win0On = 1;
                     tb->unk48[0] |= 1;
                     tb->unk48[1] = 7;
                     tb->state = 8;
@@ -1017,7 +1016,7 @@ void textbox_task_step(struct TextBox *tb)
                 break;
             ((struct SpritePos *)tb->unk50)->x = 0x28;
             ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
-            gBgRequestPtr[1] |= 0x20;
+            gBgRequestPtr->win0On = 1;
             ((struct AnimWinFlags *)&tb->unk48[0])->closing = 1;
             tb->unk48[1] = 7;
             *(u16 *)0x02000000 &= 0xFEFF;
@@ -1046,7 +1045,7 @@ void textbox_task_step(struct TextBox *tb)
                 break;
             ((struct SpritePos *)tb->unk50)->x = 0x28;
             ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
-            gBgRequestPtr[1] |= 0x20;
+            gBgRequestPtr->win0On = 1;
             tb->unk48[0] |= 1;
             tb->unk48[1] = 7;
             *(u16 *)0x02000000 &= 0xFEFF;
@@ -1078,7 +1077,7 @@ void textbox_task_step(struct TextBox *tb)
                 break;
             ((struct SpritePos *)tb->unk50)->x = 0x28;
             ((struct SpritePos *)tb->unk50)->y = (s8)tb->unk3D * 24 + 0x2F;
-            gBgRequestPtr[1] |= 0x20;
+            gBgRequestPtr->win0On = 1;
             ((struct AnimWinFlags *)&tb->unk48[0])->closing = 1;
             tb->unk48[1] = 7;
             *(u16 *)0x02000000 &= 0xFEFF;
@@ -1119,7 +1118,7 @@ void textbox_task_step(struct TextBox *tb)
             }
             else
             {
-                gBgRequestPtr[1] |= 0x20;
+                gBgRequestPtr->win0On = 1;
                 tb->unk48[0] |= 1;
                 tb->unk48[1] = 7;
             }
@@ -1814,15 +1813,6 @@ struct SaveTextbox
     u32 rest3E : 16;
 };
 
-/* DISPCNT's high byte in the buffered I/O copy (gBgRequestPtr + 1) */
-struct DispCntHi
-{
-    u8 lo5 : 5;
-    u8 win0On : 1;
-    u8 win1On : 1;
-    u8 objWinOn : 1;
-} __attribute__((packed));
-
 /* One flag byte, bit by bit (gSys 0x88A-0x88C, TextboxObj.unk1C, the window byte at unk40) */
 struct FlagBits
 {
@@ -1835,11 +1825,6 @@ struct FlagBits
     u8 b6 : 1;
     u8 b7 : 1;
 } __attribute__((packed));
-
-static inline void bg_req_or(u32 off, u32 bits)
-{
-    gBgRequestPtr[off] |= bits;
-}
 
 extern const u8 gTagSceneKind[];
 /* One frame of a text box: state 0 is the open box (A or left/right answers the prompt), 1 is the answer box, 2 writes the save block and moves the window, 3-4 wait and close, 5 frees the box and starts the next scene. */
@@ -1866,7 +1851,7 @@ void textbox_step(struct TextboxObj *obj)
         }
         else if (gSys.keys[0].pressed & KEY_A)
         {
-            ((struct DispCntHi *)&gBgRequestPtr[1])->win0On = 1;
+            gBgRequestPtr->win0On = 1;
             ((struct FlagBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
@@ -1896,14 +1881,14 @@ void textbox_step(struct TextboxObj *obj)
             if (((s8 *)&obj->unk40)[1] == 0 && (((u8 *)&obj->unk40)[0] & 1))
             {
                 textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 4], gLangBoxSize[gSys.lang * 10 + 5]);
-                ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
+                gBgRequestPtr->outObj = 1;
                 obj_release_slots(*(void **)obj->unk48);
                 obj->state = 2;
             }
         }
         else if (gSys.keys[0].pressed & KEY_A)
         {
-            ((struct DispCntHi *)&gBgRequestPtr[1])->win0On = 1;
+            gBgRequestPtr->win0On = 1;
             ((struct FlagBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
@@ -1929,23 +1914,23 @@ void textbox_step(struct TextboxObj *obj)
             if (frames != 0)
                 break;
             init_save_buffer();
-            ((struct DispCntHi *)&gBgRequestPtr[1])->win1On = 1;
-            gBgRequestPtr[0x42] = 0x38;
-            gBgRequestPtr[0x43] = 0x38;
-            gBgRequestPtr[0x46] = 0xA0;
-            gBgRequestPtr[0x47] = frames;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x49])->bg0 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x49])->bg1 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x49])->bg2 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x49])->bg3 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x49])->obj = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x49])->effects = 0;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 0;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg3 = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->obj = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->effects = 0;
+            gBgRequestPtr->win1On = 1;
+            gBgRequestPtr->win1Right = 0x38;
+            gBgRequestPtr->win1Left = 0x38;
+            gBgRequestPtr->win1Bottom = 0xA0;
+            gBgRequestPtr->win1Top = frames;
+            gBgRequestPtr->in1Bg0 = 1;
+            gBgRequestPtr->in1Bg1 = 1;
+            gBgRequestPtr->in1Bg2 = 1;
+            gBgRequestPtr->in1Bg3 = 1;
+            gBgRequestPtr->in1Obj = 1;
+            gBgRequestPtr->in1Eff = 0;
+            gBgRequestPtr->outBg0 = 1;
+            gBgRequestPtr->outBg1 = 1;
+            gBgRequestPtr->outBg2 = 0;
+            gBgRequestPtr->outBg3 = 1;
+            gBgRequestPtr->outObj = 1;
+            gBgRequestPtr->outEff = 0;
             *(u16 *)0x02000000 |= 0x400;
             sys = &gSys;
             sys->resetCombo = 0;
@@ -1970,7 +1955,7 @@ void textbox_step(struct TextboxObj *obj)
             break;
         }
         ((struct SaveTextbox *)obj)->saveIndex = nextIndex;
-        ((struct BgReqWin *)gBgRequestPtr)->win1Right = (*(volatile u16 *)&obj->unk3C >> 3) + 0x38;
+        gBgRequestPtr->win1Right = (*(volatile u16 *)&obj->unk3C >> 3) + 0x38;
         if (*(volatile u16 *)&obj->unk3C != SAVE_INDEX_END)
             break;
         {
@@ -1982,7 +1967,7 @@ void textbox_step(struct TextboxObj *obj)
             sys->optB = 0;
             sys->resetCombo = 1;
         }
-        ((struct DispCntHi *)&gBgRequestPtr[1])->win1On = 0;
+        gBgRequestPtr->win1On = 0;
         dma_copy_or_queue((u8 *)obj->unk24 + 0xB400, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
         dma_copy_or_queue((u8 *)obj->unk28 + 0x1800, (void *)0x06002000, MAP_BYTES, 0, 0x20);
         obj->filler1D[0] = 0xF0;
@@ -1992,10 +1977,10 @@ void textbox_step(struct TextboxObj *obj)
     case 4:
         if (--obj->filler1D[0] == 0 || (gSys.keys[0].pressed & 0xB))
         {
-            ((struct DispCntHi *)&gBgRequestPtr[1])->win0On = 1;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg0 = 0;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg1 = 0;
-            ((struct WinLayerBits *)&gBgRequestPtr[0x4A])->bg2 = 0;
+            gBgRequestPtr->win0On = 1;
+            gBgRequestPtr->outBg0 = 0;
+            gBgRequestPtr->outBg1 = 0;
+            gBgRequestPtr->outBg2 = 0;
             ((struct FlagBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
             obj->state = 5;
@@ -2142,7 +2127,7 @@ void textbox_update(struct TextboxObj *obj)
         /* still counting down (low byte) and no key pressed */
         if ((timeLeft << 24) != 0 && (gSys.keys[0].pressed & (KEY_A | KEY_B | KEY_START)) == 0)
             break;
-        bg_req_or(1, 0x20);
+        gBgRequestPtr->win0On = 1;
         ((u8 *)&obj->unk38)[0] |= 1;
         ((u8 *)&obj->unk38)[1] = 7;
         obj->state = 1;
@@ -2191,7 +2176,7 @@ void textbox_place_style(struct TextboxObj *obj)
     u8 x = 15 - (wt >> 25), y = 10 - (ht >> 25);
 
     window_place(&obj->unk38, obj->unk34, x, y, w, h, 0xE000);
-    gBgRequestPtr[0x4A] |= 0x10;
+    gBgRequestPtr->outObj = 1;
 }
 
 /* Frees a textbox's buffers (unk20, unk28, unk2C, unk34 when set; unk30 always), resets the 0x02000000
@@ -2245,7 +2230,7 @@ void textbox_place_rect(struct TextboxObj *obj, s32 width, s32 height)
     window = &obj->unk40;
     data = obj->unk38;
     window_place(window, data, (u8)left, (u8)top, (u8)width, (u8)height, 0xE000);
-    *(gBgRequestPtr + 0x4A) |= 0x10;
+    gBgRequestPtr->outObj = 1;
 }
 
 /* Centres a w x h box of tiles on the screen (tile 15, 10 is the centre), places its window there, and
