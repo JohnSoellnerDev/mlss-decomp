@@ -13,7 +13,6 @@
 #include "struct/obj_flags.h"
 #include "struct/cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
-#include "struct/sprite_mirror_byte.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"

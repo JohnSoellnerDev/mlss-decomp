@@ -831,13 +831,6 @@ struct Pos16
     u16 y;
 };
 
-struct PoseBits6
-{
-    u8 low : 6;
-    u8 bit6 : 1;
-    u8 high : 1;
-} __attribute__((packed));
-
 struct PoseFlagsBits
 {
     u8 unk0 : 1;
@@ -1102,14 +1095,6 @@ struct SpriteListRow
     struct SpriteListEnt ent[3];
     u8 mode;
     u8 filler19[3];
-};
-
-struct SpriteModeByte
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 active : 1;
-    u8 hi : 4;
 };
 
 struct StateLo3

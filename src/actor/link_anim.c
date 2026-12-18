@@ -13,7 +13,6 @@
 #include "struct/link_shot.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/sprite_entry.h"
 #include "actor/link_anim.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -341,13 +340,6 @@ struct Actor;
 
 
 
-struct EntryBits12
-{
-    u8 b0 : 1;
-    u8 b12 : 2;
-    u8 rest : 5;
-};
-
 struct EntryBit4
 {
     u8 low4 : 4;
@@ -395,12 +387,12 @@ void unlink_actor_pair(struct LinkShot *shot)
     if (bodyA->callback == actor_link_anim_steps)
     {
         bodyA->callback = gBodyACallbackSave;
-        ((struct EntryBit4 *)&bodyA->entry->flags)->bit4 = 0;
+        bodyA->entry->flags.bits.hold = 0;
     }
     if (bodyB->callback == actor_link_anim_steps)
     {
         bodyB->callback = gBodyBCallbackSave;
-        ((struct EntryBit4 *)&bodyB->entry->flags)->bit4 = 0;
+        bodyB->entry->flags.bits.hold = 0;
     }
     gChildCallbackCountA = zero;
     gChildCallbackCountB = zero;
@@ -409,7 +401,7 @@ void unlink_actor_pair(struct LinkShot *shot)
     {
         if (child->callback == actor_link_anim_steps)
         {
-            ((struct EntryBit4 *)&child->entry->flags)->bit4 = 0;
+            child->entry->flags.bits.hold = 0;
             child->callback = gChildCallbackStackA[gChildCallbackCountA++];
         }
         child = child->child;
@@ -419,7 +411,7 @@ void unlink_actor_pair(struct LinkShot *shot)
     {
         if (child->callback == actor_link_anim_steps)
         {
-            ((struct EntryBit4 *)&child->entry->flags)->bit4 = 0;
+            child->entry->flags.bits.hold = 0;
             child->callback = gChildCallbackStackB[gChildCallbackCountB++];
         }
         child = child->child;
@@ -460,7 +452,7 @@ void spawn_child_4025_adopt(struct LinkShot *obj)
     hitCheck->unk6C = parentBody->unk6C;
     ((struct ObjFlags77 *)hitCheck)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
     ((struct ObjFlags77 *)hitCheck)->bit5 = ((struct ObjFlags77 *)obj)->bit5;
-    ((struct EntryBits12 *)&hitCheck->entry->flags)->b12 = 0;
+    hitCheck->entry->flags.bits.mode = 0;
     hitCheck->callback = link_actor_if_free;
     hitCheck->timer = 30;
     hitCheck->child = obj->child;
@@ -677,13 +669,13 @@ void set_anim_14_spawn_child(struct LinkShot *obj)
 {
     struct LinkShot *child;
 
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x14, 0, 0);
-        /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->unk11 bit 6: mirrored */
+        /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
         effect_spawn_at(0x29DB, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
         child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x402B, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
-                          obj->unk40 / 0x100 + 0x50, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
+                          obj->unk40 / 0x100 + 0x50, obj->entry->mirror.bits.flip, 1);
         obj->child = child;
         ((struct EntryBit4 *)&child->flags78)->high3 = 4;
         ((struct ObjFlags77 *)child)->bit6 = 0;
@@ -828,10 +820,10 @@ void timer_spawn_child_402f(struct LinkShot *obj)
         if ((s16)t >= 0)
         {
             set_slot_value(0xD5, -1);
-            /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->unk11 bit 6: mirrored */
+            /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
             effect_spawn_at(0x2A61, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
             child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x402F, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
-                              obj->unk40 / 0x100 + 0x30, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
+                              obj->unk40 / 0x100 + 0x30, obj->entry->mirror.bits.flip, 1);
             child->child = obj->child;
             obj->child = child;
             ((struct EntryBit4 *)&child->flags78)->high3 = 1;
@@ -910,7 +902,7 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
         obj->unk58 = (void *)destroy_sprite_entry;
         obj->unk60 = (void (*)(struct LinkShot *))slot_place_and_move;
         child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4030, obj->unk38 / 0x100, obj->unk3C / 0x100 - 2,
-                          obj->unk40 / 0x100, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
+                          obj->unk40 / 0x100, obj->entry->mirror.bits.flip, 1);
         sprite_set_action((struct SpriteObj *)child, obj->phase, 0, 0);
         child->child = obj->child;
         obj->child = child;
@@ -921,7 +913,7 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
         slot = &child->list;
         node = sprite_node_take();
         child->node = node;
-        node->sprite = (struct Sprite *)child->entry;
+        node->sprite = child->entry;
         node->chain = slot;
         node->layer = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 3; i++)
@@ -1057,13 +1049,13 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
     struct LinkShot *child;
     u32 side;
 
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
         set_slot_value(0x114, -1);
         effect_spawn_at(0x2A94, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
         child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4028, obj->unk38 / 0x100 - 16, obj->unk3C / 0x100 + 2,
-                          obj->unk40 / 0x100 + 64, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
+                          obj->unk40 / 0x100 + 64, obj->entry->mirror.bits.flip, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags79.bits.bit0 = 1;
@@ -1128,7 +1120,7 @@ void toggle_mode_until_timer_done(struct LinkShot *obj)
 {
     s32 hopsLeft;
 
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0x4029, 0);
         hopsLeft = obj->unkA0 - 1;
@@ -1188,7 +1180,7 @@ void spawn_child_4059_moving(struct LinkShot *obj)
     destY = spot;
     destY = (destY * stepY) + 0x5000;
     child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4059, (obj->unk38 / 0x100) - 16, (obj->unk3C / 0x100) + 4,
-                      (obj->unk40 / 0x100) + 56, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
+                      (obj->unk40 / 0x100) + 56, obj->entry->mirror.bits.flip, 1);
     child->child = obj->child;
     obj->child = child;
     ((struct EntryBit4 *)&child->flags78)->high3 = 1;
@@ -1217,7 +1209,7 @@ void spawn_child_4059_moving(struct LinkShot *obj)
  */
 void start_child_at_main(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x11, 0, 0);
         obj->callback = mode_counter_tick;
@@ -1256,7 +1248,7 @@ void start_child_at_main(struct LinkShot *obj)
  * (side gSpotSide: 0 = (120, 128) px, 1 = (112, 96) px); end_without_target waits for the arrival. */
 void timer_reset_pos_and_cb(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         obj->timer--;
         if ((s16)obj->timer <= 0)
@@ -1366,7 +1358,7 @@ void set_anim_by_alt_flag(struct LinkShot *obj)
    finished), it plays action 0 and clears the callback. Does nothing while the flag is clear. */
 void anim0_clear_cb_if_active(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->callback = 0;
@@ -1448,7 +1440,7 @@ void scroll_and_cull(struct LinkShot *obj)
  * the next phase and sets anim_from_phase_plus5 as its callback. */
 void snap_to_world_slot(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         struct ActorPart *hero = gWorld->slots[obj->phase + 6]->body.part;
 
@@ -1464,7 +1456,7 @@ void snap_to_world_slot(struct LinkShot *obj)
  * in 8.8 fixed point), plays action 0 and sets its callback to set_anim1_mode4. */
 void random_spawn_pos(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         s32 spawnX;
         s32 spawnY;
@@ -1493,7 +1485,7 @@ void random_spawn_pos(struct LinkShot *obj)
    over to pick_side_random_then_anim. */
 void set_anim1_mode4(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj->mode = 4;
@@ -1505,7 +1497,7 @@ void set_anim1_mode4(struct LinkShot *obj)
  * the callback, so the object stops running its per-frame callback. */
 void anim0_clear_cb_if_active_b(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->callback = 0;
@@ -1544,7 +1536,7 @@ void init_timer_slot(struct LinkShot *obj)
 /* Once the entry's flag 8 is set, plays sprite action 0 and clears the callback so the sprite stops running it. */
 void anim0_clear_cb_if_active_c(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->callback = NULL;
@@ -1564,7 +1556,7 @@ void timer2_anim_d(struct LinkShot *obj)
         set_slot_value(0x54, -1);
         obj->timer2 = 0xA;
     }
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
         obj->callback = timer2_anim0;
@@ -1670,7 +1662,7 @@ void place_child_and_clear(struct LinkShot *obj)
 /* Releases the sprite object when its entry has flag 8 (active); otherwise leaves it alone. */
 void remove_if_active(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         obj_release((struct PoolObj *)obj);
     }
@@ -1681,7 +1673,7 @@ void remove_if_active(struct LinkShot *obj)
  * timer_anim_5_or_9 chooses the next animation. */
 void set_anim_3_or_8(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         if (gSpotSide == 0)
         {
@@ -1727,7 +1719,7 @@ void set_anim_f_place(struct LinkShot *obj)
    (phase + 5), waits 20 frames, then hands over to spawn_child_4030_with_nodes. */
 void anim_from_phase_plus5(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, (u32)obj->phase + 5, 0, 0);
         obj->timer = 0x14;
@@ -1767,7 +1759,7 @@ void timer2_anim0(struct LinkShot *obj)
         set_slot_value(0x54, -1);
         obj->timer2 = 0xA;
     }
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->callback = unlink_actor_pair;
@@ -1810,7 +1802,7 @@ void timer_anim_5_or_9(struct LinkShot *obj)
 {
     s32 timer;
 
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         timer = obj->timer - 1;
         obj->timer = timer;
@@ -1844,7 +1836,7 @@ void wait_child_anim12(struct LinkShot *obj)
    sets a 6-frame timer and the mode to 0, and hands the object to timer_spawn_child_402f. */
 void anim16_timer6_mode0(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x16, 0, 0);
         obj->timer = 6;
@@ -1857,7 +1849,7 @@ void anim16_timer6_mode0(struct LinkShot *obj)
    start_phase_anim_d. */
 void anim_d_flagged(struct LinkShot *obj)
 {
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xD, 0x4029, 0);
         obj->callback = start_phase_anim_d;
@@ -1868,7 +1860,7 @@ void anim0_count(struct LinkShot *obj)
 {
     /* Once the entry's active flag is set, plays sprite action 0 and clears the callback.
        Also bumps the mode counter gModeCounter (see mode_counter_tick). */
-    if (obj->entry->flags & 8)
+    if (obj->entry->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->callback = NULL;
@@ -1908,7 +1900,7 @@ void phase_step(struct LinkShot *obj)
         obj->phase = nextPhase;
         if (nextPhase > 5)
         {
-            if (obj->entry->flags & 8)
+            if (obj->entry->flags.byte & 8)
             {
                 if (gSpotSide == 0)
                 {

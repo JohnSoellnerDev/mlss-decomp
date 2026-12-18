@@ -4,9 +4,7 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/hero_work.h"
-#include "struct/sprite_entry.h"
 #include "struct/actor_part.h"
-#include "struct/sprite_mirror_byte.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/hero_span.h"
@@ -83,12 +81,12 @@ void hero_a_go_to_partner(struct Actor *body)
     if (body->part->unk11E & 0x400)
     {
         body->motionSpeed = 0xCC;
-        ((struct SpriteEntry *)body->sprite)->frame = 0xC;
+        body->sprite->animSpeed = 0xC;
     }
     if (body->part->unk11E & 0x800)
     {
         body->motionSpeed = 0x199;
-        ((struct SpriteEntry *)body->sprite)->frame = 0x19;
+        body->sprite->animSpeed = 0x19;
     }
     set_slot_value(0x3F, -1);
     if ((heroBody->mode & 6) == 2 || (heroBody->mode & 6) == 4)
@@ -117,8 +115,8 @@ void hero_a_go_to_partner(struct Actor *body)
             sprite_set_action((struct SpriteObj *)heroBody, 0, 0x204F, 0);
         }
         /* mirrored when span.a >= span.b */
-        ((struct SpriteMirrorByte *)&((struct SpriteEntry *)heroBody->sprite)->unk11)->mirror = (span = &HERO_WORK(heroBody)->span.a)[0] >= span[1];
-        ((struct SpriteModeByte *)&((struct SpriteEntry *)heroBody->sprite)->flags)->mode = 0;
+        heroBody->sprite->mirror.bits.flip = (span = &HERO_WORK(heroBody)->span.a)[0] >= span[1];
+        heroBody->sprite->flags.bits.mode = 0;
     }
     body->state = (void (*))(u32)hero_a_begin_step;
 }

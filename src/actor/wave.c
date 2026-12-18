@@ -1781,7 +1781,7 @@ void release_part_when_idle(struct WaveObj *obj)
     {
         sound_stop_song(0xA7);
         obj_list_remove((struct SpriteObj *)obj);
-        release_object((struct SpriteEntry *)obj->part);
+        release_object((struct ActorPart *)obj->part);
         task_list_remove((struct RingNode *)obj->part);
     }
 }
@@ -1910,7 +1910,7 @@ void timer_then_release_part(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        release_object((struct SpriteEntry *)obj->part);
+        release_object((struct ActorPart *)obj->part);
         task_list_remove((struct RingNode *)obj->part);
     }
 }

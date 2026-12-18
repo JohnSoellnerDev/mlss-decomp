@@ -4289,7 +4289,7 @@ void obj_free_ptr_fields_c(struct TransitionStep *obj, u32 flags)
         heap_free_b(obj);
 }
 
-/* Unlinks the child sprite (SpriteEntry flags12 bit 5, SPRITE_ENTRY_UNLINKED) and clears the object's unk1A. */
+/* Unlinks the child sprite (Sprite.flags bit 5, SPRITE_ENTRY_UNLINKED) and clears the object's unk1A. */
 void obj_set_child_flag20(struct TransitionStep *obj)
 {
     ((u8 *)obj->child0C)[0x12] |= 0x20;

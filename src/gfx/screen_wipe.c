@@ -1,7 +1,7 @@
 /* Screen-wipe (iris) task: starts the wipe shape, redraws it every frame and releases it. */
 
 #include "global.h"
-#include "struct/sprite_entry.h"
+#include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "gfx/screen_wipe.h"

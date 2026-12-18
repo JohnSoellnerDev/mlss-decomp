@@ -6,7 +6,7 @@
 struct ActorPart;
 struct DrawNode;
 struct SpriteNode;
-struct SpriteEntry;
+struct Sprite;
 
 /* A pool object of the bros link attacks (link_anim): shots, hit checks and their children.
  * Its callbacks are the link_anim step functions; mainObj is the hero part that fired it. */
@@ -29,7 +29,7 @@ struct LinkShot
 {
     u8 filler0[0x4];
     struct DrawNode *node;
-    struct SpriteEntry *entry;
+    struct Sprite *entry;
     struct SpriteNode *list; /* trail: past y values, one per node */
     s32 unk10;               /* y, 1/256 px */
     s32 unk14;

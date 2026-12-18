@@ -18,6 +18,7 @@
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/task_node.h"
+#include "struct/actor_part.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
@@ -507,26 +508,6 @@ void update_slot_sprites(void)
     }
 }
 
-struct SpriteLink
-{
-    u8 filler0[0xA];
-    u8 flags;
-    u8 filler0C[0x30 - 0xB];
-    struct SpriteLink *next;
-};
-
-struct SpriteEntry
-{
-    u16 posX;
-    u16 posY;
-    u8 filler4[4];
-    struct SpriteLink link8;
-    u8 filler3C[0x7E - 0x3C];
-    u8 state;
-    u8 filler7F[0x12D - 0x7F];
-    u8 type;
-};
-
 struct SpriteInfo
 {
     u8 unk0;
@@ -726,7 +707,7 @@ struct SlotHead
     struct SlotMove *move;
 };
 
-/* The state byte of a sprite entry (SpriteEntry.state, PoolObj.flags76): its mode in bits 1-2
+/* The mode byte of an actor (Actor.mode, PoolObj.flags76): its mode in bits 1-2
    (2 and 4 are counted in gWorld), its kind in bits 3-5. */
 struct StateBits
 {
@@ -748,7 +729,7 @@ void update_sprite_list(void)
 {
     s32 visible;
     struct TaskNode *node = ((struct SpriteWorld *)gWorld)->spriteList;
-    struct SpriteEntry *entry;
+    struct Sprite *entry;
     u32 linkFlags;
 
     if (node != NULL)
@@ -763,18 +744,18 @@ void update_sprite_list(void)
             {
                 goto release;
             }
-            linkFlags = entry->link8.flags;
+            linkFlags = entry->flags.byte;
             if (timer < 0 && (8 & linkFlags))
             {
                 goto release;
             }
-            entry->posX = 0x78;
-            entry->posY = 0x50;
+            entry->x = 0x78;
+            entry->y = 0x50;
             visible = 0x20;
             visible &= linkFlags;
             if (visible)
             {
-                sprite_entry_update((struct Sprite *)entry);
+                sprite_entry_update(entry);
                 node->fn(node);
             }
             goto next;
@@ -983,7 +964,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         dst->value = ((s16)dst->value & ~0x180) | kindBits;
     }
     anim_copy_state((struct AnimObj *)h, (struct AnimObj *)((struct PartWorldState *)gWorld)->anim);
-    release_object((struct SpriteEntry *)h);
+    release_object((struct ActorPart *)h);
     task_list_remove((struct RingNode *)h);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, h, 0x130);
     h->self = h;
@@ -1172,15 +1153,15 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     return (u32)h;
 }
 
-/* Releases a sprite entry: drops its count in gWorld, unlinks the child chain from its
- * link, updates the shared state word and marks the entry released (mode 3, kind 0). */
-void release_object(struct SpriteEntry *obj)
+/* Releases a part: drops its count in gWorld, takes its body and the body's chain of children
+ * off the object lists, updates the shared state word and marks the body released (mode 3, kind 0). */
+void release_object(struct ActorPart *part)
 {
-    if (obj != NULL)
+    if (part != NULL)
     {
-        u32 modeBits = obj->state & 6;
-        struct StateBits *bits = (struct StateBits *)&obj->state;
-        struct SpriteLink *child;
+        u32 modeBits = part->body.mode & 6;
+        struct StateBits *bits = (struct StateBits *)&part->body.mode;
+        struct Actor *child;
 
         if (modeBits == 2)
         {
@@ -1190,19 +1171,19 @@ void release_object(struct SpriteEntry *obj)
         {
             gWorld->unk5--;
         }
-        child = &obj->link8;
+        child = &part->body;
         if (child != NULL)
         {
             do
             {
                 obj_list_remove((struct SpriteObj *)child);
-                child = child->next;
+                child = child->child;
             } while (child != NULL);
         }
         set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
         bits->mode = 3;
         bits->kind = 0;
-        if (obj->type == 0x1D)
+        if (part->kind == 0x1D)
         {
             gWorld->flags.bits.bit0 = 0;
         }

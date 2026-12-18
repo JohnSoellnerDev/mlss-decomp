@@ -1324,7 +1324,7 @@ void free_data_done(struct Actor *body)
 {
     if (body->child == 0)
     {
-        release_object((struct SpriteEntry *)body->part);
+        release_object(body->part);
         task_list_remove((struct RingNode *)body->part);
     }
 }

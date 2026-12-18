@@ -1540,11 +1540,11 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         break;
     case 2:
         slot = (struct WorldSlotObj *)gWorld->slots[args[0]];
-        release_object((struct SpriteEntry *)slot);
+        release_object((struct ActorPart *)slot);
         task_list_remove((struct RingNode *)slot);
         break;
     case 4:
-        release_object((struct SpriteEntry *)gWorld->slots[args[0]]);
+        release_object(gWorld->slots[args[0]]);
         break;
     case 5:
         slot = (struct WorldSlotObj *)gWorld->slots[args[0]];

@@ -372,7 +372,7 @@ s32 obj_stop(struct Actor *obj)
 
         owner->status111 = status | 1;
     }
-    release_object((struct SpriteEntry *)obj->part);
+    release_object(obj->part);
     return 1;
 }
 
@@ -1022,7 +1022,7 @@ void release_object_data(struct ActorPart *obj)
 {
     if (obj != NULL)
     {
-        release_object((struct SpriteEntry *)obj);
+        release_object(obj);
         task_list_remove((struct RingNode *)obj);
         if (obj->counter <= 5)
             obj->info = NULL;

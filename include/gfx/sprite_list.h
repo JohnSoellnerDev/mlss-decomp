@@ -3,11 +3,11 @@
 
 #include "global.h"
 
+struct ActorPart;
 struct OamNode;
 struct PoolObj;
 struct PoolRecord;
 struct Sprite;
-struct SpriteEntry;
 struct SpriteNode;
 struct TaskNode;
 
@@ -17,7 +17,7 @@ void sprite_frame_update(void);
 void update_slot_sprites(void);
 void update_sprite_list(void);
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
-void release_object(struct SpriteEntry *obj);
+void release_object(struct ActorPart *part);
 u32 place_from_table(s32 slot, s32 mode, s32 flag);
 void alloc_slot_for_node(struct TaskNode *task);
 void alloc_slot_refresh_for_node(struct TaskNode *task);

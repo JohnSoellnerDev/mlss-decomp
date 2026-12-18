@@ -7,7 +7,6 @@
 #include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
 #include "struct/hero_sprite_bits.h"
-#include "struct/sprite_mirror_byte.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"

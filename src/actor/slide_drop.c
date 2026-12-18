@@ -843,7 +843,7 @@ void actor_timeout_release(struct Actor *obj)
 
     if (framesLeft > 0)
         return;
-    release_object((struct SpriteEntry *)obj->part);
+    release_object(obj->part);
     task_list_remove((struct RingNode *)obj->part);
 }
 

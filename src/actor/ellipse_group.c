@@ -7,7 +7,6 @@
 #include "struct/sprite_node.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/sprite_entry.h"
 #include "system/ram_routines.h"
 #include "actor/ellipse_group.h"
 #include "effect/particle_points.h"
@@ -496,15 +495,15 @@ void build_twin_part_chain(struct Actor *body)
     struct Actor *trail;
     s32 *angle;
     s32 *radius;
-    struct SpriteEntry *sprite;
+    struct Sprite *sprite;
     struct DrawNode *list;
     struct SpriteNode *node;
     s32 i;
 
-    if (((struct SpriteEntry *)body->sprite)->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 0x21, 0, 0);
-        ((struct SpriteModeByte *)&((struct SpriteEntry *)body->sprite)->flags)->mode = 1;
+        body->sprite->flags.bits.mode = 1;
         set_slot_value(0x118, -1); /* plays sound 0x118 */
 
         partA = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4034, (struct PoolObj *)0);
@@ -516,9 +515,9 @@ void build_twin_part_chain(struct Actor *body)
         partA->posX = 0x2F00 - (*radius * (gCosineTable[(*angle / 0x100) & 0xFF] / 0x40)) / 0x100;
         partA->posY = 0x6C00 - (*radius * (gSineTable[(*angle / 0x100) & 0xFF] / 0x40)) / 0x100;
         partA->posZ = 0;
-        sprite = (struct SpriteEntry *)partA->sprite;
-        sprite->unk6 = 4;
-        sprite->unk4 = 4;
+        sprite = partA->sprite;
+        sprite->scale = 4;
+        sprite->unk04 = 4;
         partA->state = (void (*))(u32)start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
@@ -527,17 +526,17 @@ void build_twin_part_chain(struct Actor *body)
         partB->posX = 0x2F00 - (*radius * (gCosineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posY = 0x6C00 - (*radius * (gSineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posZ = 0;
-        sprite = (struct SpriteEntry *)partB->sprite;
-        sprite->unk6 = 4;
-        sprite->unk4 = 4;
+        sprite = partB->sprite;
+        sprite->scale = 4;
+        sprite->unk04 = 4;
         partB->state = (void (*))(u32)place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
         trail = (struct Actor *)obj_spawn_linked((struct PoolObj *)partB, 0x4034, (struct PoolObj *)0);
         ((struct BodyFlag0Bits *)&trail->flags)->bit0 = 1;
-        sprite = (struct SpriteEntry *)trail->sprite;
-        sprite->unk6 = 4;
-        sprite->unk4 = 4;
+        sprite = trail->sprite;
+        sprite->scale = 4;
+        sprite->unk04 = 4;
         node = (struct SpriteNode *)&trail->nodes;
         list = sprite_node_take();
         trail->node = list;
@@ -635,7 +634,7 @@ void move_base_toward_target(struct Actor *body)
     s32 product;
     s32 offsetX;
     s32 stretchedX;
-    struct SpriteEntry *sprite;
+    struct Sprite *sprite;
 
     body->targetY = (body->targetY * 0xF8 + (s16)body->dy * 0x80) / 0x100;
     if (body->targetZ != (s16)body->dh << 8)
@@ -657,10 +656,10 @@ void move_base_toward_target(struct Actor *body)
 
     /* the sprite grows as the radius closes in */
     scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - body->targetZ, 0x50 - (s16)body->dh);
-    sprite = (struct SpriteEntry *)body->sprite;
+    sprite = body->sprite;
     scale = (scale < 4) ? 4 : scale;
-    sprite->unk6 = scale;
-    sprite->unk4 = scale;
+    sprite->scale = scale;
+    sprite->unk04 = scale;
 
     /* turn, and place the body on the ellipse */
     body->targetX += body->targetY;
@@ -729,7 +728,7 @@ void swing_then_draw(struct Actor *body)
     s32 product;
     s32 offsetX;
     s32 stretchedX;
-    struct SpriteEntry *sprite;
+    struct Sprite *sprite;
 
     /* timer is the outward speed in this phase */
     body->dx += 0x33;
@@ -739,10 +738,10 @@ void swing_then_draw(struct Actor *body)
     {
         /* the sprite shrinks as the radius grows */
         scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - radius, 0x50 - (s16)body->dh);
-        sprite = (struct SpriteEntry *)body->sprite;
+        sprite = body->sprite;
         scale = (scale < 4) ? 4 : scale;
-        sprite->unk6 = scale;
-        sprite->unk4 = scale;
+        sprite->scale = scale;
+        sprite->unk04 = scale;
 
         /* turn, and place the body on the ellipse */
         body->targetX += body->targetY;
@@ -774,28 +773,28 @@ void swing_then_draw(struct Actor *body)
 
 static inline void copy_sprite_unk4(struct Actor *body, struct Actor *head)
 {
-    struct SpriteEntry *bodySpr;
-    struct SpriteEntry *childSpr;
-    struct SpriteEntry *headSpr;
+    struct Sprite *bodySpr;
+    struct Sprite *childSpr;
+    struct Sprite *headSpr;
 
-    bodySpr = (struct SpriteEntry *)body->sprite;
-    childSpr = (struct SpriteEntry *)body->child->sprite;
-    headSpr = (struct SpriteEntry *)head->sprite;
-    childSpr->unk4 = headSpr->unk4;
-    bodySpr->unk4 = headSpr->unk4;
+    bodySpr = body->sprite;
+    childSpr = body->child->sprite;
+    headSpr = head->sprite;
+    childSpr->unk04 = headSpr->unk04;
+    bodySpr->unk04 = headSpr->unk04;
 }
 
 static inline void copy_sprite_unk6(struct Actor *body, struct Actor *head)
 {
-    struct SpriteEntry *bodySpr;
-    struct SpriteEntry *childSpr;
-    struct SpriteEntry *headSpr;
+    struct Sprite *bodySpr;
+    struct Sprite *childSpr;
+    struct Sprite *headSpr;
 
-    bodySpr = (struct SpriteEntry *)body->sprite;
-    childSpr = (struct SpriteEntry *)body->child->sprite;
-    headSpr = (struct SpriteEntry *)head->sprite;
-    childSpr->unk6 = headSpr->unk6;
-    bodySpr->unk6 = headSpr->unk6;
+    bodySpr = body->sprite;
+    childSpr = body->child->sprite;
+    headSpr = head->sprite;
+    childSpr->scale = headSpr->scale;
+    bodySpr->scale = headSpr->scale;
 }
 
 /*
@@ -890,7 +889,7 @@ u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode)
    clears the body's state. */
 void end_anim_when_active(struct Actor *body)
 {
-    if (((struct SpriteEntry *)body->sprite)->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
         body->state = 0;
@@ -900,7 +899,7 @@ void end_anim_when_active(struct Actor *body)
 /* Same as end_anim_when_active: once the sprite's active flag (8) is set, resets it to action 0 and clears the body's state. */
 void end_anim_when_active_b(struct Actor *body)
 {
-    if (((struct SpriteEntry *)body->sprite)->flags & 8)
+    if (body->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
         body->state = 0;
@@ -952,7 +951,7 @@ s32 set_state_fx_part_chain(struct Actor *body)
 void start_fx_then_twin_chain(struct Actor *body)
 {
     sprite_set_action((struct SpriteObj *)body, 0x20, 0, 0);
-    ((struct SpriteModeByte *)&((struct SpriteEntry *)body->sprite)->flags)->mode = 1;
+    body->sprite->flags.bits.mode = 1;
     effect_spawn_at(0x2AC7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
     set_slot_value(0xD5, -1);
     body->state = (void (*))(u32)build_twin_part_chain;
@@ -963,7 +962,7 @@ void start_fx_then_twin_chain(struct Actor *body)
 void start_fx_then_part_chain(struct Actor *body)
 {
     sprite_set_action((struct SpriteObj *)body, 0x18, 0, 0);
-    ((struct SpriteModeByte *)&((struct SpriteEntry *)body->sprite)->flags)->mode = 0;
+    body->sprite->flags.bits.mode = 0;
     effect_spawn_at(0x2AAF, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
     body->state = (void (*)(struct Actor *))(u32)build_part_chain;
 }

@@ -50,7 +50,7 @@ struct SpriteObj
     u16 attr1;
     u16 unk4;
     u16 unk6;
-    struct SpriteEntry *entry;
+    struct Sprite *entry;
     u16 unk0C;
     u16 unkE;
     u8 unk10;
