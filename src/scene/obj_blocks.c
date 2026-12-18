@@ -23,12 +23,12 @@
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
 
 
-/* ObjNode.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
+/* Sprite.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
  * hands it on to another object that shares it. */
 #define OBJ_OWNS_BLOCK48 4 /* block48, a kind-2 block from alloc_list_entry */
 #define OBJ_OWNS_BLOCK44 8 /* block44, a kind-3 block */
 
-/* ObjNode.flags bit 5: the object is queued for a sprite refresh (obj_queue_update). */
+/* Sprite.flags bit 5: the object is queued for a sprite refresh (obj_queue_update). */
 #define OBJ_FLAG_REFRESH 0x20
 
 extern u16 gObjTileBumpPtr;
