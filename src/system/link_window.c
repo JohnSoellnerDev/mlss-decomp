@@ -13,13 +13,8 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/save_ctl.h"
 
-
-struct Bits40
-{
-    u8 lo1 : 1;
-    u8 hi7 : 7;
-};
 
 struct AnimTask
 {
@@ -97,7 +92,6 @@ struct AnimFrameRec
 };
 
 
-extern u8 gSaveSlotCtl;
 extern const u8 gAnimDescA[];
 extern const u8 gClassD758[];
 extern const u8 gTimerDesc[];
@@ -159,14 +153,14 @@ void serial_free_buffers(void)
 {
     u32 zero;
 
-    if ((gSaveSlotCtl & 1) != 0)
+    if (((struct SaveCtl *)&gSaveSlotCtl)->serial)
     {
         free_var_block();
         free_flag_block();
         anim_global_free();
         zero = 0;
         cpu_set(&zero, &gSaveSlotCtl, 0x05000001);
-        ((struct Bits40 *)&gSaveSlotCtl)->lo1 = 0;
+        ((struct SaveCtl *)&gSaveSlotCtl)->serial = 0;
     }
 }
 
@@ -174,12 +168,12 @@ void serial_free_buffers(void)
  * them as allocated. */
 void serial_alloc_buffers(u32 unused)
 {
-    if ((gSaveSlotCtl & 1) == 0)
+    if (!((struct SaveCtl *)&gSaveSlotCtl)->serial)
     {
         anim_global_create(1);
         alloc_flag_block();
         alloc_var_block();
-        gSaveSlotCtl |= 1;
+        ((struct SaveCtl *)&gSaveSlotCtl)->serial = 1;
     }
 }
 

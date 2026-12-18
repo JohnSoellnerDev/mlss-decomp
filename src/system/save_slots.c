@@ -5,7 +5,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-extern u32 gSaveSlotCtl;
 /* Loads the selected save slot back into the live game state (gSaveData), the reverse of
  * store_save_slot: the 0xDB-word variable block from slot +0x1DC is DMA'd to +0x20, and the 0xD4-word block at
  * slot +0x548 is copied to +0x394. The slot is picked from gSaveSlotCtl bits 2-3 and sits 0x6F8 bytes apart from 0x10. */

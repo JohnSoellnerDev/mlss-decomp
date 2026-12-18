@@ -99,7 +99,6 @@ struct OverlayXY
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
 extern struct OverlayChoice *gStyleRecordPtrs[];
-extern u32 gSaveSlotCtl;
 extern const u8 gTagGodr[];
 extern const u8 gTagDstw[];
 extern const u8 gGameOverTextEnEs[];

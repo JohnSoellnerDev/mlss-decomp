@@ -6,7 +6,7 @@
 /* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
 {
-    u8 serial : 1;
+    u8 serial : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
     u16 bit1 : 1; /* the game was loaded from a save */
     u16 slot : 2; /* selected save slot */
     u8 rest : 4;

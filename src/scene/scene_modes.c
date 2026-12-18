@@ -37,6 +37,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/save_ctl.h"
 #include "struct/key_flag_bits.h"
 
 
@@ -332,7 +333,6 @@ void decompress_routine_tail(void);
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
-extern u8 gSaveSlotCtl;
 
 struct Bit1Of291
 {
@@ -1185,7 +1185,7 @@ void scene_transition_step(struct SceneObj *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
         if ((u8)save_slot_in_use() != 0)
         {
-            gSaveSlotCtl |= 2;
+            ((struct SaveCtl *)&gSaveSlotCtl)->bit1 = 1;
             load_save_slot();
             state_load();
             link_window_open(1);
