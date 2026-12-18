@@ -2987,26 +2987,15 @@ void set_scroll_slot(s32 x, s32 y)
    Then clears obj->state. */
 void copy_bg_block_flipped(struct StreamObj *obj)
 {
- u32 tile = gWorld->tile26C;
- register u32 *src asm("r0");
- u32 *dst;
- u32 remaining;
- register u32 flip asm("r3");
- u32 offset = *(u32 *)(gPictureArchiveData + (gTileHalfTable[tile + 1] << 2));
- flip = 0x80008000;
- src = (u32 *)(gPictureArchiveData + offset);
- dst = (u32 *)0x0600F000;
- remaining = 0x200;
-loop:
- dst[0] = src[0] + flip;
- dst[1] = src[1] + flip;
- dst[2] = src[2] + flip;
- dst[3] = src[3] + flip;
- src += 4;
- dst += 4;
- remaining -= 4;
- if (remaining != 0) goto loop;
- obj->state = (void (*)())(void (*)(void))remaining;
+    s32 i;
+    u32 tile = gWorld->tile26C;
+    u32 offset = *(u32 *)(gPictureArchiveData + (gTileHalfTable[tile + 1] << 2));
+    u32 *src = (u32 *)(gPictureArchiveData + offset);
+    u32 *dst = (u32 *)0x0600F000;
+
+    for (i = 0; i < 0x200; i++)
+        dst[i] = src[i] + 0x80008000;
+    obj->state = NULL;
 }
 
 /* One node of the array effect_node_spawn_type3 allocates (0x28 bytes). */
@@ -3228,30 +3217,19 @@ struct Actor;
  * one bounces back up at 3/4 of its speed, plus the limit, and y is set back to the ground. */
 void fall_and_bounce(struct PosObj *obj, struct FallParams *params)
 {
-    s32 y;
-    s32 vy;
-    u16 limit;
-
     obj->x += obj->vx;
-    y = obj->y + obj->vy;
-    obj->y = y;
+    obj->y += obj->vy;
     obj->z += obj->vz;
+    obj->vy += params->gravity;
+    if (obj->y >= 0)
     {
-        register u32 gravity asm("r0") = params->gravity;
-        vy = gravity + (u16)obj->vy;
-    }
-    obj->vy = vy;
-    if (y >= 0)
-    {
-        s32 fall_speed = (s16)vy;
-        limit = params->limit;
-        if (fall_speed < params->limit)
+        if (obj->vy < params->limit)
         {
             obj->bounce = 0;
         }
         else
         {
-            obj->vy = limit + (-obj->vy * 3) / 4;
+            obj->vy = params->limit + (-obj->vy * 3) / 4;
             obj->y = 0;
         }
     }
