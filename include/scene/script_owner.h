@@ -17,7 +17,7 @@ u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, vo
 void owner_tick_records(struct Owner *owner);
 void owner_reset(struct Owner *owner);
 void slot_load_object(struct Owner *owner, u32 index);
-void slot_store_object(void *owner, u32 idx);
+void slot_store_object(struct Owner *owner, u32 idx);
 u32 record_advance(struct Owner *owner, struct ScriptThread *thread);
 u32 record_dispatch(u8 *owner, u8 *rec, u32 *args);
 u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur);

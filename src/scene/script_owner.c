@@ -8,9 +8,6 @@
 #include "struct/owner_state.h"
 #include "struct/slot_object_entry.h"
 #include "struct/obj_list.h"
-#include "struct/spr_bits12.h"
-#include "struct/spr_bits1_f.h"
-#include "struct/sprite_mode_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "scene/obj_blocks.h"
@@ -154,14 +151,6 @@ struct OwnerFlag9A2
 };
 struct TextHolder;
 
-
-struct NodeFlags1F
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-};
 
 struct Owner;
 struct ScriptThread;
@@ -563,24 +552,24 @@ void owner_reset(struct Owner *owner)
     owner->unk24->mode9A1 = 0;
 }
 
-/* Saves the settings of a slot's sprite (halfword 0x0E, byte 0x20 and the four 2-bit fields of byte
- * 0x1F) in its slot entry, or the defaults when the slot has no sprite yet, so that they survive the
+/* Saves the settings of a slot's sprite (unkE, animSpeed and the four 2-bit priority fields of
+ * unk1F) in its slot entry, or the defaults when the slot has no sprite yet, so that they survive the
  * sprite being set up again; slot_store_object writes them back. */
 void slot_load_object(struct Owner *owner, u32 index)
 {
     u32 shifted = index << 24;
     struct SlotObjectEntry **slots = &owner->list->slots;
     struct SlotObjectEntry *entry = (struct SlotObjectEntry *)((u8 *)*slots + (shifted >> 18));
-    u8 *sprite = entry->obj;
+    struct Sprite *sprite = entry->obj;
 
     if (sprite != NULL)
     {
-        entry->spriteAttr0E = *(u16 *)(sprite + 0xE);
-        entry->spriteByte20 = sprite[0x20];
-        entry->spriteBits0 = ((u32)sprite[0x1F] << 30) >> 30;
-        entry->spriteBits2 = ((u32)sprite[0x1F] << 28) >> 30;
-        entry->spriteBits4 = ((u32)sprite[0x1F] << 26) >> 30;
-        entry->spriteBits6 = (u32)sprite[0x1F] >> 6;
+        entry->spriteAttr0E = sprite->unkE;
+        entry->spriteByte20 = sprite->animSpeed;
+        entry->spriteBits0 = sprite->unk1F.bits.prio0;
+        entry->spriteBits2 = sprite->unk1F.bits.prio1;
+        entry->spriteBits4 = sprite->unk1F.bits.prio2;
+        entry->spriteBits6 = sprite->unk1F.bits.prio3;
     }
     else
     {
@@ -593,25 +582,21 @@ void slot_load_object(struct Owner *owner, u32 index)
     }
 }
 
-/* Copies table entry idx (0x40 bytes each, from the owner's table at +0x158) into the node it points to:
- * the 16-bit field at +0x12 goes to node+0xE, byte +0xF to node+0x20, and the four bit fields of +0x10/+0x11
- * go to the flag bits at node+0x1F. */
-void slot_store_object(void *owner, u32 idx)
+/* Writes the sprite settings saved in slot entry idx (see slot_load_object) back into its sprite:
+ * unkE, animSpeed and the four 2-bit priority fields of unk1F. */
+void slot_store_object(struct Owner *owner, u32 idx)
 {
     u32 offset = idx << 24;
-    u8 **table = (u8 **)(*(u8 **)((u8 *)owner + 0x14) + 0x158);
-    u8 *entry = *table + (offset >> 18);
-    u8 *node = *(u8 **)entry;
+    struct SlotObjectEntry **slots = &owner->list->slots;
+    struct SlotObjectEntry *entry = (struct SlotObjectEntry *)((u8 *)*slots + (offset >> 18));
+    struct Sprite *node = entry->obj;
 
-    *(u16 *)(node + 0xE) = *(u16 *)(entry + 0x12);
-    {
-        u32 a = entry[0xF];
-        node[0x20] = a;
-    }
-    ((struct NodeFlags1F *)(node + 0x1F))->f0 = ((u32)entry[0x10] << 27) >> 30;
-    ((struct NodeFlags1F *)(node + 0x1F))->f2 = ((u32)entry[0x10] << 25) >> 30;
-    ((struct NodeFlags1F *)(node + 0x1F))->f4 = ((u32)*(u16 *)(entry + 0x10) << 23) >> 30;
-    ((struct NodeFlags1F *)(node + 0x1F))->f6 = ((u32)entry[0x11] << 29) >> 30;
+    node->unkE = entry->spriteAttr0E;
+    node->animSpeed = entry->spriteByte20;
+    node->unk1F.bits.prio0 = entry->spriteBits0;
+    node->unk1F.bits.prio1 = entry->spriteBits2;
+    node->unk1F.bits.prio2 = entry->spriteBits4;
+    node->unk1F.bits.prio3 = entry->spriteBits6;
 }
 
 /* Called for a thread that may have reached the end of its script. Returns 0 while it hasn't, or when
@@ -1002,7 +987,7 @@ u32 cmd_set_value(struct Owner *owner, struct CmdRec *rec, u32 *args, u8 cur)
    the kind, kinds 2-4 store 0, 0xF000 or 0x8000 in the u16 at +0xE of the slot's object. Returns 1. */
 u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
 {
-    u8 *obj;
+    struct Sprite *obj;
 
     switch (args[0])
     {
@@ -1014,21 +999,21 @@ u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0;
-            *(u16 *)(obj + 0xE) = value;
+            obj->unkE = value;
         }
         break;
     case 3:
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0xF000;
-            *(u16 *)(obj + 0xE) = value;
+            obj->unkE = value;
         }
         break;
     case 4:
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0x8000;
-            *(u16 *)(obj + 0xE) = value;
+            obj->unkE = value;
         }
         break;
     }
@@ -1036,8 +1021,9 @@ u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
 }
 
 // Script command on the current slot (cur9A0 - 1), chosen by its first word: 0 sets the move speed,
-// 1 sets obj+0x20 from the low or high nibble, 2 counts obj+0xE down and 3 counts it up (each taking
-// the counter from another slot), 4 sets unk3D, 5 sets the two-bit fields at obj+0x1F. Returns 1.
+// 1 sets the sprite's animSpeed from the low or high nibble, 2 counts its unkE down and 3 counts it up
+// (each taking the counter from another slot), 4 sets unk3D, 5 sets the priority bits prio0/prio1 of
+// the sprite's unk1F. Returns 1.
 u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
@@ -1062,38 +1048,38 @@ u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
 
         if (value & 0x40)
         {
-            u8 *obj = owner->list->slots[slot].obj;
+            struct Sprite *obj = owner->list->slots[slot].obj;
             u32 low = value & 0xF;
 
-            obj[0x20] = low;
+            obj->animSpeed = low;
         }
         else
         {
-            u8 *obj = owner->list->slots[slot].obj;
+            struct Sprite *obj = owner->list->slots[slot].obj;
             u32 high = value << 4;
 
-            obj[0x20] = high;
+            obj->animSpeed = high;
         }
         break;
     }
     case 2:
     {
-        u8 *obj = owner->list->slots[slot].obj;
-        u8 *src = owner->list->slots[*args].obj;
+        struct Sprite *obj = owner->list->slots[slot].obj;
+        struct Sprite *src = owner->list->slots[*args].obj;
 
-        frames = *(u16 *)(src + 0xE);
+        frames = src->unkE;
         if (frames != 0)
-            *(u16 *)(obj + 0xE) = frames - 1;
+            obj->unkE = frames - 1;
         break;
     }
     case 3:
     {
-        u8 *obj = owner->list->slots[slot].obj;
-        u8 *src = owner->list->slots[*args].obj;
+        struct Sprite *obj = owner->list->slots[slot].obj;
+        struct Sprite *src = owner->list->slots[*args].obj;
 
-        frames = *(u16 *)(src + 0xE);
+        frames = src->unkE;
         if (frames > 0xF000)
-            *(u16 *)(obj + 0xE) = frames + 1;
+            obj->unkE = frames + 1;
         break;
     }
     case 4:
@@ -1101,11 +1087,11 @@ u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
         break;
     case 5:
     {
-        u8 *obj = owner->list->slots[slot].obj;
+        struct Sprite *obj = owner->list->slots[slot].obj;
         u32 value = *args & 3;
 
-        ((struct SprBits1F *)(obj + 0x1F))->mid = value;
-        ((struct SprBits1F *)(obj + 0x1F))->lo = value;
+        obj->unk1F.bits.prio1 = value;
+        obj->unk1F.bits.prio0 = value;
         break;
     }
     }
@@ -1138,17 +1124,17 @@ u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *args)
 
         if (value & 0x40)
         {
-            u8 *obj = owner->list->slots[index].obj;
+            struct Sprite *obj = owner->list->slots[index].obj;
             u32 low = value & 0xF;
 
-            obj[0x20] = low;
+            obj->animSpeed = low;
         }
         else
         {
-            u8 *obj = owner->list->slots[index].obj;
+            struct Sprite *obj = owner->list->slots[index].obj;
             u32 high = value << 4;
 
-            obj[0x20] = high;
+            obj->animSpeed = high;
         }
         break;
     }
@@ -1160,15 +1146,15 @@ u32 cmd_slot_field(struct Owner *owner, u32 unused, u32 *args)
    tween sprite), sets its tween animation and sprite parameters, and updates the owner's object state. */
 u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
 {
-    u8 *sprite;
+    struct Sprite *sprite;
 
     slot_load_object(owner, (u8)args[0]);
     ensure_tween_sprite((struct StatsCtx *)owner->list, (u8)args[0], args[1]);
     set_tween_anim((struct StatsCtx *)owner->list, (u8)args[0], args[2], 0);
     slot_store_object(owner, (u8)args[0]);
     sprite = owner->list->slots[args[0]].obj;
-    ((struct SprBits12 *)(sprite + 0x12))->b4 = 0;
-    spr_set_b6(sprite, args[3]);
+    sprite->flags.bits.hold = 0;
+    sprite_set_flip(sprite, args[3]);
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)a2, (struct FlagRec *)sprite, (u8)args[4], 0);
 }
 
@@ -1236,8 +1222,8 @@ u32 cmd_set_position(struct Owner *owner, u32 unused, u32 *data)
     }
     owner->list->slots[index].xFix = (data[1] << 8) + baseX;
     owner->list->slots[index].yFix = (data[2] << 8) + baseY;
-    *(u16 *)owner->list->slots[index].obj = data[1] + baseX / 0x100;
-    *(u16 *)((*(struct ObjList *volatile *)&owner->list)->slots[index].obj + 2) = data[2] + baseY / 0x100;
+    owner->list->slots[index].obj->x = data[1] + baseX / 0x100;
+    (*(struct ObjList *volatile *)&owner->list)->slots[index].obj->y = data[2] + baseY / 0x100;
     return 0;
 }
 
@@ -1553,38 +1539,38 @@ u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
 }
 
 
-/* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the object's
- * +0x24 value) and sets the tween argument to cmd[1], sets the mirror bit from cmd[2], and marks bit 0x10 of
- * its flag byte at 0x12. Returns 1. */
+/* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the sprite's
+ * unk24) and sets the tween argument to cmd[1], sets the mirror bit from cmd[2], and sets the sprite's hold
+ * flag. Returns 1. */
 u32 cmd_set_object_flags_list(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], owner->list->slots[cmd[0]].obj[0x24], cmd[1]);
-    spr_set_b6(owner->list->slots[cmd[0]].obj, cmd[2]);
-    owner->list->slots[cmd[0]].obj[0x12] |= 0x10;
+    set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], owner->list->slots[cmd[0]].obj->unk24, cmd[1]);
+    sprite_set_flip(owner->list->slots[cmd[0]].obj, cmd[2]);
+    owner->list->slots[cmd[0]].obj->flags.bits.hold = 1;
     return 1;
 }
 
 /* Script command: starts a tween on slot cmd[0] of the owner's object list (with cmd[1] and cmd[2]), sets that slot's
- * b6 flag from cmd[3], and sets bit 4 of the slot object's byte 0x12. Returns 1. */
+ * mirror bit from cmd[3], and sets its sprite's hold flag. Returns 1. */
 u32 cmd_set_obj_flags_list2(struct Owner *owner, u32 unused, u32 *cmd)
 {
     set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[1], cmd[2]);
-    spr_set_b6(owner->list->slots[cmd[0]].obj, cmd[3]);
-    owner->list->slots[cmd[0]].obj[0x12] |= 0x10;
+    sprite_set_flip(owner->list->slots[cmd[0]].obj, cmd[3]);
+    owner->list->slots[cmd[0]].obj->flags.bits.hold = 1;
     return 1;
 }
 
 /* Script command: sets the object in slot cmd[0] to tween animation cmd[1], sets its mirror bit from
- * cmd[2], clears bit 4 of its flag byte at 0x12, then sets its flags state from cmd[3] and returns
+ * cmd[2], clears its hold flag, then sets its flags state from cmd[3] and returns
  * that result (the script waits on the object when it is nonzero). */
 u32 cmd_obj_op_ae49(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
 {
-    u8 *spr;
+    struct Sprite *spr;
 
     set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[1], 0);
     spr = owner->list->slots[cmd[0]].obj;
-    spr_set_b6(spr, cmd[2]);
-    ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
+    sprite_set_flip(spr, cmd[2]);
+    spr->flags.bits.hold = 0;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
 }
 
@@ -1597,20 +1583,20 @@ u32 cmd_place_slot_flags(struct Owner *owner, u32 unused, u32 *cmd)
     ensure_tween_sprite((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[1]);
     set_tween_anim((struct StatsCtx *)owner->list, (u8)cmd[0], cmd[2], cmd[3]);
     slot_store_object(owner, (u8)cmd[0]);
-    spr_set_b6(owner->list->slots[cmd[0]].obj, cmd[4]);
-    owner->list->slots[cmd[0]].obj[0x12] |= 0x10;
+    sprite_set_flip(owner->list->slots[cmd[0]].obj, cmd[4]);
+    owner->list->slots[cmd[0]].obj->flags.bits.hold = 1;
     return 1;
 }
 
 /* Script command: sets the current slot's object to tween animation cmd[0] with argument cmd[1],
- * sets its mirror bit from cmd[2] and marks bit 0x10 of its flag byte at 0x12. Returns 1. */
+ * sets its mirror bit from cmd[2] and sets its hold flag. Returns 1. */
 u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
 
     set_tween_anim((struct StatsCtx *)owner->list, slot, cmd[0], cmd[1]);
-    spr_set_b6(owner->list->slots[slot].obj, cmd[2]);
-    owner->list->slots[slot].obj[0x12] |= 0x10;
+    sprite_set_flip(owner->list->slots[slot].obj, cmd[2]);
+    owner->list->slots[slot].obj->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1619,17 +1605,17 @@ u32 cmd_set_pos_for_current(struct Owner *owner, u32 unused, u32 *cmd)
 u32 cmd_object_op_cur(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
-    u8 *spr;
+    struct Sprite *spr;
 
     set_tween_anim((struct StatsCtx *)owner->list, slot, cmd[0], 0);
     spr = owner->list->slots[slot].obj;
-    ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
-    spr_set_b6(spr, cmd[1]);
+    spr->flags.bits.hold = 0;
+    sprite_set_flip(spr, cmd[1]);
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, (u8)cmd[2], 0);
 }
 
 /* Places the current slot's object at the position and animation given by cmd[0..3]: loads it, sets up
- * its tween sprite and animation, stores it back, and marks its +0x12 flag bit 4. Returns 1. */
+ * its tween sprite and animation, stores it back, and sets its sprite's hold flag. Returns 1. */
 u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u8 index = owner->unk24->cur9A0 - 1;
@@ -1638,8 +1624,8 @@ u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
     ensure_tween_sprite((struct StatsCtx *)owner->list, index, cmd[0]);
     set_tween_anim((struct StatsCtx *)owner->list, index, cmd[1], cmd[2]);
     slot_store_object(owner, index);
-    spr_set_b6(owner->list->slots[index].obj, cmd[3]);
-    owner->list->slots[index].obj[0x12] |= 0x10;
+    sprite_set_flip(owner->list->slots[index].obj, cmd[3]);
+    owner->list->slots[index].obj->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1648,15 +1634,15 @@ u32 cmd_place_obj_sync(struct Owner *owner, u32 unused, u32 *cmd)
 u32 cmd_place_obj_flags3(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
 {
     u8 slot = owner->unk24->cur9A0 - 1;
-    u8 *spr;
+    struct Sprite *spr;
 
     slot_load_object(owner, slot);
     ensure_tween_sprite((struct StatsCtx *)owner->list, slot, cmd[0]);
     set_tween_anim((struct StatsCtx *)owner->list, slot, cmd[1], 0);
     slot_store_object(owner, slot);
     spr = owner->list->slots[slot].obj;
-    ((struct SprBits12 *)(spr + 0x12))->b4 = 0;
-    spr_set_b6(spr, cmd[2]);
+    spr->flags.bits.hold = 0;
+    sprite_set_flip(spr, cmd[2]);
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, (u8)cmd[3], 0);
 }
 
@@ -1668,21 +1654,18 @@ u32 cmd_obj_setup_global(struct Owner *owner, u32 unused, u32 *cmd)
 }
 
 /* Script command: for slot cmd[0] it clears the u16 at +0x148 of that slot's 0xA8-byte record and copies the
- * next record's second word into its first word. It also sets bit 1 of the slot object's flag byte at 0x12
- * and clears bits 0-2. Returns 1. */
+ * next record's second word into its first word. It also sets the slot sprite's animation end mode
+ * to 1 (hold the last frame). Returns 1. */
 u32 cmd_reset_next_record(struct Owner *owner, u32 unused, u32 *cmd)
 {
     u32 idx = cmd[0];
     u8 *rec = (u8 *)owner->unk24 + idx * 0xA8;
     u8 *nextRec = rec + 0xA8;
-    u8 *obj = owner->list->slots[idx].obj;
-    s32 v;
+    struct Sprite *obj = owner->list->slots[idx].obj;
 
     *(u16 *)(rec + 0x148) = 0;
     *(u32 *)nextRec = *(u32 *)(nextRec + 4);
-    v = obj[0x12];
-    v = (-7 & v) | 2;
-    obj[0x12] = v;
+    obj->flags.bits.mode = 1;
     return 1;
 }
 
@@ -1829,21 +1812,22 @@ void clear_command_records(struct Owner *owner)
     } while (remaining > 0);
 }
 
-/* Ticks the timer of the object in owner's slot[index]: while the object's flag 0x08 is set, the
- * countdown at word9C runs; at zero the object gets flag 0x10 and the timer's halfA0 bit 0x20 flips. */
+/* Ticks the timer of the object in owner's slot[index]: sets its sprite's animation end mode to 1
+ * (hold the last frame); once the animation is done, counts word9C down and sets the mode back to 0
+ * (loop). At zero the sprite gets its hold flag and the timer's halfA0 bit 0x20 flips. */
 void tick_slot_timer(struct Owner *owner, struct SlotTimer *timer, u8 index)
 {
-    u8 *obj = owner->list->slots[index].obj;
+    struct Sprite *obj = owner->list->slots[index].obj;
 
-    ((struct SpriteModeBits *)(obj + 0x12))->mode = 1;
-    if (obj[0x12] & 8)
+    obj->flags.bits.mode = 1;
+    if (obj->flags.bits.animDone)
     {
         if (--timer->word9C == 0)
         {
-            obj[0x12] |= 0x10;
+            obj->flags.bits.hold = 1;
             timer->halfA0 ^= 0x20;
         }
-        ((struct SpriteModeBits *)(obj + 0x12))->mode = 0;
+        obj->flags.bits.mode = 0;
     }
 }
 
@@ -1871,8 +1855,8 @@ void owner_stop(struct Owner *owner)
     *word &= -2;
 }
 
-/* When the owner keeps its own 12 slot objects (flags9A3 bit 0), clears the mark byte 0x20 of each
- * one; then clears the owner's command records. */
+/* When the owner keeps its own 12 slot objects (flags9A3 bit 0), clears the animSpeed of each
+ * one's sprite; then clears the owner's command records. */
 void clear_slot_marks(struct Owner *owner)
 {
     if (owner->unk24->flags9A3 & 1)
@@ -1883,7 +1867,7 @@ void clear_slot_marks(struct Owner *owner)
         do
         {
             if (slot->obj != 0)
-                slot->obj[0x20] = 0;
+                slot->obj->animSpeed = 0;
             slot++;
             remaining--;
         } while (remaining > 0);
