@@ -29,6 +29,7 @@
 #include "effect/effect_scene.h"
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/mode_table.h"
 
@@ -1101,12 +1102,6 @@ struct WaveRows
     u16 phase;
 };
 
-struct ListHead
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
-
 /* a position in 24.8 fixed point */
 struct Vec2
 {
@@ -1809,7 +1804,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
     }
 }
 
-extern u8 gObjLists[];
 /* the heat-wave view of the scanline buffer */
 #define WAVE_ROWS ((struct WaveRows *)gIrisHblankBuf)
 /* Per-frame screen update of the scene: refreshes the object lists and the OAM, scrolls the background
@@ -1835,9 +1829,9 @@ void scene_update_screen(void *node)
     base = &gSys;
     oamSlot = (u32 *)&base->oamCur;
     oam = *oamSlot;
-    gSpriteSortRoutine(((struct ListHead *)gObjLists)->head3C,
-        ((struct ListHead *)gObjLists)->head3C + 0xA14);
-    oam = gSpriteEmitRoutine(((struct ListHead *)gObjLists)->head3C, oam);
+    gSpriteSortRoutine(gObjLists.buf3C,
+        (u8 *)gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamSlot = oam;
 
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8,

@@ -19,6 +19,7 @@
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/world_unk7_c.h"
 #include "struct/world_unk2_d8.h"
@@ -56,12 +57,6 @@ struct FlagBit6
     u8 lo6 : 6;
     u8 b6 : 1;
     u8 b7 : 1;
-};
-
-struct ObjListRoot
-{
-    u8 filler0[0x3C];
-    u32 head3C;
 };
 
 // The part of the system area (gSys) world_main_frame uses.
@@ -206,7 +201,6 @@ void owner_release(u8 *owner, u32 mode)
     task_remove((struct ListNode *)owner, mode);
 }
 
-extern u8 gObjLists[];
 void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
@@ -215,7 +209,7 @@ extern const u8 gEffectTag[];
  * sitting at the start of the old work buffer is kept as unk2D8 and its header values are
  * copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
  * new buffer, the state task (task_init_sprites) and per-frame tick are set, then init_obj_09a8
- * runs and two flag bits are set in gObjLists[0].
+ * runs and two flag bits are set in gObjLists.mode.
  */
 void world_init(void)
 {
@@ -240,8 +234,8 @@ void world_init(void)
     gWorld->unk2BA = hdr->unk4;
     gWorld->status.bits.bit0 = hdr->unk5_4;
     init_obj_09a8(0x400, 0, 0, 0xAA);
-    gObjLists[0] |= 1;
-    gObjLists[0] |= 2;
+    gObjLists.mode |= 1;
+    gObjLists.mode |= 2;
 }
 
 extern u8 *gModelCtx;
@@ -292,7 +286,7 @@ void world_main_frame(void)
         // Unlink the model while its parts are emitted, then link it back.
         node = *(u8 **)(*(u8 **)(gModelCtx + 0x38) + 0xC);
         *(u32 *)(node + 0x10) = 0;
-        WORLD_SYS->oamCur = gSpriteEmitRoutine(((struct ObjListRoot *)gObjLists)->head3C, WORLD_SYS->oamCur);
+        WORLD_SYS->oamCur = gSpriteEmitRoutine(gObjLists.buf3C, WORLD_SYS->oamCur);
         *(u32 *)(node + 0x10) = *(u32 *)(gModelCtx + 0x38);
     }
     WORLD_SYS->oamCur = emit_active_parts_oam(WORLD_SYS->oamCur);

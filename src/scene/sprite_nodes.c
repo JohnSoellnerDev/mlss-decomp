@@ -5,9 +5,9 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/obj_node.h"
-#include "struct/obj_list_head.h"
 #include "struct/block_rec.h"
 #include "struct/record_source.h"
 
@@ -39,7 +39,6 @@ struct NodeCopy
     u16 unk4;
 };
 
-extern struct ObjListHead gObjLists;
 extern struct BlockRec gSpriteBlockRecs;
 extern u8 *gModelCtx;
 extern const u8 gHeapTagSpriteNodes[];
@@ -346,6 +345,6 @@ void obj_list_pass_0a8c(void)
             }
             obj = obj->next;
         } while (obj != NULL);
-        list->unk38 = oamPos;
+        list->oamCur = (struct OamNode *)oamPos;
     }
 }

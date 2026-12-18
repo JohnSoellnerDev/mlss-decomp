@@ -28,6 +28,7 @@
 #include "structs.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 
@@ -209,13 +210,6 @@ extern const struct DigitTileBases gDigitTileBases;
 
 extern u8 *gParty;
 extern const u16 gScreenLangTileTable[];
-struct ObjListRootX
-{
-    u8 filler0[0x3C];
-    u32 root;
-};
-extern struct ObjListRootX gObjLists;
-
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
 extern const u8 gTimeTemplate[];
 
@@ -658,8 +652,8 @@ void screen_view_update(struct ViewOwner *owner)
 
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-        oam = gSpriteEmitRoutine(gObjLists.root, oam);
+        gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+        oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         if (!(screen->slide->state % 2))
         {
             switch (screen->mode)

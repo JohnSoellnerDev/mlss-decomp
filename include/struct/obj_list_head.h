@@ -3,6 +3,10 @@
 
 #include "global.h"
 
+struct OamNode;
+
+/* The sprite object list (gObjLists, at the end of EWRAM): its objects and blocks, palette and
+   tile slots, and the OAM node buffer the sprite routines sort and emit each frame. */
 struct ObjListHead
 {
     u8 mode;
@@ -19,8 +23,8 @@ struct ObjListHead
     struct BlockRec *firstBlock;
     struct ObjNode *first;
     struct ObjNode *last;
-    u32 unk38;
-    void *buf3C;
+    struct OamNode *oamCur; /* the next OAM node to fill this frame */
+    void *buf3C;            /* 130 sprite nodes (0xA28 bytes), sorted with (buf3C, buf3C + 0xA14) */
 };
 
 #endif // GUARD_STRUCT_OBJ_LIST_HEAD_H

@@ -24,7 +24,6 @@
 #include "struct/save_entry.h"
 #include "struct/sys_keys78.h"
 #include "struct/sys_bits888.h"
-#include "struct/obj_lists.h"
 #include "struct/menu_sprite.h"
 #include "struct/sub_obj.h"
 #include "struct/sys_view.h"
@@ -52,6 +51,7 @@
 #include "sound/mixer.h"
 #include "agb/eeprom.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 
@@ -1887,7 +1887,6 @@ static inline struct Bits29 *bits29(void *p)
 extern const struct Quad gSetupTable;
 extern const struct Quad gSetupTableB;
 extern const u8 gSaveScreenChildClass[];
-extern u8 gObjLists[];
 
 struct AnimKeys
 {
@@ -2333,8 +2332,8 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
         zero = 0;
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(((struct ObjList *)gObjLists)->unk3C,
-            (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
+        gSpriteSortRoutine(gObjLists.buf3C,
+            (u8 *)gObjLists.buf3C + 0xA14);
         obj->unkF2 = zero;
         obj->unkEC = zero;
     }
@@ -2610,9 +2609,9 @@ void update_screen(struct SaveScreen *obj)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(((struct ObjList *)gObjLists)->unk3C,
-            (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
-        oam = gSpriteEmitRoutine(((struct ObjList *)gObjLists)->unk3C, oam);
+        gSpriteSortRoutine(gObjLists.buf3C,
+            (u8 *)gObjLists.buf3C + 0xA14);
+        oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         oam = draw_list_rows(menu, oam);
         *oamCursor = oam;
     }
@@ -4063,8 +4062,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(((struct ObjList *)gObjLists)->unk3C,
-        (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C,
+        (u8 *)gObjLists.buf3C + 0xA14);
 }
 
 /* Key input settings at gKeySettings (also used as a byte array by other files). */
@@ -4680,9 +4679,9 @@ void status_screen_update(struct StatusCtx *ctx)
             }
             update_obj_list();
             obj_list_pass_0a8c();
-            gSpriteSortRoutine(((void *)((struct ObjLists *)gObjLists)->root),
-                (u8 *)((struct ObjLists *)gObjLists)->root + 0xA14);
-            oam = (void *)gSpriteEmitRoutine(((void *)((struct ObjLists *)gObjLists)->root), oam);
+            gSpriteSortRoutine(gObjLists.buf3C,
+                (u8 *)gObjLists.buf3C + 0xA14);
+            oam = (void *)gSpriteEmitRoutine(gObjLists.buf3C, oam);
             oam = member_panel_draw(view, oam);
             ((struct SysView *)&gSys)->oam880 = (u32)oam;
         }

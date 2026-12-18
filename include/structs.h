@@ -632,12 +632,6 @@ struct LineScroll
     s16 x;
 };
 
-struct ListHeadX
-{
-    u8 filler0[0x3C];
-    u32 head3C;
-};
-
 struct Lo2Bits
 {
     u8 lo2 : 2;

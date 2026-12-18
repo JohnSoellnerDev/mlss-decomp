@@ -18,6 +18,7 @@
 #include "system/ram_routines.h"
 #include "system/class_list.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 // TileRing.cursor: where the next tile goes in the 32x32 ring
@@ -794,14 +795,13 @@ void obj_task_update(struct EffectObj *obj)
     obj_task_teardown(obj);
 }
 
-extern u8 gObjLists[];
 /* Per-frame object pass: updates the object list, sorts its sprite nodes, emits their OAM entries
  * and keeps the OAM write position (gSys + 0x880, SysBlock.oamCur880) for the next frame. */
 void update_objects_frame(void)
 {
     struct Sys *sys;
     u32 *oamCur;
-    struct ListHeadX *list;
+    struct ObjListHead *list;
     u32 oam;
 
     sys = &gSys;
@@ -809,10 +809,10 @@ void update_objects_frame(void)
     oam = *oamCur;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(((struct ListHeadX *)gObjLists)->head3C,
-        ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
-    list = (struct ListHeadX *)gObjLists;
-    oam = gSpriteEmitRoutine(list->head3C, oam);
+    gSpriteSortRoutine(gObjLists.buf3C,
+        (u8 *)gObjLists.buf3C + 0xA14);
+    list = &gObjLists;
+    oam = gSpriteEmitRoutine(list->buf3C, oam);
     *oamCur = oam;
 }
 

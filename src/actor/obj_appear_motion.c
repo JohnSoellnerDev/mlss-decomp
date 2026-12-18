@@ -19,6 +19,7 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/mt19937.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/appear_obj.h"
 
@@ -49,13 +50,6 @@ extern const u8 gUnknownObjInitTableA[];
 extern const u8 gUnknownObjInitTableB[];
 extern const u16 gBldcntModeTable[];
 extern const s32 gZoneTable[];
-extern u8 gObjLists[];
-
-struct ListOwner
-{
-    u8 filler0[0x3C];
-    u32 owner;
-};
 
 
 struct ListNode
@@ -539,10 +533,10 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
-    struct ListOwner *list;
+    struct ObjListHead *list;
     u32 (**emitHook)();
     struct Sys *sys;
-    u32 owner;
+    void *owner;
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->link.next)
     {
@@ -550,10 +544,10 @@ void scene_obj_list_pass(struct ObjList *head)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine((list = (struct ListOwner *)gObjLists)->owner,
-        list->owner + 0xA14);
+    gSpriteSortRoutine((list = &gObjLists)->buf3C,
+        (u8 *)list->buf3C + 0xA14);
     emitHook = &gSpriteEmitRoutine;
-    owner = list->owner;
+    owner = list->buf3C;
     sys = &gSys;
     *(u32 *)&sys->oamCur = (*emitHook)(owner, *(u32 *)&sys->oamCur);
 }

@@ -13,6 +13,7 @@ struct ItemEntry;
 struct Layer3Info;
 struct LevelExp;
 struct MotionEntry;
+struct ObjListHead;
 struct PartTemplate;
 struct PartySpriteRec;
 struct SaveCtl;
@@ -60,6 +61,7 @@ extern u16 gBgPalette15Color9Shadow;
 extern u8 gObjPaletteShadow[]; /* OBJ palette shadow: 16 palettes of 0x20 bytes */
 extern u8 gObjPalette14Shadow[];
 extern u8 gObjPalette15Shadow[];
+extern struct ObjListHead gObjLists;
 extern u16 gObjSlotTable[];
 extern u8 gResetInfo[];
 

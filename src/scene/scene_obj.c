@@ -27,14 +27,9 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
-
-struct ObjListHeadX
-{
-    u8 filler0[0x3C];
-    void *buf3C;
-};
 
 /* One of the pair's two slots (SceneObj + 0x20C). */
 struct SceneSlot
@@ -89,7 +84,6 @@ struct SceneObj
     void *taskSlot;             /* task slot (gTagTask) */
 };
 
-extern struct ObjListHeadX gObjLists;
 extern u8 *gModelCtx;
 extern const u8 gSceneObjClass[];
 void *heap_free_a(void *p);

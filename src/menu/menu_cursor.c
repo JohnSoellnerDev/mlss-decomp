@@ -27,6 +27,7 @@
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
 #include "struct/window_child.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 struct WindowObj;
@@ -1600,7 +1601,6 @@ struct SpriteWindow
 };
 
 extern const struct LayoutPos gLayoutTable[];
-extern u8 gObjLists[];
 
 // Creates the sprites of the save/status window: the cursor and page sprites, then (when the
 // save has the extra items on) the key marks, the beans and the item sprite, the brother
@@ -1908,6 +1908,6 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     bits12(obj->title)->b4 = 1;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(((struct ObjList *)gObjLists)->unk3C,
-        (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C,
+        (u8 *)gObjLists.buf3C + 0xA14);
 }

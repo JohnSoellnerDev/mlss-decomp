@@ -19,6 +19,7 @@
 #include "scene/scene_setup.h"
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 struct DigitPanel;
@@ -1679,7 +1680,6 @@ void obj_step_stage4(struct StageObj *obj)
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
-extern u8 gObjLists[];
 
 struct ClassA
 {
@@ -1741,27 +1741,21 @@ void obj_tween_state(struct EffectObj *obj)
     obj_tween_step((struct TweenObj *)obj->unk40);
 }
 
-struct FrameList
-{
-    u8 filler0[0x3C];
-    u32 owner;
-};
-
 /* Draws the frame object list into OAM: sorts it with the copied routine gSpriteSortRoutine (called with the list head
  * and head + 0xA14), then writes its sprites with gSpriteEmitRoutine from the next free OAM entry, which is kept in
  * gSys + 0x880. */
 void obj_frame_callback(void)
 {
-    struct FrameList *list;
+    struct ObjListHead *list;
     u32 (**hook)();
     struct Sys *base;
-    u32 head;
+    void *head;
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine((list = (struct FrameList *)gObjLists)->owner,
-        list->owner + 0xA14);
+    gSpriteSortRoutine((list = &gObjLists)->buf3C,
+        (u8 *)list->buf3C + 0xA14);
     hook = &gSpriteEmitRoutine;
-    head = list->owner;
+    head = list->buf3C;
     base = &gSys;
     *(u32 *)&base->oamCur = (*hook)(head, *(u32 *)&base->oamCur);
 }

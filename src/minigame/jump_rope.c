@@ -10,7 +10,6 @@
 #include "struct/vt_slot.h"
 #include "struct/lang_text.h"
 #include "struct/sprite_mode_bits.h"
-#include "struct/obj_lists.h"
 #include "struct/sub_obj.h"
 #include "struct/obj_a.h"
 #include "struct/big_obj.h"
@@ -34,6 +33,7 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
@@ -2290,7 +2290,6 @@ struct RopePath
 };
 
 
-extern struct ObjLists gObjLists;
 
 struct SpriteAttrBits
 {
@@ -2896,14 +2895,14 @@ void grid_lines_obj_draw_grid(void *obj)
 void obj_frame_update(struct GridObj *obj)
 {
     struct GridObj *child = obj->unk14;
-    u32 root;
+    u8 *root;
     void (**listFn)();
 
     obj_list_pass_0a8c();
     listFn = &gSpriteSortRoutine;
-    root = gObjLists.root;
-    (*listFn)((void *)root, (void *)(root + 0xA14));
-    gSys.oamCur = (u16 *)gSpriteEmitRoutine((void *)gObjLists.root, gSys.oamCur);
+    root = gObjLists.buf3C;
+    (*listFn)(root, root + 0xA14);
+    gSys.oamCur = (u16 *)gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
     grid_lines_obj_draw_grid(child);
 }
 
@@ -5516,16 +5515,16 @@ void obj_update_children(u8 *obj)
  * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys + 0x880. */
 void child_states_obj_list_pass_store(void)
 {
-    struct ObjLists *objList;
+    struct ObjListHead *objList;
     u32 (**emitFn)();
     struct Sys *sys;
-    u32 listHead;
+    void *listHead;
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
     objList = &gObjLists;
     emitFn = &gSpriteEmitRoutine;
-    listHead = objList->root;
+    listHead = objList->buf3C;
     sys = &gSys;
     *(u32 *)&sys->oamCur = (*emitFn)(listHead, *(u32 *)&sys->oamCur);
 }

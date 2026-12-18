@@ -5,7 +5,6 @@
 #include "struct/lang_text.h"
 #include "struct/overlay_obj.h"
 #include "struct/sys.h"
-#include "struct/obj_lists.h"
 #include "struct/byte_bits.h"
 #include "struct/sprite_flags12.h"
 #include "struct/bit5_bits.h"
@@ -36,6 +35,7 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/io_shadow.h"
 
@@ -474,7 +474,6 @@ struct TextBoxObj
     u8 filler0[0x14];
     u8 *owner14;
 };
-extern struct ObjLists gObjLists;
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];
 extern u8 gDigitsObjTag[];
@@ -700,8 +699,8 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     oam = text_sprites_b(oam, (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
                          (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C), *(u16 *)(member + 0x88));
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-    oam = (u16 *)gSpriteEmitRoutine(gObjLists.root, oam);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    oam = (u16 *)gSpriteEmitRoutine(gObjLists.buf3C, oam);
     oam = draw_member_status(oam, statBytes[0], statBytes[1]);
     gSys.oamCur = oam;
 }
@@ -1974,7 +1973,7 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
   u8 *parent = obj->parent;
   u8 *sys;
   u32 oam;
-  struct ObjLists *lists;
+  struct ObjListHead *lists;
   struct OamNode *node;
   s32 i;
   s32 j;
@@ -2011,8 +2010,8 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
 
     lists->oamCur = node;
   }
-  gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-  oam = gSpriteEmitRoutine(gObjLists.root, oam);
+  gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+  oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
   i = 0x880;
   sys = (u8 *)&gSys;
   *((u32 *) (sys + i)) = oam;
@@ -2085,8 +2084,8 @@ void flip_oam_buffer(void)
     u32 oam = *oamWritePtr;
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.root, oam);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamWritePtr = oam;
 }
 

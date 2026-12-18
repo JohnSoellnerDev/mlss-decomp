@@ -10,7 +10,6 @@
 #include "struct/sys.h"
 #include "struct/menu_obj.h"
 #include "struct/menu_sprite.h"
-#include "struct/obj_lists.h"
 #include "struct/bro_stats.h"
 #include "system/link_window.h"
 #include "system/ram_routines.h"
@@ -28,6 +27,7 @@
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
 #include "struct/item_entry.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 
@@ -683,7 +683,6 @@ void menu_screen_state_step(struct MenuObj *obj)
     }
 }
 
-extern struct ObjLists gObjLists;
 
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */
@@ -1480,7 +1479,7 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->hand30->flags12.bits.prio = 2;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
 }
 
 /* Draws the shop panel's sprites and numbers: the hand with the icon of the entry it carries,

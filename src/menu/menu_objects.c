@@ -19,6 +19,7 @@
 #include "scene/scene_obj.h"
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/menu_task.h"
 #include "struct/menu_scene.h"
@@ -1024,7 +1025,6 @@ void menu_table_update(struct MenuTable *obj)
     }
 }
 
-extern u8 gObjLists[];
 
 extern u8 gScreenObjClass[];
 extern u8 gScreenChildClass[];
@@ -1387,7 +1387,7 @@ void run_frame_hooks(void)
 {
     struct Sys *sys;
     u32 *oam_slot;
-    struct ListHeadX *list;
+    struct ObjListHead *list;
     u32 oam;
 
     sys = &gSys;
@@ -1395,10 +1395,10 @@ void run_frame_hooks(void)
     oam = *oam_slot;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(((struct ListHeadX *)gObjLists)->head3C,
-        ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
-    list = (struct ListHeadX *)gObjLists;
-    oam = gSpriteEmitRoutine(list->head3C, oam);
+    gSpriteSortRoutine(gObjLists.buf3C,
+        (u8 *)gObjLists.buf3C + 0xA14);
+    list = &gObjLists;
+    oam = gSpriteEmitRoutine(list->buf3C, oam);
     *oam_slot = oam;
 }
 

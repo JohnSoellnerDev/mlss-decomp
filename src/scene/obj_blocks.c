@@ -10,9 +10,9 @@
 #include "struct/sys.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/obj_node.h"
-#include "struct/obj_list_head.h"
 #include "struct/block_rec.h"
 #include "struct/record_source.h"
 
@@ -23,7 +23,6 @@
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
 
-extern struct ObjListHead gObjLists;
 
 struct Flags13Bits
 {

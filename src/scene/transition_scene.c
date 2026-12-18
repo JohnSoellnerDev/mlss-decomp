@@ -38,6 +38,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 
@@ -854,7 +855,6 @@ struct TransScene
 
 extern const u8 gClassE7a0[];
 extern const u8 gClassE7e0[];
-extern u8 gObjLists[];
 struct TileRing;
 extern const u8 gSlotTable[];
 struct TileObj;
@@ -1460,7 +1460,7 @@ void update_bg_scroll_shadows(void *node)
     struct TransScene *game = *(struct TransScene **)((u8 *)node + 0x14);
     struct Sys *sys;
     u32 *oamCurSlot;
-    struct ListHeadX *list;
+    struct ObjListHead *list;
     u32 oamCur;
     vu16 *bg1Shadow;
     vu16 *bg3Shadow;
@@ -1472,10 +1472,10 @@ void update_bg_scroll_shadows(void *node)
     sys = &gSys;
     oamCurSlot = (u32 *)&sys->oamCur;
     oamCur = *oamCurSlot;
-    gSpriteSortRoutine(((struct ListHeadX *)gObjLists)->head3C,
-        ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
-    list = (struct ListHeadX *)gObjLists;
-    oamCur = gSpriteEmitRoutine(list->head3C, oamCur);
+    gSpriteSortRoutine(gObjLists.buf3C,
+        (u8 *)gObjLists.buf3C + 0xA14);
+    list = &gObjLists;
+    oamCur = gSpriteEmitRoutine(list->buf3C, oamCur);
     *oamCurSlot = oamCur;
 
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->scrollX) >> 8,

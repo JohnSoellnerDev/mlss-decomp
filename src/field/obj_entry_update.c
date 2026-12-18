@@ -30,6 +30,7 @@
 #include "field/obj_entry_update.h"
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/sub_table338.h"
 #include "struct/gfx_task.h"
@@ -750,7 +751,6 @@ tail:
 }
 
 
-extern u8 gObjLists[];
 extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
 
@@ -776,13 +776,6 @@ struct ObjKind24
     u8 filler0[0x24];
     u8 kind : 3;
     u8 rest : 5;
-};
-
-struct OamListHead
-{
-    u8 filler0[0x38];
-    u32 list38;
-    u32 head3C;
 };
 
 void obj_update_oam(u8 *ent)
@@ -888,8 +881,8 @@ void obj_update_oam(u8 *ent)
         }
     }
     {
-        register struct OamListHead *head asm("r10") = (struct OamListHead *)gObjLists;
-        register u32 list asm("r5") = head->list38;
+        register struct ObjListHead *head asm("r10") = &gObjLists;
+        register u32 list asm("r5") = (u32)head->oamCur;
         u8 **slot = (u8 **)(obj + 0x28);
         s32 j;
 
@@ -904,10 +897,10 @@ void obj_update_oam(u8 *ent)
                 list = ((u32 (*)(u8 *, u32, u8 *))*(u32 *)(desc + 4))(child + *(s16 *)desc, list, obj + 0x28);
             }
         }
-        head->list38 = list;
+        head->oamCur = (struct OamNode *)list;
     }
-    gSpriteSortRoutine(((struct OamListHead *)gObjLists)->head3C, ((struct OamListHead *)gObjLists)->head3C + 0xA14);
-    oam = gSpriteEmitRoutine(((struct OamListHead *)gObjLists)->head3C, oam);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     ((struct SysKeysOam *)&gSys)->oamCur = oam;
 }
 

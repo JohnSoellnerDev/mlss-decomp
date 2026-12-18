@@ -5,7 +5,6 @@
 #include "struct/tile_info.h"
 #include "struct/status_scroll.h"
 #include "struct/status_obj_rec.h"
-#include "struct/obj_lists.h"
 #include "struct/party.h"
 #include "struct/menu_sub.h"
 #include "struct/view_owner.h"
@@ -39,6 +38,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/gear_row.h"
 #include "struct/item_entry.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/io_shadow.h"
 
@@ -115,7 +115,6 @@ struct MenuList
 };
 
 extern const u8 gScreenTagOpen[];
-extern struct ObjLists gObjLists;
 
 
 /* Stores the result of a call (an allocation) into a field, the field's address taken first. */
@@ -618,8 +617,8 @@ void obj_view_frame(struct ViewOwner *ctx)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-        oam = gSpriteEmitRoutine(gObjLists.root, oam);
+        gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+        oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         oam = draw_party_panel((struct MenuObj *)view, oam);
         *oamSlot = oam;
     }
@@ -1956,7 +1955,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     u8 *view = ctx->view;
     struct Sys *sys;
     u32 oamPos;
-    struct ObjLists *list;
+    struct ObjListHead *list;
     struct GaugeGroup *group;
     struct OamNode *sprite;
     s32 i;
@@ -1981,8 +1980,8 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
         }
     }
     list->oamCur = sprite;
-    gSpriteSortRoutine(gObjLists.root, (u8 *)gObjLists.root + 0xA14);
-    oamPos = gSpriteEmitRoutine(gObjLists.root, oamPos);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    oamPos = gSpriteEmitRoutine(gObjLists.buf3C, oamPos);
     sys = &gSys;
     *(u32 *)&sys->oamCur = oamPos;
 }

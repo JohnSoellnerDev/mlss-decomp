@@ -2,7 +2,6 @@
  * open, step, draw, place and free. */
 
 #include "global.h"
-#include "struct/obj_lists.h"
 #include "struct/sprite_flags.h"
 #include "struct/sys.h"
 #include "struct/sprite_pos.h"
@@ -25,6 +24,7 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "struct/obj_list_head.h"
 #include "globals.h"
 
 
@@ -72,7 +72,6 @@ extern s8 gWindowScrollTable[];
 struct MenuTable;
 struct MapObj;
 
-extern struct ObjLists gObjLists;
 
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
@@ -308,8 +307,8 @@ void obj_emit_oam(void)
     oamPtr = (u32 *)&base->oamCur;
     oam = *oamPtr;
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.root, oam);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamPtr = oam;
 }
 
@@ -1525,8 +1524,8 @@ void textbox_emit_oam(struct TextboxObj *task)
     }
   }
   obj_list_pass_0a8c();
-  gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-  oam = (u16 *) gSpriteEmitRoutine(gObjLists.root, oam);
+  gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+  oam = (u16 *) gSpriteEmitRoutine(gObjLists.buf3C, oam);
   if ((box->unk3C & 1) == 0)
   {
     oam[0] = 0x4028;
@@ -2210,8 +2209,8 @@ void oam_emit_objects(void)
     oamNext = (u32 *)&sys->oamCur;
     oam = *oamNext;
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
-    oam = gSpriteEmitRoutine(gObjLists.root, oam);
+    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamNext = oam;
 }
 
