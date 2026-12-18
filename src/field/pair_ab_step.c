@@ -378,7 +378,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
         {
             struct PairSub **slotA = &obj->subA;
             struct PairSub *subA;
-            struct VtSlot *entry;
+            struct PairVtSlot *entry;
 
             pair_call_entry_routine(obj, *slotA);
             obj_advance_motion((struct FieldObj *)(*slotA));
@@ -391,7 +391,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
         {
             struct PairSub **slotB = &obj->subB;
             struct PairSub *subB;
-            struct VtSlot *entry;
+            struct PairVtSlot *entry;
 
             obj_advance_motion((struct FieldObj *)(*slotB));
             pair_call_entry_routine(obj, *slotB);

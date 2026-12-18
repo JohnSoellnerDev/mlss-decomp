@@ -294,7 +294,7 @@ void pair_frame4_step(struct PairObj *obj)
     obj_advance_motion((struct FieldObj *)obj->subA);
     {
         struct PairSub *sub = obj->subA;
-        struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->step68.offset;
+        struct PairVtSlot *entry = &sub->vtbl->step68;
 
         entry->fn((u8 *)sub + entry->offset);
     }
@@ -336,7 +336,7 @@ void pair_frame4_step(struct PairObj *obj)
         obj_advance_motion((struct FieldObj *)obj->subB);
         {
             struct PairSub *sub = obj->subB;
-            struct PairVtSlot *entry = (struct PairVtSlot *)&sub->vtbl->step68.offset;
+            struct PairVtSlot *entry = &sub->vtbl->step68;
 
             entry->fn((u8 *)sub + entry->offset);
         }

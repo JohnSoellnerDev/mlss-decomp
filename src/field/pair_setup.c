@@ -20,7 +20,7 @@
 #include "field/obj_move.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-#include "struct/pair_vt.h"
+#include "struct/pair_vtbl.h"
 #include "globals.h"
 
 struct PairPart
@@ -74,7 +74,7 @@ struct PairPart
       u8 flags2B5;
       u8 flags2B6;
       u8 filler2B7[0x338 - 0x2B7];
-    struct PairVt *vt;
+    struct PairVtbl *vt;
     u8 entryIdx;
     u8 filler33D[0x351 - 0x33D];
     u8 flags351;
@@ -380,7 +380,7 @@ void pair_state_a1_b2_step(struct PairObj *obj)
     {
         if (obj->subs[1]->field25C < 0)
             goto L_adv;
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
         goto L_adv;
     }
 
@@ -414,7 +414,7 @@ void pair_state_a1_b2_step(struct PairObj *obj)
         PART_BITS(obj->subs[1])->flags210.b3 = PART_BITS(obj->subs[0])->flags210.b3 = 0;
         obj->subs[0]->speed23E = obj->subs[0]->field260 = 0;
         obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA2;
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
         ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
         obj->field26E = 0;
         goto L_post;
@@ -423,7 +423,7 @@ void pair_state_a1_b2_step(struct PairObj *obj)
         if ((obj->subs[0]->sprite[0x12] & 8) == 0)
             goto L_post;
         obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA3;
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
         ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
         set_slot_value(0x58, -1);
         goto L_post;
@@ -603,8 +603,8 @@ L_7ca:
         }
         if (obj->subs[0]->state4 == obj->subs[0]->prevState2C && PART_BITS(obj->subs[0])->cell24.lo3 == PART_BITS(obj->subs[0])->prevCell4C.lo3)
             goto L_post;
-        obj->subs[0]->vt->fn3C((u8 *)obj->subs[0] + obj->subs[0]->vt->thisOff38, 1);
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+        obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
         if (obj->subs[0]->state4 != 0xA7)
             goto L_post;
         ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
@@ -689,7 +689,7 @@ L_7ca:
                 gCosineTable[obj->subs[0]->dir2] * 24 / 0x4000, 0, 0x19);
             obj_set_move((struct FieldObj *)obj->subs[1], 1, 0x20);
             obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAC;
-            obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+            obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
             set_slot_value(0x2B, -1);
         }
         goto L_post;
@@ -698,7 +698,7 @@ L_7ca:
         if (obj->subs[1]->field258 >= 0)
             goto L_bd3e;
         obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAD;
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
         /* fall through */
     case 12:
 L_bd3e:
@@ -712,7 +712,7 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 3;
         ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 1;
         obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAE;
-        obj->subs[0]->vt->fn3C((u8 *)obj->subs[0] + obj->subs[0]->vt->thisOff38, 1);
+        obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
         ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
         goto L_post;
 
@@ -723,7 +723,7 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 0;
         obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAF;
         obj_set_id((struct UnitObj *)obj->subs[1], 0x1038);
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
         ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
         goto L_post;
 
@@ -733,8 +733,8 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 1;
         ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 1;
         obj->subs[1]->state4 = obj->subs[0]->state4 = 0xB0;
-        obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
-        obj->subs[0]->vt->fn3C((u8 *)obj->subs[0] + obj->subs[0]->vt->thisOff38, 1);
+        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
+        obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
         ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
         set_slot_value(0xD7, -1);
         goto L_post;
@@ -796,9 +796,9 @@ L_post:
     saved18 = obj->subs[0]->unk18;
     obj->subs[0]->unk18 = 0;
     {
-        struct PairVtSlot *slot = (struct PairVtSlot *)&obj->subs[0]->vt->thisOff68;
+        struct PairVtSlot *slot = &obj->subs[0]->vt->step68;
 
-        f = ((u8 (*)(void *))slot->fn)((u8 *)obj->subs[0] + slot->offset);
+        f = slot->fn((u8 *)obj->subs[0] + slot->offset);
     }
     obj->subs[0]->unk18 = saved18;
     if (obj->subs[1]->state4 == 0xA4 && f != 0)
@@ -859,8 +859,8 @@ L_post:
                     obj->subs[0]->field244 = -(gCosineTable[obj->subs[0]->dir2] * 0x200) / 0x4000;
                     obj->subs[0]->field260 = obj->subs[0]->speed23E = 0x200;
                     obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAB;
-                    obj->subs[1]->vt->fn3C((u8 *)obj->subs[1] + obj->subs[1]->vt->thisOff38, 1);
-                    obj->subs[0]->vt->fn3C((u8 *)obj->subs[0] + obj->subs[0]->vt->thisOff38, 1);
+                    obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
+                    obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
                     set_slot_value(0x8A, -1);
                 }
                 else

@@ -310,7 +310,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
     {
         struct PairSub **slotA = &obj->subA;
         struct PairSub *a;
-        struct VtSlot *entry;
+        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotA);
         obj_advance_motion((struct FieldObj *)(*slotA));
@@ -412,7 +412,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
         struct PairSub **slotB = &obj->subB;
         struct PairSub *b;
         struct PairSub *a;
-        struct VtSlot *entry;
+        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, *slotB);
         obj_advance_motion((struct FieldObj *)(*slotB));

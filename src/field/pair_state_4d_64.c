@@ -13,7 +13,7 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_4d_64.h"
-#include "struct/pair_vt.h"
+#include "struct/pair_vtbl.h"
 
 struct PairPart
 {
@@ -66,7 +66,7 @@ struct PairPart
       u8 flags2B5;
       u8 flags2B6;
       u8 filler2B7[0x338 - 0x2B7];
-    struct PairVt *vt;
+    struct PairVtbl *vt;
     u8 entryIdx;
     u8 filler33D[0x351 - 0x33D];
     u8 flags351;
@@ -247,7 +247,7 @@ void pair_b_state_4d_64_step(struct PairObj *pair)
             sound_stop_song((*slotB)->broIndex == 0 ? 0x158 : 0x156);
             (*slotB)->state4++;
             pair->subs[0]->state4++;
-            (*slotB)->vt->fn3C((u8 *)*slotB + (*slotB)->vt->thisOff38, 1);
+            (*slotB)->vt->step38.fn((u8 *)*slotB + (*slotB)->vt->step38.offset, 1);
             ((struct Bits12 *)&(*slotB)->sprite[0x12])->b12 = 1;
             set_slot_value((*slotB)->broIndex == 0 ? 0x9C : 0x9A, -1);
         }

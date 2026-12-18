@@ -389,7 +389,7 @@ void pair_state_step(struct PairObj *obj)
         struct PairSub *ledger;
         struct PairSub **slot;
         struct PairSub *sub;
-        struct VtSlot *entry;
+        struct PairVtSlot *entry;
 
         ledger = obj->subA;
         if (ledger->flags35B & 0x10)
@@ -930,7 +930,7 @@ void pair_b_state_step(struct PairObj *obj)
     {
         struct PairSub **slotA = &obj->subA;
         struct PairSub *subA;
-        struct VtSlot *entry;
+        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, (struct PairSub *)(*slotA));
         obj_advance_motion((struct FieldObj *)(*slotA));
@@ -1091,7 +1091,7 @@ void pair_b_state_step(struct PairObj *obj)
     {
         struct PairSub **slotB3 = &obj->subB;
         struct PairSub *subB;
-        struct VtSlot *entry;
+        struct PairVtSlot *entry;
 
         pair_call_entry_routine(obj, (struct PairSub *)(*slotB3));
         obj_advance_motion((struct FieldObj *)(*slotB3));

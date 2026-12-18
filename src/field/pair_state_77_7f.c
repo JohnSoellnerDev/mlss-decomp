@@ -21,19 +21,7 @@
 #include "field/obj_move.h"
 #include "field/pair_state_77_7f.h"
 #include "globals.h"
-
-/* The routine table of a part: +0x68 is the per-frame routine and the offset of its argument. */
-struct PairVtbl
-{
-    u8 filler0[0x38];
-    s16 thisOff38;
-    u16 pad3A;
-    void (*fn3C)(void *self, s32 arg);
-    u8 filler40[0x68 - 0x40];
-    s16 thisOff68;
-    u16 pad6A;
-    void (*frame)(void *self);
-};
+#include "struct/pair_vtbl.h"
 
 /* One part (bro) of the pair. */
 struct PairPart
@@ -357,7 +345,7 @@ void pair_state_7a_7f(struct PairObj *obj)
             obj_advance_motion((struct FieldObj *)lead);
             obj_advance_motion((struct FieldObj *)follow);
             {
-                struct PairVtSlot *entry = (struct PairVtSlot *)&lead->vtbl->thisOff68;
+                struct PairVtSlot *entry = &lead->vtbl->step68;
                 entry->fn((u8 *)lead + entry->offset);
             }
             follow->posX -= x - lead->posX;
@@ -366,7 +354,7 @@ void pair_state_7a_7f(struct PairObj *obj)
             y = follow->posY;
             pair_call_entry_routine(obj, (struct PairSub *)follow);
             {
-                struct PairVtSlot *entry = (struct PairVtSlot *)&follow->vtbl->thisOff68;
+                struct PairVtSlot *entry = &follow->vtbl->step68;
                 entry->fn((u8 *)follow + entry->offset);
             }
             if (follow->state4 == 0x7D && (follow->bits25 & 0x78))
@@ -498,7 +486,7 @@ void pair_state_7a_7f(struct PairObj *obj)
                 }
                 {
                     struct PairPart *b = *slotB;
-                    b->vtbl->fn3C((u8 *)b + b->vtbl->thisOff38, 1);
+                    b->vtbl->step38.fn((u8 *)b + b->vtbl->step38.offset, 1);
                 }
                 (*slotB)->sprite->flags12.bits.mode = 1;
                 set_slot_value(0xDA, -1);

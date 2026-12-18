@@ -11,19 +11,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
 #include "field/pair_state_80_8f.h"
-
-/* The routine table of a part: +0x68 is the per-frame routine and the offset of its argument. */
-struct PairVtbl
-{
-    u8 filler0[0x38];
-    s16 thisOff38;
-    u16 pad3A;
-    void (*fn3C)(void *self, s32 arg);
-    u8 filler40[0x68 - 0x40];
-    s16 thisOff68;
-    u16 pad6A;
-    void (*frame)(void *self);
-};
+#include "struct/pair_vtbl.h"
 
 /* One part (bro) of the pair. */
 struct PairPart

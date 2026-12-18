@@ -27,19 +27,7 @@
 #include "system/agb_main.h"
 #include "globals.h"
 #include "struct/pair_frames.h"
-
-struct PairMethod
-{
-    s16 thisOffset;
-    u16 filler2;
-    void (*fn)(void *self, u32 arg);
-};
-
-struct PairVtbl
-{
-    u8 filler0[0x38];
-    struct PairMethod step38;
-};
+#include "struct/pair_vtbl.h"
 
 struct PairSub
 {
@@ -908,7 +896,7 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
             break;
         }
         sub->state = 0xB;
-        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.thisOffset, 1);
+        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.offset, 1);
         sub->sprite->flags12.bits.mode = 1;
         break;
     case 11:
@@ -958,7 +946,7 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
             sub->lo3_24++;
         motion_obj_step_motion((struct FieldObj *)sub);
         update_linked_pos((struct Obj *)sub, (struct Obj **)obj->entries, 0, 0);
-        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.thisOffset, 1);
+        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.offset, 1);
         if (sub->unk258 < 0)
         {
             sub->unk18 = sub->unk40;
@@ -976,7 +964,7 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
     case 0x48:
         motion_obj_step_motion((struct FieldObj *)sub);
         update_linked_pos((struct Obj *)sub, (struct Obj **)obj->entries, 0, 0);
-        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.thisOffset, 1);
+        sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.offset, 1);
         if (sub->unk258 < 0)
         {
             sub->unk18 = sub->unk40;

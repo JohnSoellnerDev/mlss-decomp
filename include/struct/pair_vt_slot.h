@@ -8,7 +8,7 @@ struct PairVtSlot
 {
     s16 offset;
     u8 filler2[0x4 - 0x2];
-    void (*fn)(void *);
+    u8 (*fn)(void *self);
 };
 
 #endif // GUARD_STRUCT_PAIR_VT_SLOT_H
