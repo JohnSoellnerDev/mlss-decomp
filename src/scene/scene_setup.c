@@ -1308,7 +1308,7 @@ void scene_release_objects(struct GameState *state)
 }
 
 /* One of the scene's objects as transition_scene_update drives it. */
-struct SceneObj
+struct TransView
 {
     u8 filler0[4];
     s32 x;
@@ -1355,19 +1355,19 @@ s32 transition_scene_update(struct GameState *game)
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
             result = 3;
         game_update_camera(game);
-        obj_update_view_pos((struct SceneObj *)(*hero), (struct TileObj *)game->tileBufs[0]);
+        obj_update_view_pos((struct TransView *)(*hero), (struct TileObj *)game->tileBufs[0]);
     }
     {
         struct CharObj **hero = &game->charB;
 
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0))
             result = 3;
-        obj_update_view_pos((struct SceneObj *)(*hero), (struct TileObj *)game->tileBufs[1]);
+        obj_update_view_pos((struct TransView *)(*hero), (struct TileObj *)game->tileBufs[1]);
     }
 
     for (i = 2; i < 0x100; i++)
     {
-        struct SceneObj *obj = game->objects[i];
+        struct TransView *obj = game->objects[i];
         s32 visible;
         u8 *flags;
 
@@ -1771,14 +1771,14 @@ void game_set_chars_active(struct GameState *game, u32 active)
     if (active != 0)
     {
         game->flags = (game->flags & 0xFFF6) | 0x10;
-        obj_clear_offset_14((struct SceneObj *)game->charA);
-        obj_clear_offset_14((struct SceneObj *)game->charB);
+        obj_clear_offset_14((struct TransView *)game->charA);
+        obj_clear_offset_14((struct TransView *)game->charB);
     }
     else
     {
         game->flags = (game->flags | setMask) & clearMask;
-        obj_set_char_offset((struct SceneObj *)game->charA);
-        obj_set_char_offset((struct SceneObj *)game->charB);
+        obj_set_char_offset((struct TransView *)game->charA);
+        obj_set_char_offset((struct TransView *)game->charB);
     }
 }
 
@@ -2017,7 +2017,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         break;
     }
     }
-    obj_step_by_speed((struct SceneObj *)hero, (u32)view, speed);
+    obj_step_by_speed((struct TransView *)hero, (u32)view, speed);
     if (obj_get_sprite((struct TransObj *)hero) != (struct SpriteObj *)0 && (hero->flags & CHAR_FLAG_HURT))
     {
         if (hero->child != 0)

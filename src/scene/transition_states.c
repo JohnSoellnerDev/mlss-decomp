@@ -2860,7 +2860,7 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
 
 struct CamPos;
 
-struct SceneObj
+struct TransView
 {
     struct ObjCore *core;
     s32 unk04;
@@ -2884,7 +2884,7 @@ struct SceneObj
     u16 unk34;
     u16 unk36;
     u32 unk38;
-    struct SceneObj *unk3C;
+    struct TransView *unk3C;
     struct SubObj *unk40;   /* sub-sprite object from create_obj_de4, released on reset */
     s32 unk44;
 };
@@ -2927,7 +2927,7 @@ extern const u8 gClassE2c0[];
 extern const u8 gClassE3c0[];
 
 /* Creates the object's sprite, then sets the sprite's u16 fields at +0x04 and +0x06 to 0xC0. */
-void obj_create_sprite_c0(struct SceneObj *obj)
+void obj_create_sprite_c0(struct TransView *obj)
 {
     struct Sprite *sprite;
     u16 value;
@@ -2941,7 +2941,7 @@ void obj_create_sprite_c0(struct SceneObj *obj)
 }
 
 /* Resets a scene object to the gClassE280 class: drops its sub-sprite (if it has one), then runs the common obj_reset with flags. */
-void obj_reset_e280(struct SceneObj *obj, u32 flags)
+void obj_reset_e280(struct TransView *obj, u32 flags)
 {
     obj->unk30 = gClassE280;
     if (obj->unk40 != 0)
@@ -2954,7 +2954,7 @@ void obj_reset_e280(struct SceneObj *obj, u32 flags)
 
 /* Sets up a scene object of class gClassE280 from its record and kind, gives it a sub-sprite (bank 4,
    index 0x5008) loaded with record 0x1B, and sets bit 5 of that sub-sprite's flags (unk12). */
-struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
+struct TransView *obj_create_e280(struct TransView *obj, void *record, u16 kind)
 {
     struct SubObj *sub;
     u32 flags;
@@ -2978,7 +2978,7 @@ struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
 }
 
 /* Sets up a scene object from a pair: both its unk04 and unk0C get the first value, unk08 and unk10 the second, and its unk14, unk18 and unk24 counters are cleared. */
-void obj_init_from_pair_b(struct SceneObj *obj, struct PointXY *pair)
+void obj_init_from_pair_b(struct TransView *obj, struct PointXY *pair)
 {
     s32 second = pair->y;
     s32 first = pair->x;
@@ -2993,7 +2993,7 @@ void obj_init_from_pair_b(struct SceneObj *obj, struct PointXY *pair)
 
 /* Places the object's sprite relative to the camera, then copies the sprite's x and y into the
    object's sub-object (unk40), so the sub-object follows the sprite on screen. */
-void obj_update_sub_pos_e2c0(struct SceneObj *obj, struct CamPos *cam)
+void obj_update_sub_pos_e2c0(struct TransView *obj, struct CamPos *cam)
 {
     struct Sprite *sprite;
 
@@ -3009,7 +3009,7 @@ void obj_update_sub_pos_e2c0(struct SceneObj *obj, struct CamPos *cam)
 
 /* Resets a scene object to the e2c0 class: sets its class, releases the sprite it holds (unk40) if any, then runs
    obj_reset with the caller's flags (bit 0 frees the object). */
-void obj_reset_e2c0(struct SceneObj *obj, u32 flags)
+void obj_reset_e2c0(struct TransView *obj, u32 flags)
 {
     obj->unk30 = gClassE2c0;
     if (obj->unk40 != 0)
@@ -3022,7 +3022,7 @@ void obj_reset_e2c0(struct SceneObj *obj, u32 flags)
 
 /* Initialises a scene object from its record, sets its class and kind, creates its sprite (bank 4, 0x5008) with
    animation 0x1B, and sets bit 0x20 in the sprite's flags. */
-struct SceneObj *obj_create_e2c0(struct SceneObj *obj, void *record, u16 kind)
+struct TransView *obj_create_e2c0(struct TransView *obj, void *record, u16 kind)
 {
     struct SubObj *sprite;
     u32 spriteFlags;
@@ -3047,7 +3047,7 @@ struct SceneObj *obj_create_e2c0(struct SceneObj *obj, void *record, u16 kind)
 }
 
 /* Sets the object's sprite kind to 0xD, or to 0xE when its unk25 flag byte is nonzero. */
-void obj_set_mode_flag25_de(struct SceneObj *obj)
+void obj_set_mode_flag25_de(struct TransView *obj)
 {
     if (obj->unk25 == 0)
     {
@@ -3060,7 +3060,7 @@ void obj_set_mode_flag25_de(struct SceneObj *obj)
 }
 
 /* Sets the object's sprite kind to 0xB, or to 0xC when its unk25 flag byte is nonzero. */
-void obj_set_mode_flag25_bc(struct SceneObj *obj)
+void obj_set_mode_flag25_bc(struct TransView *obj)
 {
     if (obj->unk25 == 0)
     {
@@ -3074,7 +3074,7 @@ void obj_set_mode_flag25_bc(struct SceneObj *obj)
 
 /* Places the object's sprite relative to the camera, unless bit 11 of unk36 is set: then the object
  * keeps its position (see obj_set_flag36_bit11). */
-void obj_update_pos_e3c0(struct SceneObj *obj, struct CamPos *cam)
+void obj_update_pos_e3c0(struct TransView *obj, struct CamPos *cam)
 {
     if ((obj->unk36 & 0x800) == 0)
     {
@@ -3084,7 +3084,7 @@ void obj_update_pos_e3c0(struct SceneObj *obj, struct CamPos *cam)
 
 /* Turns the object's bit 11 of unk36 on or off. That bit keeps the object from being placed relative to
  * the camera (obj_update_pos_e3c0 skips it): a nonzero enable clears the bit, zero sets it. */
-void obj_set_flag36_bit11(struct SceneObj *obj, u32 enable)
+void obj_set_flag36_bit11(struct TransView *obj, u32 enable)
 {
     if (enable != 0)
     {
@@ -3097,7 +3097,7 @@ void obj_set_flag36_bit11(struct SceneObj *obj, u32 enable)
 }
 
 /* Returns 1 while the object's position (unk08) is still below its limit (unk44), 0 once it has reached it. */
-s32 obj_pos_less_than_limit(struct SceneObj *obj)
+s32 obj_pos_less_than_limit(struct TransView *obj)
 {
     if (obj->unk08 < obj->unk44)
     {
@@ -3108,7 +3108,7 @@ s32 obj_pos_less_than_limit(struct SceneObj *obj)
 
 /* Copies a pair into a scene object: unk04 and unk0C get the pair's first value, unk08 and unk10 its second.
    The same as obj_init_from_pair_b without clearing the counters. */
-void obj_copy_pair(struct SceneObj *obj, struct PointXY *pair)
+void obj_copy_pair(struct TransView *obj, struct PointXY *pair)
 {
     s32 second = pair->y;
     s32 first = pair->x;
@@ -3119,7 +3119,7 @@ void obj_copy_pair(struct SceneObj *obj, struct PointXY *pair)
 }
 
 /* Clears the object's state flags: core->unk0C, bit 5 of core->unk12, bit 0 of unk36, and unk14. */
-void obj_clear_state_flags(struct SceneObj *obj)
+void obj_clear_state_flags(struct TransView *obj)
 {
     obj->core->unk0C = 0;
     ((struct ObjBit5 *)&obj->core->unk12)->bit5 = 0;
@@ -3128,7 +3128,7 @@ void obj_clear_state_flags(struct SceneObj *obj)
 }
 
 // Zeroes the s16 field at 0x14 of a scene object (its meaning is still unknown, so it keeps the unk name).
-void obj_clear_offset_14(struct SceneObj *obj)
+void obj_clear_offset_14(struct TransView *obj)
 {
     obj->unk14 = 0;
 }
@@ -3136,7 +3136,7 @@ void obj_clear_offset_14(struct SceneObj *obj)
 /* Sets a character object's X offset from the scene state's base value (gSceneStateTable, row
    gGamePtr->sceneState). When the object's flag at 0x25 is set, the offset is 100 units less
    (the character is shifted to the other side of the base). The state is set to 2. */
-void obj_set_char_offset(struct SceneObj *obj)
+void obj_set_char_offset(struct TransView *obj)
 {
     s32 offset;
 
@@ -3154,7 +3154,7 @@ void obj_set_char_offset(struct SceneObj *obj)
 
 /* Starts the object in state 9 at view tile pos: its view coordinate (unk44, and the limit unk08)
  * is set from pos, without the step bookkeeping of obj_update_view_pos. */
-void obj_init_value_9(struct SceneObj *obj, struct TileObj *pos)
+void obj_init_value_9(struct TransView *obj, struct TileObj *pos)
 {
     s32 view = (s32)(view_coord(pos, obj->unk04) << 16) >> 8;
     obj->unk44 = view;
@@ -3165,7 +3165,7 @@ void obj_init_value_9(struct SceneObj *obj, struct TileObj *pos)
 /* Converts view tile `pos` to the object's view coordinate (unk44). When that is above the stored
  * limit (unk08), it moves the limit there and records the step (speed in unk14/unk18, previous
  * position in unk0C/unk10); otherwise it only updates the speed. */
-void obj_update_view_pos(struct SceneObj *obj, struct TileObj *pos)
+void obj_update_view_pos(struct TransView *obj, struct TileObj *pos)
 {
     s32 view = (s32)(view_coord(pos, obj->unk04) << 16) >> 8;
 
@@ -3185,13 +3185,13 @@ void obj_update_view_pos(struct SceneObj *obj, struct TileObj *pos)
 }
 
 /* Moves the object by its speed; `extraY` is added to its Y movement. `unused` is ignored. */
-void obj_step_by_speed(struct SceneObj *obj, u32 unused, s32 extraY)
+void obj_step_by_speed(struct TransView *obj, u32 unused, s32 extraY)
 {
     obj_move_by_speed((struct TransObj *)obj, extraY);
 }
 
 /* Caps obj->unk08 at limit; when it is cut down, also zeroes obj->unk18. */
-void obj_clamp_value_8(struct SceneObj *obj, s32 limit)
+void obj_clamp_value_8(struct TransView *obj, s32 limit)
 {
     if (obj->unk08 > limit)
     {
@@ -3202,9 +3202,9 @@ void obj_clamp_value_8(struct SceneObj *obj, s32 limit)
 
 /* Teardown when the object leaves the e3c0 class: switches it to gClassE3c0, releases its child sprite and
  * tears the child down through the child's class vtable (mode 3), then resets the object. */
-void obj_teardown_e3c0(struct SceneObj *obj, u32 arg)
+void obj_teardown_e3c0(struct TransView *obj, u32 arg)
 {
-    struct SceneObj *child;
+    struct TransView *child;
     const struct ClassVt *vt;
 
     obj->unk30 = gClassE3c0;
@@ -3223,7 +3223,7 @@ void obj_teardown_e3c0(struct SceneObj *obj, u32 arg)
 
 /* Sets up an object of the e3c0 class from its record, stores flags, clears its state and creates its
  * sprite (sprite 0). Returns obj. */
-struct SceneObj *obj_create_e3c0(struct SceneObj *obj, void *record, u16 flags)
+struct TransView *obj_create_e3c0(struct TransView *obj, void *record, u16 flags)
 {
     obj_init_from_record((struct TransObj *)obj, record);
     obj->unk30 = gClassE3c0;
@@ -3296,11 +3296,11 @@ void store_at_1cac(struct GameState *game, void *value)
  * Returns the first object in the game's object pool (GameState.objects, 0x100 entries, empty ones are
  * null) whose kind byte (unk25) is `kind` and whose sub byte (unk26) is `sub`. Returns 0 if none is.
  */
-struct SceneObj *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
+struct TransView *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
 {
     s32 i = 0;
     void **entry = game->objects;
-    struct SceneObj *obj;
+    struct TransView *obj;
 
     do
     {
@@ -3319,11 +3319,11 @@ struct SceneObj *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
 }
 
 /* Returns the first object in the game's pool (256 slots at objects) whose kind (unk25) is kind, or 0. */
-struct SceneObj *pool_find_by_kind(struct GameState *game, s32 kind)
+struct TransView *pool_find_by_kind(struct GameState *game, s32 kind)
 {
     s32 i = 0;
     void **slot = game->objects;
-    struct SceneObj *obj;
+    struct TransView *obj;
 
     for (; i <= 0xFF; i++)
     {
