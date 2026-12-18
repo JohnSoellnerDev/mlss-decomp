@@ -299,11 +299,11 @@ struct World
     struct Node *node364;
     u8 *marker368;
     struct Widget *obj36C;
-    struct ListNode *digitObj;
-    struct ListNode *listOut;
+    struct TaskNode *digitObj;
+    struct TaskNode *listOut;
     void *spriteChain;
     void *scrollObj37C;
-    struct ListNode *entry380[6];
+    struct DisplayEntry *entry380[6];
     u32 unk398[3];
     u8 state3A4;
     u8 unk3A5;

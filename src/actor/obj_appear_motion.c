@@ -5,6 +5,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/part_obj.h"
 #include "struct/obj_list.h"
+#include "struct/obj_list_node.h"
 #include "struct/vt_slot.h"
 #include "struct/rec_flags11.h"
 #include "system/ram_routines.h"
@@ -35,12 +36,6 @@ extern const u16 gBldcntModeTable[];
 extern const s32 gZoneTable[];
 
 
-struct ListNode
-{
-    struct ListNode *prev;
-    struct ListNode *next;
-};
-
 struct ObjVt
 {
     u8 filler0[0x10];
@@ -49,7 +44,8 @@ struct ObjVt
 
 struct ListObj
 {
-    struct ListNode link;
+    struct ObjListNode *prev;
+    struct ObjListNode *next;
     u8 filler08[0x40 - 0x08];
     const struct ObjVt *vt40;
 };
@@ -521,7 +517,7 @@ void scene_obj_list_pass(struct ObjList *head)
     struct Sys *sys;
     void *owner;
 
-    for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->link.next)
+    for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->next)
     {
         ((void (*)(void *))obj->vt40->slot10.fn)((u8 *)obj + obj->vt40->slot10.offset);
     }
@@ -542,21 +538,21 @@ u32 list_get_head_tail_count(struct ObjList *list)
 }
 
 /* Returns the last node of the object list (its tail). */
-struct ListNode *list_get_tail(struct ObjList *list)
+struct ObjListNode *list_get_tail(struct ObjList *list)
 {
     return list->tail;
 }
 
 /* Returns the first node of the object list (its head). */
-struct ListNode *list_get_head(struct ObjList *list)
+struct ObjListNode *list_get_head(struct ObjList *list)
 {
     return list->head;
 }
 
 /* Returns 1 when node is in the list's chain of nodes from head, 0 otherwise. */
-u32 list_contains_node(struct ObjList *list, struct ListNode *node)
+u32 list_contains_node(struct ObjList *list, struct ObjListNode *node)
 {
-    struct ListNode *cur = list->head;
+    struct ObjListNode *cur = list->head;
     while (cur != NULL)
     {
         if (cur == node)
@@ -572,7 +568,7 @@ u32 list_contains_node(struct ObjList *list, struct ListNode *node)
  * unlink fixes up the neighbours' prev/next links and the list's head and tail, and drops the count. */
 void list_drain(struct ObjList *list)
 {
-    struct ListNode *node;
+    struct ObjListNode *node;
 
     while (list->head != NULL)
     {
@@ -611,7 +607,7 @@ void list_drain(struct ObjList *list)
 }
 
 /* Unlinks node from list if the list holds it, fixing up head and tail, and decrements the count. */
-void list_remove_node(struct ObjList *list, struct ListNode *node)
+void list_remove_node(struct ObjList *list, struct ObjListNode *node)
 {
     if (list_contains_node(list, node))
     {
@@ -646,7 +642,7 @@ void list_remove_node(struct ObjList *list, struct ListNode *node)
 }
 
 /* Appends node to the tail of list unless the list already holds it; the count goes up by one. */
-void list_append_node(struct ObjList *list, struct ListNode *node)
+void list_append_node(struct ObjList *list, struct ObjListNode *node)
 {
     if (!list_contains_node(list, node))
     {

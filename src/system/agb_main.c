@@ -20,6 +20,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/anim_task.h"
+#include "struct/list_node.h"
 
 
 extern u32 gIrqHandlerTable[];
@@ -1333,20 +1334,6 @@ struct TaskHeader
     u16 depth : 6;         /* the task's position in the list when it was inserted */
     u32 unk4;              /* times run */
     struct TaskData data;
-};
-
-struct ListNode
-{
-    u8 unk0;
-    u8 unk1;
-    u8 unk2;
-    u8 unk3;
-    u32 unk4;
-    u8 unk8[4];
-    struct ListNode *prev;
-    struct ListNode *next;
-    void *unk14;
-    void *desc;
 };
 
 /* A decompression job, as handed to table_register (embedded in e.g. struct DispEntry). */

@@ -6,8 +6,8 @@
 
 struct ObjList
 {
-    struct ListNode *head; /* +0x00 */
-    struct ListNode *tail; /* +0x04 */
+    struct ObjListNode *head; /* +0x00 */
+    struct ObjListNode *tail; /* +0x04 */
     u32 count; /* +0x08 */
     const void *vtable; /* +0x0C */
     u8 filler10[0x3C - 0x10];

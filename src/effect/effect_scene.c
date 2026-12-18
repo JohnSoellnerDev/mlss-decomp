@@ -19,6 +19,7 @@
 #include "system/class_list.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
+#include "struct/base_obj.h"
 #include "globals.h"
 
 // TileRing.cursor: where the next tile goes in the 32x32 ring
@@ -1248,21 +1249,21 @@ void stub_nop_081624b0(void)
 {
 }
 
-/* Sets the effect object's class to gClassEa88 (the class of obj_set_class_ea88_keep too), then
+/* Sets the object's class to the root class gClassEa88 (the class of obj_set_class_ea88_keep too), then
  * frees the object when flags bit 0 (free) is set. */
-void obj_set_class_ea88(struct EffectObj *obj, u32 flags)
+void obj_set_class_ea88(struct BaseObj *obj, u32 flags)
 {
-    obj->unk00 = (u32)gClassEa88;
+    obj->vtable = gClassEa88;
     if (flags & 1)
     {
         heap_free_b(obj);
     }
 }
 
-/* Sets the effect object's class to gClassEa88 and leaves the object alive (obj_set_class_ea88 without the free). */
-void obj_set_class_ea88_keep(struct EffectObj *obj)
+/* Sets the object's class to the root class gClassEa88 and leaves the object alive (obj_set_class_ea88 without the free). */
+void obj_set_class_ea88_keep(struct BaseObj *obj)
 {
-    obj->unk00 = (u32)gClassEa88;
+    obj->vtable = gClassEa88;
 }
 
 struct SpriteEntry

@@ -5,7 +5,7 @@
 
 struct AnimSub;
 struct AppearObj;
-struct ListNode;
+struct ObjListNode;
 struct Actor;
 struct ObjCallback8;
 struct ObjList;
@@ -25,12 +25,12 @@ void anim_update_frame(struct AnimSub *sub);
 void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y);
 void scene_obj_list_pass(struct ObjList *head);
 u32 list_get_head_tail_count(struct ObjList *list);
-struct ListNode *list_get_tail(struct ObjList *list);
-struct ListNode *list_get_head(struct ObjList *list);
-u32 list_contains_node(struct ObjList *list, struct ListNode *node);
+struct ObjListNode *list_get_tail(struct ObjList *list);
+struct ObjListNode *list_get_head(struct ObjList *list);
+u32 list_contains_node(struct ObjList *list, struct ObjListNode *node);
 void list_drain(struct ObjList *list);
-void list_remove_node(struct ObjList *list, struct ListNode *node);
-void list_append_node(struct ObjList *list, struct ListNode *node);
+void list_remove_node(struct ObjList *list, struct ObjListNode *node);
+void list_append_node(struct ObjList *list, struct ObjListNode *node);
 void obj_list_drain_free(struct ObjList *obj, u32 flags);
 void init_obj_list_vt_de08(struct ObjList *list);
 u32 obj_is_idle_08135604(struct AnimSub *sub);

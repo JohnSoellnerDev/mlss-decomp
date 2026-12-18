@@ -288,12 +288,6 @@ struct Owner
     struct ModeBlock *block;
 };
 
-struct ListNode
-{
-    u8 filler0[0x4];
-    u32 unk4;
-};
-
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue (a u8 * to the next free entry). */
 #define SYS_OAM_BUFFER 0x80
@@ -323,7 +317,7 @@ void state_draw_rows(struct Owner *owner)
     if (row == 0)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, tiles, 0x10E0);
-        gWorld->digitObj = (struct ListNode *)task_create_list_48(oam_add_status_icons, 0);
+        gWorld->digitObj = task_create_list_48(oam_add_status_icons, 0);
     }
     for (;;)
     {
@@ -574,36 +568,36 @@ void state_create_display_entries(struct Owner *owner)
     n = 0;
     if (gWorld->fig[1] != 0 && (gWorld->fig[0]->ctrl & 6) == 2 && (gWorld->fig[1]->ctrl & 6) == 2)
     {
-        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
+        gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
             0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
         n++;
-        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
+        gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
             0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
         n++;
-        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
+        gWorld->entry380[n] = create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
             0, 0x5A, 0x5A, 0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     else
     {
         if (gWorld->fig[1] == 0)
         {
-            gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
+            gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
                 0, 0x28, 0x28, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else if ((gWorld->fig[0]->ctrl & 6) == 2)
         {
-            gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
+            gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[0]), -1,
                 0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else
         {
-            gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
+            gWorld->entry380[n] = create_display_entry(owner, gWorld->expGain, fig_hero_exp(gWorld->fig[1]), -1,
                 0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
             n++;
         }
-        gWorld->entry380[n] = (struct ListNode *)create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
+        gWorld->entry380[n] = create_display_entry(owner, gWorld->unk18, *(u16 *)(gParty + 0x88), -2,
             0, 0x3C, 0x3C, 0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     owner->timer = 0;
@@ -827,7 +821,7 @@ void state_assign_figure(struct Owner *owner)
         }
         if (gWorld->digitObj != 0)
         {
-            gWorld->digitObj->unk4 = 0;
+            gWorld->digitObj->fn = 0;
             gWorld->digitObj = 0;
         }
         if (gWorld->scrollObj37C != 0)
@@ -842,14 +836,14 @@ void state_assign_figure(struct Owner *owner)
         }
         if (gWorld->listOut != 0)
         {
-            gWorld->listOut->unk4 = 0;
+            gWorld->listOut->fn = 0;
             gWorld->listOut = 0;
         }
         for (j = 0; j < 6; j++)
         {
             if (gWorld->entry380[j] != 0)
             {
-                gWorld->entry380[j]->unk4 = 0;
+                gWorld->entry380[j]->state = 0;
                 gWorld->entry380[j] = 0;
             }
         }
@@ -1464,7 +1458,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     map = gMapTable;
     for (; i < 6; i++)
     {
-        if (((struct Owner *)((struct DisplayEntry *)gWorld->entry380[i])->sub)->timer == owner->timer + 1)
+        if (((struct Owner *)gWorld->entry380[i]->sub)->timer == owner->timer + 1)
             copy_map_rect_add(gWorld->slot4, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
@@ -1979,7 +1973,7 @@ void state_add_points_to_hero(struct Owner *owner)
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        ((struct DisplayEntry *)gWorld->entry380[statRow])->state = 0;
+        gWorld->entry380[statRow]->state = 0;
         decimal = owner->index;
         stats = (u8 *)gWorkBuf + LEVELUP_STATS;
         statValue = *(u16 *)(stats + statRowX2);

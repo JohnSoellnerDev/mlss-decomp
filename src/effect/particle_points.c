@@ -5448,12 +5448,14 @@ extern s32 gLineScrollFirstCol;
 extern s32 gLineScrollColCount;
 extern u32 gLineScrollBank;
 
-struct ListNode
+/* A node of an ownership list: node_list_mark_owned marks a node and everything it owns,
+ * node_list_remove_owned frees the marked ones. */
+struct OwnedNode
 {
-    u8 unk0;
+    u8 mark; /* 0xFF: marked for removal */
     u8 filler1[3];
-    struct ListNode *unk4;
-    void *unk8;
+    struct OwnedNode *next;
+    void *owner; /* the node (or object) this one belongs to */
 };
 
 /* A polygon vertex in 24.8 fixed-point screen coordinates (clip_edges_to_lines). */
@@ -5536,52 +5538,52 @@ void light_ctx_clear_pal_slots(void)
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gLightShadeCtx->src, sizeof(gLightShadeCtx->src));
 }
 
-/* Removes key from the list along with the nodes it owns (unk8), directly or through other owned
- * nodes; the marked nodes (unk0 0xFF, set by node_list_mark_owned) are freed here. key 0 frees the whole
+/* Removes key from the list along with the nodes it owns (owner), directly or through other owned
+ * nodes; the marked nodes (mark 0xFF, set by node_list_mark_owned) are freed here. key 0 frees the whole
  * list and returns 0. Returns the new head. */
-struct ListNode *node_list_remove_owned(struct ListNode *head, void *key)
+struct OwnedNode *node_list_remove_owned(struct OwnedNode *head, void *key)
 {
-    struct ListNode *cur;
-    struct ListNode *node;
-    struct ListNode *next;
-    struct ListNode *prev;
+    struct OwnedNode *cur;
+    struct OwnedNode *node;
+    struct OwnedNode *next;
+    struct OwnedNode *prev;
 
     if (key == 0)
     {
-        struct ListNode *all;
+        struct OwnedNode *all;
 
         all = head;
         if (all != 0)
         {
             do
             {
-                next = all->unk4;
+                next = all->next;
                 heap_free(all);
                 all = next;
             } while (all != 0);
         }
         return 0;
     }
-    for (cur = head; cur != 0; cur = cur->unk4)
+    for (cur = head; cur != 0; cur = cur->next)
     {
-        if (key == cur->unk8)
+        if (key == cur->owner)
         {
             node_list_mark_owned(head, cur);
         }
         else if (key == cur)
         {
-            cur->unk0 = 0xFF;
+            cur->mark = 0xFF;
         }
     }
     prev = 0;
     for (node = head; node != 0; node = next)
     {
-        next = node->unk4;
-        if ((s8)node->unk0 < 0)
+        next = node->next;
+        if ((s8)node->mark < 0)
         {
             if (prev != 0)
             {
-                prev->unk4 = next;
+                prev->next = next;
             }
             else
             {
@@ -5593,21 +5595,21 @@ struct ListNode *node_list_remove_owned(struct ListNode *head, void *key)
     return head;
 }
 
-/* Marks key (unk0 = 0xFF) and every node it owns (nodes whose unk8 points at a marked node, found
+/* Marks key (mark = 0xFF) and every node it owns (nodes whose owner points at a marked node, found
  * through the list). node_list_remove_owned frees the marked nodes. */
-void node_list_mark_owned(struct ListNode *head, void *key)
+void node_list_mark_owned(struct OwnedNode *head, void *key)
 {
-    struct ListNode *node;
+    struct OwnedNode *node;
 
-    for (node = head; node != 0; node = node->unk4)
+    for (node = head; node != 0; node = node->next)
     {
-        if (key == node->unk8)
+        if (key == node->owner)
         {
             node_list_mark_owned(head, node);
         }
         else if (key == node)
         {
-            node->unk0 = 0xFF;
+            node->mark = 0xFF;
         }
     }
 }

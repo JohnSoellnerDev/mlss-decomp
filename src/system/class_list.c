@@ -3,16 +3,12 @@
 
 #include "global.h"
 #include "struct/obj_list.h"
+#include "struct/obj_list_node.h"
 #include "struct/vt_entry.h"
 #include "system/class_list.h"
 #include "globals.h"
 #include "system/agb_main.h"
-
-/* The object a list node carries, seen through its class. */
-struct ListedObj
-{
-    struct VtEntry *vtable; // entry 1 (+0x08) is the destructor
-};
+#include "effect/effect_scene.h"
 
 // A copy of a class object kept on the stack (like a class with a vtable, it never goes into a
 // register).
@@ -20,13 +16,6 @@ struct ClassObjCopy
 {
     struct VtEntry *vtable;
     u8 end[0];
-};
-
-struct ListNode
-{
-    struct ListNode *prev; // +0x00
-    struct ListNode *next; // +0x04
-    struct ListedObj obj;   // +0x08
 };
 
 // An object whose class pointer sits at +0x338.
@@ -45,10 +34,6 @@ struct ClassObj4
 
 extern const u8 gListClassVtable[];
 extern const u8 gListNodeTag[];
-
-void obj_set_class_ea88(void *obj, u32 flags);
-void obj_set_class_ea88_keep(void *obj);
-void obj_release_both(void *obj, u32 flags);
 
 /* Resets the object's class to the base class; frees it when flags bit 0 is set. */
 void big_class_reset_free(struct BigClassObj *obj, u32 flags)
@@ -129,7 +114,7 @@ struct ObjList *obj_list_init(struct ObjList *list)
 /* Appends a new node for obj at the end of the list. */
 void obj_list_append(struct ObjList *list, void *obj)
 {
-    struct ListNode *node = heap_alloc2(sizeof(struct ListNode), 1, gListNodeTag, 0);
+    struct ObjListNode *node = heap_alloc2(sizeof(struct ObjListNode), 1, gListNodeTag, 0);
     struct ClassObjCopy copy;
 
     obj_set_class_ea88_keep(&node->obj);
@@ -156,7 +141,7 @@ void obj_list_append(struct ObjList *list, void *obj)
    bit 0 is set. */
 void obj_list_clear(struct ObjList *list, u32 flags)
 {
-    struct ListNode *node;
+    struct ObjListNode *node;
 
     list->vtable = gListClassVtable;
     for (node = list->head; node != 0; node = node->next)
