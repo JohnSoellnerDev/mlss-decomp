@@ -22,21 +22,8 @@
 #include "struct/word22_c.h"
 #include "struct/scene_item.h"
 #include "struct/bro_slot.h"
+#include "struct/pair_sub.h"
 
-
-struct SubObj
-{
-    u8 filler0[0xC];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 h;
-    u8 filler1C[0x24 - 0x1C];
-    u8 dir : 3;
-    u8 rest24 : 5;
-    u8 filler25[0x368 - 0x25];
-    u8 *table;
-};
 
 struct Obj
 {
@@ -107,8 +94,8 @@ struct Obj
     u16 seqTimer;
     s8 seqIndex;
     u8 filler1F9[0x200 - 0x1F9];
-    struct SubObj *sub200;
-    struct SubObj *sub204;
+    struct PairSub *sub200;
+    struct PairSub *sub204;
     u32 bit208_0 : 1;
     u32 bit208_1 : 1;
     u32 bit208_2 : 1; /* which bro leads */
@@ -216,21 +203,21 @@ void obj_fill_sprite_entry(struct Obj *obj)
 
     lead = &field->bros[obj->bit208_2];
     lead->room = obj->room;
-    lead->dir = obj->sub200->dir;
-    lead->x = obj->sub200->x / 0x100;
-    lead->y = obj->sub200->y / 0x100;
-    lead->z = obj->sub200->z / 0x100;
-    lead->h = obj->sub200->h / 0x100;
+    lead->dir = obj->sub200->dir24.dir;
+    lead->x = obj->sub200->posX / 0x100;
+    lead->y = obj->sub200->posY / 0x100;
+    lead->z = obj->sub200->posZ / 0x100;
+    lead->h = obj->sub200->posZB / 0x100;
 
     partner = &field->bros[obj->bit208_2 ^ 1];
     if (obj->partnerLo5 == 0x1F)
     {
         partner->room = obj->room;
-        partner->dir = obj->sub204->dir;
-        partner->x = obj->sub204->x / 0x100;
-        partner->y = obj->sub204->y / 0x100;
-        partner->z = obj->sub204->z / 0x100;
-        partner->h = obj->sub204->h / 0x100;
+        partner->dir = obj->sub204->dir24.dir;
+        partner->x = obj->sub204->posX / 0x100;
+        partner->y = obj->sub204->posY / 0x100;
+        partner->z = obj->sub204->posZ / 0x100;
+        partner->h = obj->sub204->posZB / 0x100;
     }
     else
     {
