@@ -8,14 +8,8 @@
 #include "gfx/sprite_objects.h"
 #include "effect/point_model_jump_spring.h"
 #include "system/ram_routines.h"
+#include "struct/point_local.h"
 
-struct PtLocal
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
 
 extern struct ModelCtx *gModelCtx;
 
@@ -27,7 +21,7 @@ extern struct ModelCtx *gModelCtx;
 // zoom grows by a speed that slows down by 0x14, the yaw turns by 1 and gravity (0x60) speeds up the fall.
 void obj_jump_zoom_turn_points_1cb8(struct PtObj *obj)
 {
-    struct PtLocal pt;
+    struct PointLocal pt;
     s16 *cosYaw;
     s16 *sinYaw;
     s16 *cosTilt;
@@ -153,7 +147,7 @@ void obj_jump_zoom_turn_points_1cb8(struct PtObj *obj)
  */
 void obj_rise_turn_points_1f4c(struct PtObj *obj)
 {
-    struct PtLocal pt;
+    struct PointLocal pt;
     s16 *cosEntry;
     s16 *sinEntry;
     struct PtRecord *rec;
@@ -254,7 +248,7 @@ void obj_rise_turn_points_1f4c(struct PtObj *obj)
 
 void obj_grow_spin_points_2180(struct PtObj *obj)
 {
-    struct PtLocal pt;
+    struct PointLocal pt;
     u32 *words;
     s16 *new_var;
     struct PtRecord *rec;
@@ -375,7 +369,7 @@ void obj_grow_spin_points_2180(struct PtObj *obj)
 
 void obj_grow_spin_points_2428(struct PtObj *obj)
 {
-    struct PtLocal pt;
+    struct PointLocal pt;
     u32 *words;
     s16 *new_var;
     struct PtRecord *rec;
@@ -498,7 +492,7 @@ void obj_grow_spin_points_26d0(struct PtObj *obj)
 {
     u32 *words;
     s16 *new_var;
-    struct PtLocal pt;
+    struct PointLocal pt;
     struct PtRecord *rec;
     s32 timer;
     u32 h;
@@ -619,7 +613,7 @@ void obj_grow_spin_points_26d0(struct PtObj *obj)
 
 void obj_grow_spin_points_2980(struct PtObj *obj)
 {
-  struct PtLocal pt;
+  struct PointLocal pt;
   u32 *words;
   s16 *new_var;
   struct PtRecord *rec;

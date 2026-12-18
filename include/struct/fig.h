@@ -6,7 +6,7 @@
 struct Fig
 {
     u8 filler0[0x10 - 0x0];
-    struct SpriteRef *sprite10;
+    struct Sprite *sprite10;
     u8 filler14[0x28 - 0x14];
     struct Fig *part;
     u8 filler2C[0x34 - 0x2C];

@@ -8,7 +8,7 @@ struct HeroData
     struct ActorPart *first;
     u8 filler4[0xD8 - 0x4];
     s32 targetX; /* home position (where place_part_in_slot put it), 1/256 pixels */
-    s32 targetY;
+    s32 targetY; /* drop_to_focus: the y it flies back in at */
     s32 targetH;
     struct HeroExt *ext;
     u8 fillerE8[0xEC - 0xE8];

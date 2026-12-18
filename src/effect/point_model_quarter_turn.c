@@ -11,6 +11,7 @@
 #include "effect/point_model_quarter_turn.h"
 #include "struct/fall_record.h"
 #include "struct/fall_local.h"
+#include "struct/point_local.h"
 
 extern struct ModelCtx *gModelCtx;
 
@@ -586,13 +587,6 @@ void obj_zoom_quarter10_1440(struct FallObj *obj)
     *state = scaleSpeed;
 }
 
-struct PtLocal
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
 
 
 
@@ -603,7 +597,7 @@ struct PtLocal
 void obj_zoom_tilt10_1620(struct PtObj *self)
 {
     register struct PtObj *obj asm("r6") = self;
-    struct PtLocal l;
+    struct PointLocal l;
     struct PtRecord *rec;
     s32 zoom;
     s32 speed;
@@ -697,7 +691,7 @@ void obj_zoom_tilt10_1620(struct PtObj *self)
  */
 void obj_zoom_quarter_spin8_1804(struct PtObj *obj)
 {
-    struct PtLocal pt;
+    struct PointLocal pt;
     struct PtRecord *rec;
     s32 scale;
     s32 shrinkSpeed;
@@ -804,7 +798,7 @@ void obj_zoom_quarter_spin8_1804(struct PtObj *obj)
 // the zoom drops by a speed that grows by 0x20, and the yaw turns by 3.
 void obj_zoom_tilt_rise8_1a5c(struct PtObj *obj)
 {
-    struct PtLocal pt;
+    struct PointLocal pt;
     s16 *cosYaw;
     s16 *sinYaw;
     s16 *cosTilt;

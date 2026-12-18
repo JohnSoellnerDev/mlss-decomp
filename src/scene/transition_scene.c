@@ -16,7 +16,7 @@
 #include "struct/vt_slot.h"
 #include "struct/spr_bits12.h"
 #include "struct/motion_obj.h"
-#include "struct/sprite_ref.h"
+#include "struct/sprite.h"
 #include "struct/pickup.h"
 #include "struct/homing_obj.h"
 #include "struct/homing_sprite.h"
@@ -2836,7 +2836,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
  */
 u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
 {
-    struct SpriteRef *sprite;
+    struct Sprite *sprite;
     struct ChildSprite *child;
     u32 zero;
     s32 none;
@@ -2862,39 +2862,39 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     }
     sprite_update_cd0((struct ObjNode *)obj->child34);
     ((struct SprBits12 *)obj->child34)->bit5 = 1;
-    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
-    obj->child34->unk0 = sprite->h0;
-    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
-    obj->child34->unk2 = sprite->h2;
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
+    obj->child34->unk0 = sprite->x;
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
+    obj->child34->unk2 = (u16)sprite->y;
     obj->child34->unkE = 0x13;
 
     /* child->g0 = sprite's g0 */
-    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->flags1F;
+    bits = sprite->unk1F;
     bits = bits << 30;
     bits = bits >> 30;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -4) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g2 */
-    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->flags1F & 0xC;
+    bits = sprite->unk1F & 0xC;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -13) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g4 */
-    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->flags1F & 0x30;
+    bits = sprite->unk1F & 0x30;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -0x31) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g6 */
-    sprite = (struct SpriteRef *)obj_get_sprite((struct TransObj *)obj);
+    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->flags1F;
+    bits = sprite->unk1F;
     bits = bits >> 6;
     bits = bits << 6;
     cur = ((u8 *)child)[0x1F];
@@ -4791,7 +4791,7 @@ struct TransObj *set_class_e660_ex(struct TransObj *obj, u32 arg, u16 kind)
     return obj;
 }
 
-/* Per-frame drift to the left: moves the object by its speed (slot34.pair.kind). Once it is more than
+/* Per-frame drift to the left: moves the object by its speed slot34.pair.kind. Once it is more than
  * 0x2000 left of the scroll position, it wraps back to the right by a random 0x200..0x3FF (8.8 fixed point). */
 u32 obj_drift_x(struct TransObj *obj, u32 unused1, u32 unused2, s32 *scrollX)
 {

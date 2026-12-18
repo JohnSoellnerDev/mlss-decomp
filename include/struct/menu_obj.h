@@ -44,7 +44,7 @@ struct MenuObj
     const void *data98;
     u8 *buf9C;
     s32 sizeA0;
-    u16 vramA4;
+    u16 vramA4; /* next free VRAM offset */
     u16 dispcntA6;
     u16 countA8; /* entries */
     u16 countAA; /* items (the first entries) */

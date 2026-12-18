@@ -20,6 +20,7 @@
 #include "struct/child_node.h"
 #include "struct/child_list.h"
 #include "struct/map_entry.h"
+#include "struct/hero_data.h"
 
 
 
@@ -789,20 +790,6 @@ void follow_focus_settle(struct Actor *obj)
     }
     obj->state = (void (*)(struct Actor *))end_hero_follow;
 }
-
-struct HeroData
-{
-    struct ActorPart *first;
-    u8 filler4[0xD8 - 0x04];
-    s32 unkD8; /* drop_to_focus: the x it flies back in to and stops at */
-    s32 unkDC; /* drop_to_focus: the y it flies back in at */
-    u8 filler0E0[0x106 - 0xE0];
-    s16 unk106;
-    s16 unk108;
-    u8 filler10A[0x110 - 0x10A];
-    u8 unk110 : 5;
-    u8 unk110_5 : 3;
-};
 
 static inline void *focus_obj(void)
 {

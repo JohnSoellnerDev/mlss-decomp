@@ -53,6 +53,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "struct/menu_obj.h"
 
 
 /* The selected save slot, from gSaveSlotCtl. */
@@ -4076,70 +4077,6 @@ struct KeyBlock
     u16 enableMask3C;
 };
 
-/* A shop menu screen: flagsBD set lists the stage's items (flagsBE picks the stage, bit 0 for
- * the gear and badge lists), clear lists the bros' items (menu_list_build). */
-struct MenuObj
-{
-    u8 state0;
-    u8 filler1[0x14 - 0x1];
-    void *parent14;
-    const void *cb18;
-    struct SubObj *sub1C;
-    struct SubObj *sub20;
-    void *owner24;
-    void *anim28;
-    struct MenuSprite *cursor2C;
-    struct MenuSprite *hand30;
-    u32 entry34;
-    void *block38;
-    struct KeyBlock *keys3C;
-    u8 *unk40;    /* entries of the list: ids, bit 7 marks a new one */
-    u8 *unk44;    /* gRowTableC rows */
-    u8 *unk48;    /* gRowTable rows */
-    u16 *unk4C;   /* their menu_item_values */
-    u16 *unk50;
-    void *unk54;
-    u16 *unk58;   /* the menu_item_values of unk40 */
-    u8 filler5C[0x68 - 0x5C];
-    s32 path68;   /* poll_spline_path outputs */
-    s32 path6C;
-    u8 filler70[0x7C - 0x70];
-    u16 vram7C[9]; /* VRAM offsets of the loaded tile blocks */
-    u16 keyMask8E;
-    u8 repeatDelay90;
-    u8 repeatRate91;
-    u8 filler92[0x94 - 0x92];
-    s32 size94;
-    const void *data98;
-    u8 *buf9C;
-    s32 sizeA0;
-    u16 vramA4;   /* next free VRAM offset */
-    u16 dispcntA6;
-    u16 countA8;  /* entries */
-    u16 fillerAA;
-    u16 countAC;  /* gRowTableC rows */
-    u16 countAE;  /* gRowTable rows */
-    u16 valueB0;  /* menu_item_value of the entry under the cursor */
-    u16 priceB2;
-    u16 indexB4;
-    u16 kindB6;
-    u8 flagB8;    /* menu_redraw_step */
-    u8 stepB9;
-    u8 unkBA;
-    u8 modeBB;    /* 1: hand moving, 2: hand animating */
-    u8 broBC;     /* 0xFF: none */
-    u8 flagsBD;
-    u8 flagsBE;
-    u8 newBF;
-    u8 unkC0;
-    u8 unkC1;
-    u8 amountC2;
-    u8 fillerC3;
-    u8 cursorC4;  /* bits 0-6: entry under the cursor */
-    u8 unkC5;
-    u8 unkC6;
-};
-
 struct StatusCtx
 {
     u8 filler0[0x14];
@@ -4751,6 +4688,6 @@ void *draw_two_values_dispatch(struct StatusView *view, void *oam)
 void *save_menu_task_insert(void *obj, u8 kind, u8 *data)
 {
     task_insert(obj, kind, data);
-    ((struct MenuObj *)obj)->cb18 = gSaveMenuChildClass;
+    ((struct MenuObj *)obj)->vtable = gSaveMenuChildClass;
     return obj;
 }

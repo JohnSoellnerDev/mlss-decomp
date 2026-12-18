@@ -269,12 +269,3 @@ u32 obj_behavior_dfe0(struct DfeObj *obj, u32 unused1, u16 gravity, u32 unused3,
     return OBJ_KEEP;
 }
 
-/* The same object as FallObj, seen from obj_create_sprite_record. */
-struct RecObj {
-    u8 filler0[4];
-    struct Sprite *unk04; /* its sprite */
-    u16 unk08;            /* state of obj_anim_fall_step, 1: moving */
-    u8 filler0A[2];
-    u32 unk0C;            /* x (8.8) */
-    u32 unk10;            /* y (8.8) */
-};

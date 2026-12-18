@@ -13,7 +13,7 @@ struct WorldObj
     u8 filler1C[0x28 - 0x1C];
     struct WorldObj *anim28;
     u8 filler2C[0x34 - 0x2C];
-    struct HeroActor *target34;
+    struct Actor *target34;
     u8 filler38[0x40 - 0x38];
     s32 srcX;
     s32 srcY;

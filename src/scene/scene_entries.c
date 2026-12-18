@@ -19,20 +19,7 @@
 #include "struct/word22_c.h"
 #include "struct/scene_item.h"
 #include "globals.h"
-
-struct SubObj
-{
-    u8 filler0[0xC];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 h;
-    u8 filler1C[0x24 - 0x1C];
-    u8 dir : 3;
-    u8 rest24 : 5;
-    u8 filler25[0x368 - 0x25];
-    u8 *table;
-};
+#include "struct/sub_obj.h"
 
 struct Obj
 {

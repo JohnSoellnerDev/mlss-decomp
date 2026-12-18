@@ -354,12 +354,3 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
     return OBJ_KEEP;
 }
 
-/* The same object as FallObj, seen from obj_create_sprite_record. */
-struct RecObj {
-    u8 filler0[4];
-    struct Sprite *unk04; /* its sprite */
-    u16 unk08;            /* state of obj_anim_fall_step, 1: moving */
-    u8 filler0A[2];
-    u32 unk0C;            /* x (8.8) */
-    u32 unk10;            /* y (8.8) */
-};

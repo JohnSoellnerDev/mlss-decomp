@@ -28,9 +28,9 @@ struct MotionObj
     u8 flags;
     s16 motionStart;
     s16 motionSpeed;
-    s16 motionProgress;
-    s32 index;
-    s32 tgtX;
+    s16 motionProgress; /* how much of index one frame of motion_step covers */
+    s32 index; /* motion left to the target: 0 = arrived */
+    s32 tgtX; /* where the motion ends */
     s32 tgtY;
     s32 tgtH;
 };

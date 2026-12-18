@@ -22,6 +22,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "struct/appear_obj.h"
+#include "struct/motion_obj.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -942,23 +943,6 @@ void part_update_nodes(struct Part *obj)
         obj_release((struct PoolObj *)obj);
     }
 }
-struct MotionObj
-{
-    u8 filler0[0x10];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x79 - 0x1C];
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s16 motionProgress; /* how much of index one frame of motion_step covers */
-    s32 index;          /* motion left to the target: 0 = arrived */
-    s32 tgtX;           /* where the motion ends */
-    s32 tgtY;
-    s32 tgtH;
-};
-
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
 void enter_wait_index_state(struct AppearObj *obj)
 {

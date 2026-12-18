@@ -11,6 +11,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_entry_update.h"
+#include "struct/tile.h"
 
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
@@ -40,20 +41,6 @@ struct LedgeObj
     u8 filler298[0x2B0 - 0x298];
     u8 *seqPtr;
     u8 seqTimer;
-};
-
-/* one map cell as tile_query and tile_ptr_at return it */
-struct Tile
-{
-    u8 kindA : 3;
-    u8 shape : 4;
-    u8 unk7 : 1;
-    u8 unk8;
-    u8 kindC : 4;
-    u8 unk20 : 4;
-    u8 unk24 : 5;
-    u8 mode : 2;
-    u8 unk31 : 1;
 };
 
 struct ByteBits

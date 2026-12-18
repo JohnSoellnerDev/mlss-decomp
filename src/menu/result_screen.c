@@ -51,23 +51,12 @@
 #include "system/interwork_glue.h"
 #include "struct/gear_row.h"
 #include "globals.h"
+#include "struct/actor.h"
 
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
-
-/* the actor part of a world object, at +8 */
-struct HeroActor
-{
-    u8 filler0[0x08];
-    u8 *pose;
-    u8 filler0C[0x28 - 0x0C];
-    struct WorldObj *owner28;
-    struct HeroActor *target2C;
-    u8 filler30[0x77 - 0x30];
-    u8 flags77;
-};
 
 struct WorldView
 {
@@ -239,8 +228,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
             fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
-        ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->bit4 = 0;
-        ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
+        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->bit4 = 0;
+        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->mode = 0;
     }
     fig = (struct WorldObj *)gWorld->fig[1];
     if (fig != NULL && (fig->ctrl7E & 6) == 2)
@@ -249,8 +238,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
             fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
-        ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->bit4 = 0;
-        ((struct SpriteFlags12 *)(((struct HeroActor *)&fig->sprite8)->pose + 0x12))->mode = 0;
+        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->bit4 = 0;
+        ((struct SpriteFlags12 *)((u8 *)((struct Actor *)&fig->sprite8)->sprite + 0x12))->mode = 0;
     }
     owner->unk10 = 0;
     owner->callback = (u32)state_draw_rows;

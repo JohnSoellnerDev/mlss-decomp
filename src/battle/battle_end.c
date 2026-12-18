@@ -22,6 +22,7 @@
 #include "struct/world.h"
 #include "globals.h"
 #include "struct/flag_bits56.h"
+#include "struct/actor.h"
 
 
 
@@ -63,18 +64,6 @@ struct ChainBit5
     u8 rest : 2;
 };
 
-/* the actor part of a world object, at +8 */
-struct HeroActor
-{
-    u8 filler0[0x08];
-    u8 *pose;
-    u8 filler0C[0x28 - 0x0C];
-    struct WorldObj *owner28;
-    struct HeroActor *target2C;
-    u8 filler30[0x77 - 0x30];
-    u8 flags77;
-};
-
 struct WorldView
 {
     u8 filler0[4];
@@ -104,7 +93,7 @@ struct WorldView
     void *focus24C;
     void *slot4;
     u8 filler254[0x278 - 0x254];
-    struct HeroActor *leader278;
+    struct Actor *leader278;
     u8 filler27C[0x2BD - 0x27C];
     u8 mode2BD;
     u8 flags2BE;
@@ -330,7 +319,7 @@ void state_update_hero_markers(struct StateOwner *owner)
             set_slot_value(SE_KEY_BLOCKED, -1);
 
         hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_A];
-        if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
+        if (hero == NULL || ((struct Actor *)&hero->sprite8)->part == NULL || (hero->ctrl7E & 6) != 2)
         {
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_A))
                 set_slot_value(SE_KEY_BLOCKED, -1);
@@ -362,7 +351,7 @@ void state_update_hero_markers(struct StateOwner *owner)
         }
 
         hero = (struct WorldObj *)gWorld->slots[HERO_SLOT_B];
-        if (hero == NULL || ((struct HeroActor *)&hero->sprite8)->owner28 == NULL || (hero->ctrl7E & 6) != 2)
+        if (hero == NULL || ((struct Actor *)&hero->sprite8)->part == NULL || (hero->ctrl7E & 6) != 2)
         {
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & KEY_B))
                 set_slot_value(SE_KEY_BLOCKED, -1);

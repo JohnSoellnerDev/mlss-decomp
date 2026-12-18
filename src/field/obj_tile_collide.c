@@ -9,21 +9,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_tile_collide.h"
 #include "stack_arg.h"
-
-/* One map cell as tile_query and tile_ptr_at return it. kindA and kindC say how the floor and the
- * top of the cell slant (4-6: they follow the position in the cell), mode is the cell's layer. */
-struct Tile
-{
-    u8 kindA : 3;
-    u8 shape : 4;
-    u8 unk7 : 1;
-    u8 unk8;
-    u8 kindC : 4;
-    u8 unk20 : 4;
-    u8 unk24 : 5;
-    u8 mode : 2;
-    u8 unk31 : 1;
-};
+#include "struct/tile.h"
 
 /* StepObj.sides25 */
 struct SideBits
