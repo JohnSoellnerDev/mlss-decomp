@@ -17,26 +17,6 @@ extern u8 *gParty;
 extern const u8 gDropRollTable[];
 void give_reward(u32 item, u32 amount, u32 flag);
 
-/* One hero's record in gParty (Mario, then Luigi), as in text/text_window.c. */
-struct PartyHero
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u16 hpMaxBase;  /* the bro's own value; hpMax is the one in effect (BroStats.maxHpBase) */
-    u16 hpMax;
-    u16 bp;
-    u16 bpMaxBase;
-    u16 bpMax;
-    u16 powBase;
-    u8 filler1C[2];
-    u16 defBase;
-    u8 filler20[2];
-    u16 speedBase;
-    u8 filler24[2];
-    u16 stacheBase;
-    u8 filler28[0x3C - 0x28];
-};
-
 #define PARTY_MARIO 0
 #define PARTY_LUIGI 1
 
@@ -175,37 +155,37 @@ u8 build_menu_list(u8 *out, u8 mask, u8 mode)
    or 0xFF when neither is. */
 u32 text_block_state(void)
 {
-    struct PartyHero *heroes;
+    struct BroStats *heroes;
     s32 marioPercent;
     s32 luigiScaled;
     s32 luigiPercent;
 
-    heroes = (struct PartyHero *)gParty;
-    if (heroes[PARTY_MARIO].hp == 0 || heroes[PARTY_MARIO].hp == heroes[PARTY_MARIO].hpMax)
+    heroes = (struct BroStats *)gParty;
+    if (heroes[PARTY_MARIO].hp == 0 || heroes[PARTY_MARIO].hp == heroes[PARTY_MARIO].maxHp)
     {
-        if (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].hp == heroes[PARTY_LUIGI].hpMax)
+        if (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].hp == heroes[PARTY_LUIGI].maxHp)
         {
             return 0xFF;
         }
         return PARTY_LUIGI;
     }
-    if (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].hp == heroes[PARTY_LUIGI].hpMax)
+    if (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].hp == heroes[PARTY_LUIGI].maxHp)
     {
         return PARTY_MARIO;
     }
     marioPercent = heroes[PARTY_MARIO].hp * 100;
-    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].hpMax);
-    heroes = (struct PartyHero *)gParty;
+    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].maxHp);
+    heroes = (struct BroStats *)gParty;
     luigiScaled = heroes[PARTY_LUIGI].hp * 100;
-    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, heroes[PARTY_LUIGI].hpMax);
+    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, heroes[PARTY_LUIGI].maxHp);
     return marioPercent > luigiPercent;
 }
 
 u32 text_block_busy(void)
 {
     u8 **party = &gParty;
-    struct PartyHero *heroes;
-    struct PartyHero *luigiSide;
+    struct BroStats *heroes;
+    struct BroStats *luigiSide;
     s32 marioPercent;
     s32 luigiScaled;
     s32 luigiPercent;
@@ -214,13 +194,13 @@ u32 text_block_busy(void)
     u16 marioHp;
     u32 result;
 
-    heroes = (struct PartyHero *)*party;
+    heroes = (struct BroStats *)*party;
     marioBp = heroes[PARTY_MARIO].bp;
-    marioBpMax = heroes[PARTY_MARIO].bpMax;
-    if (marioBp == marioBpMax && heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].bpMax)
+    marioBpMax = heroes[PARTY_MARIO].maxBp;
+    if (marioBp == marioBpMax && heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].maxBp)
         return 0xFF;
     marioHp = heroes[PARTY_MARIO].hp;
-    if (marioHp == 0 && (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].bpMax))
+    if (marioHp == 0 && (heroes[PARTY_LUIGI].hp == 0 || heroes[PARTY_LUIGI].bp == heroes[PARTY_LUIGI].maxBp))
         return 0xFF;
     luigiSide = heroes;
     if (luigiSide[PARTY_LUIGI].hp == 0)
@@ -229,17 +209,17 @@ u32 text_block_busy(void)
             return 0xFF;
         return PARTY_MARIO;
     }
-    if (luigiSide[PARTY_LUIGI].bp == luigiSide[PARTY_LUIGI].bpMax)
+    if (luigiSide[PARTY_LUIGI].bp == luigiSide[PARTY_LUIGI].maxBp)
         return PARTY_MARIO;
     if (marioHp == 0 || marioBp == marioBpMax)
         return PARTY_LUIGI;
     marioPercent = heroes[PARTY_MARIO].bp * 100;
-    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].bpMax);
-    luigiSide = (struct PartyHero *)*party;
+    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].maxBp);
+    luigiSide = (struct BroStats *)*party;
     luigiScaled = luigiSide[PARTY_LUIGI].bp * 100;
-    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, luigiSide[PARTY_LUIGI].bpMax);
+    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, luigiSide[PARTY_LUIGI].maxBp);
     if (marioPercent == 0 && luigiPercent == 0)
-        result = ((struct PartyHero *)*party)[PARTY_MARIO].bpMax > ((struct PartyHero *)*party)[PARTY_LUIGI].bpMax;
+        result = ((struct BroStats *)*party)[PARTY_MARIO].maxBp > ((struct BroStats *)*party)[PARTY_LUIGI].maxBp;
     else
         result = marioPercent > luigiPercent;
     return result;
@@ -253,7 +233,7 @@ u32 text_slot_status(u8 id)
     const struct ItemEntry *item = &gItemTable[id];
     u32 result = 0xFF;
     u8 *counts;
-    struct PartyHero *heroes;
+    struct BroStats *heroes;
     s32 i;
     u32 hp;
     u32 bp;
@@ -267,11 +247,11 @@ u32 text_slot_status(u8 id)
     case 1:
         if (id >= 4 && id <= 7)
         {
-            heroes = (struct PartyHero *)gParty;
-            if ((heroes[0].hp == heroes[0].hpMax && heroes[1].hp == heroes[1].hpMax)
+            heroes = (struct BroStats *)gParty;
+            if ((heroes[0].hp == heroes[0].maxHp && heroes[1].hp == heroes[1].maxHp)
                 || (heroes[0].hp == 0 && heroes[1].hp == 0)
-                || (heroes[0].hp == heroes[0].hpMax && heroes[1].hp == 0)
-                || (heroes[0].hp == 0 && heroes[1].hp == heroes[1].hpMax))
+                || (heroes[0].hp == heroes[0].maxHp && heroes[1].hp == 0)
+                || (heroes[0].hp == 0 && heroes[1].hp == heroes[1].maxHp))
                 result = 0xFF;
             else
                 result = 0xFD;
@@ -297,7 +277,7 @@ u32 text_slot_status(u8 id)
             result = 0;
         break;
     case 2:
-        heroes = (struct PartyHero *)gParty;
+        heroes = (struct BroStats *)gParty;
         if (heroes[0].hp == 0)
         {
             if (heroes[1].hp == 0)
@@ -312,7 +292,7 @@ u32 text_slot_status(u8 id)
     case 3:
         for (i = 0; i < 2; i++)
         {
-            struct PartyHero *hero = (struct PartyHero *)gParty;
+            struct BroStats *hero = (struct BroStats *)gParty;
 
             hero += i;
             if (hero->hp == 0)
@@ -325,21 +305,21 @@ u32 text_slot_status(u8 id)
             result = 0xFF;
         break;
     case 4:
-        heroes = (struct PartyHero *)gParty;
-        if (heroes[0].hp == 0 || heroes[0].hpMaxBase == 999)
+        heroes = (struct BroStats *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].maxHpBase == 999)
         {
-            if (heroes[1].hp == 0 || heroes[1].hpMaxBase == 999)
+            if (heroes[1].hp == 0 || heroes[1].maxHpBase == 999)
                 result = 0xFF;
             else
                 result = 1;
         }
-        else if (heroes[1].hp == 0 || heroes[1].hpMaxBase == 999)
+        else if (heroes[1].hp == 0 || heroes[1].maxHpBase == 999)
             result = 0;
         else
-            result = heroes[0].hpMaxBase > heroes[1].hpMaxBase;
+            result = heroes[0].maxHpBase > heroes[1].maxHpBase;
         break;
     case 5:
-        heroes = (struct PartyHero *)gParty;
+        heroes = (struct BroStats *)gParty;
         if (heroes[0].hp == 0 || heroes[0].defBase == 999)
         {
             if (heroes[1].hp == 0 || heroes[1].defBase == 999)
@@ -353,7 +333,7 @@ u32 text_slot_status(u8 id)
             result = heroes[0].defBase > heroes[1].defBase;
         break;
     case 6:
-        heroes = (struct PartyHero *)gParty;
+        heroes = (struct BroStats *)gParty;
         if (heroes[0].hp == 0 || heroes[0].stacheBase == 999)
         {
             if (heroes[1].hp == 0 || heroes[1].stacheBase == 999)
@@ -367,21 +347,21 @@ u32 text_slot_status(u8 id)
             result = heroes[0].stacheBase > heroes[1].stacheBase;
         break;
     case 7:
-        heroes = (struct PartyHero *)gParty;
-        if (heroes[0].hp == 0 || heroes[0].bpMaxBase == 999)
+        heroes = (struct BroStats *)gParty;
+        if (heroes[0].hp == 0 || heroes[0].maxBpBase == 999)
         {
-            if (heroes[1].hp == 0 || heroes[1].bpMaxBase == 999)
+            if (heroes[1].hp == 0 || heroes[1].maxBpBase == 999)
                 result = 0xFF;
             else
                 result = 1;
         }
-        else if (heroes[1].hp == 0 || heroes[1].bpMaxBase == 999)
+        else if (heroes[1].hp == 0 || heroes[1].maxBpBase == 999)
             result = 0;
         else
-            result = heroes[0].bpMaxBase > heroes[1].bpMaxBase;
+            result = heroes[0].maxBpBase > heroes[1].maxBpBase;
         break;
     case 8:
-        heroes = (struct PartyHero *)gParty;
+        heroes = (struct BroStats *)gParty;
         if (heroes[0].hp == 0 || heroes[0].powBase == 999)
         {
             if (heroes[1].hp == 0 || heroes[1].powBase == 999)
@@ -395,7 +375,7 @@ u32 text_slot_status(u8 id)
             result = heroes[0].powBase > heroes[1].powBase;
         break;
     case 9:
-        heroes = (struct PartyHero *)gParty;
+        heroes = (struct BroStats *)gParty;
         if (heroes[0].hp == 0 || heroes[0].speedBase == 999)
         {
             if (heroes[1].hp == 0 || heroes[1].speedBase == 999)
@@ -415,9 +395,9 @@ u32 text_slot_status(u8 id)
 
         for (which = 0; which <= 1; which++)
         {
-            struct PartyHero *hero = &((struct PartyHero *)gParty)[which];
-            u16 stats[6] = { hero->hpMaxBase, hero->defBase, hero->stacheBase,
-                             hero->bpMaxBase, hero->powBase, hero->speedBase };
+            struct BroStats *hero = &((struct BroStats *)gParty)[which];
+            u16 stats[6] = { hero->maxHpBase, hero->defBase, hero->stacheBase,
+                             hero->maxBpBase, hero->powBase, hero->speedBase };
 
             for (stat = 0; stat <= 5; stat++)
                 if (stats[stat] != 999)

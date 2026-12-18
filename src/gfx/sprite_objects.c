@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/bro_attack_flags.h"
 #include "struct/flags76_bits.h"
 #include "struct/sprite_record.h"
 #include "struct/task.h"
@@ -1766,22 +1767,6 @@ void obj_free_parts(struct SpriteObj *obj)
     }
 }
 
-/* Per-hero flag groups in the party record: three 6-bit "open" sets and three
-   "done" sets, packed without gaps (the fourth set crosses a word boundary). */
-struct PartyHero
-{
-    u8 filler0[8];
-    u32 lo : 12;
-    u32 open0 : 6;
-    u32 open1 : 6;
-    u32 open2 : 6;
-    u32 done0 : 6;
-    u32 done1 : 6;
-    u32 done2 : 6;
-    u32 hi : 16;
-    u8 filler10[0x3C - 0x10];
-} __attribute__((packed, aligned(4)));
-
 extern const u8 gPartUnitByArt[];
 extern const u16 gSlotIdByArt[];
 extern const u8 gPoseXLimitByArt[];
@@ -1847,36 +1832,36 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
             switch (gWorld->unk0E)
             {
             case 0:
-                ((struct PartyHero *)gParty)->done0 |= 1;
-                ((struct PartyHero *)gParty)->open0 &= ~1;
+                ((struct BroAttackFlags *)gParty)->done0 |= 1;
+                ((struct BroAttackFlags *)gParty)->open0 &= ~1;
                 break;
             case 1:
-                ((struct PartyHero *)gParty)->done0 |= 2;
-                ((struct PartyHero *)gParty)->open0 &= ~2;
+                ((struct BroAttackFlags *)gParty)->done0 |= 2;
+                ((struct BroAttackFlags *)gParty)->open0 &= ~2;
                 break;
             case 2:
-                ((struct PartyHero *)gParty)->done1 |= 1;
-                ((struct PartyHero *)gParty)->open1 &= ~1;
+                ((struct BroAttackFlags *)gParty)->done1 |= 1;
+                ((struct BroAttackFlags *)gParty)->open1 &= ~1;
                 break;
             case 3:
-                ((struct PartyHero *)gParty)->done2 |= 1;
-                ((struct PartyHero *)gParty)->open2 &= ~1;
+                ((struct BroAttackFlags *)gParty)->done2 |= 1;
+                ((struct BroAttackFlags *)gParty)->open2 &= ~1;
                 break;
             case 4:
-                ((struct PartyHero *)gParty)[1].done0 |= 1;
-                ((struct PartyHero *)gParty)[1].open0 &= ~1;
+                ((struct BroAttackFlags *)gParty)[1].done0 |= 1;
+                ((struct BroAttackFlags *)gParty)[1].open0 &= ~1;
                 break;
             case 5:
-                ((struct PartyHero *)gParty)[1].done1 |= 1;
-                ((struct PartyHero *)gParty)[1].open1 &= ~1;
+                ((struct BroAttackFlags *)gParty)[1].done1 |= 1;
+                ((struct BroAttackFlags *)gParty)[1].open1 &= ~1;
                 break;
             case 6:
-                ((struct PartyHero *)gParty)[1].done1 |= 2;
-                ((struct PartyHero *)gParty)[1].open1 &= ~2;
+                ((struct BroAttackFlags *)gParty)[1].done1 |= 2;
+                ((struct BroAttackFlags *)gParty)[1].open1 &= ~2;
                 break;
             case 7:
-                ((struct PartyHero *)gParty)[1].done2 |= 1;
-                ((struct PartyHero *)gParty)[1].open2 &= ~1;
+                ((struct BroAttackFlags *)gParty)[1].done2 |= 1;
+                ((struct BroAttackFlags *)gParty)[1].open2 &= ~1;
                 break;
             }
         }
@@ -1952,34 +1937,34 @@ u32 hero_select_index(void)
         switch (gWorld->pick34A[1][0])
         {
         case 0:
-            if (indices[0] != 0 && !(((struct PartyHero *)gParty)->open0 & 1)
-                && !(((struct PartyHero *)gParty)->done0 & 1) && thresholds[0] <= count)
+            if (indices[0] != 0 && !(((struct BroAttackFlags *)gParty)->open0 & 1)
+                && !(((struct BroAttackFlags *)gParty)->done0 & 1) && thresholds[0] <= count)
             {
-                ((struct PartyHero *)gParty)->open0 |= 1;
+                ((struct BroAttackFlags *)gParty)->open0 |= 1;
                 return indices[0];
             }
             break;
         case 1:
-            if (indices[1] != 0 && !(((struct PartyHero *)gParty)->open0 & 2)
-                && !(((struct PartyHero *)gParty)->done0 & 2) && thresholds[1] <= count)
+            if (indices[1] != 0 && !(((struct BroAttackFlags *)gParty)->open0 & 2)
+                && !(((struct BroAttackFlags *)gParty)->done0 & 2) && thresholds[1] <= count)
             {
-                ((struct PartyHero *)gParty)->open0 |= 2;
+                ((struct BroAttackFlags *)gParty)->open0 |= 2;
                 return indices[1];
             }
             break;
         case 3:
-            if (indices[2] != 0 && !(((struct PartyHero *)gParty)->open1 & 1)
-                && !flags_test(((struct PartyHero *)gParty)->done1, 1) && thresholds[2] <= count)
+            if (indices[2] != 0 && !(((struct BroAttackFlags *)gParty)->open1 & 1)
+                && !flags_test(((struct BroAttackFlags *)gParty)->done1, 1) && thresholds[2] <= count)
             {
-                ((struct PartyHero *)gParty)->open1 |= 1;
+                ((struct BroAttackFlags *)gParty)->open1 |= 1;
                 return indices[2];
             }
             break;
         case 6:
-            if (indices[3] != 0 && !(((struct PartyHero *)gParty)->open2 & 1)
-                && !flags_test(((struct PartyHero *)gParty)->done2, 1) && thresholds[3] <= count)
+            if (indices[3] != 0 && !(((struct BroAttackFlags *)gParty)->open2 & 1)
+                && !flags_test(((struct BroAttackFlags *)gParty)->done2, 1) && thresholds[3] <= count)
             {
-                ((struct PartyHero *)gParty)->open2 |= 1;
+                ((struct BroAttackFlags *)gParty)->open2 |= 1;
                 return indices[3];
             }
             break;
@@ -1990,34 +1975,34 @@ u32 hero_select_index(void)
         switch (gWorld->pick34A[1][1])
         {
         case 0:
-            if (indices[4] != 0 && !(((struct PartyHero *)gParty)[1].open0 & 1)
-                && !(((struct PartyHero *)gParty)[1].done0 & 1) && thresholds[4] <= count)
+            if (indices[4] != 0 && !(((struct BroAttackFlags *)gParty)[1].open0 & 1)
+                && !(((struct BroAttackFlags *)gParty)[1].done0 & 1) && thresholds[4] <= count)
             {
-                ((struct PartyHero *)gParty)[1].open0 |= 1;
+                ((struct BroAttackFlags *)gParty)[1].open0 |= 1;
                 return indices[4];
             }
             break;
         case 3:
-            if (indices[5] != 0 && !(((struct PartyHero *)gParty)[1].open1 & 1)
-                && !flags_test(((struct PartyHero *)gParty)[1].done1, 1) && thresholds[5] <= count)
+            if (indices[5] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 1)
+                && !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 1) && thresholds[5] <= count)
             {
-                ((struct PartyHero *)gParty)[1].open1 |= 1;
+                ((struct BroAttackFlags *)gParty)[1].open1 |= 1;
                 return indices[5];
             }
             break;
         case 4:
-            if (indices[6] != 0 && !(((struct PartyHero *)gParty)[1].open1 & 2)
-                && !flags_test(((struct PartyHero *)gParty)[1].done1, 2) && thresholds[6] <= count)
+            if (indices[6] != 0 && !(((struct BroAttackFlags *)gParty)[1].open1 & 2)
+                && !flags_test(((struct BroAttackFlags *)gParty)[1].done1, 2) && thresholds[6] <= count)
             {
-                ((struct PartyHero *)gParty)[1].open1 |= 2;
+                ((struct BroAttackFlags *)gParty)[1].open1 |= 2;
                 return indices[6];
             }
             break;
         case 6:
-            if (indices[7] != 0 && !(((struct PartyHero *)gParty)[1].open2 & 1)
-                && !flags_test(((struct PartyHero *)gParty)[1].done2, 1) && thresholds[7] <= count)
+            if (indices[7] != 0 && !(((struct BroAttackFlags *)gParty)[1].open2 & 1)
+                && !flags_test(((struct BroAttackFlags *)gParty)[1].done2, 1) && thresholds[7] <= count)
             {
-                ((struct PartyHero *)gParty)[1].open2 |= 1;
+                ((struct BroAttackFlags *)gParty)[1].open2 |= 1;
                 return indices[7];
             }
             break;
@@ -3899,7 +3884,8 @@ struct SpriteHead
     u8 unk12B;
 };
 
-struct ListEntry
+/* An entry of the loaded-block list at World.list1F4: a key (0 ends the list) and its block. */
+struct BlockListEntry
 {
     u16 unk0;
     u16 unk2;
@@ -5063,7 +5049,7 @@ void load_table_entries(u16 code)
 
         if (key != 0)
         {
-            struct ListEntry *entry = (struct ListEntry *)(gWorkBuf + 0x3660);
+            struct BlockListEntry *entry = (struct BlockListEntry *)(gWorkBuf + 0x3660);
 
             while (entry->unk0 != 0)
             {
@@ -5121,7 +5107,7 @@ void load_table_entries_typed(u16 code)
    downwards in memory and ends at the first entry with a 0 code, which is left alone. */
 void clear_list_entries(void)
 {
-    struct ListEntry *entry = gWorld->list1F4;
+    struct BlockListEntry *entry = gWorld->list1F4;
 
     if (entry != 0 && entry->unk0 != 0)
     {
@@ -5149,8 +5135,8 @@ s32 always_true_callback(void)
    was in the list, else 0. */
 s32 list_remove_key(u32 code)
 {
-    struct ListEntry *entry;
-    struct ListEntry *head = gWorld->list1F4;
+    struct BlockListEntry *entry;
+    struct BlockListEntry *head = gWorld->list1F4;
 
     if (head != 0)
     {
@@ -5159,7 +5145,7 @@ s32 list_remove_key(u32 code)
         {
             if (entry->unk0 == code)
             {
-                struct ListEntry *prev;
+                struct BlockListEntry *prev;
 
                 release_block(entry->block);
                 while (entry->unk0 != 0)
@@ -5181,13 +5167,13 @@ s32 list_remove_key(u32 code)
    down from gWorkBuf + 0x3660. Returns 1 and leaves the head alone when gWorld->unkB has bit 0x10. */
 s32 set_free_list_head(void)
 {
-    struct ListEntry *freeEntry;
+    struct BlockListEntry *freeEntry;
 
     if (gWorld->flags0B.byte & 0x10)
     {
         return 1;
     }
-    freeEntry = (struct ListEntry *)(gWorkBuf + 0x3660);
+    freeEntry = (struct BlockListEntry *)(gWorkBuf + 0x3660);
     while (freeEntry->unk0 != 0)
     {
         freeEntry--;
@@ -5216,11 +5202,11 @@ void alloc_code_entry(u32 code)
    and added to the list, when the block is valid. */
 void ensure_code_entry(u32 key)
 {
-    struct ListEntry *entry;
+    struct BlockListEntry *entry;
 
     if (key != 0)
     {
-        entry = (struct ListEntry *)(gWorkBuf + 0x3660);
+        entry = (struct BlockListEntry *)(gWorkBuf + 0x3660);
         while (entry->unk0 != 0)
         {
             if (entry->unk0 == key)

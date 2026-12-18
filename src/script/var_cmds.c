@@ -74,7 +74,8 @@ struct BranchState
     u32 word14;    /* the jump target a waiting command branches to */
 };
 
-struct ListEntry
+/* An entry of the four-entry effect slot list (gEffectSlotTable): its id and whether it is in use. */
+struct SlotListEntry
 {
     u8 filler0[0xC];
     u8 id;
@@ -194,8 +195,8 @@ void copy_map_rects(void *obj, u32 arg);
 
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
-   of 6-bit set i / 3. The three sets lie just before the open0-2/done0-2 sets of PartyHero
-   (gfx/sprite_objects.c), which use the same index layout. */
+   of 6-bit set i / 3. The three sets lie just before the open0-2/done0-2 sets of BroAttackFlags
+   (struct/bro_attack_flags.h), which use the same index layout. */
 u32 set_obj_flag(void *ctx, void *unused, u32 *args)
 {
   struct
@@ -1193,9 +1194,9 @@ u32 stub_return_1_080EB624(void)
 
 /* Script command: if an active entry in the four-entry list has id *id (0x3F matches any entry),
  * the script jumps to state->word14. Otherwise it falls through. Returns 0 on a jump, 1 otherwise. */
-u32 branch_if_list_entry(void *ctx, struct ListEntry **list, struct BranchState *state, u32 *id)
+u32 branch_if_list_entry(void *ctx, struct SlotListEntry **list, struct BranchState *state, u32 *id)
 {
-    struct ListEntry *entry;
+    struct SlotListEntry *entry;
     s16 slot;
 
     slot = 0;
@@ -1222,9 +1223,9 @@ u32 stub_return_1_b(void)
 
 /* Script command: finds the active entry in the four-entry list whose id is *id and clears it
  * (slot_obj_clear), then stops. Always returns 1 so the script moves on. */
-u32 clear_list_entry(void *ctx, struct ListEntry **list, u32 *unused, u32 *id)
+u32 clear_list_entry(void *ctx, struct SlotListEntry **list, u32 *unused, u32 *id)
 {
-    struct ListEntry *entry;
+    struct SlotListEntry *entry;
     s16 slot;
 
     slot = 0;
@@ -2095,11 +2096,11 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 30:
         return (s8)set_var_from_text_byte(owner + 0x1C, (struct ScriptObj *)thread, (s16 *)args, (u32)(gEffectState + 0x4B0));
     case 32:
-        return (s8)clear_list_entry(owner + 0x1C, (struct ListEntry **)gEffectSlotTable, (u32 *)thread, args);
+        return (s8)clear_list_entry(owner + 0x1C, (struct SlotListEntry **)gEffectSlotTable, (u32 *)thread, args);
     case 33:
         return (s8)claim_effect_slot(owner, thread, args);
     case 34:
-        return (s8)branch_if_list_entry(owner + 0x1C, (struct ListEntry **)gEffectSlotTable, (struct BranchState *)thread, args);
+        return (s8)branch_if_list_entry(owner + 0x1C, (struct SlotListEntry **)gEffectSlotTable, (struct BranchState *)thread, args);
     case 39:
         return (s8)cur_obj_bbf8(owner + 0x1C, thread, args);
     case 40:

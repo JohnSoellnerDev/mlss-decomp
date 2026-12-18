@@ -24,6 +24,7 @@
 #include "struct/flag_bits56.h"
 #include "struct/actor.h"
 #include "struct/world_part.h"
+#include "struct/bro_stats.h"
 
 
 
@@ -140,15 +141,6 @@ struct FigSlot
 {
     u8 filler0[4];
     struct FigInner *inner;
-};
-
-struct PartyHero
-{
-    u8 filler0[0x0E];
-    u16 hp;
-    u8 filler10[0x14 - 0x10];
-    u16 unk14; /* gets the battle object's unkFC */
-    u8 filler16[0x3C - 0x16];
 };
 
 
@@ -608,14 +600,14 @@ void state_wait_free_slots(u32 *owner)
 void state_hero_fx_dispatch(struct StateOwner *owner)
 {
     s32 broIndex;
-    struct PartyHero *hero;
+    struct BroStats *hero;
     u32 byte4;
     void (*next)(struct StateOwner *);
 
     broIndex = ~((struct WorldObj *)gWorld->fig[0])->animIndex;
-    hero = (struct PartyHero *)(gParty + broIndex * 60);
+    hero = (struct BroStats *)(gParty + broIndex * 60);
     hero->hp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->hp;
-    hero->unk14 = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
+    hero->bp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
     if (hero->hp == 0)
     {
         hero->hp = 1;
@@ -623,9 +615,9 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
     if ((struct WorldObj *)gWorld->fig[1] != NULL)
     {
         broIndex = ~((struct WorldObj *)gWorld->fig[1])->animIndex;
-        hero = (struct PartyHero *)(gParty + broIndex * 60);
+        hero = (struct BroStats *)(gParty + broIndex * 60);
         hero->hp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->hp;
-        hero->unk14 = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
+        hero->bp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
         if (hero->hp == 0)
         {
             hero->hp = 1;

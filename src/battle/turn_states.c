@@ -2,6 +2,7 @@
  * menu. */
 
 #include "global.h"
+#include "struct/bro_attack_flags.h"
 #include "struct/bit4_bits.h"
 #include "struct/world_part.h"
 #include "struct/world.h"
@@ -1555,24 +1556,6 @@ static inline u32 flag_bit(u32 flags, s32 n)
     return flags & (1 << n);
 }
 
-/* Per-hero flag groups in the party record (as in gfx/sprite_objects.c): three 6-bit "open" sets and
-   three "done" sets. */
-struct PartyHero
-{
-    u32 levels0; /* 2 bits per bros attack: its level (World.levels318) */
-    u8 filler4[4];
-    u32 lo : 12;
-    u32 open0 : 6;
-    u32 open1 : 6;
-    u32 open2 : 6;
-    u32 done0 : 6;
-    u32 done1 : 6;
-    u32 done2 : 6;
-    u32 hi : 16;
-    u8 filler10[0x3C - 0x10];
-} __attribute__((packed, aligned(4)));
-
-
 /* An attack's cost raised by the setting in gSys[0x8C0]. */
 static inline s32 scaled_cost(s32 cost)
 {
@@ -1806,7 +1789,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     s32 level;
     s32 oldLevel;
     struct StatusRow *row;
-    struct PartyHero *hero;
+    struct BroAttackFlags *hero;
     u8 kind;
     u16 cost;
     s32 need;
@@ -1879,7 +1862,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     {
         gWorld->cursor344 = cursor;
         gWorld->flags2BF.bits.level = level;
-        hero = (struct PartyHero *)gParty + ~active->unkEC;
+        hero = (struct BroAttackFlags *)gParty + ~active->unkEC;
         kind = sel > 2 ? (sel <= 5 ? 1 : 2) : 0;
         cost = 0;
         switch (kind)
@@ -2508,11 +2491,11 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             u32 sel = gWorld->heroSel;
             s16 mask = 3 << (sel * 2);
             u8 *base;
-            struct PartyHero *party;
+            struct BroAttackFlags *party;
 
             gWorld->pick34A[1][idx] = sel;
             base = gParty;
-            party = (struct PartyHero *)base + idx;
+            party = (struct BroAttackFlags *)base + idx;
             party->levels0 = (party->levels0 & ~mask) | (gWorld->levels318 & mask);
             gWorld->cmdA2C8[idx][1] = gWorld->cmd2C2[0][1];
             gWorld->cmdB2CE[idx][1] = gWorld->cmd2C2[1][1];

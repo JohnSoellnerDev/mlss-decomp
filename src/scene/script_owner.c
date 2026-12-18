@@ -767,13 +767,13 @@ u32 record_dispatch(u8 *owner, u8 *rec, u32 *args)
         result = set_var_from_text_byte(rd_ctx(owner), (struct ScriptObj *)rec, (s16 *)args, (u32)rd_vars(owner));
         break;
     case RCMD_CLEAR_LIST_ENTRY:
-        result = clear_list_entry(rd_ctx(owner), (struct ListEntry **)rd_aux(owner), (u32 *)rec, args);
+        result = clear_list_entry(rd_ctx(owner), (struct SlotListEntry **)rd_aux(owner), (u32 *)rec, args);
         break;
     case RCMD_AUX_ENTRY:
         result = cmd_aux_entry((struct Owner *)owner, (u32)rec, args);
         break;
     case RCMD_BRANCH_IF_LIST_ENTRY:
-        result = branch_if_list_entry(rd_ctx(owner), (struct ListEntry **)rd_aux(owner), (struct BranchState *)rec, args);
+        result = branch_if_list_entry(rd_ctx(owner), (struct SlotListEntry **)rd_aux(owner), (struct BranchState *)rec, args);
         break;
     case RCMD_CUR_OBJ_BBF8:
         result = cur_obj_bbf8(rd_ctx(owner), rec, args);

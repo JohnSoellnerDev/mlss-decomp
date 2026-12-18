@@ -13,7 +13,7 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/actor_part.h"
 #include "struct/obj_flag_bits.h"
-#include "struct/list_entry.h"
+#include "struct/bro_stats.h"
 #include "struct/action_bits.h"
 #include "struct/hold_actor.h"
 #include "structs.h"
@@ -966,12 +966,12 @@ void end_action(struct Actor *obj)
    moves the actor on to jump_orbit_start_jump_arc_a. Returns 1. */
 s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
 {
-    struct ListEntry *entry;
+    struct BroStats *entry;
 
     obj->anim = gAnim374;
-    entry = (struct ListEntry *)(gParty + 0x3C);
+    entry = (struct BroStats *)(gParty + 0x3C);
     clear_switches(obj);
-    obj->part->damageScale = entry->value;
+    obj->part->damageScale = entry->unk2A;
     obj->state = jump_orbit_start_jump_arc_a;
     return 1;
 }
@@ -988,7 +988,7 @@ s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
     obj->anim = gAnim278;
     party = gParty;
     clear_switches(obj);
-    obj->part->damageScale = ((struct ListEntry *)party)->value;
+    obj->part->damageScale = ((struct BroStats *)party)->unk2A;
     obj->state = jump_orbit_start_jump_arc_b;
     isqrt = (s32 (*)(s32))gMathRoutines;
     length = isqrt(0x006E1E40);
@@ -1652,13 +1652,13 @@ s32 jump_orbit_setup_slot_spawn(struct Actor *obj)
 {
     u32 *slotValue;
     u8 *party;
-    struct ListEntry *member;
+    struct BroStats *member;
 
     clear_switches(obj);
     slotValue = &obj->part->damageScale;
     party = gParty;
-    member = (struct ListEntry *)(party + (~obj->part->slot) * 0x3C);
-    *slotValue = member->value2;
+    member = (struct BroStats *)(party + (~obj->part->slot) * 0x3C);
+    *slotValue = member->unk2C;
     obj->state = jump_orbit_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -1692,12 +1692,12 @@ void jump_orbit_dispatch_slot_spawn(struct Actor *obj)
    arc for 2 frames. */
 s32 pause_jump_b(struct Actor *obj)
 {
-    struct ListEntry *entry;
+    struct BroStats *entry;
 
     obj->anim = gAnim374;
-    entry = (struct ListEntry *)(gParty + 0x3C);
+    entry = (struct BroStats *)(gParty + 0x3C);
     clear_switches(obj);
-    obj->part->damageScale = entry->value;
+    obj->part->damageScale = entry->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x204D, 0);
     obj->sprite->animSpeed = 0x30;
     obj->param9C = 2;
@@ -1710,12 +1710,12 @@ s32 pause_jump_b(struct Actor *obj)
    to jump_orbit_jump_timer_arc_b for 2 frames. */
 s32 pause_jump_a(struct Actor *obj)
 {
-    struct ListEntry *lead;
+    struct BroStats *lead;
 
     obj->anim = gAnim278;
-    lead = (struct ListEntry *)gParty;
+    lead = (struct BroStats *)gParty;
     clear_switches(obj);
-    obj->part->damageScale = lead->value;
+    obj->part->damageScale = lead->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x30;
     obj->param9C = 2;

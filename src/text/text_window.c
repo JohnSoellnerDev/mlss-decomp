@@ -27,6 +27,7 @@
 #include "struct/slot_rec.h"
 #include "struct/slot_entry.h"
 #include "struct/slot_sprite.h"
+#include "struct/bro_stats.h"
 
 // SpriteRec.b43: the OAM bits emit_oam_entry takes from it (b42 bit 7 is attr1's vertical flip).
 struct SpriteRecOamBits
@@ -379,19 +380,6 @@ struct TextPair
 
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
-
-/* One hero's record in gParty (Mario, then Luigi). */
-struct PartyHero
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u8 filler10[2];
-    u16 hpMax;
-    u16 bp;
-    u16 unk16;
-    u16 bpMax;
-    u8 filler1A[0x22];
-};
 
 #define PARTY_HERO_COUNT 2
 
@@ -1909,7 +1897,7 @@ u32 apply_obj_mode(u32 unused0, u32 unused1, s32 *args)
 u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
 {
     register u32 amount asm("r1");
-    struct PartyHero *hero;
+    struct BroStats *hero;
     u32 stat;
     u32 op;
     s16 n;
@@ -1918,7 +1906,7 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
 
     if ((*cmd & 2) == 0)
     {
-        hero = (struct PartyHero *)(gParty + *cmd * sizeof(struct PartyHero));
+        hero = (struct BroStats *)(gParty + *cmd * sizeof(struct BroStats));
         cmd++;
         stat = *cmd++;
         switch (stat)
@@ -1932,8 +1920,8 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
                 amount = *cmd;
                 sum = (s16)value + amount;
                 value = sum;
-                if ((s16)sum > hero->hpMax)
-                    value = hero->hpMax;
+                if ((s16)sum > hero->maxHp)
+                    value = hero->maxHp;
                 break;
             case 1:
                 amount = *cmd;
@@ -1954,8 +1942,8 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
                 amount = *cmd;
                 sum = (s16)value + amount;
                 value = sum;
-                if ((s16)sum > hero->bpMax)
-                    value = hero->bpMax;
+                if ((s16)sum > hero->maxBp)
+                    value = hero->maxBp;
                 break;
             case 1:
                 amount = *cmd;
@@ -1971,7 +1959,7 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
     }
     else
     {
-        hero = (struct PartyHero *)gParty;
+        hero = (struct BroStats *)gParty;
         cmd++;
         stat = *cmd++;
         switch (stat)
@@ -1986,8 +1974,8 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
                     amount = *cmd;
                     sum = hero->hp + amount;
                     value = sum;
-                    if ((s16)sum > hero->hpMax)
-                        value = hero->hpMax;
+                    if ((s16)sum > hero->maxHp)
+                        value = hero->maxHp;
                     hero->hp = value;
                 }
                 break;
@@ -2014,8 +2002,8 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
                     amount = *cmd;
                     sum = hero->bp + amount;
                     value = sum;
-                    if ((s16)sum > hero->bpMax)
-                        value = hero->bpMax;
+                    if ((s16)sum > hero->maxBp)
+                        value = hero->maxBp;
                     hero->bp = value;
                 }
                 break;

@@ -17,20 +17,8 @@
 #include "struct/cur_flags28.h"
 #include "struct/world_slot_table.h"
 #include "struct/work_rec.h"
+#include "struct/slot_entry.h"
 
-
-struct SlotEntry
-{
-    void *sprite;
-    u16 unk4;
-    u16 unk6;
-    u16 unk8;
-    u16 unkA;
-    u8 objIndex; /* the slot object (0-11) the sprite follows while `follow` is set */
-    u8 count0D;
-    u8 follow;
-    u8 flag0F;
-};
 
 struct PartCtl
 {
@@ -654,10 +642,10 @@ void slot_place_sprite(struct SlotTable *table, u8 idx)
 
     base += off;
     entry = (struct SlotEntry *)base;
-    sprite = entry->sprite;
-    sprite->x = entry->unk4 + entry->unk8;
-    pos = entry->unkA;
-    base = (u8 *)(u32)entry->unk6;
+    sprite = entry->obj;
+    sprite->x = entry->baseX + entry->offsetX;
+    pos = entry->offsetY;
+    base = (u8 *)(u32)entry->baseY;
     pos += (u32)base;
     sprite->y = pos;
     sprite->depth = 0x7FFF - pos;
@@ -672,17 +660,17 @@ u32 slot_countdown_step(struct SlotTable *table, u8 idx)
     u32 count;
     u8 remaining;
 
-    if (((struct SlotEntry *)(table->entries + off))->flag0F == 0)
+    if (((struct SlotEntry *)(table->entries + off))->inUse == 0)
     {
         return 0;
     }
-    count = ((struct SlotEntry *)(table->entries + off))->count0D;
+    count = ((struct SlotEntry *)(table->entries + off))->lifetime;
     if (count == 0)
     {
         return 1;
     }
     count = count - 1;
-    ((struct SlotEntry *)(table->entries + off))->count0D = count;
+    ((struct SlotEntry *)(table->entries + off))->lifetime = count;
     remaining = count;
     if (remaining != 0)
     {
@@ -691,8 +679,8 @@ u32 slot_countdown_step(struct SlotTable *table, u8 idx)
     {
         struct SlotEntry *entry = (struct SlotEntry *)(table->entries + off);
 
-        obj_detach_active(entry->sprite);
-        entry->flag0F = remaining;
+        obj_detach_active(entry->obj);
+        entry->inUse = remaining;
     }
     return 0;
 }
@@ -702,8 +690,8 @@ void slot_detach_entry(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = (struct SlotEntry *)(table->entries + ((u32)idx << 4));
 
-    obj_detach_active(entry->sprite);
-    entry->flag0F = 0;
+    obj_detach_active(entry->obj);
+    entry->inUse = 0;
 }
 
 /* Frees the owner's heap block. With bit 0 of flags set, also frees the owner struct itself. */

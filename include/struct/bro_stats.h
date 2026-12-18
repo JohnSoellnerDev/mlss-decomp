@@ -26,7 +26,9 @@ struct BroStats
     u16 speed;
     u16 stacheBase;
     u16 stache;
-    u8 filler2A[0x30 - 0x2A];
+    u16 unk2A; /* the stat hero setups copy into data->slotValue */
+    u16 unk2C; /* the stat jump-orbit setups copy into data->slotValue */
+    u8 filler2E[0x30 - 0x2E];
     u8 level;
     u8 gear[3]; /* worn gear: slot 1 (gRowTableC row), slot 0 (gRowTable row), slot 2 (gRowTable8 row) */
     u8 gearStat[5]; /* stat kinds of the worn gear's bonuses: slot 1's two, slot 0's two, slot 2's */

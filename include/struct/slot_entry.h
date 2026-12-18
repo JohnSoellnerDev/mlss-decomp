@@ -11,7 +11,7 @@ struct SlotEntry
     u16 baseY;
     u16 offsetX; /* added to it: the followed entity's position, or 0 */
     u16 offsetY;
-    u8 objIndex; /* the slot object the sprite follows while `follow` is set */
+    u8 objIndex; /* the slot object (0-11) the sprite follows while `follow` is set */
     u8 lifetime; /* frames left, 0: until cleared */
     u8 follow;
     u8 inUse;

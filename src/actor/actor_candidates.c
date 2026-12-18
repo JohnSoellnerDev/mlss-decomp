@@ -37,7 +37,7 @@
 #define POSE_FREE    0x20 // Pose.flags12: the record has been released
 
 /* one entry of a record's slot table; an actor attached to it runs its routine */
-struct SlotEntry
+struct RecordSlot
 {
     u8 filler0[0x4];
     void (*routine4)(struct Actor *); /* run by poll_link_routine once the state isn't busy */
@@ -132,7 +132,7 @@ void obj_step_velocity(struct Actor *obj)
 // flagged parts and every piece of the record's ring to that entry. It then starts the link routine.
 void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 {
-    struct SlotEntry *slot;
+    struct RecordSlot *slot;
     struct Rec *rec;
     s32 unset;
     u8 held;
@@ -143,7 +143,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
-    slot = &((struct Rec *)obj->part)->table->unkC[entryIndex];
+    slot = &((struct Rec *)obj->part)->table->slots[entryIndex];
     /* entry flag bits 5 and 6 that are clear */
     unset = (slot->flags8 & 0x60) ^ 0x60;
     obj->flags77.bits.unk77_6 = (unset >> 5) & 1;
@@ -167,7 +167,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
         {
             do
             {
-                *(struct SlotEntry **)((u8 *)cur + 0x74) = slot;
+                *(struct RecordSlot **)((u8 *)cur + 0x74) = slot;
                 part = cur->field38;
                 next = cur->ringNext;
                 for (; part != NULL; part = part->child)
@@ -211,7 +211,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
  */
 void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 {
-    struct SlotEntry *ent;
+    struct RecordSlot *ent;
     s32 cleared;
     u8 heldCC;
 
@@ -221,7 +221,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     obj->owner = owner;
     ((struct ObjFlags77 *)obj)->bit3 = 0;
     ((struct ObjFlags77 *)obj)->bit4 = 0;
-    ent = &((struct Rec *)obj->part)->table->unkC[index];
+    ent = &((struct Rec *)obj->part)->table->slots[index];
     /* entry flag bits 5 and 6 that are clear */
     cleared = (ent->flags8 & 0x60) ^ 0x60;
     obj->flags77.bits.unk77_6 = (cleared >> 5) & 1;
@@ -1172,7 +1172,7 @@ void on_arrive(struct Actor *obj)
 void poll_link_routine(struct Actor *obj)
 {
     if (is_state_busy() == 0)
-        ((struct SlotEntry *)obj->anim)->routine4(obj);
+        ((struct RecordSlot *)obj->anim)->routine4(obj);
 }
 
 /* Counts the timer down to zero, then moves on to obj_step_velocity. */

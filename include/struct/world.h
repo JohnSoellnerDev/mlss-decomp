@@ -5,9 +5,9 @@
 #include "struct/dialog_voice.h"
 
 struct Actor;
+struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
-struct ListEntry;
 struct SpriteObj;
 
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
@@ -206,7 +206,7 @@ struct World
     u16 *frames[8];
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
-    struct ListEntry *list1F4;
+    struct BlockListEntry *list1F4;
     struct DispEntry *uploadTop;
     u8 filler1FC[0x200 - 0x1FC];
     struct SpriteObj *sprites[10];

@@ -25,7 +25,7 @@ struct SpriteState
     void *hero7C;
     u8 filler80[0x1F0 - 0x80];
     u32 defaultUnpackBuf;
-    struct ListEntry *list1F4;
+    struct BlockListEntry *list1F4;
     struct DispEntry *uploadTop;
     u8 filler1FC[0x200 - 0x1FC];
     struct SpriteObj *partsByUnit[10];

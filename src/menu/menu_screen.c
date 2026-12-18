@@ -426,43 +426,36 @@ void menu_redraw_step(struct ViewFrame *menu)
         m->stepB9++;
     }
 }
-/* a hero's record in gParty (Mario's first, then Luigi's) */
-struct PartyHero
-{
-    u8 filler0[0x28];
-    u16 level;
-    u8 filler2A[0x3C - 0x2A];
-};
 extern u8 gMenuItemBaseTable[];
 extern u8 gMenuValueStart[];
 extern s32 gMenuValueLimit[][5];
 extern s32 gMenuValueRate[][5];
-/* Value of menu entry `index` at the party level of `kind` (3: the average of Mario and Luigi,
-   otherwise the hero kind >> 1). Below the entry's base level it is the start value; above it,
+/* Value of menu entry `index` at the stache of `kind` (3: the average of Mario's and Luigi's,
+   otherwise the bro kind >> 1). Below the entry's base stache it is the start value; above it,
    the value grows through five tiers of gMenuValueLimit/gMenuValueRate in 8.8 fixed point. With
    `amount` it returns that much less the percentage, or with bonusMode the bonus; without it,
    the percentage (or doubled, for bonusMode). */
 u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
 {
-    u16 level;
+    u16 stache;
     u32 value;
-    u32 levels;
+    u32 steps;
     s32 tier;
     s32 prevLimit;
-    struct PartyHero *hero;
+    struct BroStats *hero;
 
     if (kind == 3)
     {
-        level = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
-            ((struct PartyHero *)gParty)[0].level + ((struct PartyHero *)gParty)[1].level, 2);
+        stache = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
+            ((struct BroStats *)gParty)[0].stache + ((struct BroStats *)gParty)[1].stache, 2);
     }
     else
     {
-        hero = (struct PartyHero *)gParty;
+        hero = (struct BroStats *)gParty;
         hero += kind >> 1;
-        level = hero->level;
+        stache = hero->stache;
     }
-    if (level <= gMenuItemBaseTable[index])
+    if (stache <= gMenuItemBaseTable[index])
     {
         if (bonusMode)
         {
@@ -479,7 +472,7 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
             return amount - MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gMenuValueStart[index] * amount, 100);
         return gMenuValueStart[index];
     }
-    level -= gMenuItemBaseTable[index];
+    stache -= gMenuItemBaseTable[index];
     value = gMenuValueStart[index] << 8;
     for (tier = 0; tier < 5; tier++)
     {
@@ -487,18 +480,18 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
             prevLimit = gMenuValueLimit[index][tier - 1];
         else
             prevLimit = gMenuValueStart[index] << 8;
-        levels = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gMenuValueLimit[index][tier] - prevLimit, gMenuValueRate[index][tier]);
+        steps = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gMenuValueLimit[index][tier] - prevLimit, gMenuValueRate[index][tier]);
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(gMenuValueLimit[index][tier], gMenuValueRate[index][tier]) != 0)
-            levels++;
-        if (levels >= level)
+            steps++;
+        if (steps >= stache)
         {
-            value += gMenuValueRate[index][tier] * level;
+            value += gMenuValueRate[index][tier] * stache;
             if (value > 0x3200)
                 value = 0x3200;
             break;
         }
-        value += gMenuValueRate[index][tier] * levels;
-        level -= levels;
+        value += gMenuValueRate[index][tier] * steps;
+        stache -= steps;
         if (value > 0x3200)
         {
             value = 0x3200;

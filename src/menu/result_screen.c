@@ -55,6 +55,7 @@
 #include "struct/level_exp.h"
 #include "struct/mode_block.h"
 #include "struct/orbit_node.h"
+#include "struct/bro_stats.h"
 
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
@@ -1124,27 +1125,6 @@ void state_digits_slide(struct Owner *obj)
 
 struct Owner;
 
-struct PartyHero
-{
-    u8 filler0[4];
-    u32 exp : 24;   /* experience points */
-    u32 hi4 : 8;
-    u8 filler8[0x10 - 8];
-    u16 c10;
-    u8 filler12[0x16 - 0x12];
-    u16 c16;
-    u8 filler18[0x1A - 0x18];
-    u16 c1A;
-    u8 filler1C[0x1E - 0x1C];
-    u16 c1E;
-    u8 filler20[0x22 - 0x20];
-    u16 c22;
-    u8 filler24[0x26 - 0x24];
-    u16 c26;
-    u8 filler28[0x30 - 0x28];
-    u8 level;
-};
-
 struct Widget
 {
     u16 unk0;
@@ -1278,7 +1258,7 @@ void state_tally_hero_stats(struct Owner *owner)
     else
     {
         s32 partyIdx = owner->posX;
-        struct PartyHero *hero = (struct PartyHero *)(gParty + partyIdx * PARTY_HERO_SIZE);
+        struct BroStats *hero = (struct BroStats *)(gParty + partyIdx * PARTY_HERO_SIZE);
         u8 level = hero->level;
         const struct LevelExp *levelRec = &gLevelExpTable[partyIdx][level];
         const struct LevelExp *prevRec = levelRec - 1;
@@ -1520,7 +1500,7 @@ void state_hero_entry_timeline(struct Owner *owner)
     else
     {
         s32 partyIdx = owner->posX;
-        struct PartyHero *hero = (struct PartyHero *)(gParty + partyIdx * PARTY_HERO_SIZE);
+        struct BroStats *hero = (struct BroStats *)(gParty + partyIdx * PARTY_HERO_SIZE);
         u8 *wb = gWorkBuf;
         struct Owner *arrows;
         struct Owner *cursor;
@@ -1529,12 +1509,12 @@ void state_hero_entry_timeline(struct Owner *owner)
         struct Owner *task;
         struct Figure *fig;
 
-        hero->c10 = *(u16 *)(wb + LEVELUP_STATS);
-        hero->c16 = *(u16 *)(wb + LEVELUP_STATS + 2);
-        hero->c1A = *(u16 *)(wb + LEVELUP_STATS + 4);
-        hero->c22 = *(u16 *)(wb + LEVELUP_STATS + 6);
-        hero->c1E = *(u16 *)(wb + LEVELUP_STATS + 8);
-        hero->c26 = *(u16 *)(wb + LEVELUP_STATS + 10);
+        hero->maxHpBase = *(u16 *)(wb + LEVELUP_STATS);
+        hero->maxBpBase = *(u16 *)(wb + LEVELUP_STATS + 2);
+        hero->powBase = *(u16 *)(wb + LEVELUP_STATS + 4);
+        hero->speedBase = *(u16 *)(wb + LEVELUP_STATS + 6);
+        hero->defBase = *(u16 *)(wb + LEVELUP_STATS + 8);
+        hero->stacheBase = *(u16 *)(wb + LEVELUP_STATS + 10);
         arrows = (struct Owner *)obj_spawn(0, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                            (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
         gWorld->scrollObj37C = (struct Scroll *)arrows;
@@ -1862,7 +1842,7 @@ void state_show_hero_panel(struct Owner *owner)
     if (cursor->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
     {
         s32 heroIdx = owner->posX;
-        struct PartyHero *hero = (struct PartyHero *)(gParty + heroIdx * PARTY_HERO_SIZE);
+        struct BroStats *hero = (struct BroStats *)(gParty + heroIdx * PARTY_HERO_SIZE);
         u8 *workBuf = gWorkBuf;
         u8 *bonusDigits = workBuf + HERO_PANEL_DIGITS;
         u8 level = hero->level;
@@ -1993,7 +1973,7 @@ void state_add_points_to_hero(struct Owner *owner)
     {
         u16 bcd = owner->index;
         struct DisplayEntry *entry;
-        struct PartyHero *hero;
+        struct BroStats *hero;
         u16 statValue;
         u8 *stats;
         s32 decimal;
@@ -2007,38 +1987,38 @@ void state_add_points_to_hero(struct Owner *owner)
                                      (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8,
                                      (statRow << 4) + 0x2A, 0xA8);
         ((struct WorldView *)gWorld)->entry380[statRow] = entry;
-        hero = (struct PartyHero *)(gParty + owner->posX * PARTY_HERO_SIZE);
+        hero = (struct BroStats *)(gParty + owner->posX * PARTY_HERO_SIZE);
         switch (gWorld->cursor342)
         {
         case 0:
-            hero->c10 += owner->index;
-            if (hero->c10 > 0x3E7)
-                hero->c10 = 0x3E7;
+            hero->maxHpBase += owner->index;
+            if (hero->maxHpBase > 0x3E7)
+                hero->maxHpBase = 0x3E7;
             break;
         case 1:
-            hero->c16 += owner->index;
-            if (hero->c16 > 0x3E7)
-                hero->c16 = 0x3E7;
+            hero->maxBpBase += owner->index;
+            if (hero->maxBpBase > 0x3E7)
+                hero->maxBpBase = 0x3E7;
             break;
         case 2:
-            hero->c1A += owner->index;
-            if (hero->c1A > 0x3E7)
-                hero->c1A = 0x3E7;
+            hero->powBase += owner->index;
+            if (hero->powBase > 0x3E7)
+                hero->powBase = 0x3E7;
             break;
         case 3:
-            hero->c22 += owner->index;
-            if (hero->c22 > 0x3E7)
-                hero->c22 = 0x3E7;
+            hero->speedBase += owner->index;
+            if (hero->speedBase > 0x3E7)
+                hero->speedBase = 0x3E7;
             break;
         case 4:
-            hero->c1E += owner->index;
-            if (hero->c1E > 0x3E7)
-                hero->c1E = 0x3E7;
+            hero->defBase += owner->index;
+            if (hero->defBase > 0x3E7)
+                hero->defBase = 0x3E7;
             break;
         case 5:
-            hero->c26 += owner->index;
-            if (hero->c26 > 0x3E7)
-                hero->c26 = 0x3E7;
+            hero->stacheBase += owner->index;
+            if (hero->stacheBase > 0x3E7)
+                hero->stacheBase = 0x3E7;
             break;
         }
         owner->timer = 1;
