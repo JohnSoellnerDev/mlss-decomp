@@ -3281,22 +3281,23 @@ void state_clear_menu_flag_and_end(struct Owner *owner)
  * pinned to 0 and the owner's state is cleared. */
 void state_menu_scroll_stop(struct Owner *owner)
 {
-    register struct Owner *menu asm("r2") = owner;
     struct WorldView *world = (struct WorldView *)gWorld;
-    u16 *scrollPtr = &world->scene->pos40.scroll;
-    s32 pos = *scrollPtr - 1;
-    s32 speed = menu->scrollStep, newPos;
-    if (speed < 0)
-        speed += 0xFF;
-    newPos = pos - (speed >> 8);
-    pos = 0;
-    *scrollPtr = newPos;
-    menu->scrollStep += 25;
-    scrollPtr = &world->scene->pos40.scroll;
-    if ((s16)*scrollPtr <= 0)
+    union ScenePos *pos = &world->scene->pos40;
+    s32 scrollBase = pos->scroll - 1;
+    s32 pixels = owner->scrollStep;
+
+    if (pixels < 0)
     {
-        *scrollPtr = pos;
-        menu->state = 0;
+        pixels += 0xFF;
+    }
+    pixels >>= 8;
+    pos->scroll = scrollBase - pixels;
+    owner->scrollStep += 0x19;
+    pos = &world->scene->pos40;
+    if ((s16)pos->scroll <= 0)
+    {
+        pos->scroll = 0;
+        owner->state = NULL;
     }
 }
 
