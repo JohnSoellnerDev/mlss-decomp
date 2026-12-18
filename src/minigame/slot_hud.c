@@ -15,6 +15,7 @@
 #include "stack_arg.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "actor/tween_groups.h"
 
 
 struct HudObj
@@ -122,18 +123,7 @@ struct ChildB
 
 
 struct Obj;
-void obj_destroy_sprites(struct Obj *obj, u32 flags);
-void obj_release_sprites(struct Obj *obj);
-void obj_update_sprites(struct Obj *obj);
 struct BigObj;
-struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
-void free_if_bit0(void *ptr, u32 flags);
-void free_if_bit0_b(void *ptr, u32 flags);
-void obj_copy_mode_fields(struct Obj *obj);
-void obj_update_frame_flags(struct BigObj *obj);
-void obj_set_table_44(struct Obj *obj, void *table);
-void obj_set_frame_table(struct Obj *obj, void *table);
-void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
@@ -194,12 +184,6 @@ static inline void slide_part_c_setup_inline(struct HudObj *obj)
     obj->unk6C = 0;
 }
 
-struct TweenObj;
-u32 obj_tween_step(struct TweenObj *obj);
-u8 obj_is_done(struct Obj *obj);
-void obj_set_table_fields(struct Obj *obj, void *table);
-struct ObjList;
-void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 extern const u8 gSlideOwnerJitterTableStage0[];
 extern const u8 gSlideOwnerJitterTableStage8[];
 void obj_phase_slide_a(struct SlideHud *obj)
@@ -391,10 +375,6 @@ void obj_phase_slide_a(struct SlideHud *obj)
     update_obj_list();
 }
 
-u8 obj_script_step(void *obj);
-struct Timer;
-void timer_set(struct Timer *timer, u32 frames);
-void tween_groups_set_flag_bit(u16 index, u8 value);
 extern const u8 gCountOwnerJitterTable[];
 extern const u8 gOwnerInnerScript[];
 /* Counting phase of the bonus screen, one step per frame (stage48 holds the step). The bonus counter
@@ -528,7 +508,7 @@ void obj_phase_count_b(struct SlideHud *obj)
         obj->stage48 = 5;
         break;
     case 5:
-        if (!obj_script_step(obj->board->child0))
+        if (!(u8)obj_script_step((struct BigObj *)obj->board->child0))
             break;
         {
             void *win = obj->window20;
