@@ -975,26 +975,6 @@ struct SceneBitsW
     u32 b7 : 1;
 } __attribute__((packed));
 
-struct SceneData
-{
-    u8 filler0[0x40];
-    u8 filler40[0xB0 - 0x40];
-    u32 unkB0;
-    s16 unkB4;
-    u8 filler0B6[0xD8 - 0xB6];
-    s32 targetX;
-    s32 targetY;
-    s32 targetZ;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 unkF6;
-    u8 filler0F8[0x113 - 0xF8];
-    u8 modeByte;
-    u8 filler114[0x124 - 0x114];
-    u16 unk124;
-};
-
 struct SceneFlag79Bits
 {
     u8 unk0 : 5;
@@ -1012,13 +992,6 @@ struct SceneSprite
     u8 flags12;
     u8 filler13[0x20 - 0x13];
     u8 unk20;
-};
-
-struct SceneSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
 };
 
 struct SceneStateEntry

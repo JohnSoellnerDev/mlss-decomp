@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct Actor;
+
 /* A hero or enemy figure in battle */
 struct Figure
 {
@@ -13,7 +15,9 @@ struct Figure
     s32 x; /* position, 1/0x100 pixels */
     s32 posY;
     s32 z;
-    u8 filler24[0x7E - 0x24];
+    u8 filler24[0x54 - 0x24];
+    void (*linkCallback)(struct Actor *); /* set by world_set_link_callback while ctrl bits 1-2 are 2 */
+    u8 filler58[0x7E - 0x58];
     u8 ctrl;
     u8 filler7F[0x81 - 0x7F];
     u8 flags81;
