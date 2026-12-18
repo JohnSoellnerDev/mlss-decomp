@@ -24,6 +24,7 @@
 #include "struct/sub_anim.h"
 #include "struct/sub_obj_a.h"
 #include "struct/key_flag_bits.h"
+#include "scene/scene_sprites.h"
 
 
 struct DmaSource
@@ -180,7 +181,6 @@ struct SpriteEntry
 #define SPRITE_ENTRY_UNLINKED 0x20 // SpriteEntry.flags12: taken off the sprite list (unlink_d54)
 
 extern const u16 gLookup13b4Ids[];
-void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
 extern const u16 gLookup14b8Ids[];
 
@@ -548,7 +548,7 @@ void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 o
 {
     u32 *words = desc;
 
-    obj_draw_desc_entries(obj, (u8 *)words[3], words[4], words[5], (u32)((u8 *)words[6] + ((offset << 8) + 0xF00)), count, flag, flagB);
+    obj_draw_desc_entries(obj, words[3], words[4], words[5], (s32)((u8 *)words[6] + ((offset << 8) + 0xF00)), count, flag, flagB);
 }
 
 /* Ends the object's fc mode (its 4-bit field): if the mode is 0 (idle) the resource stops its
