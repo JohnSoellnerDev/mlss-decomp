@@ -32,6 +32,7 @@
 #include "effect/effect_state.h"
 #include "field/obj_flags.h"
 #include "text/text_box.h"
+#include "struct/bro_stats.h"
 
 
 struct ScriptObj
@@ -99,18 +100,6 @@ struct VarCmd
     s16 index;
     u8 filler2[2];
     u32 word4;
-};
-
-struct FieldObj
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10[2];
-    u16 unk12;
-    u16 unk14;
-    u8 filler16[2];
-    u16 unk18;
-    u8 filler1A[0x3C - 0x1A];
 };
 
 struct FlagRec
@@ -1088,27 +1077,27 @@ u32 binary_op_and_set_var(void *ctx, u8 *obj, struct BinaryOpArgs *args, u32 var
 }
 
 /* Script command: copies one field of a party member into a script variable. args holds the variable index,
- * the party slot and the field selector: 0 = unkE, 1 = unk12, 2 = unk14, 3 = unk18. The result is stored with
+ * the party slot and the field selector: 0 = hp, 1 = maxHp, 2 = bp, 3 = maxBp. The result is stored with
  * set_var in the variable table vars, and the command returns 1 (done). */
 u32 cmd_store_obj_field(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
 {
     u32 varIndex = *args++;
-    struct FieldObj *partyMember = (struct FieldObj *)gParty + *args++;
+    struct BroStats *partyMember = (struct BroStats *)gParty + *args++;
     u32 value;
 
     switch ((s32)*args)
     {
     case 0:
-        value = partyMember->unkE;
+        value = partyMember->hp;
         break;
     case 1:
-        value = partyMember->unk12;
+        value = partyMember->maxHp;
         break;
     case 2:
-        value = partyMember->unk14;
+        value = partyMember->bp;
         break;
     case 3:
-        value = partyMember->unk18;
+        value = partyMember->maxBp;
         break;
     }
     set_var((u8 *)vars, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, (s16)varIndex, value);
