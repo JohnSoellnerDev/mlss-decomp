@@ -159,8 +159,6 @@ extern const u16 gSlotValueTable[]; /* rows of 6 */
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
 void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
-void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
-void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
 
 /* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
  * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
@@ -431,7 +429,6 @@ struct SubLo3
 
 u8 object_mode_check(void *obj);
 void apply_anim_state(void *actor, void *obj, void *src);
-void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 extern u8 *gParty;
 void obj_update_entry(u8 *task)

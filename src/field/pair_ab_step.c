@@ -27,6 +27,7 @@
 #include "struct/pair_aux.h"
 #include "struct/cell_attr.h"
 #include "struct/action246.h"
+#include "scene/scene_obj_state.h"
 
 struct PairSub
 {
@@ -184,7 +185,6 @@ enum MoveKind
     MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
 };
 
-void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 offset, ByteArg flagB);
 extern struct PartyCounts *gParty;
 extern u16 gScaleTable130c[];
 extern u16 gScaleTable132c[];

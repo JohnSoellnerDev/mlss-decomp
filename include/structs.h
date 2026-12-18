@@ -300,11 +300,6 @@ struct CountRecord
     u16 record;
 };
 
-struct CullFlag
-{
-    u8 enabled;
-} __attribute__((packed));
-
 struct DataLockBits
 {
     u8 unk0 : 2;

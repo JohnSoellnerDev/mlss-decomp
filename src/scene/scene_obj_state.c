@@ -544,9 +544,11 @@ void unlink_entry_sprites(struct SceneObj *obj)
 
 /* Draws descriptor desc through obj_draw_desc_entries. Words 3-6 of desc give the entry's data and position;
    word 6's pointer is moved by (offset << 8) + 0xF00 before the call. */
-void draw_desc_with_offset(void *obj, u32 *desc, u32 count, ByteArg flag, s32 offset, ByteArg flagB)
+void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 offset, ByteArg flagB)
 {
-    obj_draw_desc_entries(obj, (u8 *)desc[3], desc[4], desc[5], (u32)((u8 *)desc[6] + ((offset << 8) + 0xF00)), count, flag, flagB);
+    u32 *words = desc;
+
+    obj_draw_desc_entries(obj, (u8 *)words[3], words[4], words[5], (u32)((u8 *)words[6] + ((offset << 8) + 0xF00)), count, flag, flagB);
 }
 
 /* Ends the object's fc mode (its 4-bit field): if the mode is 0 (idle) the resource stops its

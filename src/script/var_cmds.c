@@ -1948,7 +1948,6 @@ struct SceneObjList {
     u8 *objs[4];
 };
 struct FieldObj;
-void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 
 u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args)
 {

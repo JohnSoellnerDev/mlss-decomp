@@ -24,8 +24,6 @@ struct Bit01Byte
     u8 rest : 6;
 };
 
-void advance_handler_slot(void);
-void move_handler_timed_callback(void);
 
 /* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
  * along its route to the next point (the direction alternates; at the path's end it wraps, bounces

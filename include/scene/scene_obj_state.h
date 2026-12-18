@@ -2,6 +2,7 @@
 #define GUARD_SCENE_SCENE_OBJ_STATE_H
 
 #include "global.h"
+#include "stack_arg.h"
 
 struct BdObj;
 struct SceneObj;
@@ -30,6 +31,7 @@ void load_table_14b8(struct SceneObj *obj);
 void load_table_13b4(struct SceneObj *obj);
 void update_entry_sprites(struct SceneObj *obj);
 void unlink_entry_sprites(struct SceneObj *obj);
+void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 offset, ByteArg flagB);
 void finish_obj_fc(struct SceneObj *obj);
 void release_obj_resource_if_idle(struct SceneObj *obj);
 void reset_obj_fc(struct SceneObj *obj, s32 flag);

@@ -533,7 +533,6 @@ void move_handler_random_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
 void start_random_move_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
 void obj_callback_apply_and_run(void *ctx, struct Enemy *obj, EnemyFn *slot);
 void setup_random_offset_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
-void move_handler_timed_callback(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_offset_target_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_random_offset_short(void *ctx, struct Enemy *obj, EnemyFn *out);
 
