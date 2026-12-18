@@ -34,7 +34,7 @@
 #include "scene/scene_obj.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void thunk_set_r0_91_jump(void);
+void umull_high(void);
 
 extern struct Sys gSys;
 
@@ -704,7 +704,7 @@ extern struct StatusScroll *gUnk_03001008;
 extern const u8 gTagIwramPtr[];
 extern u8 iwram_overlay[];
 extern const u8 gTagDriver082135c4[];
-void driver_tables_init(void *buf, const void *params);
+void text_printer_init(void *buf, const void *params);
 extern const u8 gDriverParams[];
 extern const u8 gTagSmall[];
 extern const u8 gTagGfx288[];
@@ -765,8 +765,8 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
     gUnk_03001008 = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
     gUnk_03001008->flags.bits.on = 1;
-    SET_FIELD(obj->driver, heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
-    driver_tables_init(obj->driver, gDriverParams);
+    SET_FIELD(obj->driver, heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
+    text_printer_init(obj->driver, gDriverParams);
     SET_FIELD(obj->small, heap_alloc2(0x14, 0, gTagSmall, 1));
     SET_FIELD(obj->gfx, heap_alloc(0xF1F, 0, gTagGfx288, 1));
     obj->gfxAligned = (u8 *)(((u32)obj->gfx + 0x1F) & ~0x1F);
@@ -1009,9 +1009,9 @@ void status_hblank_scroll_irq(void);
 
 u32 rand_below(u32 range, u32 seed);
 u32 mt19937_next(void);
-void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void voice_set_data_ptr(void *voice, u8 a, u8 b, void *ptr);
-u32 track_run(void *track);
+void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
+void text_set_string(void *voice, u8 a, u8 b, void *ptr);
+u32 text_print_char(void *track);
 struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
@@ -1609,8 +1609,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                 do
                 {
-                    voice_setup_params(obj->small, obj->gfxAligned, 0x1E, 8, 0, 0, 1, 4, 6, 5);
-                    voice_set_data_ptr(obj->small, 0, line + 7, gTrackDataPtrs[obj->trackIdx]);
+                    text_printer_setup(obj->small, obj->gfxAligned, 0x1E, 8, 0, 0, 1, 4, 6, 5);
+                    text_set_string(obj->small, 0, line + 7, gTrackDataPtrs[obj->trackIdx]);
                     do
                     {
                         struct TextTrack *track = obj->small;
@@ -1618,7 +1618,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                         if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                             track->text = text + 3;
-                    } while ((u16)track_run(obj->small) != 0);
+                    } while ((u16)text_print_char(obj->small) != 0);
                     obj->trackIdx++;
                     rows++;
                     line += 7;

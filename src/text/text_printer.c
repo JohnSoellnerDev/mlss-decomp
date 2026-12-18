@@ -6,11 +6,11 @@
 /* The text printer: draws strings glyph by glyph into tile buffers through the ARM routines of the
    IWRAM overlay (iwram_overlay), runs the text control codes and measures strings for alignment. */
 
-extern void *gUnk_03001074;
-extern u32 *gUnk_03001070;
+extern void *gTextControlHandler;
+extern u32 *gTextFonts;
 u32 arc_tan2(s32 x, s32 y);
 void cpu_set(const void *src, void *dst, u32 ctl);
-void thunk_set_r0_91_jump(void);
+void umull_high(void);
 
 struct SoundVoiceFlags
 {
@@ -49,73 +49,73 @@ struct TextWidth
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
 void *memcpy(void *dst, const void *src, unsigned long n);
-u32 track_scan(struct TextPrinter printer);
-u32 load_table_03001070(u32 *p, u32 i);
+u32 text_measure_line(struct TextPrinter printer);
+u32 text_set_font(u32 *p, u32 i);
 
 extern u8 iwram_overlay[];
-extern u32 gUnk_03001040[];
-/* Sets up the text printer: `fonts` becomes the font table (gUnk_03001070, command 0x4n picks
- * entry n) and the control-code handler (gUnk_03001074) is cleared. Without a buffer the 12
- * routines of the gUnk_03001040 table run from ROM (iwram_overlay); with one, the code from
- * iwram_overlay up to the end of this code (thunk_set_r0_91_jump) is copied there and the table points at the copies.
+extern u32 gTextRoutines[];
+/* Sets up the text printer: `fonts` becomes the font table (gTextFonts, command 0x4n picks
+ * entry n) and the control-code handler (gTextControlHandler) is cleared. Without a buffer the 12
+ * routines of the gTextRoutines table run from ROM (iwram_overlay); with one, the code from
+ * iwram_overlay up to the end of this code (umull_high) is copied there and the table points at the copies.
  * Returns the end of the copy in the buffer, or NULL. */
-u8 *driver_tables_init(u8 *ramBuf, u32 *fonts)
+u8 *text_printer_init(u8 *ramBuf, u32 *fonts)
 {
     register u32 romBase asm("r4");
     register u32 routine asm("r0");
     u32 size;
 
-    gUnk_03001070 = fonts;
-    gUnk_03001074 = 0;
+    gTextFonts = fonts;
+    gTextControlHandler = 0;
     if (ramBuf == 0)
     {
-        gUnk_03001040[0] = routine = (u32)iwram_overlay;
-        gUnk_03001040[1] = routine = (u32)(iwram_overlay + 0x1D4);
-        gUnk_03001040[2] = routine = (u32)(iwram_overlay + 0x45C);
-        gUnk_03001040[3] = routine = (u32)(iwram_overlay + 0x4F4);
-        gUnk_03001040[4] = routine = (u32)(iwram_overlay + 0x70);
-        gUnk_03001040[5] = routine = (u32)(iwram_overlay + 0x270);
-        gUnk_03001040[6] = routine = (u32)(iwram_overlay + 0x5D4);
-        gUnk_03001040[7] = routine = (u32)(iwram_overlay + 0x6D0);
-        gUnk_03001040[8] = routine = (u32)(iwram_overlay + 0x124);
-        gUnk_03001040[9] = routine = (u32)(iwram_overlay + 0x368);
-        gUnk_03001040[10] = routine = (u32)(iwram_overlay + 0x840);
-        gUnk_03001040[11] = routine = (u32)(iwram_overlay + 0x968);
+        gTextRoutines[0] = routine = (u32)iwram_overlay;
+        gTextRoutines[1] = routine = (u32)(iwram_overlay + 0x1D4);
+        gTextRoutines[2] = routine = (u32)(iwram_overlay + 0x45C);
+        gTextRoutines[3] = routine = (u32)(iwram_overlay + 0x4F4);
+        gTextRoutines[4] = routine = (u32)(iwram_overlay + 0x70);
+        gTextRoutines[5] = routine = (u32)(iwram_overlay + 0x270);
+        gTextRoutines[6] = routine = (u32)(iwram_overlay + 0x5D4);
+        gTextRoutines[7] = routine = (u32)(iwram_overlay + 0x6D0);
+        gTextRoutines[8] = routine = (u32)(iwram_overlay + 0x124);
+        gTextRoutines[9] = routine = (u32)(iwram_overlay + 0x368);
+        gTextRoutines[10] = routine = (u32)(iwram_overlay + 0x840);
+        gTextRoutines[11] = routine = (u32)(iwram_overlay + 0x968);
         return 0;
     }
     romBase = (u32)iwram_overlay;
-    size = (u32)thunk_set_r0_91_jump - romBase;
+    size = (u32)umull_high - romBase;
     cpu_set((void *)romBase, ramBuf, (size << 10) >> 11);
-    gUnk_03001040[0] = (u32)ramBuf;
+    gTextRoutines[0] = (u32)ramBuf;
     routine = (u32)(iwram_overlay + 0x1D4);
-    gUnk_03001040[1] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[1] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x45C);
-    gUnk_03001040[2] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[2] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x4F4);
-    gUnk_03001040[3] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[3] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x70);
-    gUnk_03001040[4] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[4] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x270);
-    gUnk_03001040[5] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[5] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x5D4);
-    gUnk_03001040[6] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[6] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x6D0);
-    gUnk_03001040[7] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[7] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x124);
-    gUnk_03001040[8] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[8] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x368);
-    gUnk_03001040[9] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[9] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x840);
-    gUnk_03001040[10] = (u32)ramBuf - (romBase - routine);
+    gTextRoutines[10] = (u32)ramBuf - (romBase - routine);
     routine = (u32)(iwram_overlay + 0x968);
     romBase -= routine;
     romBase = (u32)ramBuf - romBase;
-    gUnk_03001040[11] = romBase;
+    gTextRoutines[11] = romBase;
     return ramBuf + size;
 }
 
 /* Draws glyph `ch` of `font` at (x, y - height) into the tile buffer `dst` (pitch in tiles), as
-   psg_wave_setup does; track_run has it inlined. */
+   text_draw_glyph does; text_print_char has it inlined. */
 static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {
     u8 hdr;
@@ -138,11 +138,11 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
     if (color > 13)
         color = 14;
     color *= 0x11111111;
-    ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gUnk_03001040[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, width, color, shift << 2, pitch, font, 0x11111111);
+    ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gTextRoutines[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, width, color, shift << 2, pitch, font, 0x11111111);
 }
 
-void track_command(struct TextPrinter *printer, u32 noScan);
-u32 track_run(struct TextPrinter *printer)
+void text_run_command(struct TextPrinter *printer, u32 noScan);
+u32 text_print_char(struct TextPrinter *printer)
 {
     u16 c;
 
@@ -155,7 +155,7 @@ u32 track_run(struct TextPrinter *printer)
 
         TEXT_FLAGS(printer)->bit5 = 1;
         memcpy(&copy, printer, 0x14);
-        measure = ((u32 (*)(struct TextPrinter))track_scan)(copy);
+        measure = ((u32 (*)(struct TextPrinter))text_measure_line)(copy);
         printer->y += measure + ((struct { s8 lo : 4; s8 hi : 4; } *)&printer->unk10)->hi;
         switch ((u32)TEXT_FLAGS(printer)->align)
         {
@@ -174,7 +174,7 @@ u32 track_run(struct TextPrinter *printer)
     {
         c = ((u8 *)printer->text)[1] | 0xFF00;
         printer->text = (u8 *)printer->text + 2;
-        track_command(printer, 0);
+        text_run_command(printer, 0);
         return c;
     }
     if (c == 0x20)
@@ -220,10 +220,10 @@ u32 track_run(struct TextPrinter *printer)
 /* Runs the text command byte just read (text[-1]):
      0x00       end: clear flags bit 5      0x01-0x1F  control code for the installed handler
      0x2n       levels.cur = base + n       0x30-0x33  flags bits 0-1 = n
-     0x34-0x36  align the line left/center/right (measures it with track_scan unless noScan)
+     0x34-0x36  align the line left/center/right (measures it with text_measure_line unless noScan)
      0x37-0x38  flags bit 4 = n & 1         0x4n       use font n
      0x5n       flags16.table = n           0x60-0xDF  move the cursor right/left/down/up by 1-32 */
-void track_command(struct TextPrinter *printer, u32 noScan)
+void text_run_command(struct TextPrinter *printer, u32 noScan)
 {
     u8 cmd = ((u8 *)printer->text)[-1];
 
@@ -231,8 +231,8 @@ void track_command(struct TextPrinter *printer, u32 noScan)
     {
         if ((cmd & 0x1F) == 0)
             TEXT_FLAGS(printer)->bit5 = 0;
-        else if (gUnk_03001074 != NULL)
-            ((void (*)(struct TextPrinter *, u32))gUnk_03001074)(printer, noScan);
+        else if (gTextControlHandler != NULL)
+            ((void (*)(struct TextPrinter *, u32))gTextControlHandler)(printer, noScan);
     }
     else if (cmd < 0x30)
     {
@@ -261,7 +261,7 @@ void track_command(struct TextPrinter *printer, u32 noScan)
 
                 // Measure the rest of the line on a copy; its width in pixels is the upper half.
                 memcpy(&copy, printer, 0x14);
-                measure = ((u32 (*)(struct TextPrinter))track_scan)(copy);
+                measure = ((u32 (*)(struct TextPrinter))text_measure_line)(copy);
                 if (TEXT_FLAGS(printer)->align != arg - 4)
                 {
                     TEXT_FLAGS(printer)->align = arg - 4;
@@ -287,7 +287,7 @@ void track_command(struct TextPrinter *printer, u32 noScan)
     }
     else if (cmd < 0x50)
     {
-        load_table_03001070((u32 *)printer, cmd & 0xF);
+        text_set_font((u32 *)printer, cmd & 0xF);
     }
     else if (cmd < 0x60)
     {
@@ -314,7 +314,7 @@ void track_command(struct TextPrinter *printer, u32 noScan)
 /* Measures a text run without drawing it, for alignment: returns the tallest glyph height in the low 16 bits and
  * the widest x reached in the high 16 bits. Stops at the 0 terminator, or when a command clears bit5 (the line
  * ends). Works on a copy of the printer, so the caller's position is left alone. */
-u32 track_scan(struct TextPrinter printer)
+u32 text_measure_line(struct TextPrinter printer)
 {
     u32 *glyphs;
     u8 glyphHeader;
@@ -337,7 +337,7 @@ u32 track_scan(struct TextPrinter printer)
         if (ch == 0xFF)
         {
             printer.text = (u8 *)printer.text + 2;
-            track_command(&printer, 1);
+            text_run_command(&printer, 1);
             continue;
         }
         if (ch == 0x20)
@@ -380,11 +380,11 @@ u32 track_scan(struct TextPrinter printer)
     }
 }
 
-/* Measures a text block the way track_scan does, but across line breaks: each new line starts at
+/* Measures a text block the way text_measure_line does, but across line breaks: each new line starts at
  * x 0 below the previous one (the line spacing comes from the printer's levels). Returns the
  * block's bottom in the low 16 bits and its right edge (plus the right margin) in the high 16,
  * with the 0x20 of the first line removed again. */
-u32 track_voice_step(struct TextPrinter printer)
+u32 text_measure_block(struct TextPrinter printer)
 {
     u32 *glyphs;
     u8 hdr;
@@ -405,7 +405,7 @@ u32 track_voice_step(struct TextPrinter printer)
         struct TextPrinter copy;
 
         memcpy(&copy, &printer, 0x14);
-        printer.y -= track_scan(copy);
+        printer.y -= text_measure_line(copy);
     }
     else
     {
@@ -434,7 +434,7 @@ u32 track_voice_step(struct TextPrinter printer)
         if (ch == 0xFF)
         {
             printer.text = (u8 *)printer.text + 2;
-            track_command(&printer, 1);
+            text_run_command(&printer, 1);
             continue;
         }
         if (ch == 0x20)
@@ -469,16 +469,16 @@ u32 track_voice_step(struct TextPrinter printer)
     }
 }
 
-/* Stores font table entry `font` (from gUnk_03001070) in the text printer's font word (printer[1]). Returns 0. */
-u32 load_table_03001070(u32 *printer, u32 font)
+/* Stores font table entry `font` (from gTextFonts) in the text printer's font word (printer[1]). Returns 0. */
+u32 text_set_font(u32 *printer, u32 font)
 {
-    printer[1] = gUnk_03001070[font];
+    printer[1] = gTextFonts[font];
     return 0;
 }
 
 /* Starts a new string in a text printer: sets its cursor to (x, y), points it at text, clears the
  * flag bit 5 and returns the previous string pointer. */
-void *voice_set_data_ptr(struct TextPrinter *printer, u8 x, u8 y, void *text)
+void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
 {
     void *oldText = printer->text;
     printer->x = x;
@@ -508,12 +508,12 @@ static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 table
 {
     set_spacing(printer, dx, dy, mask);
     ((struct TextFlags16 *)&printer->flags)->table = table;
-    load_table_03001070((u32 *)printer, font);
+    text_set_font((u32 *)printer, font);
 }
 
 /* Sets up a text printer on a 32-byte aligned buffer: line width, margins, spacing, flag table,
  * font and levels. Returns 0, or -1 when buf is not aligned. */
-s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font)
+s32 text_printer_setup(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font)
 {
     s32 ret;
     u32 mask;
@@ -540,7 +540,7 @@ s32 voice_setup_params(struct TextPrinter *printer, u32 buf, u32 width, u8 leftM
     return ret;
 }
 
-void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
+void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {
     u8 hdr;
     u8 w;
@@ -562,11 +562,11 @@ void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 col
     if (color > 13)
         color = 14;
     color *= 0x11111111;
-    ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gUnk_03001040[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, wb, color, shift << 2, pitch, font, 0x11111111);
+    ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gTextRoutines[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, wb, color, shift << 2, pitch, font, 0x11111111);
 }
 
-/* Installs fn as the text printer's control-code handler (gUnk_03001074, called for bytes 0x01-0x1F). */
-void set_03001074(void *fn)
+/* Installs fn as the text printer's control-code handler (gTextControlHandler, called for bytes 0x01-0x1F). */
+void text_set_control_handler(void *fn)
 {
-    gUnk_03001074 = fn;
+    gTextControlHandler = fn;
 }

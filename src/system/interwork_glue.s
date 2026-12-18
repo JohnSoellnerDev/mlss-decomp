@@ -27,12 +27,12 @@
 	func_end sub_081DE84C
 
 @ rand_below(n, r): a number below n from the random word r, the high word of the 64-bit
-@ product n * r (thunk_set_r0_91_jump, ARM).
+@ product n * r (umull_high, ARM).
 	thumb_func_start rand_below
 	bx pc
 	mov r8, r8
 	func_end rand_below
 
 	arm_func_start sub_081DE854
-	b thunk_set_r0_91_jump
+	b umull_high
 	func_end sub_081DE854

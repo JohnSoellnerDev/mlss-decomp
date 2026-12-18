@@ -316,18 +316,18 @@ void obj_emit_oam(void)
 }
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void thunk_set_r0_91_jump(void);
+void umull_high(void);
 
-void voice_setup_params(void *track, void *src, u32 pitch, u32 a3, u32 a4, u32 a5, u32 a6,
+void text_printer_setup(void *track, void *src, u32 pitch, u32 a3, u32 a4, u32 a5, u32 a6,
                         u32 a7, u32 a8, u32 a9);
-void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
-u32 track_run(void *printer);
+void *text_set_string(void *printer, u8 x, u8 y, void *text);
+u32 text_print_char(void *printer);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern u8 **gVoiceListTable[];
 extern u8 *gBgRequestPtr;
 struct WinObj;
 struct TextBox;
-void driver_tables_init(void *block, const void *params);
+void text_printer_init(void *block, const void *params);
 extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
@@ -431,8 +431,8 @@ struct AnimWinFlags
     u8 rest : 7;
 };
 
-/* The text printer (struct TextPrinter in text/text_printer.c; voice_setup_params sets it up,
-   voice_set_data_ptr starts a string, track_run draws its next glyph). */
+/* The text printer (struct TextPrinter in text/text_printer.c; text_printer_setup sets it up,
+   text_set_string starts a string, text_print_char draws its next glyph). */
 struct TextPrinter
 {
     u8 filler0[8];
@@ -761,8 +761,8 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     v = -1;
     ((s16 *) sys16)[1] = v;
   }
-  tb->unk34 = heap_alloc(((u32) thunk_set_r0_91_jump) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
-  driver_tables_init(tb->unk34, gDriverParams);
+  tb->unk34 = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
+  text_printer_init(tb->unk34, gDriverParams);
   tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);
   tb->unk24 = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
   aligned = (((u32) tb->unk24) + 0x1F) & (~0x1F);
@@ -1254,8 +1254,8 @@ u32 apply_display_flags(struct TextBox *tb)
    buffer obj->unk28 (0x2000 bytes: one 16-pixel row of 32 tiles per item) and copies it to VRAM
    tile 0x80 (0x06001000): through the DMA queue when `queue` is set, at once otherwise. Item 2 is
    drawn in colour 7 instead of 5 unless the link mode is 1. A FF 0B 01 control code at the cursor
-   is skipped. (voice_setup_params = text printer init, voice_set_data_ptr = start a string,
-   track_run = draw the next glyph, 0 at the end; gVoiceListTable = each item's string per language.) */
+   is skipped. (text_printer_setup = text printer init, text_set_string = start a string,
+   text_print_char = draw the next glyph, 0 at the end; gVoiceListTable = each item's string per language.) */
 void load_tiles_and_voice(struct WinObj *obj, u32 queue)
 {
     s32 item;
@@ -1268,14 +1268,14 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
         /* printer, tiles, line width 32 tiles, margins 4/0, spacing 0/1, space width 2, colour, font 0 */
         if (gSys.linkMode != 1 && item == 2)
         {
-            voice_setup_params(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, item, 7, 0);
+            text_printer_setup(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, item, 7, 0);
         }
         else
         {
-            voice_setup_params(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, 2, 5, 0);
+            text_printer_setup(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, 2, 5, 0);
         }
         /* x 0, y = item * 16 + 2; the string's 2-byte header is skipped */
-        voice_set_data_ptr(obj->unk38, 0, (u8)((item << 4) + 2),
+        text_set_string(obj->unk38, 0, (u8)((item << 4) + 2),
                            gVoiceListTable[item][((u32)obj->unk3C << 28) >> 29] + 2);
         item++;
         do
@@ -1287,7 +1287,7 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
             {
                 printer->text = text + 3;
             }
-            ch = (u16)track_run(obj->unk38);
+            ch = (u16)text_print_char(obj->unk38);
         } while (ch != 0);
     } while (item <= 3);
 
@@ -1345,8 +1345,8 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
         is_top = (u8)(line ^ 1) & 1;
         if (is_top)
         {
-            voice_setup_params(tb->unk38, (u8 *)tb->unk2C + page * 0x4B00, (s16)width, (u8)margin, 0, 0, 1, 2, 5, 0);
-            voice_set_data_ptr(tb->unk38, 0, (u8)(top_tile + y_off), top_text + 2);
+            text_printer_setup(tb->unk38, (u8 *)tb->unk2C + page * 0x4B00, (s16)width, (u8)margin, 0, 0, 1, 2, 5, 0);
+            text_set_string(tb->unk38, 0, (u8)(top_tile + y_off), top_text + 2);
             do
             {
                 struct TextPrinter *printer = tb->unk38;
@@ -1354,7 +1354,7 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
 
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
-            } while ((u16)track_run(tb->unk38) != 0);
+            } while ((u16)text_print_char(tb->unk38) != 0);
             map_dst = (u16 *)((u8 *)tb->unk30 + page * 0x500);
             tile_num = 0xE001;
             for (y = 0; y < 16; y++)
@@ -1367,8 +1367,8 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
         }
         else
         {
-            voice_setup_params(tb->unk38, (u8 *)tb->unk2C + page * 0x4B00, (s16)width, (u8)margin, 0, 0, 1, 2, 5, 0);
-            voice_set_data_ptr(tb->unk38, 0, (u8)(y_off + bottom_tile), bottom_text + 2);
+            text_printer_setup(tb->unk38, (u8 *)tb->unk2C + page * 0x4B00, (s16)width, (u8)margin, 0, 0, 1, 2, 5, 0);
+            text_set_string(tb->unk38, 0, (u8)(y_off + bottom_tile), bottom_text + 2);
             do
             {
                 struct TextPrinter *printer = tb->unk38;
@@ -1376,7 +1376,7 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
 
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
-            } while ((u16)track_run(tb->unk38) != 0);
+            } while ((u16)text_print_char(tb->unk38) != 0);
         }
     }
 }
@@ -1428,7 +1428,7 @@ struct AnimWin;
 void window_anim_step(struct AnimWin *win);
 extern const u8 gLangBoxSizes[];
 extern const u8 gText[];
-void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
+void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 void textbox_place_style(struct TextboxObj *obj);
 void textbox_place_rect(struct TextboxObj *obj, s32 w, s32 h);
 extern const u8 gTagBoxTask[];
@@ -1476,8 +1476,8 @@ void textbox_setup_tiles(struct TextboxObj *obj)
     margin = &gBoxStyleVoice[styleIdx * 4];
     voiceId = *(u16 *)(gBoxStyleVoice + voiceOff);
     text = ((u8 **)(gText + 0x110EC0))[styleIdx];
-    voice_setup_params(obj->unk38, obj->unk2C, (s16)boxWidth, *margin, 0, 0, 1, 2, 5, 3);
-    voice_set_data_ptr(obj->unk38, 0, (u8)(voiceId + 1), text + 2);
+    text_printer_setup(obj->unk38, obj->unk2C, (s16)boxWidth, *margin, 0, 0, 1, 2, 5, 3);
+    text_set_string(obj->unk38, 0, (u8)(voiceId + 1), text + 2);
     do
     {
         struct VoiceTrack *track = obj->unk38;
@@ -1486,7 +1486,7 @@ void textbox_setup_tiles(struct TextboxObj *obj)
         /* skip a leading FF 0B 01 command */
         if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
             track->data = data + 3;
-    } while ((track_run(obj->unk38) << 16) != 0);
+    } while ((text_print_char(obj->unk38) << 16) != 0);
     map = obj->unk30;
     tile = 0xE001;
     for (row = 0; row < 16; row++)
@@ -1714,8 +1714,8 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   }
   gUnk_02000080 = 0x7FFF;
   gSys.bgPalDirty = 0xFFFF;
-  obj->unk2C = heap_alloc(((u32) thunk_set_r0_91_jump) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
-  driver_tables_init(obj->unk2C, gDriverParams);
+  obj->unk2C = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
+  text_printer_init(obj->unk2C, gDriverParams);
   obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
   obj->unk20 = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
   obj->unk24 = (void *) ((((u32) obj->unk20) + 0x1F) & 0xFFFFFFE0);
@@ -1732,8 +1732,8 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     track[0] = 0xFF;
     track[1] = 0x35;
     cpu_set(((u8 *) trackSrc) + 2, track + 2, 0x7F);
-    voice_setup_params(obj->unk30, ((u8 *) obj->unk24) + (channel * 0x3C00), (s16) boxW, 0, 0, 0, 1, 2, 5, 3);
-    voice_set_data_ptr(obj->unk30, 0, (u8) voiceId, track);
+    text_printer_setup(obj->unk30, ((u8 *) obj->unk24) + (channel * 0x3C00), (s16) boxW, 0, 0, 0, 1, 2, 5, 3);
+    text_set_string(obj->unk30, 0, (u8) voiceId, track);
     offset = channel * 0x800;
     next = channel + 1;
     do
@@ -1745,7 +1745,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
         tr->data = d + 3;
       }
     }
-    while ((track_run(obj->unk30) << 16) != 0);
+    while ((text_print_char(obj->unk30) << 16) != 0);
     row8 = ((u8 *) obj->unk28) + offset;
     tile = 0xE001;
     for (row = 0; row < 16; row++)
@@ -2093,8 +2093,8 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     gUnk_02000080 = 0x7FFF;
     sys = &gSys;
     sys->bgPalDirty = 0xFFFF;
-    obj->unk2C = heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
-    driver_tables_init(obj->unk2C, gDriverParams);
+    obj->unk2C = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
+    text_printer_init(obj->unk2C, gDriverParams);
     obj->unk30 = heap_alloc2(0x14, 0, gTagVoice, 1);
     obj->unk20 = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
     obj->unk24 = (void *)(((u32)obj->unk20 + 0x1F) & 0xFFFFFFE0);
@@ -2105,8 +2105,8 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
     box_sizes = gLangBoxSizes;
     box_w = *(const u16 *)(box_sizes + (sys->lang << 2));
-    voice_setup_params(obj->unk30, obj->unk24, box_w, 0, 0, 0, 1, 2, 5, 0);
-    voice_set_data_ptr(obj->unk30, 0, 0x48, (void *)(text_ptr + 2));
+    text_printer_setup(obj->unk30, obj->unk24, box_w, 0, 0, 0, 1, 2, 5, 0);
+    text_set_string(obj->unk30, 0, 0x48, (void *)(text_ptr + 2));
     do
     {
         struct VoiceTrack *track = obj->unk30;
@@ -2114,7 +2114,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
 
         if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
             track->data = data + 3;
-    } while ((track_run(obj->unk30) << 16) != 0);
+    } while ((text_print_char(obj->unk30) << 16) != 0);
     tilemap = obj->unk28;
     tile_num = 0xE001;
     y = 0;

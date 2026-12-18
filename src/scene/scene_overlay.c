@@ -37,15 +37,15 @@
 extern struct Sys gSys;
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void thunk_set_r0_91_jump(void);
+void umull_high(void);
 extern u16 gUnk_02000050[];
 extern const u8 gText[];
 extern u16 gUnk_02000080;
-void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
-u32 track_run(void *printer);
+void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
+void *text_set_string(void *printer, u8 x, u8 y, void *text);
+u32 text_print_char(void *printer);
 void cpu_fast_set(const void *src, void *dst, u32 ctl);
-void driver_tables_init(void *block, const void *params);
+void text_printer_init(void *block, const void *params);
 extern u8 iwram_overlay[];
 extern const u8 gDriverParams[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
@@ -285,15 +285,15 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         obj->sprites58[j]->y = ((const u16 *)gOverlayOamTemplate)[j * 2 + 1];
         obj->sprites58[j]->flags12 |= 0x10;
     }
-    obj->heap28 = heap_alloc((u32)thunk_set_r0_91_jump - (u32)iwram_overlay, 0, gTagBbwf, 1);
-    driver_tables_init(obj->heap28, gDriverParams);
+    obj->heap28 = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagBbwf, 1);
+    text_printer_init(obj->heap28, gDriverParams);
     obj->heap2C = heap_alloc2(0x14, 0, gTagBbwi, 1);
     obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
     obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
-    voice_setup_params(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
+    text_printer_setup(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
     if (obj->flags34.bits.hasSave)
     {
-        voice_set_data_ptr(obj->heap2C, 0, 0x2B, (void *)(((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
+        text_set_string(obj->heap2C, 0, 0x2B, (void *)(((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
         do
         {
             struct VoiceTrack *voice = obj->heap2C;
@@ -301,13 +301,13 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
 
             if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
                 voice->data = d + 3;
-        } while ((track_run(obj->heap2C) << 16) != 0);
+        } while ((text_print_char(obj->heap2C) << 16) != 0);
     }
     voiceId = 0x45;
     choice = gStyleRecordPtrs[style];
     lang = &gSysLang;
 next:
-    voice_set_data_ptr(obj->heap2C, 0, voiceId, choice->text[*lang] + 2);
+    text_set_string(obj->heap2C, 0, voiceId, choice->text[*lang] + 2);
     do
     {
         void *voice = obj->heap2C;
@@ -317,7 +317,7 @@ next:
         tr = voice;
         if (c == 0xFF && d[1] == 0x0B && d[2] == 1)
             tr->data = d + 3;
-        more = track_run(tr);
+        more = text_print_char(tr);
     } while (more != 0);
     do
     {
@@ -330,14 +330,14 @@ next:
 done:
     cpu_fast_set(obj->tiles24, (void *)0x06000000, 0x800);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles24, 0x1800);
-    voice_setup_params(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
+    text_printer_setup(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
     if (obj->flags34.bits.hasSave)
     {
         u8 *save = obj->save40;
         u8 *bro = save + (((u32)save[0] << 28) >> 31) * 12;
 
         text = (void *)area_table_lookup_081240AC(*(u16 *)(bro + 4));
-        voice_set_data_ptr(obj->heap2C, 0, 0, text);
+        text_set_string(obj->heap2C, 0, 0, text);
         do
         {
             void *voice = obj->heap2C;
@@ -352,12 +352,12 @@ done:
                 else if (d[1] == 0x0B && d[2] == 1)
                     tr->data = d + 3;
             }
-        } while ((u16)track_run(tr) != 0);
+        } while ((u16)text_print_char(tr) != 0);
     }
     for (k = 0; k < obj->selMax38;)
     {
         text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].area);
-        voice_set_data_ptr(obj->heap2C, 0, (u8)(++k << 4), text);
+        text_set_string(obj->heap2C, 0, (u8)(++k << 4), text);
         do
         {
             void *voice = obj->heap2C;
@@ -372,7 +372,7 @@ done:
                 else if (d[1] == 0x0B && d[2] == 1)
                     tr->data = d + 3;
             }
-        } while ((u16)track_run(tr) != 0);
+        } while ((u16)text_print_char(tr) != 0);
     }
     cpu_fast_set(obj->tiles24, (void *)0x06002000, 0x600);
     map = obj->heap20;

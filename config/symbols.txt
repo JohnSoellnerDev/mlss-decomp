@@ -178,10 +178,10 @@
 03001030 gUnk_03001030 ram
 03001034 gMemRoutines ram
 03001038 gMathRoutines ram
-03001040 gUnk_03001040 ram
-03001070 gUnk_03001070 ram
-03001074 gUnk_03001074 ram
-03001078 gUnk_03001078 ram
+03001040 gTextRoutines ram
+03001070 gTextFonts ram
+03001074 gTextControlHandler ram
+03001078 gRandomState ram
 03001080 sub_03001080_1 ram
 0300111C sub_0300111c_1 ram
 0300117C sub_0300117c_0 ram
@@ -7006,21 +7006,21 @@
 081995D8 gSineTable data size=80
 08199658 gCosineTable data size=200
 08199858 iwram_overlay data size=C98
-0819A4F0 thunk_set_r0_91_jump arm
+0819A4F0 umull_high arm
 0819A4F8 mem_routines_init thumb
 0819A544 vcount_store thumb
 0819A554 atan2_angle thumb
 0819A56C math_routines_init thumb
-0819A5C0 driver_tables_init thumb
-0819A6F8 track_run thumb
-0819A95C track_command thumb
-0819AAFC track_scan thumb
-0819AC40 track_voice_step thumb
-0819AE1C load_table_03001070 thumb
-0819AE30 voice_set_data_ptr thumb
-0819AE4C voice_setup_params thumb
-0819AF1C psg_wave_setup thumb
-0819AFF8 set_03001074 thumb
+0819A5C0 text_printer_init thumb
+0819A6F8 text_print_char thumb
+0819A95C text_run_command thumb
+0819AAFC text_measure_line thumb
+0819AC40 text_measure_block thumb
+0819AE1C text_set_font thumb
+0819AE30 text_set_string thumb
+0819AE4C text_printer_setup thumb
+0819AF1C text_draw_glyph thumb
+0819AFF8 text_set_control_handler thumb
 0819B004 mt19937_next thumb
 0819B20C mt19937_seed thumb
 0819B2D8 pitch_table_lookup thumb

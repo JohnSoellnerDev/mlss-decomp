@@ -481,7 +481,7 @@ struct TextLevels
 
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
-void track_command(struct TextPrinter *printer, u32 noScan);
+void text_run_command(struct TextPrinter *printer, u32 noScan);
 
 /* One hero's record in gParty (Mario, then Luigi). */
 struct PartyHero
@@ -529,8 +529,8 @@ struct VarBlock
 };
 
 
-void voice_setup_params(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
-void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
+void text_printer_setup(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
+void text_set_string(void *voice, u32 a, u32 b, void *ptr);
 void *memcpy(void *dst, const void *src, unsigned long n);
 extern u8 gTagSlots[];
 extern u32 gDecPowers[];
@@ -676,7 +676,7 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
                 ctrlCode = 0;
             ch = ((u8 *)printer.text)[2];
             printer.text = (u8 *)printer.text + 2;
-            track_command(&printer, 1);
+            text_run_command(&printer, 1);
             if (ctrlCode == 0x11 && ch == 1)
             {
                 if (ch & mode)
@@ -759,7 +759,7 @@ struct TextStreamState
 #define TEXT_CODE_NUMBER 0x0F       /* insert *number, unpadded */
 #define TEXT_CODE_NUMBER_WIDTH 0x10 /* insert *number right-aligned in (argument) digits */
 
-/* The text window's control-code hook (set_03001074). `code` is the byte the window has just read;
+/* The text window's control-code hook (text_set_control_handler). `code` is the byte the window has just read;
  * codes above TEXT_CODE_RETURN take one argument byte, which is skipped. The insert codes save the
  * cursor and point it at the inserted string (an item name or a number) instead; the
  * TEXT_CODE_RETURN at that string's end goes back to the saved cursor. Nothing when `advance` is 0. */
@@ -945,7 +945,7 @@ extern u8 gWindowData[];
 extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
-void set_03001074(void *fn);
+void text_set_control_handler(void *fn);
 
 struct WindowData
 {
@@ -968,7 +968,7 @@ void text_window_open(void)
     vu32 *dma3;
 
     load_engine_block();
-    set_03001074(text_stream_step);
+    text_set_control_handler(text_stream_step);
     boxSlot = &gUnk_03000FB8;
     box = heap_alloc_raw(1, 0x34, gTagWindow);
     *boxSlot = box;
@@ -1212,9 +1212,9 @@ u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
 {
     struct TextPrinter voice[2];
 
-    voice_setup_params(&voice[0], 0, 0x20, 0, 0, 0, 0, 6, 1,
+    text_printer_setup(&voice[0], 0, 0x20, 0, 0, 0, 0, 6, 1,
                        ((struct TextObj *)state->unk4)->unk1B7 >> 5);
-    voice_set_data_ptr(&voice[0], 0, 0, data);
+    text_set_string(&voice[0], 0, 0, data);
     memcpy(&voice[1], &voice[0], 0x14);
     return layout_text_run(voice[1], mode);
 }

@@ -39,7 +39,7 @@ extern u8 *gWorkBuf;
 extern u8 gUnk_02000420[];
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];
-void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
+void text_draw_glyph(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 
 /* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
 struct FramePose
@@ -125,7 +125,7 @@ next:
             goto check;
         glyph = *text++;
     }
-    psg_wave_setup(base, maxTiles, x, y, (u32)fonts[fontIdx], glyph, palette, 0);
+    text_draw_glyph(base, maxTiles, x, y, (u32)fonts[fontIdx], glyph, palette, 0);
     nextX = x + 1;
     x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF);
 check:
@@ -171,7 +171,7 @@ void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 p
         value *= 10;
         digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place);
         glyph = digit + '0';
-        psg_wave_setup(base, maxTiles, x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, (u32)font, (u8)glyph, palette, 0);
+        text_draw_glyph(base, maxTiles, x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, (u32)font, (u8)glyph, palette, 0);
         x += 7;
         value -= digit * place;
     }

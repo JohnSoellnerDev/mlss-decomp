@@ -1651,8 +1651,8 @@ extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
 
-void voice_setup_params(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-s32 track_run(void *voice);
+void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
+s32 text_print_char(void *voice);
 
 extern struct Sys gSys;
 
@@ -2754,7 +2754,7 @@ void start_voice_message(struct Owner *owner)
     fill_slot(gWorld->slot4, 4, 0x90);
     tiles = slot_block_ptr(gWorld->slot4, 4);
     voice = &gWorld->voice29C;
-    voice_setup_params(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
+    text_printer_setup(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
     owner->flag18 = measure_text(3, (void *)text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
@@ -2767,7 +2767,7 @@ void start_voice_message(struct Owner *owner)
     {
         if (voice->unkC < 0)
             break;
-        more = track_run(voice);
+        more = text_print_char(voice);
     } while (more != 0);
     gWorld->flags0B.bits.bit6 = 0;
     owner->state = (void (*)(struct Owner *))scroll_text_step;
@@ -2822,7 +2822,7 @@ void update_voice_message(struct Owner *owner)
                 {
                     break;
                 }
-                more = track_run(voice);
+                more = text_print_char(voice);
             } while (more != 0);
             owner->startY = 0;
         }

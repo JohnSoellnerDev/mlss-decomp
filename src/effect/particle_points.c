@@ -5522,8 +5522,8 @@ s32 sub_080E5420(struct MeshFace *face)
 }
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void thunk_set_r0_91_jump(void);
-void driver_tables_init(u8 *block, u32 *params);
+void umull_high(void);
+void text_printer_init(u8 *block, u32 *params);
 extern const u8 gTagYwav[];
 extern u8 *gUnk_03000FA4;
 extern void *gUnk_03000F9C;     /* the VBlank callback start_dma_window replaced (and calls first) */
@@ -6125,10 +6125,10 @@ void load_engine_block(void)
 
     block = &gUnk_03000FB4;
     driverOff = (u32)menu_obj_routine - (u32)tile_shift_copy;
-    textOff = driverOff + ((u32)thunk_set_r0_91_jump - (u32)iwram_overlay);
+    textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
     size = textOff + ((u32)var_block_routine - (u32)rect_fill_routine);
     *block = heap_alloc_raw(0, size, gEngineBlockTag);
     cpu_set(tile_shift_copy, *block, ((driverOff << 9) >> 11) | 0x04000000);
-    driver_tables_init(*block + driverOff, gDriverParams);
+    text_printer_init(*block + driverOff, gDriverParams);
     set_text_buffer(*block + textOff);
 }

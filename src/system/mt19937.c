@@ -22,7 +22,7 @@ struct Mt19937
 };
 
 /* The game's random number generator. */
-extern struct Mt19937 *gUnk_03001078;
+extern struct Mt19937 *gRandomState;
 
 /*
  * Returns the next 32-bit random number of the Mersenne Twister (MT19937),
@@ -32,15 +32,15 @@ extern struct Mt19937 *gUnk_03001078;
 u32 mt19937_next(void)
 {
     u32 y;
-    u32 *word = gUnk_03001078->state;
+    u32 *word = gRandomState->state;
 
-    if (--gUnk_03001078->left == 0)
+    if (--gRandomState->left == 0)
     {
         s32 count;
         u32 upperBits;
 
-        gUnk_03001078->left = MT_N;
-        gUnk_03001078->next = gUnk_03001078->state;
+        gRandomState->left = MT_N;
+        gRandomState->next = gRandomState->state;
 
         /* words 0 .. N-M-1 twist with the word M ahead */
         for (count = MT_N - MT_M + 1; --count; word++)
@@ -109,11 +109,11 @@ u32 mt19937_next(void)
         }
 
         /* the last word twists with state[0] */
-        *word = word[MT_M - MT_N] ^ MT_TWIST(word[0], gUnk_03001078->state[0]);
+        *word = word[MT_M - MT_N] ^ MT_TWIST(word[0], gRandomState->state[0]);
     }
 
     /* tempering */
-    y = *gUnk_03001078->next++;
+    y = *gRandomState->next++;
     y ^= y >> 11;
     y ^= (y << 7) & MT_TEMPERING_MASK_B;
     y ^= (y << 15) & MT_TEMPERING_MASK_C;
@@ -127,9 +127,9 @@ void mt19937_seed(struct Mt19937 *mt, u32 seed)
 {
     s32 i;
 
-    gUnk_03001078 = mt;
+    gRandomState = mt;
     mt->state[0] = seed;
     for (i = 1; i < MT_N; i++)
-        gUnk_03001078->state[i] = 0x6C078965 * (gUnk_03001078->state[i - 1] ^ (gUnk_03001078->state[i - 1] >> 30)) + i;
-    gUnk_03001078->left = 1;
+        gRandomState->state[i] = 0x6C078965 * (gRandomState->state[i - 1] ^ (gRandomState->state[i - 1] >> 30)) + i;
+    gRandomState->left = 1;
 }

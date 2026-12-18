@@ -1912,7 +1912,7 @@ extern const u8 gSaveScreenChildClass[];
 extern u8 gUnk_0203FFB8[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
-void psg_wave_setup(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
+void text_draw_glyph(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 
 struct AnimKeys
 {
@@ -2434,9 +2434,9 @@ struct RedrawObj
 extern void *gLangTracksA[];
 extern u8 **gLangTracksB[];
 
-void voice_setup_params(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-void *voice_set_data_ptr(void *printer, u8 x, u8 y, void *text);
-u32 track_run(void *track);
+void text_printer_setup(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
+void *text_set_string(void *printer, u8 x, u8 y, void *text);
+u32 text_print_char(void *track);
 
 /* The VRAM offset of the screen's tile blocks (obj->unk160 -> +0x28 -> +4 -> +0x194). */
 #define cfg_value(obj) (*(u32 *)(*(u8 **)(*(u8 **)((obj)->unk160 + 0x28) + 4) + 0x194))
@@ -2457,29 +2457,29 @@ void obj_redraw_box(struct SaveScreen *self)
             u32 i;
 
             idx = ((obj->unkF0 & mode) << 2) + 7;
-            voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-            voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[idx]);
+            text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+            text_set_string((u8 *)obj + 0x64, 0, 4, tbl[idx]);
             for (i = 0; ((u8 *)tbl[idx])[i] != 0 || ((u8 *)tbl[idx])[i - 1] == 0xFF; i++)
-                track_run((u8 *)obj + 0x64);
+                text_print_char((u8 *)obj + 0x64);
         }
         else if (obj->unkEA != 0)
         {
             u32 i;
 
-            voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-            voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[8]);
+            text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_set_string((u8 *)obj + 0x64, 0, 4, tbl[8]);
             for (i = 0; ((u8 *)tbl[8])[i] != 0 || ((u8 *)tbl[8])[i - 1] == 0xFF; i++)
-                track_run((u8 *)obj + 0x64);
+                text_print_char((u8 *)obj + 0x64);
         }
         else if (obj->unkE8 == 0xFFFF)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
             u32 i;
 
-            voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-            voice_set_data_ptr((u8 *)obj + 0x64, 0, 0xB, tblB[7]);
+            text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_set_string((u8 *)obj + 0x64, 0, 0xB, tblB[7]);
             for (i = 0; ((u8 *)tbl[7])[i] != 0 || ((u8 *)tblB[7])[i - 1] == 0xFF; i++)
-                track_run((u8 *)obj + 0x64);
+                text_print_char((u8 *)obj + 0x64);
         }
         else
         {
@@ -2489,10 +2489,10 @@ void obj_redraw_box(struct SaveScreen *self)
             {
                 u32 i;
 
-                voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[10]);
+                text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                text_set_string((u8 *)obj + 0x64, 0, 4, tbl[10]);
                 for (i = 0; ((u8 *)tbl[10])[i] != 0 || ((u8 *)tbl[10])[i - 1] == 0xFF; i++)
-                    track_run((u8 *)obj + 0x64);
+                    text_print_char((u8 *)obj + 0x64);
                 draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
                 draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
@@ -2500,10 +2500,10 @@ void obj_redraw_box(struct SaveScreen *self)
             {
                 u32 i;
 
-                voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[9]);
+                text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((u8 *)obj + 0x64, 0, 4, tbl[9]);
                 for (i = 0; ((u8 *)tbl[9])[i] != 0 || ((u8 *)tbl[9])[i - 1] == 0xFF; i++)
-                    track_run((u8 *)obj + 0x64);
+                    text_print_char((u8 *)obj + 0x64);
                 draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
                 draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
@@ -2511,10 +2511,10 @@ void obj_redraw_box(struct SaveScreen *self)
             {
                 u32 i;
 
-                voice_setup_params((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr((u8 *)obj + 0x64, 0, 4, tbl[6]);
+                text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((u8 *)obj + 0x64, 0, 4, tbl[6]);
                 for (i = 0; ((u8 *)tbl[6])[i] != 0 || ((u8 *)tbl[6])[i - 1] == 0xFF; i++)
-                    track_run((u8 *)obj + 0x64);
+                    text_print_char((u8 *)obj + 0x64);
             }
             else
             {
@@ -2535,25 +2535,25 @@ void obj_redraw_box(struct SaveScreen *self)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
 
-            voice_setup_params((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-            voice_set_data_ptr((u8 *)obj + 0xB4, 0, 8, tblB[10]);
+            text_printer_setup((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            text_set_string((u8 *)obj + 0xB4, 0, 8, tblB[10]);
             do
             {
                 u8 *cp = obj->unkBC;
                 if (cp[0] == 0xFF && cp[1] == 0)
                     obj->unkBC = cp + 2;
-            } while ((u16)track_run((u8 *)obj + 0xB4) != 0);
+            } while ((u16)text_print_char((u8 *)obj + 0xB4) != 0);
         }
         else if ((obj->unkF1 >> obj->unkFA) & 1)
         {
-            voice_setup_params((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-            voice_set_data_ptr((u8 *)obj + 0xB4, 0, 8, (void *)area_table_lookup_081240AC(((struct SaveScreen *)obj)->entries[obj->unkFA].unk12));
+            text_printer_setup((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            text_set_string((u8 *)obj + 0xB4, 0, 8, (void *)area_table_lookup_081240AC(((struct SaveScreen *)obj)->entries[obj->unkFA].unk12));
             do
             {
                 u8 *cp = obj->unkBC;
                 if (cp[0] == 0xFF && cp[1] == 0)
                     obj->unkBC = cp + 2;
-            } while ((u16)track_run((u8 *)obj + 0xB4) != 0);
+            } while ((u16)text_print_char((u8 *)obj + 0xB4) != 0);
         }
         dma_copy_or_queue(obj->unk5C, (u8 *)obj->unk5C - cfg_value(obj), 0x8A0, 0x20, 0);
     }
@@ -2778,7 +2778,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
                 continue;
             ch = *text++;
         }
-        psg_wave_setup(base, maxTiles, x, y, (u32)fonts[fontIdx], ch, palette, 0);
+        text_draw_glyph(base, maxTiles, x, y, (u32)fonts[fontIdx], ch, palette, 0);
         nextX = x + 1;
         x = nextX + ((fonts[fontIdx][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF);
     }
@@ -4323,10 +4323,10 @@ void status_view_redraw(struct StatusView *view)
                 u32 i;
                 u8 *p;
 
-                voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                voice_set_data_ptr(view->voice, 0, 0xB, tbl[7]);
+                text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                text_set_string(view->voice, 0, 0xB, tbl[7]);
                 for (i = 0; p = (u8 *)tbl[7] + i, p[0] != 0 || p[-1] == 0xFF; i++)
-                    track_run(view->voice);
+                    text_print_char(view->voice);
             }
             else if (view->flagsAE & 0x80)
             {
@@ -4335,10 +4335,10 @@ void status_view_redraw(struct StatusView *view)
                     u32 i;
                     u8 *p;
 
-                    voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                    voice_set_data_ptr(view->voice, 0, 0xB, tbl[6]);
+                    text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                    text_set_string(view->voice, 0, 0xB, tbl[6]);
                     for (i = 0; p = (u8 *)tbl[6] + i, p[0] != 0 || p[-1] == 0xFF; i++)
-                        track_run(view->voice);
+                        text_print_char(view->voice);
                 }
                 else
                 {
@@ -4347,8 +4347,8 @@ void status_view_redraw(struct StatusView *view)
 
                     if (view->unkBC == 0)
                     {
-                        voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                        voice_set_data_ptr(view->voice, 0, 0xB, tbl[5]);
+                        text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                        text_set_string(view->voice, 0, 0xB, tbl[5]);
                     }
                     i = view->unkBC;
                     for (;;)
@@ -4360,7 +4360,7 @@ void status_view_redraw(struct StatusView *view)
                         }
                         if (TRACK_LINE_END(tbl[5], i) && ++count == 3)
                             break;
-                        track_run(view->voice);
+                        text_print_char(view->voice);
                         i++;
                         view->unkBC++;
                     }
@@ -4370,10 +4370,10 @@ void status_view_redraw(struct StatusView *view)
             {
                 u32 i;
 
-                voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr(view->voice, 0, 0xB, *(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)));
+                text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string(view->voice, 0, 0xB, *(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)));
                 for (i = 0; TRACK_MORE(*(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)), i); i++)
-                    track_run(view->voice);
+                    text_print_char(view->voice);
                 draw_text(view->bufA, 0xB, 0, 0x32, tbl[8], 5);
                 draw_text(view->bufA, 0xB, 0, 0x3F, tbl[9], 5);
             }
@@ -4381,8 +4381,8 @@ void status_view_redraw(struct StatusView *view)
             {
                 s32 lines = 0;
 
-                voice_setup_params(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr(view->voice, 0, 0xB, tbl[0]);
+                text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string(view->voice, 0, 0xB, tbl[0]);
                 {
                     u32 i;
 
@@ -4394,11 +4394,11 @@ void status_view_redraw(struct StatusView *view)
                             break;
                         if (TRACK_LINE_END(tbl[0], i))
                             lines++;
-                        track_run(view->voice);
+                        text_print_char(view->voice);
                     }
                 }
-                voice_setup_params(view->voice2, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr(view->voice2, 0, lines * 13 + 0x18, tbl[1]);
+                text_printer_setup(view->voice2, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string(view->voice2, 0, lines * 13 + 0x18, tbl[1]);
                 {
                     u32 j;
 
@@ -4410,11 +4410,11 @@ void status_view_redraw(struct StatusView *view)
                             break;
                         if (TRACK_LINE_END(tbl[1], j))
                             lines++;
-                        track_run(view->voice2);
+                        text_print_char(view->voice2);
                     }
                 }
-                voice_setup_params(view->voice3, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                voice_set_data_ptr(view->voice3, 0, lines * 13 + 0x25, tbl[2]);
+                text_printer_setup(view->voice3, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string(view->voice3, 0, lines * 13 + 0x25, tbl[2]);
                 {
                     u32 k;
 
@@ -4426,7 +4426,7 @@ void status_view_redraw(struct StatusView *view)
                             break;
                         if (TRACK_LINE_END(tbl[2], k))
                             lines++;
-                        track_run(view->voice3);
+                        text_print_char(view->voice3);
                     }
                 }
             }
@@ -4454,14 +4454,14 @@ void status_view_redraw(struct StatusView *view)
                 area = (void *)area_table_lookup_081240AC(view->unk82);
             if (area != 0)
             {
-                voice_setup_params(view->voice4, view->bufB, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-                voice_set_data_ptr(view->voice4, 0, 8, area);
+                text_printer_setup(view->voice4, view->bufB, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+                text_set_string(view->voice4, 0, 8, area);
                 do
                 {
                     u8 *cp = view->voice4Text;
                     if (cp[0] == 0xFF && cp[1] == 0)
                         view->voice4Text = cp + 2;
-                } while ((s16)track_run(view->voice4) != 0);
+                } while ((s16)text_print_char(view->voice4) != 0);
             }
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(view->bufB, view->bufB - VIEW_VRAM_BASE(view), 0x8A0);
             view->unk68 = 0;

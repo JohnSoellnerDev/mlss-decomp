@@ -246,8 +246,8 @@ u32 lang_table_pair(u32 unused0, u8 **table);
 u32 free_list_alloc(struct FreeListState *st, u32 wanted);
 void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u8 height);
 void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
-s32 voice_setup_params(void *printer, u32 buf, s32 width, u8 leftMargin, u8 rightMargin, u8 lo, s8 hi, u8 table, u8 level, u8 font);
-void *voice_set_data_ptr(void *printer, u8 a1, u8 a2, void *ptr);
+s32 text_printer_setup(void *printer, u32 buf, s32 width, u8 leftMargin, u8 rightMargin, u8 lo, s8 hi, u8 table, u8 level, u8 font);
+void *text_set_string(void *printer, u8 a1, u8 a2, void *ptr);
 void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
 void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
 void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
@@ -327,8 +327,8 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
     text += 2;
     left = sx % 8;
     top = sy % 8;
-    voice_setup_params(slot, tileBuf, width + 1, left + 16, 24 - left, 0, 0, 6, 1, holder->obj->unk1B7_hi);
-    voice_set_data_ptr(slot, 0, (s16)top + 9 + (height - 4 <= 5 ? gHeightTable[height - 4] : 3), text);
+    text_printer_setup(slot, tileBuf, width + 1, left + 16, 24 - left, 0, 0, 6, 1, holder->obj->unk1B7_hi);
+    text_set_string(slot, 0, (s16)top + 9 + (height - 4 <= 5 ? gHeightTable[height - 4] : 3), text);
     holder->obj->unk1B4 |= holder->obj->flags1B2 |= 1 << slotIndex;
     switch (flags & 7)
     {
@@ -422,7 +422,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     text += 2;
     x = sx % 8;
     y = sy % 8;
-    voice_setup_params(slot, tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, holder->obj->unk1B7_hi);
+    text_printer_setup(slot, tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, holder->obj->unk1B7_hi);
     row = (s16)y + 9;
     if (height - 4 <= 5)
     {
@@ -434,7 +434,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
         pos = row + 3;
         line = pos;
     }
-    voice_set_data_ptr(slot, 0, line, text);
+    text_set_string(slot, 0, line, text);
     holder->obj->unk1B4 |= holder->obj->flags1B2 |= 1 << index;
     switch (flags & 7)
     {
@@ -469,7 +469,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     }
 }
 
-u32 track_run(struct TextPrinter *printer);
+u32 text_print_char(struct TextPrinter *printer);
 void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec);
 void text_mode_update(u32 unused, u32 sound, u32 mode);
 void *memcpy(void *dst, const void *src, unsigned long n);
@@ -657,7 +657,7 @@ u16 text_layer_step(struct TextHolder *holder)
         slot->dirty = 0;
         mode = slot->unk41_b3;
     loop:
-        c = (u16)track_run(printer);
+        c = (u16)text_print_char(printer);
         if (c == 0)
             continue;
         if (c == 0xFF00)
@@ -736,7 +736,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 lineY = (slot->height - 1) * 8 - w - 4;
                 break;
             }
-            voice_set_data_ptr(printer, 0, tmp + lineY, printer->text);
+            text_set_string(printer, 0, tmp + lineY, printer->text);
             goto loop;
         case 12:
             if (mode & 1)

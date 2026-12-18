@@ -32,7 +32,7 @@
 #include "actor/tween_groups.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void thunk_set_r0_91_jump(void);
+void umull_high(void);
 
 extern struct Sys gSys;
 
@@ -230,8 +230,8 @@ extern const u8 gUnk_08002D2C[];
 void text_state_alloc(void);
 struct TextStream;
 void text_stream_step(struct TextStream *st, u32 advance);
-void driver_tables_init(void *block, const void *params);
-void set_03001074(void *fn);
+void text_printer_init(void *block, const void *params);
+void text_set_control_handler(void *fn);
 s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
 {
     u32 zero;
@@ -324,12 +324,12 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
         win[21] = (s32)(&gUnk_0200001C + 1);
         break;
     }
-    size = (u32)thunk_set_r0_91_jump - (u32)iwram_overlay;
+    size = (u32)umull_high - (u32)iwram_overlay;
     win[17] = (s32)heap_alloc_raw(0, size, gHeapTagWindowBig);
     zero = 0;
     cpu_fast_set(&zero, (void *)win[17], 0x01000000 | ((size / 4) & 0x1FFFFF));
-    driver_tables_init((void *)win[17], gDriverParams);
-    set_03001074(text_stream_step);
+    text_printer_init((void *)win[17], gDriverParams);
+    text_set_control_handler(text_stream_step);
     codeSize = (u32)gUnk_08002D2C - (u32)frame_9slice_tiles;
     win[18] = (s32)heap_alloc_raw(0, codeSize + 3, gHeapTagWindowTiles);
     if (win[18] == 0)
@@ -384,8 +384,8 @@ void window_build_tiles(s32 *win, u32 (*gfx)[8])
     cpu_fast_set(gfx[0], dst[8], 8);
 }
 
-void voice_setup_params(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
-void voice_set_data_ptr(void *voice, u32 a, u32 b, void *ptr);
+void text_printer_setup(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
+void text_set_string(void *voice, u32 a, u32 b, void *ptr);
 
 /* The window setup code indexes a DialogObj as an array of s32 words. */
 enum DialogWord
@@ -441,9 +441,9 @@ void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
     {
         win[WIN_Y] = WIN_MAX_BOTTOM - (win[WIN_H] << 3);
     }
-    voice_setup_params(win + WIN_VOICE, win[WIN_FRAME], 0x20, 0xC,
+    text_printer_setup(win + WIN_VOICE, win[WIN_FRAME], 0x20, 0xC,
                        (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 0);
-    voice_set_data_ptr(win + WIN_VOICE, 0, 6, src + 2);
+    text_set_string(win + WIN_VOICE, 0, 6, src + 2);
     win[WIN_WAIT] = 0;
     win[WIN_BRANCH_RET] = 0;
     win[WIN_COUNT] = 0;
@@ -523,9 +523,9 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     {
         win[WIN_Y] = WIN_MAX_BOTTOM - (win[WIN_H] << 3);
     }
-    voice_setup_params(win + WIN_VOICE, win[WIN_FRAME], 0x20, 0xC,
+    text_printer_setup(win + WIN_VOICE, win[WIN_FRAME], 0x20, 0xC,
                        (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 2);
-    voice_set_data_ptr(win + WIN_VOICE, 0, 6, src + 2);
+    text_set_string(win + WIN_VOICE, 0, 6, src + 2);
     // Calls the RAM copy of frame_9slice_tiles_routine.
     ((void (*)(void *))(win[WIN_FRAME_ROUTINE] + ((u32)frame_9slice_tiles_routine - (u32)frame_9slice_tiles)))((u8 *)win + 0x20);
     win[WIN_WAIT] = 0;
@@ -700,7 +700,7 @@ struct DlgInput
 extern u16 gUnk_03000374[];
 extern const u8 *gDialogJumpTargetFlagNonzero;
 extern const u8 *gDialogJumpTargetFlagZero;
-u32 track_run(void *track);
+u32 text_print_char(void *track);
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
 
@@ -732,7 +732,7 @@ u32 obj_dialog_step(struct DialogObj *win)
             {
                 u32 code;
 
-                c = (u16)track_run((u8 *)win + 8);
+                c = (u16)text_print_char((u8 *)win + 8);
                 if (c == 0)
                 {
                     obj_release_slots((struct ObjNode *)win->sprite);
@@ -831,7 +831,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                         x = (((win->unk34 - 1) << 16) >> 13) - width - 4;
                         break;
                     }
-                    voice_set_data_ptr((u8 *)win + 8, 0, (u8)x, (void *)win->text);
+                    text_set_string((u8 *)win + 8, 0, (u8)x, (void *)win->text);
                     continue;
                 }
                 case DLG_WAIT:
