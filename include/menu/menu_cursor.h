@@ -12,8 +12,8 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj);
 u8 menu_cursor_state0(struct WindowObj *obj);
 u8 menu_reel_state1(struct WindowObj *obj);
 u8 char_menu_cursor_step(struct WindowObj *obj);
-u32 obj_sprite_state_step(u8 *obj);
-s32 obj_sprite_refresh(u8 *obj);
+u32 obj_sprite_state_step(struct WindowObj *obj);
+s32 obj_sprite_refresh(struct WindowObj *obj);
 void window_obj_create_sprites(struct SpriteWindow *obj);
 
 #endif /* GUARD_MENU_MENU_CURSOR_H */

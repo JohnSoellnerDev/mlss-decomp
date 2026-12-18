@@ -17,7 +17,7 @@ struct WindowObj
     struct SpriteRec *sprite30;
     struct SpriteRec *sprite34;
     struct SpriteRec *sprite38;
-    struct PageSprite *page3C;
+    struct Sprite *page3C;
     void *icon40;
     u8 filler44[0x4C - 0x44];
     u32 words4C[2];

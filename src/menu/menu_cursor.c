@@ -152,10 +152,10 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
         }
         break;
     case 3:
-        obj_sprite_state_step((u8 *)obj);
+        obj_sprite_state_step(obj);
         break;
     case 4:
-        obj_sprite_refresh((u8 *)obj);
+        obj_sprite_refresh(obj);
         break;
     }
     return 0;
@@ -381,26 +381,6 @@ u8 menu_cursor_state0(struct WindowObj *obj)
     }
     return 0;
 }
-
-/* The page sprite of the character menu */
-struct PageSprite
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    s8 b20;
-    u8 filler21[0x23 - 0x21];
-    u8 b23;
-};
-
-struct PageSpriteBits
-{
-    u8 filler0[0x12];
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
 
 /* The two marker images (one per bro) */
 struct IconPair
@@ -920,13 +900,13 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
         }
         else
         {
-            struct PageSprite *page = obj->page3C;
-            if ((page->flags12 & 8) || (page->b23 == 0 && page->b20 < 0))
+            struct Sprite *page = obj->page3C;
+            if ((page->flags.byte & 8) || (page->frame == 0 && (s8)page->animSpeed < 0))
             {
                 obj->mode1A0 = 0;
                 obj->side19F ^= 1;
                 obj_load_record((struct RecObj *)obj->page3C, obj->side19F + 1, -1, (void (*)(void *, s32))0, 0);
-                sprite_update_cd0((struct Sprite *)obj->page3C);
+                sprite_update_cd0(obj->page3C);
                 gBg2CntShadow = ((obj->h1C8[obj->side19F + 3] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
@@ -1028,7 +1008,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             else if (obj->keys180->newKeys2 & 2)
             {
                 obj->mode1A0 = 2;
-                obj_release_slots((struct Sprite *)obj->page3C);
+                obj_release_slots(obj->page3C);
             }
             else
             {
@@ -1112,9 +1092,9 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 }
                 obj->mode1A0 = 1;
                 obj_load_record((struct RecObj *)obj->page3C, 0, 5, (void (*)(void *, s32))0, 0);
-                sprite_update_cd0((struct Sprite *)obj->page3C);
-                obj->page3C->b20 = 0xF0;
-                ((struct PageSpriteBits *)obj->page3C)->mode = 1;
+                sprite_update_cd0(obj->page3C);
+                obj->page3C->animSpeed = 0xF0;
+                obj->page3C->flags.bits.mode = 1;
             }
             if ((obj->keys180->newKeys2 & 0x300) && obj->side19F == 0)
             {
@@ -1131,9 +1111,9 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 }
                 obj->mode1A0 = 1;
                 obj_load_record((struct RecObj *)obj->page3C, 0, 0, (void (*)(void *, s32))0, 0);
-                sprite_update_cd0((struct Sprite *)obj->page3C);
-                obj->page3C->b20 = 0x10;
-                ((struct PageSpriteBits *)obj->page3C)->mode = 1;
+                sprite_update_cd0(obj->page3C);
+                obj->page3C->animSpeed = 0x10;
+                obj->page3C->flags.bits.mode = 1;
             }
         }
     }
@@ -1147,158 +1127,123 @@ struct SlotGroup
     void *lists[5];
 };
 
-u32 obj_sprite_state_step(u8 *obj)
+u32 obj_sprite_state_step(struct WindowObj *obj)
 {
-  u8 *party;
-  u8 *state;
-  struct WindowSlide *volatile *slide;
-  u8 *sprite;
-  u8 *form;
-  vu16 *dma;
-  party = *((u8 **) (obj + 0x14));
-  state = obj + 0x1BD;
-  if ((*state) != 0)
-  {
-    if ((*state) == 2)
+    struct MenuParent *party;
+    struct WindowSlide *volatile *slide;
+    struct Sprite *sprite;
+    vu16 *dma;
+
+    party = obj->parent14;
+    if (obj->b1BD != 0)
     {
-      display_start_fade((struct MenuTable *)(*((u32 *) (obj + 0x20))), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-      ((struct { u8 filler0[0x156]; u8 f[1]; } *) obj)->f[0] = 1;
-      obj[0x14F] = 10;
-      ((struct 
-      {
-        u8 filler0[0x17E];
-        u16 blend[1];
-      } *) obj)->blend[0] = 0x3E40;
-      *(vu16 *)0x02000040 = 0xF0;
-      *(vu16 *)0x02000048 = 0x19;
-      *(vu16 *)0x0200004A = 0x1F;
-      obj[0x154] = 1;
-      set_slot_value(0x61, -1);
-      slide = (struct WindowSlide *volatile *) (obj + 0x88);
-      (*slide)->state = 3;
-      (*slide)->layers[0].tile = *(u16 *)(obj + 0x1CA);
-      (*slide)->layers[0].on = 1;
-      (*slide)->layers[0].y = 0xFF88;
-      (*slide)->layers[0].dy = 0xF;
-      (*slide)->layers[0].x = 0xFF60;
-      (*slide)->layers[0].dx = 0xF0;
-      (*slide)->layers[0].unkD = 1;
-      (*slide)->layers[1].tile = 0;
-      (*slide)->layers[1].on = 1;
-      (*slide)->layers[1].x = 0xFF60;
-      (*slide)->layers[1].dx = 0xF0;
-      (*slide)->layers[1].y = 0;
-      (*slide)->layers[1].dy = 0;
-      (*slide)->layers[1].unkD = 1;
-      obj[0x152] = 2;
-      set_irq_callback(2, 0);
-      dma = (vu16 *) 0x040000B0;
-      dma[5] &= 0xC5FF;
-      dma[5] &= 0x7FFF;
-      dma[5];
-      *((u16 *) (obj + 0x164)) = 1;
-      obj[0x167] = 0;
-      *state = 0;
+        if (obj->b1BD == 2)
+        {
+            display_start_fade((struct MenuTable *)obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->sub156 = 1;
+            obj->state14F = 10;
+            obj->blend17E = 0x3E40;
+            *(vu16 *)0x02000040 = 0xF0;
+            *(vu16 *)0x02000048 = 0x19;
+            *(vu16 *)0x0200004A = 0x1F;
+            obj->byte154 = 1;
+            set_slot_value(0x61, -1);
+            slide = &obj->slide88;
+            (*slide)->state = 3;
+            (*slide)->layers[0].tile = obj->h1C8[1];
+            (*slide)->layers[0].on = 1;
+            (*slide)->layers[0].y = 0xFF88;
+            (*slide)->layers[0].dy = 0xF;
+            (*slide)->layers[0].x = 0xFF60;
+            (*slide)->layers[0].dx = 0xF0;
+            (*slide)->layers[0].unkD = 1;
+            (*slide)->layers[1].tile = 0;
+            (*slide)->layers[1].on = 1;
+            (*slide)->layers[1].x = 0xFF60;
+            (*slide)->layers[1].dx = 0xF0;
+            (*slide)->layers[1].y = 0;
+            (*slide)->layers[1].dy = 0;
+            (*slide)->layers[1].unkD = 1;
+            obj->redraw152 = 2;
+            set_irq_callback(2, 0);
+            dma = (vu16 *)0x040000B0;
+            dma[5] &= 0xC5FF;
+            dma[5] &= 0x7FFF;
+            dma[5];
+            obj->unk164 = 1;
+            obj->unk167 = 0;
+            obj->b1BD = 0;
+        }
+        else
+        {
+            sprite = obj->page3C;
+            if ((sprite->flags.byte & 8) || (sprite->frame == 0 && (s8)sprite->animSpeed < 0))
+            {
+                obj->b1BD = 0;
+                obj->b1BC ^= 1;
+                obj_load_record((struct RecObj *)obj->page3C, obj->b1BC + 1, -1, 0, 0);
+                sprite_update_cd0(obj->page3C);
+                *(vu16 *)0x0200000C = ((obj->h1C8[obj->b1BC * 2 + 4] >> 11) << 8) | 2;
+                *(vu16 *)0x0200000A = ((obj->h1C8[obj->b1BC * 2 + 3] >> 11) << 8) | 2;
+                obj->redraw152 = 1;
+            }
+        }
     }
     else
     {
-      sprite = *((u8 **) (obj + 0x3C));
-      if ((sprite[0x12] & 8) || ((sprite[0x23] == 0) && (((s8) sprite[0x20]) < 0)))
-      {
-        ((struct { u8 f[1]; } *) state)->f[0] = 0;
-        form = obj + 0x1BC;
-        *form ^= 1;
-        obj_load_record(*((void **) (obj + 0x3C)), (*form) + 1, -1, 0, 0);
-        sprite_update_cd0(*((void **) (obj + 0x3C)));
+        if (obj->keys180->newKeys2 & 2)
         {
-          *(vu16 *)0x0200000C = ((((struct 
-          {
-            u8 filler0[0x1C8];
-            u16 tbl[1];
-          } *) obj)->tbl[(*form) * 2 + 4] >> 11) << 8) | 2;
-          *(vu16 *)0x0200000A = ((((struct 
-          {
-            u8 filler0[0x1C8];
-            u16 tbl[1];
-          } *) obj)->tbl[(*form) * 2 + 3] >> 11) << 8) | 2;
+            obj->b1BD = 2;
+            obj_release_slots(obj->page3C);
         }
-        ((struct { u8 filler0[0x152]; u8 f[1]; } *) obj)->f[0] = 1;
-      }
+        if (obj->keys180->newKeys2 & 0x300)
+        {
+            if (obj->b1BC == 0)
+            {
+                if ((party->flags208.byte & 0x50) == 0)
+                {
+                    if ((party->flags208.byte & 4) == 0)
+                        set_slot_value(3, -1);
+                    else
+                        set_slot_value(0x19, -1);
+                }
+                else
+                {
+                    set_slot_value(0x19, -1);
+                }
+                obj->b1BD = 1;
+                obj_load_record((struct RecObj *)obj->page3C, 0, 0, 0, 0);
+                sprite_update_cd0(obj->page3C);
+                obj->page3C->animSpeed = 0x10;
+                obj->page3C->flags.bits.mode = 1;
+            }
+            if ((obj->keys180->newKeys2 & 0x300) && obj->b1BC == 1)
+            {
+                if ((party->flags208.byte & 0x50) == 0)
+                {
+                    if ((party->flags208.byte & 4) == 0)
+                        set_slot_value(6, -1);
+                    else
+                        set_slot_value(0x15, -1);
+                }
+                else
+                {
+                    set_slot_value(6, -1);
+                }
+                obj->b1BD = 1;
+                obj_load_record((struct RecObj *)obj->page3C, 0, 5, 0, 0);
+                sprite_update_cd0(obj->page3C);
+                obj->page3C->animSpeed = 0xF0;
+                obj->page3C->flags.bits.mode = 1;
+            }
+        }
     }
-  }
-  else
-  {
-    if ((*((u16 *) ((*((u8 **) (obj + 0x180))) + 2))) & 2)
-    {
-      *state = 2;
-      obj_release_slots(*((void **) (obj + 0x3C)));
-    }
-    if ((*((u16 *) ((*((u8 **) (obj + 0x180))) + 2))) & 0x300)
-    {
-      if (obj[0x1BC] == 0)
-      {
-        if ((party[0x208] & 0x50) == 0)
-        {
-          if ((party[0x208] & 4) == 0)
-          {
-            set_slot_value(3, -1);
-          }
-          else
-          {
-            set_slot_value(0x19, -1);
-          }
-        }
-        else
-        {
-          set_slot_value(0x19, -1);
-        }
-        ((struct { u8 filler0[0x1BD]; u8 f[1]; } *) obj)->f[0] = 1;
-        obj_load_record(*((void **) (obj + 0x3C)), 0, 0, 0, 0);
-        sprite_update_cd0(*((void **) (obj + 0x3C)));
-        (*((u8 **) (obj + 0x3C)))[0x20] = 0x10;
-        ((struct 
-        {
-          u8 lo1 : 1;
-          u8 mid2 : 2;
-          u8 hi5 : 5;
-        } *) ((*((u8 **) (obj + 0x3C))) + 0x12))->mid2 = 1;
-      }
-      if (((*((u16 *) ((*((u8 **) (obj + 0x180))) + 2))) & 0x300) && (obj[0x1BC] == 1))
-      {
-        if ((party[0x208] & 0x50) == 0)
-        {
-          if ((party[0x208] & 4) == 0)
-          {
-            set_slot_value(6, -1);
-          }
-          else
-          {
-            set_slot_value(0x15, -1);
-          }
-        }
-        else
-        {
-          set_slot_value(6, -1);
-        }
-        ((struct { u8 filler0[0x1BD]; u8 f[1]; } *) obj)->f[0] = 1;
-        obj_load_record(*((void **) (obj + 0x3C)), 0, 5, 0, 0);
-        sprite_update_cd0(*((void **) (obj + 0x3C)));
-        (*((u8 **) (obj + 0x3C)))[0x20] = 0xF0;
-        ((struct 
-        {
-          u8 lo1 : 1;
-          u8 mid2 : 2;
-          u8 hi5 : 5;
-        } *) ((*((u8 **) (obj + 0x3C))) + 0x12))->mid2 = 1;
-      }
-    }
-  }
-  return 0;
+    return 0;
 }
 
-s32 obj_sprite_refresh(u8 *obj)
+s32 obj_sprite_refresh(struct WindowObj *obj)
 {
-    u16 *keys;
+    struct MenuKeys *keys;
     u16 pressed;
     u32 **slots;
     struct SlotGroup *group;
@@ -1306,13 +1251,13 @@ s32 obj_sprite_refresh(u8 *obj)
     s32 i;
     u8 *form;
 
-    keys = *(u16 **)(obj + 0x180);
-    pressed = keys[1] & 2;
+    keys = obj->keys180;
+    pressed = keys->newKeys2 & 2;
     if (pressed)
     {
-        group = (struct SlotGroup *)(obj + 0x68);
-        slide = (struct WindowSlide *volatile *)(obj + 0x88);
-        slots = (u32 **)(obj + 0x4C);
+        group = (struct SlotGroup *)obj->words68;
+        slide = &obj->slide88;
+        slots = (u32 **)obj->words4C;
         for (i = 0; i < 9; i++)
         {
             if (slots[i] != 0)
@@ -1328,17 +1273,17 @@ s32 obj_sprite_refresh(u8 *obj)
             obj_release_slots(group->lists[3]);
         if (group->lists[4] != 0)
             obj_release_slots(group->lists[4]);
-        display_start_fade((struct MenuTable *)(*(u32 *)(obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-        obj[0x156] = 1;
-        obj[0x14F] = 0xC;
+        display_start_fade((struct MenuTable *)obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        obj->sub156 = 1;
+        obj->state14F = 0xC;
         if (test_flag(gSaveData + 0x38C, 0, 0x226))
-            ((struct { u8 filler0[0x17E]; u16 blend; } *)obj)->blend = 0x3F40;
+            obj->blend17E = 0x3F40;
         else
-            ((struct { u8 filler0[0x17E]; u16 blend; } *)obj)->blend = 0x3E40;
-        ((struct { u8 filler0[0x154]; u8 f[1]; } *)obj)->f[0] = 1;
+            obj->blend17E = 0x3E40;
+        obj->byte154 = 1;
         set_slot_value(0x61, -1);
         (*slide)->state = 3;
-        (*slide)->layers[0].tile = *(u16 *)(obj + 0x1CA);
+        (*slide)->layers[0].tile = obj->h1C8[1];
         (*slide)->layers[0].on = 1;
         (*slide)->layers[0].y = 0xFF88;
         (*slide)->layers[0].dy = 0xF;
@@ -1362,18 +1307,18 @@ s32 obj_sprite_refresh(u8 *obj)
             (*slide)->layers[2].dy = 0;
             (*slide)->layers[2].unkD = 1;
         }
-        *(u16 *)(obj + 0x164) = 1;
-        obj[0x167] = 0;
+        obj->unk164 = 1;
+        obj->unk167 = 0;
     }
-    else if (keys[1] & 1)
+    else if (keys->newKeys2 & 1)
     {
-        form = obj + 0x1BE;
+        form = &obj->b1BE;
         if (*form != 0xFF)
         {
             set_slot_value(0x5F, -1);
             *form ^= 1;
-            obj_load_record(*(void **)(obj + 0x30), *form, -1, 0, 0);
-            sprite_update_cd0(*(void **)(obj + 0x30));
+            obj_load_record((struct RecObj *)obj->sprite30, *form, -1, 0, 0);
+            sprite_update_cd0((struct Sprite *)obj->sprite30);
         }
     }
 }
