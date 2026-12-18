@@ -12,7 +12,7 @@
 #include "struct/sys_view.h"
 #include "struct/party_state.h"
 #include "struct/sys.h"
-#include "struct/party_member.h"
+#include "struct/bro_stats.h"
 #include "struct/tile_info.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
@@ -1077,16 +1077,16 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
     switch (stat)
     {
     case 100:
-        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].hpMax, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].maxHp, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 103:
-        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].unk24, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].speed, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 101:
-        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].bpMax, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].maxBp, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 102:
-        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].unk1C, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = (u16 *)draw_decimal_sprites(8, PARTY->members[member].pow, (u32)oam, x + 0x48, 100, 3, -1, -1);
         break;
     }
     oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
@@ -1100,44 +1100,44 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 {
     s32 value;
 
-    if (PARTY->unkF2[gear] == 1 && PARTY->members[bro ^ 1].unk32 == gear && !forceDraw)
+    if (PARTY->unkF2[gear] == 1 && PARTY->members[bro ^ 1].gear[1] == gear && !forceDraw)
         return oam;
     if (((gRowTable[gear].wearers11 >> bro) & 1) == 0)
         return oam;
 
     if (gRowTable[gear].stat1 == GEAR_STAT_HP_MAX)
-        value = PARTY->members[bro].hpMaxBase + gRowTable[gear].amount1;
+        value = PARTY->members[bro].maxHpBase + gRowTable[gear].amount1;
     else if (gRowTable[gear].stat2 == GEAR_STAT_HP_MAX)
-        value = PARTY->members[bro].hpMaxBase + gRowTable[gear].amount2;
+        value = PARTY->members[bro].maxHpBase + gRowTable[gear].amount2;
     else
-        value = PARTY->members[bro].hpMaxBase;
+        value = PARTY->members[bro].maxHpBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
         oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
-        if (PARTY->members[bro].hpMax < value)
+        if (PARTY->members[bro].maxHp < value)
             oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
-        else if (PARTY->members[bro].hpMax > value)
+        else if (PARTY->members[bro].maxHp > value)
             oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
     }
 
     if (gRowTable[gear].stat1 == GEAR_STAT_UNK22)
-        value = PARTY->members[bro].unk22 + gRowTable[gear].amount1;
+        value = PARTY->members[bro].speedBase + gRowTable[gear].amount1;
     else if (gRowTable[gear].stat2 == GEAR_STAT_UNK22)
-        value = PARTY->members[bro].unk22 + gRowTable[gear].amount2;
+        value = PARTY->members[bro].speedBase + gRowTable[gear].amount2;
     else
-        value = PARTY->members[bro].unk22;
+        value = PARTY->members[bro].speedBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
         oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
-        if (PARTY->members[bro].unk24 < value)
+        if (PARTY->members[bro].speed < value)
             oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
-        else if (PARTY->members[bro].unk24 > value)
+        else if (PARTY->members[bro].speed > value)
             oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6E, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, 0x4D, 2, 0, 0, 0);
@@ -1166,42 +1166,42 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
 {
     s32 value;
 
-    if (PARTY->unkBA[row] == 1 && PARTY->members[member ^ 1].unk31 == row && !force)
+    if (PARTY->unkBA[row] == 1 && PARTY->members[member ^ 1].gear[0] == row && !force)
         return oam;
 
     if (gRowTableC[row].stat1 == GEAR_KIND_BP_MAX)
-        value = PARTY->members[member].bpMaxBase + gRowTableC[row].amount1;
+        value = PARTY->members[member].maxBpBase + gRowTableC[row].amount1;
     else if (gRowTableC[row].stat2 == GEAR_KIND_BP_MAX)
-        value = PARTY->members[member].bpMaxBase + gRowTableC[row].amount2;
+        value = PARTY->members[member].maxBpBase + gRowTableC[row].amount2;
     else
-        value = PARTY->members[member].bpMaxBase;
+        value = PARTY->members[member].maxBpBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
         oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
-        if (PARTY->members[member].bpMax < value)
+        if (PARTY->members[member].maxBp < value)
             oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
-        else if (PARTY->members[member].bpMax > value)
+        else if (PARTY->members[member].maxBp > value)
             oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_BELOW_BASE, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
     }
 
     if (gRowTableC[row].stat1 == GEAR_KIND_STAT1A)
-        value = PARTY->members[member].unk1A + gRowTableC[row].amount1;
+        value = PARTY->members[member].powBase + gRowTableC[row].amount1;
     else if (gRowTableC[row].stat2 == GEAR_KIND_STAT1A)
-        value = PARTY->members[member].unk1A + gRowTableC[row].amount2;
+        value = PARTY->members[member].powBase + gRowTableC[row].amount2;
     else
-        value = PARTY->members[member].unk1A;
+        value = PARTY->members[member].powBase;
     if (value > 999)
         value = 999;
     if (value != 0)
     {
         oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
-        if (PARTY->members[member].unk1C < value)
+        if (PARTY->members[member].pow < value)
             oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
-        else if (PARTY->members[member].unk1C > value)
+        else if (PARTY->members[member].pow > value)
             oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_BELOW_BASE, 2, 2, 0, 0);
         else
             oam = draw_sprite_inline(oam, 0xA8, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);

@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/lo3_bits.h"
-#include "struct/party_member.h"
+#include "struct/bro_stats.h"
 #include "struct/sys_keys78.h"
 #include "structs.h"
 #include "field/obj_flags.h"
@@ -34,6 +34,7 @@
 #include "struct/sub_sprite.h"
 #include "struct/sub_anim.h"
 #include "struct/sub_obj_a.h"
+#include "struct/party.h"
 
 
 struct ObjSlot
@@ -427,11 +428,6 @@ struct SyncSub
     u8 flags35B;
 };
 
-struct Party
-{
-    struct PartyMember members[2];
-};
-
 extern u8 *gParty;
 
 struct SyncPair
@@ -606,12 +602,12 @@ void update_sub_objects(struct SyncPair *pair)
     else
     {
         if ((pair->subs[0]->flags35B & 0x78) == 0 && pair->subs[0]->unk4 == 0
-            && ((struct Party *)gParty)->members[pair->subs[0]->group].hp <= 1)
+            && ((struct Party *)gParty)->bros[pair->subs[0]->group].hp <= 1)
             obj_start_state_4((struct Obj *)pair->subs[0]);
         else if (pair->subs[0]->flags35A & 4)
             obj_update_stage3_id((struct UnitObj *)pair->subs[0]);
         if ((pair->subs[1]->flags35B & 0x78) == 0 && pair->subs[1]->unk4 == 0
-            && ((struct Party *)gParty)->members[pair->subs[1]->group].hp <= 1)
+            && ((struct Party *)gParty)->bros[pair->subs[1]->group].hp <= 1)
             obj_start_state_4((struct Obj *)pair->subs[1]);
         else if (pair->subs[1]->flags35A & 4)
             obj_update_stage3_id((struct UnitObj *)pair->subs[1]);

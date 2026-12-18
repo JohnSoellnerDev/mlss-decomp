@@ -31,6 +31,8 @@
 #include "struct/map_loader_obj.h"
 #include "globals.h"
 #include "struct/window_obj.h"
+#include "struct/bro_stats.h"
+#include "struct/party.h"
 
 struct WindowObj;
 
@@ -400,35 +402,10 @@ struct PageSpriteBits
     u8 rest : 4;
 };
 
-/* A bro's record in gParty (0x3C bytes) */
-struct PartyStats
-{
-    u8 filler0[0xE];
-    u16 hp;
-    u16 stat10;
-    u8 filler12[0x16 - 0x12];
-    u16 stat16;
-    u8 filler18[0x1A - 0x18];
-    u16 stat1A;
-    u8 filler1C[0x1E - 0x1C];
-    u16 stat1E;
-    u8 filler20[0x22 - 0x20];
-    u16 stat22;
-    u8 filler24[0x26 - 0x24];
-    u16 stat26;
-    u8 filler28[0x3C - 0x28];
-};
-
 /* The two marker images (one per bro) */
 struct IconPair
 {
     u32 image[2];
-};
-
-/* The records of the two bros */
-struct Party
-{
-    struct PartyStats bro[2];
 };
 
 extern struct Party *gParty;
@@ -646,9 +623,9 @@ u8 menu_reel_state1(struct WindowObj *obj)
         if (pressed)
         {
             u16 stats[6] = {
-                gParty->bro[obj->mark196].stat10, gParty->bro[obj->mark196].stat1E,
-                gParty->bro[obj->mark196].stat26, gParty->bro[obj->mark196].stat16,
-                gParty->bro[obj->mark196].stat1A, gParty->bro[obj->mark196].stat22,
+                gParty->bros[obj->mark196].maxHpBase, gParty->bros[obj->mark196].defBase,
+                gParty->bros[obj->mark196].stacheBase, gParty->bros[obj->mark196].maxBpBase,
+                gParty->bros[obj->mark196].powBase, gParty->bros[obj->mark196].speedBase,
             };
 
             result = 0;
@@ -790,14 +767,14 @@ u8 menu_reel_state1(struct WindowObj *obj)
 
         if (!parent->flags208.bits.sameArea)
         {
-            savedHp = gParty->bro[(side = parent->flags208.bits.side) ^ 1].hp;
-            gParty->bro[side ^ 1].hp = aPlace;
+            savedHp = gParty->bros[(side = parent->flags208.bits.side) ^ 1].hp;
+            gParty->bros[side ^ 1].hp = aPlace;
         }
         obj->mark196 = text_slot_status(obj->list8C[obj->symbol18B[obj->place194]]);
         if (!(gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].flags4 & 1))
             obj->mark196 |= 0xFF;
-        if (gParty->bro[(side = parent->flags208.bits.side) ^ 1].hp == 0)
-            gParty->bro[side ^ 1].hp = savedHp;
+        if (gParty->bros[(side = parent->flags208.bits.side) ^ 1].hp == 0)
+            gParty->bros[side ^ 1].hp = savedHp;
         if (obj->mark196 == 0xFF)
         {
             set_slot_value(0x50, -1);

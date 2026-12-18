@@ -9,7 +9,6 @@
 #include "struct/world_obj.h"
 #include "struct/sys.h"
 #include "struct/world.h"
-#include "struct/party_member.h"
 #include "struct/sprite_bits1_f.h"
 #include "struct/figure.h"
 #include "struct/item_entry.h"
@@ -549,7 +548,7 @@ void state_display_entry_draw(struct DisplayEntry *entry)
     }
 }
 
-/* The word at 4 in a hero's gParty record: experience in its low 24 bits (struct PartyMember). */
+/* The word at 4 in a hero's gParty record: experience in its low 24 bits (struct BroStats). */
 struct PartyExp
 {
     u32 exp : 24;
@@ -653,9 +652,9 @@ void obj_apply_world_mode(struct Figure *fig)
 
 static inline void party_add_score(struct Figure *fig)
 {
-    struct PartyMember *m;
+    struct BroStats *m;
 
-    m = &((struct PartyMember *)gParty)[~fig->anim];
+    m = &((struct BroStats *)gParty)[~fig->anim];
     m->exp += gWorld->expGain;
     if (m->exp > 999999U)
     {
@@ -791,7 +790,7 @@ void state_result_wait_confirm(struct Owner *owner)
 void state_assign_figure(struct Owner *owner)
 {
     struct Figure *fig;
-    struct PartyMember *member;
+    struct BroStats *member;
     s32 partyIdx;
     s32 level;
     const struct LevelExp *levelRec;
@@ -805,7 +804,7 @@ void state_assign_figure(struct Owner *owner)
         if (fig == 0)
             continue;
         partyIdx = ~fig->anim;
-        member = &((struct PartyMember *)gParty)[partyIdx];
+        member = &((struct BroStats *)gParty)[partyIdx];
         level = member->level;
         if (level >= 99)
             continue;
@@ -923,7 +922,7 @@ void state_figure_jump_start(struct Owner *owner)
     s16 vh;
     s32 artMember0;
     s32 artMember1;
-    struct PartyMember *member;
+    struct BroStats *member;
     struct LevelUpBuf *work;
     s32 levelCount;
     s32 i;
@@ -964,7 +963,7 @@ void state_figure_jump_start(struct Owner *owner)
     }
     owner->state = state_figure_land;
 
-    member = &((struct PartyMember *)gParty)[partyIdx];
+    member = &((struct BroStats *)gParty)[partyIdx];
     levelCount = member->level + 1;
     hpGain = 0;
     powGain = 0;
@@ -2148,7 +2147,7 @@ struct TaskNode;
  * the same hero again goes to state_figure_jump_start. No more level ups: state_apply_hero_stats. */
 void state_hero_select_confirm(struct Owner *owner)
 {
-    struct PartyMember *member;
+    struct BroStats *member;
     struct Figure *figure;
     struct Owner *task;
     s32 partyIndex;
@@ -2158,7 +2157,7 @@ void state_hero_select_confirm(struct Owner *owner)
         return;
     }
     partyIndex = owner->posX;
-    member = (struct PartyMember *)(gParty + partyIndex * 0x3C);
+    member = (struct BroStats *)(gParty + partyIndex * 0x3C);
     recalc_char_stats(partyIndex);
     figure = owner->fig;
     figure->level = member->level;
@@ -2383,7 +2382,7 @@ void state_orbit_sprites(struct Owner *owner)
 void state_apply_hero_stats(struct Owner *owner)
 {
     u8 *recordEnd;
-    struct PartyMember *member;
+    struct BroStats *member;
     struct Figure *fig;
     u16 hp;
     u16 partyHp;
@@ -2391,9 +2390,9 @@ void state_apply_hero_stats(struct Owner *owner)
     // The figure keeps ~index, so -notPartyIndex records in is the end of the hero's record.
     fig = gWorld->fig[0];
     recordEnd = gParty - ((struct CurObj *)fig)->notPartyIndex * 0x3C;
-    member = (struct PartyMember *)(recordEnd - 0x3C);
+    member = (struct BroStats *)(recordEnd - 0x3C);
     ((struct MsBits *)&fig->ctrl)->mode = 1;
-    fig->level = ((struct PartyMember *)recordEnd)[-1].level;
+    fig->level = ((struct BroStats *)recordEnd)[-1].level;
     partyHp = member->hp;
     hp = 1;
     if (partyHp != 0)
@@ -2401,24 +2400,24 @@ void state_apply_hero_stats(struct Owner *owner)
         hp = partyHp;
     }
     fig->hp = hp;
-    fig->maxHp = member->hpMax;
-    fig->stat106 = member->stat20;
-    fig->stat102 = member->unk1C;
-    fig->stat104 = member->unk24;
-    fig->stat108 = member->stat28;
+    fig->maxHp = member->maxHp;
+    fig->stat106 = member->def;
+    fig->stat102 = member->pow;
+    fig->stat104 = member->speed;
+    fig->stat108 = member->stache;
     fig->bp = member->bp;
-    fig->maxBp = member->bpMax;
-    fig->unk12B = ((struct PartyMember *)recordEnd)[-1].unk35 + 1;
-    fig->unk12C = ((struct PartyMember *)recordEnd)[-1].unk37 + 1;
-    fig->unk12D = ((struct PartyMember *)recordEnd)[-1].unk38 + 1;
+    fig->maxBp = member->maxBp;
+    fig->unk12B = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
+    fig->unk12C = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
+    fig->unk12D = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
 
     fig = gWorld->fig[1];
     if (fig != 0)
     {
         recordEnd = gParty - ((struct CurObj *)fig)->notPartyIndex * 0x3C;
-        member = (struct PartyMember *)(recordEnd - 0x3C);
+        member = (struct BroStats *)(recordEnd - 0x3C);
         ((struct MsBits *)&fig->ctrl)->mode = 1;
-        fig->level = ((struct PartyMember *)recordEnd)[-1].level;
+        fig->level = ((struct BroStats *)recordEnd)[-1].level;
         partyHp = member->hp;
         hp = 1;
         if (partyHp != 0)
@@ -2426,16 +2425,16 @@ void state_apply_hero_stats(struct Owner *owner)
             hp = partyHp;
         }
         fig->hp = hp;
-        fig->maxHp = member->hpMax;
-        fig->stat106 = member->stat20;
-        fig->stat102 = member->unk1C;
-        fig->stat104 = member->unk24;
-        fig->stat108 = member->stat28;
+        fig->maxHp = member->maxHp;
+        fig->stat106 = member->def;
+        fig->stat102 = member->pow;
+        fig->stat104 = member->speed;
+        fig->stat108 = member->stache;
         fig->bp = member->bp;
-        fig->maxBp = member->bpMax;
-        fig->unk12B = ((struct PartyMember *)recordEnd)[-1].unk35 + 1;
-        fig->unk12C = ((struct PartyMember *)recordEnd)[-1].unk37 + 1;
-        fig->unk12D = ((struct PartyMember *)recordEnd)[-1].unk38 + 1;
+        fig->maxBp = member->maxBp;
+        fig->unk12B = ((struct BroStats *)recordEnd)[-1].gearStat[1] + 1;
+        fig->unk12C = ((struct BroStats *)recordEnd)[-1].gearStat[3] + 1;
+        fig->unk12D = ((struct BroStats *)recordEnd)[-1].gearStat[4] + 1;
     }
     set_cur_flags_pending(0x10);
     owner->timer = 1;
@@ -2449,7 +2448,7 @@ void state_apply_hero_stats(struct Owner *owner)
 void state_menu_open_wait(struct Owner *owner)
 {
     s32 partyIndex;
-    struct PartyMember *member;
+    struct BroStats *member;
 
     if (owner->timer != 0)
     {
@@ -2466,7 +2465,7 @@ void state_menu_open_wait(struct Owner *owner)
         {
             slot_reset(1);
             partyIndex = ~((struct CurObj *)gWorld->fig[0])->notPartyIndex;
-            member = (struct PartyMember *)(gParty + partyIndex * 0x3C);
+            member = (struct BroStats *)(gParty + partyIndex * 0x3C);
             member->hp = ((struct Figure *)gWorld->slots[partyIndex + 6])->hp;
             member->bp = ((struct Figure *)gWorld->slots[partyIndex + 6])->bp;
             if (member->hp == 0)
@@ -2476,7 +2475,7 @@ void state_menu_open_wait(struct Owner *owner)
             if (gWorld->fig[1] != 0)
             {
                 partyIndex = ~((struct CurObj *)gWorld->fig[1])->notPartyIndex;
-                member = (struct PartyMember *)(gParty + partyIndex * 0x3C);
+                member = (struct BroStats *)(gParty + partyIndex * 0x3C);
                 member->hp = ((struct Figure *)gWorld->slots[partyIndex + 6])->hp;
                 member->bp = ((struct Figure *)gWorld->slots[partyIndex + 6])->bp;
                 if (member->hp == 0)

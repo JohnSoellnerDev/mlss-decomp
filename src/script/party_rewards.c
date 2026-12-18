@@ -2,7 +2,7 @@
 /* New-game party setup and reward grants to the party, with a small input helper. */
 
 #include "global.h"
-#include "struct/party_member.h"
+#include "struct/bro_stats.h"
 #include "struct/party_state.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -17,7 +17,7 @@
 #define PARTY ((struct PartyState *)gParty)
 
 extern u8 *gParty;
-extern const struct PartyMember gPartyDefaultRecords[];
+extern const struct BroStats gPartyDefaultRecords[];
 
 
 /* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
@@ -39,20 +39,20 @@ void init_party_state(void)
 
     for (i = 0; i < 2; i++)
         cpu_set(&gPartyDefaultRecords[i], &PARTY->members[i], 0x1E);
-    if (!(PARTY->members[0].unk32 & 0x80))
+    if (!(PARTY->members[0].gear[1] & 0x80))
     {
         const struct GearRow *rowTable = gRowTable;
 
-        PARTY->members[0].unk36 = rowTable[PARTY->members[0].unk32].stat1;
-        PARTY->members[0].unk37 = rowTable[PARTY->members[0].unk32].stat2;
+        PARTY->members[0].gearStat[2] = rowTable[PARTY->members[0].gear[1]].stat1;
+        PARTY->members[0].gearStat[3] = rowTable[PARTY->members[0].gear[1]].stat2;
         recalc_char_stats(0);
     }
-    if (!(PARTY->members[1].unk32 & 0x80))
+    if (!(PARTY->members[1].gear[1] & 0x80))
     {
         const struct GearRow *rowTable = gRowTable;
 
-        PARTY->members[1].unk36 = rowTable[PARTY->members[1].unk32].stat1;
-        PARTY->members[1].unk37 = rowTable[PARTY->members[1].unk32].stat2;
+        PARTY->members[1].gearStat[2] = rowTable[PARTY->members[1].gear[1]].stat1;
+        PARTY->members[1].gearStat[3] = rowTable[PARTY->members[1].gear[1]].stat2;
         recalc_char_stats(1);
     }
 
@@ -83,10 +83,10 @@ void init_party_state(void)
         PARTY->unk1AA[i] |= 0xFF;
 
     /* the members' own ids are flagged and listed first */
-    PARTY->unkF2[PARTY->members[0].unk32] = 1;
-    PARTY->unkF2[PARTY->members[1].unk32] = 1;
-    PARTY->unk172[0] = PARTY->members[0].unk32;
-    PARTY->unk172[1] = PARTY->members[1].unk32;
+    PARTY->unkF2[PARTY->members[0].gear[1]] = 1;
+    PARTY->unkF2[PARTY->members[1].gear[1]] = 1;
+    PARTY->unk172[0] = PARTY->members[0].gear[1];
+    PARTY->unk172[1] = PARTY->members[1].gear[1];
     set_sys24_request(0);
 }
 
@@ -227,36 +227,36 @@ void recalc_char_stats(u8 heroIdx)
     u16 bonusAmount[4];
     s32 i;
 
-    bonusKind[0] = gRowTable[PARTY->members[heroIdx].unk32].stat1;
-    bonusKind[1] = gRowTable[PARTY->members[heroIdx].unk32].stat2;
-    if (PARTY->members[heroIdx].unk31 != 0xFF)
+    bonusKind[0] = gRowTable[PARTY->members[heroIdx].gear[1]].stat1;
+    bonusKind[1] = gRowTable[PARTY->members[heroIdx].gear[1]].stat2;
+    if (PARTY->members[heroIdx].gear[0] != 0xFF)
     {
-        bonusKind[2] = gRowTableC[PARTY->members[heroIdx].unk31].stat1;
-        bonusKind[3] = gRowTableC[PARTY->members[heroIdx].unk31].stat2;
+        bonusKind[2] = gRowTableC[PARTY->members[heroIdx].gear[0]].stat1;
+        bonusKind[3] = gRowTableC[PARTY->members[heroIdx].gear[0]].stat2;
     }
     else
     {
         bonusKind[2] = 0xFF;
         bonusKind[3] = 0xFF;
     }
-    bonusAmount[0] = gRowTable[PARTY->members[heroIdx].unk32].amount1;
-    bonusAmount[1] = gRowTable[PARTY->members[heroIdx].unk32].amount2;
-    if (PARTY->members[heroIdx].unk31 != 0xFF)
+    bonusAmount[0] = gRowTable[PARTY->members[heroIdx].gear[1]].amount1;
+    bonusAmount[1] = gRowTable[PARTY->members[heroIdx].gear[1]].amount2;
+    if (PARTY->members[heroIdx].gear[0] != 0xFF)
     {
-        bonusAmount[2] = gRowTableC[PARTY->members[heroIdx].unk31].amount1;
-        bonusAmount[3] = gRowTableC[PARTY->members[heroIdx].unk31].amount2;
+        bonusAmount[2] = gRowTableC[PARTY->members[heroIdx].gear[0]].amount1;
+        bonusAmount[3] = gRowTableC[PARTY->members[heroIdx].gear[0]].amount2;
     }
     else
     {
         bonusAmount[2] = 0xFF;
         bonusAmount[3] = 0xFF;
     }
-    PARTY->members[heroIdx].hpMax = PARTY->members[heroIdx].hpMaxBase;
-    PARTY->members[heroIdx].unk1C = PARTY->members[heroIdx].unk1A;
-    PARTY->members[heroIdx].stat20 = PARTY->members[heroIdx].unk1E;
-    PARTY->members[heroIdx].unk24 = PARTY->members[heroIdx].unk22;
-    PARTY->members[heroIdx].stat28 = PARTY->members[heroIdx].unk26;
-    PARTY->members[heroIdx].bpMax = PARTY->members[heroIdx].bpMaxBase;
+    PARTY->members[heroIdx].maxHp = PARTY->members[heroIdx].maxHpBase;
+    PARTY->members[heroIdx].pow = PARTY->members[heroIdx].powBase;
+    PARTY->members[heroIdx].def = PARTY->members[heroIdx].defBase;
+    PARTY->members[heroIdx].speed = PARTY->members[heroIdx].speedBase;
+    PARTY->members[heroIdx].stache = PARTY->members[heroIdx].stacheBase;
+    PARTY->members[heroIdx].maxBp = PARTY->members[heroIdx].maxBpBase;
     for (i = 0; i < 4; i++)
     {
         if (bonusKind[i] > 0x63 && bonusKind[i] != 0xFF)
@@ -264,32 +264,32 @@ void recalc_char_stats(u8 heroIdx)
             switch (bonusKind[i])
             {
             case 0x64:
-                PARTY->members[heroIdx].hpMax = PARTY->members[heroIdx].hpMaxBase + bonusAmount[i];
-                if (PARTY->members[heroIdx].hpMax > 999)
-                    PARTY->members[heroIdx].hpMax = 999;
+                PARTY->members[heroIdx].maxHp = PARTY->members[heroIdx].maxHpBase + bonusAmount[i];
+                if (PARTY->members[heroIdx].maxHp > 999)
+                    PARTY->members[heroIdx].maxHp = 999;
                 break;
             case 0x65:
-                PARTY->members[heroIdx].bpMax = PARTY->members[heroIdx].bpMaxBase + bonusAmount[i];
-                if (PARTY->members[heroIdx].bpMax > 999)
-                    PARTY->members[heroIdx].bpMax = 999;
+                PARTY->members[heroIdx].maxBp = PARTY->members[heroIdx].maxBpBase + bonusAmount[i];
+                if (PARTY->members[heroIdx].maxBp > 999)
+                    PARTY->members[heroIdx].maxBp = 999;
                 break;
             case 0x66:
-                PARTY->members[heroIdx].unk1C = PARTY->members[heroIdx].unk1A + bonusAmount[i];
-                if (PARTY->members[heroIdx].unk1C > 999)
-                    PARTY->members[heroIdx].unk1C = 999;
+                PARTY->members[heroIdx].pow = PARTY->members[heroIdx].powBase + bonusAmount[i];
+                if (PARTY->members[heroIdx].pow > 999)
+                    PARTY->members[heroIdx].pow = 999;
                 break;
             case 0x67:
-                PARTY->members[heroIdx].unk24 = PARTY->members[heroIdx].unk22 + bonusAmount[i];
-                if (PARTY->members[heroIdx].unk24 > 999)
-                    PARTY->members[heroIdx].unk24 = 999;
+                PARTY->members[heroIdx].speed = PARTY->members[heroIdx].speedBase + bonusAmount[i];
+                if (PARTY->members[heroIdx].speed > 999)
+                    PARTY->members[heroIdx].speed = 999;
                 break;
             }
         }
     }
-    if (PARTY->members[heroIdx].hpMax < PARTY->members[heroIdx].hp)
-        PARTY->members[heroIdx].hp = PARTY->members[heroIdx].hpMax;
-    if (PARTY->members[heroIdx].bpMax < PARTY->members[heroIdx].bp)
-        PARTY->members[heroIdx].bp = PARTY->members[heroIdx].bpMax;
+    if (PARTY->members[heroIdx].maxHp < PARTY->members[heroIdx].hp)
+        PARTY->members[heroIdx].hp = PARTY->members[heroIdx].maxHp;
+    if (PARTY->members[heroIdx].maxBp < PARTY->members[heroIdx].bp)
+        PARTY->members[heroIdx].bp = PARTY->members[heroIdx].maxBp;
 }
 
 /* Clears the byte at flag when the B key bit is set in gSys.keys2A; otherwise leaves it alone. */

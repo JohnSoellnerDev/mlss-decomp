@@ -8,7 +8,7 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/sprite_obj.h"
-#include "struct/party_member.h"
+#include "struct/bro_stats.h"
 #include "struct/sprite_flags12.h"
 #include "struct/part_template.h"
 #include "struct/slot_table.h"
@@ -31,6 +31,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "menu/menu_objects.h"
+#include "struct/party.h"
 
 
 struct SlotHero
@@ -834,11 +835,6 @@ void update_sprite_list(void)
     }
 }
 
-struct Party
-{
-    struct PartyMember members[2];
-};
-
 extern u8 *gParty;
 
 struct PartSlotBits7E
@@ -994,7 +990,7 @@ static inline void part_add_bonus(struct PartRec *h)
                 + ((gParty[0x8B] != 0xFF) ? gParty[0x8B] * 51 : 0)
                 + ((gParty[0x8C] != 0xFF) ? gParty[0x8C] * 0x4C : 0);
         s32 val;
-        u32 base = ((struct Party *)gParty)->members[~h->mode].stat28;
+        u32 base = ((struct Party *)gParty)->bros[~h->mode].stache;
 
         if (gParty[0x8D] != 0xFF)
             val = acc + gParty[0x8D] * 0x66;

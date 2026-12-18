@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/level_exp.h"
 #include "struct/owner.h"
-#include "struct/party_member.h"
+#include "struct/bro_stats.h"
 #include "struct/task_obj.h"
 #include "struct/bit0_bits.h"
 #include "struct/obj_flags.h"
@@ -229,26 +229,26 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     default:
         if (ownerKey < 0)
         {
-            struct PartyMember *member = (struct PartyMember *)gParty - ownerKey - 1;
+            struct BroStats *member = (struct BroStats *)gParty - ownerKey - 1;
 
             switch (field)
             {
             case 0:
-                return member->hpMaxBase;
+                return member->maxHpBase;
             case 1:
-                return member->unk1A;
+                return member->powBase;
             case 2:
-                return member->unk1E;
+                return member->defBase;
             case 3:
-                return member->bpMaxBase;
+                return member->maxBpBase;
             case 4:
-                return member->hpMax;
+                return member->maxHp;
             case 5:
-                return member->unk1C;
+                return member->pow;
             case 6:
-                return member->stat20;
+                return member->def;
             case 7:
-                return member->bpMax;
+                return member->maxBp;
             case 0x15:
                 return member->level;
             case 0x16:
@@ -407,15 +407,15 @@ static inline void bro_recalc(u8 *bro)
     {
         s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 0x33 : 0;
         s32 sum = first;
-        struct PartyMember *member;
+        struct BroStats *member;
         u32 stat;
 
         if (gParty[0x8B] != 0xFF)
             sum += (u16)(gParty[0x8B] * 0x33);
         if (gParty[0x8C] != 0xFF)
             sum += (u16)(gParty[0x8C] * 0x4C);
-        member = (struct PartyMember *)gParty + ~*(s16 *)(bro + 0xEC);
-        stat = member->stat28 + ((gParty[0x8D] != 0xFF) ? sum + gParty[0x8D] * 0x66 : sum) / 0x100;
+        member = (struct BroStats *)gParty + ~*(s16 *)(bro + 0xEC);
+        stat = member->stache + ((gParty[0x8D] != 0xFF) ? sum + gParty[0x8D] * 0x66 : sum) / 0x100;
         *(u16 *)(bro + 0x108) = stat;
         if ((s16)stat > 999)
             *(u16 *)(bro + 0x108) = 999;

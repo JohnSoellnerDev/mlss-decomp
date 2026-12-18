@@ -37,23 +37,23 @@ struct Figure
     u8 fillerE4[0xEC - 0xE4];
     s16 anim;
     u8 fillerEE[0xF5 - 0xEE];
-    u8 level; /* battle copies of the hero's PartyMember stats */
+    u8 level; /* battle copies of the hero's BroStats */
     u16 hp;
     u16 maxHp;
     u8 fillerFA[0xFC - 0xFA];
     u16 bp;
     u16 maxBp;
     u8 filler100[0x102 - 0x100];
-    u16 stat102; /* PartyMember stat1C */
-    u16 stat104; /* PartyMember stat24 */
-    u16 stat106; /* PartyMember stat20 */
-    u16 stat108; /* PartyMember stat28 */
+    u16 stat102; /* BroStats pow */
+    u16 stat104; /* BroStats speed */
+    u16 stat106; /* BroStats def */
+    u16 stat108; /* BroStats stache */
     u8 filler10A[0x111 - 0x10A];
     u8 unk111;
     u8 filler112[0x12B - 0x112];
-    u8 unk12B; /* PartyMember unk35 + 1 */
-    u8 unk12C; /* PartyMember unk37 + 1 */
-    u8 unk12D; /* PartyMember unk38 + 1 */
+    u8 unk12B; /* BroStats gearStat[1] + 1 */
+    u8 unk12C; /* BroStats gearStat[3] + 1 */
+    u8 unk12D; /* BroStats gearStat[4] + 1 */
 };
 
 #endif // GUARD_STRUCT_FIGURE_H

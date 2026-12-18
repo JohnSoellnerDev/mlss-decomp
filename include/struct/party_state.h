@@ -2,11 +2,11 @@
 #define GUARD_STRUCT_PARTY_STATE_H
 
 #include "global.h"
-#include "struct/party_member.h"
+#include "struct/bro_stats.h"
 
 struct PartyState
 {
-    struct PartyMember members[2];
+    struct BroStats members[2];
     u16 unk78[8];
     u16 unk88;
     u8 unk8A[32];
