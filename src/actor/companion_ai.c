@@ -115,7 +115,7 @@ u8 entry_box_check(struct Owner *owner, struct Enemy *ent)
     box[3] = y - sensor[9] * 0x10;  /* top */
     box[1] = x + sensor[10] * 0x10; /* right */
     box[2] = y + sensor[11] * 0x10; /* bottom */
-    return (u8)point_in_box(box, (struct SceneObj *)member, 0x7FFF, 0) == 1;
+    return (u8)point_in_box(box, (struct FieldObj *)member, 0x7FFF, 0) == 1;
 }
 
 /* Enemy state: the enemy appears. Picks one of its record's 4 variants (index 0-3) at random, links
@@ -424,7 +424,7 @@ void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
     ((struct ModeBits *)&obj->mode)->low3 = 4;
     slot[0] = (u32)behavior_fall_step;
     obj_box_to_stack(probe.box, (struct Enemy *)obj, 0x12, 0);
-    if ((u8)point_in_box(probe.box, (struct SceneObj *)obj, 0x7FFF, 0) != 0)
+    if ((u8)point_in_box(probe.box, (struct FieldObj *)obj, 0x7FFF, 0) != 0)
     {
         slot[1] = (u32)enemy_tile_move;
     }
@@ -779,7 +779,7 @@ void wait_then_box_check(struct Obj *parent, struct Obj *obj)
             mode = (s8 *)&obj->mode;
             *mode &= ~7;
             obj_box_to_stack(box, (struct Enemy *)obj, 0x22, 0);
-            if ((u8)point_in_box(box, (struct SceneObj *)obj, 0x7FFF, 0))
+            if ((u8)point_in_box(box, (struct FieldObj *)obj, 0x7FFF, 0))
             {
                 set_state(parent, obj, 0);
             }
@@ -844,14 +844,14 @@ void chase_active_entry(struct Obj *parent, struct Obj *obj)
         goto found;
     }
     obj_box_to_stack(box, (struct Enemy *)obj, 0x22, 0);
-    if ((u8)point_in_box(box, (struct SceneObj *)obj, 0x7FFF, 0) != 0)
+    if ((u8)point_in_box(box, (struct FieldObj *)obj, 0x7FFF, 0) != 0)
     {
         goto to_idle;
     }
     goto to_wait;
 found:
     obj_box_to_stack(box, (struct Enemy *)obj, 0x22, 0);
-    if ((u8)point_in_box(box, (struct SceneObj *)obj, 0x7FFF, 0) != 0)
+    if ((u8)point_in_box(box, (struct FieldObj *)obj, 0x7FFF, 0) != 0)
     {
         goto chase;
     }
@@ -1337,7 +1337,7 @@ u32 target_in_box(struct Obj *owner, struct Obj *other)
     u32 hit;
 
     obj_box_mirror_to_stack(box, (struct Enemy *)other, 0x24, 0xA);
-    hit = boxes_overlap(box, (struct SceneObj *)other, (struct SceneObj *)owner->tgtA, 0x30, 0x30);
+    hit = boxes_overlap(box, (struct FieldObj *)other, (struct FieldObj *)owner->tgtA, 0x30, 0x30);
     if ((hit << 24) != 0)
     {
         hit = 1;
@@ -1763,7 +1763,7 @@ void hit_active_entry(struct Enemy *owner, struct Enemy *ent, u32 *out)
         partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
         obj_box_to_stack(box, ent, 0x22, 0);
         z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->unk18, 0x100);
-        if (point_in_box(box, (struct SceneObj *)partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
+        if (point_in_box(box, (struct FieldObj *)partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
             *out = (u32)enemy_pick_entry_sprite;
         }
@@ -2025,7 +2025,7 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
         box[1] = (s8)params[0x2B] << 4;
         box[3] = (s8)params[0x2C] << 4;
         box[5] = (s8)params[0x2D] << 4;
-        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)obj, (struct SceneObj *)target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)obj, (struct FieldObj *)target, box[4], box[5]))
         {
             *slot = (u32)face_entry;
             return;
@@ -2153,7 +2153,7 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
         box[1] = (s8)params[0x2B] << 4;
         box[3] = (s8)params[0x2C] << 4;
         box[5] = (s8)params[0x2D] << 4;
-        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)obj, (struct SceneObj *)target, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)obj, (struct FieldObj *)target, box[4], box[5]))
         {
             obj->unk20D.bits.bit2 = 0;
             *slot = (u32)face_entry;
@@ -2769,7 +2769,7 @@ void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *s
         /* owner's entries start at word 10 (+0x28) */
         partner = (struct CompanionObj *)((u32 *)owner)[activeIdx + 10];
         obj_box_to_stack((s16 *)box, (struct Enemy *)obj, 0x22, 0x10);
-        if (point_in_box((s16 *)box, (struct SceneObj *)partner, 0x7FFF, 0) != 0)
+        if (point_in_box((s16 *)box, (struct FieldObj *)partner, 0x7FFF, 0) != 0)
         {
             u32 roll;
             u32 goal;
@@ -2857,7 +2857,7 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
         obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 8);
         box[0] = -box[0];
         box[3] = -box[3];
-        if ((u8)boxes_overlap(box, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0) == 0)
+        if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0) == 0)
             return;
         break;
     case 0:
@@ -3270,7 +3270,7 @@ u32 obj_inside_area(struct CompanionObj *obj)
     u32 inside;
 
     obj_box_to_stack((s16 *)box, (struct Enemy *)obj, 0x22, 0);
-    inside = ((u32 (*)(s16 *, struct SceneObj *, s32, s32))point_in_box)((s16 *)box, (struct SceneObj *)obj, 0x7FFF, 0); /* the whole return register */
+    inside = ((u32 (*)(s16 *, struct FieldObj *, s32, s32))point_in_box)((s16 *)box, (struct FieldObj *)obj, 0x7FFF, 0); /* the whole return register */
     if ((u8)inside != 0)
         inside = 1;
     return inside;

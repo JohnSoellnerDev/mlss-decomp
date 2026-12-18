@@ -42,7 +42,9 @@ struct FieldObj
     u16 unk52;
     u8 unk54;
     u8 unk55;
-    u8 filler56[0x1EC - 0x56];
+    u8 filler56[0x1D6 - 0x56];
+    u8 unk1D6; /* bit 0: lined up (slot_obj_flag_1d6); bits 2 and 3: see slot_obj_not_bits_2_3 */
+    u8 filler1D7[0x1EC - 0x1D7];
     s32 vec1EC[3];
     u8 filler1F8[0x20C - 0x1F8];
     u8 flags20C;

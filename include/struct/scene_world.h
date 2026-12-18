@@ -13,8 +13,7 @@ struct SceneWorld
     u8 *cand70;
     u8 *cand74;
     u8 filler78[0x80 - 0x78];
-    struct SceneObj *unk80;
-    struct SceneObj *unk84;
+    struct Figure *fig[2]; /* World.fig */
 };
 
 #endif // GUARD_STRUCT_SCENE_WORLD_H

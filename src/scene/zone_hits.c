@@ -4,10 +4,10 @@
 #include "struct/scene_slot.h"
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
-#include "struct/scene_obj.h"
+#include "struct/field_obj.h"
 #include "globals.h"
 
-// The facing direction (0-7) in a SceneObj.unk24 byte.
+// The facing direction (0-7) in a FieldObj.unk24 byte.
 #define FACING_DIR(bits) (((u32)(bits) << 29) >> 29)
 
 // Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
@@ -16,10 +16,10 @@
 u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 activeIdx;
     s32 index;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if ((u8)point_in_box(box, obj, 0x7FFF, 0) == 0)
     {
@@ -47,7 +47,7 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
     {
         index = ((s8 *)box)[12];
     }
-    entry = *(struct SceneObj **)(list + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(list + 0x28 + (index << 2));
     return boxes_overlap_oriented(box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 /* Zone hit test for a scene slot: if the slot's box contains its object, the slot's sub box
@@ -57,10 +57,10 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
 u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 partIndex;
     s32 index;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if ((u8)point_in_box(bounds, obj, 0x7FFF, 0) == 0)
     {
@@ -88,7 +88,7 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct SceneObj **)(owner + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
     return boxes_overlap_oriented(bounds, obj, entry, bounds[4], bounds[5]) & 0xFF;
 }
 /* Zone hit test for a scene slot: the list entry the slot's index picks (a negative index means
@@ -98,9 +98,9 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
 u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
-    struct SceneObj *slotObj = slot->obj;
+    struct FieldObj *slotObj = slot->obj;
     u8 activeIdx;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if (((s8 *)box)[12] < 0)
     {
@@ -117,11 +117,11 @@ u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
 
             activeIdx = leadIdx;
         }
-        entry = *(struct SceneObj **)(list + 0x28 + (activeIdx << 2));
+        entry = *(struct FieldObj **)(list + 0x28 + (activeIdx << 2));
     }
     else
     {
-        entry = *(struct SceneObj **)(list + 0x28 + (((s8 *)box)[12] << 2));
+        entry = *(struct FieldObj **)(list + 0x28 + (((s8 *)box)[12] << 2));
     }
     if ((u8)point_in_box(box, entry, 0x7FFF, 0) == 0)
     {
@@ -138,10 +138,10 @@ u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
 u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
-    struct SceneObj *slotObj = slot->obj;
+    struct FieldObj *slotObj = slot->obj;
     u8 activeIdx;
     s32 entryIdx;
-    struct SceneObj *target;
+    struct FieldObj *target;
 
     if (((s8 *)bounds)[12] < 0)
     {
@@ -164,7 +164,7 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
     {
         entryIdx = ((s8 *)bounds)[12];
     }
-    target = *(struct SceneObj **)(owner + 0x28 + (entryIdx << 2));
+    target = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
     if ((u8)point_in_box(bounds, target, 0x7FFF, 0) == 0)
     {
         return 0;
@@ -179,10 +179,10 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
 u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 found;
     s32 index;
-    struct SceneObj *member;
+    struct FieldObj *member;
     u16 angle;
     u32 octant;
     u32 dir;
@@ -210,8 +210,8 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    member = *(struct SceneObj **)(owner + 0x28 + (index << 2));
-    angle = angle_of_vector16(obj->x - member->x, obj->y - member->y);
+    member = *(struct FieldObj **)(owner + 0x28 + (index << 2));
+    angle = angle_of_vector16(obj->posX - member->posX, obj->posY - member->posY);
     octant = ((u32)angle << 16) >> 29;
     switch (octant)
     {
@@ -282,15 +282,15 @@ fail:
  * z margins over self's top and under its bottom (dz is added to z for both). */
 u32 boxes_overlap(extents, self, other, zAbove, zBelow)
     s16 *extents;
-    struct SceneObj *self;
-    struct SceneObj *other;
+    struct FieldObj *self;
+    struct FieldObj *other;
     s16 zAbove;
     s16 zBelow;
 {
-    if (self->x / 0x100 - extents[0] <= other->x / 0x100 && self->x / 0x100 + extents[1] >= other->x / 0x100
-        && self->y / 0x100 - extents[3] <= other->y / 0x100 && self->y / 0x100 + extents[2] >= other->y / 0x100
-        && (self->z + self->dz) / 0x100 - zBelow <= (other->z + other->dz) / 0x100
-        && (self->z + self->dz) / 0x100 + zAbove >= (other->z + other->dz) / 0x100)
+    if (self->posX / 0x100 - extents[0] <= other->posX / 0x100 && self->posX / 0x100 + extents[1] >= other->posX / 0x100
+        && self->posY / 0x100 - extents[3] <= other->posY / 0x100 && self->posY / 0x100 + extents[2] >= other->posY / 0x100
+        && (self->unk14 + self->unk18) / 0x100 - zBelow <= (other->unk14 + other->unk18) / 0x100
+        && (self->unk14 + self->unk18) / 0x100 + zAbove >= (other->unk14 + other->unk18) / 0x100)
     {
         return 1;
     }
@@ -302,8 +302,8 @@ u32 boxes_overlap(extents, self, other, zAbove, zBelow)
  * zAbove over a's top and zBelow under its bottom (dz is added to z for both). */
 u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
     s16 *hitBox;
-    struct SceneObj *self;
-    struct SceneObj *other;
+    struct FieldObj *self;
+    struct FieldObj *other;
     s16 zAbove;
     s16 zBelow;
 {
@@ -312,7 +312,7 @@ u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
     s16 back;
     s16 front;
 
-    switch (gFrameAttrTable[(((u32)self->unk216 << 28) >> 30 << 4) + FACING_DIR(self->unk24) + 8])
+    switch (gFrameAttrTable[(((u32)self->flags216 << 28) >> 30 << 4) + FACING_DIR(self->unk24) + 8])
     {
     case 0:
         left = hitBox[0];
@@ -339,10 +339,10 @@ u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
         front = hitBox[0];
         break;
     }
-    if (self->x / 0x100 - left <= other->x / 0x100 && self->x / 0x100 + right >= other->x / 0x100
-        && self->y / 0x100 - back <= other->y / 0x100 && self->y / 0x100 + front >= other->y / 0x100
-        && (self->z + self->dz) / 0x100 - zBelow <= (other->z + other->dz) / 0x100
-        && (self->z + self->dz) / 0x100 + zAbove >= (other->z + other->dz) / 0x100)
+    if (self->posX / 0x100 - left <= other->posX / 0x100 && self->posX / 0x100 + right >= other->posX / 0x100
+        && self->posY / 0x100 - back <= other->posY / 0x100 && self->posY / 0x100 + front >= other->posY / 0x100
+        && (self->unk14 + self->unk18) / 0x100 - zBelow <= (other->unk14 + other->unk18) / 0x100
+        && (self->unk14 + self->unk18) / 0x100 + zAbove >= (other->unk14 + other->unk18) / 0x100)
     {
         return 1;
     }
@@ -356,22 +356,22 @@ u8 find_active_entry(u8 *pair, u8 *chosen)
 {
     u32 select;
     u32 sel;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
     u8 *slot;
 
     select = pair[0x208];
     sel = ((u32)select << 29) >> 31;
-    entry = *(struct SceneObj **)(pair + 0x28 + (sel << 2));
-    if (((((u32)entry->unk20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)
-         & (((u32)entry->unk20D << 30) >> 31)) == 0)
+    entry = *(struct FieldObj **)(pair + 0x28 + (sel << 2));
+    if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)
+         & (((u32)entry->flags20D << 30) >> 31)) == 0)
     {
         slot = pair + 0x28;
         if ((select & 4) == 0)
         {
             slot += 4;
         }
-        entry = *(struct SceneObj **)slot;
-        if (((((u32)entry->unk20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)) == 0)
+        entry = *(struct FieldObj **)slot;
+        if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)) == 0)
         {
             return 0;
         }
@@ -384,7 +384,7 @@ u8 find_active_entry(u8 *pair, u8 *chosen)
     return 1;
 }
 
-u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn)
+u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
 {
     /* Tests whether an object's point (its x, y and z + dz in 24.8 fixed point, taken to whole pixels) lies
        inside the box: bounds holds x min, x max, y max, y min; zMaxIn and zMinIn bound z. Returns 1 if inside. */
@@ -398,19 +398,19 @@ u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn)
 
     zMax = zMaxIn;
     zMin = zMinIn;
-    raw = obj->x;
+    raw = obj->posX;
     if ((s32)raw < 0)
     {
         raw += 0xFF;
     }
     px = (raw << 8) >> 16;
-    raw = obj->y;
+    raw = obj->posY;
     if ((s32)raw < 0)
     {
         raw += 0xFF;
     }
     py = (raw << 8) >> 16;
-    z = obj->z + obj->dz;
+    z = obj->unk14 + obj->unk18;
     if ((s32)z < 0)
     {
         z += 0xFF;
@@ -475,10 +475,10 @@ u32 slot_obj_not_bits_2_3(u32 owner, struct SceneSlot *slot)
 u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
-    struct SceneObj *slotObj = slot->obj;
+    struct FieldObj *slotObj = slot->obj;
     u8 activeIdx;
     s32 index;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if (((s8 *)box)[12] < 0)
     {
@@ -501,7 +501,7 @@ u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)box)[12];
     }
-    entry = *(struct SceneObj **)(owner + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
     return boxes_overlap_oriented(box, slotObj, entry, box[4], box[5]) & 0xFF;
 }
 
@@ -511,10 +511,10 @@ u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
 u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 found;
     s32 index;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if (((s8 *)bounds)[12] < 0)
     {
@@ -537,7 +537,7 @@ u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct SceneObj **)(owner + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(owner + 0x28 + (index << 2));
     return boxes_overlap_oriented(bounds, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
@@ -547,10 +547,10 @@ u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
 u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
 {
     s16 *box = slot->box;
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 activeIdx;
     s32 entryIdx;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if (((s8 *)box)[12] < 0)
     {
@@ -573,7 +573,7 @@ u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
     {
         entryIdx = ((s8 *)box)[12];
     }
-    entry = *(struct SceneObj **)(owner + 0x28 + (entryIdx << 2));
+    entry = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
     return boxes_overlap(box, obj, entry, box[4], box[5]) & 0xFF;
 }
 
@@ -583,10 +583,10 @@ u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
 u8 zone_overlap_full(u8 *scene, struct SceneSlot *slot)
 {
     s16 *bounds = slot->box;
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 found;
     s32 index;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if (((s8 *)bounds)[12] < 0)
     {
@@ -609,7 +609,7 @@ u8 zone_overlap_full(u8 *scene, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct SceneObj **)(scene + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(scene + 0x28 + (index << 2));
     return boxes_overlap(bounds, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
 }
 
@@ -621,7 +621,7 @@ u8 zone_point_offsets(u8 *pair, struct SceneSlot *slot)
     s16 *bounds = slot->box;
     u8 found;
     s32 index;
-    struct SceneObj *entry;
+    struct FieldObj *entry;
 
     if (((s8 *)bounds)[12] < 0)
     {
@@ -644,7 +644,7 @@ u8 zone_point_offsets(u8 *pair, struct SceneSlot *slot)
     {
         index = ((s8 *)bounds)[12];
     }
-    entry = *(struct SceneObj **)(pair + 0x28 + (index << 2));
+    entry = *(struct FieldObj **)(pair + 0x28 + (index << 2));
     return point_in_box(bounds, entry, bounds[4], bounds[5]) & 0xFF;
 }
 
@@ -656,7 +656,7 @@ u8 zone_point_full(u8 *owner, struct SceneSlot *slot)
     s16 *bounds = slot->box;
     u8 activeIdx;
     s32 entryIdx;
-    struct SceneObj *obj;
+    struct FieldObj *obj;
 
     if (((s8 *)bounds)[12] < 0)
     {
@@ -679,7 +679,7 @@ u8 zone_point_full(u8 *owner, struct SceneSlot *slot)
     {
         entryIdx = ((s8 *)bounds)[12];
     }
-    obj = *(struct SceneObj **)(owner + 0x28 + (entryIdx << 2));
+    obj = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
     return point_in_box(bounds, obj, 0x7FFF, 0) & 0xFF;
 }
 
@@ -695,7 +695,7 @@ u8 slot_obj_in_box_z(u32 owner, struct SceneSlot *slot)
 /* Zone test: 1 when the slot's object lies inside the slot's box (z range 0x7FFF..0), else 0. */
 u8 slot_obj_in_box(u32 owner, struct SceneSlot *slot)
 {
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
 
     return point_in_box(slot->box, obj, 0x7FFF, 0) & 0xFF;
 }
@@ -704,7 +704,7 @@ u8 slot_obj_in_box(u32 owner, struct SceneSlot *slot)
  * flag bit 2 at byte 0x208 when the index is negative). */
 u32 slot_kind_matches(u8 *owner, struct SceneSlot *slot)
 {
-    struct SceneObj *obj = slot->obj;
+    struct FieldObj *obj = slot->obj;
     u8 *base = (u8 *)slot->box;
     s32 want;
 
@@ -716,7 +716,7 @@ u32 slot_kind_matches(u8 *owner, struct SceneSlot *slot)
     {
         want = (((u32)owner[0x208]) << 29) >> 31;
     }
-    if ((s8)obj->state == want)
+    if ((s8)obj->unk00 == want)
     {
         return 1;
     }

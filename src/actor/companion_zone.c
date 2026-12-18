@@ -143,7 +143,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 0x10);
     box[0] = -box[0];
     box[3] = -box[3];
-    if ((u8)boxes_overlap(box, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0x7FFF))
+    if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF))
         speed = obj->speed2F8;
     else
         speed = obj->speed23E;
@@ -428,7 +428,7 @@ u32 obj_target_in_reach(struct Obj *obj, struct Obj *target)
     obj_box_to_stack(hitbox, (struct Enemy *)obj, 0x28, 8);
     hitbox[0] = -hitbox[0];
     hitbox[3] = -hitbox[3];
-    if ((u8)boxes_overlap(hitbox, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0x7FFF) == 0)
+    if ((u8)boxes_overlap(hitbox, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) == 0)
         return 0;
 
     deltaX = targetX - objX;
@@ -815,10 +815,10 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
         aiFlags = &ai->flags17E;
         if (((struct Bits *)aiFlags)->b4 == 0)
         {
-            if ((u8)boxes_overlap(box, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0x7FFF) == 0)
+            if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) == 0)
                 ((struct Bits *)aiFlags)->b4 = 1;
         }
-        else if ((u8)boxes_overlap(box, (struct SceneObj *)obj, (struct SceneObj *)target, 0x7FFF, 0x7FFF) != 0 && ai->index178 == 0)
+        else if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF) != 0 && ai->index178 == 0)
         {
             dx = target->x - obj->linked->x;
             dy = target->y - obj->linked->y;

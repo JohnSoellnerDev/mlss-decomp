@@ -7,7 +7,7 @@
  * it's tied to (index), plus a second box with its own index (the oriented test). */
 struct SceneSlot
 {
-    struct SceneObj *obj;
+    struct FieldObj *obj;
     u16 unk4;
     u16 unk6;
     u8 filler8[0xB - 0x8];

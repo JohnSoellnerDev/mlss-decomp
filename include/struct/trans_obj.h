@@ -24,7 +24,7 @@ struct TransObj
     u16 unk20;    /* acceleration Y per frame */
     u8 filler22[2];
     u8 state;
-    u8 filler25;
+    u8 kind; /* PlacementRecord.kind: the object pool lookups (pool_find_kind1_2) match objects by it */
     u8 unk26;
     /* copied from the InitRecord by obj_init_from_record, used by obj_create_sprite:
      * [0] sprite bank, [3] sprite id (0xFF: none), [4] animation, [5] the sprite's unk0E,

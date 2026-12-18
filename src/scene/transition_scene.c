@@ -24,7 +24,6 @@
 #include "struct/part.h"
 #include "struct/trans_char.h"
 #include "struct/obj_class.h"
-#include "struct/scene_obj.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "effect/effect_scene.h"
@@ -5015,12 +5014,12 @@ void clear_child_u16_0c(struct TransObj *obj)
 }
 
 /* Sets the object's horizontal speed from the current level's entry in gSceneLayerSetupTable (unk1C),
- * 0x64 less when filler25 is set, then moves the object to state 2. */
+ * 0x64 less when kind is set, then moves the object to state 2. */
 void trans_obj_set_speed_from_level(struct TransObj *obj)
 {
     s32 speed;
 
-    if (obj->filler25 == 0)
+    if (obj->kind == 0)
     {
         speed = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C;
     }
@@ -5138,18 +5137,18 @@ void store_at_1e94(u8 *game, void *child)
     *(void **)(game + 0x1E94) = child;
 }
 
-struct SceneObj *pool_find_kind1_2(struct GameState *game, s32 kind)
+struct TransObj *pool_find_kind1_2(struct GameState *game, s32 kind)
 {
     s32 i = 0;
     void **slot = game->objects;
-    struct SceneObj *obj;
+    struct TransObj *obj;
 
-    /* Returns the first object in the game's object pool (objects, 0x100 slots) whose kind (unk25)
+    /* Returns the first object in the game's object pool (objects, 0x100 slots) whose kind
        is kind, or 0 if there is none. */
     for (; i <= 0xFF; i++)
     {
         obj = slot[0];
-        if (obj != 0 && obj->unk25 == kind) return obj;
+        if (obj != 0 && obj->kind == kind) return obj;
         slot++;
     }
     return 0;
@@ -5337,7 +5336,7 @@ struct TransObj *obj_init_from_record(struct TransObj *obj, struct InitRecord *r
     obj->unk1C = 0;
     obj->unk20 = 0;
     obj->state = 0;
-    obj->filler25 = rec->unkC;
+    obj->kind = rec->unkC;
     obj->unk26 = rec->unk6;
     obj->filler27[0] = rec->unk7;
     obj->filler27[1] = rec->unk4;

@@ -386,7 +386,7 @@ void set_box_flag_1d8(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
         sensor++;
         box[1] = *sensor * 0x10 + 0x20;
         box[2] = sensor[1] * 0x10 + 0x20;
-        if (point_in_box(box, (struct SceneObj *)partner, 0x7FFF, 0) == 0)
+        if (point_in_box(box, (struct FieldObj *)partner, 0x7FFF, 0) == 0)
         {
             ((struct Flags8 *)&ent->unk1D8)->bit0 = 0;
         }
@@ -548,7 +548,7 @@ void enemy_check_owner_box(struct Owner *owner, struct Enemy *ent)
             sensor++;
             box[1] = pixX + sensor[0] * 0x10;
             box[2] = pixY + sensor[1] * 0x10;
-            if ((u8)point_in_box(box, (struct SceneObj *)partner, 0x7FFF, 0))
+            if ((u8)point_in_box(box, (struct FieldObj *)partner, 0x7FFF, 0))
             {
                 ((struct Flags8 *)(ai + 0x180))->bit1 = 1;
             }

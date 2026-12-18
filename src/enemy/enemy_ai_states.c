@@ -318,7 +318,7 @@ void enemy_touch_partner_or_step(struct Owner *owner, struct Enemy *ent, void **
         if (find_touching_partner(owner, ent, &partner))
         {
             obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
-            if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
+            if (point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0))
             {
                 if (partner->posZ == ent->posZ)
                 {
@@ -510,7 +510,7 @@ void enemy_partner_walk_step(struct Owner *owner, struct Enemy *ent, void **out)
     if ((timerLeft << 16) == 0)
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
-        inBox = point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0);
+        inBox = point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0);
         if (!inBox)
         {
             *out = enemy_start_return_home;
@@ -716,7 +716,7 @@ static inline u8 touching_partner(struct Owner *owner, struct Enemy *ent, struct
     }
     partner = ((struct Enemy **)owner)[idx + 10];
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if (!(u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
+    if (!(u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)partner, box[4], box[5]))
     {
         return 0;
     }
@@ -943,7 +943,7 @@ void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
     if (!step_pos_xy_plain((struct Obj *)ent))
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x12, 0);
-        if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
+        if (point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0))
         {
             ent->unk1D2 = rec[home->index + 0x58];
             out[0] = tick_store;
@@ -975,7 +975,7 @@ void enemy_sway_then_check(void *owner, struct Enemy *ent, void **out)
         /* facing (Facing3.dir at 0x24) / 2 */
         obj_set_cell_coord((struct FieldObj *)ent, ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))((u32)(ent->unk24 << 29) >> 29, 2), 0);
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
-        if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
+        if (point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0))
         {
             out[0] = start_wander_b;
             out[1] = enemy_collide_then_idle;
@@ -1089,7 +1089,7 @@ u8 find_touching_partner(struct Owner *owner, struct Enemy *ent, struct Enemy **
     }
     partner = ((struct Enemy **)owner)[activeIdx + 10];
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if (!(u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
+    if (!(u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)partner, box[4], box[5]))
     {
         return 0;
     }
@@ -1229,7 +1229,7 @@ u8 enemy_sensor_hit(struct Enemy *ent, struct Enemy *target)
     for (i = 0; i < boxCount; i++)
     {
         obj_box_to_stack(sensorBox, (struct Enemy *)ent, 0x22, ((((u32)i << 19) + 0xC0000) >> 16));
-        if (point_in_box(sensorBox, (struct SceneObj *)target, 0x7FFF, 0))
+        if (point_in_box(sensorBox, (struct FieldObj *)target, 0x7FFF, 0))
         {
             return 1;
         }
@@ -1321,7 +1321,7 @@ void enemy_after_fall_check_box(void *owner, struct Enemy *ent, void **handlers)
         ent->unk2EC = ent->posZ + ent->unk18;
         ent->unk2F4 = 0;
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
-        if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
+        if (point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0))
         {
             handlers[0] = start_wander_b;
             handlers[1] = enemy_hop_start_kick;
@@ -1392,7 +1392,7 @@ u8 find_partner_in_box(struct Owner *owner, struct Enemy *ent, struct Enemy **ou
         *out = partner;
     }
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
+    if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)partner, box[4], box[5]))
     {
         return 1;
     }
@@ -1406,7 +1406,7 @@ void enemy_box_point_then_collide(void *owner, struct Enemy *ent, void **out)
     s16 box[8];
 
     obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
-    if (!point_in_box(box, (struct SceneObj *)ent, box[4], box[5]))
+    if (!point_in_box(box, (struct FieldObj *)ent, box[4], box[5]))
     {
         if (step_pos_xy_plain((struct Obj *)ent))
         {
@@ -1514,7 +1514,7 @@ void enemy_partner_in_box_check(struct Owner *owner, struct Enemy *ent, void **o
     {
         partner = ((struct Enemy **)owner)[activeIdx + 10];
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0xC);
-        if (point_in_box(box, (struct SceneObj *)partner, 0x7FFF, 0))
+        if (point_in_box(box, (struct FieldObj *)partner, 0x7FFF, 0))
         {
             out[0] = enemy_hop_face_partner;
         }
@@ -1534,7 +1534,7 @@ void enemy_after_step_box_check(void *owner, struct Enemy *ent, void **handlers)
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, 0);
         ent->unk1D2 = (s8)((u8 *)(struct EnemyAiRecord *)ent->rec)[0x42];
-        if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
+        if (point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0))
         {
             handlers[0] = tick_store;
             handlers[3] = enemy_load_frame_wait;
@@ -1606,7 +1606,7 @@ void enemy_contact_check_state(struct Owner *owner, struct Enemy *ent)
         box[1] = rec->detectBox[3] << 4;
         box[3] = rec->detectBox[4] << 4;
         box[5] = rec->detectBox[5] << 4;
-        if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)hero, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)hero, box[4], box[5]))
         {
             ent->unk198 = enemy_enter_next_state;
             ent->unk19C = enemy_contact_state_handler;
@@ -1647,7 +1647,7 @@ void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out)
             box[1] = (s8)rec[0x39] << 4;
             box[3] = (s8)rec[0x3A] << 4;
             box[5] = (s8)rec[0x3B] << 4;
-            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)hero, box[4], box[5]))
+            if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)hero, box[4], box[5]))
             {
                 ent->unk198 = enemy_run_handler_advance;
                 ent->unk19C = enemy_enter_contact_state;
@@ -1742,7 +1742,7 @@ void enemy_contact_engage(struct Owner *owner, struct Enemy *ent)
         box[3] = ((edge = sensor[5]) << 4) + 8;
         box[1] = ((edge = sensor[6]) << 4) + 8;
         box[2] = ((edge = sensor[7]) << 4) + 8;
-        if (!point_in_box(box, (struct SceneObj *)hero, 0x7FFF, 0))
+        if (!point_in_box(box, (struct FieldObj *)hero, 0x7FFF, 0))
         {
             return;
         }
@@ -1870,7 +1870,7 @@ void enemy_wait_spot_owner(struct Owner *owner, struct Enemy *ent)
                 box[1] = rec->unk1B << 4;
                 box[3] = rec->unk1C << 4;
                 box[5] = rec->unk1D << 4;
-                if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)target, box[4], box[5]) != 0)
+                if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)target, box[4], box[5]) != 0)
                 {
                     ent->unk198 = (EnemyFn)(void *)enemy_enter_queued_state;
                     ent->unk19C = (EnemyFn)(void *)enemy_chase_owner_step;
@@ -1934,7 +1934,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
         box[3] = ((sv = sensor->unk12) << 4) + 8;
         box[1] = ((sv = sensor->unk14) << 4) + 8;
         box[2] = ((sv = sensor->unk16) << 4) + 8;
-        if (point_in_box(box, (struct SceneObj *)bro, 0x7FFF, 0) != 0)
+        if (point_in_box(box, (struct FieldObj *)bro, 0x7FFF, 0) != 0)
         {
             s8 *rec = *(s8 **)(ai + 0x158);
             s8 *attackBox = rec + 0x34;
@@ -1951,7 +1951,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
             box[3] = *attackBox << 4;
             attackBox++;
             box[5] = *attackBox << 4;
-            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)bro, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)bro, box[4], box[5]) != 0)
             {
                 *(void **)(ai + 0x140) = (void *)obj_state_run_advance;
                 *(void **)(ai + 0x144) = (void *)enemy_setup_wait;
@@ -2063,7 +2063,7 @@ void enemy_walk(struct Owner *owner, struct Enemy *ent, u32 *state_out)
             struct Partner *bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
 
             load_box_oriented(sightBox, ent, 0x11, 0x1C);
-            if ((u8)boxes_overlap_oriented(sightBox, (struct SceneObj *)ent, (struct SceneObj *)bro, sightBox[4], sightBox[5]) != 0)
+            if ((u8)boxes_overlap_oriented(sightBox, (struct FieldObj *)ent, (struct FieldObj *)bro, sightBox[4], sightBox[5]) != 0)
             {
                 ent->unk1D2 = *(u8 *)(ent->index + (u32)rec + 0x26);
                 ent->sprite->animSpeed = *(u8 *)(ent->index + (u32)rec + 0x22);
@@ -2508,7 +2508,7 @@ void enemy_wait_b_runner(struct Owner *owner, struct Enemy *ent)
             box[1] = rec->unk1B << 4;
             box[3] = rec->unk1C << 4;
             box[5] = rec->unk1D << 4;
-            if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)bro, box[4], box[5]) != 0)
+            if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)bro, box[4], box[5]) != 0)
             {
                 ent->unk198 = (EnemyFn)(void *)enemy_setup_idle;
                 ent->unk19C = (EnemyFn)(void *)enemy_idle_runner;
@@ -2584,7 +2584,7 @@ void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
         sightBox[3] = *boxBytes << 4;
         boxBytes++;
         sightBox[5] = *boxBytes << 4;
-        if ((u8)boxes_overlap_oriented(sightBox, (struct SceneObj *)ent, (struct SceneObj *)bro, sightBox[4], sightBox[5]) != 0)
+        if ((u8)boxes_overlap_oriented(sightBox, (struct FieldObj *)ent, (struct FieldObj *)bro, sightBox[4], sightBox[5]) != 0)
         {
             *(void **)(ai + 0x140) = (void *)enemy_idle_update;
             *(void **)handlerSlot = (void *)obj_find_active_state;
@@ -2614,7 +2614,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
     s16 areaBox[8];
 
     obj_box_to_stack(areaBox, ent, 0x22, 0);
-    if (point_in_box(areaBox, (struct SceneObj *)ent, 0x7FFF, 0) != 0)
+    if (point_in_box(areaBox, (struct FieldObj *)ent, 0x7FFF, 0) != 0)
     {
         void (*handler)(struct Owner *, struct Enemy *, u8 *) = *(void (**)(struct Owner *, struct Enemy *, u8 *))((u8 *)ent + 0x1A0);
 
@@ -2702,7 +2702,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
         sightBox[3] = *boxBytes << 4;
         boxBytes++;
         sightBox[5] = *boxBytes << 4;
-        if ((u8)boxes_overlap_oriented(sightBox, (struct SceneObj *)ent, (struct SceneObj *)bro, sightBox[4], sightBox[5]) == 0)
+        if ((u8)boxes_overlap_oriented(sightBox, (struct FieldObj *)ent, (struct FieldObj *)bro, sightBox[4], sightBox[5]) == 0)
         {
             *(void **)(ai + 0x140) = (void *)enemy_setup_idle;
         }
@@ -3266,7 +3266,7 @@ void enemy_wait_count(struct Owner *owner, struct Enemy *ent, struct StateOut *s
         obj_set_cell_coord((struct FieldObj *)ent, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2), 0);
         obj_box_to_stack(box, ent, 0x22, 0);
         ent->unk1D2 = rec[ent->index + 0x40];
-        if (point_in_box(box, (struct SceneObj *)ent, 0x7FFF, 0))
+        if (point_in_box(box, (struct FieldObj *)ent, 0x7FFF, 0))
         {
             state_out->state = tick_store;
             state_out->unkC = enemy_push_by_mode;
@@ -3508,7 +3508,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
         }
         partner = *(struct Partner **)((u8 *)owner + slot * 4 + 0x28);
         obj_box_to_stack(scan.box, ent, 0x22, 0xA);
-        if (point_in_box(scan.box, (struct SceneObj *)partner, 0x7FFF, 0))
+        if (point_in_box(scan.box, (struct FieldObj *)partner, 0x7FFF, 0))
         {
             state_out->state = enemy_start_guard;
             return;
@@ -4667,7 +4667,7 @@ void enemy_bump_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
         {
             brother = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
             obj_box_mirror_to_stack(box, ent, 0x14, 0x22);
-            if ((u8)boxes_overlap(box, (struct SceneObj *)ent, (struct SceneObj *)brother, 0x7ff, 0x7fff) != 0)
+            if ((u8)boxes_overlap(box, (struct FieldObj *)ent, (struct FieldObj *)brother, 0x7ff, 0x7fff) != 0)
             {
                 if (enemy_companion_hit(owner, ent) != 0)
                 {
@@ -4762,7 +4762,7 @@ void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
         partnerIdx = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
     partner = ((struct Partner **)((u8 *)owner + 0x28))[partnerIdx];
     obj_box_mirror_to_stack(probe.box, ent, 0x14, 0x26);
-    if ((u8)boxes_overlap(probe.box, (struct SceneObj *)ent, (struct SceneObj *)partner, 0x7FFF, 0x7FFF) == 0)
+    if ((u8)boxes_overlap(probe.box, (struct FieldObj *)ent, (struct FieldObj *)partner, 0x7FFF, 0x7FFF) == 0)
         *stateOut = (u32)enemy_hop_start;
     else
     {
@@ -5349,7 +5349,7 @@ u32 enemy_touches_companion_oriented(struct Owner *owner, struct Enemy *ent)
     }
     partner = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
     load_box_oriented(box, ent, 0x11, 0x1C);
-    touching = boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]);
+    touching = boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)partner, box[4], box[5]);
     if ((u8)touching)
     {
         touching = 1;
@@ -5394,7 +5394,7 @@ u8 enemy_companion_hit(struct Owner *owner, struct Enemy *ent)
     }
     partner = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if ((u8)boxes_overlap_oriented(box, (struct SceneObj *)ent, (struct SceneObj *)partner, box[4], box[5]))
+    if ((u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)partner, box[4], box[5]))
     {
         return 1;
     }
