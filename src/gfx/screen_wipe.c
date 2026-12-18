@@ -7,7 +7,6 @@
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"
 #include "gfx/gfx_inline.h"
-#include "struct/sprite_obj.h"
 
 /*
  * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from
@@ -97,7 +96,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         obj->vertexCount = 10;
         obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct WipeVertex), gHeapTagKindSpriteBuf);
         obj->framesLeft = duration;
-        iris_timer_step((struct SpriteObj *)obj);
+        iris_timer_step(obj);
         break;
     case 2:
     case 3:
@@ -113,7 +112,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         WIPE_VERTS(obj)[5].y = FX8(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[7].x = 0;
         WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
-        iris_timer_step((struct SpriteObj *)obj);
+        iris_timer_step(obj);
         break;
     case 4:
     case 5:
@@ -133,7 +132,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         WIPE_VERTS(obj)[6].x = 0;
         WIPE_VERTS(obj)[6].y = FX8(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
-        iris_timer_step((struct SpriteObj *)obj);
+        iris_timer_step(obj);
         break;
     case 6:
     case 7:
@@ -147,7 +146,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         WIPE_VERTS(obj)[2].y = FX8(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[3].x = 0;
         WIPE_VERTS(obj)[3].y = FX8(SCREEN_HEIGHT);
-        iris_timer_step((struct SpriteObj *)obj);
+        iris_timer_step(obj);
         break;
     case 8:
     case 9:
@@ -160,14 +159,14 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 14:
     case 15:
         obj->framesLeft = duration;
-        iris_timer_step((struct SpriteObj *)obj);
+        iris_timer_step(obj);
         break;
     case 16:
     case 17:
         obj->vertexCount = ((u8 (*)(s32))obj->releaseArg)(-1);
         obj->buffer = heap_alloc_raw(1, obj->vertexCount << 3, gHeapTagKindSpriteBuf);
         obj->framesLeft = duration;
-        ((u32 (*)(struct SpriteObj *))iris_timer_step)((struct SpriteObj *)obj);
+        ((u32 (*)(struct ShapeTask *))iris_timer_step)(obj);
         return obj;
     default:
         return obj;
@@ -181,9 +180,8 @@ extern s16 gShapeTable[];
 #define WIPE_ROT_Y(a, b, ang) ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
 
 /* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out. */
-void iris_timer_step(struct SpriteObj *self)
+void iris_timer_step(struct ShapeTask *task)
 {
-    struct ShapeTask *task = (struct ShapeTask *)self;
     s32 i;
 
     if (--task->framesLeft == -1)

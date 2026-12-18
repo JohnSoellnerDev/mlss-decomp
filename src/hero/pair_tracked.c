@@ -101,9 +101,9 @@ void hero_pair_place_both_tracked(struct Actor *body)
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
         if (body_a->part->slot == -1)
-            sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
+            sprite_set_action(body_a, 0, 0x2002, 0);
         else
-            sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
+            sprite_set_action(body_a, 0, 0x204F, 0);
         sprite = body_a->sprite;
         {
             s32 flip = 0;
@@ -131,9 +131,9 @@ void hero_pair_place_both_tracked(struct Actor *body)
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
         if (body_b->part->slot == -1)
-            sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
+            sprite_set_action(body_b, 0, 0x2002, 0);
         else
-            sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
+            sprite_set_action(body_b, 0, 0x204F, 0);
         sprite = body_b->sprite;
         {
             s32 flip = 0;
@@ -189,7 +189,7 @@ void hero_b_spawn_child_chain(struct Actor *body)
         set_slot_value(0x87, -1);
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
-            sprite_set_action((struct SpriteObj *)body_b, 0, 0x2055, 0);
+            sprite_set_action(body_b, 0, 0x2055, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
 
@@ -203,7 +203,7 @@ void hero_b_spawn_child_chain(struct Actor *body)
 
         /* second object, linked to the first: drawn just in front of hero B */
         spawned = (struct Actor *)obj_spawn_linked((struct PoolObj *)spawned, 0, (struct PoolObj *)0);
-        sprite_set_action((struct SpriteObj *)spawned, 0, 0x20B9, 0);
+        sprite_set_action(spawned, 0, 0x20B9, 0);
         spawned->posZ += 0x1000;
         spawned->sprite->flags.bits.mode = 0;
         spawned->flags |= 4;
@@ -271,11 +271,11 @@ void hero_b_step_window_d3c38(struct Actor *body)
 
     if (step_in_window(body_b, stepMark, stepEnd))
     {
-        set_body_part((struct SpriteObj *)body_b, 2, 0, -0x28, 0);
+        set_body_part(body_b, 2, 0, -0x28, 0);
         if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(3, body_b, 0, -0x3C);
-            obj_free_parts((struct SpriteObj *)body_b);
+            obj_free_parts(body_b);
             world_mode_set_bit5();
             if (!world_mode_bit2())
             {
@@ -301,7 +301,7 @@ void hero_b_step_window_d3c38(struct Actor *body)
         else
             body_speed_100(body_a, body_b, partner);
         display_flush();
-        obj_free_parts((struct SpriteObj *)body_b);
+        obj_free_parts(body_b);
         goto finish;
     }
 
@@ -321,7 +321,7 @@ void hero_b_step_window_d3c38(struct Actor *body)
     else
         body_speed_100(body_a, body_b, partner);
     display_flush();
-    obj_free_parts((struct SpriteObj *)body_b);
+    obj_free_parts(body_b);
     body_set_pose(6, body_b, 0, -0x3C);
 
 finish:
@@ -340,7 +340,7 @@ finish:
         set_slot_value(0x156, -1);
         if (((body_b->child)->mode & 6) == 2 || ((body_b->child)->mode & 6) == 4)
         {
-            sprite_set_action((struct SpriteObj *)body_b->child, 1, 0x208B, 0);
+            sprite_set_action(body_b->child, 1, 0x208B, 0);
             (body_b->child)->sprite->flags.bits.mode = 1;
         }
     }
@@ -357,7 +357,7 @@ finish:
     modeBits = body_b->mode & 6;
     if (modeBits == 2 || modeBits == 4)
     {
-        sprite_set_action((struct SpriteObj *)body_b, 3, 0x2055, 0);
+        sprite_set_action(body_b, 3, 0x2055, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
     modeBits = body_b->mode & 6;
@@ -389,12 +389,12 @@ void hero_pair_anim_place_b_at_partner(struct Actor *body)
     {
         if ((hero_a->body.mode & 6) == 2 || (hero_a->body.mode & 6) == 4)
         {
-            sprite_set_action((struct SpriteObj *)body_a, 0, 0x2037, 0);
+            sprite_set_action(body_a, 0, 0x2037, 0);
             body_a->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            sprite_set_action((struct SpriteObj *)body_b, 4, 0x2055, 0);
+            sprite_set_action(body_b, 4, 0x2055, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -513,9 +513,9 @@ void hero_pair_place_both_finish_adv(struct Actor *body)
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             if (body_a->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
+                sprite_set_action(body_a, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
+                sprite_set_action(body_a, 0, 0x204F, 0);
             sprite = body_a->sprite;
             {
                 s32 flip = 0;
@@ -554,9 +554,9 @@ void hero_pair_place_both_finish_adv(struct Actor *body)
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             if (body_b->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
+                sprite_set_action(body_b, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
+                sprite_set_action(body_b, 0, 0x204F, 0);
             sprite = body_b->sprite;
             {
                 s32 flip = 0;
@@ -589,12 +589,12 @@ void hero_b_child_align_finish(struct Actor *body)
     (body_b->child)->posZ = body_b->posZ;
     if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
     {
-        sprite_set_action((struct SpriteObj *)body_b, 1, 0x2066, 0);
+        sprite_set_action(body_b, 1, 0x2066, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
     if (body_b->child != 0)
     {
-        sprite_set_action((struct SpriteObj *)body_b->child, 1, 0x2095, 0);
+        sprite_set_action(body_b->child, 1, 0x2095, 0);
         (body_b->child)->sprite->flags.bits.mode = 0;
     }
     body->state = (void (*)(struct Actor *))hero_b_place_at_a_height;
@@ -622,12 +622,12 @@ void hero_b_place_at_a_height(struct Actor *body)
         set_slot_value(0x2B, -1);
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
-            sprite_set_action((struct SpriteObj *)body_b, 2, 0x2066, 0);
+            sprite_set_action(body_b, 2, 0x2066, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
         if (body_b->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)body_b->child, 2, 0x2095, 0);
+            sprite_set_action(body_b->child, 2, 0x2095, 0);
             (body_b->child)->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -728,13 +728,13 @@ void hero_b_step_keys_d4a18(struct Actor *body)
     {
         side_mode = gWorld->mode.byte & 0xC0;
         if (side_mode == 0x80)
-            set_body_part((struct SpriteObj *)body_a, 1, -22, 0, 0);
+            set_body_part(body_a, 1, -22, 0, 0);
         else if (side_mode == 0x40)
-            set_body_part((struct SpriteObj *)body_a, 0xFF000000, -22, 0, 0);
+            set_body_part(body_a, 0xFF000000, -22, 0, 0);
         if ((gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, body_a, 8, -0x28);
-            obj_free_parts((struct SpriteObj *)body_a);
+            obj_free_parts(body_a);
             world_mode_set_bit4();
             if ((gWorld->mode.bits.m2 & ~1) == 0)
             {
@@ -760,7 +760,7 @@ void hero_b_step_keys_d4a18(struct Actor *body)
         else
             body_speed_100(body_a, body_b, partner);
         display_flush();
-        obj_free_parts((struct SpriteObj *)body_a);
+        obj_free_parts(body_a);
         goto after_zero;
     }
 
@@ -781,7 +781,7 @@ void hero_b_step_keys_d4a18(struct Actor *body)
     else
         body_speed_100(body_a, body_b, partner);
     display_flush();
-    obj_free_parts((struct SpriteObj *)body_a);
+    obj_free_parts(body_a);
     body_set_pose(6, body_a, 8, -0x28);
 
 after_zero:
@@ -865,11 +865,11 @@ void hero_b_window_d5114(struct Actor *body)
 
     if (step_in_window(body_b, windowLo, stepEnd))
     {
-        set_body_part((struct SpriteObj *)body_b, 2, 0x18, 0, 0);
+        set_body_part(body_b, 2, 0x18, 0, 0);
         if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(1, body_b, 0x2E, 0);
-            obj_free_parts((struct SpriteObj *)body_b);
+            obj_free_parts(body_b);
             world_mode_set_bit5();
             if ((gWorld->mode.bits.m2 & ~2) == 0)
             {
@@ -895,7 +895,7 @@ void hero_b_window_d5114(struct Actor *body)
         else
             body_speed_100(body_a, body_b, partner);
         display_flush();
-        obj_free_parts((struct SpriteObj *)body_b);
+        obj_free_parts(body_b);
         goto after_zero;
     }
 
@@ -915,7 +915,7 @@ void hero_b_window_d5114(struct Actor *body)
     else
         body_speed_100(body_a, body_b, partner);
     display_flush();
-    obj_free_parts((struct SpriteObj *)body_b);
+    obj_free_parts(body_b);
     body_set_pose(6, body_b, 0x2E, 0);
 
 after_zero:
@@ -937,17 +937,17 @@ after_zero:
         {
             if (HERO_MODE_ACTIVE(body_b->mode))
             {
-                sprite_set_action((struct SpriteObj *)body_b, 3, 0x2066, 0);
+                sprite_set_action(body_b, 3, 0x2066, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
             if (body_b->child != 0)
             {
-                sprite_set_action((struct SpriteObj *)body_b->child, 3, 0x2095, 0);
+                sprite_set_action(body_b->child, 3, 0x2095, 0);
                 (body_b->child)->sprite->flags.bits.mode = 0;
             }
             if (HERO_MODE_ACTIVE(body_a->mode))
             {
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x2037, 0);
+                sprite_set_action(body_a, 0, 0x2037, 0);
                 body_a->sprite->flags.bits.mode = 0;
             }
         }
@@ -959,12 +959,12 @@ after_zero:
         set_slot_value(0x2B, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action((struct SpriteObj *)body_b, 4, 0x2066, 0);
+            sprite_set_action(body_b, 4, 0x2066, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
         if (body_b->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)body_b->child, 4, 0x2095, 0);
+            sprite_set_action(body_b->child, 4, 0x2095, 0);
             (body_b->child)->sprite->flags.bits.mode = 0;
         }
         body_b->sprite->flags.bits.mode = 1;
@@ -1026,7 +1026,7 @@ void hero_b_link_partner_after_a(struct Actor *owner)
                 body_a->sprite->scale = 0x100;
                 if (HERO_MODE_ACTIVE(body_a->mode))
                 {
-                    sprite_set_action((struct SpriteObj *)body_a, 0, -1, 0);
+                    sprite_set_action(body_a, 0, -1, 0);
                     body_a->sprite->mirror.bits.flip = 0;
                     body_a->sprite->flags.bits.mode = 0;
                 }
@@ -1052,12 +1052,12 @@ void hero_b_link_partner_after_a(struct Actor *owner)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action((struct SpriteObj *)body_b, 5, 0x2066, 0);
+            sprite_set_action(body_b, 5, 0x2066, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
         if (body_b->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)body_b->child, 5, 0x2095, 0);
+            sprite_set_action(body_b->child, 5, 0x2095, 0);
             (body_b->child)->sprite->flags.bits.mode = 0;
         }
         owner->state = (void (*)(struct Actor *))hero_b_place_at_target_h;
@@ -1077,12 +1077,12 @@ void hero_b_place_at_target_h(struct Actor *body)
         set_slot_value(0x2B, -1);
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            sprite_set_action((struct SpriteObj *)body_b, 6, 0x2066, 0);
+            sprite_set_action(body_b, 6, 0x2066, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
         if (body_b->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)body_b->child, 6, 0x2095, 0);
+            sprite_set_action(body_b->child, 6, 0x2095, 0);
             (body_b->child)->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
@@ -1123,9 +1123,9 @@ void hero_pair_place_both_finish_step(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             if (body_a->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
+                sprite_set_action(body_a, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
+                sprite_set_action(body_a, 0, 0x204F, 0);
             {
                 struct Sprite *sprite = body_a->sprite;
                 s32 flip = 0;
@@ -1151,9 +1151,9 @@ void hero_pair_place_both_finish_step(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             if (body_b->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
+                sprite_set_action(body_b, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
+                sprite_set_action(body_b, 0, 0x204F, 0);
             {
                 struct Sprite *sprite = body_b->sprite;
                 s32 flip = 0;
@@ -1193,12 +1193,12 @@ void hero_b_fx_place_tracked(struct Actor *owner)
     effect_spawn_at(0x2F7D, owner->posX / 0x100, owner->posY / 0x100, owner->posZ / 0x100, owner);
     if (HERO_MODE_ACTIVE(heroB->body.mode))
     {
-        sprite_set_action((struct SpriteObj *)bodyB, 4, 0x2066, 0);
+        sprite_set_action(bodyB, 4, 0x2066, 0);
         bodyB->sprite->flags.bits.mode = 1;
     }
     if (bodyB->child != 0)
     {
-        sprite_set_action((struct SpriteObj *)bodyB->child, 4, 0x2095, 0);
+        sprite_set_action(bodyB->child, 4, 0x2095, 0);
         (bodyB->child)->sprite->flags.bits.mode = 0;
     }
     (bodyB->child)->sprite->flags.bits.mode = 1;
@@ -1255,7 +1255,7 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
             a_body->sprite->scale = 0x100;
             if (HERO_MODE_ACTIVE(hero_a->body.mode))
             {
-                sprite_set_action((struct SpriteObj *)a_body, 0, -1, 0);
+                sprite_set_action(a_body, 0, -1, 0);
                 a_body->sprite->mirror.bits.flip = 0;
                 a_body->sprite->flags.bits.mode = 0;
             }
@@ -1284,11 +1284,11 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
 
     if (step_in_window(b_body, near_edge, end))
     {
-        set_body_part((struct SpriteObj *)b_body, 2, 0x18, 0, 0);
+        set_body_part(b_body, 2, 0x18, 0, 0);
         if ((gSys.keys[1].pressed & 2) != 0)
         {
             body_set_pose(2, b_body, 0x2E, 0);
-            obj_free_parts((struct SpriteObj *)b_body);
+            obj_free_parts(b_body);
             world_mode_set_bit5();
             if (!world_mode_other_keys(2))
             {
@@ -1314,7 +1314,7 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
         else
             body_speed_100(a_body, b_body, partner);
         display_flush();
-        obj_free_parts((struct SpriteObj *)b_body);
+        obj_free_parts(b_body);
         goto after_zero;
     }
 
@@ -1334,7 +1334,7 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
     else
         body_speed_100(a_body, b_body, partner);
     display_flush();
-    obj_free_parts((struct SpriteObj *)b_body);
+    obj_free_parts(b_body);
     body_set_pose(6, b_body, 0x2E, 0);
 
 after_zero:
@@ -1356,12 +1356,12 @@ after_zero:
     {
         if (HERO_MODE_ACTIVE(b_body->mode))
         {
-            sprite_set_action((struct SpriteObj *)b_body, 7, 0x2066, 0);
+            sprite_set_action(b_body, 7, 0x2066, 0);
             b_body->sprite->flags.bits.mode = 0;
         }
         if (b_body->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)b_body->child, 7, 0x2095, 0);
+            sprite_set_action(b_body->child, 7, 0x2095, 0);
             (b_body->child)->sprite->flags.bits.mode = 0;
         }
     }
@@ -1371,12 +1371,12 @@ after_zero:
         set_slot_value(0x11F, -1);
         if (HERO_MODE_ACTIVE(b_body->mode))
         {
-            sprite_set_action((struct SpriteObj *)b_body, 10, 0x2066, 0);
+            sprite_set_action(b_body, 10, 0x2066, 0);
             b_body->sprite->flags.bits.mode = 1;
         }
         if (b_body->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)b_body->child, 10, 0x2095, 0);
+            sprite_set_action(b_body->child, 10, 0x2095, 0);
             (b_body->child)->sprite->flags.bits.mode = 0;
         }
         if (HERO_MODE_ACTIVE(b_body->mode))
@@ -1410,12 +1410,12 @@ void hero_b_link_ready_objs(struct Actor *owner)
         obj_release((struct PoolObj *)bodyB->child);
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            sprite_set_action((struct SpriteObj *)bodyB, 0xB, 0x2066, 0);
+            sprite_set_action(bodyB, 0xB, 0x2066, 0);
             bodyB->sprite->flags.bits.mode = 0;
         }
         if (bodyB->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)bodyB->child, 0xB, 0x2095, 0);
+            sprite_set_action(bodyB->child, 0xB, 0x2095, 0);
             (bodyB->child)->sprite->flags.bits.mode = 0;
         }
         for (i = 0; i < 6; i++)
@@ -1476,9 +1476,9 @@ void hero_pair_place_both_finish_adv_alt(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
             if (body_a->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
+                sprite_set_action(body_a, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
+                sprite_set_action(body_a, 0, 0x204F, 0);
             {
                 struct Sprite *sprite = body_a->sprite;
                 s32 flip = 0;
@@ -1504,9 +1504,9 @@ void hero_pair_place_both_finish_adv_alt(struct Actor *body)
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
             if (body_b->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
+                sprite_set_action(body_b, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
+                sprite_set_action(body_b, 0, 0x204F, 0);
             {
                 struct Sprite *sprite = body_b->sprite;
                 s32 flip = 0;
@@ -1536,12 +1536,12 @@ void hero_b_remove_child_fx(struct Actor *body)
     set_slot_value(0x15E, -1); /* plays sound 0x15E */
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
-        sprite_set_action((struct SpriteObj *)body_b, 8, 0x2066, 0);
+        sprite_set_action(body_b, 8, 0x2066, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
     if (body_b->child != 0)
     {
-        sprite_set_action((struct SpriteObj *)body_b->child, 8, 0x2095, 0);
+        sprite_set_action(body_b->child, 8, 0x2095, 0);
         (body_b->child)->sprite->flags.bits.mode = 0;
     }
     obj_release((struct PoolObj *)body_b->child);
@@ -1599,12 +1599,12 @@ void hero_b_link_list_objs(struct Actor *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            sprite_set_action((struct SpriteObj *)body_b, 9, 0x2066, 0);
+            sprite_set_action(body_b, 9, 0x2066, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
         if (body_b->child != 0)
         {
-            sprite_set_action((struct SpriteObj *)body_b->child, 9, 0x2095, 0);
+            sprite_set_action(body_b->child, 9, 0x2095, 0);
             (body_b->child)->sprite->flags.bits.mode = 0;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -1631,9 +1631,9 @@ void hero_b_active_anim_place(struct Actor *body)
         if ((hero_b->body.mode & 6) == 2 || (hero_b->body.mode & 6) == 4)
         {
             if (body_b->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_b, 5, 0x2000, 0);
+                sprite_set_action(body_b, 5, 0x2000, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_b, 5, 0x204D, 0);
+                sprite_set_action(body_b, 5, 0x204D, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -1674,9 +1674,9 @@ void hero_pair_active_place_both(struct Actor *body)
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
             if (body_a->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x2002, 0);
+                sprite_set_action(body_a, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_a, 0, 0x204F, 0);
+                sprite_set_action(body_a, 0, 0x204F, 0);
             {
                 struct Sprite *sprite;
                 s16 *span;
@@ -1707,9 +1707,9 @@ void hero_pair_active_place_both(struct Actor *body)
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
             if (body_b->part->slot == -1)
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x2002, 0);
+                sprite_set_action(body_b, 0, 0x2002, 0);
             else
-                sprite_set_action((struct SpriteObj *)body_b, 0, 0x204F, 0);
+                sprite_set_action(body_b, 0, 0x204F, 0);
             {
                 struct Sprite *sprite;
                 s16 *span;

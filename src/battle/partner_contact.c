@@ -847,11 +847,11 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
         case 1:
         case 2:
             if ((part_flags & obj->animMode) == 0)
-                sprite_objects_obj_set_mode((struct SpriteObj *)marker, obj->animMode);
+                sprite_objects_obj_set_mode((struct Actor *)marker, obj->animMode);
             break;
         case 0x100:
         case 0x200:
-            sprite_objects_obj_set_mode((struct SpriteObj *)marker, obj->animMode);
+            sprite_objects_obj_set_mode((struct Actor *)marker, obj->animMode);
             break;
         }
     }

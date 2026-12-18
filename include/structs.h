@@ -816,7 +816,7 @@ struct PartSprite
     s16 unk2C;
 };
 
-/* a position along a shot's path (the list at SpriteObj + 0xC) */
+/* a position along a shot's path (the list at Actor.nodes) */
 struct PathNode
 {
     struct PathNode *next;

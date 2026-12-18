@@ -173,7 +173,7 @@ u32 process_object_chain(void)
         {
             if (obj->unkB4 != 0)
             {
-                draw_obj_pose((struct SpriteObj *)obj);
+                draw_obj_pose((struct Actor *)obj);
                 modes |= obj_mode_bit(obj);
             }
             obj = obj->next;

@@ -896,7 +896,7 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
             else
                 entry = WORK_SLOT_ENTRY(idx);
             keepBit4 = ((u32)entry->obj8->status << 27) >> 31;
-            sprite_set_action((struct SpriteObj *)entry, entry->obj8->unk21, 0, 0);
+            sprite_set_action((struct Actor *)entry, entry->obj8->unk21, 0, 0);
             ((struct StatusBits *)&entry->obj8->status)->bit4 = keepBit4;
         }
         else
@@ -1067,7 +1067,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
             else
                 entry = WORK_SLOT_ENTRY(cmd->unk4);
             keepBit4 = ((u32)entry->obj8->status << 27) >> 31;
-            sprite_set_action((struct SpriteObj *)entry, entry->obj8->unk21, 0, 0);
+            sprite_set_action((struct Actor *)entry, entry->obj8->unk21, 0, 0);
             ((struct StatusBits *)&entry->obj8->status)->bit4 = keepBit4;
         }
         else

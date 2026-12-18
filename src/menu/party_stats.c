@@ -80,9 +80,9 @@ struct TweenSavedBits16
 {
     u8 filler0[0x10];
     u16 active : 1; // TweenFlags.active
-    u16 flag12_4 : 1; // SpriteObj.flags12 bit 4
-    u16 flag11_6 : 1; // SpriteObj.flags11 bit 6
-    u16 bits1F_0 : 2; // the four 2-bit fields of SpriteObj.bits1F
+    u16 flag12_4 : 1; // Sprite.flags (0x12) bit 4
+    u16 flag11_6 : 1; // Sprite.mirror (0x11) bit 6
+    u16 bits1F_0 : 2; // the four 2-bit fields of Sprite.unk1F
     u16 bits1F_2 : 2;
     u16 bits1F_4 : 2;
     u16 bits1F_6 : 2;

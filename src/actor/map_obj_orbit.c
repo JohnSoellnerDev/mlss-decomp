@@ -37,7 +37,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
+        sprite_set_action((struct Actor *)obj, 6, 0, 0);
         effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         obj->state = map_obj_hide_step;
         upper = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
@@ -49,7 +49,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         upper->handler68 = (void (*)(struct MapObj *))on_arrive;
         upper->link = obj->link;
         upper->owner = obj->owner;
-        obj_list_push_default((struct SpriteObj *)upper);
+        obj_list_push_default((struct Actor *)upper);
         upper->dx = 0x100;
         upper->timer = 0;
         upper->param9C = obj->param9C;
@@ -68,7 +68,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         lower->handler68 = (void (*)(struct MapObj *))on_arrive;
         lower->link = obj->link;
         lower->owner = obj->owner;
-        obj_list_push_default((struct SpriteObj *)lower);
+        obj_list_push_default((struct Actor *)lower);
         lower->dx = 0x100;
         lower->timer = 0;
         lower->param9C = obj->param9C;
@@ -140,7 +140,7 @@ void map_obj_hide_step(struct MapObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+        sprite_set_action((struct Actor *)obj, 2, 0, 0);
         obj->state = (void (*)(struct MapObj *))wait_for_index;
     }
 }
@@ -168,7 +168,7 @@ void map_obj_begin_move(struct MapObj *obj)
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion((struct Actor *)obj);
-    sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+    sprite_set_action((struct Actor *)obj, 2, 0, 0);
     obj->state = map_obj_wait_index;
     set_slot_value(0x11B, -1);
 }
@@ -190,7 +190,7 @@ void map_obj_wait_ready(struct MapObj *obj)
 {
     if (is_state_busy() == 0)
     {
-        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        sprite_set_action((struct Actor *)obj, 3, 0, 0);
         obj->state = map_obj_place_and_count;
     }
 }
@@ -202,7 +202,7 @@ void map_obj_place_and_count(struct MapObj *obj)
 {
     if (obj->pose->flags & 8)
     {
-        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        sprite_set_action((struct Actor *)obj, 4, 0, 0);
         obj->timer = obj->wait;
         obj->state = map_obj_count_down;
         effect_spawn_at(0x10E6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
@@ -220,7 +220,7 @@ void map_obj_count_down(struct MapObj *obj)
         obj->timer--;
         if ((s16)obj->timer <= 0)
         {
-            sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
+            sprite_set_action((struct Actor *)obj, 5, 0, 0);
             obj->state = map_view_map_obj_setup_sprites;
         }
     }
@@ -261,11 +261,11 @@ void map_obj_action5_spawn(struct MapObj *obj)
 
     if (obj->pose->flags & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
+        sprite_set_action((struct Actor *)obj, 5, 0, 0);
         effect_spawn_at(0x12E2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         head = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
-        sprite_set_action((struct SpriteObj *)head, 1, 0, 0);
+        sprite_set_action((struct Actor *)head, 1, 0, 0);
         gOrbitCurAction = 1;
         gOrbitRequestedAction = 0;
         obj->sprite = head;
@@ -350,7 +350,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         piece0->handler68 = (void (*)(struct MapObj *))on_arrive;
         piece0->link = obj->link;
         piece0->owner = obj->owner;
-        obj_list_push_default((struct SpriteObj *)piece0);
+        obj_list_push_default((struct Actor *)piece0);
         piece0->tag = obj->tag;
         piece0->param9C = 0;
         piece0->dx = obj->baseX / 0x100 - 0x10;
@@ -368,7 +368,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         piece1->handler68 = (void (*)(struct MapObj *))on_arrive;
         piece1->link = obj->link;
         piece1->owner = obj->owner;
-        obj_list_push_default((struct SpriteObj *)piece1);
+        obj_list_push_default((struct Actor *)piece1);
         piece1->tag = obj->tag;
         piece1->param9C = 0;
         piece1->dx = obj->baseX / 0x100 - 0x10;
@@ -870,7 +870,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
     {
         if (gOrbitCurAction != gOrbitRequestedAction)
         {
-            sprite_set_action((struct SpriteObj *)obj, gOrbitRequestedAction, 0, 0);
+            sprite_set_action(obj, gOrbitRequestedAction, 0, 0);
             if ((gOrbitCurAction = gOrbitRequestedAction) == 2)
                 obj->sprite->flags.bits.mode = 1;
         }
@@ -941,7 +941,7 @@ void map_obj_settle(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
+        sprite_set_action(obj, 0, 0, 0);
         if (obj->param9C == 0)
         {
             obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
@@ -1002,7 +1002,7 @@ void map_obj_wait_action2(struct Actor *obj)
 {
     if (!is_state_busy())
     {
-        sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
+        sprite_set_action(obj, 2, 0, 0);
         set_slot_value(0x118, -1);
         obj->state = (void (*)(struct Actor *))map_obj_place_at_base;
     }
@@ -1017,7 +1017,7 @@ void map_obj_place_at_base(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x12D5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = (void (*)(struct Actor *))map_obj_action4_wait;
     }
@@ -1028,7 +1028,7 @@ void map_obj_action4_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
-        sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
+        sprite_set_action(obj, 4, 0, 0);
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))map_obj_action5_spawn;
     }
 }

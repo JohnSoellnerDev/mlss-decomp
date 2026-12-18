@@ -45,9 +45,9 @@ void spawn_child_pose(struct Actor *body)
     if (body->sprite->flags.byte & 8)
     {
         if (((u32)body->ground & 2) == 0)
-            sprite_set_action((struct SpriteObj *)body, 6, 0, 0);
+            sprite_set_action(body, 6, 0, 0);
         else
-            sprite_set_action((struct SpriteObj *)body, 8, 0, 0);
+            sprite_set_action(body, 8, 0, 0);
         body->state = (void (*)(struct Actor *))update_pose_if_shown_b;
         if (body->param9C < 0)
             effect_spawn_at(0xF69, body->baseX / 0x100, body->baseY / 0x100,
@@ -66,7 +66,7 @@ void spawn_child_pose(struct Actor *body)
         child->owner = body->owner;
         child->handler68 = (void (*)(struct Actor *))(BodyFunc)on_arrive;
         child->anim = (const u8 *)(u32)body->anim;
-        obj_list_push_default((struct SpriteObj *)child);
+        obj_list_push_default(child);
         child->drawGroup = 0xFF;
         ((struct StyleBits *)child)->bit6 = ((struct StyleBits *)body)->bit6;
         ((struct StyleBits *)child)->bit5 = ((struct StyleBits *)body)->bit5;
@@ -232,7 +232,7 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
         body->dx = body->dx / 2;
         body->dy = found;
         body->dh = found;
-        obj_list_remove((struct SpriteObj *)body);
+        obj_list_remove(body);
     }
     return 0;
 }
@@ -307,7 +307,7 @@ void move_and_remove_offscreen(struct Actor *body)
 /* Plays sprite action 2 on body, then moves body on to play_anim_by_flag1. */
 void anim2_then_play_flag1(struct Actor *body)
 {
-    sprite_set_action((struct SpriteObj *)body, 2, 0, 0);
+    sprite_set_action(body, 2, 0, 0);
     body->state = (void (*)(struct Actor *))play_anim_by_flag1;
 }
 
@@ -318,9 +318,9 @@ void play_anim_by_flag1(struct Actor *body)
     if (body->sprite->flags.byte & 8)
     {
         if (!((u32)body->ground & 1))
-            sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
+            sprite_set_action(body, 3, 0, 0);
         else
-            sprite_set_action((struct SpriteObj *)body, 4, 0, 0);
+            sprite_set_action(body, 4, 0, 0);
         set_slot_value(0x88, -1);
         body->state = (void (*)(struct Actor *))play_anim_by_flag2;
     }
@@ -333,9 +333,9 @@ void play_anim_by_flag2(struct Actor *body)
     if (body->sprite->flags.byte & 8)
     {
         if (!((u32)body->ground & 2))
-            sprite_set_action((struct SpriteObj *)body, 5, 0, 0);
+            sprite_set_action(body, 5, 0, 0);
         else
-            sprite_set_action((struct SpriteObj *)body, 7, 0, 0);
+            sprite_set_action(body, 7, 0, 0);
         body->state = (void (*)(struct Actor *))spawn_child_pose;
     }
 }

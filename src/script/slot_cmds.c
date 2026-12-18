@@ -374,7 +374,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
         slotEntry = WORLD_SLOT_ENTRY(slot);
     else
         slotEntry = WORK_SLOT_ENTRY(slot);
-    sprite_set_action((struct SpriteObj *)slotEntry, cmd->action, cmd->slot, 0);
+    sprite_set_action((struct Actor *)slotEntry, cmd->action, cmd->slot, 0);
     slot_set_flag6(owner, slot, cmd->flag6);
     if (slot <= 7)
         slotEntry = WORLD_SLOT_ENTRY(slot);
@@ -411,7 +411,7 @@ u32 cmd_slot_set_flags(struct Owner *owner, void *unused, struct SlotActionCmd *
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    sprite_set_action((struct SpriteObj *)entry, cmd->action, cmd->anim, 0);
+    sprite_set_action((struct Actor *)entry, cmd->action, cmd->anim, 0);
     slot_reload_record(owner, idx, cmd->record);
     slot_set_flag6(owner, idx, cmd->flag6);
     if (idx <= 7)
@@ -439,7 +439,7 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    sprite_set_action((struct SpriteObj *)entry, cmd->action, 0, 0);
+    sprite_set_action((struct Actor *)entry, cmd->action, 0, 0);
     slot_set_flag6(owner, idx, cmd->flag6);
     if (idx <= 7)
         entry = WORLD_SLOT_ENTRY(idx);
@@ -478,7 +478,7 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    sprite_set_action((struct SpriteObj *)entry, cmd->action, 0, 0);
+    sprite_set_action((struct Actor *)entry, cmd->action, 0, 0);
     slot_reload_record(owner, idx, cmd->record);
     slot_set_flag6(owner, idx, cmd->flag6);
     if (obj != NULL)
@@ -516,7 +516,7 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
         entry = WORK_SLOT_ENTRY(cmd->unk0);
-    sprite_set_action((struct SpriteObj *)entry, cmd->unk8, cmd->unk4, 0);
+    sprite_set_action((struct Actor *)entry, cmd->unk8, cmd->unk4, 0);
     slot_set_flag6(owner, (s16)cmd->unk0, (s8)cmd->unkC);
     if ((s32)cmd->unk0 <= 7)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
@@ -551,7 +551,7 @@ u32 cmd_slot_reload_object(struct Owner *owner, void *unused, struct Cmd *cmd)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->unk0);
-    sprite_set_action((struct SpriteObj *)entry, cmd->unk8, cmd->unk4, 0);
+    sprite_set_action((struct Actor *)entry, cmd->unk8, cmd->unk4, 0);
     slot_reload_record(owner, *(s16 *)cmd, *(s16 *)((u8 *)cmd + 0xC));
     slot_set_flag6(owner, *(s16 *)cmd, *(s8 *)((u8 *)cmd + 0x10));
     if ((s32)cmd->unk0 <= 7)
@@ -583,7 +583,7 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
         entry = WORLD_SLOT_ENTRY(cmd->slot);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
-    sprite_set_action((struct SpriteObj *)entry, cmd->action, 0, 0);
+    sprite_set_action((struct Actor *)entry, cmd->action, 0, 0);
     slot_set_flag6(owner, *(s16 *)&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ENTRY(cmd->slot);
@@ -605,7 +605,7 @@ u32 cmd_slot_reload_flagged(struct Owner *owner, void *unused, struct SlotReload
         entry = WORLD_SLOT_ENTRY(cmd->slot);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
-    sprite_set_action((struct SpriteObj *)entry, cmd->action, 0, 0);
+    sprite_set_action((struct Actor *)entry, cmd->action, 0, 0);
     slot_reload_record(owner, *(s16 *)&cmd->slot, cmd->record);
     slot_set_flag6(owner, *(s16 *)&cmd->slot, cmd->flag6);
     if ((s32)cmd->slot <= 7)
@@ -691,7 +691,7 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
             entry = WORLD_SLOT_ENTRY(slot);
         else
             entry = WORK_SLOT_ENTRY(slot);
-        apply_pose_to_parts((struct SpriteObj *)entry);
+        apply_pose_to_parts((struct Actor *)entry);
         break;
     }
     return 1;
@@ -780,7 +780,7 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
             entry = WORLD_SLOT_ENTRY(slot);
         else
             entry = WORK_SLOT_ENTRY(slot);
-        apply_pose_to_parts((struct SpriteObj *)entry);
+        apply_pose_to_parts((struct Actor *)entry);
         break;
     }
     }
@@ -1608,7 +1608,7 @@ u32 cmd_slot_move_step(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         slot->hp = slot->hp + amount;
         break;
     }
-    obj_draw_part((struct SpriteObj *)((u8 *)slot + 8), amount, kind, 0, 0, 0);
+    obj_draw_part((struct Actor *)((u8 *)slot + 8), amount, kind, 0, 0, 0);
     return 1;
 }
 
@@ -1854,7 +1854,7 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         if (activeA)
         {
             if (!activeB)
-                sprite_set_action((struct SpriteObj *)((u8 *)b + 8), -1, -1, 0);
+                sprite_set_action((struct Actor *)((u8 *)b + 8), -1, -1, 0);
         }
         else if (activeB)
         {
@@ -1863,7 +1863,7 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         if (activeB)
         {
             if (!activeA)
-                sprite_set_action((struct SpriteObj *)((u8 *)a + 8), -1, -1, 0);
+                sprite_set_action((struct Actor *)((u8 *)a + 8), -1, -1, 0);
         }
         else if (activeA)
         {
@@ -2112,7 +2112,7 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();
-        sprite_set_action((struct SpriteObj *)(gWorld->active + 8), 0, 0, 0);
+        sprite_set_action((struct Actor *)(gWorld->active + 8), 0, 0, 0);
         gWorld->mode346 = 0xFF;
         fig = (u8 *)gWorld->fig[0];
         if (fig != 0 && *(s16 *)(fig + 0xF6) != 0)
@@ -2412,7 +2412,7 @@ void slot_apply_anim(void *unused0, s16 idx)
     if (obj->sprite != NULL)
     {
         ((struct SlotSprite *)obj->sprite)->flip = ((struct SlotState76 *)obj)->savedFlip;
-        sprite_set_action((struct SpriteObj *)obj, obj->unk72, obj->unk70, 0);
+        sprite_set_action(obj, obj->unk72, obj->unk70, 0);
         obj->unk72 = 0;
         obj->unk70 = 0;
     }

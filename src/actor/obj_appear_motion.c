@@ -121,7 +121,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
         obj->unk2C = (u8 *)gWorld->slots[followMode + 6] + 8;
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default((struct SpriteObj *)obj);
+        obj_list_push_default((struct Actor *)obj);
         obj->unkAC = 8;
         obj->unkA4 = obj->unk38;
         obj->unkA8 = obj->unk3C;
@@ -134,7 +134,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
     case 2:
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default((struct SpriteObj *)obj);
+        obj_list_push_default((struct Actor *)obj);
         centreX = &obj->unk84;
         {
             u8 *first;
@@ -154,7 +154,7 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
     case 3:
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default((struct SpriteObj *)obj);
+        obj_list_push_default((struct Actor *)obj);
         obj->unk84 = obj->unk38 / 0x100 - 0x54;
         obj->unkAC = 8;
         obj->unk98 = 0;
@@ -201,14 +201,14 @@ void appear_motion_obj_fall_step(struct AppearObj *obj)
     if (obj->unk10 / 0x100 < -0x20)
     {
         /* off the left edge: turn round */
-        obj_list_remove((struct SpriteObj *)obj);
+        obj_list_remove((struct Actor *)obj);
         obj->unk9C = -obj->unk9C;
-        obj_list_push_default((struct SpriteObj *)obj);
+        obj_list_push_default((struct Actor *)obj);
     }
     else if (obj->unk10 > obj->unkA4)
     {
         /* back where it started: done */
-        obj_list_remove((struct SpriteObj *)obj);
+        obj_list_remove((struct Actor *)obj);
         obj->unk4C = 0;
         sound_stop_song(0xDB);
     }
@@ -252,7 +252,7 @@ void appear_motion_obj_orbit_step(struct AppearObj *obj)
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->unk98 + 0x10000) > 0x20000)
     {
-        obj_list_remove((struct SpriteObj *)obj);
+        obj_list_remove((struct Actor *)obj);
         obj->unk4C = 0;
         sound_stop_song(0xDB);
     }
@@ -295,7 +295,7 @@ void obj_orbit_step_fixed(struct AppearObj *obj)
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->unk98 + 0x10000) > 0x20000)
     {
-        obj_list_remove((struct SpriteObj *)obj);
+        obj_list_remove((struct Actor *)obj);
         obj->unk4C = NULL;
         sound_stop_song(0xDB);
     }

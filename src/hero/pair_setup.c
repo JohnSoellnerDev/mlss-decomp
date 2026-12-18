@@ -240,10 +240,10 @@ void pair_end_heroes(struct Actor *obj)
     u8 mode;
 
     if (obj == heroA) {
-        sprite_set_action((struct SpriteObj *)obj, 1, 0x2027, 0);
+        sprite_set_action(obj, 1, 0x2027, 0);
     }
     if (obj == heroB) {
-        sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
+        sprite_set_action(obj, 1, 0x2056, 0);
     }
     obj->sprite->flags.bits.mode = 1;
     hero7C = (struct ActorPart *)gWorld->active;
@@ -279,7 +279,7 @@ void spawn_child_on_visible(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone) {
         child = (struct Actor *)obj_spawn((struct PoolObj *)heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
-        sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
+        sprite_set_action(child, 0, 0, 0);
         child->flags78 = child->flags78 & 0x1F;
         obj->child = child;
         sprite_node_take_link(child);
@@ -315,9 +315,9 @@ void hero_random_walk(struct Actor *hero)
         world->flags = worldFlags | 0x10;
     }
     if (hero == heroA)
-        set_body_part((struct SpriteObj *)hero, 1, 0, -0x24, 1);
+        set_body_part(hero, 1, 0, -0x24, 1);
     else
-        set_body_part((struct SpriteObj *)hero, 2, 0, -0x24, 1);
+        set_body_part(hero, 2, 0, -0x24, 1);
 
     particleDelay = *(s32 *)(gWorkBuf + 0x5478) + rand_below(*(s32 *)(gWorkBuf + 0x547C), mt19937_next());
     if ((u32)particleDelay < (u32)hero->paramA0)
@@ -337,10 +337,10 @@ void hero_random_walk(struct Actor *hero)
                                      + ((hero->part->speed << 8) / hero->subTimer) * *(s32 *)(gWorkBuf + 0x5470) / 0x100))
                            * 256.0);
         if (hero->sprite->anim != 2)
-            sprite_set_action((struct SpriteObj *)hero, 2, 0, 0);
+            sprite_set_action(hero, 2, 0, 0);
     }
     if (hero->sprite->flags.bits.animDone)
-        sprite_set_action((struct SpriteObj *)hero, 1, 0, 0);
+        sprite_set_action(hero, 1, 0, 0);
     hero->param9C -= 0x19;
 
     hero->posX -= 0x200;
@@ -353,7 +353,7 @@ void hero_random_walk(struct Actor *hero)
         u8 mode;
 
         hero->posX = stopX;
-        obj_free_parts((struct SpriteObj *)hero);
+        obj_free_parts(hero);
         mode = hero->mode & 6;
         if (mode == 2 || mode == 4)
         {
@@ -375,14 +375,14 @@ void pair_finish_handle(struct Actor *obj)
 {
     u8 mode;
 
-    obj_free_parts((struct SpriteObj *)obj);
+    obj_free_parts(obj);
     if (obj == &gWorld->slots[HERO_SLOT_A]->body)
     {
-        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        sprite_set_action(obj, 3, 0, 0);
     }
     else
     {
-        sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
+        sprite_set_action(obj, 3, 0, 0);
     }
     obj->sprite->flags.bits.mode = 1;
     set_slot_value(0x2e, -1);
@@ -401,7 +401,7 @@ void pair_finish_handle(struct Actor *obj)
 // Plays animation `anim` on the hero's sprite (sprite_set_action mode 1).
 static inline void hero_play_anim(struct Actor *obj, u32 anim)
 {
-    sprite_set_action((struct SpriteObj *)obj, 1, anim, 0);
+    sprite_set_action(obj, 1, anim, 0);
 }
 
 // Plays sound `id` at the current volume.
@@ -565,11 +565,11 @@ void hero_random_walk_reset(struct Actor *obj)
 
     if (obj == heroA)
     {
-        sprite_set_action((struct SpriteObj *)obj, 1, 0x2027, 0);
+        sprite_set_action(obj, 1, 0x2027, 0);
     }
     if (obj == heroB)
     {
-        sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
+        sprite_set_action(obj, 1, 0x2056, 0);
     }
     obj->sprite->flags.bits.mode = 0;
     obj->param9C = obj->baseX;
@@ -619,10 +619,10 @@ void hero_motion_done(struct Actor *body)
     step_motion(body);
     if (body->flags & 0x20) {
         if (body == heroA) {
-            sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
+            sprite_set_action(body, 0, 0, 0);
         }
         if (body == heroB) {
-            sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
+            sprite_set_action(body, 0, 0, 0);
         }
         body->state = spawn_child_on_visible;
     }
@@ -739,10 +739,10 @@ void follow_focus_settle(struct Actor *obj)
     s32 mode;
 
     if (obj == heroA) {
-        sprite_set_action((struct SpriteObj *)obj, 1, 0x2027, 0);
+        sprite_set_action(obj, 1, 0x2027, 0);
     }
     if (obj == heroB) {
-        sprite_set_action((struct SpriteObj *)obj, 1, 0x2056, 0);
+        sprite_set_action(obj, 1, 0x2056, 0);
     }
     obj->sprite->flags.bits.mode = 1;
     hero7C = &((struct ActorPart *)gWorld->active)->body;
@@ -791,7 +791,7 @@ void follow_spawn_child(struct Actor *body)
     if (body->sprite->flags.byte & 8)
     {
         child = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
-        sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
+        sprite_set_action(child, 0, 0, 0);
         child->flags78 &= 0x1F;
         body->child = child;
         sprite_node_take_link(child);
@@ -826,9 +826,9 @@ void follow_focus_x(struct Actor *body)
         world->flags = worldFlags | 0x10;
     }
     if (body == hero_a)
-        set_body_part((struct SpriteObj *)body, 1, 0, -0x24, 1);
+        set_body_part(body, 1, 0, -0x24, 1);
     else
-        set_body_part((struct SpriteObj *)body, 2, 0, -0x24, 1);
+        set_body_part(body, 2, 0, -0x24, 1);
 
     /* a falling particle every 16-19 frames */
     particleDelay = rand_below(4, mt19937_next()) + 0x10;
@@ -845,10 +845,10 @@ void follow_focus_x(struct Actor *body)
     {
         body->param9C -= 0x400;
         if (body->sprite->anim != 2)
-            sprite_set_action((struct SpriteObj *)body, 2, 0, 0);
+            sprite_set_action(body, 2, 0, 0);
     }
     if (body->sprite->flags.byte & 8)
-        sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
+        sprite_set_action(body, 1, 0, 0);
     body->param9C -= 0x19;
 
     /* slide left, but not past the limit */
@@ -861,7 +861,7 @@ void follow_focus_x(struct Actor *body)
     if (stopX >= body->posX)
     {
         body->posX = stopX;
-        obj_free_parts((struct SpriteObj *)body);
+        obj_free_parts(body);
         if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
         {
             s32 offsetY = body->sprite->y;
@@ -888,14 +888,14 @@ struct FollowFlagBits
 // that is 0). Picks 2-4 falling particles for follow_focus_wait, which runs the hop.
 void prepare_follow_focus(struct Actor *body)
 {
-    obj_free_parts((struct SpriteObj *)body);
+    obj_free_parts(body);
     if (body == &gWorld->slots[HERO_SLOT_A]->body)
     {
-        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
+        sprite_set_action(body, 3, 0, 0);
     }
     else
     {
-        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
+        sprite_set_action(body, 3, 0, 0);
     }
     body->sprite->flags.bits.mode = 1;
     /* on the field (mode bits 1-2 are 1 or 2) */
@@ -916,7 +916,7 @@ void prepare_follow_focus(struct Actor *body)
 
 static inline void set_hero_anim(struct Actor *body, u32 anim)
 {
-    sprite_set_action((struct SpriteObj *)body, 1, anim, 0);
+    sprite_set_action(body, 1, anim, 0);
 }
 
 // Hero state after a push is knocked back (prepare_follow_focus): runs the knock-back hop and drops
@@ -1035,11 +1035,11 @@ void reset_follow_state(struct Actor *body)
 
     if (body == hero_a)
     {
-        sprite_set_action((struct SpriteObj *)body, 1, 0x2027, 0);
+        sprite_set_action(body, 1, 0x2027, 0);
     }
     if (body == hero_b)
     {
-        sprite_set_action((struct SpriteObj *)body, 1, 0x2056, 0);
+        sprite_set_action(body, 1, 0x2056, 0);
     }
     body->sprite->flags.bits.mode = 0;
     body->param9C = body->baseX;
@@ -1105,11 +1105,11 @@ void end_hero_follow(struct Actor *body)
     {
         if (body == hero_a)
         {
-            sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
+            sprite_set_action(body, 0, 0, 0);
         }
         if (body == hero_b)
         {
-            sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
+            sprite_set_action(body, 0, 0, 0);
         }
         body->state = (void (*)(struct Actor *))follow_spawn_child;
     }

@@ -155,7 +155,7 @@ struct WorldView
 
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
-    sprite_set_action((struct SpriteObj *)&fig->sprite8, 0, action, 0);
+    sprite_set_action((struct Actor *)&fig->sprite8, 0, action, 0);
 }
 
 void state_heroes_walk_to_end(struct StateOwner *owner)
@@ -637,9 +637,9 @@ void obj_apply_world_mode(struct Figure *fig)
     if (fig != 0 && (fig->ctrl & 6) == 2)
     {
         if (fig->anim == -1)
-            sprite_set_action((struct SpriteObj *)fig->sprite, action, artMember0, 0);
+            sprite_set_action((struct Actor *)fig->sprite, action, artMember0, 0);
         else
-            sprite_set_action((struct SpriteObj *)fig->sprite, action, artMember1, 0);
+            sprite_set_action((struct Actor *)fig->sprite, action, artMember1, 0);
         fig->link->flags.bits.hold = 0;
         fig->link->flags.bits.mode = 0;
     }
@@ -951,9 +951,9 @@ void state_figure_jump_start(struct Owner *owner)
     if (fig != 0 && (fig->ctrl & 6) == 2)
     {
         if (fig->anim == -1)
-            sprite_set_action((struct SpriteObj *)fig->sprite, 0, artMember0, 0);
+            sprite_set_action((struct Actor *)fig->sprite, 0, artMember0, 0);
         else
-            sprite_set_action((struct SpriteObj *)fig->sprite, 0, artMember1, 0);
+            sprite_set_action((struct Actor *)fig->sprite, 0, artMember1, 0);
         fig->link->flags.bits.hold = 0;
         fig->link->flags.bits.mode = 0;
     }
@@ -1149,12 +1149,12 @@ extern const u8 gStatTable[];
 
 static inline void fig_sprite_action_4(struct Figure *fig, u32 action)
 {
-    sprite_set_action((struct SpriteObj *)((u8 *)fig + 8), 4, action, 0);
+    sprite_set_action((struct Actor *)((u8 *)fig + 8), 4, action, 0);
 }
 
 static inline void fig_sprite_action_5(struct Figure *fig, u32 action)
 {
-    sprite_set_action((struct SpriteObj *)((u8 *)fig + 8), 5, action, 0);
+    sprite_set_action((struct Actor *)((u8 *)fig + 8), 5, action, 0);
 }
 
 
@@ -1579,7 +1579,7 @@ void state_scroll_entry_to_focus(struct Owner *owner)
         stopX += 0xD000;
         arrows->pos10 = stopX;
         ((struct Scroll *)cursor)->pos10 = stopX;
-        sprite_set_action((struct SpriteObj *)cursor, 4, 0, 0);
+        sprite_set_action((struct Actor *)cursor, 4, 0, 0);
         gWorld->cursor342 = 0;
         owner->state = state_obj_anim_5_when_active;
     }
@@ -1651,16 +1651,16 @@ void state_select_pose(struct Owner *owner)
         place_world_object(x, y, z, 5, 0x7001);
     }
     if (gSys.keys[1].pressed & DPAD_UP)
-        sprite_set_action((struct SpriteObj *)arrows, 1, 0, 0);
+        sprite_set_action((struct Actor *)arrows, 1, 0, 0);
     else if (gSys.keys[1].pressed & DPAD_DOWN)
-        sprite_set_action((struct SpriteObj *)arrows, 2, 0, 0);
+        sprite_set_action((struct Actor *)arrows, 2, 0, 0);
     else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
-        sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
+        sprite_set_action((struct Actor *)arrows, 0, 0, 0);
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (arrows->sprite8->anim != 0)
-            sprite_set_action((struct SpriteObj *)arrows, 0, 0, 0);
-        sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0);
+            sprite_set_action((struct Actor *)arrows, 0, 0, 0);
+        sprite_set_action((struct Actor *)cursor, 6, 0, 0);
         set_slot_value(0x60, -1);
         owner->state = state_show_hero_panel;
     }
@@ -1844,7 +1844,7 @@ void state_show_hero_panel(struct Owner *owner)
 
         hero_panel_digits(bonusDigits, level, workBuf + LEVELUP_STATS, workBuf + LEVELUP_GAINS,
                           world->pose342, heroIdx);
-        sprite_set_action((struct SpriteObj *)cursor, 7, 0, 0);
+        sprite_set_action((struct Actor *)cursor, 7, 0, 0);
         owner->timer = 0;
         owner->state = state_digit_input_wait;
         set_slot_value(0x123, -1);
@@ -1915,7 +1915,7 @@ void state_digit_input_wait(struct Owner *owner)
     }
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
-        sprite_set_action((struct SpriteObj *)cursor, 6, 0, 0xB);
+        sprite_set_action((struct Actor *)cursor, 6, 0, 0xB);
         cursor->sprite->animSpeed = 0xF0;
         set_slot_value(0x61, -1);
         owner->state = state_obj_anim_5_when_active;
@@ -2023,7 +2023,7 @@ void state_add_points_to_hero(struct Owner *owner)
 
 static inline void fig_sprite_action(struct Figure *fig, u32 action)
 {
-    sprite_set_action((struct SpriteObj *)((u8 *)fig + 8), 6, action, 0);
+    sprite_set_action((struct Actor *)((u8 *)fig + 8), 6, action, 0);
 }
 
 /* Owner state after the points are tallied: counts owner->timer up to 0x2C, starting song 0x79
@@ -2117,7 +2117,7 @@ extern const u32 gLangTextA[];
 extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
 
-struct SpriteObj;
+struct Actor;
 /* gWorkBuf + WORK_WIPE_POINT: three s16 (x, y, size) a wipe is centred on */
 #define WORK_WIPE_POINT 0x8E10
 
@@ -2302,7 +2302,7 @@ void state_build_hero_sprites(struct Owner *owner)
     x = (s16)obj_last_x((struct MapObj *)gWorld->focus24C) + 0x78;
     y = (s16)obj_last_y((struct MapObj *)gWorld->focus24C) + 0xA0;
     orbit = (struct OrbitRoot *)obj_spawn(0, 0x7003, x, y, 0x50, 0, 1);
-    sprite_set_action((struct SpriteObj *)orbit, 2, 0, 0);
+    sprite_set_action((struct Actor *)orbit, 2, 0, 0);
     flags = (s8 *)&orbit->sprite->unk1F;
     *flags &= ~0x03;
     flags = (s8 *)&orbit->sprite->unk1F;
@@ -2699,7 +2699,7 @@ void state_marker_show(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        sprite_set_action((struct SpriteObj *)((u8 *)hero + 8), 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
+        sprite_set_action((struct Actor *)((u8 *)hero + 8), 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
         marker = (struct Sprite *)spawn_obj_by_id(0x8004, 3, 2, 0);
         owner->sprite = marker;
         sprite_entry_update(marker);
@@ -2743,7 +2743,7 @@ void state_marker_reset(struct Owner *owner)
     else
     {
         obj_detach_active(owner->sprite);
-        sprite_set_action((struct SpriteObj *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero340 + 6]) + 8),
+        sprite_set_action((struct Actor *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero340 + 6]) + 8),
                           gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
         owner->timer = 0x10;
         owner->state = state_marker_place_hero;
@@ -2825,7 +2825,7 @@ void state_marker_text_place(struct Owner *owner)
         s32 x;
         s32 y;
 
-        sprite_set_action((struct SpriteObj *)body, 1, 0, 0);
+        sprite_set_action((struct Actor *)body, 1, 0, 0);
         body->sprite->flags.bits.mode = 1;
         switch (gSys.lang)
         {
@@ -2942,7 +2942,7 @@ void state_hero_anim_notify(struct Owner *owner)
 
         obj_release_node((struct Sprite *)owner->sprite);
         hero = (struct Owner *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero340 + 6]) + 8);
-        sprite_set_action((struct SpriteObj *)hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
+        sprite_set_action((struct Actor *)hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
         spriteFlags = hero->sprite->flags.byte;
         newFlags = ~6;
         newFlags &= spriteFlags;
@@ -2966,9 +2966,9 @@ void state_hero_anim_when_active(struct Owner *owner)
     body = (struct Owner *)((u8 *)((struct Figure *)gWorld->slots[heroIndex + 6]) + 8);
     if ((body->sprite->flags.byte & 8) != 0)
     {
-        sprite_set_action((struct SpriteObj *)body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
+        sprite_set_action((struct Actor *)body, gWorld->hero340 ? 1 : 4, gWorld->hero340 ? 0x204E : 0x2001, 0);
         body = (struct Owner *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero33F + 6]) + 8);
-        sprite_set_action((struct SpriteObj *)body, 3, 0, 0);
+        sprite_set_action((struct Actor *)body, 3, 0, 0);
         body->sprite->flags.bits.mode = 1;
         owner->state = state_hero_sprite_check;
         set_slot_value(0x53, -1);
@@ -2991,8 +2991,8 @@ void state_heroes_anim_stop(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        sprite_set_action((struct SpriteObj *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero33F + 6]) + 8), -1, -1, 0);
-        sprite_set_action((struct SpriteObj *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero340 + 6]) + 8), -1, -1, 0);
+        sprite_set_action((struct Actor *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero33F + 6]) + 8), -1, -1, 0);
+        sprite_set_action((struct Actor *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero340 + 6]) + 8), -1, -1, 0);
         flags = gWorld->flags0B.byte;
         mask = ~1;
         mask &= flags;
@@ -3386,7 +3386,7 @@ void state_hero_anim_then_notify(struct Owner *owner)
     }
     else
     {
-        sprite_set_action((struct SpriteObj *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
+        sprite_set_action((struct Actor *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
         owner->timer = 0x20;
         owner->state = state_marker_gfx_place;
         owner->state(owner);
@@ -3604,7 +3604,7 @@ void state_obj_anim_5_when_active(struct Owner *owner)
 
     if (cursor->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct SpriteObj *)cursor, 5, 0, 0);
+        sprite_set_action((struct Actor *)cursor, 5, 0, 0);
         cursor->sprite->animSpeed = 0x10;
         owner->state = state_select_pose;
     }
@@ -3788,7 +3788,7 @@ void state_active_obj_release(struct Owner *owner)
         u8 *curObj = world->curObj;
 
         noop_stub_080826AC();
-        run_sequence_of_obj_b((struct SpriteObj *)(curObj + 8));
+        run_sequence_of_obj_b((struct Actor *)(curObj + 8));
         owner->state = (void (*)(struct Owner *))world_mode_step;
         set_cur_flags_both(4);
     }
@@ -3880,8 +3880,8 @@ void state_show_figs(struct Owner *owner)
         selOffset &= figMode;
         figs = (u8 *)gWorld + 0x80;
         selected = (struct Owner *)((u8 *)*(struct Obj **)(figs + selOffset) + 8);
-        sprite_set_action((struct SpriteObj *)moving, 4, 0, 0);
-        sprite_set_action((struct SpriteObj *)selected, 9, 0, 0);
+        sprite_set_action((struct Actor *)moving, 4, 0, 0);
+        sprite_set_action((struct Actor *)selected, 9, 0, 0);
         owner->state = (void (*)(struct Owner *))figure_sync_step;
     }
 }

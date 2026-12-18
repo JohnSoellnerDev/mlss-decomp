@@ -9,7 +9,6 @@ struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
 struct Sprite;
-struct SpriteObj;
 
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
 #define HERO_SLOT_A 6
@@ -196,7 +195,7 @@ struct World
     struct Task *taskList;
     struct Task *list4C;
     struct Task *frameTasks;
-    struct SpriteObj *objs;
+    struct Actor *objs;
     struct ActorPart *slots[8]; /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
     struct Actor *layers; /* bodies whose sprites get the draw layer */
     u8 *active;

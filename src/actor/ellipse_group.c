@@ -66,7 +66,7 @@ void build_part_chain(struct Actor *body)
 
     if ((body->sprite->flags.byte & 8) != 0)
     {
-        sprite_set_action((struct SpriteObj *)body, 0x19, 0, 0);
+        sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
         part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4032, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
@@ -78,7 +78,7 @@ void build_part_chain(struct Actor *body)
         part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
-        obj_list_push_default((struct SpriteObj *)part);
+        obj_list_push_default(part);
         link = &part->nodes;
         chainHead = sprite_node_take();
         part->node = chainHead;
@@ -95,7 +95,7 @@ void build_part_chain(struct Actor *body)
         part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
-        obj_list_push_default((struct SpriteObj *)part);
+        obj_list_push_default(part);
         set_slot_value(0xD5, -1);
         body->state = 0;
     }
@@ -246,12 +246,12 @@ void orbit_parts_sway(struct Actor *body)
         if ((s16)body->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
         }
         else
         {
             if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x27, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
         }
     }
 
@@ -260,12 +260,12 @@ void orbit_parts_sway(struct Actor *body)
         if ((s16)(body->child)->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
         }
         else
         {
             if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x27, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
         }
     }
 
@@ -274,12 +274,12 @@ void orbit_parts_sway(struct Actor *body)
         if ((s16)body->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
         }
         else
         {
             if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x27, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
         }
     }
 
@@ -288,12 +288,12 @@ void orbit_parts_sway(struct Actor *body)
         if ((s16)(body->child)->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x28, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
         }
         else
         {
             if (member->anim[0x21] != 0x27)
-                sprite_set_action((struct SpriteObj *)((u8 *)member + 8), 0x27, 0, 0);
+                sprite_set_action((struct Actor *)((u8 *)member + 8), 0x27, 0, 0);
         }
     }
 
@@ -395,7 +395,7 @@ void land_group_with_effect(struct Actor *body)
         obj_release((struct PoolObj *)body);
         /* from here on `body` is the group's owner */
         body = (struct Actor *)((u8 *)body->part + 8);
-        sprite_set_action((struct SpriteObj *)body, 0x18, 0, 0);
+        sprite_set_action(body, 0x18, 0, 0);
         sprite = body->sprite;
         flags = sprite->flags.byte;
         bits = ~6; /* SpriteModeBits.mode = 0 */
@@ -502,7 +502,7 @@ void build_twin_part_chain(struct Actor *body)
 
     if (body->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct SpriteObj *)body, 0x21, 0, 0);
+        sprite_set_action(body, 0x21, 0, 0);
         body->sprite->flags.bits.mode = 1;
         set_slot_value(0x118, -1); /* plays sound 0x118 */
 
@@ -646,8 +646,8 @@ void move_base_toward_target(struct Actor *body)
         }
         if (body->targetZ == (s16)body->dh << 8)
         {
-            obj_list_push_default((struct SpriteObj *)body);
-            obj_list_push_default((struct SpriteObj *)body->child);
+            obj_list_push_default(body);
+            obj_list_push_default(body->child);
             body->child->handlers[0] = (void *)(u32)link_to_partner_fx;
             body->handlers[0] = (void *)(u32)link_to_partner_fx;
             set_slot_value(0x10F, -1);
@@ -881,7 +881,7 @@ void place_members_on_orbit(struct Actor *body)
  * links the body to its partner with partner_link_update and returns that result. */
 u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode)
 {
-    effect_spawn_at(0x2ADB, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)partner);
+    effect_spawn_at(0x2ADB, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, partner);
     return partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, mode);
 }
 
@@ -891,7 +891,7 @@ void end_anim_when_active(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
+        sprite_set_action(body, 0, 0, 0);
         body->state = 0;
     }
 }
@@ -901,7 +901,7 @@ void end_anim_when_active_b(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
     {
-        sprite_set_action((struct SpriteObj *)body, 0, 0, 0);
+        sprite_set_action(body, 0, 0, 0);
         body->state = 0;
     }
 }
@@ -918,7 +918,7 @@ void settle_members_then_orbit(struct Actor *body)
 
     body->rate = 0;
     bodyMoved = step_motion(body);
-    childMoved = step_motion((struct Actor *)body->child);
+    childMoved = step_motion(body->child);
     bodyBusy = -(u8)bodyMoved;
     childBusy = -(u8)childMoved;
     if ((childBusy | bodyBusy) >= 0)
@@ -950,9 +950,9 @@ s32 set_state_fx_part_chain(struct Actor *body)
    build_twin_part_chain. */
 void start_fx_then_twin_chain(struct Actor *body)
 {
-    sprite_set_action((struct SpriteObj *)body, 0x20, 0, 0);
+    sprite_set_action(body, 0x20, 0, 0);
     body->sprite->flags.bits.mode = 1;
-    effect_spawn_at(0x2AC7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
+    effect_spawn_at(0x2AC7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     set_slot_value(0xD5, -1);
     body->state = (void (*))(u32)build_twin_part_chain;
 }
@@ -961,8 +961,8 @@ void start_fx_then_twin_chain(struct Actor *body)
  * position, and hands the body over to build_part_chain. */
 void start_fx_then_part_chain(struct Actor *body)
 {
-    sprite_set_action((struct SpriteObj *)body, 0x18, 0, 0);
+    sprite_set_action(body, 0x18, 0, 0);
     body->sprite->flags.bits.mode = 0;
-    effect_spawn_at(0x2AAF, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, (struct Actor *)body);
+    effect_spawn_at(0x2AAF, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     body->state = (void (*)(struct Actor *))(u32)build_part_chain;
 }

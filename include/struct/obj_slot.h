@@ -32,7 +32,7 @@ struct ObjSlot
     u8 unk16 : 7;
     u8 flag16 : 1;
     u8 filler17[0x38 - 0x17];
-    struct SpriteObj *link;
+    struct Actor *link;
     u8 filler3C[0x7E - 0x3C];
     union ObjSlotFlags7EByte flags7E; /* the part's flags76: ModeBits.mode 1 while it is in play */
     u8 filler7F;

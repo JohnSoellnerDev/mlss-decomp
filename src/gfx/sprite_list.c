@@ -8,7 +8,7 @@
 #include "struct/frame_rec.h"
 #include "struct/sys.h"
 #include "struct/world.h"
-#include "struct/sprite_obj.h"
+#include "struct/actor.h"
 #include "struct/bro_stats.h"
 #include "struct/sprite_flags12.h"
 #include "struct/part_template.h"
@@ -333,12 +333,12 @@ void sprite_frame_update(void)
         owner = node->owner;
         if (owner == NULL || &owner->actor != node)
         {
-            write_screen_entry(gWorld->focus24C, (struct SpriteObj *)node);
+            write_screen_entry(gWorld->focus24C, (struct Actor *)node);
             continue;
         }
         if (*owner->actor.stateDC == 0)
             continue;
-        write_screen_entry(gWorld->focus24C, (struct SpriteObj *)node);
+        write_screen_entry(gWorld->focus24C, (struct Actor *)node);
         hero = node->owner;
         if (hero == NULL || &hero->actor != node || hero->actor.sE4 < 0)
             continue;
@@ -1176,7 +1176,7 @@ void release_object(struct ActorPart *part)
         {
             do
             {
-                obj_list_remove((struct SpriteObj *)child);
+                obj_list_remove((struct Actor *)child);
                 child = child->child;
             } while (child != NULL);
         }
@@ -1714,7 +1714,7 @@ void obj_release(struct PoolObj *obj)
         u32 onRelease;
 
         ((struct StateBits *)&obj->flags76)->kind = 0;
-        obj_list_remove((struct SpriteObj *)obj);
+        obj_list_remove((struct Actor *)obj);
         onRelease = obj->link68;
         stateFlags = &obj->flags76;
         if (onRelease != 0 && onRelease != (u32)obj_release)
