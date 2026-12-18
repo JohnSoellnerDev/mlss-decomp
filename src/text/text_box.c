@@ -989,7 +989,7 @@ void copy_map_rects(struct ObjWithState *obj, u8 mask)
    set up yet, sizes the box to the active slot rectangles and turns on the window. mode bit 0:
    x and y are in tiles (shifted to 1/16 units); mode bits 1-2 == 1: (x, y) is a direction and
    speed is an encoded speed (bit 6 set: 4 * low nibble, else speed * 64), normalised by its length. */
-void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 speed)
+void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 speed)
 {
     struct ObjState *state;
     struct SlotRect *slot;

@@ -332,7 +332,7 @@ void update_box_and_scroll(u8 *owner);
  * entity of the owner's scene, args[1] the sprite kind, args[2] nonzero to follow that entity
  * (offset by its camera position, raised by its +0x283 byte), args[3]/args[4] the x/y position and
  * args[5] the lifetime (0xFF: the kind's default from gClaimKindTable). Always returns 1 (done). */
-u32 claim_effect_slot(u8 *owner, u32 unused, u32 *args)
+u32 claim_effect_slot(u8 *owner, void *unused, u32 *args)
 {
     s32 offsetX;
     s32 offsetY;
@@ -526,7 +526,7 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
    flag 0x960 + the record's id, to value; only records of kind 3 (byte 0x12 bits 3-5) have one.
    Area 0x3FF means every area: all 2048 of those flags (gSaveData + 0x14C..0x24C, which is
    flags 0x960..0x115F) are set (value != 0) or cleared. */
-u32 apply_record_setting(u32 unused0, u32 unused1, u32 *cmds)
+u32 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
 {
     if (cmds[0] != 0x3FF)
     {
@@ -585,7 +585,7 @@ static inline void set_flag_bit7(u8 *p, u32 v)
  * cmds[0] is the entity index, cmds[1] the kind (0: bit 7 of the entity's +0x351 byte, 1: bit 6 of +0x209 set
  * to the low bit of the value, 2: bit 5 of +0x20B, 3: bit 6 of +0x26A set from the value's low bit), and the
  * value follows. Always returns 1 (done). */
-u32 entity_setup_set_flag_bit(u8 *owner, u32 unused, u32 *cmds)
+u32 entity_setup_set_flag_bit(u8 *owner, void *unused, u32 *cmds)
 {
     u8 *scene = *(u8 **)(owner + 0x14);
     u32 entityIndex;
@@ -649,7 +649,7 @@ u32 entity_setup_set_flag_bit(u8 *owner, u32 unused, u32 *cmds)
  * entity list set_var_from_source reads) in script variable cmd[0]. The word at cmd + 4
  * picks the field: 0 = u16 +0x124, 1 = s16 +0x27E, 2 = s16 +0x280, 3 = top 3 bits of
  * +0x26B, 4 = s16 +0x26E. */
-u32 set_var_from_entry(u8 *owner, u8 *thread, s16 *cmd)
+u32 set_var_from_entry(u8 *owner, u8 *thread, s16 *cmd, u8 *vars)
 {
     switch (*(u32 *)((u8 *)cmd + 4))
     {
@@ -777,7 +777,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
 /* Script command: sets one of an effect slot's two rectangles (chosen by flags bit 0) from
  * the command args: slot index, flags (bit 1 scales the four values by 16), then four
  * halfwords. */
-u32 set_state_rect(u32 unused0, u32 unused1, u32 *args)
+u32 set_state_rect(void *unused0, void *unused1, u32 *args)
 {
     u8 **effect = &gEffectState;
     u32 slot = *args++;
@@ -803,7 +803,7 @@ u32 set_state_rect(u32 unused0, u32 unused1, u32 *args)
 // after the 0x320-byte header of gEffectState). Bit 0 of `flags` picks the second rectangle slot
 // (+0x1C instead of +0xC); bit 1 means the stream gives the values in units of 16, so each one is
 // shifted left by 4 first. Returns 1.
-u32 set_state_rect_ext(u32 unused0, u32 unused1, u32 *args)
+u32 set_state_rect_ext(void *unused0, void *unused1, u32 *args)
 {
     u8 **state = &gEffectState;
     u32 index = *args++;
@@ -2107,7 +2107,7 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
 
 /* Script command: waits (returns 1) while the pair moves together (ObjList.unk208 bit 4). Otherwise copies
  * out[5] to out[0] and finishes (returns 0). */
-u32 obj_bit4_copy_word(struct OwnerObj *owner, u32 *out)
+u32 obj_bit4_copy_word(struct OwnerObj *owner, u32 *out, u32 *args)
 {
     u32 result;
     if (owner->list->unk208 & 0x10)
@@ -2123,7 +2123,7 @@ u32 obj_bit4_copy_word(struct OwnerObj *owner, u32 *out)
 }
 
 /* Script command: stores the flag at *flag (0 or 1) in bit 0 of the owner's list unk208, then finishes (returns 1). */
-u32 obj_set_bit0_208(struct OwnerObj *owner, u32 unused, u32 *flag)
+u32 obj_set_bit0_208(struct OwnerObj *owner, void *unused, u32 *flag)
 {
     struct ObjList *list = owner->list;
     u32 value = *flag;
@@ -2301,7 +2301,7 @@ u32 obj_display_command(struct OwnerObj *owner, void *unused, u32 *args)
 }
 
 /* Command handler: copies bit 0 of args[0] into bit 2 of the list's flag byte at +0xF9, unless bit 1 of args[0] is set (then nothing changes). Returns 1. */
-u32 obj_set_bit2_f9(struct OwnerObj *owner, u32 unused, u32 *args)
+u32 obj_set_bit2_f9(struct OwnerObj *owner, void *unused, u32 *args)
 {
     if ((((s32)*args >> 1) & 1) == 0)
     {
@@ -2335,7 +2335,7 @@ u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
 
 /* Effect idle check: while any of the effect state's flags at 0x55E (mask 0x603F) are set, copies dst[5]
  * into dst[0] and returns 0; otherwise returns 1. */
-u32 effect_idle_copy_word(void *unused, u32 *dst)
+u32 effect_idle_copy_word(void *unused, u32 *dst, u32 *args)
 {
     if ((*(u16 *)((u8 *)gEffectState + 0x55E) & 0x603F) != 0)
     {
@@ -2347,7 +2347,7 @@ u32 effect_idle_copy_word(void *unused, u32 *dst)
 
 /* Sets the screen shake's mode (BobbingState.mode, bits 5-6 of the byte at gEffectState+0x55F) to
  * settle (1): the shake stops once the offset is back near 0. Returns 1. */
-u32 effect_flag_55f_set(void)
+u32 effect_flag_55f_set(void *unused0, void *unused1, u32 *args)
 {
     u8 *modeByte = gEffectState + 0x55F;
     u32 mode = *modeByte;

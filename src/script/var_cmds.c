@@ -28,6 +28,9 @@
 #include "system/ram_routines.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "effect/effect_state.h"
+#include "field/obj_flags.h"
+#include "text/text_box.h"
 
 
 struct ScriptObj
@@ -188,10 +191,6 @@ struct BinaryOpArgs
 
 extern u8 *gParty;
 struct TextHolder;
-void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
-void clear_slot_rect(void *obj, u32 idx);
-void clear_active_slot_rects(void *obj);
-void copy_map_rects(void *obj, u32 arg);
 
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
@@ -1444,13 +1443,13 @@ u32 map_rects_cmd(void *ctx, struct ScriptObj *obj, void *unused, u32 *slotArg)
 {
     if ((s32)*slotArg <= 4)
     {
-        clear_slot_rect(obj, (u16)*slotArg);
-        copy_map_rects(obj, (u8)((0x1000000 << *slotArg) >> 24));
+        clear_slot_rect((struct ObjWithState *)obj, (u16)*slotArg);
+        copy_map_rects((struct ObjWithState *)obj, (u8)((0x1000000 << *slotArg) >> 24));
     }
     else
     {
-        clear_active_slot_rects(obj);
-        copy_map_rects(obj, *((u8 *)obj->word4 + 0x1B3));
+        clear_active_slot_rects((struct ObjWithState *)obj);
+        copy_map_rects((struct ObjWithState *)obj, *((u8 *)obj->word4 + 0x1B3));
     }
     gTextBoxState[0x31] = 0;
     return 1;
@@ -1950,71 +1949,6 @@ struct SceneObjList {
 };
 struct FieldObj;
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
-u32 unpack_and_set_flags();
-u32 probe_object_entry_plain();
-u32 place_object_track();
-u32 place_list_text();
-u32 set_box_and_flags();
-u32 claim_effect_slot();
-u32 obj_display_command();
-u32 set_object_mode_limit();
-u32 set_object_mode_block();
-u32 obj_mode_check_copy();
-u32 obj_fc_state_command();
-u32 obj_set_sub_1f_bits();
-u32 obj_mark_dirty();
-u32 scale_and_probe_block();
-u32 place_object_scaled();
-u32 probe_object_entry();
-u32 obj_motion_command();
-u32 obj_top_bit_store();
-u32 obj_top_bit_check();
-u32 set_motion_channels();
-u32 set_move_params_block();
-u32 obj_flags_command();
-u32 store_scaled_pair();
-u32 store_param_block();
-u32 reinit_object_block_scaled();
-u32 reinit_object_block();
-u32 start_move_params();
-u32 write_packed_entry();
-u32 start_move_to_target();
-u32 find_motion_slot(void *unused, u8 *obj, u32 *dst);
-u32 call_table_half_b();
-u32 call_table_half_a();
-u32 call_table_byte();
-u32 call_table_two_bytes();
-u32 effect_flag_55f_set();
-u32 effect_idle_copy_word();
-u32 set_flag_from_row();
-u32 obj_set_bit2_f9();
-u32 obj_12c_command();
-u32 scene_mode_command();
-u32 obj_status_check_copy();
-u32 obj_set_bit0_208();
-u32 apply_anchor_command();
-u32 obj_bit4_copy_word();
-u32 obj_mode_dispatch();
-u32 obj_list_command();
-u32 obj_mode_notify();
-u32 check_object_condition();
-u32 obj_fc_command();
-u32 list_probe_copy_word();
-u32 apply_record_setting();
-u32 list_query_copy_word();
-u32 entity_setup_set_flag_bit();
-u32 process_list_if_idle();
-u32 set_var_from_entry();
-u32 set_var_from_source();
-u32 cmd_set_var_direction();
-u32 set_var_from_point();
-u32 set_var_from_halfwords();
-u32 setup_effect_record();
-u32 set_state_rect();
-u32 set_state_rect_ext();
-u32 set_state_slot();
-u32 clear_effect_bit_54a();
-u32 dispatch_kind_handler();
 
 u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args)
 {
@@ -2049,11 +1983,11 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 12:
         return (s8)cmd_set_var_from_flag(owner, (u8 *)thread, (s32 *)args, gEffectState + 0x4B0);
     case 13:
-        return (s8)unpack_and_set_flags(owner, ent, thread, args);
+        return (s8)unpack_and_set_flags((struct OwnerObj *)owner, ent, thread, args);
     case 14:
-        return (s8)probe_object_entry_plain(owner, ent, thread, args);
+        return (s8)probe_object_entry_plain((struct OwnerObj *)owner, ent, thread, args);
     case 15:
-        return (s8)place_object_track(owner, ent, thread, args);
+        return (s8)place_object_track((struct OwnerObj *)owner, ent, thread, args);
     case 16:
         return (s8)cmd_set_obj_state((struct OwnerObj *)owner, (struct Entity *)ent, (u8 *)thread, args);
     case 17:
@@ -2067,7 +2001,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 21:
         return (s8)draw_text_item_raw(owner + 0x1C, gEffectTextHolder, thread, (struct TextItemRec *)args);
     case 23:
-        return (s8)place_list_text(owner, thread, args);
+        return (s8)place_list_text((struct OwnerObj *)owner, thread, args);
     case 22:
         return (s8)draw_text_item(owner + 0x1C, gEffectTextHolder, thread, args);
     case 24:
@@ -2079,7 +2013,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 31:
         return (s8)set_text_window_32(owner + 0x1C, gEffectTextHolder, args);
     case 27:
-        set_box_and_flags(gEffectTextHolder, (u8)args[0], (s16)args[1], (s16)args[2], (s16)args[3]);
+        set_box_and_flags((struct ObjWithState *)gEffectTextHolder, args[0], args[1], args[2], args[3]);
         break;
     case 35:
         return (s8)slot_target_cmd(owner + 0x1C, (struct BranchState *)thread, args);
@@ -2112,15 +2046,15 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 43:
         return (s8)store_obj_byte_to_var(owner + 0x1C, (struct ScriptObj *)thread, args, (u32)(gEffectState + 0x4B0));
     case 44:
-        return (s8)obj_display_command(owner, thread, args);
+        return (s8)obj_display_command((struct OwnerObj *)owner, thread, args);
     case 45:
-        return (s8)set_object_mode_limit(owner, thread, args);
+        return (s8)set_object_mode_limit((struct OwnerObj *)owner, thread, args);
     case 46:
-        return (s8)set_object_mode_block(owner, thread, args);
+        return (s8)set_object_mode_block((struct OwnerObj *)owner, thread, args);
     case 47:
-        return (s8)obj_mode_check_copy(owner, thread);
+        return (s8)obj_mode_check_copy((struct OwnerObj *)owner, (u32 *)thread);
     case 48:
-        return (s8)obj_fc_state_command(owner, thread, args);
+        return (s8)obj_fc_state_command((struct OwnerObj *)owner, thread, args);
     case 49:
         return (s8)update_obj_counters((u32)(owner + 0x1C), (u32)thread, args);
     case 50:
@@ -2200,10 +2134,10 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
         break;
     }
     case 85:
-        obj_set_sub_1f_bits(ent, args[0], args[1]);
+        obj_set_sub_1f_bits((struct FieldObj *)ent, args[0], args[1]);
         break;
     case 86:
-        obj_mark_dirty(ent);
+        obj_mark_dirty((struct FieldObj *)ent);
         break;
     case 87:
         free_slot_and_call_1588((s32)(*(u8 **)(owner + 0x14)), 0, args[0], args[1]);
@@ -2253,21 +2187,21 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 125:
         return (s8)cmd_test_and_store((struct OwnerObj *)owner, (u32 *)thread, args);
     case 93:
-        return (s8)scale_and_probe_block(owner, ent, thread, args);
+        return (s8)scale_and_probe_block((struct OwnerObj *)owner, ent, thread, args);
     case 94:
         return (s8)cmd_move_toward((struct OwnerObj *)owner, (struct Entity *)ent, (u8 *)thread, (struct MoveTowardArgs *)args);
     case 95:
         return (s8)cmd_move_slot((struct OwnerObj *)owner, (struct Entity *)ent, (u8 *)thread, (struct MoveToSlotArgs *)args);
     case 96:
-        return (s8)place_object_scaled(owner, ent, thread, args);
+        return (s8)place_object_scaled((struct OwnerObj *)owner, ent, thread, args);
     case 97:
-        return (s8)probe_object_entry(owner, ent, thread, args);
+        return (s8)probe_object_entry((struct OwnerObj *)owner, ent, thread, args);
     case 98:
         return (s8)obj_motion_command(owner, ent, thread, args);
     case 99:
-        return (s8)obj_top_bit_store(owner, ent, thread, args);
+        return (s8)obj_top_bit_store(owner, (struct ObjEntry *)ent, (u32 *)thread, args);
     case 100:
-        return (s8)obj_top_bit_check(owner, thread, args);
+        return (s8)obj_top_bit_check((struct OwnerObj *)owner, (u32 *)thread, args);
     case 101:
         return (s8)apply_stage_command((struct OwnerObj *)owner, (struct Entity *)ent, (struct Record *)thread, args);
     case 102:
@@ -2275,7 +2209,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 103:
         return (s8)set_move_params_block(owner, ent, thread, args);
     case 104:
-        return (s8)obj_flags_command(owner, ent, thread, args);
+        return (s8)obj_flags_command(owner, ent, (u32 *)thread, args);
     case 126:
         return (s8)set_entity_box(owner, (struct Entity *)ent, thread, args);
     case 127:
@@ -2295,39 +2229,39 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 134:
         return (s8)set_entity_mode_and_link(owner, (struct Entity *)ent, thread, args);
     case 135:
-        return (s8)reinit_object_block_scaled(owner, thread, args);
+        return (s8)reinit_object_block_scaled((struct OwnerObj *)owner, thread, (struct ReinitBlock *)args);
     case 136:
-        return (s8)reinit_object_block(owner, thread, args);
+        return (s8)reinit_object_block((struct OwnerObj *)owner, thread, (struct ReinitBlock *)args);
     case 137:
-        return (s8)start_move_params(owner, thread, args);
+        return (s8)start_move_params((struct OwnerObj *)owner, (u8 *)thread, args);
     case 138:
         return (s8)start_track_move((struct OwnerObj *)owner, (struct Record *)thread, (struct Track *)args);
     case 139:
-        return (s8)write_packed_entry(owner, thread, args);
+        return (s8)write_packed_entry((struct OwnerObj *)owner, thread, args);
     case 140:
-        return (s8)start_move_to_target(owner, thread, args);
+        return (s8)start_move_to_target((struct OwnerObj *)owner, (u8 *)thread, args);
     case 141:
         return (s8)set_motion_slot(owner, (struct Entity *)ent, thread, args);
     case 142:
         return (s8)find_motion_slot(owner, ent, (u32 *)thread);
     case 143:
-        return (s8)call_table_half_b(owner, thread, args);
+        return (s8)call_table_half_b((struct OwnerObj *)owner, thread, (u16 *)args);
     case 144:
-        return (s8)call_table_half_a(owner, thread, args);
+        return (s8)call_table_half_a((struct OwnerObj *)owner, thread, (u16 *)args);
     case 145:
-        return (s8)call_table_byte(owner, thread, args);
+        return (s8)call_table_byte((struct OwnerObj *)owner, thread, (u8 *)args);
     case 146:
-        return (s8)call_table_two_bytes(owner, thread, args);
+        return (s8)call_table_two_bytes((struct OwnerObj *)owner, thread, (u8 *)args);
     case 147:
         return (s8)set_effect_flags(owner, thread, args);
     case 148:
         return (s8)effect_flag_55f_set(owner, thread, args);
     case 149:
-        return (s8)effect_idle_copy_word(owner, thread, args);
+        return (s8)effect_idle_copy_word(owner, (u32 *)thread, args);
     case 150:
         return (s8)set_flag_from_row(owner, thread, args);
     case 151:
-        return (s8)obj_set_bit2_f9(owner, thread, args);
+        return (s8)obj_set_bit2_f9((struct OwnerObj *)owner, thread, args);
     case 152:
     {
         u8 *scene = *(u8 **)(owner + 0x14);
@@ -2349,33 +2283,33 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
         set_obj_flags_12c_bit1((struct SceneObj *)(*(u8 **)(owner + 0x14)));
         return 0;
     case 154:
-        return (s8)obj_12c_command(owner, thread, args);
+        return (s8)obj_12c_command((struct OwnerObj *)owner, thread, args);
     case 157:
-        return (s8)scene_mode_command(owner, thread, args);
+        return (s8)scene_mode_command((struct OwnerObj *)owner, thread, args);
     case 158:
-        return (s8)obj_status_check_copy(owner, thread, args);
+        return (s8)obj_status_check_copy(owner, (u32 *)thread, args);
     case 155:
         set_scene_state((struct SceneObj *)(*(u8 **)(owner + 0x14)), args[0], args[1]);
         return 0;
     case 159:
-        return (s8)obj_set_bit0_208(owner, thread, args);
+        return (s8)obj_set_bit0_208((struct OwnerObj *)owner, thread, args);
     case 160:
-        return (s8)apply_anchor_command(owner, thread, args);
+        return (s8)apply_anchor_command(owner, (u8 *)thread, args);
     case 161:
-        return (s8)obj_bit4_copy_word(owner, thread, args);
+        return (s8)obj_bit4_copy_word((struct OwnerObj *)owner, (u32 *)thread, args);
     case 163:
-        return (s8)obj_mode_dispatch(owner, thread, args);
+        return (s8)obj_mode_dispatch((struct OwnerObj *)owner, (u32 *)thread, args);
     case 164:
-        return (s8)obj_list_command(owner, thread, args);
+        return (s8)obj_list_command((struct OwnerObj *)owner, thread, args);
     case 165:
-        return (s8)obj_mode_notify(owner, thread, args);
+        return (s8)obj_mode_notify((struct OwnerObj *)owner, thread, args);
     case 78:
     case 166:
-        return (s8)check_object_condition(owner, thread, args);
+        return (s8)check_object_condition(owner, (u32 *)thread, args);
     case 167:
-        return (s8)obj_fc_command(owner, thread, args);
+        return (s8)obj_fc_command((struct OwnerObj *)owner, thread, args);
     case 168:
-        return (s8)list_probe_copy_word(owner, thread);
+        return (s8)list_probe_copy_word((struct OwnerObj *)owner, (u32 *)thread);
     case 169:
         return (s8)apply_record_setting(owner, thread, args);
     case 170:
@@ -2391,11 +2325,11 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
         call_faf8_pair((struct PairObj *)(*(u8 **)(owner + 0x14)), args[0]);
         break;
     case 173:
-        return (s8)list_query_copy_word(owner, thread);
+        return (s8)list_query_copy_word((struct OwnerObj *)owner, (u32 *)thread);
     case 174:
         return (s8)entity_setup_set_flag_bit(owner, thread, args);
     case 175:
-        return (s8)process_list_if_idle(owner, thread, args);
+        return (s8)process_list_if_idle((struct OwnerObj *)owner, thread, args);
     case 176:
         gBldAlphaShadow = (args[1] << 8) | args[0];
         return 1;
@@ -2409,27 +2343,27 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
         break;
     }
     case 178:
-        return (s8)set_var_from_entry(owner, thread, args, gEffectState + 0x4B0);
+        return (s8)set_var_from_entry(owner, (u8 *)thread, (s16 *)args, gEffectState + 0x4B0);
     case 179:
-        return (s8)set_var_from_source(owner, thread, args, gEffectState + 0x4B0);
+        return (s8)set_var_from_source(owner, (u8 *)thread, (struct EntityPropCmd *)args, gEffectState + 0x4B0);
     case 180:
-        return (s8)cmd_set_var_direction(owner, thread, args, gEffectState + 0x4B0);
+        return (s8)cmd_set_var_direction((struct OwnerObj *)owner, (u8 *)thread, (struct VarDirCmd *)args, gEffectState + 0x4B0);
     case 181:
-        return (s8)set_var_from_point(owner, thread, args, gEffectState + 0x4B0);
+        return (s8)set_var_from_point((struct OwnerObj *)owner, (u8 *)thread, args, gEffectState + 0x4B0);
     case 182:
-        return (s8)set_var_from_halfwords(owner, thread, args, gEffectState + 0x4B0);
+        return (s8)set_var_from_halfwords((struct OwnerObj *)owner, (u8 *)thread, (s16 *)args, gEffectState + 0x4B0);
     case 183:
-        return (s8)setup_effect_record(owner, thread, args);
+        return (s8)setup_effect_record((struct OwnerObj *)owner, thread, args);
     case 184:
         return (s8)set_state_rect(owner, thread, args);
     case 185:
         return (s8)set_state_rect_ext(owner, thread, args);
     case 186:
-        return (s8)set_state_slot(owner, ent, thread, args);
+        return (s8)set_state_slot(owner, ent, (u8 *)thread, args);
     case 187:
         return (s8)clear_effect_bit_54a(owner, ent, thread, args);
     case 188:
-        return (s8)dispatch_kind_handler(owner, ent, thread, args);
+        return (s8)dispatch_kind_handler((struct OwnerObj *)owner, (u32)ent, (u32 *)thread, args);
     }
     return 1;
 }

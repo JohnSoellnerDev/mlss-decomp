@@ -20,7 +20,7 @@ u16 text_layer_step(struct TextHolder *holder);
 void clear_active_slot_rects(struct ObjWithState *obj);
 void clear_slot_rect(struct ObjWithState *obj, u16 slot);
 void copy_map_rects(struct ObjWithState *obj, u8 mask);
-void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 speed);
+void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 speed);
 void update_box_and_scroll(struct ObjWithState *obj);
 void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box);
 void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index);
