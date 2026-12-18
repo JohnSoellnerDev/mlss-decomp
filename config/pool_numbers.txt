@@ -63,3 +63,4 @@
 080E5EF8  line_scroll_fill_wave: 0x02000014 written as a number
 080E5F10  line_scroll_fill_wave: 0x02000012 written as a number
 080E5F14  line_scroll_fill_wave: 0x02000048 written as a number
+08145028  enemy_move_body: flag mask 0x02000001 written as a number
