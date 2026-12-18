@@ -100,12 +100,8 @@ struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const 
  * fade's task callback and removes the fade task. */
 void fade_end(struct Fade *fade)
 {
-    register vu16 *shadow asm("r1");
-
-    shadow = &gBldCntShadow;
-    *shadow = fade->unk2C;
-    shadow += 2;
-    *shadow = fade->unk2A;
+    *(vu16 *)0x02000050 = fade->unk2C;
+    *(vu16 *)0x02000054 = fade->unk2A;
     if (fade->unk24 != 0)
     {
         obj_callback_18_task_remove(fade->unk24, 3);
@@ -132,7 +128,6 @@ void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
 struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
 {
     struct TaskObj *task;
-    register vu16 *shadow asm("r1");
 
     task_insert((struct ListNode *)obj, kind, data);
     obj->cb18 = gFadeClass;
@@ -142,14 +137,11 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
     task->owner14 = obj;
     obj->unk28 = 0;
     obj->unk2E = 0x1000;
-    shadow = &gBldCntShadow;
-    obj->unk2C = *shadow;
-    *shadow = 0xFF;
-    shadow += 2;
-    obj->unk2A = *shadow;
-    *shadow = 0x10;
-    shadow -= 0x2A;
-    *shadow = 0x1140;
+    obj->unk2C = *(vu16 *)0x02000050;
+    *(vu16 *)0x02000050 = 0xFF;
+    obj->unk2A = *(vu16 *)0x02000054;
+    *(vu16 *)0x02000054 = 0x10;
+    *(vu16 *)0x02000000 = 0x1140;
     return obj;
 }
 

@@ -833,13 +833,7 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
     }
     else
     {
-        u32 off = index << 1;
-        register u32 base asm("r1") = (u32)&gWin0VShadow;
-        u16 *p = (u16 *)(off + base);
-        u32 w;
-
-        w = ((0xA0 - magnitude) << 8) | 0xA0;
-        *p = w;
+        ((vu16 *)0x02000044)[index] = ((0xA0 - magnitude) << 8) | 0xA0;
     }
 }
 

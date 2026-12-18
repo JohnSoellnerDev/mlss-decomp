@@ -1170,18 +1170,9 @@ u32 obj_sprite_state_step(u8 *obj)
         u8 filler0[0x17E];
         u16 blend[1];
       } *) obj)->blend[0] = 0x3E40;
-      {
-        vu16 *win = &gWin0HShadow;
-        register u32 v asm("r0");
-        v = 0xF0;
-        *win = v;
-        win += 4;
-        v = 0x19;
-        *win = v;
-        win++;
-        v = 0x1F;
-        *win = v;
-      }
+      *(vu16 *)0x02000040 = 0xF0;
+      *(vu16 *)0x02000048 = 0x19;
+      *(vu16 *)0x0200004A = 0x1F;
       obj[0x154] = 1;
       set_slot_value(0x61, -1);
       slide = (struct WindowSlide *volatile *) (obj + 0x88);
@@ -1221,14 +1212,12 @@ u32 obj_sprite_state_step(u8 *obj)
         obj_load_record(*((void **) (obj + 0x3C)), (*form) + 1, -1, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
         {
-          register vu16 *reg asm("r3") = &gBg2CntShadow;
-          *reg = ((((struct 
+          *(vu16 *)0x0200000C = ((((struct 
           {
             u8 filler0[0x1C8];
             u16 tbl[1];
           } *) obj)->tbl[(*form) * 2 + 4] >> 11) << 8) | 2;
-          reg--;
-          *reg = ((((struct 
+          *(vu16 *)0x0200000A = ((((struct 
           {
             u8 filler0[0x1C8];
             u16 tbl[1];

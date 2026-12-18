@@ -1261,13 +1261,8 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
     cpu_fast_set(gScreenBgTilesBlock1, (void *)0x06001000, 0x160);
     cpu_set(gScreenBgPalette, gBgPaletteShadow, 0x04000008);
     gSys.bgPalDirty = 0xFF;
-    {
-        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
-
-        *bgCnt = 0x201;
-        bgCnt -= 5;
-        *bgCnt = 0x1340;
-    }
+    *(vu16 *)0x0200000A = 0x201;
+    *(vu16 *)0x02000000 = 0x1340;
     return obj;
 }
 

@@ -434,7 +434,6 @@ void menu_screen_state_step(struct MenuObj *obj)
     case 9:
     {
         s32 len;
-        vu16 *bg;
 
         {
             u8 *sys = (u8 *)&gSys;
@@ -451,32 +450,21 @@ void menu_screen_state_step(struct MenuObj *obj)
 
             *(u16 *)(sys + 2) = all;
         }
-        {
-            register vu16 *ofs asm("r2") = &gBg0VOfsShadow;
-
-            *ofs = gBg1HOfsShadow = 0;
-            ofs += 2;
-            *ofs = gBg2HOfsShadow = 0;
-            ofs += 2;
-            *ofs = gBg3HOfsShadow = 0;
-            gBg3VOfsShadow = gBg3VOfsShadow = 0;
-        }
-        bg = &gBg0CntShadow;
-        *bg = 0x1A08;
-        bg += 3;
-        *bg = ((obj->vram7C[0] >> 11) & 0x1F) << 8 | 2;
+        *(vu16 *)0x02000012 = gBg1HOfsShadow = 0;
+        *(vu16 *)0x02000016 = gBg2HOfsShadow = 0;
+        *(vu16 *)0x0200001A = gBg3HOfsShadow = 0;
+        gBg3VOfsShadow = gBg3VOfsShadow = 0;
+        *(vu16 *)0x02000008 = 0x1A08;
+        *(vu16 *)0x0200000E = ((obj->vram7C[0] >> 11) & 0x1F) << 8 | 2;
         if (obj->flagsBD == 0)
         {
-            bg -= 1;
-            *bg = ((obj->vram7C[8] >> 11) & 0x1F) << 8 | 2;
+            *(vu16 *)0x0200000C = ((obj->vram7C[8] >> 11) & 0x1F) << 8 | 2;
             obj->dispcntA6 = 0x1D40;
         }
         else if (obj->flagsBE & 1)
         {
-            bg = &gBg2CntShadow;
-            *bg = ((obj->vram7C[2] >> 11) & 0x1F) << 8 | 2;
-            bg -= 1;
-            *bg = ((obj->vram7C[6] >> 11) & 0x1F) << 8 | 2;
+            *(vu16 *)0x0200000C = ((obj->vram7C[2] >> 11) & 0x1F) << 8 | 2;
+            *(vu16 *)0x0200000A = ((obj->vram7C[6] >> 11) & 0x1F) << 8 | 2;
             obj->dispcntA6 = 0x1F40;
         }
         else

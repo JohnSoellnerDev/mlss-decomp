@@ -92,3 +92,12 @@
 08058384  map_obj_start: BG1CNT shadow 0x0200000A written as a number
 0805A7AC  write_scroll_shadows: BG1HOFS shadow 0x02000014 written as a number
 0805A7B8  write_scroll_shadows: BG1VOFS shadow 0x02000016 written as a number
+0813761C  fade_end: BLDCNT shadow 0x02000050 written as a number
+081376A4  fade_start: BLDCNT shadow 0x02000050 written as a number
+0811C308  obj_sprite_state_step: WIN0H shadow 0x02000040 written as a number
+0811C3B4  obj_sprite_state_step: BG2CNT shadow 0x0200000C written as a number
+081175D0  screen_obj_setup: BG1CNT shadow 0x0200000A written as a number
+0812285C  window_v_shadow_set: WIN0V shadow 0x02000044 written as a number
+0812C224  menu_screen_state_step: BG0VOFS shadow 0x02000012 written as a number
+0812C238  menu_screen_state_step: BG0CNT shadow 0x02000008 written as a number
+0812C27C  menu_screen_state_step: BG2CNT shadow 0x0200000C written as a number
