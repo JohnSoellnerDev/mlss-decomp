@@ -35,14 +35,8 @@
 #include "globals.h"
 #include "struct/enemy_rec.h"
 #include "struct/bits4.h"
+#include "struct/bits1.h"
 #include "field/obj_tweens.h"
-
-struct Bits1
-{
-    u8 bit0 : 1;
-    u8 field1 : 2;
-    u8 rest : 5;
-};
 
 /* Behavior.flags as bits (bit 4: enemy_partner_walk_step's next walk aims straight at the hero) */
 struct BehaviorFlags

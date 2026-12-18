@@ -27,12 +27,13 @@
 
 
 
-struct Flags79Bits
+/* The high byte of gSys's key flags (0x79) as bits, the way effect_start clears them. */
+struct SysKeyFlagsHi
 {
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
+    u8 keyMaskHi : 2;
+    u8 dpadTurns : 2;
+    u8 swapUpDown : 1;
+    u8 swapRightLeft : 1;
     u8 hi2 : 2;
 };
 
@@ -114,9 +115,9 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 
     mt19937_seed(*(struct Mt19937 **)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
     *(u16 *)(sys + 0x78) |= 0x3FF;
     flags = sys + 0x79;
-    ((struct Flags79Bits *)flags)->mid2 = 0;
-    ((struct Flags79Bits *)flags)->bit4 = 0;
-    ((struct Flags79Bits *)flags)->bit5 = 0;
+    ((struct SysKeyFlagsHi *)flags)->dpadTurns = 0;
+    ((struct SysKeyFlagsHi *)flags)->swapUpDown = 0;
+    ((struct SysKeyFlagsHi *)flags)->swapRightLeft = 0;
     sys[0x44] = 10;
     sys[0x45] = 8;
     gWorldFrameFunc = world_init;

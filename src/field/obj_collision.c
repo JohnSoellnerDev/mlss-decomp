@@ -85,14 +85,6 @@ struct ContactSprite
     u8 bit7_16 : 1;
 };
 
-/* TileObj.unk33C (obj_scan_contacts): the contact's unk54 in bits 0-6; bit 7 set when it was
-   reached through the unk344 link of the listed object. */
-struct ContactBits
-{
-    u8 id : 7;
-    u8 linked : 1;
-};
-
 /* Inlined copy of obj_shift_state_slots for a TileObj's unk368 slots. */
 static inline void tile_obj_shift_slots(struct TileObj *obj)
 {
@@ -115,7 +107,9 @@ struct ObjFlags1
     u8 solid : 1;
 } __attribute__((packed));
 
-/* resolve_obj_overlap: the contact it records on its owner (TileObj.unk48), see ContactBits. */
+/* resolve_obj_overlap: the contact it records on its owner (TileObj.unk48) in unk33C, as
+   obj_scan_contacts does: the contact's unk54 in bits 0-6; bit 7 set when it was reached through
+   the unk344 link of the listed object. */
 struct OwnerContact
 {
     u8 filler0[0x33C];

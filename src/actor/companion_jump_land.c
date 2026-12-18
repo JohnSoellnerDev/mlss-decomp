@@ -9,7 +9,6 @@
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/actor_flags77_byte.h"
-#include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/sprite.h"
 #include "structs.h"
@@ -638,8 +637,8 @@ void spawn_child_part(struct Actor *body)
                           ((u32)spr->mirror << 25) >> 31, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
-        ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)body)->bit6;
-        ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)body)->bit5;
+        child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
+        child->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
         child->state = (void (*))(u32)(void *)companion_jump_land_step_toward_partner;
         child->handler68 = (void *)on_arrive;
         child->handler54 = (void *)reset_to_counter_state;

@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/obj_flags77.h"
 #include "struct/action_bits.h"
 #include "struct/half_bit0.h"
 #include "struct/chain_node.h"
@@ -43,8 +42,8 @@ struct HalfBits1_2
 /* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 {
-    ((struct ObjFlags77 *)child)->bit6 = ((struct ObjFlags77 *)&part->body)->bit6;
-    ((struct ObjFlags77 *)child)->bit5 = ((struct ObjFlags77 *)&part->body)->bit5;
+    child->flags77.bits.unk77_6 = part->body.flags77.bits.unk77_6;
+    child->flags77.bits.unk77_5 = part->body.flags77.bits.unk77_5;
 }
 
 /* When the actor's pose has flag 8, starts its chain: plays action 0xC, spawns the chain-link child

@@ -7,7 +7,8 @@
 struct ActorFlags77Bits
 {
     u8 phase : 3;
-    u8 unk77_3 : 2;
+    u8 unk77_3 : 1;
+    u8 unk77_4 : 1;
     u8 unk77_5 : 1;
     u8 unk77_6 : 1;
     u8 unk77_7 : 1;

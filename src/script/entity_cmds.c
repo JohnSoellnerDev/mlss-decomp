@@ -25,6 +25,8 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "struct/party_sprite_rec.h"
+#include "struct/motion_slot.h"
+#include "struct/flags20_d.h"
 #include "script/entity_cmds.h"
 
 struct FieldObj;
@@ -561,23 +563,7 @@ struct Mid5Half
     u16 rest : 6;
 };
 
-struct MotionSlot
-{
-    u32 unk0[4];
-    u16 unk10;
-    u16 unk12;
-    s32 unk14;
-    s32 unk18;
-    u8 unk1C;
-};
 
-struct Flags20D
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 rest : 5;
-} __attribute__((packed));
 
 struct Sub11Bits
 {
@@ -1645,24 +1631,24 @@ u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmd)
             p[3] = (p[3] & 0xF) << 2;
         else
             p[3] = p[3] << 6;
-        slot->unk14 = (s32)((p[3] * p[1]) << 4) / magnitude;
-        slot->unk18 = (s32)((p[3] * p[2]) << 4) / magnitude;
+        slot->vx = (s32)((p[3] * p[1]) << 4) / magnitude;
+        slot->vy = (s32)((p[3] * p[2]) << 4) / magnitude;
     }
     else
     {
-        slot->unk14 = (s32)(p[1] << 8) / (s32)p[3];
-        slot->unk18 = (s32)(p[2] << 8) / (s32)p[3];
+        slot->vx = (s32)(p[1] << 8) / (s32)p[3];
+        slot->vy = (s32)(p[2] << 8) / (s32)p[3];
     }
-    slot->unk0[3] = 0;
-    slot->unk0[2] = 0;
-    slot->unk0[1] = 0;
-    slot->unk0[0] = 0;
+    slot->yBase = 0;
+    slot->xBase = 0;
+    slot->y = 0;
+    slot->x = 0;
     if (obj != 0)
         slot->unk1C = obj->unk54 + 4;
     else
         slot->unk1C = gEffectState[0x548];
-    slot->unk10 = p[1];
-    slot->unk12 = p[2];
+    slot->xLim = p[1];
+    slot->yLim = p[2];
     return 1;
 }
 

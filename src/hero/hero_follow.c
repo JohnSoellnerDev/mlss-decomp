@@ -62,6 +62,7 @@
 #include "struct/ct_method.h"
 #include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
+#include "struct/pair_mode_bits.h"
 
 extern const u8 gDirMask[];
 
@@ -2395,13 +2396,6 @@ struct LayerBits
     u8 b45 : 2;
     u8 hi2 : 2;
 };
-
-struct PairModeBits
-{
-    u8 lo2 : 2;
-    u8 mode : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
 
 struct PairDirBits
 {

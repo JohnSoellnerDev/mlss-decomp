@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
-#include "struct/entry.h"
 #include "struct/orbit_node.h"
 #include "struct/world.h"
 #include "struct/actor.h"
@@ -70,12 +69,6 @@ struct HeroFlags77Bits
     u8 bit5 : 1;
     u8 bit6 : 1;
     u8 unk7 : 1;
-};
-
-struct Part
-{
-    u8 filler0[0x14];
-    u16 flags; /* bit n set: OBJ palette n belongs to this part */
 };
 
 /* The task begin_tile_update starts for update_layer_tiles. */
@@ -732,7 +725,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     u8 *src;
     void (*copy)(u8 *, u8 *, u32);
 
-    paletteMask = ((struct Entry *)gWorld->slots[entry])->part->flags;
+    paletteMask = gWorld->slots[entry]->body.sprite->unk14; /* bit n set: OBJ palette n is the sprite's */
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;

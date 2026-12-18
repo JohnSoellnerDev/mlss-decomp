@@ -28,7 +28,9 @@
 #include "field/obj_settle_on_tiles.h"
 #include "globals.h"
 
-struct Bits33C
+/* Obj.unk33C as bits: bit 3 set once obj_reset_movement saved the 3-bit state of unk214 in bits 4-6,
+   for the end of the spin-and-recover sequence. */
+struct SpinRecoverBits
 {
     u8 b0 : 1;
     u8 mid12 : 2;
@@ -375,8 +377,8 @@ struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg)
 
         *childSlot = (struct Obj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
     }
-    ((struct Bits33C *)&obj->unk33C)->b0 = 1;
-    ((struct Bits33C *)&obj->unk33C)->mid12 = 0;
+    ((struct SpinRecoverBits *)&obj->unk33C)->b0 = 1;
+    ((struct SpinRecoverBits *)&obj->unk33C)->mid12 = 0;
     if (test_flag(gSaveData + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960) == 1) {
         ((struct Bit0 *)&obj->unk20C)->b0 = 0;
         ((struct Bit1Field *)&obj->unk20F)->b1 = 0;
@@ -397,11 +399,11 @@ void obj_reset_movement(struct Obj *obj)
     ((struct Bits33E *)&obj->unk33E)->mode = 1;
     ((struct Bits33E *)&obj->unk33E)->b2 = (((u32)((u8 *)obj)[0x20D] << 26) >> 31) & 1;
     ((struct Bit5 *)((u8 *)obj + 0x20D))->bit5 = 0;
-    ((struct Bits33C *)&obj->unk33C)->b0 = 0;
+    ((struct SpinRecoverBits *)&obj->unk33C)->b0 = 0;
     obj->unk33F = obj->flags2;
-    if (((struct Bits33C *)&obj->unk33C)->b3 == 0) {
-        ((struct Bits33C *)&obj->unk33C)->b3 = 1;
-        ((struct Bits33C *)&obj->unk33C)->bits4 = ((u32)obj->unk214 << 29) >> 29;
+    if (((struct SpinRecoverBits *)&obj->unk33C)->b3 == 0) {
+        ((struct SpinRecoverBits *)&obj->unk33C)->b3 = 1;
+        ((struct SpinRecoverBits *)&obj->unk33C)->bits4 = ((u32)obj->unk214 << 29) >> 29;
     }
     ((struct Lo3Bits *)&obj->unk214)->lo3 = 5;
     motion_obj_set_move_target((struct FieldObj *)obj, 0x40, 0x20, -1);
@@ -462,7 +464,7 @@ void obj_update_mode(struct Obj *obj)
                 } else {
                     ((struct ObjBits214 *)obj)->lo3 = ((struct Bits33CByte *)&obj->unk33C)->bits4;
                 }
-                ((struct Bits33C *)&obj->unk33C)->b3 = 0;
+                ((struct SpinRecoverBits *)&obj->unk33C)->b3 = 0;
                 ((struct Bits33E *)&obj->unk33E)->mode = 0;
             } else {
                 s32 wobble = timer & mode; /* mode is 3 here */
@@ -494,7 +496,7 @@ void obj_refresh_child_sprite(struct Obj *obj)
     struct VtEntry *refreshSlot;
 
     ((struct HalfBit0 *)&*((u8 *)obj + 0x20C))->bit0 = 0;
-    ((struct Bits33C *)((u8 *)obj + 0x33C))->mid12 = 1;
+    ((struct SpinRecoverBits *)((u8 *)obj + 0x33C))->mid12 = 1;
     ((struct HalfBit4 *)&obj->sprite294->bits12)->bit4 = 1;
     refreshSlot = (struct VtEntry *)((u8 *)obj->vtable338 + 0x80);
     refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);

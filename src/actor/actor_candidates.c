@@ -72,17 +72,6 @@ struct FlagBits81
 };
 
 
-struct ObjFlags77
-{
-    u8 filler0[0x77];
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct StatusBits110
 {
     u8 low5 : 5;
@@ -142,8 +131,8 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
         return;
     *((u8 *)&gWorld->flags2BF.byte) |= 1; /* gWorld->unk2BF */
     obj->owner = owner;
-    ((struct ObjFlags77 *)obj)->bit3 = 0;
-    ((struct ObjFlags77 *)obj)->bit4 = 0;
+    obj->flags77.bits.unk77_3 = 0;
+    obj->flags77.bits.unk77_4 = 0;
     slot = &((struct Rec *)obj->part)->table->slots[entryIndex];
     /* entry flag bits 5 and 6 that are clear */
     unset = (slot->flags8 & 0x60) ^ 0x60;
@@ -220,8 +209,8 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
         return;
     *((u8 *)&gWorld->flags2BF.byte) |= 1; /* gWorld->unk2BF */
     obj->owner = owner;
-    ((struct ObjFlags77 *)obj)->bit3 = 0;
-    ((struct ObjFlags77 *)obj)->bit4 = 0;
+    obj->flags77.bits.unk77_3 = 0;
+    obj->flags77.bits.unk77_4 = 0;
     ent = &((struct Rec *)obj->part)->table->slots[index];
     /* entry flag bits 5 and 6 that are clear */
     cleared = (ent->flags8 & 0x60) ^ 0x60;

@@ -1873,13 +1873,6 @@ u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u8 *state)
     return 1;
 }
 
-struct ObjPos
-{
-    u8 filler0[0xC];
-    s32 x;
-    s32 y;
-};
-
 /* Script command args for cmd_set_var_direction: from and to are entry indexes in the owner's list. */
 struct VarDirCmd
 {
@@ -1894,14 +1887,14 @@ struct VarDirCmd
  * the save variable cmd->var, through set_var at var_mid. The octant is only computed when cmd->flag is 0. */
 u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd, u8 *var_mid)
 {
-    struct ObjPos *from = (struct ObjPos *)owner->list->entries[cmd->from];
-    struct ObjPos *to = (struct ObjPos *)owner->list->entries[cmd->to];
+    struct Entity *from = owner->list->entries[cmd->from];
+    struct Entity *to = owner->list->entries[cmd->to];
     u32 direction;
     u8 *slot;
     u8 *saveFlags;
     if (cmd->flag == 0)
     {
-        direction = (u8)direction_octant((u8 *)owner + 0x1C, from->x, from->y, to->x, to->y);
+        direction = (u8)direction_octant((u8 *)owner + 0x1C, from->unkC, from->unk10, to->unkC, to->unk10);
     }
     slot = dst + 0x18;
     saveFlags = gSaveData + 0x38C;
