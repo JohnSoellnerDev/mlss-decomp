@@ -27,6 +27,7 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
 void obj_set_draw_attrs(struct SceneObj *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
 void obj_start_battle(struct SceneObj *obj);
 void draw_entity_sprite(struct SceneObj *obj);
+void obj_reinit(struct SceneObj *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
 void scene_transition_step(struct SceneObj *obj);
 void update_entity_render(struct SceneObj *obj);
 void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap);

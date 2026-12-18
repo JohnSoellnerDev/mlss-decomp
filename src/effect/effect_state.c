@@ -37,6 +37,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "field/obj_tweens.h"
+#include "text/text_box.h"
 
 /* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
 #define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
@@ -53,7 +54,6 @@ struct ObjList
 };
 
 struct TextHolder;
-void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
  * the tail points to, keeps the box inside the screen, then draws it in the text holder gEffectTextHolder. */
 u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
@@ -318,15 +318,8 @@ struct ScriptObj;
 struct ObjSubState;
 extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
-void clear_slot_rect(u8 *rect, u32 n);
-void copy_map_rects(u8 *rects, u32 n);
-void release_obj_parts(u8 *p, u32 n);
 extern const u8 gBgLayerTag[];
 extern const u8 gBgBufferTag[];
-struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount);
-void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
-u16 text_layer_step(struct TextHolder *holder);
-void update_box_and_scroll(u8 *owner);
 
 /* Script command: shows an overlay sprite in the effect slot table (gEffectSlotTable). args[0] is an
  * entity of the owner's scene, args[1] the sprite kind, args[2] nonzero to follow that entity
@@ -1010,12 +1003,11 @@ void update_object_effects(u8 **obj)
     if (*(u8 *)(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) != 0)
     {
         *(u8 *)(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) = text_layer_step((struct TextHolder *)gEffectTextHolder);
-        update_box_and_scroll(gEffectTextHolder);
+        update_box_and_scroll((struct ObjWithState *)gEffectTextHolder);
     }
 }
 
 struct SlotState;
-void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
@@ -1051,7 +1043,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
     }
     cpu_fast_set(pal, gBgPalette15Shadow, 8);
     gSys.bgPalDirty |= 0x8000;
-    draw_text_box(gEffectTextHolder, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
+    draw_text_box((struct TextHolder *)gEffectTextHolder, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 
 
@@ -1546,7 +1538,7 @@ void free_effect_state(void *p)
     *(u32 *)(gEffectState + 0x4AC) = 0;
     if (gEffectTextHolder != 0)
     {
-        release_obj_parts(gEffectTextHolder, 3);
+        release_obj_parts((struct TextHolder *)gEffectTextHolder, 3);
         gEffectTextHolder = 0;
     }
     if (gEffectSlotTable != 0)
@@ -1631,8 +1623,8 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
    the map rectangles selected by mask 0x10 into it. */
 void refresh_bg_layer(u32 arg)
 {
-    clear_slot_rect(gEffectTextHolder, 4);
-    copy_map_rects(gEffectTextHolder, 0x10);
+    clear_slot_rect((struct ObjWithState *)gEffectTextHolder, 4);
+    copy_map_rects((struct ObjWithState *)gEffectTextHolder, 0x10);
 }
 
 void teardown_effect_task(u8 *handle, u32 flags)
@@ -1678,7 +1670,6 @@ struct Bit2Field
     u8 rest : 5;
 };
 
-void obj_reinit(void *list, u16 id, u32 flag, u8 b, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
 
 /* Parameter block of the reinit script commands. flags: bit 0 is obj_reinit's flag, bit 1 its keep argument. */
 struct ReinitBlock
@@ -2527,7 +2518,7 @@ u32 reinit_object_block(struct OwnerObj *owner, void *unused, struct ReinitBlock
     block->z = block->z << 8;
     if (block->w == -1)
         block->w = 0;
-    obj_reinit(owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
+    obj_reinit((struct SceneObj *)owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
     return 0;
 }
 
@@ -2543,7 +2534,7 @@ u32 reinit_object_block_scaled(struct OwnerObj *owner, void *unused, struct Rein
     block->z = (block->z << 11) / 5;
     if (block->w == -1)
         block->w = 0;
-    obj_reinit(owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
+    obj_reinit((struct SceneObj *)owner->list, block->id, (flags = block->flags) & (one = 1), block->b8, block->x, block->y, block->z, 0, block->w, block->v, (u8)((flags >> 1) & one));
     return 0;
 }
 

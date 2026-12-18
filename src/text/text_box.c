@@ -357,7 +357,7 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
  * slot's geometry, flags and sound, clears its tile buffer, lays the text out, draws the box frame for
  * its style (flags & 7) and queues the tiles for DMA upload.
  */
-void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, u8 height, u16 a6, u16 flags, u8 sound, u8 *text)
+void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, u8 height, u16 a6, u16 flags, u8 sound, u8 *text)
 {
     struct TextSlot *slot;
     struct TextObj *obj;

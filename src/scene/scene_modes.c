@@ -977,7 +977,6 @@ static inline void obj_destroy_children(struct SceneObj *obj)
     }
 }
 
-void obj_reinit(struct SceneObj *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
 extern const u16 gSpriteKeyTable[];
 /* Places the entity's sprite from its sprite record (sub0E4): a tile position in 1/4096 units
  * plus an offset (or, for a record with mode 0, a fixed offset by facing) is handed to obj_reinit,

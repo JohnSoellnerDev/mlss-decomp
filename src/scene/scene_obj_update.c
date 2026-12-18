@@ -28,6 +28,7 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "scene/scene_modes.h"
 
 
 struct AttrBits
@@ -281,26 +282,9 @@ static inline void dma_cnt_stop(u8 *base)
     *(vu16 *)(base + 0xA);
 }
 
-void obj_start_battle(struct SceneObj *obj);
-void object_start_kind(struct SceneObj *obj);
-void object_start_flag(struct SceneObj *obj);
-void object_start_sign(struct SceneObj *obj);
-void obj_start_scene_mode2(struct SceneObj *obj);
-void scene_transition_step(struct SceneObj *obj);
-void scene_end_begin(struct SceneObj *obj);
-void sprites_obj_step_move(struct SceneObj *obj);
 /* returns 1 when bits 0-1 of flagsF9 are set, else 0; the result is wider than a byte, so a
    caller that only tests it narrows it to u8 first */
-u16 obj_has_pending_bits(struct SceneObj *obj);
-u8 object_mode_check(struct SceneObj *obj);
-void draw_entity_sprite(struct SceneObj *obj);
-void set_scene_loaded(struct SceneObj *obj);
-void set_scene_flag_20(struct SceneObj *obj);
-void obj_reinit(struct SceneObj *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v, ByteArg f);
-void obj_set_draw_attrs(struct SceneObj *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
-void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo, s32 blockMaskHi);
 void obj_update_mode(struct ScenePart *part);
-void camera_update(struct SceneObj *obj, s32 mode);
 void write_oam_entry(struct ScenePart *part, s32 x, s32 y);
 
 /* Per-frame update of the scene object. */
@@ -373,7 +357,7 @@ void scene_obj_update(struct SceneObj *obj)
     case 0:
         break;
     case 1:
-        if (object_mode_check(obj))
+        if ((u8)object_mode_check(obj))
             break;
         if (obj->flags2B8 & 0x10)
             break;
@@ -382,7 +366,7 @@ void scene_obj_update(struct SceneObj *obj)
         MEMBER(obj, 0xF9, SceneBits8).b5 = 0;
         break;
     case 2:
-        if ((obj->flagsFD & 8) && !object_mode_check(obj))
+        if ((obj->flagsFD & 8) && !(u8)object_mode_check(obj))
         {
             gBgPalette15Color9Shadow = obj->half0FE;
             MEMBER(obj, 0xFD, SceneBits8).b3 = 0;
@@ -497,7 +481,7 @@ void scene_obj_update(struct SceneObj *obj)
     case 17:
         if (!(obj->flagsF9 & 0x40))
         {
-            if (object_mode_check(obj))
+            if ((u8)object_mode_check(obj))
                 break;
             set_0d80_slot(NULL, 0);
             dma_cnt_stop((u8 *)0x040000B0);
