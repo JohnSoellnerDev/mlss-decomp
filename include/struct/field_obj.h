@@ -21,11 +21,27 @@ union FieldObjFlags210Byte
     struct FieldObjFlags210Bits bits;
 } __attribute__((packed));
 
+/* FieldObj.flags20D as bits */
+struct FieldObjFlags20DBits
+{
+    u8 unused0 : 4;
+    u8 bit4 : 1;
+    u8 b5 : 1;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union FieldObjFlags20DByte
+{
+    u8 byte;
+    struct FieldObjFlags20DBits bits;
+} __attribute__((packed));
+
+/* A field object. Positions are fixed point (1/256 px), 0x1000 is one map cell. */
 struct FieldObj
 {
     u8 unk00;
     u8 unk01;
-    u8 unk02;
+    u8 unk02; /* bits 5-7: facing */
     u8 filler3;
     s16 action; /* 1 walking, 2/3 jumping (rising, falling), else unk242/unk244's value (obj_update_state) */
     s16 screenX; /* screen position in px, from x and the camera */
@@ -46,7 +62,9 @@ struct FieldObj
     u8 unk2A;
     u8 filler2B;
     s16 unk2C;
-    u8 filler2E[0x34 - 0x2E];
+    u8 flags2E;
+    u8 filler2F;
+    struct StepVt *table;
     s32 tgtX;
     s32 tgtY;
     s32 unk3C;
@@ -73,7 +91,7 @@ struct FieldObj
     s32 vec1EC[3];
     u8 filler1F8[0x20C - 0x1F8];
     u8 flags20C;
-    u8 flags20D;
+    union FieldObjFlags20DByte flags20D;
     u8 flags20E;
     u8 flags20F;
     union FieldObjFlags210Byte flags210;
@@ -126,10 +144,10 @@ struct FieldObj
     u16 boxWidth; /* collision box (8.8 fixed point px): X width */
     u16 boxHeight; /* collision box: Z height */
     u16 boxDepth; /* collision box: Y depth */
-    u16 width; /* second box (8.8 fixed point px): X width */
+    u16 width; /* second box (8.8 fixed point px): X width; used for the ceiling probes */
     u16 box2Height; /* second box: Z height */
     u16 height; /* second box: Y depth */
-    u16 box2InnerWidth; /* second box width, 8 px narrower unless flags20E & 0x38 */
+    u16 box2InnerWidth; /* second box width, 8 px narrower unless flags20E & 0x38; used for the floor probes */
     u16 box2InnerDepth; /* second box depth, 2 px shallower unless flags20E & 0x38 */
     u8 unk282; /* width in whole px */
     u8 unk283; /* height in whole px */

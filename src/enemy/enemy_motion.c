@@ -5811,7 +5811,7 @@ void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
             s32 y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
 
             y--;
-            tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
+            tile = obj_probe_tile_heights((struct FieldObj *)ent, x, y, &h0, &h1, &h2);
         }
         if (owner->room == 0x81)
         {
@@ -5888,7 +5888,7 @@ void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 
             x++;
             y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
-            tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
+            tile = obj_probe_tile_heights((struct FieldObj *)ent, x, y, &h0, &h1, &h2);
         }
         if (owner->room == 0x7A && ent->posX > 0x2C3FF)
             return;
@@ -5958,7 +5958,7 @@ void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
             s32 y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
 
             y++;
-            tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
+            tile = obj_probe_tile_heights((struct FieldObj *)ent, x, y, &h0, &h1, &h2);
         }
         if (owner->room == 0x81)
         {
@@ -6024,7 +6024,7 @@ void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
             x--;
             y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
             y++;
-            obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
+            obj_probe_tile_heights((struct FieldObj *)ent, x, y, &h0, &h1, &h2);
         }
         if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
             return;
@@ -6035,7 +6035,7 @@ void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
             x++;
             y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
             y++;
-            obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
+            obj_probe_tile_heights((struct FieldObj *)ent, x, y, &h0, &h1, &h2);
         }
         if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
             return;
@@ -6053,7 +6053,7 @@ void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 
             x--;
             y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
-            tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
+            tile = obj_probe_tile_heights((struct FieldObj *)ent, x, y, &h0, &h1, &h2);
         }
         if (owner->room == 0x81)
         {
@@ -6164,7 +6164,7 @@ void enemy_hop_fall_to_tile(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     u16 speed;
     u32 cell;
 
-    obj_probe_tile_heights((struct LedgeObj *)ent, ent->posX / 0x1000, ent->posY / 0x1000, &floorH, &layerTop, &upperFloorH);
+    obj_probe_tile_heights((struct FieldObj *)ent, ent->posX / 0x1000, ent->posY / 0x1000, &floorH, &layerTop, &upperFloorH);
     if (upperFloorH != -1)
     {
         floorH = upperFloorH;
@@ -6470,7 +6470,7 @@ void enemy_kick_after_probe(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     u16 offset;
 
     table = (u8 *)ent + 0x100;
-    tile = obj_probe_tile_heights((struct LedgeObj *)ent, ent->posX / 0x1000, ent->posY / 0x1000, &h0, &h1, &h2);
+    tile = obj_probe_tile_heights((struct FieldObj *)ent, ent->posX / 0x1000, ent->posY / 0x1000, &h0, &h1, &h2);
     if ((*tile & 0x80) != 0)
     {
         ((struct Bit5 *)&ent->unk1D6)->bit5 = 1;
@@ -7042,7 +7042,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct Enemy *ent, void **
             return;
         if (*tile & 0x80)
             return;
-        tile = obj_probe_tile_heights((struct LedgeObj *)ent, target->posX / 0x1000 + tdx, ent->posY / 0x1000 + tdy, &hA, &hB, &hC);
+        tile = obj_probe_tile_heights((struct FieldObj *)ent, target->posX / 0x1000 + tdx, ent->posY / 0x1000 + tdy, &hA, &hB, &hC);
         if (*tile & 0x80)
             return;
 

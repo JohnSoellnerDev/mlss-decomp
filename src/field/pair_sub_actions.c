@@ -416,7 +416,7 @@ void scan_ledge_contact(struct Room *pair, struct PairSub *sub)
     if ((sub->flags35B & 0x10) != 0)
     {
         obj_scan_contacts((struct TileObj *)sub, (struct TileObj **)((u8 *)pair + 0x30), pair->entryCount - 2);
-        if ((u8)obj_probe_ledge((struct LedgeObj *)sub) != 0)
+        if ((u8)obj_probe_ledge((struct FieldObj *)sub) != 0)
         {
             struct PairFrames *frames = sub->frames;
             if (frames->count != 7)

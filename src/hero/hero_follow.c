@@ -2657,7 +2657,7 @@ void pair_ring_pair_step(struct Room *obj)
   obj->subA->unk14 -= moveZ * 0x100;
   if (((struct PairModeBits *) (&obj->state246))->mode != 7)
   {
-    obj_step_tile_collide((struct StepObj *)obj->subA, 1, 0);
+    obj_step_tile_collide((struct FieldObj *)obj->subA, 1, 0);
   }
   obj->subA->unk34 = obj->subA->posX;
   obj->subA->unk38 = obj->subA->posY;
@@ -2694,7 +2694,7 @@ void pair_ring_pair_step(struct Room *obj)
       obj->subB->posX -= moveX * 0x100;
       obj->subB->posY -= moveY * 0x100;
       obj->subB->unk14 -= moveZ * 0x100;
-      obj_step_tile_collide((struct StepObj *)obj->subB, 1, 0);
+      obj_step_tile_collide((struct FieldObj *)obj->subB, 1, 0);
       obj->subB->unk34 = obj->subB->posX;
       obj->subB->unk38 = obj->subB->posY;
       obj->subB->unk3C = obj->subB->unk14;

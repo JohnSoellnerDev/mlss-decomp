@@ -207,7 +207,7 @@ void update_linked_pos(struct Obj *obj, struct Obj **entries, u32 a, u32 b)
     struct Obj *link;
     s32 pos;
 
-    obj_step_tile_collide((struct StepObj *)obj, a, b);
+    obj_step_tile_collide((struct FieldObj *)obj, a, b);
     link = 0;
     if (obj->unk238 != -1) {
         link = entries[obj->unk238];
@@ -727,7 +727,7 @@ void forward_child_88(u8 *obj)
     struct ChildObj *child;
     struct VtSlot *entry;
 
-    obj_step_sequence((struct LedgeObj *)obj);
+    obj_step_sequence((struct FieldObj *)obj);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL)
     {

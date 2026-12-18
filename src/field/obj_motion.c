@@ -320,7 +320,7 @@ void motion_obj_step_motion(struct FieldObj *obj)
     {
         obj->unk18 += obj->velocityZ;
         obj->velocityZ -= obj->gravity;
-        if (!(obj->flags20D & 0x20))
+        if (!(obj->flags20D.byte & 0x20))
         {
             if (obj->unk18 <= 0)
             {
@@ -1145,7 +1145,7 @@ void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
         return;
     if (obj->unk29 == -1)
         return;
-    if (!(obj->flags20D & 0x40))
+    if (!(obj->flags20D.byte & 0x40))
         return;
     if (obj->jumpFrame > 0)
         return;
@@ -1218,7 +1218,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
   {
     objTopZ += obj->unk18;
   }
-  if (obj->flags20D & 1)
+  if (obj->flags20D.byte & 1)
   {
     remain = count;
   }
@@ -1616,7 +1616,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
         goto done;
     if (obj->flags216 & 0x20)
         goto done;
-    if (!(obj->flags20D & 8))
+    if (!(obj->flags20D.byte & 8))
         goto done;
     x = obj->posX;
     tx = obj->tgtX;
@@ -1638,7 +1638,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
     tgtFront = obj->tgtY - (obj->height - 0x100);
     tgtBack = obj->tgtY + 0x100;
     z = obj->unk3C;
-    climb = obj->flags20D & 0x20;
+    climb = obj->flags20D.byte & 0x20;
     h = obj->box2Height;
     tgtTop = z + obj->unk40 + h;
     curLeft = obj->posX - halfW;
@@ -1692,13 +1692,13 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtRight - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, i, row, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, i, row, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -1737,7 +1737,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         {
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -1829,7 +1829,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             }
                         }
                     }
-                    if ((obj->flags20D & 0x20) && hBase < obj->unk3C
+                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
                         && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
                     {
                         if (hLow == -1 || hHigh != obj->unk3C)
@@ -1933,13 +1933,13 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtRight - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, i, row, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, i, row, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -1978,7 +1978,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         {
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2066,7 +2066,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             }
                         }
                     }
-                    if ((obj->flags20D & 0x20) && hBase < obj->unk3C
+                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
                         && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
                     {
                         if (hLow == -1 || hHigh != obj->unk3C)
@@ -2166,13 +2166,13 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtBack - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, col, i, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, col, i, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2211,7 +2211,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         {
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2303,7 +2303,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             }
                         }
                     }
-                    if ((obj->flags20D & 0x20) && hBase < obj->unk3C
+                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
                         && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
                     {
                         if (hLow == -1 || hHigh != obj->unk3C)
@@ -2407,13 +2407,13 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtBack - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, col, i, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, col, i, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2452,7 +2452,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         {
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2540,7 +2540,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             }
                         }
                     }
-                    if ((obj->flags20D & 0x20) && hBase < obj->unk3C
+                    if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C
                         && !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
                     {
                         if (hLow == -1 || hHigh != obj->unk3C)
@@ -2635,11 +2635,11 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = tgtFront / 0x1000 - 1;
                 if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
-                        if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                             hBase += 0x400;
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
@@ -2659,7 +2659,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u32)tile->kindC - 4 <= 2)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hHigh += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2689,11 +2689,11 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = tgtFront / 0x1000 - 1;
                 if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
-                        if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                             hBase += 0x400;
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
@@ -2713,7 +2713,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u32)tile->kindC - 4 <= 2)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hHigh += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2743,11 +2743,11 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = (tgtBack - 0x100) / 0x1000 + 1;
                 if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
-                        if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                             hBase += 0x400;
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
@@ -2767,7 +2767,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u32)tile->kindC - 4 <= 2)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hHigh += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2797,11 +2797,11 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = (tgtBack - 0x100) / 0x1000 + 1;
                 if ((cx << 12) < curRight && (cy << 12) < curBack)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct LedgeObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
-                        if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                             hBase += 0x400;
                         else if ((u32)tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
@@ -2821,7 +2821,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u32)tile->kindC - 4 <= 2)
                         {
-                            if ((obj->flags20D & 0x20) && !(obj->flags210.byte & 1))
+                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hHigh += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;

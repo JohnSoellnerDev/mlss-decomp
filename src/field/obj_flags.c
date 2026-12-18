@@ -197,7 +197,7 @@ static inline void set_u8_bits(u8 *p, u32 v)
 /* Marks the object as changed: sets bit 0x10 of flags20D and bit 0x01 of flags217. */
 void obj_mark_dirty(struct FieldObj *obj)
 {
-    set_u8_bits(&obj->flags20D, 0x10);
+    set_u8_bits(&obj->flags20D.byte, 0x10);
     set_u8_bits(&obj->flags217, 1);
 }
 
@@ -225,7 +225,7 @@ struct FieldBits1F
  * in unk23C and clears bit 4 of flags20D. */
 void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
 {
-    ((struct FieldBit4 *)&obj->flags20D)->bit4 = 0;
+    obj->flags20D.bits.bit4 = 0;
     ((struct FieldBits1F *)&obj->sub->unk1F)->lo = low;
     ((struct FieldBits1F *)&obj->sub->unk1F)->hi = high;
     obj->unk23C = high;

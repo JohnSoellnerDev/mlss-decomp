@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The u16 at LedgeObj.seqLo212: dir is the link sequence's state (0 off, 1 backward, else forward). */
+/* The u16 at FieldObj.flags212: dir is the link sequence's state (0 off, 1 backward, else forward). */
 struct SeqBits
 {
     u16 lo : 7;

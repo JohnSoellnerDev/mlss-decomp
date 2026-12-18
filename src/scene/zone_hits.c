@@ -364,7 +364,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     sel = ((u32)select << 29) >> 31;
     entry = *(room->entries + sel);
     if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)
-         & (((u32)entry->flags20D << 30) >> 31)) == 0)
+         & (((u32)entry->flags20D.byte << 30) >> 31)) == 0)
     {
         slot = room->entries;
         if ((select & 4) == 0)

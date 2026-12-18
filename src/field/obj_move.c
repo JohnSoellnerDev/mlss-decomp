@@ -221,7 +221,7 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
     ((struct MoveBits *)&obj->moveFlags2B5)->lo3 = move_mode;
     ((struct ObjShape2B7 *)obj)->shape = target_slot;
     store_record(obj->vec1EC, obj->moveStartX - target_x, obj->moveStartY - target_y,
-                 (!(obj->flags20D & 0x40) && obj->jumpFrame == -1) ? obj->moveStartZ - target_z : 0,
+                 (!(obj->flags20D.byte & 0x40) && obj->jumpFrame == -1) ? obj->moveStartZ - target_z : 0,
                  skip_x, skip_y, skip_z, scale_x, scale_y, scale_z);
     return 1;
 }
@@ -276,7 +276,7 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
             case 2:
                 obj->posX = obj->moveStartX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestX - obj->moveStartX) * obj->moveTime, obj->moveDuration);
                 obj->posY = obj->moveStartY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestY - obj->moveStartY) * obj->moveTime, obj->moveDuration);
-                if (!(obj->flags20D & 0x40) && obj->jumpFrame == -1)
+                if (!(obj->flags20D.byte & 0x40) && obj->jumpFrame == -1)
                 {
                     obj->unk18 = obj->moveStartZ + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->moveDestZ - obj->moveStartZ) * obj->moveTime, obj->moveDuration) - obj->unk3C;
                 }
@@ -311,7 +311,7 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
                 }
                 obj->posX = obj->pivotX + vx;
                 obj->posY = obj->pivotY + vy;
-                if (!(obj->flags20D & 0x40) && obj->jumpFrame == -1)
+                if (!(obj->flags20D.byte & 0x40) && obj->jumpFrame == -1)
                 {
                     obj->posZ = 0;
                     obj->unk18 = obj->pivotZ + vz;
@@ -394,7 +394,7 @@ void obj_advance_motion(struct FieldObj *obj)
                     ((struct MotionBits *)obj)->lock |= 2;
                 }
             }
-            if (!(((struct MotionBits *)obj)->lock & 4) && !(obj->flags20D & 0x40) && obj->jumpFrame == -1)
+            if (!(((struct MotionBits *)obj)->lock & 4) && !(obj->flags20D.byte & 0x40) && obj->jumpFrame == -1)
             {
                 if ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= obj->posZ + obj->unk18)
                     || (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= obj->posZ + obj->unk18))
@@ -422,7 +422,7 @@ void obj_advance_motion(struct FieldObj *obj)
             {
                 obj->posX = obj->moveDestX;
                 obj->posY = obj->moveDestY;
-                if (!(obj->flags20D & 0x40) && obj->jumpFrame == -1)
+                if (!(obj->flags20D.byte & 0x40) && obj->jumpFrame == -1)
                     obj->unk18 = obj->moveDestZ - obj->posZ;
                 obj_finish_move_step(obj);
             }
@@ -474,7 +474,7 @@ void obj_finish_move_step(struct FieldObj *obj)
     {
         obj->posX = round_to_pixel(obj->posX);
         obj->posY = round_to_pixel(obj->posY);
-        if (!(obj->flags20D & 0x40))
+        if (!(obj->flags20D.byte & 0x40))
         {
             obj->posZ = round_to_pixel(obj->posZ);
             obj->unk18 = round_to_pixel(obj->unk18);

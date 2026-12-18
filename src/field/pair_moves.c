@@ -396,7 +396,7 @@ void pair_state_step(struct Room *obj)
         if (ledger->flags35B & 0x10)
         {
             obj_scan_contacts((struct TileObj *)ledger, (struct TileObj **)((u8 *)obj + 0x30), obj->entryCount - 2);
-            if (obj_probe_ledge((struct LedgeObj *)ledger) != 0)
+            if (obj_probe_ledge((struct FieldObj *)ledger) != 0)
             {
                 struct PairFrames *frames = (struct PairFrames *)ledger->frames;
 

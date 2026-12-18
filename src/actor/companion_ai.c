@@ -2612,7 +2612,7 @@ void ai_leap_to_target(struct Room *parent, struct Enemy *obj, u32 *slot)
             aimY += 0xFFF;
         }
         tileY = aimY >> 12;
-        obj_probe_tile_heights((struct LedgeObj *)obj, tileX, tileY, &floorZ, &lowZ, &highZ);
+        obj_probe_tile_heights((struct FieldObj *)obj, tileX, tileY, &floorZ, &lowZ, &highZ);
         if (floorZ == 0x7FFFFFFF || (lowZ != 0x7FFFFFFF && highZ == 0x7FFFFFFF))
         {
             shot->posX = target->posX - (((*vxp << 1) + *vxp) << 3);
