@@ -7,7 +7,8 @@
 #include "struct/bit2_bits.h"
 #include "struct/hit_entry.h"
 #include "struct/pair_sub.h"
-#include "struct/pair_obj.h"
+#include "struct/room.h"
+#include "struct/field_obj.h"
 #include "struct/pair_spr.h"
 #include "struct/lo3_bits.h"
 #include "struct/vt_slot.h"
@@ -40,7 +41,7 @@
 u16 drop_roll(u32 item, u32 kind, u32 group);
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct PairObj *obj, u32 which)
+static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
@@ -56,7 +57,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
 
 /* (pair_sub_state_3e) The sub object jumps into state 0x3E. If it is right under an unhit block,
    the block is marked hit, its drop is rolled for this brother and shown, and its save flag is set. */
-void pair_sub_jump_state_3e(struct PairObj *obj, struct PairSub *sub)
+void pair_sub_jump_state_3e(struct Room *obj, struct PairSub *sub)
 {
     u32 blockIndex;
     struct HitEntry *block;
@@ -83,7 +84,7 @@ void pair_sub_jump_state_3e(struct PairObj *obj, struct PairSub *sub)
     obj_set_id((struct UnitObj *)sub, 0x1044);
     sub->sprite->flags12.bits.mode = 1;
     sub->sprite->value20 = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
-    ((struct Bit7Bits *)&obj->select20B)->bit7 = 1;
+    ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x38, -1);
     if (obj->flags20A & 2)
         return;
@@ -107,14 +108,14 @@ void pair_sub_jump_state_3e(struct PairObj *obj, struct PairSub *sub)
             set_flag(gSaveData + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);
             if (!(block->flags & 1))
             {
-                u32 *tile = (u32 *)tile_ptr_at(obj->world304, block->tileX, block->tileY);
-                layer3_entries_by_group(obj->world304, (*tile << 1) >> 30);
+                u32 *tile = (u32 *)tile_ptr_at(obj->map304, block->tileX, block->tileY);
+                layer3_entries_by_group(obj->map304, (*tile << 1) >> 30);
             }
         }
     }
     if (sub->entryIndex33E != -1)
     {
-        struct PairSub *linked = obj->entries[sub->entryIndex33E];
+        struct PairSub *linked = (struct PairSub *)obj->entries[sub->entryIndex33E];
         if ((linked->state20E & 0x38) == 0x18)
         {
             obj_reset_movement((struct Obj *)linked);
@@ -169,7 +170,7 @@ enum MoveKind
     MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
 };
 
-/* PairObj.flagsFB bit 2: half gravity, slower jumps */
+/* Room.flagsFB bit 2: half gravity, slower jumps */
 #define PAIR_SLOW_JUMP 4
 /* the gravity of a pair jump, halved by PAIR_SLOW_JUMP */
 #define PAIR_JUMP_GRAVITY 0xEE
@@ -179,7 +180,7 @@ enum MoveKind
  * 20 pixels plus the height A stands above it, landing on A's spot in MOVE_BY_FRAMES
  * (12 frames, 18 when slow).
  */
-void pair_b_jump_onto_a_40(struct PairObj *obj)
+void pair_b_jump_onto_a_40(struct Room *obj)
 {
     u32 bit3 = 8;
     struct PairSub **slotA;
@@ -228,7 +229,7 @@ extern u16 gTableKindHalf[];
    move; 0x3D waits for the landing and clears the flags of both parts; 0x40 to 0x45 run the jump
    with the player's input (the 0x41 case starts the move, 0x42 to 0x45 finish it and reset the
    state). The pair's timer ends the jump when it runs out. */
-void pair_state_step(struct PairObj *obj)
+void pair_state_step(struct Room *obj)
 {
     switch ((s16)obj->subA->state4)
     {
@@ -273,7 +274,7 @@ void pair_state_step(struct PairObj *obj)
         slot = &obj->subB;
         if (!(((struct PairSprite *)(*slot)->sprite)->flags12.byte & 8))
             break;
-        obj->field26E = 20;
+        obj->timer26E = 20;
         obj_load_record((struct RecObj *)(struct PairSprite *)(*slot)->sprite, ((struct PairSprite *)(*slot)->sprite)->byte21 + 5, 0, (void (*)(void *, s32))0, 0);
         subB = *slot;
         subA = obj->subA;
@@ -291,7 +292,7 @@ void pair_state_step(struct PairObj *obj)
         struct PairSub *subB2;
         s32 move;
 
-        if (--obj->field26E != 0)
+        if (--obj->timer26E != 0)
             break;
         slotB = &obj->subB;
         ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
@@ -548,11 +549,11 @@ void pair_state_step(struct PairObj *obj)
  * the entry's position and given object id 0x1045, the pair's mid state becomes 4, and it turns and
  * samples its facing. The slot value 0x38 is cleared at the end.
  */
-void pair_switch_active_part(struct PairObj *obj, struct PairSub *sub)
+void pair_switch_active_part(struct Room *obj, struct PairSub *sub)
 {
-    obj_set_active((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
-    obj_set_sprite_link((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
-    obj->entryIdx26A = sub->entryIndex33E;
+    obj_set_active(obj->entries[sub->entryIndex33E], 0);
+    obj_set_sprite_link(obj->entries[sub->entryIndex33E], 0);
+    obj->slotUse.bits.entryIdx = sub->entryIndex33E;
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     ((struct PairFrames *)sub->frames)->count = 9;
     sub->state4 = 0x46;
@@ -582,7 +583,7 @@ void pair_switch_active_part(struct PairObj *obj, struct PairSub *sub)
 /* Sets up sub-part `part` of pair `pair` for its state 0x48: faces the pair, marks the part, and when
    the pair's flag 0x10 is set also marks the part's partner. Then it sets the part's object id and move
    target, and sets its attached values; the pair's flag 0x80 and slot 0x46 are set last. */
-void pair_part_start_move(struct PairObj *pair, struct PairSub *part)
+void pair_part_start_move(struct Room *pair, struct PairSub *part)
 {
     update_pair_facing((struct FollowObj *)pair, 1, 1);
     part->state4 = 0x48;
@@ -608,7 +609,7 @@ void pair_part_start_move(struct PairObj *pair, struct PairSub *part)
  * (state214 = 4, sprite mode 1) and its sprite's unk20 becomes flagsFB >> 3, doubled when bit 1 of
  * the pair's byte 0x20A is set. Plays sound 0x3C.
  */
-void set_sub_pair_state_49(struct PairObj *obj)
+void set_sub_pair_state_49(struct Room *obj)
 {
     struct PairSub **slotA;
     struct PairSub **slotB;
@@ -651,7 +652,7 @@ void set_sub_pair_state_49(struct PairObj *obj)
  * spot and B's offset from A, and B jumps 26 pixels plus the height A stands above it, landing on
  * A's spot in MOVE_BY_FRAMES (10 frames, 16 when slow).
  */
-void pair_b_jump_onto_a_51(struct PairObj *obj)
+void pair_b_jump_onto_a_51(struct Room *obj)
 {
     struct PairSub **slotA;
     struct PairSub **slotB;
@@ -707,7 +708,7 @@ void pair_b_jump_onto_a_51(struct PairObj *obj)
  * and then starts 0x4A; 0x4A counts the timer down and moves B to A's spot; 0x4B waits for
  * that move to land and returns both parts to state 0. 0x4D-0x50 go to pair_b_state_4d_64_step.
  */
-void pair_state_a_49_4c(struct PairObj *obj)
+void pair_state_a_49_4c(struct Room *obj)
 {
     switch ((s16)obj->subA->state4)
     {
@@ -737,7 +738,7 @@ void pair_state_a_49_4c(struct PairObj *obj)
             break;
         if (bSprite->unk2A > (u32)(obj->flagsFB >> 3))
             break;
-        obj->field26E = 20;
+        obj->timer26E = 20;
         obj_load_record((struct RecObj *)(struct PairSprite *)(*slotB)->sprite, ((struct PairSprite *)(*slotB)->sprite)->byte21 + 10, 0, (void (*)(void *, s32))0, 0);
         slotA = &obj->subA;
         obj_set_id((struct UnitObj *)(*slotA), 0x1002);
@@ -758,11 +759,11 @@ void pair_state_a_49_4c(struct PairObj *obj)
         struct PairSub *subB2;
         u16 timer;
 
-        timer = (u16)obj->field26E;
-        obj->field26E = timer - 1;
+        timer = (u16)obj->timer26E;
+        obj->timer26E = timer - 1;
         if (((u8 *)obj)[0x20A] & 2)
-            obj->field26E = timer - 2;
-        if ((s16)(u16)obj->field26E > 0)
+            obj->timer26E = timer - 2;
+        if ((s16)(u16)obj->timer26E > 0)
             break;
         slotB = &obj->subB;
         ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
@@ -864,7 +865,7 @@ void pair_state_a_49_4c(struct PairObj *obj)
  * by the offset the pair saved (relX, relY) in MOVE_BY_FRAMES (10 frames, 16 when slow). A's
  * unk23B is cleared, B gets flags20F bit 2, the pair clears flags208 bits 15-16. Plays sound 0x2B.
  */
-void pair_b_hop_off_a_56(struct PairObj *obj)
+void pair_b_hop_off_a_56(struct Room *obj)
 {
     struct PairSub **slotA;
     struct PairSub **slotB;
@@ -897,7 +898,7 @@ extern const struct CountRecord gCountRecordTable[];
    counts of 5 to 12 for the landing and the timed actions) while subA follows it. 0x55 carries
    subB along with subA's movement and runs the stage that matches its frame; 0x54 and 0x57
    end the jump and reset both parts. */
-void pair_b_state_step(struct PairObj *obj)
+void pair_b_state_step(struct Room *obj)
 {
     struct PairSub **slotB;
 
@@ -918,7 +919,7 @@ void pair_b_state_step(struct PairObj *obj)
     }
     case 0x55:
     {
-        u32 idx = (*obj->keysD0 & 0xF0) >> 4;
+        u32 idx = (*obj->keys & 0xF0) >> 4;
         u8 dir = gNibbleDirTable[idx];
 
         if (dir != 0xFF)
@@ -1028,7 +1029,7 @@ void pair_b_state_step(struct PairObj *obj)
                 }
             }
         }
-        keys = obj->keysD0;
+        keys = obj->keys;
         slotB = &obj->subB;
         if (*keys & ((struct PairFrames *)(*slotB)->frames)->keys)
             break;
@@ -1161,7 +1162,7 @@ void pair_b_state_step(struct PairObj *obj)
             obj->subB->posY += obj->subA->posY - obj->subA->unk38;
             obj->subB->posZ += obj->subA->posZ - obj->subA->unk3C;
             obj->subB->posZB += obj->subA->posZB - obj->subA->unk40;
-            if (obj->byte12A != 2)
+            if (obj->phase12A != 2)
                 break;
             if (obj_test_mode((struct Obj *)obj, 0))
                 reset_slot_50((struct SceneObj *)obj);

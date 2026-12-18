@@ -361,7 +361,7 @@ u32 claim_effect_slot(u8 *owner, void *unused, u32 *args)
     return 1;
 }
 
-/* The bros pair (struct PairObj) a script owner works on: subA/subB at +0x200/+0x204. */
+/* The bros pair (struct Room) a script owner works on: subA/subB at +0x200/+0x204. */
 #define OWNER_PAIR(owner) (*(u8 **)((owner) + 0x14))
 
 /* The pair's state byte (+0x12A); follow_anchor sets 3 while the bros walk to the anchor,
@@ -438,31 +438,31 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
     switch (cond)
     {
     case 0:
-        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) != 0)
+        if (pair_slot_kind((struct Room *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
         break;
     case 1:
-        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) > 1)
+        if (pair_slot_kind((struct Room *)OWNER_PAIR(owner)) > 1)
         {
             *next = *cmds;
         }
         break;
     case 2:
-        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) == 2)
+        if (pair_slot_kind((struct Room *)OWNER_PAIR(owner)) == 2)
         {
             *next = *cmds;
         }
         break;
     case 3:
-        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) == 4)
+        if (pair_slot_kind((struct Room *)OWNER_PAIR(owner)) == 4)
         {
             *next = *cmds;
         }
         break;
     case 4:
-        if (pair_slot_kind((struct PairObj *)OWNER_PAIR(owner)) == 3)
+        if (pair_slot_kind((struct Room *)OWNER_PAIR(owner)) == 3)
         {
             *next = *cmds;
         }
@@ -488,13 +488,13 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
         }
         break;
     case 8:
-        if ((u8)test_sub_a_kind_1c_15((struct PairObj *)OWNER_PAIR(owner)) != 0)
+        if ((u8)test_sub_a_kind_1c_15((struct Room *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
         break;
     case 9:
-        if ((u8)is_pair_mid_jump((struct PairObj *)OWNER_PAIR(owner)) != 0)
+        if ((u8)is_pair_mid_jump((struct Room *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
@@ -741,7 +741,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         value = *(u8 *)(*(u8 **)(entity + 0x294) + 0x23);
         break;
     case ENTITY_PROP_TABLE_VALUE:
-        value = (u8)entry_table_value((struct PairObj *)(*(u8 **)(owner + 0x14)), cmd->entity);
+        value = (u8)entry_table_value((struct Room *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     case ENTITY_PROP_COLLISION_MASK:
         value = obj_collision_mask((struct Obj *)(*(u8 **)(owner + 0x14)), cmd->entity);
@@ -1916,7 +1916,7 @@ u32 process_list_if_idle(struct OwnerObj *owner, void *unused, u32 *flag_ref)
 u32 list_query_copy_word(struct OwnerObj *owner, u32 *record)
 {
     u32 result;
-    if ((u8)is_either_sub_above_12((struct PairObj *)owner->list) == 0)
+    if ((u8)is_either_sub_above_12((struct Room *)owner->list) == 0)
     {
         result = 1;
     }
@@ -1933,7 +1933,7 @@ u32 list_query_copy_word(struct OwnerObj *owner, u32 *record)
 u32 list_probe_copy_word(struct OwnerObj *owner, u32 *dst)
 {
     u32 result;
-    if ((u8)obj_flag_291_bit0((struct PairObj *)owner->list) == 0)
+    if ((u8)obj_flag_291_bit0((struct Room *)owner->list) == 0)
     {
         result = 1;
     }
@@ -1954,7 +1954,7 @@ u32 obj_fc_command(struct OwnerObj *owner, void *unused, u32 *args)
     switch (op)
     {
     case 0:
-        set_sub_pair_action((struct PairObj *)owner->list, *args, 0);
+        set_sub_pair_action((struct Room *)owner->list, *args, 0);
         break;
     case 1:
         reset_obj_fc((struct SceneObj *)owner->list, 0);
@@ -1971,7 +1971,7 @@ u32 obj_mode_notify(struct OwnerObj *owner, void *unused, u32 *cmd)
 {
     u32 mode = *cmd;
     if (mode != 5)
-        call_9a20_pair((struct PairObj *)owner->list, mode);
+        call_9a20_pair((struct Room *)owner->list, mode);
     return 1;
 }
 
@@ -1984,25 +1984,25 @@ u32 obj_list_command(struct OwnerObj *owner, void *unused, u32 *args)
     switch (mode)
     {
     case 5:
-        shift_sub_pair_frames((struct PairObj *)owner->list);
+        shift_sub_pair_frames((struct Room *)owner->list);
         break;
     case 6:
-        reset_sub_pair((struct PairObj *)owner->list);
+        reset_sub_pair((struct Room *)owner->list);
         break;
     case 7:
-        clear_sub_pair((struct PairObj *)owner->list);
+        clear_sub_pair((struct Room *)owner->list);
         break;
     case 8:
-        probe_sub_pair_target((struct PairObj *)owner->list, 1);
+        probe_sub_pair_target((struct Room *)owner->list, 1);
         break;
     case 9:
         apply_test_level((struct SceneObj *)owner->list);
         break;
     case 10:
-        advance_sub_a_state((struct PairObj *)owner->list);
+        advance_sub_a_state((struct Room *)owner->list);
         break;
     case 11:
-        set_sub_pair_state_b2((struct PairObj *)owner->list);
+        set_sub_pair_state_b2((struct Room *)owner->list);
         break;
     default:
         pair_set_mode((struct SceneObj *)owner->list, mode, 0);
@@ -2025,11 +2025,11 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
         switch (cmd_word & 1)
         {
         case 0:
-            pair_start_state_27((struct PairObj *)owner->list);
+            pair_start_state_27((struct Room *)owner->list);
             break;
         case 1:
             /* 1 while the pair is still in state 0x27/0x28 */
-            if ((u8)wait_sub_a_state_27_28((struct PairObj *)owner->list) != 0)
+            if ((u8)wait_sub_a_state_27_28((struct Room *)owner->list) != 0)
             {
                 out[0] = out[5];
                 return 0;
@@ -2041,11 +2041,11 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
         switch (mode & cmd_word)
         {
         case 0:
-            pair_start_state_2a((struct PairObj *)owner->list);
+            pair_start_state_2a((struct Room *)owner->list);
             break;
         case 1:
             /* 1 while the pair is still in state 0x2A/0x2B */
-            if ((u8)wait_sub_a_state_2a_2b((struct PairObj *)owner->list) != 0)
+            if ((u8)wait_sub_a_state_2a_2b((struct Room *)owner->list) != 0)
             {
                 out[0] = out[5];
                 return 0;

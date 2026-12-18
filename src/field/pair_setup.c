@@ -1,6 +1,7 @@
 /* Reset, frame shift and target probe for the pair's sub-parts, and the A1/B2 state step. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/lo3_bits.h"
 #include "struct/bits12.h"
 #include "struct/pair_vt_slot.h"
@@ -23,7 +24,7 @@
 #include "struct/pair_vtbl.h"
 #include "globals.h"
 
-struct PairPart
+struct PairSub
 {
     u8 filler0;
     s8 unk1;
@@ -93,7 +94,7 @@ struct Lo3BitsU
     u32 rest : 5;
 } __attribute__((packed));
 
-/* PairPart's flag bytes seen as bitfields. */
+/* PairSub's flag bytes seen as bitfields. */
 struct PairPartBits
 {
     u8 filler0[0x24];
@@ -112,43 +113,6 @@ struct PairPartBits
 };
 #define PART_BITS(p) ((struct PairPartBits *)(p))
 
-struct PairObj
-{
-    u8 filler0[0x28];
-    void *entries[(0xD0 - 0x28) / 4];
-    u16 *keys; /* points at the held keys in gSys */
-          u8 fillerD4[0xE4 - 0xD4];
-      void *ptrE4;
-      u8 fillerE8[0xFB - 0xE8];
-    u8 flagsFB; /* bits 3-7: sprite priority for A */
-    u8 fillerFC[0x100 - 0xFC];
-    u16 field100;
-          u8 filler102[0x124 - 0x102];
-      u16 field124;
-      u8 filler126[0x12A - 0x126];
-      u8 state12A;
-      u8 filler12B[0x200 - 0x12B];
-    struct PairPart *subs[2];
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
-          u8 filler20C[0x240 - 0x20C];
-      s16 field240;
-      u8 filler242[0x246 - 0x242];
-    u8 flags246;
-          u8 filler247[0x260 - 0x247];
-      u8 field260;
-    u8 field261;
-    u8 filler262[0x264 - 0x262];
-    u32 field264;
-    u16 field268;
-    u8 flags26A;
-    u8 filler26B[0x26E - 0x26B];
-          s16 field26E;
-      u8 filler270[0x2B8 - 0x270];
-      u8 flags2B8;
-  };
 
   struct PairFlags2B8
   {
@@ -158,81 +122,81 @@ struct PairObj
   };
 
 
-static inline void set_bit1_26A(struct PairObj *obj, u32 v)
+static inline void set_bit1_26A(struct Room *obj, u32 v)
 {
-    ((struct Bit1 *)&obj->flags26A)->b1 = v;
+    ((struct Bit1 *)&obj->slotUse.bytes[0])->b1 = v;
 }
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
-static inline void pair_shift_advance(struct PairObj *obj, u32 which)
+static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subs[0]);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subs[0], 0, 0);
+        obj_shift_state_slots((struct Obj *)obj->subA);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subs[1]);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subs[1], (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots((struct Obj *)obj->subB);
+        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
-/* Resets the pair object's two sub-objects (subs[0] and subs[1]) to their starting animations, ids, flags and
+/* Resets the pair object's two sub-objects (subA and subB) to their starting animations, ids, flags and
  * positions, and clears the pair's own state. */
-void reset_sub_pair(struct PairObj *obj)
+void reset_sub_pair(struct Room *obj)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     {
-        u8 *sub1Frames = obj->subs[1]->frames;
-        obj->subs[0]->frames[0] = 0x13;
+        u8 *sub1Frames = obj->subB->frames;
+        obj->subA->frames[0] = 0x13;
         sub1Frames[0] = 0x13;
     }
     {
-        struct PairPart *sub1 = obj->subs[1];
-        obj->subs[0]->state4 = 0xA1;
+        struct PairSub *sub1 = obj->subB;
+        obj->subA->state4 = 0xA1;
         sub1->state4 = 0xA1;
     }
     {
-        struct PairPart *sub1 = obj->subs[1];
-        ((struct Bits8 *)&obj->subs[0]->flags358)->b3 = 1;
+        struct PairSub *sub1 = obj->subB;
+        ((struct Bits8 *)&obj->subA->flags358)->b3 = 1;
         ((struct Bits8 *)&sub1->flags358)->b3 = 1;
     }
     {
-        struct PairPart *sub1 = obj->subs[1];
-        ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 1;
+        struct PairSub *sub1 = obj->subB;
+        ((struct Lo3Bits *)&obj->subA->state214)->lo3 = 1;
         ((struct Lo3Bits *)&sub1->state214)->lo3 = 1;
     }
-    obj_set_id((struct UnitObj *)obj->subs[1], 0x1037);
-    obj_set_id((struct UnitObj *)obj->subs[0], 0x104F);
-    obj_refresh_anim_state((struct FieldObj *)obj->subs[1], 1, 1, -1);
-    obj_refresh_anim_state((struct FieldObj *)obj->subs[0], 1, 2, -1);
+    obj_set_id((struct UnitObj *)obj->subB, 0x1037);
+    obj_set_id((struct UnitObj *)obj->subA, 0x104F);
+    obj_refresh_anim_state((struct FieldObj *)obj->subB, 1, 1, -1);
+    obj_refresh_anim_state((struct FieldObj *)obj->subA, 1, 2, -1);
     {
-        struct PairPart *sub1 = obj->subs[1];
-        ((struct Bits8 *)&obj->subs[0]->flags20D)->b3 = 0;
+        struct PairSub *sub1 = obj->subB;
+        ((struct Bits8 *)&obj->subA->flags20D)->b3 = 0;
         ((struct Bits8 *)&sub1->flags20D)->b3 = 0;
     }
-    obj->subs[0]->field242 = 0x99;
-    obj->subs[0]->field244 = 0;
-    obj->subs[0]->field230 = obj->subs[0]->field234 = obj->subs[1]->field230 = obj->subs[1]->field234 = -1;
-    *(u32 *)&obj->subs[1]->state214 = (*(u32 *)&obj->subs[1]->state214 & 0xFFFE1FFF) | 0x1C000;
-    obj->field26E = 0;
+    obj->subA->field242 = 0x99;
+    obj->subA->field244 = 0;
+    obj->subA->field230 = obj->subA->field234 = obj->subB->field230 = obj->subB->field234 = -1;
+    *(u32 *)&obj->subB->state214 = (*(u32 *)&obj->subB->state214 & 0xFFFE1FFF) | 0x1C000;
+    obj->timer26E = 0;
     obj->field264 = 0;
     obj->field268 = 0;
     obj->field261 = 0;
-    ((struct Bits8 *)&obj->flags26A)->b2 = 0;
+    ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
     *(u32 *)&obj->flags208 = (*(u32 *)&obj->flags208 & 0xFFFE7FFF) | 0x10000;
-    ((struct Bits246 *)&obj->flags246)->mid3 = 7;
+    ((struct Bits246 *)&obj->state246.byte)->mid3 = 7;
     set_slot_value(0x59, -1);
 }
 
 /* Sets the pair into its shifted-frame pose: updates facing and advances the pair, sets frame 0x12 and state
  * 0xA0 on both sub-parts, sets flag bit 3 on each, moves their frames 0x10/0x11 up to 0x12/0x15 and clears
  * the old slots, then sets the pair's mode bits. */
-void shift_sub_pair_frames(struct PairObj *obj)
+void shift_sub_pair_frames(struct Room *obj)
 {
-    struct PairPart **partA;
-    struct PairPart **partB;
+    struct PairSub **partA;
+    struct PairSub **partB;
     u8 *flags;
     u8 *framesA;
     u8 *framesB;
@@ -242,20 +206,20 @@ void shift_sub_pair_frames(struct PairObj *obj)
     *flags |= 0x10;
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     pair_shift_advance(obj, 3);
-    partB = &obj->subs[1];
+    partB = &obj->subB;
     framesB = (*partB)->frames;
-    partA = &obj->subs[0];
+    partA = &obj->subA;
     framesA = (*partA)->frames;
     framesA[0] = 0x12;
     framesB[0] = 0x12;
     {
-        struct PairPart *part = *partB;
+        struct PairSub *part = *partB;
         zero = 0;
         (*partA)->state4 = 0xA0;
         part->state4 = 0xA0;
     }
     {
-        struct PairPart *part = *partB;
+        struct PairSub *part = *partB;
         ((struct Bits8 *)&(*partA)->flags358)->b3 = 1;
         ((struct Bits8 *)&part->flags358)->b3 = 1;
     }
@@ -266,16 +230,16 @@ void shift_sub_pair_frames(struct PairObj *obj)
 
     ((struct Bit1 *)flags)->bit0 = 0;
     *(u32 *)flags = (*(u32 *)flags & 0xFFFE7FFF) | 0x10000;
-    ((struct Bits246 *)&obj->flags246)->mid3 = 7;
+    ((struct Bits246 *)&obj->state246.byte)->mid3 = 7;
 }
 
 /* Sends the pair's first sub toward the target entry its entryIdx picks: both subs get state4 0xA8, the first
    sub moves to that entry's position (whole pixels, speed 0x200), flags26A bit 1 takes flag, and flags20B bit 7
    is set. */
-void probe_sub_pair_target(struct PairObj *obj, u8 flag)
+void probe_sub_pair_target(struct Room *obj, u8 flag)
 {
-    struct PairPart *sub0;
-    struct PairPart *sub1;
+    struct PairSub *sub0;
+    struct PairSub *sub1;
     struct PairEntry *entry;
     u8 *base;
     u32 flags20B;
@@ -283,10 +247,10 @@ void probe_sub_pair_target(struct PairObj *obj, u8 flag)
     s32 targetX;
     s32 targetY;
 
-    sub1 = obj->subs[1];
-    obj->subs[0]->state4 = 0xA8;
+    sub1 = obj->subB;
+    obj->subA->state4 = 0xA8;
     sub1->state4 = 0xA8;
-    sub0 = obj->subs[0];
+    sub0 = obj->subA;
     entryOffset = ((s32)(sub0->entryIdx << 25)) >> 23;
     base = (u8 *)obj + 0x28;
     entry = *(struct PairEntry **)(base + entryOffset);
@@ -298,14 +262,14 @@ void probe_sub_pair_target(struct PairObj *obj, u8 flag)
     obj->flags20B = flags20B | 0x80;
 }
 
-/* Resets a pair of sub-parts (subs[0] and subs[1]) for a new start: clears their frame and state
+/* Resets a pair of sub-parts (subA and subB) for a new start: clears their frame and state
    flags, sets their speed and parked positions, and gives them their object ids before the pair
    is anchored to obj again (follow_anchor). */
-void clear_sub_pair(struct PairObj *obj)
+void clear_sub_pair(struct Room *obj)
 {
-    struct PairPart **subA;
-    struct PairPart **subB;
-    struct PairPart *partA;
+    struct PairSub **subA;
+    struct PairSub **subB;
+    struct PairSub *partA;
     u8 *flags;
     u8 *frameA;
     u8 *frameB;
@@ -313,46 +277,46 @@ void clear_sub_pair(struct PairObj *obj)
 
     flags = &obj->flags208;
     ((struct Bits8 *)flags)->b4 = 0;
-    subB = &obj->subs[1];
+    subB = &obj->subB;
     frameB = (*subB)->frames;
-    subA = &obj->subs[0];
+    subA = &obj->subA;
     frameA = (*subA)->frames;
     zero = 0;
     frameA[0] = zero;
     frameB[0] = zero;
     {
-        struct PairPart *partB = *subB;
+        struct PairSub *partB = *subB;
         (*subA)->state4 = zero;
         partB->state4 = zero;
     }
     {
-        struct PairPart *partB = *subB;
+        struct PairSub *partB = *subB;
         ((struct Bits8 *)&(*subA)->flags351)->b6 = 0;
         ((struct Bits8 *)&partB->flags351)->b6 = 0;
     }
     {
-        struct PairPart *partB = *subB;
+        struct PairSub *partB = *subB;
         ((struct Bits8 *)&(*subA)->flags358)->b3 = 0;
         ((struct Bits8 *)&partB->flags358)->b3 = 0;
     }
     {
-        struct PairPart *partB = *subB;
+        struct PairSub *partB = *subB;
         ((struct Bits8 *)&(*subA)->flags210)->b3 = 1;
         ((struct Bits8 *)&partB->flags210)->b3 = 1;
     }
     {
-        struct PairPart *partB = *subB;
+        struct PairSub *partB = *subB;
         ((struct Bits8 *)&(*subA)->flags20D)->b5 = 0;
         ((struct Bits8 *)&partB->flags20D)->b5 = 0;
     }
     partA = *subA;
-    partA->speed23E = obj->field100;
-    partA->field260 = obj->field100;
+    partA->speed23E = obj->move100;
+    partA->field260 = obj->move100;
     *flags |= 1;
     ((struct Lo3Bits *)&(*subB)->state214)->lo3 = 3;
     ((struct Lo3Bits *)&(*subA)->state214)->lo3 = 3;
     *(u32 *)flags &= 0xFFFE7FFF;
-    ((struct Bits246 *)&obj->flags246)->mid3 = 0;
+    ((struct Bits246 *)&obj->state246.byte)->mid3 = 0;
 
     (*subA)->frames[0x10] = (*subA)->frames[0x12];
     (*subA)->frames[0x12] = 0xFF;
@@ -368,7 +332,7 @@ extern u16 gCellPatternKeyTable[];
 extern u16 gCellSpeedKeyTable[];
 extern u16 gCellPatternByKey[];
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
-void pair_state_a1_b2_step(struct PairObj *obj)
+void pair_state_a1_b2_step(struct Room *obj)
 {
     s32 i;
     s32 saved18;
@@ -376,193 +340,193 @@ void pair_state_a1_b2_step(struct PairObj *obj)
     u8 f;
     u8 one;
 
-    if (*obj->subs[1]->frames == 0x12)
+    if (*obj->subB->frames == 0x12)
     {
-        if (obj->subs[1]->field25C < 0)
+        if (obj->subB->field25C < 0)
             goto L_adv;
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
         goto L_adv;
     }
 
-    if (obj->state12A != 0 && (obj->flags2B8 & 0x10) != 0)
+    if (obj->phase12A != 0 && (obj->flags2B8 & 0x10) != 0)
     {
-        ((struct Bits8 *)&obj->subs[0]->flags20D)->b3 = 0;
-        advance_obj_motion((struct FieldObj *)obj->subs[0], (struct ShapeRef **)((u8 *)obj + 0x28));
-        obj_advance_motion((struct FieldObj *)obj->subs[0]);
-        ((struct PairFlags2B8 *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set((struct FieldObj *)obj->subs[0]);
+        ((struct Bits8 *)&obj->subA->flags20D)->b3 = 0;
+        advance_obj_motion((struct FieldObj *)obj->subA, (struct ShapeRef **)((u8 *)obj + 0x28));
+        obj_advance_motion((struct FieldObj *)obj->subA);
+        ((struct PairFlags2B8 *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set((struct FieldObj *)obj->subA);
         if (((struct PairFlags2B8 *)&obj->flags2B8)->bit4 == 0)
         {
-            ((struct Bits8 *)&obj->subs[0]->flags20D)->b3 = 1;
-            ((struct Bits8 *)&obj->subs[0]->flags20D)->b6 = 1;
-            ((struct Bits8 *)&obj->subs[0]->flags20D)->b5 = 0;
-            PART_BITS(obj->subs[1])->flags20F.b2 = PART_BITS(obj->subs[0])->flags20F.b2 = 1;
+            ((struct Bits8 *)&obj->subA->flags20D)->b3 = 1;
+            ((struct Bits8 *)&obj->subA->flags20D)->b6 = 1;
+            ((struct Bits8 *)&obj->subA->flags20D)->b5 = 0;
+            PART_BITS(obj->subB)->flags20F.b2 = PART_BITS(obj->subA)->flags20F.b2 = 1;
         }
     }
 
-    if (obj->state12A < 2)
+    if (obj->phase12A < 2)
         goto L_post;
 
-    switch ((s16)(obj->subs[1]->state4 - 0xA1))
+    switch ((s16)(obj->subB->state4 - 0xA1))
     {
     case 0:
-        child_forward_obj_step_motion((struct Obj *)obj->subs[0], (struct CtObj **)((u8 *)obj + 0x28));
-        obj->field26E += obj->subs[0]->field242;
-        if (obj->field26E <= 0x1FFF)
+        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        obj->timer26E += obj->subA->field242;
+        if (obj->timer26E <= 0x1FFF)
             goto L_post;
-        PART_BITS(obj->subs[1])->flags20D.b3 = PART_BITS(obj->subs[0])->flags20D.b3 = 1;
-        PART_BITS(obj->subs[1])->flags20D.b5 = PART_BITS(obj->subs[0])->flags20D.b5 = 1;
-        PART_BITS(obj->subs[1])->flags210.b3 = PART_BITS(obj->subs[0])->flags210.b3 = 0;
-        obj->subs[0]->speed23E = obj->subs[0]->field260 = 0;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA2;
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
-        ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
-        obj->field26E = 0;
+        PART_BITS(obj->subB)->flags20D.b3 = PART_BITS(obj->subA)->flags20D.b3 = 1;
+        PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 1;
+        PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 0;
+        obj->subA->speed23E = obj->subA->field260 = 0;
+        obj->subB->state4 = obj->subA->state4 = 0xA2;
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
+        ((struct Bits12 *)(obj->subB->sprite + 0x12))->b12 = 1;
+        obj->timer26E = 0;
         goto L_post;
 
     case 1:
-        if ((obj->subs[0]->sprite[0x12] & 8) == 0)
+        if ((obj->subA->sprite[0x12] & 8) == 0)
             goto L_post;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA3;
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
-        ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
+        obj->subB->state4 = obj->subA->state4 = 0xA3;
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
+        ((struct Bits12 *)(obj->subB->sprite + 0x12))->b12 = 1;
         set_slot_value(0x58, -1);
         goto L_post;
 
     case 2:
-        if ((obj->subs[0]->sprite[0x12] & 8) == 0)
+        if ((obj->subA->sprite[0x12] & 8) == 0)
             goto L_post;
-        obj_set_id((struct UnitObj *)obj->subs[1], 0x1038);
-        obj_set_id((struct UnitObj *)obj->subs[0], 0x1050);
-        PART_BITS(obj->subs[1])->flags20D.b5 = PART_BITS(obj->subs[0])->flags20D.b5 = 0;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA4;
+        obj_set_id((struct UnitObj *)obj->subB, 0x1038);
+        obj_set_id((struct UnitObj *)obj->subA, 0x1050);
+        PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
+        obj->subB->state4 = obj->subA->state4 = 0xA4;
         /* fall through */
     case 3:
-        if (obj->state12A == 2)
+        if (obj->phase12A == 2)
         {
-            if (obj->subs[0]->unk18 == 0 && obj_test_mode((struct Obj *)obj, 0))
+            if (obj->subA->unk18 == 0 && obj_test_mode((struct Obj *)obj, 0))
             {
-                if ((obj->flags26A & 4) != 0)
+                if ((obj->slotUse.bytes[0] & 4) != 0)
                 {
-                    obj_init_motion((struct FieldObj *)obj->subs[0], 0x200, 0x3F, (s16)obj->subs[0]->speed23E);
-                    ((struct Bits8 *)&obj->flags26A)->b3 = 1;
+                    obj_init_motion((struct FieldObj *)obj->subA, 0x200, 0x3F, (s16)obj->subA->speed23E);
+                    ((struct Bits8 *)&obj->slotUse.bytes[0])->b3 = 1;
                 }
                 else
                 {
-                    obj_init_motion((struct FieldObj *)obj->subs[0], 0x3F8, 0x3F, (s16)obj->subs[0]->speed23E);
-                    ((struct Bits8 *)&obj->flags26A)->b3 = 0;
+                    obj_init_motion((struct FieldObj *)obj->subA, 0x3F8, 0x3F, (s16)obj->subA->speed23E);
+                    ((struct Bits8 *)&obj->slotUse.bytes[0])->b3 = 0;
                 }
                 set_slot_value(0x2B, -1);
             }
             if (obj_test_mode((struct Obj *)obj, 4) || obj_test_mode((struct Obj *)obj, 1))
                 reset_slot_50((struct SceneObj *)obj);
         }
-        if (obj->subs[0]->field25C != -1)
-            obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA5;
+        if (obj->subA->field25C != -1)
+            obj->subB->state4 = obj->subA->state4 = 0xA5;
         /* fall through */
     case 4:
     case 5:
     case 6:
-        if (obj->subs[1]->state4 == 0xA7)
+        if (obj->subB->state4 == 0xA7)
         {
-            s32 spd = (s16)obj->subs[0]->speed23E;
+            s32 spd = (s16)obj->subA->speed23E;
             s32 slowed;
 
-            if (((struct Lo3BitsU *)&obj->subs[0]->cell24)->lo3 == (obj->subs[0]->dir2 >> 5))
+            if (((struct Lo3BitsU *)&obj->subA->cell24)->lo3 == (obj->subA->dir2 >> 5))
                 slowed = spd - 0xC;
             else
                 slowed = spd - 0x80;
-            obj->subs[0]->speed23E = slowed;
-            if ((s16)obj->subs[0]->speed23E < 0)
-                obj->subs[0]->speed23E = 0;
+            obj->subA->speed23E = slowed;
+            if ((s16)obj->subA->speed23E < 0)
+                obj->subA->speed23E = 0;
         }
-        if (obj->field26E > 0)
-            obj->field26E--;
-        if (obj->state12A != 2)
+        if (obj->timer26E > 0)
+            obj->timer26E--;
+        if (obj->phase12A != 2)
             goto L_668;
-        if ((obj->subs[0]->flags2B5 & 0xF) != 0)
+        if ((obj->subA->flags2B5 & 0xF) != 0)
             goto L_668;
-        if (obj->field26E != 0)
+        if (obj->timer26E != 0)
             goto L_54e;
-        if ((s16)obj->subs[0]->speed23E <= 0x18)
+        if ((s16)obj->subA->speed23E <= 0x18)
             goto L_54e;
-        if (obj->subs[0]->state4 == 0xA4)
+        if (obj->subA->state4 == 0xA4)
         {
-            u16 *row = &gCellPatternKeyTable[((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 * 4];
+            u16 *row = &gCellPatternKeyTable[((struct Lo3BitsP *)&obj->subA->cell24)->lo3 * 4];
             s32 j;
 
             for (j = 0; j < 4; j++, row++)
             {
                 if ((*obj->keys & 0xF0) == *row)
                 {
-                    ((struct Lo3BitsU *)&obj->subs[0]->cell24)->lo3 += gCellStepTable[j] / 32;
+                    ((struct Lo3BitsU *)&obj->subA->cell24)->lo3 += gCellStepTable[j] / 32;
                     break;
                 }
             }
             goto L_54e;
         }
-        if ((u16)(obj->subs[0]->state4 - 0xA5) <= 1)
+        if ((u16)(obj->subA->state4 - 0xA5) <= 1)
         {
             u8 dirv = *(gNibbleDirTable + ((*obj->keys & 0xF0) >> 4));
 
             if (dirv != 0xFF)
-                ((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 = dirv >> 5;
+                ((struct Lo3BitsP *)&obj->subA->cell24)->lo3 = dirv >> 5;
         }
 L_54e:
-        if (obj->subs[0]->state4 == 0xA4 && (s8)obj->field261 == 0)
-            obj->subs[0]->dir2 = obj->subs[0]->cell24 << 5;
-        ((struct Bits8 *)&obj->flags26A)->b2 = 0;
-        if ((s16)obj->subs[0]->speed23E > 0xFF && (s8)obj->field261 == 0)
+        if (obj->subA->state4 == 0xA4 && (s8)obj->field261 == 0)
+            obj->subA->dir2 = obj->subA->cell24 << 5;
+        ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
+        if ((s16)obj->subA->speed23E > 0xFF && (s8)obj->field261 == 0)
         {
-            u16 *row = &gCellSpeedKeyTable[((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 * 3];
+            u16 *row = &gCellSpeedKeyTable[((struct Lo3BitsP *)&obj->subA->cell24)->lo3 * 3];
             s32 j;
 
             for (j = 0; j < 3; j++, row++)
             {
                 if ((*obj->keys & 0xF0) == *row)
                 {
-                    ((struct Bits8 *)&obj->flags26A)->b2 = 1;
-                    obj->subs[0]->speed23E -= 12;
-                    if ((s16)obj->subs[0]->speed23E <= 0xFF)
-                        obj->subs[0]->speed23E = 0x100;
+                    ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 1;
+                    obj->subA->speed23E -= 12;
+                    if ((s16)obj->subA->speed23E <= 0xFF)
+                        obj->subA->speed23E = 0x100;
                     break;
                 }
             }
         }
-        if (obj->subs[0]->state4 != 0xA4)
+        if (obj->subA->state4 != 0xA4)
             goto L_668;
-        if ((obj->flags26A & 4) != 0)
+        if ((obj->slotUse.bytes[0] & 4) != 0)
             goto L_668;
-        obj->subs[0]->speed23E += 0x19;
-        if ((s16)obj->subs[0]->speed23E > 0x300)
-            obj->subs[0]->speed23E = 0x300;
+        obj->subA->speed23E += 0x19;
+        if ((s16)obj->subA->speed23E > 0x300)
+            obj->subA->speed23E = 0x300;
 L_668:
         if ((s8)obj->field261 == 0)
             goto L_7ca;
-        obj->field268 = arc_tan2((s16)obj->subs[0]->speed23E, 0x1D);
+        obj->field268 = arc_tan2((s16)obj->subA->speed23E, 0x1D);
         if ((s8)obj->field261 < 0)
             obj->field268 = -obj->field268;
         oldTurn = obj->field264;
         obj->field264 = oldTurn + (s16)obj->field268;
-        obj->subs[0]->dir2 = obj->field260 + (s32)obj->field264 / 256;
+        obj->subA->dir2 = obj->field260 + (s32)obj->field264 / 256;
         if ((s8)obj->field261 > 0)
         {
             if (oldTurn <= 0x1554)
             {
                 if ((s32)obj->field264 > 0x1554)
-                    PART_BITS(obj->subs[0])->cell24.lo3 = obj->field260 / 32 + 1;
+                    PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 + 1;
             }
             else if (oldTurn <= 0x3554 && (s32)obj->field264 > 0x3554)
-                PART_BITS(obj->subs[0])->cell24.lo3 = obj->field260 / 32 + 2;
+                PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 + 2;
         }
         else
         {
             if (oldTurn > -0x1555)
             {
                 if ((s32)obj->field264 <= -0x1555)
-                    PART_BITS(obj->subs[0])->cell24.lo3 = obj->field260 / 32 - 1;
+                    PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 - 1;
             }
             else if (oldTurn > -0x3555 && (s32)obj->field264 <= -0x3555)
-                PART_BITS(obj->subs[0])->cell24.lo3 = obj->field260 / 32 - 2;
+                PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 - 2;
         }
         if ((s8)obj->field261 > 0 && ((s32)(s8)obj->field261 << 8) <= (s32)obj->field264)
             goto L_788;
@@ -570,212 +534,212 @@ L_668:
             goto L_788;
         goto L_7ca;
 L_788:
-        obj->subs[0]->dir2 = obj->field260 + obj->field261;
-        PART_BITS(obj->subs[0])->cell24.lo3 = obj->subs[0]->dir2 >> 5;
+        obj->subA->dir2 = obj->field260 + obj->field261;
+        PART_BITS(obj->subA)->cell24.lo3 = obj->subA->dir2 >> 5;
         obj->field261 = 0;
         obj->field268 = 0;
         obj->field264 = 0;
 L_7ca:
-        obj->subs[0]->field242 = (s16)obj->subs[0]->speed23E * gSineTable[obj->subs[0]->dir2] / 0x4000;
-        obj->subs[0]->field244 = -(s16)obj->subs[0]->speed23E * gCosineTable[obj->subs[0]->dir2] / 0x4000;
-        child_forward_obj_step_motion((struct Obj *)obj->subs[0], (struct CtObj **)((u8 *)obj + 0x28));
-        switch (obj->subs[1]->state4)
+        obj->subA->field242 = (s16)obj->subA->speed23E * gSineTable[obj->subA->dir2] / 0x4000;
+        obj->subA->field244 = -(s16)obj->subA->speed23E * gCosineTable[obj->subA->dir2] / 0x4000;
+        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        switch (obj->subB->state4)
         {
         case 0xA5:
-            if (obj->subs[0]->field258 < 0)
-                obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA6;
+            if (obj->subA->field258 < 0)
+                obj->subB->state4 = obj->subA->state4 = 0xA6;
             break;
         case 0xA6:
-            if (obj->subs[0]->field25C == -1)
+            if (obj->subA->field25C == -1)
             {
-                obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA7;
+                obj->subB->state4 = obj->subA->state4 = 0xA7;
                 set_slot_value(0x57, -1);
             }
-            else if (obj->subs[0]->field258 > 0)
-                obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA5;
+            else if (obj->subA->field258 > 0)
+                obj->subB->state4 = obj->subA->state4 = 0xA5;
             break;
         case 0xA7:
-            if (obj->subs[0]->sprite[0x12] & 8)
-                obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA4;
-            else if (obj->subs[0]->field258 > 0)
-                obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA5;
+            if (obj->subA->sprite[0x12] & 8)
+                obj->subB->state4 = obj->subA->state4 = 0xA4;
+            else if (obj->subA->field258 > 0)
+                obj->subB->state4 = obj->subA->state4 = 0xA5;
             break;
         }
-        if (obj->subs[0]->state4 == obj->subs[0]->prevState2C && PART_BITS(obj->subs[0])->cell24.lo3 == PART_BITS(obj->subs[0])->prevCell4C.lo3)
+        if (obj->subA->state4 == obj->subA->prevState2C && PART_BITS(obj->subA)->cell24.lo3 == PART_BITS(obj->subA)->prevCell4C.lo3)
             goto L_post;
-        obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
-        if (obj->subs[0]->state4 != 0xA7)
+        obj->subA->vt->step38.fn((u8 *)obj->subA + obj->subA->vt->step38.offset, 1);
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
+        if (obj->subA->state4 != 0xA7)
             goto L_post;
-        ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
-        ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
+        ((struct Bits12 *)(obj->subA->sprite + 0x12))->b12 = 1;
+        ((struct Bits12 *)(obj->subB->sprite + 0x12))->b12 = 1;
         goto L_post;
 
     case 7:
-        advance_obj_motion((struct FieldObj *)obj->subs[0], (struct ShapeRef **)((u8 *)obj + 0x28));
-        if (obj_flags_2b5_07_set((struct FieldObj *)obj->subs[0]))
+        advance_obj_motion((struct FieldObj *)obj->subA, (struct ShapeRef **)((u8 *)obj + 0x28));
+        if (obj_flags_2b5_07_set((struct FieldObj *)obj->subA))
             goto L_post;
-        obj->field26E = 0x3C;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xA9;
+        obj->timer26E = 0x3C;
+        obj->subB->state4 = obj->subA->state4 = 0xA9;
         goto L_post;
 
     case 8:
-        if ((obj->field26E % 2) == 0)
-            ((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 += 1;
-        if (obj->field26E > 0)
-            obj->field26E--;
-        if (obj->field26E != 0)
+        if ((obj->timer26E % 2) == 0)
+            ((struct Lo3BitsP *)&obj->subA->cell24)->lo3 += 1;
+        if (obj->timer26E > 0)
+            obj->timer26E--;
+        if (obj->timer26E != 0)
             goto L_post;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAA;
-        obj_set_id((struct UnitObj *)obj->subs[1], 0x1039);
-        obj_set_id((struct UnitObj *)obj->subs[0], 0x1051);
-        obj_refresh_anim_state((struct FieldObj *)obj->subs[1], 1, -1, -1);
-        obj_refresh_anim_state((struct FieldObj *)obj->subs[0], 1, -1, -1);
-        ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
-        ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
+        obj->subB->state4 = obj->subA->state4 = 0xAA;
+        obj_set_id((struct UnitObj *)obj->subB, 0x1039);
+        obj_set_id((struct UnitObj *)obj->subA, 0x1051);
+        obj_refresh_anim_state((struct FieldObj *)obj->subB, 1, -1, -1);
+        obj_refresh_anim_state((struct FieldObj *)obj->subA, 1, -1, -1);
+        ((struct Bits12 *)(obj->subB->sprite + 0x12))->b12 = 1;
+        ((struct Bits12 *)(obj->subA->sprite + 0x12))->b12 = 1;
         goto L_post;
 
     case 9:
-        if (obj->subs[0]->sprite[0x12] & 8)
+        if (obj->subA->sprite[0x12] & 8)
         {
-            obj_set_sprite_link((struct FieldObj *)obj->subs[0], 0);
-            obj_set_active((struct FieldObj *)obj->subs[0], 0);
+            obj_set_sprite_link((struct FieldObj *)obj->subA, 0);
+            obj_set_active((struct FieldObj *)obj->subA, 0);
         }
-        if (obj->subs[1]->sprite[0x12] & 8)
+        if (obj->subB->sprite[0x12] & 8)
         {
-            obj_set_sprite_link((struct FieldObj *)obj->subs[1], 0);
-            obj_set_active((struct FieldObj *)obj->subs[1], 0);
+            obj_set_sprite_link((struct FieldObj *)obj->subB, 0);
+            obj_set_active((struct FieldObj *)obj->subB, 0);
         }
-        if (obj->subs[0]->flags20F & 2)
+        if (obj->subA->flags20F & 2)
             goto L_post;
-        if (obj->subs[1]->flags20F & 2)
+        if (obj->subB->flags20F & 2)
             goto L_post;
-        if ((obj->flags26A & 2) == 0)
+        if ((obj->slotUse.bytes[0] & 2) == 0)
             goto L_post;
         {
             u16 *p = gCellPatternByKey;
 
-            while (*p != obj->field124)
+            while (*p != obj->room)
                 p += 8;
             *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
         }
         clear_sub_pair(obj);
         set_object_mode((struct SceneObj *)obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
-        ((struct Bits8 *)&obj->subs[0]->flags351)->b6 = 1;
-        ((struct Bits8 *)&obj->subs[1]->flags351)->b6 = 1;
+        ((struct Bits8 *)&obj->subA->flags351)->b6 = 1;
+        ((struct Bits8 *)&obj->subB->flags351)->b6 = 1;
         ((struct Bits8 *)&obj->flags20B)->b7 = 0;
-        obj->state12A = 8;
+        obj->phase12A = 8;
         goto L_post;
 
     case 10:
-        if (obj->field26E > 0xFFF)
+        if (obj->timer26E > 0xFFF)
         {
-            obj->subs[0]->speed23E -= 8;
-            if ((s16)obj->subs[0]->speed23E <= 7)
-                obj->subs[0]->speed23E = 8;
-            obj->subs[0]->field242 = (s16)obj->subs[0]->speed23E * gSineTable[obj->subs[0]->dir2] / 0x4000;
-            obj->subs[0]->field244 = -(s16)obj->subs[0]->speed23E * gCosineTable[obj->subs[0]->dir2] / 0x4000;
+            obj->subA->speed23E -= 8;
+            if ((s16)obj->subA->speed23E <= 7)
+                obj->subA->speed23E = 8;
+            obj->subA->field242 = (s16)obj->subA->speed23E * gSineTable[obj->subA->dir2] / 0x4000;
+            obj->subA->field244 = -(s16)obj->subA->speed23E * gCosineTable[obj->subA->dir2] / 0x4000;
         }
-        obj->field26E += obj->subs[0]->speed23E;
-        child_forward_obj_step_motion((struct Obj *)obj->subs[0], (struct CtObj **)((u8 *)obj + 0x28));
-        if (obj->field26E > 0x4FFF)
+        obj->timer26E += obj->subA->speed23E;
+        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        if (obj->timer26E > 0x4FFF)
         {
-            PART_BITS(obj->subs[1])->flags210.b3 = PART_BITS(obj->subs[0])->flags210.b3 = 1;
-            PART_BITS(obj->subs[1])->flags20D.b5 = PART_BITS(obj->subs[0])->flags20D.b5 = 0;
-            ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 3;
-            obj_set_id((struct UnitObj *)obj->subs[1], 0x1001);
-            contacts_obj_start_move((struct MoveObj *)obj->subs[1], 2, 1,
-                -(gSineTable[obj->subs[0]->dir2] * 24) / 0x4000,
-                gCosineTable[obj->subs[0]->dir2] * 24 / 0x4000, 0, 0x19);
-            obj_set_move((struct FieldObj *)obj->subs[1], 1, 0x20);
-            obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAC;
-            obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
+            PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;
+            PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
+            ((struct Lo3Bits *)&obj->subA->state214)->lo3 = 3;
+            obj_set_id((struct UnitObj *)obj->subB, 0x1001);
+            contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1,
+                -(gSineTable[obj->subA->dir2] * 24) / 0x4000,
+                gCosineTable[obj->subA->dir2] * 24 / 0x4000, 0, 0x19);
+            obj_set_move((struct FieldObj *)obj->subB, 1, 0x20);
+            obj->subB->state4 = obj->subA->state4 = 0xAC;
+            obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
             set_slot_value(0x2B, -1);
         }
         goto L_post;
 
     case 11:
-        if (obj->subs[1]->field258 >= 0)
+        if (obj->subB->field258 >= 0)
             goto L_bd3e;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAD;
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
+        obj->subB->state4 = obj->subA->state4 = 0xAD;
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
         /* fall through */
     case 12:
 L_bd3e:
-        advance_obj_motion((struct FieldObj *)obj->subs[1], (struct ShapeRef **)((u8 *)obj + 0x28));
-        obj_advance_motion((struct FieldObj *)obj->subs[1]);
-        update_linked_pos((struct Obj *)obj->subs[1], (struct Obj **)((u8 *)obj + 0x28), 0, 0);
-        if (obj->subs[1]->field25C != -1)
+        advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+        obj_advance_motion((struct FieldObj *)obj->subB);
+        update_linked_pos((struct Obj *)obj->subB, (struct Obj **)((u8 *)obj + 0x28), 0, 0);
+        if (obj->subB->field25C != -1)
             goto L_post;
-        obj_finish_move_step((struct FieldObj *)obj->subs[1]);
-        obj->subs[1]->dir2 = obj->subs[1]->cell24 << 5;
-        ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 3;
-        ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 1;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAE;
-        obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
-        ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
+        obj_finish_move_step((struct FieldObj *)obj->subB);
+        obj->subB->dir2 = obj->subB->cell24 << 5;
+        ((struct Lo3Bits *)&obj->subB->state214)->lo3 = 3;
+        ((struct Lo3Bits *)&obj->subA->state214)->lo3 = 1;
+        obj->subB->state4 = obj->subA->state4 = 0xAE;
+        obj->subA->vt->step38.fn((u8 *)obj->subA + obj->subA->vt->step38.offset, 1);
+        ((struct Bits12 *)(obj->subA->sprite + 0x12))->b12 = 1;
         goto L_post;
 
     case 13:
-        if ((obj->subs[0]->sprite[0x12] & 8) == 0)
+        if ((obj->subA->sprite[0x12] & 8) == 0)
             goto L_post;
-        ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 1;
-        ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 0;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAF;
-        obj_set_id((struct UnitObj *)obj->subs[1], 0x1038);
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
-        ((struct Bits12 *)(obj->subs[1]->sprite + 0x12))->b12 = 1;
+        ((struct Lo3Bits *)&obj->subB->state214)->lo3 = 1;
+        ((struct Lo3Bits *)&obj->subA->state214)->lo3 = 0;
+        obj->subB->state4 = obj->subA->state4 = 0xAF;
+        obj_set_id((struct UnitObj *)obj->subB, 0x1038);
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
+        ((struct Bits12 *)(obj->subB->sprite + 0x12))->b12 = 1;
         goto L_post;
 
     case 14:
-        if ((obj->subs[1]->sprite[0x12] & 8) == 0)
+        if ((obj->subB->sprite[0x12] & 8) == 0)
             goto L_post;
-        ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 1;
-        ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 1;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xB0;
-        obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
-        obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
-        ((struct Bits12 *)(obj->subs[0]->sprite + 0x12))->b12 = 1;
+        ((struct Lo3Bits *)&obj->subB->state214)->lo3 = 1;
+        ((struct Lo3Bits *)&obj->subA->state214)->lo3 = 1;
+        obj->subB->state4 = obj->subA->state4 = 0xB0;
+        obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
+        obj->subA->vt->step38.fn((u8 *)obj->subA + obj->subA->vt->step38.offset, 1);
+        ((struct Bits12 *)(obj->subA->sprite + 0x12))->b12 = 1;
         set_slot_value(0xD7, -1);
         goto L_post;
 
     case 15:
-        if ((obj->subs[0]->sprite[0x12] & 8) == 0)
+        if ((obj->subA->sprite[0x12] & 8) == 0)
             goto L_post;
-        ((struct Lo3Bits *)&obj->subs[1]->state214)->lo3 = 3;
-        ((struct Lo3Bits *)&obj->subs[0]->state214)->lo3 = 3;
-        ((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 += 4;
-        obj->subs[0]->dir2 = obj->subs[0]->cell24 << 5;
-        obj_set_id((struct UnitObj *)obj->subs[1], 0x1001);
-        obj_set_id((struct UnitObj *)obj->subs[0], 0x1002);
+        ((struct Lo3Bits *)&obj->subB->state214)->lo3 = 3;
+        ((struct Lo3Bits *)&obj->subA->state214)->lo3 = 3;
+        ((struct Lo3BitsP *)&obj->subA->cell24)->lo3 += 4;
+        obj->subA->dir2 = obj->subA->cell24 << 5;
+        obj_set_id((struct UnitObj *)obj->subB, 0x1001);
+        obj_set_id((struct UnitObj *)obj->subA, 0x1002);
         sound_stop_song(0xD7);
         {
-            s32 px = obj->subs[0]->posX;
-            s32 py = obj->subs[0]->posY;
-            u8 dir = (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 ^ 4) << 5;
-            s32 spd = obj->field240;
+            s32 px = obj->subA->posX;
+            s32 py = obj->subA->posY;
+            u8 dir = (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 ^ 4) << 5;
+            s32 spd = obj->speed240;
 
             px += gSineTable[dir] * spd / 0x4000;
             py -= gCosineTable[dir] * spd / 0x4000;
-            contacts_obj_start_move((struct MoveObj *)obj->subs[1], 1, 0, px / 256, py / 256, 0, obj->subs[1]->speed23E);
+            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, px / 256, py / 256, 0, obj->subB->speed23E);
         }
         {
-            struct PairPartBits *bits = PART_BITS(obj->subs[1]);
+            struct PairPartBits *bits = PART_BITS(obj->subB);
 
             bits->flags2B6.b7 = 1;
             bits->flags2B6.b6 = 1;
         }
-        ((struct Bits8 *)&obj->subs[0]->flags351)->b6 = 1;
-        obj->subs[0]->field242 = obj->subs[0]->field244 = 0;
-        obj->subs[1]->state4 = obj->subs[0]->state4 = 0xB1;
+        ((struct Bits8 *)&obj->subA->flags351)->b6 = 1;
+        obj->subA->field242 = obj->subA->field244 = 0;
+        obj->subB->state4 = obj->subA->state4 = 0xB1;
         goto L_post;
 
     case 16:
-        advance_obj_motion((struct FieldObj *)obj->subs[1], (struct ShapeRef **)((u8 *)obj + 0x28));
-        obj_advance_motion((struct FieldObj *)obj->subs[1]);
-        if (obj_flags_2b5_07_set((struct FieldObj *)obj->subs[1]))
+        advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+        obj_advance_motion((struct FieldObj *)obj->subB);
+        if (obj_flags_2b5_07_set((struct FieldObj *)obj->subB))
             goto L_post;
-        obj_finish_move_step((struct FieldObj *)obj->subs[1]);
+        obj_finish_move_step((struct FieldObj *)obj->subB);
         clear_sub_pair(obj);
         return;
 
@@ -785,38 +749,38 @@ L_bd3e:
     }
 
 L_post:
-    if (!(obj->state12A <= 2 || obj->state12A == 7 || obj->state12A == 0xB))
+    if (!(obj->phase12A <= 2 || obj->phase12A == 7 || obj->phase12A == 0xB))
         goto L_3b4;
     if ((obj->flags2B8 & 0x10) != 0)
         goto L_3b4;
-    if (obj->subs[1]->state4 <= 0xA3)
+    if (obj->subB->state4 <= 0xA3)
         goto L_3b4;
-    if (obj->subs[1]->state4 > 0xA7)
+    if (obj->subB->state4 > 0xA7)
         goto L_3b4;
-    saved18 = obj->subs[0]->unk18;
-    obj->subs[0]->unk18 = 0;
+    saved18 = obj->subA->unk18;
+    obj->subA->unk18 = 0;
     {
-        struct PairVtSlot *slot = &obj->subs[0]->vt->step68;
+        struct PairVtSlot *slot = &obj->subA->vt->step68;
 
-        f = slot->fn((u8 *)obj->subs[0] + slot->offset);
+        f = slot->fn((u8 *)obj->subA + slot->offset);
     }
-    obj->subs[0]->unk18 = saved18;
-    if (obj->subs[1]->state4 == 0xA4 && f != 0)
+    obj->subA->unk18 = saved18;
+    if (obj->subB->state4 == 0xA4 && f != 0)
     {
-        if (((((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 ^ 1) & 1) != 0)
+        if (((((struct Lo3BitsP *)&obj->subA->cell24)->lo3 ^ 1) & 1) != 0)
         {
-            if (((f >> (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 >> 1)) & 1) != 0)
+            if (((f >> (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 >> 1)) & 1) != 0)
             {
                 s32 ok;
 
-                if (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 0 || ((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 6 || ((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 2)
+                if (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 0 || ((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 6 || ((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 2)
                 {
                     s32 tv, nx, ny;
-                    s32 px = obj->subs[0]->posX;
+                    s32 px = obj->subA->posX;
 
-                    nx = px + (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 2 ? obj->subs[0]->field278 : -obj->subs[0]->field278) / 2;
-                    ny = obj->subs[0]->posY + obj->subs[0]->field270 - obj->subs[0]->field27C;
-                    switch ((u32)((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3)
+                    nx = px + (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 2 ? obj->subA->field278 : -obj->subA->field278) / 2;
+                    ny = obj->subA->posY + obj->subA->field270 - obj->subA->field27C;
+                    switch ((u32)((struct Lo3BitsP *)&obj->subA->cell24)->lo3)
                     {
                     case 0:
                         ny -= 0x100;
@@ -836,57 +800,57 @@ L_post:
                         u8 *tile = (u8 *)tile_ptr_at(*(u8 **)((u8 *)obj + 0x304), nx / 0x1000, ny / 0x1000);
 
                         if ((*tile & 0x78) != 0x10
-                         || (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 0 && (*tile & 7) != 6)
-                         || (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 6 && (*tile & 7) != 5)
-                         || (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 2 && (*tile & 7) != 4))
+                         || (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 0 && (*tile & 7) != 6)
+                         || (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 6 && (*tile & 7) != 5)
+                         || (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 2 && (*tile & 7) != 4))
                         {
                             ok = FALSE;
                             break;
                         }
-                        if (((struct Lo3BitsP *)&obj->subs[0]->cell24)->lo3 == 0)
-                            nx += obj->subs[0]->field278;
+                        if (((struct Lo3BitsP *)&obj->subA->cell24)->lo3 == 0)
+                            nx += obj->subA->field278;
                         else
-                            ny += obj->subs[0]->field27C;
+                            ny += obj->subA->field27C;
                     }
                 }
                 else
                     ok = FALSE;
                 if (ok)
                 {
-                    obj->field26E = 0;
-                    obj->subs[0]->dir2 = obj->subs[0]->cell24 << 5;
-                    obj->subs[0]->field242 = gSineTable[obj->subs[0]->dir2] * 0x200 / 0x4000;
-                    obj->subs[0]->field244 = -(gCosineTable[obj->subs[0]->dir2] * 0x200) / 0x4000;
-                    obj->subs[0]->field260 = obj->subs[0]->speed23E = 0x200;
-                    obj->subs[1]->state4 = obj->subs[0]->state4 = 0xAB;
-                    obj->subs[1]->vt->step38.fn((u8 *)obj->subs[1] + obj->subs[1]->vt->step38.offset, 1);
-                    obj->subs[0]->vt->step38.fn((u8 *)obj->subs[0] + obj->subs[0]->vt->step38.offset, 1);
+                    obj->timer26E = 0;
+                    obj->subA->dir2 = obj->subA->cell24 << 5;
+                    obj->subA->field242 = gSineTable[obj->subA->dir2] * 0x200 / 0x4000;
+                    obj->subA->field244 = -(gCosineTable[obj->subA->dir2] * 0x200) / 0x4000;
+                    obj->subA->field260 = obj->subA->speed23E = 0x200;
+                    obj->subB->state4 = obj->subA->state4 = 0xAB;
+                    obj->subB->vt->step38.fn((u8 *)obj->subB + obj->subB->vt->step38.offset, 1);
+                    obj->subA->vt->step38.fn((u8 *)obj->subA + obj->subA->vt->step38.offset, 1);
                     set_slot_value(0x8A, -1);
                 }
                 else
-                    obj->subs[0]->speed23E = 0x19;
+                    obj->subA->speed23E = 0x19;
             }
             else
-                obj->subs[0]->speed23E = 0x19;
+                obj->subA->speed23E = 0x19;
         }
         else
-            obj->subs[0]->speed23E = 0x19;
+            obj->subA->speed23E = 0x19;
     }
     one = 1;
-    if (obj->subs[0]->unk18 < 0)
-        obj->subs[0]->unk18 = 0;
-    if (obj->subs[0]->state4 == 0xA4)
-        try_engage_pair(obj, obj->subs[0], 1, 1, one);
+    if (obj->subA->unk18 < 0)
+        obj->subA->unk18 = 0;
+    if (obj->subA->state4 == 0xA4)
+        try_engage_pair(obj, obj->subA, 1, 1, one);
 L_3b4:
-    if (obj->subs[1]->state4 > 0xAB)
+    if (obj->subB->state4 > 0xAB)
         goto L_adv;
-    obj->subs[1]->posX = obj->subs[0]->posX;
-    obj->subs[1]->posY = obj->subs[0]->posY;
-    obj->subs[1]->posZ = obj->subs[0]->posZ;
-    obj->subs[1]->unk18 = obj->subs[0]->unk18;
-    PART_BITS(obj->subs[1])->cell24.lo3 = PART_BITS(obj->subs[0])->cell24.lo3;
-    obj->subs[1]->dir2 = obj->subs[0]->dir2;
+    obj->subB->posX = obj->subA->posX;
+    obj->subB->posY = obj->subA->posY;
+    obj->subB->posZ = obj->subA->posZ;
+    obj->subB->unk18 = obj->subA->unk18;
+    PART_BITS(obj->subB)->cell24.lo3 = PART_BITS(obj->subA)->cell24.lo3;
+    obj->subB->dir2 = obj->subA->dir2;
 L_adv:
-    obj_advance_motion((struct FieldObj *)obj->subs[0]);
-    obj_advance_motion((struct FieldObj *)obj->subs[1]);
+    obj_advance_motion((struct FieldObj *)obj->subA);
+    obj_advance_motion((struct FieldObj *)obj->subB);
 }

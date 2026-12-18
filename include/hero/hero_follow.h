@@ -6,7 +6,7 @@
 struct CtObj;
 struct CtPair;
 struct FollowObj;
-struct PairObj;
+struct Room;
 struct SceneObj;
 struct SubPart;
 
@@ -37,9 +37,9 @@ void set_sub_pair_mode(struct SceneObj *obj, u8 a, u8 b, u8 c);
 void swap_sub_pair(struct SceneObj *obj, s32 mode);
 void select_sub_pair(struct SceneObj *obj);
 void start_sub_pair_step(struct SceneObj *obj, s32 mode);
-void pair_ring_pair_step(struct PairObj *obj);
-void update_sub_pair(struct PairObj *obj);
-void update_sub_bounds(struct PairObj *obj);
+void pair_ring_pair_step(struct Room *obj);
+void update_sub_pair(struct Room *obj);
+void update_sub_bounds(struct Room *obj);
 void apply_test_level(struct SceneObj *obj);
 
 #endif /* GUARD_HERO_HERO_FOLLOW_H */

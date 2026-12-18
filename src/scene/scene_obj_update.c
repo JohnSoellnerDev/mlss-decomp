@@ -375,7 +375,7 @@ void scene_obj_update(struct SceneObj *obj)
         update_link_slot();
         obj_sequence_step((struct Obj *)obj);
         if (!(obj->sub200->flags358 & 8) && obj_test_mode((struct Obj *)obj, 6))
-            advance_pair_frames((struct PairObj *)obj, 3);
+            advance_pair_frames((struct Room *)obj, 3);
         if (*(u32 *)&obj->flags208 & 0x10000100)
             break;
         entity_update_obj_update_stage(obj, (u32)obj->stageD0);
@@ -398,21 +398,21 @@ void scene_obj_update(struct SceneObj *obj)
             if (obj->sub204->byte54 == 0)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                pair_ab_jump_start((struct PairObj *)obj);
+                pair_ab_jump_start((struct Room *)obj);
             }
             break;
         case 3:
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                pair_sub_jump_state_3e((struct PairObj *)obj, (struct PairSub *)obj->sub204);
+                pair_sub_jump_state_3e((struct Room *)obj, (struct PairSub *)obj->sub204);
             }
             break;
         case 4:
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                pair_part_start_move((struct PairObj *)obj, (struct PairSub *)obj->sub204);
+                pair_part_start_move((struct Room *)obj, (struct PairSub *)obj->sub204);
                 MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 1;
             }
             break;
@@ -573,8 +573,8 @@ void scene_obj_update(struct SceneObj *obj)
     case 10:
         if (obj->flagsF9 & 0x40)
             break;
-        update_obj_pair_anim((struct PairObj *)obj);
-        if (obj_flag_291_bit0((struct PairObj *)obj))
+        update_obj_pair_anim((struct Room *)obj);
+        if (obj_flag_291_bit0((struct Room *)obj))
             break;
         MEMBER(obj, 0xF9, SceneBits8).b6 = 1;
         if (!(obj->flags291 & 4))
@@ -685,17 +685,17 @@ void scene_obj_update(struct SceneObj *obj)
             }
         }
         if (obj->flags209 & 1)
-            refresh_sub_pair_lists((struct PairObj *)obj);
+            refresh_sub_pair_lists((struct Room *)obj);
         if (!(obj->flags2A9 & 0x40))
         {
             if (obj->flags291 & 1)
-                step_sub_pair((struct PairObj *)obj);
+                step_sub_pair((struct Room *)obj);
             else if (obj->sub200->flags358 & 8)
-                obj_pair_tick((struct PairObj *)obj);
+                obj_pair_tick((struct Room *)obj);
             else
                 pair_frame_update((struct CtPair *)obj);
         }
-        update_sub_pair_layers((struct PairObj *)obj);
+        update_sub_pair_layers((struct Room *)obj);
         obj_select_state_code((struct FieldObj *)obj->sub200, MEMBER(obj, 0x246, SceneField246).field);
         obj_select_state_code((struct FieldObj *)obj->sub204, MEMBER(obj, 0x246, SceneField246).field);
         if (obj->modeCount != 0)

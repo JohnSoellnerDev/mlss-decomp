@@ -1014,7 +1014,8 @@ struct SceneTable
     struct DmaSource *unk0;
     u8 filler4[0x8];
     struct DmaSource *unk0C;
-    u8 filler10[0x1C];
+    struct PairAnimSrc *src10;
+    u8 filler14[0x2C - 0x14];
     void *ids2C[12];
     void *ids5C[64];
     void *ids15C[64];

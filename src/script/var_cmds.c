@@ -2318,10 +2318,10 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
         ((struct SceneBits20A *)*(u8 **)(owner + 0x14))->mode = args[0];
         break;
     case 171:
-        pair_kind8_step((struct PairObj *)(*(u8 **)(owner + 0x14)), args[0], 0);
+        pair_kind8_step((struct Room *)(*(u8 **)(owner + 0x14)), args[0], 0);
         break;
     case 172:
-        call_faf8_pair((struct PairObj *)(*(u8 **)(owner + 0x14)), args[0]);
+        call_faf8_pair((struct Room *)(*(u8 **)(owner + 0x14)), args[0]);
         break;
     case 173:
         return (s8)list_query_copy_word((struct OwnerObj *)owner, (u32 *)thread);

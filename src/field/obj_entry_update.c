@@ -2,6 +2,7 @@
  * field object parts. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/pair_sprite.h"
 #include "struct/sprite_mode12.h"
 #include "struct/oam_shadow.h"
@@ -69,41 +70,8 @@ struct PairSub
     struct PairSub *part388;
 };
 
-struct PairObj
-{
-    u8 filler0[0x28];
-    void *entries[32];
-    void *oamBlocks[8];
-    u8 filler0C8[0xF8 - 0xC8];
-    u8 flagsF8; /* bit 0: object callbacks pending */
-    u8 filler0F9;
-    u8 maskFA;
-    u8 fieldFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 speed100;
-    u8 filler102[0x1FC - 0x102];
-    void *block1FC;
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u32 word208;
-    u8 filler20C[0x290 - 0x20C];
-    s8 gfxState; /* step of update_obj_gfx_state */
-    u8 flags291;
-    u8 filler292[0x2A9 - 0x292];
-    u8 field2A9;
-    u8 filler2AA[0x2B6 - 0x2AA];
-    u16 half2B6;
-    u8 filler2B8[0x304 - 0x2B8];
-    void *parts304;
-    u8 filler308[0x30C - 0x308];
-    void *task30C;
-    struct GfxTask *task310;
-    void *menu314;
-    u8 filler318[0x31C - 0x318];
-    void **effect31C;
-};
 
-/* Low byte of PairObj.word208. */
+/* Room.flags208, the low byte of the flag word at 0x208. */
 struct Word208Bits
 {
     u8 lo2 : 2;
@@ -111,14 +79,14 @@ struct Word208Bits
     u8 rest : 5;
 } __attribute__((packed));
 
-/* PairSub+0x33C / +0x33D: bits 0-6 a signed index into PairObj.entries (-1: none). */
+/* PairSub+0x33C / +0x33D: bits 0-6 a signed index into Room.entries (-1: none). */
 struct EntryIndex7
 {
     s8 idx : 7;
     u8 rest : 1;
 } __attribute__((packed));
 
-/* PairObj.field2A9: bits 2-4 pick the sound in a gSlotValueTable row. */
+/* Room.flags2A9: bits 2-4 pick the sound in a gSlotValueTable row. */
 struct Field2A9Bits
 {
     u8 lo2 : 2;
@@ -163,7 +131,7 @@ void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
 /* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
  * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
  * faces every frame until the scale passes 0xEF, and finally frees the buffers again. */
-void update_obj_gfx_state(struct PairObj *obj)
+void update_obj_gfx_state(struct Room *obj)
 {
     s32 n;
     u32 vtx;
@@ -181,7 +149,7 @@ void update_obj_gfx_state(struct PairObj *obj)
     struct CullFlag cull;
     struct CullFlag cull2;
 
-    switch (obj->gfxState)
+    switch ((s8)obj->gfxState)
     {
     case 0:
         gSys.oamHold = 1;
@@ -194,9 +162,9 @@ void update_obj_gfx_state(struct PairObj *obj)
         if (obj->block1FC != NULL)
             free_block_if_bit0(obj->block1FC, 3);
         obj->block1FC = NULL;
-        if (obj->parts304 != NULL)
-            obj_release_parts(obj->parts304, 3);
-        obj->parts304 = NULL;
+        if (obj->map304 != NULL)
+            obj_release_parts(obj->map304, 3);
+        obj->map304 = NULL;
         if (obj->task310 != NULL)
         {
             obj->task310->klass = gEntryUpdateTaskClass;
@@ -245,14 +213,14 @@ void update_obj_gfx_state(struct PairObj *obj)
         cpu_set(gGradientPaletteTable, gBgPalette15Shadow, 0x04000008);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
-        if (*(u8 *)&obj->word208 & 0x50)
-            set_slot_value(gSlotValueTable[((struct Field2A9Bits *)&obj->field2A9)->slot], -1);
+        if (obj->flags208 & 0x50)
+            set_slot_value(gSlotValueTable[((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
         else if (obj->flags291 & 4)
-            set_slot_value(gSlotValueTable[(((struct Field2A9Bits *)&obj->field2A9)->b5 + 1) * 6
-                                           + ((struct Field2A9Bits *)&obj->field2A9)->slot], -1);
+            set_slot_value(gSlotValueTable[(((struct Field2A9Bits *)&obj->flags2A9)->b5 + 1) * 6
+                                           + ((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
         else
-            set_slot_value(gSlotValueTable[(((struct Word208Bits *)&obj->word208)->b2 + 1) * 6
-                                           + ((struct Field2A9Bits *)&obj->field2A9)->slot], -1);
+            set_slot_value(gSlotValueTable[(((struct Word208Bits *)&obj->flags208)->b2 + 1) * 6
+                                           + ((struct Field2A9Bits *)&obj->flags2A9)->slot], -1);
         obj->gfxState++;
         break;
     case 3:
@@ -375,7 +343,7 @@ void update_obj_gfx_state(struct PairObj *obj)
 }
 
 /* Returns bit 0 of the pair object's flags291 byte. */
-u8 obj_flag_291_bit0(struct PairObj *obj)
+u8 obj_flag_291_bit0(struct Room *obj)
 {
     return obj->flags291 & 1;
 }
@@ -526,7 +494,7 @@ void obj_update_entry(u8 *task)
                 hi = e[5] >> 7;
                 if (*p368 > 2 && *p368 != 0xB && hi == 1)
                 {
-                    pair_kind8_step((struct PairObj *)obj, 0, 0);
+                    pair_kind8_step((struct Room *)obj, 0, 0);
                     ((struct PairFlags20A *)(obj + 0x20A))->pending = hi << i;
                 }
                 else

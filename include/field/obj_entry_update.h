@@ -5,13 +5,13 @@
 #include "stack_arg.h"
 
 struct MapTile;
-struct PairObj;
+struct Room;
 struct TaskObj;
 
 /* Point-model gfx step of a pair object, field object entry update, and the OAM writers for field object parts. */
 
-void update_obj_gfx_state(struct PairObj *obj);
-u8 obj_flag_291_bit0(struct PairObj *obj);
+void update_obj_gfx_state(struct Room *obj);
+u8 obj_flag_291_bit0(struct Room *obj);
 void obj_update_entry(u8 *task);
 void obj_update_oam(u8 *ent);
 u32 build_sprite_oam(u8 *ent, u32 oam, u32 part_index, u32 flip);

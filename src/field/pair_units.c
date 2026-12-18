@@ -1,6 +1,7 @@
 /* Pair unit setup: scripted poses, unit jumps and moves, and release of a unit's OAM blocks. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/pair_sprite.h"
 #include "struct/bits35_b.h"
 #include "structs.h"
@@ -86,52 +87,6 @@ struct PairSub
     struct PairSub *part388;
 };
 
-struct PairObj
-{
-    u8 filler0[0x28 - 0x0];
-    void *entries[32];
-    void *oamBlocks[8];
-    u8 fillerC8[0xD0 - 0xC8];
-    u16 *keysD0;
-    u8 fillerD4[0xF8 - 0xD4];
-    u8 flagsF8; /* bit 0: object callbacks pending */
-    u8 fillerF9;
-    u8 maskFA;
-    u8 fieldFB;
-    u8 fillerFC[0x100 - 0xFC];
-    s16 speed100;
-    u8 filler102[0x10B - 0x102];
-    u8 field10B;
-    u8 filler10C[0x12A - 0x10C];
-    u8 byte12A;
-    u8 filler12B[0x1FC - 0x12B];
-    void *block1FC;
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u32 word208;
-    u8 filler20C[0x246 - 0x20C];
-    u8 byte246;
-    u8 filler247[0x28D - 0x247];
-    u8 byte28D;
-    u8 filler28E;
-    u8 byte28F;
-    u8 byte290;
-    u8 flags291;
-    u16 half292;
-    u8 filler294[0x2A8 - 0x294];
-    u8 flags2a8;
-    u8 flags2a9;
-    u8 filler2AA[0x2B6 - 0x2AA];
-    u16 half2B6;
-    u8 filler2B8[0x304 - 0x2B8];
-    void *map304;
-    u8 filler308[0x30C - 0x308];
-    void *task30C;
-    struct GfxTask *task310;
-    void *menu314;
-    u8 filler318[0x31C - 0x318];
-    void **slotRef31C;
-};
 
 extern const u8 gPairUnitStepTable[];
 extern const u16 gPairUnitSpriteTable[];
@@ -140,8 +95,8 @@ extern const u16 gPairUnitSpriteTable[];
  * gPairUnitStepTable. The step's low 7 bits index the (object id, sprite half6) pairs of gPairUnitSpriteTable,
  * moved on one pair for each step of field359's top 3 bits (the variant); the unit takes that id,
  * its sprite reloads its record and gets the half6 value. A step with bit 7 set is the last one:
- * it clears owner->byte290 and sets owner->byte246 bit 0; otherwise field355 counts on. */
-void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
+ * it clears owner->gfxState and sets owner->state246 bit 0; otherwise field355 counts on. */
+void pair_sub_load_record(struct Room *owner, struct PairSub *unit)
 {
     u8 step = gPairUnitStepTable[unit->field355 / 4];
     u32 last = step & 0x80;
@@ -154,8 +109,8 @@ void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
     unit->sprite->half6 = gPairUnitSpriteTable[(entry + ((unit->field359 >> 5) << 1)) + 1];
     if (last != 0)
     {
-        owner->byte290 = 0;
-        ((struct Bit0Only *)&owner->byte246)->b0 = 1;
+        owner->gfxState = 0;
+        ((struct Bit0Only *)&owner->state246.byte)->b0 = 1;
     }
     else
     {
@@ -167,7 +122,7 @@ void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
    stops the pair's movement, sets flags210 bits 1-2 and flags351 bit 6, clears field23B and
    mode352 bit 6, puts stateWord214 in mode 4, takes object id 0x1044 (the jump) with sprite mode 1
    and plays sound 0x38. */
-void setup_sub_unit(struct PairObj *obj, struct PairSub *brother)
+void setup_sub_unit(struct Room *obj, struct PairSub *brother)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     ((struct Bits35B *)&brother->flags35B)->bit4 = 0;
@@ -211,7 +166,7 @@ extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in
  * state bits, sets state 0x6B with flags351 bit 6 on the unit and its linked part, clears
  * field355 and plays sound 0x4A.
  */
-void set_unit_table_flags(struct PairObj *obj, struct PairSub *unit)
+void set_unit_table_flags(struct Room *obj, struct PairSub *unit)
 {
     s32 i;
 
@@ -245,7 +200,7 @@ void set_unit_table_flags(struct PairObj *obj, struct PairSub *unit)
  * pair's speed, calls the unit's method at table338 + 0x38 with 1, copies the pair's frame
  * (fieldFB / 8) to the unit's control block and plays sound 0x46.
  */
-void setup_unit_move(struct PairObj *obj, struct PairSub *unit)
+void setup_unit_move(struct Room *obj, struct PairSub *unit)
 {
     struct SubTable338 *table;
     void *self;
@@ -262,21 +217,21 @@ void setup_unit_move(struct PairObj *obj, struct PairSub *unit)
         unit->part388->field23B = 0;
     }
     obj_set_id((struct UnitObj *)unit, 0x1002);
-    motion_obj_set_move_target((struct FieldObj *)unit, 0x18, 0x75, obj->speed100);
+    motion_obj_set_move_target((struct FieldObj *)unit, 0x18, 0x75, obj->move100);
     table = unit->table338;
     self = (u8 *)unit + table->off38;
     method = table->func3C;
     method(self, 1);
     unit->field23B = 0;
     obj_setup_aux_1045((struct UnitObj *)unit);
-    unit->ctl36C->frame20 = obj->fieldFB >> 3;
+    unit->ctl36C->frame20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1); /* plays sound 0x46 */
 }
 
 /* Starts the pair's move 0x58: both subs take state 0x58 and flag bit 6 and clear field23B, the
  * lead sub is sent to the move target (0x18, 0x75) at the pair's speed and its motion method runs,
  * then the animation frame is set from fieldFB and sound 0x46 plays. */
-void setup_pair_move_58(struct PairObj *obj)
+void setup_pair_move_58(struct Room *obj)
 {
     u8 zero;
 
@@ -304,16 +259,16 @@ void setup_pair_move_58(struct PairObj *obj)
         b->field23B = zero;
     }
     obj_set_id((struct UnitObj *)obj->subA, 0x1002);
-    motion_obj_set_move_target((struct FieldObj *)obj->subA, 0x18, 0x75, obj->speed100);
+    motion_obj_set_move_target((struct FieldObj *)obj->subA, 0x18, 0x75, obj->move100);
     {
         struct SubTable338 *table = obj->subA->table338;
         u8 *self = (u8 *)obj->subA + table->off38;
         void (*method)(void *, u32) = table->func3C;
         method(self, 1);
     }
-    obj->word208 &= 0xFFFE7FFF;
+    *(u32 *)&obj->flags208 &= 0xFFFE7FFF;
     obj_setup_aux_1045((struct UnitObj *)obj->subA);
-    obj->subA->ctl36C->frame20 = obj->fieldFB >> 3;
+    obj->subA->ctl36C->frame20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1);
 }
 
@@ -323,7 +278,7 @@ void setup_pair_move_58(struct PairObj *obj)
  * to the unit's sprite and field239, sets up the pair's first OAM block (4) for unit A, sets
  * field355 to 0x46 and plays sound 0x56.
  */
-void init_sub_unit_table(struct PairObj *obj, struct PairSub *unit)
+void init_sub_unit_table(struct Room *obj, struct PairSub *unit)
 {
     struct PairSprite *sprite;
     u8 frame;
@@ -335,10 +290,10 @@ void init_sub_unit_table(struct PairObj *obj, struct PairSub *unit)
     ((struct StateLo3 *)&unit->stateWord214)->lo3 = 4;
     obj_set_id((struct UnitObj *)unit, 0x1030);
     sprite = unit->sprite;
-    frame = obj->fieldFB >> 3;
+    frame = obj->flagsFB >> 3;
     sprite->prio20 = frame;
     unit->field239 = frame;
-    obj_init_from_table(obj->oamBlocks[0], 4, (struct TileObj *)obj->subA, 0);
+    obj_init_from_table(obj->heapBufs[0], 4, (struct TileObj *)obj->subA, 0);
     unit->field355 = 0x46;
     set_slot_value(0x56, -1); /* plays sound 0x56 */
 }
@@ -348,7 +303,7 @@ void init_sub_unit_table(struct PairObj *obj, struct PairSub *unit)
  * sets the unit's id to 0x1001 (group54 == 0) or 0x1002, resets its sprite scale to 1.0 (0x100),
  * clears field23B, calls the unit's method at table338 + 0x80 with 1 and plays sound 0x49.
  */
-void release_unit(struct PairObj *obj, struct PairSub *unit)
+void release_unit(struct Room *obj, struct PairSub *unit)
 {
     s32 i;
     s32 id;
@@ -358,7 +313,7 @@ void release_unit(struct PairObj *obj, struct PairSub *unit)
     if (unit->ringFlags358 & UNIT_HAS_LINKED_PART)
         unit->part388->state = 0xF;
     for (i = 0; i < 8; i++)
-        obj_release_oam(obj->oamBlocks[i]);
+        obj_release_oam(obj->heapBufs[i]);
     if (unit->group54 == 0)
         id = 0x1001;
     else

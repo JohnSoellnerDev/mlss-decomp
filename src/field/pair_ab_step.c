@@ -1,6 +1,7 @@
 /* Pair starts for states 0x59 and 0x65 and the B-part step for states 0x59 to 0x6A. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/vt_slot.h"
 #include "struct/bit5.h"
 #include "struct/pair_frames.h"
@@ -103,7 +104,7 @@ struct PairSub
     struct PairVtbl *vt338;
     struct
     {
-        s8 index : 7; /* into PairObj.entries */
+        s8 index : 7; /* into Room.entries */
         u8 flag : 1;
     } __attribute__((packed)) slot33C;
     u8 filler33D[0x351 - 0x33D];
@@ -130,44 +131,6 @@ struct PairSub
     struct PairAux *attached36C;
 };
 
-struct PairObj
-{
-    u8 filler0[0x28];
-    struct PairSub *entries[12];
-    u8 filler58[0xD0 - 0x58];
-    u16 *keysD0;
-    u8 filler0D4[0xFA - 0xD4];
-    struct
-    {
-        u32 lo4 : 4; /* the links already reported */
-        u32 hi4 : 4;
-    } __attribute__((packed)) linkBitsFA;
-    u8 flagsFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x12A - 0x102];
-    u8 phase12A;
-    u8 filler12B[0x200 - 0x12B];
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 select20B;
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;
-    u8 filler247;
-    s16 pixX;
-    s16 pixY;
-    u8 filler24C[0x26E - 0x24C];
-    u16 timer26E;
-    s16 count270;
-    u16 timer272;
-    u8 filler274[0x2B8 - 0x274];
-    u8 flags2B8;
-    u8 filler2B9[0x304 - 0x2B9];
-    void *map304;
-};
 
 /* Party counters read by the pair moves. */
 struct PartyCounts
@@ -191,7 +154,7 @@ extern u16 gScaleTable132c[];
 extern s8 gSprite06Offsets[];
 extern s8 gPairZoomStepTable[];
 
-/* PairObj.flagsFB bit 2: half gravity, slower jumps */
+/* Room.flagsFB bit 2: half gravity, slower jumps */
 #define PAIR_SLOW_JUMP 4
 /* the gravity of a pair jump, halved by PAIR_SLOW_JUMP */
 #define PAIR_JUMP_GRAVITY 0xEE
@@ -199,7 +162,7 @@ extern s8 gPairZoomStepTable[];
 #define ZOOM_STEPS (gPairZoomStepTable + 1)
 
 /* Facing, slot shift and animation step for A at the start of a pair state. */
-static inline void pair_start_anim(struct PairObj *obj)
+static inline void pair_start_anim(struct Room *obj)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     obj_shift_state_slots((struct Obj *)obj->subA);
@@ -213,7 +176,7 @@ static inline void pair_start_anim(struct PairObj *obj)
  * part takes object id 0x103F, turns half around in group 1 and jumps 16 pixels; both frame bytes
  * become 0x0B, +0x272 gets the step delay and the pair action becomes 2.
  */
-void pair_ab_jump_start(struct PairObj *obj)
+void pair_ab_jump_start(struct Room *obj)
 {
     struct PairSub *a;
     struct PairSub *other;
@@ -231,7 +194,7 @@ void pair_ab_jump_start(struct PairObj *obj)
         other = obj->subB;
         mover = a;
     }
-    if (((struct Action246 *)&obj->state246)->action == 2)
+    if (obj->state246.bits.mode == 2)
     {
         struct PairAux *aux;
 
@@ -261,7 +224,7 @@ void pair_ab_jump_start(struct PairObj *obj)
     ((struct Bit1 *)&mover->flags35A)->b1 = 1;
     ((struct Bit6 *)&mover->flags212)->bit6 = 1;
     ((struct Bit0 *)&obj->flags208)->b0 = 0;
-    ((struct Bit7 *)&obj->select20B)->bit7 = 1;
+    ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     ((struct StateLo3 *)&mover->stateBits214)->lo3 = 1;
     if (obj->subA->group54 == 1)
         mover->dir24.dir += 4;
@@ -269,7 +232,7 @@ void pair_ab_jump_start(struct PairObj *obj)
     motion_obj_set_move_target((struct FieldObj *)mover, 16, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     mover->sprite->flags12.bits.mode = 1;
     mover->sprite->value20 = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
-    ((struct Action246 *)&obj->state246)->action = 2;
+    obj->state246.bits.mode = 2;
     set_slot_value(0x3C, -1);
 }
 
@@ -279,7 +242,7 @@ void pair_ab_jump_start(struct PairObj *obj)
  * A's spot. B then jumps 0x30 pixels plus the height A stands above it (at most the overlap of their
  * tops when their layer bits meet) and moves onto A's spot in MOVE_BY_FRAMES.
  */
-void pair_b_jump_to_a_65(struct PairObj *obj)
+void pair_b_jump_to_a_65(struct Room *obj)
 {
     s32 limit;
     struct PairSub *a;
@@ -289,7 +252,7 @@ void pair_b_jump_to_a_65(struct PairObj *obj)
     s32 height;
 
     pair_start_anim(obj);
-    ((struct Bit1 *)&obj->state246)->b1 = 0;
+    obj->state246.bits.bit1 = 0;
     obj->pixX = obj->subB->posX / 0x100;
     obj->pixY = obj->subB->posY / 0x100;
     obj->subB->posX &= ~0xFF;
@@ -330,7 +293,7 @@ void pair_b_jump_to_a_65(struct PairObj *obj)
     motion_obj_set_move_target((struct FieldObj *)obj->subB, height, (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x35 : 0x6B, obj->move100);
     contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
         (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
-    ((struct Bit7 *)&obj->select20B)->bit7 = 1;
+    ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x2B, -1);
 }
 
@@ -344,7 +307,7 @@ void pair_b_jump_to_a_65(struct PairObj *obj)
  * lands it; 0x61 to 0x64 go to pair_b_state_4d_64_step. The pair's delay +0x272 ends 0x59/0x5A
  * (slot 0) and 0x5C to 0x5F (slot 0xD6).
  */
-void pair_ab_step_59_6a(struct PairObj *obj)
+void pair_ab_step_59_6a(struct Room *obj)
 {
     struct PairSub *b;
 
@@ -563,7 +526,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 struct PairSub *subB4;
                 u8 *state;
 
-                state = &obj->state246;
+                state = &obj->state246.byte;
                 if (!(*state & 2))
                 {
                     if (obj_compare_depth((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA) != 0)
@@ -600,7 +563,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                     subB5->dir2 = subB5->dir24.dir << 5;
                 }
                 pair_turn_and_sample((struct SceneObj *)obj, 0);
-                obj->select20B &= 0x7F;
+                obj->flags20B &= 0x7F;
                 if (obj->flags20A & 2)
                     pair_ab_jump_start(obj);
                 break;
@@ -753,7 +716,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 ((struct BitsLo5 *)&(*slotB)->flags20D)->bit6 = 1;
                 ((struct Bit1 *)&(*slotB)->flags35A)->b1 = 0;
                 ((struct Bit3 *)&(*slotA)->flags35B)->bit3 = 1;
-                obj->select20B &= 0x7F;
+                obj->flags20B &= 0x7F;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
                 update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
                 pair_turn_and_sample((struct SceneObj *)obj, 0);
@@ -798,10 +761,10 @@ void pair_ab_step_59_6a(struct PairObj *obj)
 
             sprite = partner->sprite;
             steps = ZOOM_STEPS;
-            sprite->unk4 = steps[(s16)obj->timer26E] << 4;
+            sprite->unk4 = steps[obj->timer26E] << 4;
         }
             obj->timer26E += 1 << (((u32)obj->flags20A << 30) >> 31);
-            if (obj->timer26E <= 0x10)
+            if ((u16)obj->timer26E <= 0x10)
                 break;
             partner->state4 = 0x5E;
             mover->state4 = 0x5E;
@@ -811,10 +774,10 @@ void pair_ab_step_59_6a(struct PairObj *obj)
             ((struct Bit6 *)&mover->flags20D)->bit6 = 0;
             break;
         case 0x5E:
-            partner->sprite->unk6 = gSprite06Offsets[(s16)obj->timer26E] << 4;
+            partner->sprite->unk6 = gSprite06Offsets[obj->timer26E] << 4;
             if (partner->sprite->unk6 > 0xFF)
                 partner->unk23B = 0;
-            if (obj->timer26E <= 0x10)
+            if ((u16)obj->timer26E <= 0x10)
                 obj->timer26E += 1 << (((u32)obj->flags20A << 30) >> 31);
             obj->count270 += 0x400 << (((u32)obj->flags20A << 30) >> 31);
             if (obj->count270 <= 0x11FF)
@@ -826,7 +789,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
             ((struct Bit6 *)&mover->flags20D)->bit6 = 1;
             break;
         case 0x5F:
-            partner->sprite->unk6 = gSprite06Offsets[(s16)obj->timer26E] << 4;
+            partner->sprite->unk6 = gSprite06Offsets[obj->timer26E] << 4;
             if (partner->sprite->unk6 > 0xFF)
                 partner->unk23B = 0;
             if (!(mover->stateBits214 & 7))
@@ -842,7 +805,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                     }
                 }
             }
-            else if ((s16)obj->timer26E == 0xE)
+            else if (obj->timer26E == 0xE)
             {
                 ((struct StateLo3 *)&mover->stateBits214)->lo3 = 0;
                 obj_set_id((struct UnitObj *)mover, 0x1002);
@@ -850,10 +813,10 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 obj_init_motion((struct FieldObj *)mover, 0, -1, -1);
                 mover->unk24C = partner->posZ;
             }
-            if (obj->timer26E <= 0x10)
+            if ((u16)obj->timer26E <= 0x10)
             {
                 obj->timer26E += 1 << (((u32)obj->flags20A << 30) >> 31);
-                if (obj->timer26E <= 0x10)
+                if ((u16)obj->timer26E <= 0x10)
                     break;
             }
             if (mover->unk25C != -1)
@@ -909,10 +872,10 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 ((struct Bit1 *)&mover->flags35A)->b1 = 0;
                 ((struct HalfBit3 *)&partner->flags35B)->bit3 = 0;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
-                obj->select20B &= 0x7F;
+                obj->flags20B &= 0x7F;
                 ((struct Bit0 *)&obj->flags208)->b0 = 1;
-                ((struct Action246 *)&obj->state246)->action = 0;
-                ((struct Bit4 *)&obj->select20B)->bit4 = 0;
+                obj->state246.bits.mode = 0;
+                ((struct Bit4 *)&obj->flags20B)->bit4 = 0;
                 update_linked_pos((struct Obj *)mover, (struct Obj **)obj->entries, 0, 0);
                 pair_turn_and_sample((struct SceneObj *)obj, 0);
                 if (mover->posZB < 0)

@@ -1,6 +1,8 @@
 /* Pair start for state 0x6C and the step for states 0x6C to 0x76. */
 
 #include "global.h"
+#include "struct/room.h"
+#include "struct/field_obj.h"
 #include "struct/vt_slot.h"
 #include "struct/bit5.h"
 #include "struct/pair_frames.h"
@@ -106,7 +108,7 @@ struct PairSub
     struct PairVtbl *vt338;
     struct
     {
-        s8 index : 7; /* into PairObj.entries */
+        s8 index : 7; /* into Room.entries */
         u8 flag : 1;
     } __attribute__((packed)) slot33C;
     u8 filler33D[0x351 - 0x33D];
@@ -133,44 +135,6 @@ struct PairSub
     struct PairAux *attached36C;
 };
 
-struct PairObj
-{
-    u8 filler0[0x28];
-    struct PairSub *entries[12];
-    u8 filler58[0xD0 - 0x58];
-    u16 *keysD0;
-    u8 filler0D4[0xFA - 0xD4];
-    struct
-    {
-        u32 lo4 : 4; /* the links already reported */
-        u32 hi4 : 4;
-    } __attribute__((packed)) linkBitsFA;
-    u8 flagsFB;
-    u8 filler0FC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x12A - 0x102];
-    u8 phase12A;
-    u8 filler12B[0x200 - 0x12B];
-    struct PairSub *subA;
-    struct PairSub *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 select20B;
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;
-    u8 filler247;
-    s16 pixX;
-    s16 pixY;
-    u8 filler24C[0x26E - 0x24C];
-    u16 timer26E;
-    s16 count270;
-    u16 timer272;
-    u8 filler274[0x2B8 - 0x274];
-    u8 flags2B8;
-    u8 filler2B9[0x304 - 0x2B9];
-    void *map304;
-};
 
 
 /* PairSub byte 0x26: bits 2-3 */
@@ -199,7 +163,7 @@ extern struct CellRecord gRomCellRecord[];
 extern u16 gRomCellMasks[];
 
 /* Facing, slot shift and animation step for A at the start of a pair state. */
-static inline void pair_start_anim(struct PairObj *obj)
+static inline void pair_start_anim(struct Room *obj)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     obj_shift_state_slots((struct Obj *)obj->subA);
@@ -211,7 +175,7 @@ static inline void pair_start_anim(struct PairObj *obj)
  * 0x104D and B 0x1026 (sprite mode 4), A's sprite +0x20 and +0x239 become 8, the pair action
  * becomes 5 and slot 0x157 is set.
  */
-void pair_begin_state_6c(struct PairObj *obj)
+void pair_begin_state_6c(struct Room *obj)
 {
     pair_start_anim(obj);
     {
@@ -238,7 +202,7 @@ void pair_begin_state_6c(struct PairObj *obj)
     obj_setup_aux_sprite((struct UnitObj *)obj->subB, 2);
     obj->timer26E = 0;
     ((struct Bit0 *)&obj->flags208)->b0 = 0;
-    ((struct Bit7 *)&obj->select20B)->bit7 = 1;
+    ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     ((struct StateLo3 *)&obj->subA->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)obj->subA, 0x104D);
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
@@ -248,7 +212,7 @@ void pair_begin_state_6c(struct PairObj *obj)
         a->sprite->value20 = 8;
         a->field239 = 8;
     }
-    ((struct Action246 *)&obj->state246)->action = 5;
+    obj->state246.bits.mode = 5;
     set_slot_value(0x157, -1);
 }
 
@@ -259,7 +223,7 @@ static inline void play_pair_sound(u32 id)
 }
 
 /* Pair states 0x6C-0x76: both parts step, then part B's state picks how the step ends (mode). */
-void pair_state_6c_76_step(struct PairObj *obj)
+void pair_state_6c_76_step(struct Room *obj)
 {
     u32 moved;
     u32 mode;
@@ -326,13 +290,13 @@ void pair_state_6c_76_step(struct PairObj *obj)
             idx = obj_link_index((struct Obj *)(*slotA));
             if (idx >= 0)
             {
-                u32 linked = obj->linkBitsFA.lo4;
+                u32 linked = obj->linkFA.bits.lo4;
                 s32 bit = 1 << idx;
 
                 if (!(linked & bit))
                 {
                     layer3_entries_by_attr(obj->map304, idx);
-                    obj->linkBitsFA.lo4 |= bit;
+                    obj->linkFA.bits.lo4 |= bit;
                     play_pair_sound(0x53);
                 }
             }
@@ -460,7 +424,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
             break;
         }
         {
-            u16 *keys = obj->keysD0;
+            u16 *keys = obj->keys;
             struct PairSub **slotB = &obj->subB;
 
             if (*keys & (*slotB)->frames->keys)
@@ -691,7 +655,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
                         {
                             if (a3->posX == a3->savedX34 && a3->posY == a3->savedY38)
                             {
-                                if ((obj->entries[a3->slot33C.index]->state20E & 0x38) == 0x28)
+                                if ((obj->entries[a3->slot33C.index]->flags20E & 0x38) == 0x28)
                                 {
                                     struct PairSub *b = obj->subB;
 
@@ -745,7 +709,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
             }
             else if ((s16)obj->subB->state4 == 0x70)
             {
-                u16 mask = *obj->keysD0 & 0xF0;
+                u16 mask = *obj->keys & 0xF0;
 
                 if (mask)
                 {
@@ -760,7 +724,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
                     if (i == 0)
                         mode = 1;
                 }
-                if (*obj->keysD0 & obj->subA->frames->keys)
+                if (*obj->keys & obj->subA->frames->keys)
                     mode = 1;
             }
         }
@@ -964,13 +928,13 @@ void pair_state_6c_76_step(struct PairObj *obj)
                 ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 0;
                 ((struct Bit6 *)&obj->subB->flags20D)->bit6 = 1;
                 ((struct Bit1 *)&obj->subB->flags35A)->b1 = 0;
-                ((struct Action246 *)&obj->state246)->action = 0;
+                obj->state246.bits.mode = 0;
                 ((struct Bit0 *)&obj->flags208)->b0 = 1;
-                obj->select20B &= 0x7F;
+                obj->flags20B &= 0x7F;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
-                if (obj->select20B & 0x40)
+                if (obj->flags20B & 0x40)
                 {
-                    ((struct HalfBit6 *)&obj->select20B)->bit6 = 0;
+                    ((struct HalfBit6 *)&obj->flags20B)->bit6 = 0;
                     ((struct Bit4 *)&obj->flags2B8)->bit4 = 0;
                     ((struct Bit3 *)&obj->subA->flags20D)->bit3 = 1;
                     ((struct Bit3 *)&obj->subB->flags20D)->bit3 = 1;

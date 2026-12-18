@@ -626,7 +626,7 @@ void pair_frame_update(struct CtPair *room)
     {
         if (room->flags2B8 & 0x10)
         {
-            update_sub_pair((struct PairObj *)room);
+            update_sub_pair((struct Room *)room);
             if (!(room->subs[0]->flags353 & 2))
                 update_linked_pos((struct Obj *)room->subs[0], (struct Obj **)room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
             if ((room->flags208 & 0x10) && !(room->subs[1]->flags353 & 2))
@@ -741,7 +741,7 @@ void pair_frame_update(struct CtPair *room)
                 }
             }
         }
-        mark_link_entry((struct PairObj *)room, (struct Obj *)room->subs[0]);
+        mark_link_entry((struct Room *)room, (struct Obj *)room->subs[0]);
         if (!(room->flags2B8 & 0x10))
         {
             if (!locked)
@@ -796,8 +796,8 @@ void pair_frame_update(struct CtPair *room)
             update_sub_frame(room, room->subs[1]);
             if (!(room->flags2B8 & 0x10) && (room->subs[1]->flags353 & 8))
                 update_facing_bits((struct Obj *)room->subs[1]);
-            scan_ledge_contact((struct PairObj *)room, (struct PairSub *)room->subs[0]);
-            scan_ledge_contact((struct PairObj *)room, (struct PairSub *)room->subs[1]);
+            scan_ledge_contact((struct Room *)room, (struct PairSub *)room->subs[0]);
+            scan_ledge_contact((struct Room *)room, (struct PairSub *)room->subs[1]);
         }
         else if (!(room->flags2B8 & 0x10))
         {
@@ -864,7 +864,7 @@ void pair_frame_update(struct CtPair *room)
                 && room->subs[0]->z + room->subs[0]->zStep < room->subs[1]->z + room->subs[1]->zStep
                 && obj_compare_depth((struct FieldObj *)room->subs[0], (struct FieldObj *)room->subs[1]))
                 ((struct CtBit5 *)&room->flags208)->bit5 = 1;
-            scan_ledge_contact((struct PairObj *)room, (struct PairSub *)room->subs[0]);
+            scan_ledge_contact((struct Room *)room, (struct PairSub *)room->subs[0]);
         }
         if (!(room->flagsF9 & 0x30))
         {

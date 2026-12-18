@@ -675,7 +675,7 @@ struct PairChild
     u16 unk48;
 };
 
-struct PairObj
+struct PairBanner
 {
     u32 unk0;
     struct PairChild *unk4;
@@ -704,7 +704,7 @@ static inline void load_pair_record(void *sprite, s16 *table)
    current language's record from gAnimLangPairChildA (gSys[0x8C0] is the language). For levels
    1-4 the second part gets the language's record from gAnimLangPairChildB and the third the
    level's digit (record level + 0x44). Each shown part starts its script from the beginning. */
-void obj_init_pair(struct PairObj *banner, u32 level)
+void obj_init_pair(struct PairBanner *banner, u32 level)
 {
     banner->unk0 = 1;
     load_pair_record(banner->unk4->unk10, gAnimLangPairChildA);

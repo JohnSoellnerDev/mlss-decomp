@@ -51,7 +51,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/pair_anim_src.h"
-#include "struct/pair_anim.h"
 #include "struct/ct_link.h"
 #include "struct/ct_mid.h"
 #include "struct/ct_sprite.h"
@@ -846,13 +845,13 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
     case 8:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
         if (sub->unk33E != -1 && (obj->subs[sub->unk33E]->unk20E & 0x38) == 0x20)
-            pair_switch_active_part((struct PairObj *)obj, (struct PairSub *)sub);
+            pair_switch_active_part((struct Room *)obj, (struct PairSub *)sub);
         else
-            pair_sub_jump_state_3e((struct PairObj *)obj, (struct PairSub *)sub);
+            pair_sub_jump_state_3e((struct Room *)obj, (struct PairSub *)sub);
         break;
     case 10:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-        pair_part_start_move((struct PairObj *)obj, (struct PairSub *)sub);
+        pair_part_start_move((struct Room *)obj, (struct PairSub *)sub);
         break;
     case 13:
         reset_slot_50((struct SceneObj *)obj);
@@ -1569,22 +1568,22 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
                     stageMode = obj->flags246 & 0x1C;
                     if (stageMode == 4)
-                        pair_start_state_2e((struct PairObj *)obj);
+                        pair_start_state_2e((struct Room *)obj);
                     else if (stageMode == 8)
-                        pair_b_jump_to_a_65((struct PairObj *)obj);
+                        pair_b_jump_to_a_65((struct Room *)obj);
                     else
-                        pair_start_state_10((struct PairObj *)obj);
+                        pair_start_state_10((struct Room *)obj);
                     break;
                 case 3:
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
                     if ((obj->flags246 & 0x1C) == 0xC)
-                        pair_b_jump_onto_a_40((struct PairObj *)obj);
+                        pair_b_jump_onto_a_40((struct Room *)obj);
                     else
-                        pair_start_state_1d((struct PairObj *)obj);
+                        pair_start_state_1d((struct Room *)obj);
                     break;
                 case 7:
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
-                    pair_b_jump_onto_a_51((struct PairObj *)obj);
+                    pair_b_jump_onto_a_51((struct Room *)obj);
                     break;
                 }
             }
@@ -1660,7 +1659,7 @@ void dispatch_sub_state(struct SceneObj *obj)
             {
                 if (test_flag(gSaveData + 0x38C, 0, 0x206))
                 {
-                    pair_start_state_3b((struct PairObj *)obj);
+                    pair_start_state_3b((struct Room *)obj);
                     break;
                 }
             }
@@ -1668,16 +1667,16 @@ void dispatch_sub_state(struct SceneObj *obj)
             {
                 if (test_flag(gSaveData + 0x38C, 0, 0x207))
                 {
-                    pair_ab_jump_start((struct PairObj *)obj);
+                    pair_ab_jump_start((struct Room *)obj);
                     break;
                 }
             }
-            pair_state_80_start((struct PairObj *)obj);
+            pair_state_80_start((struct Room *)obj);
         }
         else if (pair_mode == 4)
-            pair_start_state_37((struct PairObj *)obj);
+            pair_start_state_37((struct Room *)obj);
         else if (pair_mode == 0x10)
-            set_sub_pair_state_49((struct PairObj *)obj);
+            set_sub_pair_state_49((struct Room *)obj);
         else
             obj_enter_stage4_slot((struct UnitObj *)obj->subB, (((u8 *)&obj->unkFA)[1] >> 2) & 1);
         break;
@@ -1688,24 +1687,24 @@ void dispatch_sub_state(struct SceneObj *obj)
             if (obj->subB->unk54 == 0)
             {
                 if (test_flag(gSaveData + 0x38C, 0, 0x20A))
-                    pair_begin_state_6c((struct PairObj *)obj);
+                    pair_begin_state_6c((struct Room *)obj);
                 else
-                    pair_state_90_start((struct PairObj *)obj);
+                    pair_state_90_start((struct Room *)obj);
             }
             else
             {
                 if (test_flag(gSaveData + 0x38C, 0, 0x20B))
-                    pair_state_77_start((struct PairObj *)obj);
+                    pair_state_77_start((struct Room *)obj);
                 else
-                    pair_start_linked_parts((struct PairObj *)obj);
+                    pair_start_linked_parts((struct Room *)obj);
             }
         }
         else if (pair_mode == 8)
-            init_sub_pair((struct PairObj *)obj);
+            init_sub_pair((struct Room *)obj);
         else if (pair_mode == 4)
-            pair_start_state_3a((struct PairObj *)obj);
+            pair_start_state_3a((struct Room *)obj);
         else if (pair_mode == 0x10)
-            init_sub_pair((struct PairObj *)obj);
+            init_sub_pair((struct Room *)obj);
         else
             obj_enter_stage4_aux((struct UnitObj *)obj->subB);
         break;
@@ -2423,10 +2422,10 @@ static inline void pair_sub_set_land_id(struct PairSub *sub)
     obj_set_id((struct UnitObj *)sub, id);
 }
 
-struct PairObj
+struct Room
 {
     u8 filler0[0x1C];
-    struct PairAnim *anim;
+    struct SceneTable *table;
     u8 filler20[0x28 - 0x20];
     u32 entries[32];
     u8 filler0A8[0xE0 - 0xA8];
@@ -2490,7 +2489,7 @@ struct PairObj
  * along and other lies in front, the object enters mode 2 (step 0x10), both subs' flags351 bit 6
  * are set and the pair goes to mode 7. Returns 1 when it engaged, else 0.
  */
-u32 try_engage_pair(struct PairObj *obj, struct PairSub *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
+u32 try_engage_pair(struct Room *obj, struct PairSub *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
     struct ZoneEntry *zone;
     u8 otherFlags;
@@ -2533,7 +2532,7 @@ u32 try_engage_pair(struct PairObj *obj, struct PairSub *other, u8 engage, u8 zo
 }
 
 /* One frame of a paired object's movement: mode 7 is frozen while obj->unk264 is set. Mode 5 ramps the speed up over 16 steps and sets both halves' timers; any other mode takes the speed from the terrain under the lead half or from the mode's table. The move is applied to the lead half (and to the partner too when it is linked), then the landing and slope checks run. */
-void pair_ring_pair_step(struct PairObj *obj)
+void pair_ring_pair_step(struct Room *obj)
 {
   s32 speed;
   s32 moveX;
@@ -2769,7 +2768,7 @@ void pair_ring_pair_step(struct PairObj *obj)
    ends, each sub's pending offsets (unk18, unk40) are folded into unk14/unk3C unless flagFB
    bit 2 keeps them, its flags are reset, and the pair turns to face (pair_turn_and_sample);
    otherwise the subs' screen bounds are checked. */
-void update_sub_pair(struct PairObj *obj)
+void update_sub_pair(struct Room *obj)
 {
     u8 keepOffsets;
 
@@ -2850,7 +2849,7 @@ void update_sub_pair(struct PairObj *obj)
    map, in pixels (8.8 position minus height). Off the map sets the sub's flags353 bit 1; on the map
    clears it and sets flags20D bit 6 unless the pair's flagFB bit 2 is set. B's height uses A's
    pending offset (unk18). */
-void update_sub_bounds(struct PairObj *obj)
+void update_sub_bounds(struct Room *obj)
 {
     struct PairSub *sub;
     s32 x;

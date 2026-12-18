@@ -369,7 +369,7 @@ void apply_display_state(struct SceneObj *obj)
         {
             if ((gSys.keyMask & 0xF0) == 0xF0)
             {
-                pair_ring_pair_step((struct PairObj *)obj);
+                pair_ring_pair_step((struct Room *)obj);
             }
             else if ((obj->flags246 & 0x1C) == 0x14)
             {
@@ -875,7 +875,7 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
     obj->half2AA = other->unk22C & 0x3FF;
     set_slot_value(gSlotValueByMode[(((u32)obj->flags2A9 << 27) >> 29) * 2 + lead->unk54], -1);
     set_flags2a9_bits67(&obj->flags2A9, f);
-    set_sub_pair_action((struct PairObj *)obj, 0, 1);
+    set_sub_pair_action((struct Room *)obj, 0, 1);
 }
 
 static inline void set_flags2a8_bit5(u8 *flags, u32 v)

@@ -7,7 +7,7 @@
 struct BigObj;
 struct Obj;
 struct ObjList;
-struct PairObj;
+struct PairBanner;
 struct Timer;
 struct TweenObj;
 
@@ -21,7 +21,7 @@ u32 obj_script_step(struct BigObj *obj);
 void tween_groups_obj_start_move(struct BigObj *obj, s32 height, s32 length, u8 oneWay);
 void tween_groups_obj_step_move(struct BigObj *obj);
 u32 *create_obj_group_5005(u32 *table);
-void obj_init_pair(struct PairObj *banner, u32 level);
+void obj_init_pair(struct PairBanner *banner, u32 level);
 u32 *create_obj_group_5001(u32 *table);
 void init_obj_table_classes(u32 *table);
 struct BigObj *create_obj_group_500b(struct BigObj *obj);

@@ -1,6 +1,8 @@
 /* Pair start for state 0x77 and the push and carry states 0x77 to 0x7F. */
 
 #include "global.h"
+#include "struct/room.h"
+#include "struct/field_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
@@ -24,7 +26,7 @@
 #include "struct/pair_vtbl.h"
 
 /* One part (bro) of the pair. */
-struct PairPart
+struct PairSub
 {
     u8 filler0;
     s8 unk1;
@@ -92,44 +94,6 @@ struct PairPart
     struct PairSprite *rec;
 };
 
-struct PairObj
-{
-    u8 filler0[0x28];
-    void *entries[(0xD0 - 0x28) / 4];
-    u16 *tileD0;
-    u8 fillerD4[0xFA - 0xD4];
-    u8 linkFA;
-    u8 flagsFB;
-    u8 fillerFC[0x100 - 0xFC];
-    s16 move100;
-    u8 filler102[0x10B - 0x102];
-    u8 entryCount10B;
-    u8 filler10C[0x12A - 0x10C];
-    u8 phase12A;
-    u8 filler12B[0x200 - 0x12B];
-    struct PairPart *subA;
-    struct PairPart *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
-    u8 filler20C[0x246 - 0x20C];
-    u8 state246;
-    u8 filler247[0x26A - 0x247];
-    u8 flags26A;
-    u8 filler26B[0x26E - 0x26B];
-    s16 timer26E;
-    u16 counter270;
-    u16 delay272;
-    u8 filler274[0x304 - 0x274];
-    void *layer304;
-};
-
-struct Lo4BitsP
-{
-    u8 lo4 : 4;
-    u8 rest : 4;
-} __attribute__((packed));
 
 /* A key tick of timer26E and the record B loads at that tick. */
 struct TimerEntry
@@ -143,7 +107,7 @@ extern struct TimerEntry gRomTimerTable[];
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 
 /* Steps the state slots and the animation of A (which bit 0) and/or B (which 2 or 3). */
-static inline void pair_shift_advance(struct PairObj *obj, u8 which)
+static inline void pair_shift_advance(struct Room *obj, u8 which)
 {
     if (which & 1)
     {
@@ -160,10 +124,10 @@ static inline void pair_shift_advance(struct PairObj *obj, u8 which)
 /* Starts the pair's state 0x77: both parts show frame 0x0D, both get the busy flags, B gets its
    aux sprite, A and B get the ids 0x1034 and 0x1040, the pair's state bits 2-4 become 6 and
    slot 0x87 is set. */
-void pair_state_77_start(struct PairObj *obj)
+void pair_state_77_start(struct Room *obj)
 {
-    struct PairPart **pa;
-    struct PairPart **pb;
+    struct PairSub **pa;
+    struct PairSub **pb;
     u8 *fa;
     u8 *fb;
     u16 zero;
@@ -179,17 +143,17 @@ void pair_state_77_start(struct PairObj *obj)
     fa[0] = 0xD;
     fb[0] = 0xD;
     {
-        struct PairPart *b = *pb;
+        struct PairSub *b = *pb;
         (*pa)->state4 = 0x77;
         b->state4 = 0x77;
     }
     {
-        struct PairPart *b = *pb;
+        struct PairSub *b = *pb;
         ((struct Bits8 *)&(*pa)->flags351)->b6 = 1;
         ((struct Bits8 *)&b->flags351)->b6 = 1;
     }
     {
-        struct PairPart *b = *pb;
+        struct PairSub *b = *pb;
         ((struct Bits8 *)&(*pa)->flags358)->b3 = 1;
         ((struct Bits8 *)&b->flags358)->b3 = 1;
     }
@@ -199,7 +163,7 @@ void pair_state_77_start(struct PairObj *obj)
     ((struct Bits8 *)&(*pb)->flags35A)->b1 = 1;
     obj_setup_aux_sprite((struct UnitObj *)(*pb), 2);
 
-    ((struct Bits8 *)&obj->flags26A)->b6 = 0;
+    ((struct Bits8 *)&obj->slotUse.bytes[0])->b6 = 0;
     obj->timer26E = zero;
     ((struct Bits8 *)&obj->flags208)->b0 = 0;
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
@@ -207,26 +171,26 @@ void pair_state_77_start(struct PairObj *obj)
     obj_set_id((struct UnitObj *)(*pa), 0x1034);
     ((struct Lo3Bits *)&(*pb)->state214)->lo3 = 4;
     obj_set_id((struct UnitObj *)(*pb), 0x1040);
-    ((struct Mid3Bits *)&obj->state246)->mid3 = 6;
+    obj->state246.bits.mode = 6;
     set_slot_value(0x87, -1);
 }
 
 /* Marks the link of a part in the pair's link bits (low nibble of linkFA) the first time the part
    stands on it: the layer-3 entries with that attribute are updated and slot 0x53 is set. */
-static inline void pair_mark_link(struct PairObj *obj, struct PairPart *sub)
+static inline void pair_mark_link(struct Room *obj, struct PairSub *sub)
 {
     s32 idx = obj_link_index((struct Obj *)sub);
 
     if (idx >= 0)
     {
-        struct Lo4BitsP *bits = (struct Lo4BitsP *)&obj->linkFA;
+        struct RoomLinkFABits *bits = &obj->linkFA.bits;
         s32 mask;
 
         if (!(bits->lo4 & (mask = 1 << idx)))
         {
             u32 lo;
 
-            layer3_entries_by_attr(obj->layer304, idx);
+            layer3_entries_by_attr(obj->map304, idx);
             lo = bits->lo4;
             bits->lo4 = lo | mask;
             set_slot_value(0x53, -1);
@@ -238,25 +202,25 @@ static inline void pair_mark_link(struct PairObj *obj, struct PairPart *sub)
    take the move offset of the tile they stand on, step, run their frame routines and stay linked;
    B's state then decides the next step. When the move ends (settle != 0) both parts get their
    speed, ids and flags back; settle == 1 also starts B moving onto A. */
-void pair_state_7a_7f(struct PairObj *obj)
+void pair_state_7a_7f(struct Room *obj)
 {
     s32 settle;
 
     if (obj->phase12A > 1)
     {
-        struct PairPart *a = obj->subA;
+        struct PairSub *a = obj->subA;
 
         if ((u16)(a->state4 - 0x7A) <= 1 && obj->subB->state4 > 0x79 && obj->subB->state4 <= 0x7B)
         {
             u16 ofsX = 0;
             u16 ofsY = 0;
             u8 dir;
-            struct PairPart **slotA;
-            struct PairPart **slotB;
+            struct PairSub **slotA;
+            struct PairSub **slotB;
 
-            if (!(a->flags351 & 0x40) && obj->tileD0 != NULL)
+            if (!(a->flags351 & 0x40) && obj->keys != NULL)
             {
-                u32 code = (*obj->tileD0 & 0xF0) >> 4;
+                u32 code = (*obj->keys & 0xF0) >> 4;
 
                 dir = gNibbleDirTable[code];
                 if (dir != 0xFF)
@@ -267,32 +231,32 @@ void pair_state_7a_7f(struct PairObj *obj)
             }
             slotA = &obj->subA;
             {
-                struct PairPart *a1 = *slotA;
+                struct PairSub *a1 = *slotA;
                 slotB = &obj->subB;
                 (*slotB)->ofsX242 = ofsX;
                 a1->ofsX242 = ofsX;
             }
             {
-                struct PairPart *a1 = *slotA;
+                struct PairSub *a1 = *slotA;
                 (*slotB)->ofsY244 = ofsY;
                 a1->ofsY244 = ofsY;
             }
             if (ofsX != 0 || ofsY != 0)
             {
                 {
-                    struct PairPart *a1 = *slotA;
+                    struct PairSub *a1 = *slotA;
                     (*slotB)->state4 = 0x7B;
                     a1->state4 = 0x7B;
                 }
                 {
-                    struct PairPart *a1 = *slotA;
+                    struct PairSub *a1 = *slotA;
                     (*slotB)->byte2 = dir;
                     a1->byte2 = dir;
                 }
             }
             else
             {
-                struct PairPart *a1 = *slotA;
+                struct PairSub *a1 = *slotA;
                 (*slotB)->state4 = 0x7A;
                 a1->state4 = 0x7A;
             }
@@ -315,7 +279,7 @@ void pair_state_7a_7f(struct PairObj *obj)
         }
         {
             u8 zero = 0;
-            struct PairPart **slotA = &obj->subA;
+            struct PairSub **slotA = &obj->subA;
             u8 engaged;
 
             engaged = try_engage_pair(obj, *slotA, (*slotA)->state4 == 0x7B, 1, zero);
@@ -323,9 +287,9 @@ void pair_state_7a_7f(struct PairObj *obj)
                 try_engage_pair(obj, obj->subB, (*slotA)->state4 == 0x7B, 1, engaged);
         }
         {
-            struct PairPart *b = obj->subB;
-            struct PairPart *lead;
-            struct PairPart *follow;
+            struct PairSub *b = obj->subB;
+            struct PairSub *lead;
+            struct PairSub *follow;
             s32 x;
             s32 y;
 
@@ -378,8 +342,8 @@ void pair_state_7a_7f(struct PairObj *obj)
        goes back to 0x7C and stops. */
     settle = 0;
     {
-        struct PairPart **slotA = &obj->subA;
-        struct PairPart *a = *slotA;
+        struct PairSub **slotA = &obj->subA;
+        struct PairSub *a = *slotA;
 
         switch (a->state4)
         {
@@ -392,7 +356,7 @@ void pair_state_7a_7f(struct PairObj *obj)
         case 0x7D:
             if (a->entry25C >= 0)
             {
-                struct PairPart *a2;
+                struct PairSub *a2;
 
                 a->state4 = 0x7C;
                 a2 = *slotA;
@@ -403,8 +367,8 @@ void pair_state_7a_7f(struct PairObj *obj)
         }
     }
     {
-        struct PairPart **slotB = &obj->subB;
-        struct PairPart *b = *slotB;
+        struct PairSub **slotB = &obj->subB;
+        struct PairSub *b = *slotB;
 
         switch (b->state4)
         {
@@ -417,7 +381,7 @@ void pair_state_7a_7f(struct PairObj *obj)
         case 0x7D:
             if (b->entry25C >= 0)
             {
-                struct PairPart *b2;
+                struct PairSub *b2;
 
                 b->state4 = 0x7C;
                 b2 = *slotB;
@@ -467,8 +431,8 @@ void pair_state_7a_7f(struct PairObj *obj)
                 break;
             }
             {
-                u16 *tile = obj->tileD0;
-                struct PairPart **slotB = &obj->subB;
+                u16 *tile = obj->keys;
+                struct PairSub **slotB = &obj->subB;
 
                 if (*tile & ((u16 *)(*slotB)->frames)[2])
                     break;
@@ -480,12 +444,12 @@ void pair_state_7a_7f(struct PairObj *obj)
                 }
                 sound_stop_song(0x156);
                 {
-                    struct PairPart *b = *slotB;
+                    struct PairSub *b = *slotB;
                     obj->subA->state4 = 0x78;
                     b->state4 = 0x78;
                 }
                 {
-                    struct PairPart *b = *slotB;
+                    struct PairSub *b = *slotB;
                     b->vtbl->step38.fn((u8 *)b + b->vtbl->step38.offset, 1);
                 }
                 (*slotB)->sprite->flags12.bits.mode = 1;
@@ -494,14 +458,14 @@ void pair_state_7a_7f(struct PairObj *obj)
             break;
         case 0x78:
         {
-            struct PairPart **slotB = &obj->subB;
-            struct PairPart *b = *slotB;
+            struct PairSub **slotB = &obj->subB;
+            struct PairSub *b = *slotB;
 
             if (!(b->sprite->flags12.byte & 8))
                 break;
             ((struct Lo3Bits *)&b->state214)->lo3 = 0;
             {
-                struct PairPart *b2 = *slotB;
+                struct PairSub *b2 = *slotB;
                 obj->subA->state4 = 0x79;
                 b2->state4 = 0x79;
             }
@@ -511,11 +475,11 @@ void pair_state_7a_7f(struct PairObj *obj)
         }
         case 0x79:
         {
-            struct PairPart **slotB = &obj->subB;
-            struct PairPart *b = *slotB;
+            struct PairSub **slotB = &obj->subB;
+            struct PairSub *b = *slotB;
             struct PairSprite *rec = b->rec;
-            struct PairPart **slotA;
-            void **entry;
+            struct PairSub **slotA;
+            struct FieldObj **entry;
             s32 i;
 
             if (rec->byte21 != 5)
@@ -526,7 +490,7 @@ void pair_state_7a_7f(struct PairObj *obj)
             ((struct Bits8 *)&(*slotA)->flags351)->b6 = 0;
             ((struct Bits8 *)&b->flags351)->b6 = 0;
             {
-                struct PairPart *a = *slotA;
+                struct PairSub *a = *slotA;
                 (*slotB)->state4 = 0x7A;
                 a->state4 = 0x7A;
             }
@@ -540,12 +504,12 @@ void pair_state_7a_7f(struct PairObj *obj)
             (*slotB)->flags35A.bits.b1 = obj_tile_corners_check((struct TileObj *)(*slotB));
             (*slotB)->flags20D.b5 = (*slotB)->flags35A.bits.b1;
             entry = &obj->entries[2];
-            for (i = 0; i < obj->entryCount10B - 2; i++, entry++)
+            for (i = 0; i < obj->entryCount - 2; i++, entry++)
             {
-                if (objects_overlap((struct BoxObj *)obj->subB, *entry))
+                if (objects_overlap((struct BoxObj *)obj->subB, (struct BoxObj *)*entry))
                     break;
             }
-            if (i == obj->entryCount10B - 2)
+            if (i == obj->entryCount - 2)
                 ((struct Bits8 *)&obj->subB->flags35A)->b0 = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
             break;
@@ -553,8 +517,8 @@ void pair_state_7a_7f(struct PairObj *obj)
         case 0x7A:
         case 0x7B:
         {
-            struct PairPart **slotA;
-            struct PairPart **slotB;
+            struct PairSub **slotA;
+            struct PairSub **slotB;
 
             if (obj->phase12A <= 1)
                 break;
@@ -563,7 +527,7 @@ void pair_state_7a_7f(struct PairObj *obj)
                 reset_slot_50((struct SceneObj *)obj);
 
             {
-                struct PairPart **slotA1 = &obj->subA;
+                struct PairSub **slotA1 = &obj->subA;
 
                 if ((*slotA1)->entry25C >= 0)
                 {
@@ -582,11 +546,11 @@ void pair_state_7a_7f(struct PairObj *obj)
             }
             else
             {
-                struct PairPart **slotA2 = &obj->subA;
+                struct PairSub **slotA2 = &obj->subA;
 
                 if ((*slotA2)->entry25C >= 0)
                 {
-                    struct PairPart **slotB1 = &obj->subB;
+                    struct PairSub **slotB1 = &obj->subB;
 
                     if (obj_tile_corners_check((struct TileObj *)(*slotB1)))
                     {
@@ -611,15 +575,15 @@ void pair_state_7a_7f(struct PairObj *obj)
             }
             if ((*slotB)->flags35A.raw & 1)
             {
-                void **entry = &obj->entries[2];
+                struct FieldObj **entry = &obj->entries[2];
                 s32 i;
 
-                for (i = 0; i < obj->entryCount10B - 2; i++, entry++)
+                for (i = 0; i < obj->entryCount - 2; i++, entry++)
                 {
-                    if (objects_overlap((struct BoxObj *)obj->subB, *entry))
+                    if (objects_overlap((struct BoxObj *)obj->subB, (struct BoxObj *)*entry))
                         break;
                 }
-                if (i == obj->entryCount10B - 2)
+                if (i == obj->entryCount - 2)
                     ((struct Bits8 *)&obj->subB->flags35A)->b0 = 0;
             }
 
@@ -634,8 +598,8 @@ void pair_state_7a_7f(struct PairObj *obj)
                 unlink_d54((struct ObjNode *)(*slotB)->rec);
                 ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
                 {
-                    struct PairPart *a = *slotA;
-                    struct PairPart *b = *slotB;
+                    struct PairSub *a = *slotA;
+                    struct PairSub *b = *slotB;
                     b->ofsY244 = 0;
                     b->ofsX242 = 0;
                     a->ofsY244 = 0;
@@ -644,7 +608,7 @@ void pair_state_7a_7f(struct PairObj *obj)
                 sound_stop_song(0xDA);
                 break;
             }
-            if (!(obj->flags26A & 0x40))
+            if (!(obj->slotUse.bytes[0] & 0x40))
                 obj->timer26E--;
             if (!(obj->flags20A & 2) && obj->timer26E > 0)
                 break;
@@ -653,12 +617,12 @@ void pair_state_7a_7f(struct PairObj *obj)
         }
         case 0x7F:
         {
-            struct PairPart **slotB = &obj->subB;
+            struct PairSub **slotB = &obj->subB;
 
             if (!((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk1 == -1))
                 && obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
             {
-                struct PairPart **slotB2 = &obj->subB;
+                struct PairSub **slotB2 = &obj->subB;
 
                 if (obj_flags_2b5_07_set((struct FieldObj *)(*slotB2)) == 1)
                 {
@@ -681,10 +645,10 @@ void pair_state_7a_7f(struct PairObj *obj)
 
     if (settle != 0)
     {
-        struct PairPart **slotB = &obj->subB;
-        struct PairPart *b0 = *slotB;
-        struct PairPart **slotA = &obj->subA;
-        struct PairPart *a0 = *slotA;
+        struct PairSub **slotB = &obj->subB;
+        struct PairSub *b0 = *slotB;
+        struct PairSub **slotA = &obj->subA;
+        struct PairSub *a0 = *slotA;
         u16 *move = (u16 *)&obj->move100;
         u8 zero8;
         u16 zero16;
@@ -708,22 +672,22 @@ void pair_state_7a_7f(struct PairObj *obj)
         {
             ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 0;
             {
-                struct PairPart *a = *slotA;
+                struct PairSub *a = *slotA;
                 (*slotB)->ofsX242 = zero16;
                 a->ofsX242 = zero16;
             }
             {
-                struct PairPart *a = *slotA;
+                struct PairSub *a = *slotA;
                 (*slotB)->ofsY244 = zero16;
                 a->ofsY244 = zero16;
             }
             {
-                struct PairPart *b = *slotB;
-                struct PairPart *a = *slotA;
+                struct PairSub *b = *slotB;
+                struct PairSub *a = *slotA;
                 contacts_obj_start_move((struct MoveObj *)b, 1, 0, a->posX / 0x100, a->posY / 0x100, (a->posZ + a->posZB) / 0x100, *move);
             }
             {
-                struct PairPart *b = *slotB;
+                struct PairSub *b = *slotB;
                 (*slotA)->state4 = 0x7F;
                 b->state4 = 0x7F;
             }
@@ -736,17 +700,17 @@ void pair_state_7a_7f(struct PairObj *obj)
             fa[0] = zero8;
             fb[0] = zero8;
             {
-                struct PairPart *b = *slotB;
+                struct PairSub *b = *slotB;
                 (*slotA)->state4 = zero16;
                 b->state4 = zero16;
             }
             {
-                struct PairPart *b = *slotB;
+                struct PairSub *b = *slotB;
                 ((struct Bits8 *)&(*slotA)->flags351)->b6 = 0;
                 ((struct Bits8 *)&b->flags351)->b6 = 0;
             }
             {
-                struct PairPart *b = *slotB;
+                struct PairSub *b = *slotB;
                 ((struct Bits8 *)&(*slotA)->flags358)->b3 = 0;
                 ((struct Bits8 *)&b->flags358)->b3 = 0;
             }
@@ -754,7 +718,7 @@ void pair_state_7a_7f(struct PairObj *obj)
             ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
             ((struct Bits8 *)&(*slotB)->flags35A)->b0 = 0;
             ((struct Bits8 *)&(*slotB)->flags35A)->b1 = 0;
-            ((struct Mid3Bits *)&obj->state246)->mid3 = 0;
+            obj->state246.bits.mode = 0;
             ((struct Bits8 *)&obj->flags20B)->b7 = 0;
             ((struct Bits8 *)&obj->flags208)->b0 = 1;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
