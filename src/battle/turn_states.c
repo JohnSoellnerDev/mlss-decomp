@@ -1323,7 +1323,7 @@ void hero_select_begin(struct StateOwner *owner)
   u8 *new_var;
   s32 hero;
   s32 k;
-  place_at_active((struct Obj *)0xF);
+  place_at_active((struct BattlePanel *)0xF);
   hero = ~((struct Battler *) gWorld->active)->slot;
   gWorld->cursor342 = 0x80;
   {
@@ -1408,7 +1408,7 @@ void hero_select_begin(struct StateOwner *owner)
   gWorld->counter314 = 0;
   gWorld->scroll316 = 0x7F;
   setup_status_panel();
-  set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
+  set_status_entry(gWorld->cursorB33E, (struct BattlePanel *)gWorld->table31C, 0);
   gWorld->unk3A5 = 0;
   ((struct ObjFlags7F *) gWorld->active)->bit3 = 0;
   owner->callback = (u32) hero_select_step;
@@ -1525,7 +1525,7 @@ void hero_select_step(struct MenuOwner *owner)
         queue_mark_display();
         break;
     case 3:
-        state_status_release((struct Owner *)((struct Panel *)gWorld->statusObj));
+        state_status_release((struct BattleOwner *)((struct Panel *)gWorld->statusObj));
         release_marker_object();
         command &= gWorld->figMode2C0.byte;
         next_state = (void (*)(struct MenuOwner *))state_setup_menu;
@@ -1588,7 +1588,7 @@ void hero_select_target(void)
         nameTable = (u32 ***)target->tableF0;
         show_slot4_text_centered((void *)(*(*nameTable)[sys->lang]));
         status_anim_start();
-        set_status_entry(1, (struct Obj *)(0), 0);
+        set_status_entry(1, (struct BattlePanel *)(0), 0);
         clear_world_effect();
         refresh_world_object((struct WorldObj *)target, 0xD);
         set_world_mode_byte(2);
@@ -1639,7 +1639,7 @@ void hero_select_cursor(struct MenuOwner *owner)
         ((struct FigFlags7F *)&active->flags7F)->bit3 = 0;
         body->owner = NULL;
         clear_world_effect();
-        place_at_active((struct Obj *)0xF);
+        place_at_active((struct BattlePanel *)0xF);
         gWorld->sel347 = 0xFF;
         gWorld->count343 |= 0x80;
         gWorld->cursor342 = cursor | 0x80;
@@ -1712,7 +1712,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
             sprite_set_action(body, 1, 0, 0);
         body->owner = NULL;
         clear_world_effect();
-        place_at_active((struct Obj *)0xF);
+        place_at_active((struct BattlePanel *)0xF);
         gWorld->heroSel = 0xFF;
         gWorld->cursor344 |= 0x80;
         gWorld->cursor342 = cursor | 0x80;
@@ -1841,7 +1841,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 clear_world_effect();
                 refresh_world_object((struct WorldObj *)best, 0xD);
                 status_anim_start();
-                set_status_entry(1, (struct Obj *)(0), 0);
+                set_status_entry(1, (struct BattlePanel *)(0), 0);
                 set_world_mode_byte(5);
                 ((struct FigRowBits *)&active->flags110)->row = sel + 3;
                 gWorld->mode2BD = 2;
@@ -1924,7 +1924,7 @@ void hero_select_frame(struct MenuOwner *owner)
             sprite_set_action(body, 1, 0, 0);
         body->owner = NULL;
         clear_world_effect();
-        place_at_active((struct Obj *)0xF);
+        place_at_active((struct BattlePanel *)0xF);
         set_mark_state(0, 0);
         set_mark_state(1, 0);
         gWorld->item349 = 0xFF;
@@ -2133,7 +2133,7 @@ void hero_select_frame(struct MenuOwner *owner)
         }
 
         status_anim_start();
-        set_status_entry(1, (struct Obj *)(0), 0);
+        set_status_entry(1, (struct BattlePanel *)(0), 0);
         clear_world_effect();
         if (target != NULL)
         {
@@ -2343,7 +2343,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         if (target == NULL)
         {
             show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
-            place_at_active((struct Obj *)0xF);
+            place_at_active((struct BattlePanel *)0xF);
             ((struct FigFlags7F *)&((struct Fig *)gWorld->active)->flags7F)->bit3 = 0;
         }
         else
@@ -2502,7 +2502,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
                 ((struct ByteBits *)((u8 *)((struct Fig *)gWorld->slots[i]) + 0x122))->b6 = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
         }
-        state_status_release((struct Owner *)((struct Panel *)gWorld->statusObj));
+        state_status_release((struct BattleOwner *)((struct Panel *)gWorld->statusObj));
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();
@@ -2528,7 +2528,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             set_world_effect(0);
             release_slot4_tiles();
             status_anim_wait();
-            set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
+            set_status_entry(gWorld->cursorB33E, (struct BattlePanel *)gWorld->table31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_cursor;
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
         }
@@ -2536,12 +2536,12 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         {
             ((struct FigFlags7F *)((u8 *)actor + 0x77))->bit3 = 0;
             fig->target34 = NULL;
-            place_at_active((struct Obj *)0xF);
+            place_at_active((struct BattlePanel *)0xF);
             gWorld->sel347 = 0xFF;
             gWorld->cursor342 |= 0x80;
             set_world_mode_byte(0);
             status_anim_wait();
-            set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
+            set_status_entry(gWorld->cursorB33E, (struct BattlePanel *)gWorld->table31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_step;
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
         }
@@ -2551,7 +2551,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         set_world_mode_byte(3);
         set_world_effect(1);
         status_anim_wait();
-        set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
+        set_status_entry(gWorld->cursorB33E, (struct BattlePanel *)gWorld->table31C, 0);
         queue_obj_upload_entry();
         *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_pick_step;
         owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
@@ -2561,7 +2561,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         set_world_mode_byte(6);
         set_world_effect(2);
         status_anim_wait();
-        set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
+        set_status_entry(gWorld->cursorB33E, (struct BattlePanel *)gWorld->table31C, 0);
         *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
         owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
         break;
@@ -2609,7 +2609,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         if (target == NULL)
         {
             show_slot4_text_centered(gHeroMenuTextA[gSys.lang][0]);
-            place_at_active((struct Obj *)0xF);
+            place_at_active((struct BattlePanel *)0xF);
             ((struct FlagBit3 *)&((struct WorldObj *)gWorld->active)->flags7F)->b3 = 0;
             if (gWorld->marker368 != NULL)
                 obj_detach_active(gWorld->marker368);
@@ -2662,7 +2662,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             for (i = 0; i < 8; i++)
                 ((struct FlagBits56 *)&((struct WorldObj *)gWorld->slots[i])->flags122)->b6 = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
-            state_status_release(gWorld->statusObj);
+            state_status_release((struct BattleOwner *)gWorld->statusObj);
             release_marker_object();
             spawn_linked_children();
             spawn_timer_child();
@@ -2689,7 +2689,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             set_world_mode_byte(6);
             set_world_effect(2);
             status_anim_wait();
-            set_status_entry(gWorld->cursorB33E, (struct Obj *)gWorld->table31C, 0);
+            set_status_entry(gWorld->cursorB33E, (struct BattlePanel *)gWorld->table31C, 0);
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)hero_select_frame;
             owner->callback = (u32)state_free_saved_list;
             if (gWorld->cursor342 & 0x80)

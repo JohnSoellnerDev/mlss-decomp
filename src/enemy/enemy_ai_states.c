@@ -2146,6 +2146,12 @@ void enemy_wait_timer(struct Room *owner, struct Enemy *ent, u32 *state_out)
     }
 }
 
+static inline void load_ai_rec(struct Enemy *ent, u8 **ai, u8 **hit)
+{
+    *ai = (u8 *)ent + 0x58;
+    *hit = (u8 *)ent->rec;
+}
+
 void enemy_approach_bro(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
   u8 *ai;
@@ -2158,8 +2164,7 @@ void enemy_approach_bro(struct Room *owner, struct Enemy *ent, u32 *state_out)
   s32 dy;
   s32 ax;
   s32 ay;
-  do { ai = ((u8 *) ent) + 0x58; } while (0);
-  hit = (u8 *) (struct RecBox *)ent->rec;
+  load_ai_rec(ent, &ai, &hit);
   body = ent->body;
   ent->unk20D.bits.bit2 = 0;
   obj_set_or_add_pos((struct FieldObj *)body, ent->posX, ent->posY, (ent->posZ + ent->unk18) + 0x1800, 1, 0);
@@ -4575,6 +4580,30 @@ void enemy_move_checked(struct Room *owner, struct Enemy *ent, u32 *out)
    makes it hover: its drawn height is its hover z above posZ plus a sine bob, the bob phase advances
    by its bob speed times the sprite's animation speed, and the hover z eases by 0x60 a frame towards
    32 pixels (0x2000) above posZ. */
+static inline void clamp_hover(s32 *hoverZ, struct Enemy *ent, s32 target)
+{
+    s32 z;
+
+    if (*hoverZ - ent->posZ > target)
+    {
+        *hoverZ -= 0x60;
+        z = ent->posZ;
+        if (*hoverZ - z > target)
+            return;
+        *hoverZ = z + target;
+    }
+    else
+    {
+        if (*hoverZ - ent->posZ >= target)
+            return;
+        *hoverZ += 0x60;
+        z = ent->posZ;
+        if (*hoverZ - z < target)
+            return;
+        *hoverZ = z + 0x2000;
+    }
+}
+
 void enemy_update_landing(struct Room *owner, struct Enemy *ent)
 {
     EnemyFn *handler = &ent->unk1A0[0];
@@ -4585,8 +4614,6 @@ void enemy_update_landing(struct Room *owner, struct Enemy *ent)
     s32 phaseStep;
     s32 bobSpeed;
     s8 animSpeed;
-    register s32 target asm("r2");
-    s32 z;
 
     (*handler)(owner, ent, handler);
     next = *handler;
@@ -4600,28 +4627,7 @@ void enemy_update_landing(struct Room *owner, struct Enemy *ent)
     animSpeed = ent->sprite->animSpeed;
     phaseStep = animSpeed * bobSpeed + 8;
     ent->unk2F4 = ((phaseStep / 0x10) + ent->unk2F4) & 0xFF;
-    target = 0x2000;
-    if (*hoverZ - ent->posZ > target)
-    {
-        *hoverZ -= 0x60;
-        z = ent->posZ;
-        if (*hoverZ - z > target)
-            return;
-        {
-            register s32 t asm("r0") = z + target;
-            *hoverZ = t;
-        }
-    }
-    else
-    {
-        if (*hoverZ - ent->posZ >= target)
-            return;
-        *hoverZ += 0x60;
-        z = ent->posZ;
-        if (*hoverZ - z < target)
-            return;
-        *hoverZ = z + 0x2000;
-    }
+    clamp_hover(hoverZ, ent, 0x2000);
 }
 
 /* Enemy AI state: bumps into the partner (the active entry, or the companion when there is none) with a

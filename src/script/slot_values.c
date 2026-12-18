@@ -1662,7 +1662,7 @@ u32 cmd_flag_op(struct OwnerObj *obj, u32 *dst, u32 *p)
         set_text_ptrs(p[0]);
         if (gWorld->timerObj != NULL)
         {
-            voice_message_step(gWorld->timerObj);
+            voice_message_step((struct BattlePanel *)gWorld->timerObj);
         }
         else
         {

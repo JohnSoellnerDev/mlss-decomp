@@ -21,6 +21,7 @@
 #include "struct/cmd.h"
 #include "struct/status_bits.h"
 #include "struct/script_slot_nibbles.h"
+#include "struct/script_slot.h"
 #include "struct/obj_bits1_f.h"
 #include "struct/work_slot.h"
 #include "script/part_cmds.h"
@@ -610,7 +611,7 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x01: return restore_obj_word0(owner + 0x1C, (struct ScriptObj *)node);
     case 0x02: return set_obj_word0_saved(owner + 0x1C, (struct ScriptObj *)node, buf);
     case 0x03: return set_obj_word9c_flag(owner + 0x1C, (struct ScriptObj *)node, buf);
-    case 0x04: return cmd_reset_slot_node((struct Owner *)owner, (struct Obj *)node, (struct Cmd *)buf, (*(u8 **)(owner + 0x2C))[0x179C]);
+    case 0x04: return cmd_reset_slot_node((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf, (*(u8 **)(owner + 0x2C))[0x179C]);
     case 0x05: return cmd_part_flag4((struct OwnerObj *)owner, node, buf);
     case 0x06: return cmd_find_part_copy((struct OwnerObj *)owner, (u32 *)node, buf, (*(u8 **)(owner + 0x2C))[0x179C]);
     case 0x07: return cmd_part_shift((struct OwnerObj *)owner, node, buf);
@@ -619,7 +620,7 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x0B: return cmd_owner_part_copy((struct OwnerObj *)owner, (u32 *)node, buf);
     case 0x0C: return cmd_owner_set_var((struct OwnerObj *)owner, node, buf, *(u8 **)(owner + 0x2C) + 0x1700);
     case 0x0D: return cmd_slot_set_stream((struct OwnerObj *)owner, node, buf);
-    case 0x0E: return cmd_slot_restart((struct Owner *)owner, (struct Obj *)node, (struct Cmd *)buf);
+    case 0x0E: return cmd_slot_restart((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
     case 0x0F: return cmd_slot_resync_pos((struct OwnerObj *)owner, node, (s16 *)buf);
     case 0x10: return cmd_slot_apply_state((struct Owner *)owner, node, (struct SlotActionWaitCmd *)buf);
     case 0x11: return cmd_slot_reset_record((struct Owner *)owner, node, (struct SlotRecordCmd *)buf);
@@ -686,7 +687,7 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x52: return entry_value_command((struct Owner *)owner, node, buf);
     case 0x53: return entry_mode_command(owner, node, (struct Cmd *)buf);
     case 0x54: return entry_flag_store((struct Owner *)owner, node, buf);
-    case 0x56: return owner_entry_cmds_cmd_slot_set_motion((struct Owner *)owner, (struct Obj *)node, (struct Cmd *)buf);
+    case 0x56: return owner_entry_cmds_cmd_slot_set_motion((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
     case 0x57: return cmd_slot_set_position((struct Owner *)owner, (u32)node, (struct Cmd *)buf);
     case 0x59: return cmd_slot_set_step((struct Owner *)owner, node, (s32 *)buf);
     case 0x5A: return cmd_copy_slot_flag((struct Owner *)owner, (u32 *)node, buf);
@@ -698,7 +699,7 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x5F: return cmd_slot_reload_object((struct Owner *)owner, node, (struct Cmd *)buf);
     case 0x60: return cmd_slot_mode_owner((struct Owner *)owner, node, (struct Cmd *)buf);
     case 0x61: return cmd_slot_mode_cmd((struct Owner *)owner, node, (s32 *)buf);
-    case 0x55: return cmd_slot_copy_tile((struct Owner *)owner, (struct Obj *)node, (struct Cmd *)buf);
+    case 0x55: return cmd_slot_copy_tile((struct Owner *)owner, (struct ScriptSlot *)node, (struct Cmd *)buf);
     case 0x62: return cmd_world_flag_2f8(owner, node, buf);
     case 0x63: return cmd_flag_op((struct OwnerObj *)owner, (u32 *)node, buf);
     case 0x64: return cmd_slot_get_set_var((struct OwnerObj *)owner, node, (s16 *)buf, *(u8 **)(owner + 0x2C) + 0x1700);
@@ -757,20 +758,6 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     return 1;
 }
 
-struct Obj
-{
-    u8 filler0[0x12];
-    u8 status;
-    u8 filler13[0x1F - 0x13];
-    u8 unk1F;
-    u8 unk20;
-    u8 unk21;
-    u8 filler22[0xA0 - 0x22];
-    u16 unkA0;
-    u8 fillerA2[0xFD - 0xA2];
-    u8 unkFD;
-};
-
 struct FlagBit0At79
 {
     u8 filler0[0x79];
@@ -796,7 +783,7 @@ struct FlagBit7At110
  * then resets the slot's parameters from the command's kind (0-1 reset from the node's current
  * value and store the new one, 2-3 reset to the command value, 4-7 pick the _a or _b reset by
  * the record's flag). Returns 1 while the node's bit 2 is clear (the reset is not pending). */
-u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, u8 sub)
+u32 cmd_reset_slot_node(struct Owner *owner, struct ScriptSlot *node, struct Cmd *cmd, u8 sub)
 {
     u16 resetMode;
     u8 *slot;
@@ -862,7 +849,7 @@ u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
         active = 0;
         if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
         {
-            if (((struct Entry *)entry)->obj8->unk21 != 0)
+            if (((struct Sprite *)((struct Entry *)entry)->obj8)->anim != 0)
                 active = 1;
         }
         cmp = active;
@@ -895,9 +882,9 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(idx);
             else
                 entry = WORK_SLOT_ENTRY(idx);
-            keepBit4 = ((u32)entry->obj8->status << 27) >> 31;
-            sprite_set_action((struct Actor *)entry, entry->obj8->unk21, 0, 0);
-            ((struct StatusBits *)&entry->obj8->status)->bit4 = keepBit4;
+            keepBit4 = ((u32)((struct Sprite *)entry->obj8)->flags.byte << 27) >> 31;
+            sprite_set_action((struct Actor *)entry, ((struct Sprite *)entry->obj8)->anim, 0, 0);
+            ((struct StatusBits *)&((struct Sprite *)entry->obj8)->flags.byte)->bit4 = keepBit4;
         }
         else
         {
@@ -959,7 +946,7 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
                 value &= ARG_FRACTION_MASK;
             else
                 value <<= 4;
-            entry->obj8->unk20 = value;
+            ((struct Sprite *)entry->obj8)->animSpeed = value;
         }
         break;
     }
@@ -987,7 +974,7 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
         break;
     case 2:
     {
-        struct Obj *obj;
+        struct Sprite *obj;
         struct Entry *entry;
 
         if (idx <= 0xF)
@@ -996,21 +983,21 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
                 entry = WORLD_SLOT_ENTRY(idx);
             else
                 entry = WORK_SLOT_ENTRY(idx);
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (idx == 0x10)
         {
             entry = (struct Entry *)gWorld->obj278;
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (idx <= 0x12)
         {
             entry = (struct Entry *)gWorld->slotObjs[idx - 0x11];
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = (struct Obj *)gWorld->marker368;
+            obj = (struct Sprite *)gWorld->marker368;
         }
         else
         {
@@ -1066,9 +1053,9 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(cmd->unk4);
             else
                 entry = WORK_SLOT_ENTRY(cmd->unk4);
-            keepBit4 = ((u32)entry->obj8->status << 27) >> 31;
-            sprite_set_action((struct Actor *)entry, entry->obj8->unk21, 0, 0);
-            ((struct StatusBits *)&entry->obj8->status)->bit4 = keepBit4;
+            keepBit4 = ((u32)((struct Sprite *)entry->obj8)->flags.byte << 27) >> 31;
+            sprite_set_action((struct Actor *)entry, ((struct Sprite *)entry->obj8)->anim, 0, 0);
+            ((struct StatusBits *)&((struct Sprite *)entry->obj8)->flags.byte)->bit4 = keepBit4;
         }
         else
         {

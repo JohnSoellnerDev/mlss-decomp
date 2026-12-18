@@ -20,7 +20,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/group_obj.h"
-#include "struct/obj_list.h"
+#include "struct/group_obj_list.h"
 
 struct Timer
 {
@@ -1565,9 +1565,9 @@ void obj_run_children3_free(struct GroupObj *group, u32 flags)
 
 /* Updates the on-screen position of every object in the list (update_obj_sprite_pos), using the camera
  * position camX, camY. */
-void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY)
+void obj_list_update_pos(struct GroupObjList *list, u32 camX, u32 camY)
 {
-    struct GroupObj *node = (struct GroupObj *)list->head;
+    struct GroupObj *node = list->head;
 
     while (node != 0)
     {
@@ -1581,7 +1581,7 @@ void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY)
 void tween_groups_obj_destroy(struct GroupObj *obj, u32 flags)
 {
     obj->unkC = gClassEad8;
-    obj_list_drain((struct ObjList *)obj);
+    obj_list_drain((struct GroupObjList *)obj);
     if ((flags & 1) != 0)
     {
         heap_free_b(obj);
@@ -1815,9 +1815,9 @@ void clear_gate_flags(void)
 }
 
 /* Counts the objects in a list whose kind (unk0) equals the given kind. */
-s32 obj_list_count_value(struct ObjList *list, u32 kind)
+s32 obj_list_count_value(struct GroupObjList *list, u32 kind)
 {
-    struct GroupObj *node = (struct GroupObj *)list->head;
+    struct GroupObj *node = list->head;
     u32 count = 0;
 
     while (node != 0)
@@ -1833,11 +1833,11 @@ s32 obj_list_count_value(struct ObjList *list, u32 kind)
 
 /* Empties a list: takes the head node off one at a time (fixing the links of its neighbours, the
  * count and the tail or head when it was the last), then runs that node's behaviour. */
-void obj_list_drain(struct ObjList *list)
+void obj_list_drain(struct GroupObjList *list)
 {
     while (list->head != 0)
     {
-        struct GroupObj *node = (struct GroupObj *)list->head;
+        struct GroupObj *node = list->head;
         struct GroupObj *prev = node->unk4;
 
         if (prev != 0)
@@ -1850,7 +1850,7 @@ void obj_list_drain(struct ObjList *list)
             else
             {
                 prev->unk8 = 0;
-                list->tail = (struct ObjListNode *)node->unk4;
+                list->tail = node->unk4;
             }
         }
         else
@@ -1858,7 +1858,7 @@ void obj_list_drain(struct ObjList *list)
             if (node->unk8 != 0)
             {
                 node->unk8->unk4 = prev;
-                list->head = (struct ObjListNode *)node->unk8;
+                list->head = node->unk8;
             }
             else
             {
@@ -1874,7 +1874,7 @@ void obj_list_drain(struct ObjList *list)
 // Unlinks node from list: its neighbours' unk4 (previous) and unk8 (next) links are joined
 // around it, head and tail are updated when it was an end, and count goes down. Then the
 // node's class handler (unkC) runs on the node's block at cls->unk8 with mode 3.
-void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
+void obj_list_remove_call(struct GroupObjList *list, struct GroupObj *node)
 {
     struct GroupObj *prev = node->unk4;
 
@@ -1888,7 +1888,7 @@ void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
         else
         {
             prev->unk8 = 0;
-            list->tail = (struct ObjListNode *)node->unk4;
+            list->tail = node->unk4;
         }
     }
     else
@@ -1896,7 +1896,7 @@ void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
         if (node->unk8 != 0)
         {
             node->unk8->unk4 = prev;
-            list->head = (struct ObjListNode *)node->unk8;
+            list->head = node->unk8;
         }
         else
         {
@@ -1915,7 +1915,7 @@ void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
 
 /* Takes node out of the doubly linked list (unk4 = previous, unk8 = next): its neighbours are joined,
  * list->head or list->tail moves when node was an end, and list->count drops by one. */
-void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
+void obj_list_unlink(struct GroupObjList *list, struct GroupObj *node)
 {
     struct GroupObj *prev = node->unk4;
 
@@ -1929,7 +1929,7 @@ void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
         else
         {
             prev->unk8 = 0;
-            list->tail = (struct ObjListNode *)node->unk4;
+            list->tail = node->unk4;
         }
     }
     else
@@ -1937,7 +1937,7 @@ void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
         if (node->unk8 != 0)
         {
             node->unk8->unk4 = prev;
-            list->head = (struct ObjListNode *)node->unk8;
+            list->head = node->unk8;
         }
         else
         {
@@ -1950,9 +1950,9 @@ void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
 
 /* Appends obj to the end of the list (the links are unk4 = previous, unk8 = next) and counts it.
  * Does nothing if obj is already in the list. */
-void list_insert(struct ObjList *list, struct GroupObj *obj)
+void list_insert(struct GroupObjList *list, struct GroupObj *obj)
 {
-    struct GroupObj *cur = (struct GroupObj *)list->head;
+    struct GroupObj *cur = list->head;
 
     while (cur != 0)
     {
@@ -1966,17 +1966,15 @@ void list_insert(struct ObjList *list, struct GroupObj *obj)
     {
         obj->unk8 = 0;
         obj->unk4 = 0;
-        list->tail = (struct ObjListNode *)obj;
-        list->head = (struct ObjListNode *)obj;
+        list->tail = obj;
+        list->head = obj;
     }
     else
     {
-        struct GroupObj **tail = (struct GroupObj **)&list->tail;
-
-        (*tail)->unk8 = obj;
-        obj->unk4 = *tail;
+        list->tail->unk8 = obj;
+        obj->unk4 = list->tail;
         obj->unk8 = 0;
-        *tail = obj;
+        list->tail = obj;
     }
     list->count++;
 }
@@ -1986,7 +1984,7 @@ void list_insert(struct ObjList *list, struct GroupObj *obj)
 void list_destroy(struct GroupObj *list, u32 flags)
 {
     list->unkC = gClassEad8;
-    obj_list_drain((struct ObjList *)list);
+    obj_list_drain((struct GroupObjList *)list);
     if ((flags & 1) != 0)
     {
         heap_free_b(list);

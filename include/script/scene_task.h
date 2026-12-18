@@ -4,9 +4,9 @@
 #include "global.h"
 
 struct Cmd;
-struct Obj;
 struct ObjTask;
 struct Owner;
+struct ScriptSlot;
 
 /* Scene task: its setup, per-frame update, object ticking and move-node commands. */
 
@@ -20,7 +20,7 @@ void world_scroll_step(u8 *owner, u8 *obj);
 void world_target_motion(u8 *task);
 u32 node_step(u8 *task, u8 *node);
 s8 run_node_command(u8 *owner, u8 *node, u32 *buf);
-u32 cmd_reset_slot_node(struct Owner *owner, struct Obj *node, struct Cmd *cmd, u8 sub);
+u32 cmd_reset_slot_node(struct Owner *owner, struct ScriptSlot *node, struct Cmd *cmd, u8 sub);
 u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args);
 u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd);
 u32 entry_value_command(struct Owner *owner, void *unused, u32 *args);

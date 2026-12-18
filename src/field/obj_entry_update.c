@@ -552,7 +552,7 @@ void obj_update_entry(u8 *task)
                         u8 code = obj_apply_anim_code(ent, unit[0x54]);
 
                         draw_desc_with_offset(obj, ent, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28, code, 0, (u8)1);
-                        obj_build_message((struct Obj *)obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
+                        obj_build_message((struct Room *)obj, 0, ((u32)*(u16 *)(ent + 0x33C) << 22) >> 28,
                                           (*(u32 *)(ent + 0x33C) << 15) >> 25,
                                           *(s16 *)(*(u8 **)(ent + 0x294) + 2) < 0x40);
                     }

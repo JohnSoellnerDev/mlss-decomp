@@ -475,9 +475,9 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
       cpu_fast_set(obj->tileBuf, (void *) 0x06004000, 0x800);
       gTileUnpackJob[0] = state;
       {
-        register const u8 *list asm("r1") = gLoadList;
-        i = (tileset * 4) + 1;
-        entry = *((const u8 *) (i + ((u32) list)));
+        const u8 *list = gLoadList;
+        list += (tileset * 4) + 1;
+        entry = *list;
       }
       if (entry != 0xFF)
       {

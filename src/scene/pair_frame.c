@@ -628,7 +628,7 @@ void pair_frame_update(struct CtPair *room)
             update_sub_frame(room, room->subs[0]);
         if ((room->subs[0]->flags35B & 8) && room->subs[0]->mode4 <= 4)
         {
-            hit = obj_find_hit_entry((struct Obj *)room, (struct Desc *)room->subs[0]);
+            hit = obj_find_hit_entry((struct Room *)room, (struct Desc *)room->subs[0]);
             if (hit != -1)
             {
                 if ((room->subs[0]->aux36C->flags12 & 0x20) || room->subs[0]->aux36C->kind16 != 0x54)

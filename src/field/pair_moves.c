@@ -90,7 +90,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct PairSub *sub)
         return;
 
     /* -1: no block; bit 7 set: near a block but not right under it */
-    blockIndex = obj_find_hit_entry((struct Obj *)obj, (struct Desc *)sub);
+    blockIndex = obj_find_hit_entry(obj, (struct Desc *)sub);
     if (blockIndex != -1 && !(blockIndex & 0x80))
     {
         block = &obj->hits[blockIndex];
@@ -100,9 +100,9 @@ void pair_sub_jump_state_3e(struct Room *obj, struct PairSub *sub)
         dropItem = drop & 0xF;
         dropGiven = (drop >> 4) & 1;
         dropCount = (drop >> 5) & 0x7F;
-        obj_draw_desc_entries((struct Obj *)obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
+        obj_draw_desc_entries(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
             block->tileZ << 11, 0xC00, dropItem, dropGiven, (u8)1);
-        obj_build_message((struct Obj *)obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
+        obj_build_message(obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
         if (dropGiven)
         {
             set_flag(gSaveData + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);

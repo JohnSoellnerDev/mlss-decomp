@@ -1424,13 +1424,13 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
 {
     obj->cls = gClassEb28;
     obj->childA = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild0, 0), 3);
-    list_insert((struct ObjList *)list, obj->childA);
+    list_insert((struct GroupObjList *)list, obj->childA);
     obj->childB = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild1, 0), 4);
-    list_insert((struct ObjList *)list, obj->childB);
+    list_insert((struct GroupObjList *)list, obj->childB);
     obj->childC = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild2, 0), 5);
-    list_insert((struct ObjList *)list, obj->childC);
+    list_insert((struct GroupObjList *)list, obj->childC);
     obj->childD = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagFourChild3, 0), 6);
-    list_insert((struct ObjList *)list, obj->childD);
+    list_insert((struct GroupObjList *)list, obj->childD);
     obj_create_sprite_10(obj->childA, 4, 0x5002, 0, 1, 3);
     obj_create_sprite_10(obj->childB, 4, 0x5002, 0, 2, 3);
     obj_create_sprite_10(obj->childC, 4, 0x5002, 0, 0xA, 1);
@@ -3052,7 +3052,7 @@ void obj_step_remove_when_done(struct GridObj *obj, struct ObjList *list)
     {
         if (obj_is_done((struct GroupObj *)obj))
         {
-            obj_list_remove_call(list, (struct GroupObj *)obj);
+            obj_list_remove_call((struct GroupObjList *)list, (struct GroupObj *)obj);
         }
     }
 }
@@ -4956,7 +4956,7 @@ void obj_run_phases(struct PhaseScreen *s)
     {
     case 0:
         s->unk480 = 0;
-        if (obj_list_count_value((struct ObjList *)s->list, 3) == 0xB)
+        if (obj_list_count_value((struct GroupObjList *)s->list, 3) == 0xB)
         {
             if (++s->phaseTimer <= 0x46)
                 break;
@@ -5013,7 +5013,7 @@ void obj_run_phases(struct PhaseScreen *s)
         s->phase = 6;
         break;
     case 6:
-        if (obj_list_count_value((struct ObjList *)s->list, 3) > 10)
+        if (obj_list_count_value((struct GroupObjList *)s->list, 3) > 10)
             break;
         s->phaseTimer = 0;
         s->phase = 7;
@@ -5056,7 +5056,7 @@ void obj_run_phases(struct PhaseScreen *s)
         s->phase = 0xC;
         break;
     case 12:
-        if (obj_list_count_value((struct ObjList *)s->list, 3) > 10)
+        if (obj_list_count_value((struct GroupObjList *)s->list, 3) > 10)
             break;
         s->phaseTimer = 0;
         s->phase = 0xD;
@@ -5080,7 +5080,7 @@ void obj_run_phases(struct PhaseScreen *s)
     case 15:
         if (obj_flush_anim(s->window) != 0)
             break;
-        if (obj_list_count_value((struct ObjList *)s->list, 4) != 0)
+        if (obj_list_count_value((struct GroupObjList *)s->list, 4) != 0)
             break;
         s->controls->unk54 = 0;
         obj_release_and_flush(s->window, 0);
@@ -5109,7 +5109,7 @@ void obj_run_phases(struct PhaseScreen *s)
 
                 if (((struct ObjWithVt *)node)->sprite->flags.byte & 0x10)
                 {
-                    obj_list_unlink((struct ObjList *)owner, (struct GroupObj *)node);
+                    obj_list_unlink((struct GroupObjList *)owner, (struct GroupObj *)node);
                     ((struct ObjWithVt *)node)->vtable->slot8.fn(node + ((struct ObjWithVt *)node)->vtable->slot8.offset, 3);
                 }
                 break;
@@ -5597,7 +5597,7 @@ void obj_remove_if_child_flagged(struct ObjWithVt *obj, struct ObjList *list)
     sprite = obj->sprite;
     if (sprite->flags.byte & 0x10)
     {
-        obj_list_unlink(list, (struct GroupObj *)obj);
+        obj_list_unlink((struct GroupObjList *)list, (struct GroupObj *)obj);
         if (obj != NULL)
             obj->vtable->slot8.fn((u8 *)obj + obj->vtable->slot8.offset, 3);
     }

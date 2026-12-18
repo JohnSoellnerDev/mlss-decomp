@@ -723,7 +723,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         obj->move100 = SCENE_MEMBER(obj, 0xFB, SceneBits).b2 ? 0x100 : 0x200;
         SCENE_MEMBER_U(obj, 0xFB, SceneLo3).hi5 = 0x10 >> SCENE_MEMBER(obj, 0xFB, SceneBits).b2;
-        build_object_table((struct Obj *)obj);
+        build_object_table(obj);
         obj->state = 1;
         break;
     }
@@ -821,7 +821,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->state = 9;
         break;
     case 9:
-        obj_load_resources((struct Obj *)obj, obj->unk126);
+        obj_load_resources(obj, obj->unk126);
         obj->state = 10;
         break;
     case 10:

@@ -853,6 +853,11 @@ void load_hit_box(struct Enemy *obj, s16 index)
 
 /* Loads obj's path from the record at obj->box[index]: byte 0 the mode, byte 1 a flag, then a u16
  * point count and that many (x, y) u16 pairs. */
+static inline u16 dec_u16(u16 c)
+{
+    return ((c << 16) + 0xFFFF0000u) >> 16;
+}
+
 void load_path_points(struct Enemy *obj, s16 index)
 {
     u8 *rec = (u8 *)(obj->sensor + index);
@@ -878,13 +883,9 @@ void load_path_points(struct Enemy *obj, s16 index)
     ((struct EnemyPath *)obj)->unk192 = zero;
     flags->bit3 = 0;
     do {
-        u32 shifted;
-        register u32 step asm("r1");
         *xs = *src; src++; xs++;
         *ys = *src; src++; ys++;
-        shifted = (u32)count << 16;
-        step = 0xffff0000u;
-        count = (shifted + step) >> 16;
+        count = dec_u16(count);
     } while ((s16)count > 0);
 }
 
@@ -2205,6 +2206,12 @@ u32 box_overlap_xy(struct Obj *a, struct Obj *b)
     return result;
 }
 
+static inline void set_target_xy(struct Obj *obj, s32 x, s32 y)
+{
+    obj->targetX = x;
+    obj->targetY = y;
+}
+
 void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero)
 {
     s32 frames;
@@ -2216,11 +2223,7 @@ void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg zero)
     }
     obj->startX = obj->x;
     obj->startY = obj->y;
-    obj->targetX = x;
-    do
-    {
-        obj->targetY = y;
-    } while (0);
+    set_target_xy(obj, x, y);
     x -= obj->x;
     y -= obj->y;
     x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x, 0x10);

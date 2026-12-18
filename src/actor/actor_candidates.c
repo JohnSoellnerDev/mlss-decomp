@@ -179,7 +179,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
         obj->cc.bits.low = 0;
         obj->scale = held;
     }
-    copy_obj_mode_to_world((struct Owner *)obj);
+    copy_obj_mode_to_world((struct ResultOwner *)obj);
     run_sequence_of_obj(obj);
     obj->state = poll_link_routine;
 }

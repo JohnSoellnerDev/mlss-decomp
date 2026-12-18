@@ -21,110 +21,17 @@
 #include "struct/ent_class.h"
 #include "struct/word22_c.h"
 #include "struct/scene_item.h"
+#include "struct/room.h"
+#include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
 #include "struct/pair_sub.h"
 
-
-struct Obj
+struct Mid5FA
 {
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-    s32 depth;
-    s32 depthDelta;
-    u8 *unk1C;
-    u8 filler20[0x28 - 0x20];
-    struct Obj *entries[2];
-    u8 filler30[0x40 - 0x30];
-    s32 deltaDir;
-    u8 filler44[0xCC - 0x44];
-    u8 *resList;
-    u8 *record;
-    u8 filler0D4[0xDC - 0xD4];
-    u8 *blockTable; /* count, first block id (u16), offset back to its 8-byte entries (u16) */
-    u8 filler0E0[0xF8 - 0xE0];
-    u32 lo6F8 : 6;
-    u32 bitF8_6 : 1;
-    u32 bitF8_7 : 1;
-    u8 fillerF9;
-    u32 lo5FA : 5;
-    u32 mid5FA : 5;
-    u32 hi6FA : 6;
-    u8 unkFC;
-    u8 filler0FD[0x10A - 0xFD];
-    u8 unk10A;
-    u8 entryTotal;
-    u8 filler10C;
-    u8 resCount;
-    u8 cntA;
-    u8 filler10F;
-    u8 cntB;
-    u8 filler111;
-    u8 cntC;
-    u8 filler113;
-    u8 cntD;
-    u8 filler115;
-    u8 cntE;
-    u8 filler117[0x11A - 0x117];
-    u8 cntF;
-    u8 cntG;
-    u8 filler11C[0x124 - 0x11C];
-    u16 room;
-    u8 filler126[0x12A - 0x126];
-    u8 testLevel;
-    u8 filler12B[0x134 - 0x12B];
-    /* the map's hit blocks (build_object_table) */
-    struct HitEntry
-    {
-        struct
-        {
-            u8 solid : 1;   /* not an 0xA0 block: hit even when desc->unk54 != 1 */
-            u8 blocked : 1; /* its story flag (0x1360 + blockId) is set */
-            u8 rest : 6;
-        } __attribute__((packed)) flags;
-        u8 gx;
-        u8 gy;
-        u8 tag;
-        u16 blockId;
-        u8 filler6[2];
-        u8 *def; /* its 8-byte block entry */
-    } hits[16];
-    u8 entryCount;
-    u8 filler1F5;
-    u16 seqTimer;
-    s8 seqIndex;
-    u8 filler1F9[0x200 - 0x1F9];
-    struct PairSub *sub200;
-    struct PairSub *sub204;
-    u32 bit208_0 : 1;
-    u32 bit208_1 : 1;
-    u32 bit208_2 : 1; /* which bro leads */
-    u32 bit208_3 : 1;
-    u32 bit208_4 : 1;
-    u32 bit208_5 : 1;
-    u32 bit208_6 : 1;
-    u32 bit208_7 : 1;
-    u8 filler209[0x246 - 0x209];
-    u8 unk246;
-    u8 filler247[0x26B - 0x247];
-    u8 unk26B;
-    u8 filler26C[0x270 - 0x26C];
-    s16 boxYOfs;
-    u16 boxXSize;
-    u16 boxDepthSize;
-    u16 boxYSize;
-    u8 filler278[0x2D8 - 0x278];
-    u8 partnerLo5 : 5; /* 0x1F: the partner is with the leader (obj_fill_sprite_entry) */
-    u8 partnerDir : 3;
-    u8 filler2D9;
-    u16 unk2DA;
-    s32 unk2DC;
-    s32 unk2E0;
-    s32 unk2E4;
-    s32 unk2E8;
-    u8 filler2EC[0x31C - 0x2EC];
-    u32 unk31C;
-};
+    u16 lo5 : 5;
+    u16 mid5 : 5;
+    u16 hi6 : 6;
+} __attribute__((packed, aligned(2)));
 
 struct Desc
 {
@@ -143,88 +50,50 @@ struct Desc
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
-struct Room
-{
-    u8 filler0[0x1C];
-    u8 *unk1C;
-    u8 filler20[0x28 - 0x20];
-    struct SceneItem *entries[0x20];
-    u32 slotsA8[8];
-    u32 unkC8;
-    u32 unkCC;
-    u8 filler0D0[0xFB - 0xD0];
-    u8 flagsFB;
-    u8 filler0FC[0x10B - 0xFC];
-    u8 entryCount;
-    u8 filler10C[0x10E - 0x10C];
-    u8 first1;
-    u8 count1;
-    u8 first2;
-    u8 count2;
-    u8 first3;
-    u8 count3;
-    u8 first4;
-    u8 count4;
-    u8 first5;
-    u8 count5;
-    u8 first6;
-    u8 count6;
-    u8 first7;
-    u8 count7;
-    u8 hint11C;
-    u8 sum11D;
-    u8 filler11E[0x208 - 0x11E];
-    u8 flags208;
-    u8 filler209[0x20C - 0x209];
-    struct BroSlot slots20C[2];
-    u8 filler23C[0x314 - 0x23C];
-    void *child314;
-};
-
-void obj_fill_sprite_entry(struct Obj *obj)
+void obj_fill_sprite_entry(struct Room *obj)
 {
     u8 *base = (u8 *)gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     struct SaveField *field = (struct SaveField *)(base + 4);
     struct SaveBro *lead;
     struct SaveBro *partner;
 
-    field->bitF8 = obj->bitF8_6;
-    field->bit208_0 = obj->bit208_0;
-    field->bit208_1 = obj->bit208_1;
-    field->bit208_2 = obj->bit208_2;
-    field->bit208_3 = obj->bit208_3;
-    field->bit208_4 = obj->bit208_4;
-    field->hi26B = obj->unk26B >> 5;
-    field->mid246 = (obj->unk246 & 0x1C) >> 2;
-    field->midFA = obj->mid5FA;
-    field->bit208_6 = obj->bit208_6;
-    field->bit208_7 = obj->bit208_7;
+    field->bitF8 = ((struct Bits8 *)&obj->flagsF8)->b6;
+    field->bit208_0 = ((struct Bits8 *)&obj->flags208)->b0;
+    field->bit208_1 = ((struct Bits8 *)&obj->flags208)->b1;
+    field->bit208_2 = ((struct Bits8 *)&obj->flags208)->b2;
+    field->bit208_3 = ((struct Bits8 *)&obj->flags208)->b3;
+    field->bit208_4 = ((struct Bits8 *)&obj->flags208)->b4;
+    field->hi26B = obj->slotUse.bits.count;
+    field->mid246 = (obj->state246.byte & 0x1C) >> 2;
+    field->midFA = ((struct Mid5FA *)&obj->linkFA)->mid5;
+    field->bit208_6 = ((struct Bits8 *)&obj->flags208)->b6;
+    field->bit208_7 = ((struct Bits8 *)&obj->flags208)->b7;
     field->keys = gLinkKeyMask;
 
-    lead = &field->bros[obj->bit208_2];
+    lead = &field->bros[((struct Bits8 *)&obj->flags208)->b2];
     lead->room = obj->room;
-    lead->dir = obj->sub200->dir24.dir;
-    lead->x = obj->sub200->posX / 0x100;
-    lead->y = obj->sub200->posY / 0x100;
-    lead->z = obj->sub200->posZ / 0x100;
-    lead->h = obj->sub200->posZB / 0x100;
+    lead->dir = obj->subA->dir24.dir;
+    lead->x = obj->subA->posX / 0x100;
+    lead->y = obj->subA->posY / 0x100;
+    lead->z = obj->subA->posZ / 0x100;
+    lead->h = obj->subA->posZB / 0x100;
 
-    partner = &field->bros[obj->bit208_2 ^ 1];
-    if (obj->partnerLo5 == 0x1F)
+    partner = &field->bros[((struct SceneBitsW *)&obj->flags208)->b2 ^ 1];
+    if (((struct SceneBits2D8 *)&obj->flags2D8)->lo5 == 0x1F)
     {
         partner->room = obj->room;
-        partner->dir = obj->sub204->dir24.dir;
-        partner->x = obj->sub204->posX / 0x100;
-        partner->y = obj->sub204->posY / 0x100;
-        partner->z = obj->sub204->posZ / 0x100;
-        partner->h = obj->sub204->posZB / 0x100;
+        partner->dir = obj->subB->dir24.dir;
+        partner->x = obj->subB->posX / 0x100;
+        partner->y = obj->subB->posY / 0x100;
+        partner->z = obj->subB->posZ / 0x100;
+        partner->h = obj->subB->posZB / 0x100;
     }
     else
     {
         s32 dir;
 
         partner->room = obj->unk2DA;
-        dir = obj->partnerDir;
+        dir = ((struct SceneBits2D8 *)&obj->flags2D8)->hi3;
         ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
         partner->x = obj->unk2DC / 0x100;
         partner->y = obj->unk2E0 / 0x100;
@@ -239,7 +108,7 @@ void obj_fill_sprite_entry(struct Obj *obj)
  * inside the block's inner box returns its index; a point in the margin around it (8 pixels further out) returns
  * the index with 0x80 set. Returns -1 when no block is hit.
  */
-u32 obj_find_hit_entry(struct Obj *obj, struct Desc *desc)
+u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc)
 {
     struct HitEntry *e;
     s32 i;
@@ -252,7 +121,7 @@ u32 obj_find_hit_entry(struct Obj *obj, struct Desc *desc)
     s32 top;
     s32 bottom;
 
-    if (obj->entryCount != 0)
+    if (obj->hitCount != 0)
     {
         e = obj->hits;
         t = desc->posX;
@@ -267,19 +136,19 @@ u32 obj_find_hit_entry(struct Obj *obj, struct Desc *desc)
         if (t < 0)
             t += 0x7FF;
         tag = t >> 11;
-        for (i = 0; i < obj->entryCount; e++, i++)
+        for (i = 0; i < obj->hitCount; e++, i++)
         {
-            if (e->flags.blocked)
+            if (e->flags & 2)
                 continue;
             if (desc->unk18 != 0)
                 continue;
-            if (tag != e->tag)
+            if (tag != e->tileZ)
                 continue;
-            if (desc->unk54 != 1 && !e->flags.solid)
+            if (desc->unk54 != 1 && !(e->flags & 1))
                 continue;
-            left = e->gx << 4;
+            left = e->tileX << 4;
             right = left + 0xF;
-            top = e->gy << 4;
+            top = e->tileY << 4;
             bottom = top + 0xF;
             left += 4;
             right -= 4;
@@ -341,7 +210,7 @@ extern u8 gSlotByCount[];
 /* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose record has flags12 bit 5 set,
  * or else the one with the highest draw order (order23). It loads record count - 1 into that slot, places it at
  * (x, y - z - h) in 1/256 units, and plays the entry's sound when flagArg is set. */
-void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg flagArg)
+void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg flagArg)
 {
     struct DescSlot *slot;
     s32 i;
@@ -356,9 +225,9 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
     recordId = count - 1;
     for (i = 0; i < 4; i++)
     {
-        if (((struct DescHolder *)obj->unk1C)->slots[i].rec->flags12 & 0x20)
+        if (((struct DescHolder *)obj->table)->slots[i].rec->flags12 & 0x20)
         {
-            slot = &((struct DescHolder *)obj->unk1C)->slots[i];
+            slot = &((struct DescHolder *)obj->table)->slots[i];
             break;
         }
     }
@@ -367,10 +236,10 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
         bestOrder = -1;
         for (i = 0; i < 4; i++)
         {
-            if (((struct DescHolder *)obj->unk1C)->slots[i].rec->order23 > bestOrder)
+            if (((struct DescHolder *)obj->table)->slots[i].rec->order23 > bestOrder)
             {
-                slot = &((struct DescHolder *)obj->unk1C)->slots[i];
-                bestOrder = ((struct DescHolder *)obj->unk1C)->slots[i].rec->order23;
+                slot = &((struct DescHolder *)obj->table)->slots[i];
+                bestOrder = ((struct DescHolder *)obj->table)->slots[i].rec->order23;
             }
         }
     }
@@ -401,7 +270,7 @@ struct FcBits
 // from gItemTable; kinds 12 and up: an entry of gStringTable12; kinds 0-3 have no message), then
 // the control codes FF 0C 1E FF 0A. The name's first string is skipped; its second is copied.
 // Sets unkFC bit 1 to flag and starts the message timer (unk10A) at 20.
-void obj_build_message(struct Obj *obj, u32 unused, u32 kind, u32 id, u32 flag)
+void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = 0;
     u8 *entry;
@@ -437,8 +306,8 @@ void obj_build_message(struct Obj *obj, u32 unused, u32 kind, u32 id, u32 flag)
 check:
     if (name != 0)
     {
-        refresh_bg_layer(obj->unk31C);
-        dst = obj->unk1C + 0x27C;
+        refresh_bg_layer((u32)obj->effect31C);
+        dst = (u8 *)obj->table + 0x27C;
         prefix = gPrefixPtr;
         ch = *prefix;
         if (ch != 0)
@@ -466,15 +335,15 @@ check:
         *dst++ = 0xFF;
         *dst = 0xA;
         dst[1] = 0;
-        ((struct FcBits *)&obj->unkFC)->b1 = flag;
-        obj->unk10A = 0x14;
+        ((struct FcBits *)&obj->flagsFC)->b1 = flag;
+        obj->byte10A = 0x14;
     }
 }
 
 // Loads the object's palettes into OBJ palette slots: every palette id in the bank's list
 // (any free slot), then a variant palette for unk246 kinds 0x10 and 4 into slot 12, and the
 // shared palettes 0x8003, 0x8000 and 0x8001 into slots 13-15.
-void obj_load_resources(struct Obj *obj, u16 id)
+void obj_load_resources(struct Room *obj, u16 id)
 {
     u32 slotMask;
     u8 *palId;
@@ -486,7 +355,7 @@ void obj_load_resources(struct Obj *obj, u16 id)
     {
         find_or_alloc_obj_slots(0, *(u16 *)palId, 0, 0, 0, &slotMask, -1);
     }
-    kind = obj->unk246 & 0x1C;
+    kind = obj->state246.byte & 0x1C;
     if (kind == 0x10)
     {
         find_or_alloc_obj_slots(0, 0x1003, 0, 0, 0, &slotMask, 0xC);
@@ -511,14 +380,14 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     for (i = 0; i < 4; i++)
     {
         sprite = create_obj_de4(0, 0x8009, 1, -1, -1, -1, -1);
-        *(void **)(obj->unk1C + 0x25C + i * 8) = sprite;
+        *(void **)((u8 *)obj->table + 0x25C + i * 8) = sprite;
         obj_load_record(sprite, 0, -1, 0, 0);
     }
 
     {
         struct SceneItem *active = obj->entries[((struct Bits8 *)&obj->flags208)->b2];
         struct EntDesc10 *desc = &active->info->desc10;
-        desc->cb((u8 *)active + desc->viewOff, obj->unkC8, obj->unkCC, obj->child314);
+        desc->cb((u8 *)active + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
     }
     {
         u32 other = ((struct Bits8 *)&obj->flags208)->b2;
@@ -529,15 +398,15 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         if (e != 0)
         {
             struct EntDesc10 *desc = &e->info->desc10;
-            desc->cb((u8 *)e + desc->viewOff, obj->unkC8, obj->unkCC, obj->child314);
+            desc->cb((u8 *)e + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
         }
     }
     for (i = 2; i < obj->entryCount; i++)
     {
         struct SceneItem *entry = obj->entries[i];
         struct EntDesc10 *desc = &entry->info->desc10;
-        desc->cb((u8 *)entry + desc->viewOff, obj->unkC8, obj->unkCC, obj->child314);
+        desc->cb((u8 *)entry + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
     }
     for (i = 0; i < 8; i++)
-        attached_sprite_obj_setup_sprite((struct TileObj *)obj->slotsA8[i]);
+        attached_sprite_obj_setup_sprite((struct TileObj *)obj->heapBufs[i]);
 }

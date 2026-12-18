@@ -181,9 +181,8 @@ extern const u8 gTagSblk[];
  * with or without 0x10) each become a sub-object in entries[]; hit blocks (0xA0 and 0xC0, solid
  * unless 0xA0) go in hits[], blocked while their story flag (0x1360 + block id) is set.
  */
-void build_object_table(struct Obj *obj)
+void build_object_table(struct Room *room)
 {
-    struct Room *room = (struct Room *)obj;
     u8 *header;
     u8 *block;
     u16 blockId;

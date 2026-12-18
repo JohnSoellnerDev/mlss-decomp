@@ -8,6 +8,8 @@
 #include "struct/owner_state.h"
 #include "struct/slot_entry.h"
 #include "struct/slot_sprite.h"
+#include "struct/sprite.h"
+#include "struct/script_slot.h"
 #include "struct/part_template.h"
 #include "struct/script_thread.h"
 #include "struct/actor.h"
@@ -41,20 +43,6 @@
 #include "script/object_cmds.h"
 
 
-struct Obj
-{
-    u8 filler0[0x12];
-    u8 status;
-    u8 filler13[0x1F - 0x13];
-    u8 unk1F;
-    u8 unk20;
-    u8 unk21;
-    u8 filler22[0xA0 - 0x22];
-    u16 unkA0;
-    u8 fillerA2[0xFD - 0xA2];
-    u8 unkFD;
-};
-
 /* Arguments of cmd_slot_set_flags. */
 struct SlotActionCmd
 {
@@ -68,7 +56,7 @@ struct SlotActionCmd
 /* Arguments of cmd_slot_reset_record. */
 struct SlotRecordCmd
 {
-    u32 action;     /* SLOT_ACTION_CURRENT: the object's current action (Obj.unk21) */
+    u32 action;     /* SLOT_ACTION_CURRENT: the object's current action (Sprite.anim) */
     s16 record;
     u8 filler06[0x08 - 0x06];
     s8 flag6;
@@ -149,7 +137,7 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
                 value &= ARG_FRACTION_MASK;
             else
                 value <<= 4;
-            entry->obj8->unk20 = value;
+            ((struct Sprite *)entry->obj8)->animSpeed = value;
         }
         break;
     }
@@ -177,7 +165,7 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
         break;
     case 2:
     {
-        struct Obj *obj;
+        struct Sprite *obj;
         struct Entry *entry;
 
         if (idx <= 0xF)
@@ -186,21 +174,21 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
                 entry = WORLD_SLOT_ENTRY(idx);
             else
                 entry = WORK_SLOT_ENTRY(idx);
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (idx == 0x10)
         {
             entry = (struct Entry *)gWorld->obj278;
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (idx <= 0x12)
         {
             entry = (struct Entry *)gWorld->slotObjs[idx - 0x11];
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (idx == 0x13)
         {
-            obj = (struct Obj *)gWorld->marker368;
+            obj = (struct Sprite *)gWorld->marker368;
         }
         else
         {
@@ -225,7 +213,7 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
 /* Script command: starts a motion on the owner's slot. Whole-pixel coordinates (cmd->unk0 set) are
  * scaled to 1/16 pixel, then the slot gets its value (cmd->unk14), its position (cmd->unk8, unkC, unk10),
  * and the motion starts; the object is flagged by bit 1 of its unkA0. */
-u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct Obj *obj, struct Cmd *cmd)
+u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct ScriptSlot *obj, struct Cmd *cmd)
 {
     u8 idx;
     u32 valueFlag;
@@ -324,7 +312,7 @@ u32 cmd_copy_slot_flag(struct Owner *owner, u32 *jump, u32 *args)
 /* Restarts the slot a script owner runs on: copies the entry's base speed (unk90) into its
  * current speed (unk7C), clears unk7A, moves the slot to the position read from the command's
  * first argument and starts its motion. Sets bit 1 of dst's unkA0 flags. Returns 0. */
-u32 cmd_slot_restart(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
+u32 cmd_slot_restart(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *cmd)
 {
     u8 slot;
     struct Entry *entry;
@@ -357,7 +345,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
     u8 slot;
     u16 prevShade;
     struct Entry *slotEntry;
-    struct Obj *obj;
+    struct Sprite *obj;
 
     slot = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     refresh_slot_view(owner, slot);
@@ -365,9 +353,9 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
         slotEntry = WORLD_SLOT_ENTRY(slot);
     else
         slotEntry = WORK_SLOT_ENTRY(slot);
-    obj = slotEntry->obj8;
+    obj = (struct Sprite *)slotEntry->obj8;
     if (obj != NULL)
-        prevShade = (s8)obj->unk20;
+        prevShade = obj->animSpeed;
     else
         prevShade = 0x10;
     if (slot <= 7)
@@ -380,9 +368,9 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
         slotEntry = WORLD_SLOT_ENTRY(slot);
     else
         slotEntry = WORK_SLOT_ENTRY(slot);
-    obj = slotEntry->obj8;
-    obj->unk20 = prevShade;
-    ((struct StatusBits *)&obj->status)->bit4 = 0;
+    obj = (struct Sprite *)slotEntry->obj8;
+    obj->animSpeed = prevShade;
+    ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
 }
 
@@ -394,7 +382,7 @@ u32 cmd_slot_set_flags(struct Owner *owner, void *unused, struct SlotActionCmd *
     u8 idx;
     u16 savedUnk20;
     struct Entry *entry;
-    struct Obj *obj;
+    struct Sprite *obj;
 
     idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     refresh_slot_view(owner, idx);
@@ -402,9 +390,9 @@ u32 cmd_slot_set_flags(struct Owner *owner, void *unused, struct SlotActionCmd *
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    obj = entry->obj8;
+    obj = (struct Sprite *)entry->obj8;
     if (obj != NULL)
-        savedUnk20 = (s8)obj->unk20;
+        savedUnk20 = obj->animSpeed;
     else
         savedUnk20 = 0x10;
     if (idx <= 7)
@@ -418,9 +406,9 @@ u32 cmd_slot_set_flags(struct Owner *owner, void *unused, struct SlotActionCmd *
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    obj = entry->obj8;
-    obj->unk20 = savedUnk20;
-    ((struct StatusBits *)&obj->status)->bit4 = 1;
+    obj = (struct Sprite *)entry->obj8;
+    obj->animSpeed = savedUnk20;
+    ((struct StatusBits *)&obj->flags.byte)->bit4 = 1;
     return 1;
 }
 
@@ -431,7 +419,7 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
 {
     u8 idx;
     struct Entry *entry;
-    struct Obj *obj;
+    struct Sprite *obj;
 
     idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     refresh_slot_view(owner, idx);
@@ -445,8 +433,8 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    obj = entry->obj8;
-    ((struct StatusBits *)&obj->status)->bit4 = 0;
+    obj = (struct Sprite *)entry->obj8;
+    ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, script, (struct FlagRec *)obj, cmd->wait, 0);
 }
 
@@ -458,19 +446,19 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
 {
     u8 idx;
     struct Entry *entry;
-    struct Obj *obj;
+    struct Sprite *obj;
 
     idx = owner->unk2C->slotCode <= 6 ? owner->unk2C->slotCode - 1 : owner->unk2C->slotCode - 7;
     if (idx <= 7)
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    obj = entry->obj8;
+    obj = (struct Sprite *)entry->obj8;
     refresh_slot_view(owner, idx);
     if (cmd->action == SLOT_ACTION_CURRENT)
     {
         if (obj != NULL)
-            cmd->action = obj->unk21;
+            cmd->action = obj->anim;
         else
             cmd->action = (u32)obj; /* no object: action 0 */
     }
@@ -482,7 +470,7 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
     slot_reload_record(owner, idx, cmd->record);
     slot_set_flag6(owner, idx, cmd->flag6);
     if (obj != NULL)
-        ((struct StatusBits *)&obj->status)->bit4 = 1;
+        ((struct StatusBits *)&obj->flags.byte)->bit4 = 1;
     return 1;
 }
 
@@ -493,12 +481,12 @@ u32 cmd_slot_reset_record(struct Owner *owner, void *dst, struct SlotRecordCmd *
 u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
 {
     struct Entry *entry;
-    struct Obj *obj;
+    struct Sprite *obj;
     u16 savedShade;
 
     if (cmd->unk10 != 0)
     {
-        ((struct Obj *)dst)->unkA0 |= 0x800;
+        ((struct ScriptSlot *)dst)->unkA0 |= 0x800;
         ((struct ScriptSlotNibbles *)dst)->linkedSlot = cmd->unk0;
     }
     dst = (u8 *)owner->unk2C + ((cmd->unk0 << 8) + 0x700);
@@ -507,9 +495,9 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
         entry = WORK_SLOT_ENTRY(cmd->unk0);
-    obj = entry->obj8;
+    obj = (struct Sprite *)entry->obj8;
     if (obj != NULL)
-        savedShade = (s8)obj->unk20;
+        savedShade = obj->animSpeed;
     else
         savedShade = 0x10;
     if ((s32)cmd->unk0 <= 7)
@@ -522,9 +510,9 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
         entry = WORK_SLOT_ENTRY(cmd->unk0);
-    obj = entry->obj8;
-    obj->unk20 = savedShade;
-    ((struct StatusBits *)&obj->status)->bit4 = 0;
+    obj = (struct Sprite *)entry->obj8;
+    obj->animSpeed = savedShade;
+    ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj, (u8)cmd->unk10, 0);
 }
 /* Script command, like cmd_slot_set_flags but on slot cmd->unk0: sets the slot's sprite action
@@ -534,7 +522,7 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
 u32 cmd_slot_reload_object(struct Owner *owner, void *unused, struct Cmd *cmd)
 {
     struct Entry *entry;
-    struct Obj *obj;
+    struct Sprite *obj;
     u16 savedUnk20;
 
     refresh_slot_view(owner, *(s16 *)cmd);
@@ -542,9 +530,9 @@ u32 cmd_slot_reload_object(struct Owner *owner, void *unused, struct Cmd *cmd)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->unk0);
-    obj = entry->obj8;
+    obj = (struct Sprite *)entry->obj8;
     if (obj != NULL)
-        savedUnk20 = (s8)obj->unk20;
+        savedUnk20 = obj->animSpeed;
     else
         savedUnk20 = 0x10;
     if ((s32)cmd->unk0 <= 7)
@@ -558,9 +546,9 @@ u32 cmd_slot_reload_object(struct Owner *owner, void *unused, struct Cmd *cmd)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->unk0);
-    obj = entry->obj8;
-    obj->unk20 = savedUnk20;
-    ((struct StatusBits *)&obj->status)->bit4 = 1;
+    obj = (struct Sprite *)entry->obj8;
+    obj->animSpeed = savedUnk20;
+    ((struct StatusBits *)&obj->flags.byte)->bit4 = 1;
     return 1;
 }
 
@@ -570,11 +558,11 @@ u32 cmd_slot_reload_object(struct Owner *owner, void *unused, struct Cmd *cmd)
 u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd *cmd)
 {
     struct Entry *entry;
-    struct Obj *obj;
+    struct Sprite *obj;
 
     if (cmd->state != 0)
     {
-        ((struct Obj *)script)->unkA0 |= 0x800;
+        ((struct ScriptSlot *)script)->unkA0 |= 0x800;
         ((struct ScriptSlotNibbles *)script)->linkedSlot = cmd->slot;
     }
     script = (u8 *)owner->unk2C + 0x700 + (cmd->slot << 8);
@@ -589,8 +577,8 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
         entry = WORLD_SLOT_ENTRY(cmd->slot);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
-    obj = entry->obj8;
-    ((struct StatusBits *)&obj->status)->bit4 = 0;
+    obj = (struct Sprite *)entry->obj8;
+    ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
 }
 
@@ -612,7 +600,7 @@ u32 cmd_slot_reload_flagged(struct Owner *owner, void *unused, struct SlotReload
         entry = WORLD_SLOT_ENTRY(cmd->slot);
     else
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
-    ((struct StatusBits *)&entry->obj8->status)->bit4 = 1;
+    ((struct StatusBits *)&((struct Sprite *)entry->obj8)->flags.byte)->bit4 = 1;
     return 1;
 }
 
@@ -623,7 +611,7 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
 {
     u8 slot;
     s32 mode;
-    struct Obj *obj;
+    struct Sprite *obj;
     struct Entry *entry;
 
     slot = owner->unk2C->slotCode - 7;
@@ -637,26 +625,26 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(slot);
             else
                 entry = WORK_SLOT_ENTRY(slot);
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (slot == 16)
         {
-            obj = ((struct Entry *)gWorld->obj278)->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = (struct Obj *)gWorld->marker368;
+            obj = (struct Sprite *)gWorld->marker368;
         }
         else
         {
             obj = 0;
         }
         if (obj != 0)
-            ((struct StatusBits *)&obj->status)->bit4 = 1;
+            ((struct StatusBits *)&obj->flags.byte)->bit4 = 1;
         break;
     case 1:
         if (slot <= 15)
@@ -665,26 +653,26 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(slot);
             else
                 entry = WORK_SLOT_ENTRY(slot);
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (slot == 16)
         {
-            obj = ((struct Entry *)gWorld->obj278)->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = (struct Obj *)gWorld->marker368;
+            obj = (struct Sprite *)gWorld->marker368;
         }
         else
         {
             obj = 0;
         }
         if (obj != 0)
-            ((struct StatusBits *)&obj->status)->bit4 = 0;
+            ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
         break;
     case 2:
         if (slot <= 7)
@@ -702,7 +690,7 @@ u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd)
 u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
 {
     s32 mode;
-    struct Obj *obj;
+    struct Sprite *obj;
     struct Entry *entry;
 
     mode = *args++;
@@ -718,26 +706,26 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
                 entry = WORLD_SLOT_ENTRY(slot);
             else
                 entry = WORK_SLOT_ENTRY(slot);
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (slot == 16)
         {
-            obj = ((struct Entry *)gWorld->obj278)->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = (struct Obj *)gWorld->marker368;
+            obj = (struct Sprite *)gWorld->marker368;
         }
         else
         {
             obj = 0;
         }
         if (obj != 0)
-            ((struct StatusBits *)&obj->status)->bit4 = 1;
+            ((struct StatusBits *)&obj->flags.byte)->bit4 = 1;
         break;
     }
     case 1:
@@ -750,26 +738,26 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
                 entry = WORLD_SLOT_ENTRY(slot);
             else
                 entry = WORK_SLOT_ENTRY(slot);
-            obj = entry->obj8;
+            obj = (struct Sprite *)entry->obj8;
         }
         else if (slot == 16)
         {
-            obj = ((struct Entry *)gWorld->obj278)->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->obj278)->obj8;
         }
         else if (slot <= 18)
         {
-            obj = ((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
+            obj = (struct Sprite *)((struct Entry *)gWorld->slotObjs[slot - 17])->obj8;
         }
         else if (slot == 19)
         {
-            obj = (struct Obj *)gWorld->marker368;
+            obj = (struct Sprite *)gWorld->marker368;
         }
         else
         {
             obj = 0;
         }
         if (obj != 0)
-            ((struct StatusBits *)&obj->status)->bit4 = 0;
+            ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
         break;
     }
     case 2:
@@ -786,7 +774,7 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
-u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
+u32 cmd_slot_copy_tile(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *cmd)
 {
     struct Entry *entry;
     s32 idx;
@@ -2057,7 +2045,7 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
         gWorld->slot350[0] = gWorld->slot350[1] = 0x80;
         break;
     case 1:
-        state_status_release((struct Owner *)((u8 *)gWorld->statusObj));
+        state_status_release((struct BattleOwner *)gWorld->statusObj);
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();

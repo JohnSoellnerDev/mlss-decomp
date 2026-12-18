@@ -82,7 +82,7 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
             return dispatch_slot_random_jump_a(hero);
         }
         if ((hero->part->unk11E & 0x400) != 0)
-            return charge_release_dispatch_slot_random_jump((struct Obj *)hero);
+            return charge_release_dispatch_slot_random_jump(hero);
         if ((hero->part->unk11E & 0x800) != 0)
             return hold_decay_dispatch_slot_pause_jump(hero);
         return random_jump_dispatch_slot_random_jump(hero);
@@ -180,7 +180,7 @@ s32 setup_slot_by_flags(struct Actor *hero)
     if ((gWorld->flagsC.byte & 0x80) != 0)
     {
         if ((hero->part->unk11E & 0x400) != 0)
-            return charge_release_setup_slot_state((struct Obj *)hero);
+            return charge_release_setup_slot_state(hero);
         if ((hero->part->unk11E & 0x800) != 0)
             return hold_decay_setup_slot_state(hero);
         return random_jump_setup_slot_spawn(hero);

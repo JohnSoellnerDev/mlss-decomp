@@ -682,7 +682,7 @@ void state_fig_flags_reset(struct StateOwner *owner)
     }
     else
     {
-        state_apply_hero_stats((struct Owner *)owner);
+        state_apply_hero_stats((struct ResultOwner *)owner);
     }
 }
 

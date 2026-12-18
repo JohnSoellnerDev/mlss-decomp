@@ -4,8 +4,8 @@
 #include "global.h"
 
 struct Cmd;
-struct Obj;
 struct Owner;
+struct ScriptSlot;
 struct ScriptThread;
 struct SlotActionCmd;
 struct SlotActionWaitCmd;
@@ -16,11 +16,11 @@ struct SlotStateCmd;
 /* Script commands that move, set, release and spawn the sprite slots of an owner. */
 
 u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd);
-u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct Obj *obj, struct Cmd *cmd);
+u32 owner_entry_cmds_cmd_slot_set_motion(struct Owner *owner, struct ScriptSlot *obj, struct Cmd *cmd);
 u32 cmd_slot_set_position(struct Owner *owner, u32 unused, struct Cmd *cmd);
 u32 cmd_slot_set_step(struct Owner *owner, void *dst, s32 *args);
 u32 cmd_copy_slot_flag(struct Owner *owner, u32 *jump, u32 *args);
-u32 cmd_slot_restart(struct Owner *owner, struct Obj *dst, struct Cmd *cmd);
+u32 cmd_slot_restart(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *cmd);
 u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCmd *cmd);
 u32 cmd_slot_set_flags(struct Owner *owner, void *unused, struct SlotActionCmd *cmd);
 u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWaitCmd *cmd);
@@ -31,7 +31,7 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
 u32 cmd_slot_reload_flagged(struct Owner *owner, void *unused, struct SlotReloadCmd *cmd);
 u32 cmd_slot_mode_owner(struct Owner *owner, void *unused, struct Cmd *cmd);
 u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args);
-u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd);
+u32 cmd_slot_copy_tile(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *cmd);
 u32 cmd_set_var_distance(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8 *frame);
 u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8 *frame);
 u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extra);
