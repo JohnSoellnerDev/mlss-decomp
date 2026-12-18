@@ -25,28 +25,13 @@
 #include "struct/sub_obj_a.h"
 #include "struct/key_flag_bits.h"
 #include "scene/scene_sprites.h"
+#include "struct/bro_slot.h"
 
 
 struct DmaSource
 {
     u8 filler0[8];
     void *data;
-};
-
-struct ObjSlot
-{
-    u8 unk0;
-    u8 filler1;
-    u8 unk2;
-    u8 filler3[8 - 3];
-    void *ptrA;
-    void *ptrB;
-    u8 unk10;
-    u8 unk11;
-    u8 unk12[4];
-    u8 unk16 : 7;
-    u8 flag16 : 1;
-    u8 filler17;
 };
 
 struct SceneObj
@@ -87,7 +72,7 @@ struct SceneObj
     u8 flags209;
     u8 flags20A;
     u8 flags20B;
-    struct ObjSlot slots[2];
+    struct BroSlot slots[2];
     u8 filler23C[0x246 - 0x23C];
     u8 mode246;
     u8 filler247[0x26B - 0x247];

@@ -32,20 +32,8 @@
 #include "stack_arg.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"
+#include "struct/bro_slot.h"
 
-
-/* One of the pair's two slots (SceneObj + 0x20C). */
-struct SceneSlot
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x12 - 0x8];
-    u8 unk12;
-    u8 filler13;
-    u8 unk14;
-    u8 filler15[0x18 - 0x15];
-};
 
 struct SceneObj
 {
@@ -72,7 +60,7 @@ struct SceneObj
     struct SceneUnit *sub200;   /* the leading bro */
     struct SceneUnit *sub204;   /* the other one */
     u8 filler208[0x20C - 0x208];
-    struct SceneSlot slots[2];
+    struct BroSlot slots[2];
     void *ptr23C;               /* 0x1000-byte buffer */
     u8 filler240[0x2DA - 0x240];
     u16 unk2DA;                 /* the other bro's room while he waits elsewhere */
@@ -756,20 +744,20 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
                 switch (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3)
                 {
                 case 1:
-                    obj->slots[0].unk12 = 0;
+                    obj->slots[0].unk12[0] = 0;
                     break;
                 case 2:
                     break;
                 case 3:
-                    obj->slots[1].unk12 = 0;
+                    obj->slots[1].unk12[0] = 0;
                     break;
                 case 4:
-                    obj->slots[0].unk12 = 0;
+                    obj->slots[0].unk12[0] = 0;
                     break;
                 }
             }
             if (!SCENE_MEMBER(obj, 0x208, SceneBits).b4)
-                obj->slots[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1].unk14 = 0;
+                obj->slots[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1].unk12[2] = 0;
         }
         obj->unk100 = SCENE_MEMBER(obj, 0xFB, SceneBits).b2 ? 0x100 : 0x200;
         SCENE_MEMBER_U(obj, 0xFB, SceneLo3).hi5 = 0x10 >> SCENE_MEMBER(obj, 0xFB, SceneBits).b2;

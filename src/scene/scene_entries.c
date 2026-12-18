@@ -20,6 +20,7 @@
 #include "struct/scene_item.h"
 #include "globals.h"
 #include "struct/sub_obj.h"
+#include "struct/bro_slot.h"
 
 struct Obj
 {
@@ -127,11 +128,6 @@ struct Obj
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
-struct SceneSlot
-{
-    u8 data[0x18];
-};
-
 struct SceneObj
 {
     u8 filler0[0x1C];
@@ -165,7 +161,7 @@ struct SceneObj
     u8 filler11E[0x208 - 0x11E];
     u8 flags208;
     u8 filler209[0x20C - 0x209];
-    struct SceneSlot slots20C[2];
+    struct BroSlot slots20C[2];
     u8 filler23C[0x314 - 0x23C];
     void *child314;
 };
