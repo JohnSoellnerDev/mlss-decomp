@@ -72,8 +72,6 @@ struct FlagBits81
 
 extern const u16 gActionCodes[];
 
-extern const s16 gOffsetRows[];
-
 struct ObjFlags77
 {
     u8 filler0[0x77];

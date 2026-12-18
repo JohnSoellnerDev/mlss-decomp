@@ -182,8 +182,6 @@ struct WorkResults
 extern u8 *gParty;
 extern u16 gGlyphIndexTable[];
 
-extern const u16 gEffectCodeTable[];
-
 /* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
  * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the
  * objects drawn or still running a state, also kept in the top nibble of gWorld->unk9. */

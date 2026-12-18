@@ -173,7 +173,6 @@ extern const u8 gPointModelVertsTag[];
 extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
 extern const u16 gGradientPaletteTable[];
-extern u16 gBgPalette15Shadow[];
 extern const u16 gSlotValueTable[]; /* rows of 6 */
 extern u8 gBgPaletteShadow[];
 extern const s16 gPointModelVertices[][3];

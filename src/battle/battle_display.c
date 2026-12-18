@@ -3000,7 +3000,6 @@ struct EffRow
     u8 filler12[4];
     u16 count;
 };
-extern u16 gWinInShadow;
 
 static inline void *world_slot4(void)
 {

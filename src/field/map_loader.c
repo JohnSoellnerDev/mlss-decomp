@@ -1429,7 +1429,6 @@ void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
 }
 
 extern u16 gBg1HOfsShadow[];
-extern u16 gBg1VOfsShadow[];
 extern u16 gBg3HOfsShadow[];
 
 /* Sets the scroll target (x, y). The main layer (2) follows the target exactly; the other two
@@ -1478,7 +1477,7 @@ void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y)
         register vu16 *bg3 asm("r2") = gBg3HOfsShadow;
         *bg3 = 0x1FF & obj->scrollX[2];
     }
-    q = gBg1VOfsShadow;
+    q = &gBg1VOfsShadow;
     *q = *(u8 *)&obj->scrollY[0];
     q += 2;
     *q = *(u8 *)&obj->scrollY[1];
@@ -1932,7 +1931,7 @@ void write_scroll_shadows(u8 *obj)
     hofs += 2;
     *hofs = 0x1FF & *(u16 *)(obj + 0x5C);
     *(vu16 *)gBg3HOfsShadow = 0x1FF & *(u16 *)(obj + 0x5E);
-    vofs = gBg1VOfsShadow;
+    vofs = &gBg1VOfsShadow;
     *vofs = obj[0x60];
     vofs += 2;
     *vofs = obj[0x62];
@@ -2109,7 +2108,6 @@ u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data)
     return obj;
 }
 
-extern const u32 gMapObjDescriptor[];
 extern const u8 gHeapTagMapObjBuf38[];
 extern const u8 gHeapTagMapObjBuf3c[];
 extern const u8 gHeapTagMapObjBuf44[];
@@ -2302,7 +2300,7 @@ void map_obj_draw(u8 *obj)
     *(vu16 *)gBg1HOfsShadow = 0x1FF & *(u16 *)(obj + 0x32);
     bg0Scroll += 1;
     *bg0Scroll = 0xFF & *(u16 *)(obj + 0x34);
-    *(vu16 *)gBg1VOfsShadow = 0xFF & *(u16 *)(obj + 0x36);
+    *(vu16 *)&gBg1VOfsShadow = 0xFF & *(u16 *)(obj + 0x36);
     map_load_chunks((struct MapLoaderObj *)obj);
     map_load_metatiles((struct MapLoaderObj *)obj);
     map_blit_chunks((struct MapLoaderObj *)obj);
@@ -2594,7 +2592,7 @@ void map_obj_write_scroll(struct MapLoaderObj *obj)
     gBg1HOfsShadow[0] = obj->accX & 0x1FF;
     p++;
     *p = obj->posY & 0xFF;
-    gBg1VOfsShadow[0] = obj->accY & 0xFF;
+    gBg1VOfsShadow = obj->accY & 0xFF;
 }
 
 /* Tears down a map object: detaches its descriptor, cancels its pending VRAM DMA, frees its

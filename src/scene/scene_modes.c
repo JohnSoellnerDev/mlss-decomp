@@ -328,7 +328,6 @@ struct BattlePart
 
 extern const u8 gTagBtl[];
 
-extern void *gCurObj;
 void decompress_routine_tail(void);
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];

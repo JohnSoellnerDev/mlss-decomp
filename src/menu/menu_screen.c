@@ -723,7 +723,6 @@ extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
 extern const u8 gTagMap[];
-extern u16 gBgPalette15Shadow[];
 extern u16 gBandSlideCounter;
 extern const u8 gRomObjCurRec[];
 extern const s16 gRomObjPairs[];
@@ -978,9 +977,7 @@ struct LinkMode
 
 extern struct IoShadow *gBgRequestPtr;
 extern u16 gBandSlideState;
-extern u16 gBg1VOfsShadow;
 extern u16 gBgPalette1Shadow[];
-extern u8 gObjPaletteShadow[];
 extern const u8 gRecordStepTable[];
 extern const s16 gStatusAnimPathA[];
 extern const s16 gStatusAnimPathB[];

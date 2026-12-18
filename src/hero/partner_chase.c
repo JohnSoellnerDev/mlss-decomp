@@ -96,7 +96,6 @@ struct WorldInputBits
 };
 
 extern u8 *gParty;
-extern const u16 gEffectCodeTable[];
 
 struct Actor;
 struct PoolObj;

@@ -34,7 +34,6 @@ struct ActiveMgr
 };
 
 extern struct ActiveMgr *gModelCtx;
-extern const s16 gOffsetRows[];
 extern u8 gObjPalette13Shadow[];
 extern const u8 gModelPartWidthTable[];
 extern const u8 gModelPartHeightTable[];
@@ -253,7 +252,6 @@ s32 find_frame_entry(struct FrameObj *obj, s32 index)
     return -1;
 }
 
-extern u8 gObjPaletteShadow[];
 void refresh_sprite_state(void)
 {
     s32 i;

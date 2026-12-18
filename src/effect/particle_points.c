@@ -52,7 +52,6 @@
 
 extern u8 *gParty;
 extern struct ItemEntry gItemTable[];
-extern const u16 gEffectCodeTable[];
 
 
 /*
@@ -665,7 +664,6 @@ struct PoseBits29
 };
 
 struct RingNode;
-extern s16 gOffsetRows[];
 
 extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
@@ -4312,7 +4310,6 @@ extern u8 gShadowShapes083a16c8[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
 extern u16 gBg0HOfsShadow;
 extern u16 gBg1HOfsShadow;
-extern u16 gBg1VOfsShadow;
 extern u16 gBg3HOfsShadow;
 extern u8 rect_fill_routine[];
 extern u8 gBgPaletteShadow[];
@@ -5486,12 +5483,9 @@ extern u8 *gLineScrollBuf;
 extern void *gPrevVBlankCallback;     /* the VBlank callback start_dma_window replaced (and calls first) */
 extern void *gWindowLineTable;     /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 extern s32 gLineScrollDmaChannel;       /* DMA channel (0-3) that streams the line table to the window registers */
-extern u8 gObjPaletteShadow[];
 extern const u8 gWindowBufTag[];
-extern u16 gWinInShadow;       /* shadow WININ, then WINOUT (copied to 0x04000048) */
 extern u8 gWin0VShadow[];      /* shadow WIN0V, then WIN1V (copied to 0x04000044) */
 extern u32 gWindowLineBank;       /* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
-extern u8 menu_obj_routine[];
 extern const u8 gEngineBlockTag[];
 extern s32 gLineScrollFirstCol;
 extern s32 gLineScrollColCount;

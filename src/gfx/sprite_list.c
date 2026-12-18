@@ -150,7 +150,6 @@ struct FrameRecTable
 extern const s16 gAnimStepTable[];
 
 extern u16 gGlyphIndexTable[];
-extern u8 gObjPaletteShadow[];
 
 void sprite_frame_update(void)
 {
@@ -840,8 +839,6 @@ struct Party
 
 extern u8 *gParty;
 extern u8 gPartTemplates[];
-extern u16 gPartSetupA[];
-extern u16 gPartSetupB[];
 extern u8 gLevelExpTable[];
 
 /* One 12-byte row of gLevelExpTable. */

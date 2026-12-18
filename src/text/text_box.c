@@ -23,7 +23,6 @@ extern const u8 gTextObjTag[];
 extern const u8 gTextTableTag[];
 extern const u8 gTextBlockTag[];
 extern u8 gTextFrameTiles[];
-extern const u16 gTextModeTable[];
 
 /* gTextBoxState: the choice cursor of the text boxes. Its first 6 bytes are the cursor sprite
    emit_box_oam draws (struct BoxEnt in this file). */
@@ -1015,7 +1014,6 @@ void copy_map_rects(struct ObjWithState *obj, u8 mask)
     }
 }
 
-extern u16 gWinInShadow[];
 /* Sets the state's velocity and wall position from (x, y) and speed, and when the box is not
    set up yet, sizes the box to the active slot rectangles and turns on the window. mode bit 0:
    x and y are in tiles (shifted to 1/16 units); mode bits 1-2 == 1: (x, y) is a direction and
@@ -1082,7 +1080,7 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 spee
         *(u16 *)0x02000040 = (state->boxX0 << 8) | state->boxX1;
         *(u16 *)0x02000044 = (state->boxY0 << 8) | state->boxY1;
         {
-            register vu16 *win asm("r1") = (vu16 *)gWinInShadow;
+            register vu16 *win asm("r1") = (vu16 *)&gWinInShadow;
             *win = 0x3F;
             win++;
             *win = 0x3E;

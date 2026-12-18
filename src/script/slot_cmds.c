@@ -787,7 +787,6 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
-extern u8 gObjPaletteShadow[];
 u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
 {
     struct Entry *entry;

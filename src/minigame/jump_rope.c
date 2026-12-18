@@ -2011,7 +2011,6 @@ void obj_update_grid_children(struct Phase4Obj *obj)
     obj_list_update_pos(obj->unk1C, 0, *(u32 *)((u8 *)obj->unk3C + 0x1C));
 }
 
-extern const u8 gText[];
 extern const u8 gHeapTagPanelSprite[];
 extern const u8 gObjScript0821567c[];
 extern const u8 gObjScript08215562[];

@@ -168,8 +168,6 @@ struct Obj
     void *linked;
 };
 
-extern u8 gGameMode;
-
 struct TileObj;
 extern const u8 gSceneTable08cdde80[];
 extern const u8 gHeapTagSceneKind0[];
@@ -191,19 +189,19 @@ void scene_setup(s32 scene)
     {
     case 0:
         init_obj_09a8(0, 0, 0, 0xBF);
-        ((struct GameModeFlags *)&gGameMode)->mode = game_var_read(0x1E);
-        if ((gGameMode & 0x1F) != 0)
+        ((struct GameModeFlags *)gGameMode)->mode = game_var_read(0x1E);
+        if ((gGameMode[0] & 0x1F) != 0)
         {
             if ((u16)read_var(0x1CD9) == 0)
-                ((struct GameModeFlags *)&gGameMode)->mode = 1;
+                ((struct GameModeFlags *)gGameMode)->mode = 1;
             else
-                ((struct GameModeFlags *)&gGameMode)->mode = (u16)read_var(0x1CD9);
+                ((struct GameModeFlags *)gGameMode)->mode = (u16)read_var(0x1CD9);
         }
-        ((struct GameModeFlags *)&gGameMode)->bit5 = 1;
-        ((struct GameModeFlags *)&gGameMode)->bit6 = 1;
-        ((struct GameModeFlags *)&gGameMode)->sub7 = 0;
-        ((struct GameModeFlags *)&gGameMode)->sub10 = 8;
-        ((struct GameModeFlags *)&gGameMode)->bit15 = 0;
+        ((struct GameModeFlags *)gGameMode)->bit5 = 1;
+        ((struct GameModeFlags *)gGameMode)->bit6 = 1;
+        ((struct GameModeFlags *)gGameMode)->sub7 = 0;
+        ((struct GameModeFlags *)gGameMode)->sub10 = 8;
+        ((struct GameModeFlags *)gGameMode)->bit15 = 0;
         state = heap_alloc2(0x1F34, 1, gHeapTagSceneKind0, 0);
         scene_init_display(state, 8, gHeapTagSceneKind0);
         break;
@@ -643,7 +641,7 @@ void sync_script_vars(void)
 {
     u16 level;
 
-    if (((s32)((u32)gGameMode << 27) >> 27) > 5)
+    if (((s32)((u32)gGameMode[0] << 27) >> 27) > 5)
     {
         write_var(0x1CD9, 6);
     }
@@ -755,7 +753,6 @@ extern u16 gBg1CntShadow;
 extern u16 gBgPaletteShadow;
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern const u8 gScenePaletteA[];
 extern const u8 gScenePaletteB[];
 extern const u8 gHeapTagSceneTask[];
 extern const u8 gHeapTagSceneUnpack[];
@@ -786,7 +783,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     *(u16 *)0x02000000 = 0;
     scene->flags = 0;
 
-    mode = ((s32)((u32)gGameMode << 27)) >> 27;
+    mode = ((s32)((u32)gGameMode[0] << 27)) >> 27;
     if (mode > 5)
     {
         scene->stateIndex = 1;
@@ -1063,7 +1060,7 @@ void scene_build_state(struct SceneState *scene)
     *dst = obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0));
     dst = (void **)&scene->digits;
     *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
-    if (((s32)((u32)gGameMode << 27) >> 27) > 5)
+    if (((s32)((u32)gGameMode[0] << 27) >> 27) > 5)
         obj_set_value((struct TransObj *)scene->digits, scene->unk1F2C);
 
     dst = (void **)&scene->window;
@@ -1080,7 +1077,7 @@ void scene_build_state(struct SceneState *scene)
                         0x60, 0x20, 0, 0, 0x0600E000, 0);
     }
 
-    if (gGameMode & 0x20)
+    if (gGameMode[0] & 0x20)
         scene->flags |= 2;
 
     objDef = gSceneStateTable_083CCAC0[scene->stateIndex].objs;

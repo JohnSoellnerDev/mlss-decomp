@@ -42,7 +42,6 @@ struct ClassObj4
     const void *vtable;
 };
 
-extern struct VtEntry gClassEa88[];
 extern const u8 gListClassVtable[];
 extern const u8 gListNodeTag[];
 

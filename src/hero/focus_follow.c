@@ -100,7 +100,6 @@ struct LayerTileTask
 };
 
 extern struct ModelCtx *gModelCtx;
-extern u8 gObjPaletteShadow[];         /* OBJ palette shadow: 16 palettes of 0x20 bytes */
 
 static inline void push_sprite_node(struct Actor *child)
 {

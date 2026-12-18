@@ -38,7 +38,6 @@ extern struct LevelExp gLevelExpTable[2][99];
 
 extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
-extern const struct Gear8Row gRowTable8[];
 
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
@@ -485,7 +484,6 @@ struct ScreenTextList
 extern struct ScreenTextList *gScreenRedrawLangList[];
 extern const struct ItemEntry gItemTable[];
 extern const struct TextRow12 gSymbolTable[];
-extern const struct TextRow12 gStringTable12[];
 extern const struct TileInfo gTileInfoTbl[];
 
 

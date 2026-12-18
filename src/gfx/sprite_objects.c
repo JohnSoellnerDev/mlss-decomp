@@ -3290,8 +3290,6 @@ struct PickMask
     u32 unk30 : 2;
 };
 extern const struct PartTemplate gPartTemplates[];
-extern const u16 gPartSetupA;
-extern const u16 gPartSetupB;
 
 /* Sets up the map's task state: a random pick from gTaskPickTable (weighted by each entry's
    0x7F-masked first byte, the table index advancing as it goes), the three tile lists the
@@ -3395,11 +3393,11 @@ done3:
 
     if (gWorld->unk2B9 != 3)
     {
-        ensure_code_entry(gPartSetupB);
+        ensure_code_entry(gPartSetupB[0]);
     }
     if (gWorld->unk2B9 != 2)
     {
-        ensure_code_entry(gPartSetupA);
+        ensure_code_entry(gPartSetupA[0]);
     }
     find_or_alloc_obj_slots(0, 0x7000, 0, 0, 0, &objSlotOut, 0xB);
     task->fn = (void *)sprite_update_parts;
@@ -3961,8 +3959,6 @@ struct DispEntry
     u8 filler14[4];
 };
 
-extern const u8 gMapObjDescriptor[];
-
 struct Actor;
 
 /* Resource ids (lookup_or_alloc_14b8): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
@@ -3973,9 +3969,7 @@ struct Actor;
 #define PRELOAD_GROUPS_END 0xFFFF
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
-extern u16 gEffectCodeTable[];
 extern u16 gSpriteLoadList[];
-extern u8 gObjPaletteShadow[];
 extern u32 gUnpackQueue[];
 
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */

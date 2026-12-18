@@ -229,8 +229,6 @@ struct ModeBits {
     s8 mode : 5;
 };
 
-extern u8 gGameMode;
-
 /* Class E100 object (made by obj_init_e100): a sprite with an overlay sprite that the scene
    state picks. */
 struct E100Obj {
@@ -254,7 +252,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     obj->kind = kind;
     obj_create_sprite(obj, 0);
     obj->overlay = NULL;
-    if (((struct ModeBits *)&gGameMode)->mode > 5) {
+    if (((struct ModeBits *)gGameMode)->mode > 5) {
         obj_set_sprite_kind(obj, 0x3B);
         return obj;
     }

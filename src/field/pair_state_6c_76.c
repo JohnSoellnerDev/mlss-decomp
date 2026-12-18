@@ -30,6 +30,7 @@
 #include "struct/pair_aux.h"
 #include "struct/cell_attr.h"
 #include "struct/action246.h"
+#include "globals.h"
 
 struct PairSub
 {
@@ -194,7 +195,6 @@ enum MoveKind
     MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
 };
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
-extern s16 gDirVectors[];
 extern struct CellRecord gRomCellRecord[];
 extern u16 gRomCellMasks[];
 

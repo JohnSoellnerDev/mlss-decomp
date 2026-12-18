@@ -853,7 +853,6 @@ void text_window_close(void)
     text_state_free();
 }
 
-extern u8 gWindowData[];
 extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -980,8 +979,6 @@ u32 slot_column(struct SlotState *st, u32 addr)
 
     return ((addr - ((0xC & *block) << 12)) << 16) >> 21;
 }
-
-extern u16 gTextModeTable[];
 
 /* Applies a text sound mode to the sound at index `sound` of gTextModeTable (index 0 means none).
  * Mode 0 stops its song, mode 1 sets its slot to -1, mode 2 does both, and also sets the slot
@@ -1902,7 +1899,6 @@ u32 draw_text_item(void *ctx, void *obj, void *unused, s32 *args)
 }
 
 /* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
-extern u8 *gCurObj;
 
 
 /* Script command for the on-screen timer gCurObj, args[0]: 0 clears flag bit 0, 1 sets it and

@@ -185,7 +185,6 @@ struct BinaryOpArgs
     u32 operand;
 };
 
-extern u8 *gCurObj;
 extern u8 *gParty;
 struct TextHolder;
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);

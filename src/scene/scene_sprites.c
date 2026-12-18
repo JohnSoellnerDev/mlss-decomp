@@ -404,7 +404,6 @@ void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 coun
 }
 
 extern u8 gItemTable[];
-extern u8 gStringTable12[];
 extern u8 *gPrefixPtr;
 
 struct FcBits

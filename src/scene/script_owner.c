@@ -152,7 +152,6 @@ struct OwnerFlag9A2
     u8 b0 : 1;
     u8 rest : 7;
 };
-extern u8 *gCurObj;
 struct TextHolder;
 
 

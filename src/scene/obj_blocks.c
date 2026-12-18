@@ -59,7 +59,6 @@ struct ObjPlace
 extern u16 gObjTileBumpPtr;
 
 extern u16 **gBankRecordTablePtrs[];
-extern u8 *gWindowData[];
 extern u8 *gPartCounts[];
 extern s32 *gPartListsA[];
 extern s32 *gPartListsB[];

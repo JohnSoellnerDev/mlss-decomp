@@ -37,7 +37,6 @@
 extern u8 *gParty;
 extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
-extern struct Gear8Row gRowTable8[];
 
 
 #define BRO(i) (((struct BroStatsBlock *)gParty)->bro[i])
@@ -449,7 +448,6 @@ extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
-extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
 extern u16 gWin0HShadow;   /* WIN0H shadow */
 
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
@@ -1052,4 +1050,3 @@ void window_obj_step(struct WindowObj *obj)
     }
 }
 
-extern u16 gWinInShadow;

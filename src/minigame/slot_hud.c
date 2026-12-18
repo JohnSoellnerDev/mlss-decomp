@@ -161,8 +161,6 @@ struct SlideHud
     u16 flags50;
 };
 
-extern const u8 gText[];
-
 /* The same test as a loop over the twelve child slots unkA8..unkD4. */
 static inline u8 owner_any_child(struct OwnerSlots *owner)
 {

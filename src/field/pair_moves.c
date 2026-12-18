@@ -914,7 +914,6 @@ void pair_b_hop_off_a_56(struct PairObj *obj)
     set_slot_value(0x2B, -1);
 }
 
-extern const u8 gNibbleDirTable[];
 extern const struct CountRecord gCountRecordTable[];
 
 /* Pair jump, the second half: the pair's B part (subB) runs its own states (0x51 to 0x57, and the

@@ -1674,7 +1674,6 @@ extern const u8 gUnidentifiedDitherStrip0821b735[];
 extern const u8 gSlotPuzzleGfxSolo[];
 extern const u8 gSlotPuzzleGfxLink[];
 extern u8 gBgPaletteShadow[];
-extern u8 gBgPalette15Shadow[];
 
 struct HudCounterObj
 {
@@ -1906,7 +1905,6 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
     obj_copy_pos_to_shadow(obj->shadowSrc);
 }
 
-extern const u8 gText[];
 extern const u8 gPartBScriptModes34[];
 extern const u8 gPartCScriptModes34[];
 /*

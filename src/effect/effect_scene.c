@@ -280,7 +280,6 @@ struct EffectWorld
     struct EffectChild *child;
 };
 
-extern u32 gClassEa88[];
 extern u32 gClassEa60[];
 extern u32 gClassEa78[];
 extern u32 gClassE9e8[];
@@ -311,7 +310,6 @@ extern struct EffectWorld *gEffectWorld;
 void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
 void effect_dma_callback(void);
-extern const u16 gScenePaletteA[];
 extern const u8 gBgDecompBufferTag[];
 extern u8 gBgPaletteShadow[];
 extern u8 gBg1CntShadow[];

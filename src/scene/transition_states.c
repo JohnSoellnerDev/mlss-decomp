@@ -143,7 +143,6 @@ void obj_create_sprite_record(struct RecObj *obj)
 }
 
 extern u16 gWin0HShadow;
-extern u16 gWinInShadow[];
 extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionBasic[];
@@ -204,7 +203,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
 
             *(vu16 *)0x02000000 |= 0x400;
             *(vu16 *)0x02000000 |= 0x2000;
-            p = (vu16 *)gWinInShadow;
+            p = (vu16 *)&gWinInShadow;
             *p = 0x3F;
             p++;
             *p = 0x1F;
@@ -260,7 +259,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 
             *(vu16 *)0x02000000 |= 0x400;
             *(vu16 *)0x02000000 |= 0x2000;
-            p = (vu16 *)gWinInShadow;
+            p = (vu16 *)&gWinInShadow;
             *p = 0x3F;
             p++;
             *p = 0x1F;
@@ -342,8 +341,6 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
     return 1;
 }
 
-extern u8 gGameMode[];
-extern u8 gText[];
 extern u16 gBgPaletteShadow;
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
@@ -3328,7 +3325,7 @@ void set_win_blend_shadow(void *unused, s32 mode)
 
         *(vu16 *)0x02000000 |= 0x400;
         *(vu16 *)0x02000000 |= 0x2000;
-        p = (vu16 *)gWinInShadow;
+        p = (vu16 *)&gWinInShadow;
         *p = 0x3F;
         p++;
         *p = 0x1F;

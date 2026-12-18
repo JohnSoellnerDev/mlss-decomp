@@ -707,7 +707,6 @@ struct ActorInfo
 #define HERO_ACTION_STAND 0x2002
 #define HERO_ACTION_STAND_POSED 0x204F
 extern u8 gRoom149Layer0[];
-extern u8 gText[];
 
 
 

@@ -257,7 +257,6 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
 }
 
 
-extern u8 *gCurObj;
 extern const u8 gEffectPoolTag[];
 extern u8 gTaskTemplate[];
 extern const struct TaskDesc gDefaultTaskDesc;
@@ -1017,7 +1016,6 @@ void update_object_effects(u8 **obj)
         update_box_and_scroll(gEffectTextHolder);
     }
 }
-extern u8 gBgPalette15Shadow[];
 
 struct SlotState;
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);

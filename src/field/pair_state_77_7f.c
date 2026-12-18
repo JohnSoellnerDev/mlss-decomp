@@ -157,7 +157,6 @@ struct TimerEntry
     u16 rec;
 };
 
-extern u8 gNibbleDirTable[];
 extern struct TimerEntry gRomTimerTable[];
 
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);

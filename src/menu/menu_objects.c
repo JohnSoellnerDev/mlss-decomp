@@ -63,7 +63,6 @@ struct MenuObj
 #define PALETTE_FADE_OUT    4 /* fade from the colours to the fade colour (else from the colour back) */
 
 extern u8 gBgPaletteShadow[];
-extern u8 gObjPaletteShadow[];
 extern const u8 gMenuVtable[];
 extern const u8 gClassDd28[];
 extern const u8 gTagSdrw[];
@@ -72,7 +71,6 @@ extern const u8 gMenuTableVtable[];
 extern const u8 gMenuObjBufTag[];
 extern const u8 gMenuObjBuf2Tag[];
 extern const u8 gMenuObjTableTag[];
-extern const u8 menu_obj_routine[];
 extern const u8 gMenuDescSmall[];
 extern const u8 gMenuDescLarge[];
 

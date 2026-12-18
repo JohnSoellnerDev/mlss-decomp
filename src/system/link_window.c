@@ -99,7 +99,6 @@ struct AnimFrameRec
 
 extern u16 gBldCntShadow;
 extern u8 gSaveSlotCtl;
-extern struct AnimTask *gCurObj;
 extern const u8 gAnimDescA[];
 extern const u8 gClassD758[];
 extern const u8 gTimerDesc[];

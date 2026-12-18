@@ -309,7 +309,6 @@ extern const u8 gLevelExpTable[];
 /* Table records that start with (or hold) a per-language list of text pointers. */
 extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
-extern const struct TextRow12 gStringTable12[];
 extern const struct ItemEntry gItemTable[];
 extern u8 **gStatusDefaultTextTable[];
 /* Draws the status rows (each 0xB lines apart, starting at owner->timer) with their icon, value
@@ -3276,10 +3275,8 @@ struct Chance
     u16 unk28;
     u16 unk2A;
 };
-extern const u16 gEffectCodeTable[];
 
 extern u8 gBgPaletteShadow;
-extern u8 gObjPaletteShadow;
 
 /* Menu scroll, middle phase: the scene keeps scrolling, each frame faster (scrollStep grows by 0x19),
  * until the timer runs out; then it plays the scroll sound and moves on to state_menu_scroll_begin. */
@@ -3315,7 +3312,7 @@ void menu_init_clear(void)
 {
     gWorld->menu248->unk44 = 0;
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gBgPaletteShadow, 0x200);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gObjPaletteShadow, 0x200);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gObjPaletteShadow, 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
     task_create_list_4c(state_clear_menu_flag_and_end, 0)->timer = 0x20;

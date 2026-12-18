@@ -21,6 +21,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "struct/pair_vt.h"
+#include "globals.h"
 
 struct PairPart
 {
@@ -366,7 +367,6 @@ extern s8 gCellStepTable[];
 extern u16 gCellPatternKeyTable[];
 extern u16 gCellSpeedKeyTable[];
 extern u16 gCellPatternByKey[];
-extern u8 gNibbleDirTable[];
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 void pair_state_a1_b2_step(struct PairObj *obj)
 {

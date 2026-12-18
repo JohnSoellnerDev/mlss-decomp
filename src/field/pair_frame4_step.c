@@ -219,8 +219,6 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
     }
 }
 
-extern const u8 gNibbleDirTable[];
-extern const s16 gDirVectors[];
 void pair_frame4_step(struct PairObj *obj)
 {
     u32 pad;

@@ -41,7 +41,6 @@
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern u16 gBldCntShadow[];
-extern const u8 gText[];
 extern u16 gBgPaletteShadow;
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 

@@ -2875,7 +2875,6 @@ struct MenuVtbl
 };
 extern u16 gWin0HShadow; /* WIN0H shadow */
 extern u16 gWin0VShadow; /* WIN0V shadow */
-extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
 
 /* The area entry the selected save slot was written in. */
 static inline u16 save_area_entry(u8 *image)

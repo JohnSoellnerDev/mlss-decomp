@@ -355,8 +355,6 @@ struct Bits358
 };
 
 extern u8 gRomFacingTable[];
-extern s16 gDirVectors[];
-extern u8 gNibbleDirTable[];
 
 /* A part's target position (+0x34; overlaps the end of FollowObj.subs) */
 struct FollowTarget

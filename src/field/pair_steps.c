@@ -37,6 +37,7 @@
 #include "struct/pair_mode_bits.h"
 #include "struct/pair_anim_src.h"
 #include "struct/pair_anim.h"
+#include "globals.h"
 
 struct FieldObj;
 struct UnitObj;
@@ -537,7 +538,6 @@ static inline void pair_start_anim(struct PairObj *obj)
 }
 
 extern const s8 gHopCurveHeights[];
-extern const s16 gDirVectors[];
 void pair_b_state_10_1c(struct PairObj *obj)
 {
     s32 h;

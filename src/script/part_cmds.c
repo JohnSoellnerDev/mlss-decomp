@@ -46,7 +46,6 @@ struct HeapOwner
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
-extern u8 *gCurObj;
 
 
 struct SlotIdxLo4

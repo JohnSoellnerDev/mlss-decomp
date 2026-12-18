@@ -166,8 +166,6 @@ struct SpriteRecBits
     u8 rest : 4;
 };
 
-extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
-
 static inline u8 menu_cancel(u32 se)
 {
     set_slot_value(se, -1);

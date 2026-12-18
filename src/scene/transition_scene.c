@@ -117,8 +117,6 @@ extern u8 *gHblankFxState;
 extern const u8 gClassE420[];
 extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
 
-extern u8 gGameMode;
-
 /* gGameMode's bits 7-9 and 10-14, read as signed */
 struct GameModeFade
 {
@@ -129,7 +127,6 @@ struct GameModeFade
     s16 sub10 : 5;
     u16 bit15 : 1;
 };
-extern const u16 gScenePaletteA[];
 extern const u8 gClassE430[];
 extern const u8 gClassE4c0[];
 extern const u8 gHeapTagOtkd[];
@@ -171,7 +168,7 @@ void *obj_init_ext_fields(void *obj)
     {
         lines[i].unk0 = 0;
         lines[i].unk2 = i;
-        if (((struct GameModeFade *)&gGameMode)->sub7 > 1)
+        if (((struct GameModeFade *)gGameMode)->sub7 > 1)
         {
             /* fade-in: alpha falls off with the distance from the middle line (0x50) */
             s32 dist = i - 0x50;
@@ -182,9 +179,9 @@ void *obj_init_ext_fields(void *obj)
             }
             lines[i].unk4 = ((0x10 - dist / 5) << 8) | 0x10;
         }
-        else if (((struct GameModeFade *)&gGameMode)->sub7 == 1)
+        else if (((struct GameModeFade *)gGameMode)->sub7 == 1)
         {
-            s32 fade = ((struct GameModeFade *)&gGameMode)->sub10;
+            s32 fade = ((struct GameModeFade *)gGameMode)->sub10;
 
             lines[i].unk4 = fade | ((0x10 - fade) << 8);
         }
@@ -677,7 +674,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[0]);
     obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[1]);
     obj_clear_tile_ptrs((struct TileObj *)((struct HblankFxState *)game)->unk1C[2]);
-    ((struct HblankFxState *)game)->unk1EA2 = ((s32)(gGameMode << 27)) >> 27;
+    ((struct HblankFxState *)game)->unk1EA2 = ((s32)(gGameMode[0] << 27)) >> 27;
     zero = 0;
     ((struct HblankFxState *)game)->unk1E98 = gSceneLayerSetupTable[((struct HblankFxState *)game)->unk1EA2].unk1C;
     ((struct HblankFxState *)game)->unk1E9A = gSceneLayerSetupTable[((struct HblankFxState *)game)->unk1EA2].unk1C - 0x64;
@@ -961,7 +958,7 @@ void scene_init_objects(struct TransScene *scene)
     scene->window = 0;
 
     if (scene->level > 3)
-        ((struct GameModeFlags *)&gGameMode)->bit5 = 0;
+        ((struct GameModeFlags *)gGameMode)->bit5 = 0;
 }
 
 /* A scene character (TransScene.heroA / heroB) as transition_scene_step drives it. */
@@ -1090,7 +1087,7 @@ s32 transition_scene_step(struct TransScene *game)
         follow &= mode;
         if (follow)
         {
-            cam_scroll_anim(game->cam, ((struct GameModeBit6 *)&gGameMode)->bit6);
+            cam_scroll_anim(game->cam, ((struct GameModeBit6 *)gGameMode)->bit6);
             if (((*hero)->flags ^ 1) & 1)
             {
                 s32 v = game->cam->unk508 >> 8;
@@ -3763,10 +3760,10 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
             break;
         trans_char_start(scene->heroA);
         trans_char_start(scene->heroB);
-        if (((struct GameModeFlags *)&gGameMode)->bit5)
+        if (((struct GameModeFlags *)gGameMode)->bit5)
             DISPCNT_SHADOW |= DISPCNT_BG2_ON;
         step->bg2Priority = BG2CNT_SHADOW & BGCNT_PRIORITY_MASK;
-        if (((struct GameModeFlags *)&gGameMode)->sub7 == 3)
+        if (((struct GameModeFlags *)gGameMode)->sub7 == 3)
             BG2CNT_SHADOW &= ~BGCNT_PRIORITY_MASK;
         step->stepX = (((struct TransScene *)gHblankFxState)->heroB->posX - 0x7800) / 30;
         step->stepY = (((struct TransScene *)gHblankFxState)->heroB->posY - 0x5000) / 30;
@@ -4115,7 +4112,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
     case 2:
         if (--step->timer > 0)
             break;
-        if (((struct GameModeFlags *)&gGameMode)->bit15)
+        if (((struct GameModeFlags *)gGameMode)->bit15)
         {
             vu16 *blend = &gBldCntShadow;
 

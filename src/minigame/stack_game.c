@@ -389,7 +389,6 @@ struct ChildObj
 
 extern const u8 gChaseReturnTable[];
 struct TweenObj;
-extern const u8 gText[];
 
 static inline u32 sys_lang(void)
 {
