@@ -17,17 +17,11 @@
 #include "text/text_window.h"
 #include "world_shake.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 extern u8 *gUnk_03000FC0;
-extern u8 *gWorkBuf;
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];
-extern u32 gTextExtraFlagPtrs[];
-extern u32 gTextCountPtrs[];
-extern u32 gTextKindPtrs[];
-extern u32 gTextModePtrs[];
-extern u32 gTextHalfPtrs[];
 
 void cmd_part_scan(u8 *owner, u8 *node, u32 idx);
 void cmd_slot_clear_flag2(u8 *owner, u8 *node, u32 idx);

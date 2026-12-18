@@ -21,8 +21,8 @@
 #include "system/ram_routines.h"
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 /* Once the pose's flags bit 3 is set: spawns object 0x40B5 at the base point, mirrored like
    this one (pose unk11 bit 6), as obj->link; it takes over unk74 and unk75 - 1, gets flags bit 3

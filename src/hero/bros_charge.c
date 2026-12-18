@@ -24,14 +24,10 @@
 #include "structs.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
-extern const u8 gAnim278[];
-extern const u8 gAnim284[];
-extern const u8 gAnim374[];
 extern u8 *gParty;
 #define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
 #define ANIM_ORBIT_CHARGE 0x2025 /* sprite_set_action arg: the orbit's charge animation (frames 0-3) */

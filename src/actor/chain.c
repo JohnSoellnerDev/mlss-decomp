@@ -25,10 +25,9 @@
 #include "actor/actor_inline.h"
 #include "system/link_window.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct HalfBits1_2
 {
@@ -534,7 +533,6 @@ void obj_spawn_child_11c(struct Actor *obj)
     }
 }
 
-extern struct SplinePath *gUnk_03000E18;
 extern s16 gUnk_03000E48[][2];
 extern const s16 gAnimOffsetTableA[][4][2];
 extern const s16 gAnimTableSpeed[];

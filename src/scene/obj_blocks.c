@@ -10,8 +10,8 @@
 #include "struct/sys.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct ObjNode
 {
@@ -89,7 +89,6 @@ struct BlockRec
 };
 
 extern struct ObjListHead gUnk_0203FFB8;
-extern u16 gUnk_0203FFC4[];
 
 struct Flags13Bits
 {
@@ -124,7 +123,6 @@ struct ObjPlace
 
 extern u16 gUnk_0203FFC0;
 
-extern const u32 gTableEntryRows[];
 extern u16 **gBankRecordTablePtrs[];
 extern u8 *gWindowData[];
 extern u8 *gPartCounts[];

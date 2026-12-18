@@ -23,8 +23,8 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08

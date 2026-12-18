@@ -22,8 +22,8 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 

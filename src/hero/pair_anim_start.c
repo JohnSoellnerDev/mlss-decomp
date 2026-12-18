@@ -24,8 +24,8 @@
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
 #include "battle/partner_contact.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 extern u8 *gParty;
 
 /* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
@@ -69,7 +69,6 @@ s32 hero_pair_start_c(struct Actor *body)
     return 1;
 }
 
-extern struct Sys gSys;
 
 /* HeroSprite.flags: the current animation has finished */
 #define HERO_SPRITE_ANIM_DONE 8

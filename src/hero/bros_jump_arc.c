@@ -15,14 +15,12 @@
 #include "struct/sys.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 
 extern u8 *gParty;
-extern const u8 gAnim278[];
-extern const u8 gAnim374[];
 
 // Rising half of hero A's jump while holding something (images 0x2000, button A): the rise above
 // baseH (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall

@@ -28,11 +28,11 @@
 #include "hero/hero_inline.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 /* Actor.mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
-extern struct World *gWorld;
 
 /* Once hero A has no state function (idle), gives an active hero B rate 0x400 and clears its
    active flag, then sends this body on to hero_pair_b_active_slot_anim_next. */
@@ -115,7 +115,6 @@ void hero_b_visible_set_rate_20(struct Actor *body)
     }
 }
 
-extern struct Sys gSys;
 
 
 /* Hero B steps: frame and layer values when the step starts, a body part and pose on the B key

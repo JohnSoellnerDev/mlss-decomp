@@ -38,8 +38,8 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct ObjBit5
 {
@@ -131,8 +131,6 @@ struct GameModeFade
     u16 bit15 : 1;
 };
 extern const u16 gScenePaletteA[];
-extern const u8 gSceneTilemap[];
-extern const u8 gUnk_08002D2C[];
 extern const u8 gClassE430[];
 extern const u8 gClassE4c0[];
 extern const u8 gHeapTagOtkd[];
@@ -3332,7 +3330,6 @@ extern const u8 gTransitionTagPhaz[];
 extern const u8 gClassE460[];
 
 
-extern const u8 gReleaseVtableE920[];
 extern const u8 gClassE4a0[];
 extern const u8 gClassE480[];
 

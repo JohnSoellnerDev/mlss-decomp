@@ -27,8 +27,8 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct ScriptObj
 {
@@ -1553,7 +1553,6 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj)
     return 1;
 }
 
-extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
 /* Runs one frame for the objects in the owner's list (list at owner + 0x14, object count at + 0x10B,
    object pointers from + 0x28): first each object's effect stream, dispatching its commands until it
@@ -1953,10 +1952,7 @@ struct SceneObjList {
     u8 *objs[4];
 };
 struct FieldObj;
-extern u8 *gUnk_03000FC8;
-extern u8 *gUnk_03000FCC;
 extern u16 gUnk_02000050;
-extern u16 gUnk_02000052;
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 u32 unpack_and_set_flags();
 u32 probe_object_entry_plain();

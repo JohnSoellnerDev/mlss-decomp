@@ -20,6 +20,7 @@
 #include "scene/scene_obj_state.h"
 #include "text/text_window.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 struct MapStateScroll
 {
@@ -38,7 +39,6 @@ struct AreaLayerCfg
     u16 layerOfs;   /* per layer: start offset (sign + 3 bits) */
 };
 extern u8 gMapObjClass[];
-extern u8 gUnk_03000DD0[];
 extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
@@ -1111,7 +1111,6 @@ void scroll_map_slot(struct TrackObj *obj, u16 slot, s16 a, s16 b)
   }
 }
 
-extern struct Sys gSys;
 
 struct SysWords
 {
@@ -2116,7 +2115,6 @@ extern const u8 gHeapTagMapObjBuf3c[];
 extern const u8 gHeapTagMapObjBuf44[];
 extern const u8 gHeapTagMapObjBuf40[];
 extern const u16 gBgShadowBits[];
-extern u16 gUnk_02000008;
 
 /* Sets up a map object from its selector's gSelTable entry: its tilemap, chunk, metatile and graphics
  * buffers (allocated and cleared), its base position, and its scale and wave step (waveFlags bits
@@ -2328,7 +2326,6 @@ struct MapLayerStrides
     u16 stride[3];
 };
 extern u16 gUnk_02000050;
-extern u16 gUnk_02000052;
 extern const u32 gObjectTilesets[];
 extern const u32 gMetatileSets[];
 extern const u32 gSpriteTable[];

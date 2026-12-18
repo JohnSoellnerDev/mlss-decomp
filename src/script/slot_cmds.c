@@ -30,10 +30,9 @@
 #include "gfx/sprite_parts.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct Obj
 {
@@ -138,7 +137,6 @@ struct ObjBits1F
     u8 hi : 2;
 };
 
-extern u8 *gWorkBuf;
 
 /* The Entry of slot idx: slots 0-7 keep it at +8 of gWorld->slots[idx], slots 8-15 in an
  * array of 0xD0-byte records at gWorkBuf + 0x980. */
@@ -838,8 +836,6 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     return 1;
 }
 extern u8 gUnk_02000280[];
-extern const u16 gTileHalfTable[];
-extern const u8 gUnk_089F46B0[];
 u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
 {
     struct Entry *entry;

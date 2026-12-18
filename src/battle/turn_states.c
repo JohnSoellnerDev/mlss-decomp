@@ -31,8 +31,8 @@
 #include "gfx/sprite_list.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 
 
@@ -384,7 +384,6 @@ void state_select_target(u32 *task)
     }
 }
 
-extern struct Sys gSys;
 
 struct FigWorld
 {
@@ -568,10 +567,7 @@ struct FigObj
     u16 unk10;
 };
 
-extern u8 *gWorkBuf;
 extern u16 gGlyphIndexTable[];
-extern u32 gMapTable[];
-extern u8 gUnk_02000440[];
 struct SpriteObj;
 void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 u32 is_state_busy(void);
@@ -1698,8 +1694,6 @@ static inline s32 scaled_cost(s32 cost)
 {
     return gSys.lang != 0 ? cost + (gSys.lang * 2 + 10) : cost;
 }
-extern const u8 gAnim278[];
-extern const u8 gAnim374[];
 extern const u32 gStatusTable[];
 
 struct SpriteNode;

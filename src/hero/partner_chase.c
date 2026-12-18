@@ -26,6 +26,7 @@
 #include "gfx/sprite_list.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 struct PartnerObj;
 
@@ -93,7 +94,6 @@ struct WorldInputBits
     u8 hi6 : 6;
 };
 
-extern struct World *gWorld;
 extern u8 *gParty;
 extern const u16 gEffectCodeTable[];
 

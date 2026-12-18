@@ -12,8 +12,8 @@
 #include "gfx/sprite_parts.h"
 #include "scene/entity_update.h"
 #include "struct/sys.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct SubObj
 {

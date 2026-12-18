@@ -12,8 +12,8 @@
 #include "scene/scene_overlay.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct Bits40
 {
@@ -97,7 +97,6 @@ struct AnimFrameRec
 };
 
 
-extern u16 gUnk_03000D3C;
 extern u16 gUnk_02000050;
 extern u16 gUnk_02000054;
 extern u8 gUnk_03000D40;
@@ -140,9 +139,6 @@ extern const u8 gHeapTagAnimGfxBig[];
 extern const u8 gHeapTagAnimGfxMid[];
 extern const u8 gHeapTagAnimTableA[];
 extern const u8 gHeapTagAnimTableB[];
-extern u8 gUnk_08000AF0[];
-extern u8 serial_routine_a[];
-extern u8 serial_routine_b[];
 
 void init_scene_obj(void *obj, u32 n, const void *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
 /* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes -1. */
@@ -819,7 +815,6 @@ void anim_global_create(u32 prio)
     }
 }
 
-extern u8 sprite_hook_c[];
 /* The end of serial_routine_b's block is the address of serial_routine_a (0x0800098C), but the
    original loads it from a literal pool entry of its own, so it was a symbol of its own; spelled
    here from the symbol before it (sprite_hook_c, 0x080008F0) until config/symbols.txt gets a

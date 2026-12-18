@@ -26,8 +26,8 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct ObjListHeadX
 {
@@ -91,7 +91,6 @@ struct SceneObj
 extern struct ObjListHeadX gUnk_0203FFB8;
 extern u8 *gModelCtx;
 extern const u8 gSceneObjClass[];
-extern const u8 gEntryUpdateTaskClass[];
 void *heap_free_a(void *p);
 void task_remove(void *node, u32 kind);
 void free_block_if_bit0(void *block, u32 flags);
@@ -112,7 +111,6 @@ extern const u8 gHeapTagObjBuf23c[];
 extern const u8 gHeapTagObjBuf24[];
 extern void *gUnk_03000D7C;
 extern void *gUnk_03000D78;
-extern u8 *gEffectState;
 
 /* Frees the object list's buffer (buf3C), hands the result to release_timers_0908, and clears the model context. */
 void run_pending_obj_callbacks(void)
@@ -626,7 +624,6 @@ extern u16 gUnk_02000080[];
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern const u8 gAreaEntryTable[];
-extern u32 gUnk_03000C78;
 void sub_0800063C(void);
 extern const u8 gHeapTagMenuObj[];
 extern const u8 gHeapTagMapObj[];
@@ -634,14 +631,11 @@ extern const u8 gHeapTagSceneView[];
 extern const u8 gHeapTagSceneGfx[];
 extern const u8 gHeapTagPartA[];
 extern const u8 gHeapTagPartB[];
-extern const u8 gObjUpdateOamTaskClass[];
 extern u8 gUnk_03000C80;
 extern const u8 gOtherBg083a07c0[];
 extern const u8 gSceneObjState13Tilemap[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
-extern u16 gUnk_02000008;
 extern const u8 gScript08220949[];
-extern u8 gFlowState;
 
 /* Distance in the ground plane between two units (square root from gMathRoutines) */
 static inline s32 unit_distance(struct SceneUnit *a, struct SceneUnit *b)
@@ -867,7 +861,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         SCENE_MEMBER(obj, 0x121, SceneBits121).b4 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b5 = 0;
         if (gUnk_03000C78 == 0)
-            gUnk_03000C78 = (u32)sub_0800063C;
+            gUnk_03000C78 = sub_0800063C;
         if (obj->parts != NULL)
         {
             init_obj_bg_layers(obj->parts);

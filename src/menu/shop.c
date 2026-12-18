@@ -28,8 +28,8 @@
 #include "menu/menu_screen.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
@@ -46,11 +46,9 @@ struct SysKeyMask
     u16 rest : 6;
 };
 extern const u8 gScreenCallbacks[];
-extern const u8 gSubCallbacks[];
 extern const u8 gScreenTagTask[];
 extern const u8 gScreenTagMenu[];
 extern const u8 gScreenTagAnim[];
-extern u8 gUnk_03000388[];
 extern struct Party *gParty;
 
 /* Constructor of a menu screen task: inserts it, blanks the display, saves the key input settings
@@ -179,7 +177,6 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
 }
 
 extern u8 *gUnk_03000FC0;
-extern void (*gUnk_03000C78)(void);
 extern u8 gUnk_03000C80;
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern const u8 gMenuListBlockATag[];
@@ -203,7 +200,6 @@ extern const struct GearRow gRowTableC[];
 void sub_0800063C(void);
 
 extern u16 gUnk_02000080;
-extern u16 gUnk_02000008;
 extern u16 gUnk_0200000A;
 extern u16 gUnk_0200000C;
 extern vu16 gUnk_02000012;

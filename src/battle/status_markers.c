@@ -9,8 +9,8 @@
 #include "battle/status_markers.h"
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 struct ModeBlock
 {

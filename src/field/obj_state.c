@@ -6,9 +6,8 @@
 #include "struct/field_sub.h"
 #include "gfx/sprite_parts.h"
 #include "field/obj_state.h"
+#include "globals.h"
 
-extern u16 gUnk_0203FFC4[];
-extern const u8 gFrameAttrTable[];
 void obj_update_special_flag(struct FieldObj *obj);
 void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
 

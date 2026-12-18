@@ -34,6 +34,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 
@@ -1745,7 +1746,6 @@ struct CellMode12
     u8 mode : 2;
     u8 rest : 5;
 };
-extern u8 gUnk_02000001[];
 
 /* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's
  * partner lies inside it, with the box's vertical band centred on ent's height (in 1/256 px, +-0x20).
@@ -1958,7 +1958,6 @@ void snap_to_linked(struct Enemy *ent)
     }
 }
 
-extern const u8 gFrameAttrTable[];
 /* Enemy AI step: starts a random walk. wander_to_edge picks a direction that keeps the enemy inside its
    bounds, with a walk distance from the two at 0x130 and a speed from the four at 0x100; cell->unk20 gets
    one of the four values at 0x108. The sprite frame follows the facing (gFrameAttrTable), unk2 becomes

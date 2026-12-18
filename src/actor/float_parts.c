@@ -19,8 +19,8 @@
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 static inline void *world_focus(struct World *world)
 {
@@ -365,7 +365,6 @@ void float_parts_spawn_part_child(struct Actor *body)
     }
 }
 
-extern struct Sys gSys;
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
 

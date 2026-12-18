@@ -7,8 +7,8 @@
 #include "gfx/sprite_parts.h"
 #include "scene/char_walker.h"
 #include "struct/char_obj.h"
+#include "globals.h"
 
-extern struct GameState *gGamePtr;
 
 struct TrackObj {
     u8 filler0[4];

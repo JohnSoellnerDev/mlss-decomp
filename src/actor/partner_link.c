@@ -20,6 +20,7 @@
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
 #include "system/ram_routines.h"
+#include "globals.h"
 
 /* Pose active, move-to-owner step: once the pose's animation has finished (flags & 8), starts
    action 4 and moves the actor to the owner's part, offset 0x5000 in x, at the same height as
@@ -514,7 +515,6 @@ void actor_timed_effect_then_child(struct Actor *obj)
     }
 }
 
-extern struct World *gWorld;
 
 
 /* ActorPose.flags: the current animation has ended */

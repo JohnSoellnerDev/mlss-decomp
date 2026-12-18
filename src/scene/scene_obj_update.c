@@ -27,8 +27,8 @@
 #include "scene/scene_obj_update.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct AttrBits
 {
@@ -274,8 +274,6 @@ struct SceneBitsF8
    (so the address is formed at the access, after the value is computed) */
 #define MEMBER(o, off, type) (((struct { u8 pad[off]; struct type t; } *)(o))->t)
 
-extern u16 gUnk_02000272;
-extern u8 *gEffectState;
 
 static inline void dma_cnt_stop(u8 *base)
 {

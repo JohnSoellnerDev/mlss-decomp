@@ -3,6 +3,7 @@
 #include "global.h"
 #include "field/obj_flags.h"
 #include "scene/object_defs.h"
+#include "globals.h"
 
 /* A field object as load_object_def fills it from its record and init_object_from_def copies it
    from another object: the flag bytes at 0x20C-0x20F (with a 3-bit field in bits 15-17 of the
@@ -50,7 +51,6 @@ struct DefObj
 
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 
-extern u8 *const gRecordPtrTable[];
 /* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8 fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
 struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
 {

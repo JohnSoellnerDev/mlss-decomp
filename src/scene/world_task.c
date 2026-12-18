@@ -19,10 +19,9 @@
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct Flags79Bits
 {
@@ -40,9 +39,7 @@ struct TaskOwner
     void *type;
 };
 
-extern u8 *gWorkBuf;
 extern const u8 gTypeB[];
-extern const u8 gTaskPickTable[];
 extern const u8 gEffectIndexTable[];
 
 

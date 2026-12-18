@@ -18,8 +18,8 @@
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 struct Timer
 {
     u16 limit;   /* frames to count to */

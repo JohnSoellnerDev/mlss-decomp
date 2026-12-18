@@ -48,10 +48,9 @@
 #include "script/part_cmds.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
 #define MARIO_FIG_SPRITE 0x2003
@@ -158,7 +157,6 @@ struct WorldView
     u8 filler3A7;
 };
 extern u16 gGlyphIndexTable[];
-extern u32 gMapTable[];
 
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
@@ -310,8 +308,6 @@ extern u8 *gParty;
 extern const u8 gLevelExpTable[];
 
 /* Table records that start with (or hold) a per-language list of text pointers. */
-extern u8 gSysLang;
-extern u8 *gWorkBuf;
 extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
 extern const struct TextRow12 gStringTable12[];

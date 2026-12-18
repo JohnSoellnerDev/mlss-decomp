@@ -37,10 +37,10 @@
 #include "system/umull_high.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
-extern struct Sys gSys;
 
 struct ViewFrame
 {
@@ -125,7 +125,6 @@ struct MenuTableRow
 extern struct MenuItemEntry gItemTable[];
 extern const struct MenuTableRow gRowTable[];
 extern const struct MenuTableRow gRowTableC[];
-extern const u8 gSubCallbacks[];
 extern const u8 gScreenTagOpen[];
 extern struct ObjLists gUnk_0203FFB8;
 extern u32 (*gUnk_03000D48)();
@@ -136,7 +135,6 @@ extern u32 (*gUnk_03000D4C)();
 #define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
 
 extern u8 *gParty;
-extern u8 gSysLang;
 
 /* An 8-byte gTileInfoTbl entry. */
 struct MenuTileInfo
@@ -705,13 +703,10 @@ extern const u8 gClassStatusObj[];
 
 extern struct StatusScroll *gUnk_03001008;
 extern const u8 gTagIwramPtr[];
-extern u8 iwram_overlay[];
 extern const u8 gTagDriver082135c4[];
-extern u32 gDriverParams[];
 extern const u8 gTagSmall[];
 extern const u8 gTagGfx288[];
 extern const u8 gTagTilemap[];
-extern u32 gUnk_03000C78;
 extern u8 *gLangPackedPtrs[];
 extern const u8 gTagUnpack[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
@@ -730,11 +725,9 @@ extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
 extern const u8 gTagMap[];
-extern const u8 gRomPaletteStatus[];
 extern u16 gUnk_02000260[];
 extern u16 gUnk_0300100C;
 extern const u8 gRomObjCurRec[];
-extern u16 gUnk_02000008;
 extern const s16 gRomObjPairs[];
 struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
 {
@@ -831,7 +824,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         obj->objY[i] = gRomObjPairs[i * 2 + 1] << 8;
         obj->objBusy[i] = 0;
     }
-    gUnk_03000C78 = (u32)sub_0800063C;
+    gUnk_03000C78 = sub_0800063C;
 
     slot = &obj->ptr2C0;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);

@@ -12,12 +12,10 @@
 #include "text/text_window.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 extern u8 gGlyphIndexTable[];
-extern u32 gMapTable[];
-extern u8 gUnk_02000180[];
 extern const u8 gSpriteObjectTag[];
 
 struct SysBase

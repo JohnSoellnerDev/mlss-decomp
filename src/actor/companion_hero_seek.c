@@ -25,6 +25,7 @@
 #include "hero/hero_inline.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -59,12 +60,9 @@ struct LinkBits11
 
 typedef void (*BodyFunc)(struct Actor *);
 
-extern u16 gUnk_0200004A; /* WINOUT shadow in EWRAM (REG_BUF_WINOUT) */
-extern u16 gUnk_02000052; /* BLDALPHA shadow in EWRAM (REG_BUF_BLDALPHA) */
 extern const u16 gActionCodes[];
 extern u32 gPoseTable[];
 
-extern struct World *gWorld;
 
 /* Once start_anim4_fx's animation has finished: holds action 5 of 0x40BE and spawns two linked
  * children with art 0x40C0, one per hero (unk20 = 0 / 1), each starting on its hero's first pose

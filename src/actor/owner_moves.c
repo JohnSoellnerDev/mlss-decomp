@@ -21,6 +21,7 @@
 #include "actor/actor_candidates.h"
 #include "structs.h"
 #include "effect/particle_points.h"
+#include "globals.h"
 
 struct Unk11Bits
 {
@@ -38,7 +39,6 @@ struct HighBitByte
 /* ActorObj.flags79 bit set once the current motion (or state-stack progress) has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-extern struct World *gWorld;
 
 /* Hero B's state after its hit: steps its body, copies the body's position to its child part, and
  * once the body's motion has finished moves on to hero_b_start_step32_then_next. */

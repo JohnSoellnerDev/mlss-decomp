@@ -5,10 +5,10 @@
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
 #include "struct/scene_obj.h"
+#include "globals.h"
 
 // The facing direction (0-7) in a SceneObj.unk24 byte.
 #define FACING_DIR(bits) (((u32)(bits) << 29) >> 29)
-extern const u8 gFrameAttrTable[];
 
 // Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
 // box against the list entry the slot points at. A negative index means the list's active

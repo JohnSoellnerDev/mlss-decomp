@@ -17,6 +17,7 @@
 #include "scene/obj_blocks.h"
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 // One rectangle of a state block: tile column and row (1/8 units, scaled down by 3 later),
 // width and height in tiles. The slots are 0x4C bytes apart.
@@ -116,8 +117,6 @@ struct SpriteRecOamBits
 #define SPRITE_REC_STYLE(flags) (((flags) & 0x78) >> 3)
 #define SPRITE_REC_HFLIP 0x80
 
-extern u8 *gUnk_03000FB4;
-extern u8 tile_shift_copy[];
 extern u8 tile_shift_upload[];
 extern u8 tile_column_copy[];
 extern u8 tile_shift_column[];
@@ -378,7 +377,6 @@ void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3
 }
 
 extern void (*gUnk_03000F8C)(u32, u32, u32, u32, u32, u32, u32);
-extern const u8 gHeightTable[];
 
 /* The rectangle fills of code_080E9020.c (fill_rect_55, fill_rect_88, unknown_thumb_080e9a64),
  * inlined: fill the tile rectangle at (x, y), cols x rows tiles, with a pattern. */
@@ -434,7 +432,6 @@ void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *r
     ((struct SlotRecFlags12 *)&slot->flags12)->b4 = 1;
 }
 
-extern struct Sys gSys;
 
 struct SlotObj
 {
@@ -509,7 +506,6 @@ extern void *gUnk_03000FC4;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gTagTextState[];
 extern u8 gFlagBlockTag[];
-extern u8 var_block_routine[];
 extern u8 gVarBlockTag[];
 
 struct VarBlock

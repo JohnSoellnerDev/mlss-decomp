@@ -15,6 +15,7 @@
 #include "text/text_window.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 struct Bit01Byte
 {
@@ -25,7 +26,6 @@ struct Bit01Byte
 
 void advance_handler_slot(void);
 void move_handler_timed_callback(void);
-extern const u8 gFrameAttrTable[];
 
 /* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
  * along its route to the next point (the direction alternates; at the path's end it wraps, bounces

@@ -19,6 +19,7 @@
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
 // Once the state isn't busy: spawns a 0x412B child at x = 0x100 px, 2 px below and above the
 // object, that slides left (actor_slide_left_to_target) until it is 0x22 px right of the object,
@@ -634,7 +635,6 @@ void actor_action_b_idle(struct Actor *obj)
     }
 }
 
-extern struct World *gWorld;
 
 /* ActorPose.flags bit 3: the current animation has finished. */
 #define ACTOR_POSE_ANIM_DONE 0x08

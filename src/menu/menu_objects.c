@@ -19,8 +19,8 @@
 #include "scene/scene_obj.h"
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct MenuTask
 {

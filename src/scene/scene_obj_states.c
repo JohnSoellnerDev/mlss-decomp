@@ -26,6 +26,7 @@
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
@@ -364,7 +365,6 @@ void obj_wait_motion_then_flags(struct ActionObj *obj)
     }
 }
 
-extern struct World *gWorld;
 
 extern const u16 gLevelLimitTable[][4];
 

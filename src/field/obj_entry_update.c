@@ -30,8 +30,8 @@
 #include "field/obj_entry_update.h"
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct SubTable338
 {
@@ -171,7 +171,6 @@ struct SysRam
 };
 
 extern u8 *gBgRequestPtr;
-extern const u8 gEntryUpdateTaskClass[];
 extern struct AnimGfx *gUnk_03000D88; /* the point model's bitmap */
 extern s16 (*gUnk_03000D8C)[3];   /* its 20 vertices, x y z */
 extern u8 *gUnk_03000D90;         /* its 26 faces, sorted by depth */
@@ -185,7 +184,6 @@ extern const u8 gPointModelAnimTag[];
 extern const u8 gPointModelVertsTag[];
 extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
-extern u16 gUnk_02000008;
 extern const u16 gGradientPaletteTable[];
 extern u16 gUnk_02000260[];
 extern const u16 gSlotValueTable[]; /* rows of 6 */
@@ -773,10 +771,7 @@ tail:
     for (i = 0; i < 8; i++)
         save_prev_position((struct Obj *)blocks[i]);
 }
-extern const u8 gObjUpdateOamTaskClass[];
 
-extern const u32 gTableEntryRows[];
-extern const u8 gFrameAttrTable[];
 
 extern u8 gUnk_0203FFB8[];
 extern u32 gUnk_03000D48;

@@ -24,8 +24,8 @@
 #include "script/slot_values.h"
 #include "hero/body_steps.h"
 #include "battle/partner_contact.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 extern u8 *gParty;
 
@@ -124,7 +124,6 @@ void hero_a_go_to_partner(struct Actor *body)
     body->state = (void (*))(u32)hero_a_begin_step;
 }
 
-extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

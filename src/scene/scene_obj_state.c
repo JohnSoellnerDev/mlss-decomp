@@ -19,8 +19,8 @@
 #include "text/text_window.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* What a pair unit's sprite (SubObjA.sprite) holds at 4 and 6. */
 struct SubSprite
@@ -250,14 +250,11 @@ struct SpriteEntry
 
 #define SPRITE_ENTRY_UNLINKED 0x20 // SpriteEntry.flags12: taken off the sprite list (unlink_d54)
 
-extern u8 gFlowState;
 /* Load mode of table_register: sub_0800063C (the end of the RAM decompress routine) queues the
    blocks it gets for loading later; 0 decompresses each one at once. */
-extern u32 gUnk_03000C78;
 void sub_0800063C(void);
 extern u8 gUnk_02000080[];
 extern const u16 gLookup13b4Ids[];
-extern u16 gUnk_02000008;
 extern u32 gUnk_03000E00;
 extern u32 gUnk_03000E04;
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
@@ -282,7 +279,7 @@ void unload_scene(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 1;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (u32)sub_0800063C;
+        gUnk_03000C78 = sub_0800063C;
     scene_setup(obj->slot);
     obj->slot = -1;
 }
@@ -329,7 +326,7 @@ void enter_scene_mode2(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (u32)sub_0800063C;
+        gUnk_03000C78 = sub_0800063C;
     create_menu_object((s8)obj->state12C >> 2, 0);
     obj->state12C = (obj->state12C & 3) | 0xF8;
 }
@@ -540,7 +537,7 @@ void load_id_table_13b4(struct SceneObj *obj, u16 bank)
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
         obj->table->ids5C[i] = (void *)lookup_or_alloc_13b4(0, *idPtr, -1, 1);
-    gUnk_03000C78 = (u32)sub_0800063C;
+    gUnk_03000C78 = sub_0800063C;
 }
 
 
@@ -581,7 +578,7 @@ void load_table_13b4(struct SceneObj *obj)
         table = (u8 *)obj->table;
         *(void **)(table + (i << 2)) = block;
     }
-    gUnk_03000C78 = (u32)sub_0800063C;
+    gUnk_03000C78 = sub_0800063C;
 }
 
 /* Moves the scene's four entry sprites that are still on the sprite list to their map positions

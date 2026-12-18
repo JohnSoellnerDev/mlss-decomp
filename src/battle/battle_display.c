@@ -30,6 +30,7 @@
 #include "system/mt19937.h"
 #include "text/text_printer.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 struct AnimObj
 {
@@ -109,7 +110,6 @@ enum AnimStatusBits
     ANIM_STATUS_BIT8000 = 0x8000
 };
 
-extern struct World *gWorld;
 extern u8 *gParty;
 extern s8 gPoseChancePct[];
 
@@ -1642,7 +1642,6 @@ struct WorldEffect
     s16 unk14;
 };
 
-extern u8 *gWorkBuf;
 extern struct OamList *gModelCtx;
 extern u8 gOamTileTable[];
 /* Per list-window kind (WorldEffect.kind & 0xF): the box's tile column, tile row, width and
@@ -1653,7 +1652,6 @@ extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
 
 
-extern struct Sys gSys;
 
 /* Like oam_write_tiles (code_0807ED70.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
@@ -4420,7 +4418,6 @@ struct GlyphIndexTable
     u16 index10;
 };
 
-extern u32 gMapTable[];
 extern struct GlyphIndexTable gGlyphIndexTable;
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */

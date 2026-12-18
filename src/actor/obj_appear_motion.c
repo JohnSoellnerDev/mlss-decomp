@@ -19,10 +19,9 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct MotionObj
 {

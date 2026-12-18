@@ -22,10 +22,9 @@
 #include "gfx/sprite_objects.h"
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
-extern struct World *gWorld;
 
 /* sprite flags: the current animation has finished */
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -111,11 +110,7 @@ struct LayerTileTask
 };
 
 extern struct ModelCtx *gModelCtx;
-extern u8 *gWorkBuf;
-extern u8 gUnk_02000460[];
 extern u8 gUnk_02000280[];         /* OBJ palette shadow: 16 palettes of 0x20 bytes */
-extern const u16 gTileHalfTable[]; /* archive entry numbers of the pictures in gUnk_089F46B0 */
-extern const u8 gUnk_089F46B0[];   /* picture archive: u32 offsets (from its start) to its entries */
 
 static inline void push_sprite_node(struct Actor *child)
 {

@@ -13,8 +13,8 @@
 #include "text/text_box.h"
 #include "text/text_window.h"
 #include "struct/world.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 struct SlotEntry
 {
@@ -50,7 +50,6 @@ extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
-extern u8 *gWorkBuf;
 
 extern u8 *gUnk_03000FC0;
 

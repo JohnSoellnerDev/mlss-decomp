@@ -46,10 +46,10 @@
 #include "system/umull_high.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
-extern struct World *gWorld;
 extern u8 *gParty;
 extern struct ItemEntry gItemTable[];
 extern const u16 gEffectCodeTable[];
@@ -480,7 +480,6 @@ void obj_rebuild_after_motion(struct Actor *item)
     }
 }
 
-extern struct Sys gSys;
 
 struct PartnerObj;
 
@@ -679,9 +678,6 @@ struct TaskNode *task_create_list_4c(void *fn, void *obj);
 extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
 struct TaskNode *task_create_list_44(void *fn);
-extern const u16 gTileHalfTable[];
-extern const u8 gUnk_089F46B0[];
-extern u8 gUnk_02000460[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 
 struct SpriteObj;
@@ -2252,11 +2248,8 @@ struct StripRec
 extern u16 gUnk_02000018;
 extern u16 gUnk_0200001A;
 extern u16 gUnk_02000050;
-extern u16 gUnk_0200004A;
 extern u16 gUnk_02000040;
-extern u8 *gWorkBuf;
 extern u16 gUnk_0200025C;
-extern u8 gUnk_02000180[];
 
 struct ChainSpr
 {
@@ -4355,14 +4348,12 @@ extern u16 gUnk_02000016;
 extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
 extern u8 rect_fill_routine[];
-extern u8 var_block_routine[];
 extern u8 gUnk_02000080[];
 /* RAM copy of rect_fill_routine, copied by unknown_thumb_080e4860 */
 extern void *gUnk_03000F8C;
 /* RAM copy of the var-block routines (base of the block starting at gUnk_08000AF0 + 0x80) */
 extern void *gUnk_03000F88;
 extern u8 gUnk_03000F78[];
-extern u8 gUnk_08000AF0[];
 extern const u8 gSpriteHalfSizes[];
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
@@ -5528,17 +5519,13 @@ extern u8 *gUnk_03000FA4;
 extern void *gUnk_03000F9C;     /* the VBlank callback start_dma_window replaced (and calls first) */
 extern void *gUnk_03000F94;     /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 extern s32 gUnk_03000FA0;       /* DMA channel (0-3) that streams the line table to the window registers */
-extern u8 *gUnk_03000FB4;
 extern u8 gUnk_02000280[];
 extern const u8 gWindowBufTag[];
 extern u16 gUnk_02000048;       /* shadow WININ, then WINOUT (copied to 0x04000048) */
 extern u8 gUnk_02000044[];      /* shadow WIN0V, then WIN1V (copied to 0x04000044) */
 extern u32 gUnk_03000F98;       /* bank of gUnk_03000F94 being drawn into (0 or 1); the other one is shown */
 extern u8 menu_obj_routine[];
-extern u8 tile_shift_copy[];
-extern u8 iwram_overlay[];
 extern const u8 gEngineBlockTag[];
-extern u32 gDriverParams[];
 extern s32 gUnk_03000FAC;
 extern s32 gUnk_03000FB0;
 extern u32 gUnk_03000FA8;

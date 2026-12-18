@@ -30,8 +30,8 @@
 #include "hero/jitter_place.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -42,7 +42,6 @@ extern struct Sys gSys;
 /* Actor.flags bit set once the body's current motion has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-extern struct World *gWorld;
 
 /*
  * Once hero A's animation has finished: plays sound 0x2B, puts hero B in action 2 (0x2062), and
@@ -1873,7 +1872,6 @@ static inline void *world_tracked_obj(void)
     return gWorld->focus24C;
 }
 
-extern const u8 gUnk_0800E210[];
 
 /* Plays hero A's pose animation step; once its progress is done (flags bit 0x20) it clears slot
  * 0x2E's value and, for the two pose modes (mode & 6 == 2 or 4), starts the pose action on its

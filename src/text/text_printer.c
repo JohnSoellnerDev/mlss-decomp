@@ -9,6 +9,7 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 extern void *gTextControlHandler;
 extern u32 *gTextFonts;
@@ -50,7 +51,6 @@ struct TextWidth
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
 
-extern u8 iwram_overlay[];
 extern u32 gTextRoutines[];
 /* Sets up the text printer: `fonts` becomes the font table (gTextFonts, command 0x4n picks
  * entry n) and the control-code handler (gTextControlHandler) is cleared. Without a buffer the 12

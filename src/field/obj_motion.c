@@ -22,6 +22,7 @@
 #include "field/obj_move.h"
 #include "field/obj_settle_on_tiles.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 struct SubBits28
 {
@@ -218,12 +219,8 @@ struct Word20CBits
     u32 hi14 : 14;
 };
 
-extern const u32 gTableEntryRows[];
-extern const u8 gFrameAttrTable[];
 
-extern const u8 gObjBaseClass[];
 extern const u8 gSpriteFacingTable[];
-extern u8 gUnk_02000001[];
 
 /* Constructor of a field object (0x33C bytes): installs the base class's vtable, sets the
  * default flags, ids and motion parameters, then loads entry `index` of object def `def`

@@ -42,6 +42,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 struct Enemy;
 
@@ -2013,7 +2014,6 @@ enum BoxHitKind
     BOX_HIT_EITHER = 3, /* tgtA or tgtB */
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
-extern const u8 gFrameAttrTable[];
 
 /* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (unk272 wide, centred
  * on x), y (unk276 deep, towards -y) and z (unk274 tall, from z + dz up). Ends count as overlap. */
@@ -6848,7 +6848,6 @@ void enemy_init_group_random(struct Owner *owner, struct Enemy *ent)
     *(void **)(ai + 0x150) = enemy_prepare_move_to_partner;
 }
 
-extern u8 gUnk_02000001[];
 /* Per-frame movement of a hovering enemy: bobs its height with a sine, drifts its hover height toward
    the rec's target (unless the tile below blocks it), then updates the enemy's linked sibling parts to
    follow it or to park them. Calls the state's update callbacks before and after. */

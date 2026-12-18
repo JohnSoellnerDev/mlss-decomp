@@ -20,6 +20,7 @@
 #include "actor/actor_inline.h"
 #include "system/link_window.h"
 #include "actor/actor_motion.h"
+#include "globals.h"
 
 struct PoseScale
 {
@@ -487,7 +488,6 @@ void obj_active_place_then_wait(struct Actor *obj)
     }
 }
 
-extern struct SplinePath *gUnk_03000E18;
 
 
 

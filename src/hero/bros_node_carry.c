@@ -28,6 +28,7 @@
 #include "hero/world_mode.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -38,7 +39,6 @@
 /* Actor.rate that takes progress from 0 to 0x4000 in `frames` frames. */
 #define HERO_RATE_FRAMES(frames) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames)
 
-extern struct World *gWorld;
 extern u8 *gParty;
 
 
@@ -200,7 +200,6 @@ void hero_a_spawn_node(struct Actor *body)
     }
 }
 
-extern struct Sys gSys;
 
 #define KEY_A 1
 #define KEY_B 2

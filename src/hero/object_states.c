@@ -25,8 +25,8 @@
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
 #include "structs.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 // Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
 // hero A 30 px back from its target point at speed 0x300 in its idle pose, facing right, and
@@ -105,7 +105,6 @@ void hero_b_start_step32_then_next(struct Actor *body)
     }
 }
 
-extern struct Sys gSys;
 
 
 /* Hero B steps through the window: frame and layer values when the progress passes the first mark,
@@ -260,7 +259,6 @@ finish:
 
 // Actor.mode: the body is shown and can be animated.
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-extern const u8 gRoom149Layer1[];
 
 
 /* Advances hero B's state-stack progress. When its motion ends: plays sound slot 0x11F, hero B (if on

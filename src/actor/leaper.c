@@ -10,12 +10,11 @@
 #include "scene/obj_blocks.h"
 #include "actor/leaper.h"
 #include "struct/char_obj.h"
+#include "globals.h"
 
 struct InitRecord;
 
-extern struct GameState *gGamePtr;
 
-extern const u8 gTransitionClassE080[];
 struct SubObj *obj_get_sprite(void *obj);
 
 struct SubFlagBits {
@@ -137,7 +136,6 @@ enum {
 #define LEAPER_TRIGGER_DIST 0x2800
 
 /* Shared per-line buffer (see hblank_iris_window); its first s16 is the surface's world y in pixels. */
-extern u8 *gUnk_03001014;
 
 /* Behavior of the leaper: it sways from side to side (mirrored to face its way) until hero A is
    within LEAPER_TRIGGER_DIST, then leaps up. Rising past the surface line it shows its splash

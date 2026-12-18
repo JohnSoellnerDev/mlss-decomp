@@ -33,6 +33,7 @@
 #include "stack_arg.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 /* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
 #define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
@@ -49,7 +50,6 @@ struct ObjList
 };
 
 extern u8 gTextWidthTable[];
-extern u8 *gUnk_03000FCC;
 struct TextHolder;
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
@@ -255,11 +255,8 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     return 1;
 }
 
-extern struct Sys gSys;
 
-extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
-extern u8 *gUnk_03000FC8;
 extern u8 *gCurObj;
 extern const u8 gEffectPoolTag[];
 extern u8 gTaskTemplate[];
@@ -541,7 +538,6 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
 }
 
 extern const u8 gAreaEntryTable[];
-extern u8 *const gRecordPtrTable[];
 void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value);
 
 /* Script command (area, record, value): sets the "done" flag of one of an area's object records,
@@ -934,11 +930,6 @@ void step_object_effects(u8 **obj)
 }
 
 extern const u8 gEffectStateTag[];
-extern u32 gTextExtraFlagPtrs[];
-extern u32 gTextCountPtrs[];
-extern u32 gTextKindPtrs[];
-extern u32 gTextModePtrs[];
-extern u32 gTextHalfPtrs[];
 /*
  * Constructor of the effect-script task (C++-style, with the task as a virtual base: self[0] points
  * to it). With inCharge set it also builds that base task (task_insert, at self + 4); then it installs
@@ -1045,7 +1036,6 @@ void update_object_effects(u8 **obj)
         update_box_and_scroll(gUnk_03000FCC);
     }
 }
-extern const u8 gRomPaletteStatus[];
 extern u8 gUnk_02000260[];
 
 struct SlotState;
@@ -1778,7 +1768,6 @@ void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, s32 x, s32 
 
 typedef u32 (*KindHandler)(struct ObjList *list, void *slot);
 struct EffectWatch;
-extern u8 gUnk_03000DD0[];
 extern const u8 gLayer3Table[];
 
 void obj_clear_flags_2b5_30(struct FieldObj *obj);

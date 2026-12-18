@@ -25,6 +25,7 @@
 #include "field/obj_collision.h"
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
+#include "globals.h"
 
 struct PairFrames
 {
@@ -226,8 +227,6 @@ struct Flags291
     u8 mid : 3;
     u8 rest : 2;
 };
-extern const u8 gRomTileOfsA[];
-extern const u8 gRomTileOfsB[];
 extern const u8 gEntryValueRemap[];
 extern u32 gUnk_03000FC0;
 

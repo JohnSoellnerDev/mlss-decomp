@@ -20,6 +20,7 @@
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -478,7 +479,6 @@ void part_launch_c(struct Part *obj)
     }
 }
 
-extern struct Sys gSys;
 
 /* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
 struct PartTileTask
@@ -488,8 +488,6 @@ struct PartTileTask
     struct Part *part;
 };
 
-extern u8 *gWorkBuf;
-extern u8 gUnk_02000460[];
 extern struct ModelCtx *gModelCtx;
 
 

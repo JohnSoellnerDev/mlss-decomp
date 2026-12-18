@@ -7,8 +7,8 @@
 #include "menu/fade_prompt.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;

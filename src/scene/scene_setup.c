@@ -29,8 +29,8 @@
 #include "effect/effect_scene.h"
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct SceneState
 {
@@ -174,7 +174,6 @@ struct TileObj;
 void obj_free_tiles(struct TileObj *obj, u32 flags);
 extern const u8 gSceneTable08cdde80[];
 extern u16 gUnk_02000004;
-extern u8 *gUnk_03001014;
 extern const u8 gHeapTagSceneKind0[];
 extern const u8 gHeapTagSceneKind1[];
 extern const u8 gHeapTagSceneKind2[];
@@ -295,7 +294,6 @@ struct Obj *obj_init_table(struct Obj *obj)
     return obj;
 }
 
-extern u16 gUnk_02000052; /* BLDALPHA shadow: EVB << 8 | EVA */
 
 /* Obj.flags of an iris: base (the radius scale) is growing towards value (obj_set_value_steps) */
 #define IRIS_FLAG_GROWING 4
@@ -639,7 +637,6 @@ void obj_destroy_iris(struct Obj *obj, u32 freeFlags)
     }
 }
 
-extern struct GameState *gGamePtr;
 /* Saves the minigame's results in script vars: the level reached in 0x1CD9 (6 in modes above 5)
  * and the score (the digits object mainObj) in 0x1CDA. A level or score above the records
  * read at setup (levelRecord / scoreRecord) becomes the new record in 0x1CDF / 0x1CE0. Game var
@@ -758,12 +755,8 @@ extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 extern u16 gUnk_02000050;
 extern u16 gUnk_0200000A;
 extern u16 gUnk_02000080;
-extern const u8 gUnk_08002D2C[];
 
 extern void (*gUnk_03000C84)(const void *src, void *dst);
-extern const u8 gSceneDisplayClass[];
-extern const u8 gTransitionClassDf60[];
-extern const u8 gSceneTilemap[];
 extern const u8 gScenePaletteA[];
 extern const u8 gScenePaletteB[];
 extern const u8 gHeapTagSceneTask[];
@@ -1006,11 +999,9 @@ void scene_teardown(struct SceneState *state, u32 task)
     task_remove((struct ListNode *)state, task);
 }
 
-extern u16 gUnk_02000008;
 extern const u8 gHeapTagTimer[];
 extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
-extern const u8 gHeapTagWindowObj[];
 struct TileRing;
 void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 struct EffectB;

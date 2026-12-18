@@ -22,8 +22,8 @@
 #include "scene/link_objects.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
 
 struct Obj;

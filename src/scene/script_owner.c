@@ -22,6 +22,7 @@
 #include "scene/scene_inline.h"
 #include "menu/party_stats.h"
 #include "text/text_box.h"
+#include "globals.h"
 
 struct ScriptObj;
 
@@ -1586,7 +1587,6 @@ u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
     ((struct HandleCount *)&owner->unk24->busy9A2)->busy = 1;
     return 0;
 }
-extern u8 *gEffectState;
 
 
 /* Script command: for the slot cmd[0] in the owner's object list, keeps its current animation (the object's
@@ -1744,11 +1744,6 @@ struct VarBlockText
 extern u8 *gUnk_03000FC0;
 extern u8 gOwnerTypeCreateDestroy[]; /* handler table of the Owner task (Owner.type) */
 extern u8 gStateTag[];
-extern u32 gTextExtraFlagPtrs[];
-extern u32 gTextCountPtrs[];
-extern u32 gTextKindPtrs[];
-extern u32 gTextModePtrs[];
-extern u32 gTextHalfPtrs[];
 
 /* Script command "set slot flag": cmd[0] is the slot's index in the owner's object list, cmd[1] the
  * value for the slot's flag0 bit. */

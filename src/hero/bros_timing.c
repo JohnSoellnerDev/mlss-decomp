@@ -26,8 +26,8 @@
 #include "hero/world_mode.h"
 #include "battle/partner_contact.h"
 #include "gfx/model_parts.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 extern u8 *gParty;
 
 /* Starts a hero pair like hero_pair_start: the pose value comes from the party entry, both hero bodies
@@ -71,7 +71,6 @@ s32 pair_start_pose_then_place(struct Actor *body)
     return 1;
 }
 
-extern struct Sys gSys;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)

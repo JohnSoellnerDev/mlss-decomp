@@ -22,8 +22,8 @@
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 struct ObjBits78
 {

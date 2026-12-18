@@ -5,6 +5,7 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
+#include "globals.h"
 
 struct ObjNode
 {
@@ -233,12 +234,9 @@ void init_node_list(struct NodeRec *node, u32 count)
  * the objects to OAM and returns the next OAM entry, gUnk_03000D50 a third routine. */
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
-extern u32 gUnk_03000D50;
 /* Bit i set: sprite-command handler i (gUnk_03000D58[i]) has been loaded into its own heap block. */
-extern u8 gUnk_03000D70;
 /* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
  * the sprite script interpreter in code_0801D358. */
-extern u32 gUnk_03000D58[];
 
 #define SPRITE_CMD_HANDLER_COUNT 6
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */

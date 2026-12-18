@@ -28,10 +28,9 @@
 #include "system/agb_main.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct SlotHero
 {
@@ -152,7 +151,6 @@ extern const s16 gAnimStepTable[];
 
 extern u32 gUnk_03000FC0;
 extern u16 gGlyphIndexTable[];
-extern u32 gMapTable[];
 extern u8 gUnk_02000280[];
 
 void sprite_frame_update(void)
@@ -652,7 +650,6 @@ struct PoolObj
     u8 fillerCD[0xD0 - 0xCD];
 };
 
-extern u8 *gWorkBuf;
 
 /* gWorkBuf + OBJ_POOL_OFFSET: the pool of OBJ_POOL_COUNT struct PoolObj slots obj_spawn takes from */
 #define OBJ_POOL_OFFSET 0x1000

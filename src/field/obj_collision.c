@@ -15,6 +15,7 @@
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
+#include "globals.h"
 
 /* TileObj.unk0: bit 6 set when the object has a real sprite; bits 3-5 its kind
    (kind - 2 indexes gAttachedSpriteProtoTable). TileObj.unk1 bits 3-5: its facing. */
@@ -161,7 +162,6 @@ struct ProbeTile
 
 u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFlagArg adjust, ByteArg flag);
 extern const u16 gAttachedSpriteProtoTable[];
-extern const u8 gFrameAttrTable[];
 
 /* TileObj.unk350 as u32 bit fields: bits 0-3 the sides hit (see HitBits350). */
 struct HitBits350W

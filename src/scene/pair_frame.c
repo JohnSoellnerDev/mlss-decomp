@@ -20,8 +20,8 @@
 #include "field/obj_child_forward.h"
 #include "field/obj_tile_collide.h"
 #include "struct/sys.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* What a pair unit's sprite (SubObjA.sprite) holds at 4 and 6. */
 struct SubSprite

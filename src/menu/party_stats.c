@@ -28,8 +28,8 @@
 #include "structs.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 // A sprite a menu screen moves around (ScreenView.tweens[12], 0x40 bytes each).
 struct TweenEntry
@@ -181,10 +181,8 @@ enum SlideState
     SLIDE_MOVE_RIGHT = 3,
 };
 
-extern u16 gUnk_02000008;
 extern u8 gUnk_03000C80[];
 extern u32 gUnk_03000FE4;
-extern const u8 gWindowChildClass[];
 
 
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
@@ -253,7 +251,6 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
 
 extern const u8 gWindowWaveTable[];
 extern u16 gUnk_02000050[];
-extern u16 gUnk_02000052;
 extern u16 gUnk_02000012;
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
    0x02000000 get: WIN0V (gUnk_02000044) top = gWindowWaveTable[frame of waveSrc] down to line 160;

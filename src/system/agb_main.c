@@ -18,8 +18,8 @@
 #include "sound/mixer.h"
 #include "sound/sound_driver.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 extern u32 gUnk_03000014[];
 extern u8 gUnk_02000480[];
@@ -37,7 +37,6 @@ extern u8 iwram_math_start[];
 extern const u32 gRomBootWords[];
 extern u8 gUnk_02000080[];
 extern vu16 gUnk_02000004;
-extern u8 gUnk_0203FFF8[];
 extern u8 gUnk_0300004C[];
 extern u8 irq_handler[];
 
@@ -1431,7 +1430,6 @@ struct LinkState
     u32 *code2;            /* irq_handler_3's copy inside it: the serial IRQ callback */
 };
 extern u32 gUnk_03000C6C;
-extern u32 gUnk_03000C78;
 extern u8 *gUnk_03000D10;
 extern const u8 decompress_routine[];
 extern const u8 decompress_routine_end[];  /* = sub_0800063C, the end of the routine block */
@@ -1798,7 +1796,7 @@ void reset_state_0c28(void)
    already waiting, or a full queue, leaves it out. Otherwise the job is decompressed at once. */
 u32 table_register(struct UnpackJob *job)
 {
-    if (gUnk_03000C78 == (u32)sub_0800063C)
+    if (gUnk_03000C78 == sub_0800063C)
     {
         if (job->state <= UNPACK_PENDING)
         {
@@ -1881,7 +1879,7 @@ void load_rom_table(void)
     if (len < 0)
         len += 3;
     cpu_set(decompress_routine, buf, ((((u32)len) << 9) >> 11) | 0x04000000);
-    gUnk_03000C78 = (u32)sub_0800063C;
+    gUnk_03000C78 = sub_0800063C;
     gUnk_03000D08 = 0;
     gUnk_03000C80 = 0;
 }

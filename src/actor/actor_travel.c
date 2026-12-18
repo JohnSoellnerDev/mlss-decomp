@@ -24,6 +24,7 @@
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
+#include "globals.h"
 
 /* ActorPose.flags: the animation has reached its end */
 #define POSE_ANIM_DONE 8
@@ -199,9 +200,7 @@ void release_then_move(struct Actor *obj)
     }
 }
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 // The template record starts 8 bytes into the data record and has the layout of an actor.
 struct Template

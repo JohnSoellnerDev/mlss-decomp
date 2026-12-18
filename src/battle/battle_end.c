@@ -20,10 +20,9 @@
 #include "battle/battle_inline.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct ChooseBit0
 {
@@ -175,7 +174,6 @@ struct WorldPart
     s16 fc;
 };
 
-extern u8 *gWorkBuf;
 
 extern const struct PartTemplate gPartTemplates[];
 
@@ -190,7 +188,6 @@ struct WorkResults
 };
 extern u8 *gParty;
 extern u16 gGlyphIndexTable[];
-extern u32 gMapTable[];
 
 extern const u16 gEffectCodeTable[];
 

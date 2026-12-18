@@ -10,8 +10,8 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 #define PARTY ((struct PartyState *)gParty)
 

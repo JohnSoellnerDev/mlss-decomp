@@ -12,6 +12,7 @@
 #include "effect/effect_scene.h"
 #include "system/ram_routines.h"
 #include "structs.h"
+#include "globals.h"
 
 struct ModeTable
 {
@@ -61,7 +62,6 @@ struct BobSprite
     u8 bit6 : 1;
     u8 bit7 : 1;
 };
-extern struct GameState *gGamePtr;
 
 /* Behaviour of a bob object (a sprite that bobs, falls and is knocked away from hero A). States: 0 idle,
  * 1 knocked (falling after a hit), 2 stunned (timer counting down), 3 waiting, 4 falling towards the

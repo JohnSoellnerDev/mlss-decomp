@@ -15,8 +15,8 @@
 #include "text/text_window.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 struct Obj
 {

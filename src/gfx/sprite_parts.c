@@ -11,23 +11,16 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 
 /* The object-list routines copied into one heap block (gUnk_03000D48, entry points
    gUnk_03000D4C / gUnk_03000D50) and the sprite-command handlers (gUnk_03000D58). */
 extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
-extern u32 gUnk_03000D50;
-extern u32 gUnk_03000D58[];
-extern u8 gUnk_03000D70;
 extern u8 sprite_pass_hook[];
 extern u8 sprite_emit_hook[];
-extern u8 sprite_hook_c[];
-extern u8 serial_routine_b[];
-extern u8 serial_routine_a[];
-extern u8 gUnk_08000AF0[];
 extern u8 gHeapTagSpriteBuffers[];
 
 #define ROUTINE_SIZE(start, end) ((u32)(end) - (u32)(start))
@@ -83,7 +76,6 @@ void setup_sprite_buffers(u8 mask)
     gUnk_03000D70 = mask;
 }
 
-extern u32 gUnk_03000C78;
 extern void (*gUnk_03000C84)(const void *src, void *dst); /* the RAM copy of the decompressor */
 void sub_0800063C(void);
 
@@ -148,7 +140,7 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
             decode_e400(src, tab);
         if (obj->data50 != NULL)
         {
-            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnk_03000C78 != (u32)sub_0800063C))
+            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnk_03000C78 != sub_0800063C))
             {
                 s32 size;
                 s32 n;

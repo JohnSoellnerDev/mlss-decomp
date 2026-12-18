@@ -30,8 +30,8 @@
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE    0x20 // Pose.flags12: the record has been released

@@ -29,8 +29,8 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -41,7 +41,6 @@ extern struct Sys gSys;
 /* HeroSprite.flags bit 3: the sprite's current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 0x08
 
-extern struct World *gWorld;
 
 /* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its active flag, then hands the body to hero_a_spawn_child. */
 void hero_a_step16_when_b_idle(struct Actor *body)
@@ -380,7 +379,6 @@ void hero_b_follow_tracked(struct Actor *body)
 #define HERO_ACTION_STAND 0x2002
 #define HERO_ACTION_STAND_POSED 0x204F
 
-extern const u8 gUnk_0800E210[];
 
 /* Hero B moves toward its target, carrying hero A's child along in X. On arrival an active hero A
  * starts action 3 (0x2036); hero B and hero A's child jump 0x10E pixels to the right and onto the

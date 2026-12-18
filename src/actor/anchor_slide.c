@@ -27,6 +27,7 @@
 #include "structs.h"
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
@@ -456,7 +457,6 @@ void step_child_chain_b(struct Actor *obj)
     }
 }
 
-extern struct World *gWorld;
 
 
 void spawn_orbit_chain(struct Actor *obj)

@@ -27,16 +27,14 @@
 #include "hero/bros_random_pause.h"
 #include "script/slot_values.h"
 #include "system/agb_main.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 
 
 typedef s32 (*MathFunc)(s32, s32);
 
-extern const u8 gAnim284[];
 
 struct WorldSlots
 {
@@ -610,8 +608,6 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
 
 #define POSE_HOLD_MASK 0x10 // PoseFlagBits.hold: keep the current animation frame
 #define POSE_FLAG_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
-extern const u8 gAnim278[];
-extern const u8 gAnim374[];
 
 
 

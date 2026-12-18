@@ -10,8 +10,8 @@
 #include "menu/party_stats.h"
 #include "text/text_window.h"
 #include "structs.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 extern struct Party *gParty;
 extern u8 *gUnk_03000FF8;

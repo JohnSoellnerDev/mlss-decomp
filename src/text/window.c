@@ -25,8 +25,8 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct FramePos
 {
@@ -328,7 +328,6 @@ extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
-extern u8 iwram_overlay[];
 extern u8 *gUnk_03000FFC;
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern const u8 gDescTextbox[];
@@ -340,7 +339,6 @@ extern const u8 gTagDriver081e37c4[];
 extern const u8 gTagVoice[];
 extern const u8 gTagTextBuf[];
 extern const u8 gTagBwsw[];
-extern u32 gDriverParams[];
 extern const u8 gSharedBg083a26d4[];
 extern const u8 gOptionsMenuSheet[];
 extern const u8 gTextboxFrameTilemap[];
@@ -349,7 +347,6 @@ extern const u8 gTextboxObjPaletteB[];
 extern const u8 gPaletteRomA[];
 extern const u8 gPaletteRomB[];
 extern u8 gUnk_02000280[];
-extern u16 gUnk_02000008;
 extern u16 gUnk_02000010;
 extern u16 gUnk_02000050;
 extern u16 gUnk_02000054;

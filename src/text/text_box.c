@@ -12,8 +12,8 @@
 #include "text/text_window.h"
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 extern u8 *gUnk_03000FB8;
 extern u8 *gUnk_03000FBC;
 extern const u8 gTextObjTag[];
@@ -23,7 +23,6 @@ extern u8 gTextFrameTiles[];
 struct FreeListState *build_record_chain(struct FreeListState *state, u32 start, u32 size, u32 count);
 void free_text_pair(struct TextPair *pair, u32 flags);
 extern const u16 gTextModeTable[];
-extern const u8 gRomPaletteStatus[];
 
 /* gUnk_03000FB8: the choice cursor of the text boxes. Its first 6 bytes are the cursor sprite
    emit_box_oam draws (struct BoxEnt in code_080E76A4.c). */
@@ -253,7 +252,6 @@ void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, 
 void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
 void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
-extern const u8 gHeightTable[];
 
 /* Draws one text box into a slot of the text holder: sizes the box (w/h are in tiles, 0 w = measure the
  * text from the language table), clears the slot's old box, allocates and clears its tile buffer,

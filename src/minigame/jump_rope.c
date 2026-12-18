@@ -34,10 +34,10 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 
-extern struct Sys gSys;
 
 /* sprite position; written through the union, so the stores may alias any field */
 union SprPos
@@ -127,10 +127,8 @@ extern const u8 gHeapTagTilemapBuf[];
 extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
 extern const u32 gUnk_08213BE0[];
-extern u16 gUnk_02000008;
 extern u16 gUnk_0200000A;
 extern u16 gUnk_0200000C;
-extern u16 gUnk_0200000E;
 extern u16 gUnk_02000010;
 extern u16 gUnk_02000014;
 extern u16 gUnk_02000018;
@@ -222,12 +220,8 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
 
 extern const u8 gHeapTagWindowText[];
 extern u32 gWindowTileGraphics[][8];
-extern const u8 gRomPaletteStatus[];
 extern const u8 gHeapTagWindowTiles[];
 extern const u8 gHeapTagWindowBig[];
-extern u8 iwram_overlay[];
-extern u32 gDriverParams[];
-extern const u8 gUnk_08002D2C[];
 void text_state_alloc(void);
 struct TextStream;
 void text_stream_step(struct TextStream *st, u32 advance);

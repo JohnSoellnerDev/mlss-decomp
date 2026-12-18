@@ -19,6 +19,7 @@
 #include "menu/screen_redraw.h"
 #include "system/agb_main.h"
 #include "system/save_game.h"
+#include "globals.h"
 
 u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 
@@ -376,7 +377,6 @@ u32 screen_helpers_obj_draw_grid(struct GridWindow *obj, u32 oam)
     return oam;
 }
 
-extern struct Sys gSys;
 
 /* A background layer of a menu screen (16 bytes). The first one of a screen is its slider,
  * which uses pos and state the same way. */
@@ -488,16 +488,13 @@ extern const struct ItemEntry gItemTable[];
 extern const struct TextRow12 gSymbolTable[];
 extern const struct TextRow12 gStringTable12[];
 extern const struct TileInfo gTileInfoTbl[];
-extern u8 gSysLang;
 
 
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
 
 /* Shadows of the display registers, copied to the hardware each frame. */
 extern u16 gUnk_02000004; /* DISPSTAT */
-extern u16 gUnk_02000008; /* BG0CNT, followed by BG1CNT-BG3CNT */
 extern u16 gUnk_0200000C; /* BG2CNT */
-extern u16 gUnk_0200000E; /* BG3CNT */
 extern u16 gUnk_02000010; /* BG0HOFS, followed by the other scroll registers */
 extern u16 gUnk_02000014; /* BG1HOFS */
 extern u16 gUnk_02000040; /* WIN0H, followed by WIN1H, WIN0V, WIN1V, WININ, WINOUT */

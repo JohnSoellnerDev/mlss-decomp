@@ -32,6 +32,7 @@
 #include "scene/zone_hits.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 struct EnemyRec
 {
@@ -1842,9 +1843,7 @@ struct RecBox
 };
 
 
-extern u8 gUnk_02000001[];
 void move_step_handler(void);
-extern const u8 gFrameAttrTable[];
 
 /* Once the sprite's current animation has finished (flags12 bit 3): picks one of four moves at
  * random, its kind from the u16 table at Enemy+0x108 (into unk239 and sprite->unk20) and its

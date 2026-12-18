@@ -29,6 +29,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 struct FacingBits
 {
@@ -293,7 +294,6 @@ struct Spr
 };
 
 /* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
-extern const u8 gFrameAttrTable[];
 
 enum Facing
 {

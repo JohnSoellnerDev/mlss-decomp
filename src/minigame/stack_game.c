@@ -19,6 +19,7 @@
 #include "scene/scene_setup.h"
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 struct DigitPanel;
 typedef u8 *(*InitBigFn)(void *, u32);
@@ -201,7 +202,6 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
     }
 }
 
-extern struct Sys gSys;
 
 struct RawKeys
 {

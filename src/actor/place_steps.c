@@ -25,8 +25,8 @@
 #include "menu/char_menu.h"
 #include "actor/actor_inline.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 
 /* State: every 8 frames spawns the phase's effect at the base (phase 0: 0x242B, phase 1: 0x2434,

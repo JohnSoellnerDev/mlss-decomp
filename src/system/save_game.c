@@ -52,8 +52,8 @@
 #include "sound/mixer.h"
 #include "agb/eeprom.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* The selected save slot, from gUnk_03000D40. */
 #define CUR_SAVE_SLOT (((struct SaveCtl *)&gUnk_03000D40)->slot)
@@ -122,7 +122,6 @@ void state_load(void)
 
 extern const u8 gSaveHeapTag[];
 extern const u8 *gDefaultHeaderPtr;
-extern const struct EepromType *gUnk_03001BD0;
 u8 save_data_verify(void)
 {
   vu16 savedIe;
@@ -620,7 +619,6 @@ struct ScreenObj
 extern const u8 gSaveScreenClass[];
 extern const u8 gOpenScreenTaskTag[];
 extern const u8 gOpenScreenObjTag[];
-extern u8 gUnk_03000388[];
 /* Bytes of gUnk_03000388: frames before a held key repeats, and frames between repeats. */
 #define KEY_REPEAT_DELAY 8
 #define KEY_REPEAT_RATE 9
@@ -1387,7 +1385,6 @@ extern const u8 gSaveTileBufTag[];
 extern const u8 gSaveUnpackBufTag[];
 extern const u8 gSaveScreenOwnerTag[];
 extern const u8 gSaveFinishSceneTag[];
-extern u32 gUnk_03000C78;
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u8 gUnk_03000C80;
 extern u16 gUnk_02000080;
@@ -1397,7 +1394,6 @@ void sub_0800063C(void);
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
 
-extern u16 gUnk_02000008;
 extern u16 gUnk_0200000C;
 extern u16 gUnk_02000012;
 extern u16 gUnk_02000018;
@@ -1806,7 +1802,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->settings50[KEY_REPEAT_DELAY] = obj->unkF7;
         obj->settings50[KEY_REPEAT_RATE] = obj->unkF8;
         text_window_close();
-        gUnk_03000C78 = (u32)sub_0800063C;
+        gUnk_03000C78 = sub_0800063C;
         if (obj->modeF0 != 0)
         {
             if (obj != NULL)
@@ -3082,7 +3078,6 @@ void screen_obj_free(struct MenuHost *screen, u32 taskKind)
         task_remove(screen->child, 3);
     task_remove((struct ListNode *)screen, taskKind);
 }
-extern u16 gUnk_0200004A;
 extern const u8 gSaveMenuTextTag[];
 extern const u8 gSaveMenuGfxTag[];
 extern const u8 gSaveMenuOwnerTag[];
@@ -3554,7 +3549,7 @@ void save_menu_step(struct SaveMenu *obj)
         ((struct SysKeys78 *)sys)->keyEnable = obj->unkA6;
         ((u8 *)obj->keys)[KEY_REPEAT_DELAY] = obj->unkA8;
         ((u8 *)obj->keys)[KEY_REPEAT_RATE] = obj->unkA9;
-        gUnk_03000C78 = (u32)sub_0800063C;
+        gUnk_03000C78 = sub_0800063C;
         if (obj != NULL)
             screen_obj_free((struct MenuHost *)obj, 3);
         if (row == 1)

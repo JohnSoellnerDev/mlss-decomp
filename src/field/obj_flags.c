@@ -19,6 +19,7 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
@@ -106,7 +107,6 @@ struct FieldBits212
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 struct ObjNode;
 struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
-extern const u8 gObjBaseClass[];
 
 struct FieldBit0
 {
@@ -491,7 +491,6 @@ u8 obj_flags_2b5_07_set(struct FieldObj *obj)
 }
 
 extern const u8 gUnk_083A1E72[];
-extern const u8 gFrameAttrTable[];
 /* Sets the object's motion mode. Copies the sub-object's two motion bits into flags213, stores mode in
    flags212, points moveTable at the matching move list (mode 1 uses the other one), loads the first
    move entry into unk2B4 and re-links the sprite. */

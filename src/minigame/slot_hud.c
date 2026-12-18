@@ -13,8 +13,8 @@
 #include "minigame/jump_rope.h"
 #include "system/agb_main.h"
 #include "stack_arg.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct HudObj
 {
@@ -119,12 +119,6 @@ struct ChildB
     struct FnSlotB *tbl;
 };
 
-extern const u8 gClassEc78[];
-extern const u8 gClassSpriteB[];
-extern const u8 gClassSpriteA[];
-extern const u8 gClassCounter[];
-extern const u8 gClassTask[];
-extern const u8 gClassScene[];
 
 struct Obj;
 void obj_destroy_sprites(struct Obj *obj, u32 flags);
@@ -145,7 +139,6 @@ void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u3
 void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
-extern const u8 gSpriteFrameBaseByMode[];
 
 
 // The slot HUD object (code_081702A4.c's struct SlotObj).
@@ -408,11 +401,6 @@ void timer_set(struct Timer *timer, u32 frames);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 extern const u8 gCountOwnerJitterTable[];
 extern const u8 gOwnerInnerScript[];
-extern const u8 gPartBScriptAfterARelease[];
-extern const u8 gPartCScriptAfterARelease[];
-extern const u8 gPartBScriptWindowLayout[];
-extern const u8 gPartCScriptWindowLayout[];
-extern const u8 gAnim9fc0[];
 /* Counting phase of the bonus screen, one step per frame (stage48 holds the step). The bonus counter
  * (counter3C) ticks down one per 60 frames and its digits are redrawn while it runs. When it reaches
  * zero the sprites are released and the stage moves on. Stages 3-8 and 10-13 print the result

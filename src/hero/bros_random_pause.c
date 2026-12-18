@@ -14,6 +14,7 @@
 #include "system/agb_main.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 struct PoseMode
 {
@@ -29,8 +30,6 @@ struct PoseMode
 
 extern u8 *gParty;
 
-extern const u8 gAnim278[];
-extern const u8 gAnim374[];
 
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
  * dispatch_slot_random_jump_a): animation gAnim278, copies the member's u16 at +0x2A into

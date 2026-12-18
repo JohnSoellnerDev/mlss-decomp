@@ -16,11 +16,11 @@
 #include "struct/char_obj.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 struct InitRecord;
 struct TileObj;
 
-extern struct GameState *gGamePtr;
 struct SubObj *obj_get_sprite(void *obj);
 
 struct SubFlagBits {
@@ -30,7 +30,6 @@ struct SubFlagBits {
     u8 f6 : 2;
 };
 
-extern const u8 gClassE380[];
 void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
@@ -241,7 +240,6 @@ struct ModeBits {
     s8 mode : 5;
 };
 
-extern const u8 gClassE100[];
 extern u8 gGameMode;
 
 /* Class E100 object (made by obj_init_e100): a sprite with an overlay sprite that the scene

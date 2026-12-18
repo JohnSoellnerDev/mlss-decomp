@@ -36,15 +36,13 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern u16 gUnk_02000050[];
 extern const u8 gText[];
 extern u16 gUnk_02000080;
-extern u8 iwram_overlay[];
-extern u32 gDriverParams[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 
 
@@ -109,13 +107,11 @@ extern u32 gUnk_03000D40;
 extern const u8 gTagGodr[];
 extern const u8 gTagDstw[];
 extern const u8 gGameOverTextEnEs[];
-extern u32 gUnk_03000C78;
 extern u8 *gParty;
 extern const struct OverlayXY gOverlayOamTemplate[];
 extern const u8 gTagBbwf[];
 extern const u8 gTagBbwi[];
 extern const u8 gTagBbww[];
-extern u8 gSysLang;
 extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
 extern u16 gUnk_02000400[];
@@ -388,7 +384,7 @@ done:
         for (x = 0; x < 32; x++)
             *map++ = tile++;
     cpu_fast_set((u8 *)obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x20);
-    gUnk_03000C78 = (u32)sub_0800063C;
+    gUnk_03000C78 = sub_0800063C;
     cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gUnk_02000400, 8);
     gSys.objPalDirty = 0xFFFF;
     gUnk_02000080 = 0;
@@ -412,7 +408,6 @@ done:
     *(u16 *)0x02000000 = 0x1C40;
     return obj;
 }
-extern u16 gUnk_02000008;
 extern u16 gUnk_02000010[];
 extern void *gUnk_03000DA0; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
 extern const u8 gScrollGroupEnd[]; /* last scanline of each scroll group */
@@ -503,7 +498,6 @@ extern u8 gMapStartFirstObjectByLang[];
 extern u8 gMapStartObjectTable[];
 extern u8 gMapPaletteA[];
 extern u8 gMapPaletteB[];
-extern u8 gUnk_0203FFF8[];
 
 /* BLDCNT / BLDY bytes in the buffered I/O copy (gBgRequestPtr + 0x50 / + 0x54) */
 struct BldBits
@@ -837,7 +831,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1((u8 *)gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
-    gUnk_03000C78 = (u32)sub_0800063C;
+    gUnk_03000C78 = sub_0800063C;
     save = ptr_03000ffc_plus_1ff8();
     *(u32 *)gUnk_0203FFF8 = *(u32 *)save;
     gUnk_0203FFF8[4] = save[4];
@@ -1133,7 +1127,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   {
     map_obj_draw_obj_setup_sprites(obj, mode);
   }
-  gUnk_03000C78 = (u32) sub_0800063C;
+  gUnk_03000C78 = sub_0800063C;
   {
     register vu16 *bg asm("r1") = gUnk_02000050;
     *bg = 0xBF;

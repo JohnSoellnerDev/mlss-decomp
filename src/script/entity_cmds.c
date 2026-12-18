@@ -22,8 +22,8 @@
 #include "scene/scene_modes.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern u8 *gEffectState;
 void apply_key_filter(struct SceneObj *obj, u16 keepMask);
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
@@ -97,7 +97,6 @@ struct SpriteBits10
     u32 hi20 : 20;
 };
 
-extern u8 *const gRecordPtrTable[];
 struct FieldObj;
 void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);

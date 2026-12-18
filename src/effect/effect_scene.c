@@ -18,6 +18,7 @@
 #include "system/ram_routines.h"
 #include "system/class_list.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 // TileRing.cursor: where the next tile goes in the 32x32 ring
 struct RingCursor
@@ -208,7 +209,6 @@ void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y)
     obj->tileRow = obj->lastY / 8;
 }
 
-extern struct Sys gSys;
 
 /* Per-column surface entry (obj_build_tile_table): the first tilemap row from the top whose
  * tile is ground, and what shape its top has. */
@@ -311,7 +311,6 @@ extern struct EffectWorld *gUnk_03001024;
 void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
 void effect_dma_callback(void);
-extern const u8 gUnk_08002D2C[];
 extern const u16 gScenePaletteA[];
 extern const u8 gBgDecompBufferTag[];
 extern u8 gUnk_02000080[];

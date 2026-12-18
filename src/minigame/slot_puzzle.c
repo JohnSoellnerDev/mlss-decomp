@@ -17,8 +17,8 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 extern const s16 gLanguageRowOffsets[];
 
 // The BG tilemap obj_draw_counter draws in (VRAM screen block 14, 32 cells a row). Its rows from
@@ -860,7 +860,6 @@ struct ObjList;
 void list_insert(struct ObjList *list, struct Obj *obj);
 void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 
-extern const u8 gClassEc78[];
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 extern u16 gUnk_02000050[];
@@ -1672,12 +1671,6 @@ struct HudTask
     u32 unk20;
 };
 
-extern const u8 gClassScene[];
-extern const u8 gClassTask[];
-extern const u8 gClassSpriteA[];
-extern const u8 gClassSpriteB[];
-extern const u8 gClassCounter[];
-extern const u8 gAnim9fc0[];
 extern const u8 gHeapTagSceneList[];
 extern const u8 gHeapTagHudWindow[];
 extern const u8 gHeapTagHudTask[];
@@ -1686,7 +1679,6 @@ extern const u8 gHeapTagHudSpriteB[];
 extern const u8 gHeapTagHudPair[];
 extern const u8 gHeapTagHudCounters[];
 extern const u8 gHeapTagHudCounterObj[];
-extern const u8 gSpriteFrameBaseByMode[];
 extern const u8 gMinigameResultLabels[];
 extern const u8 gHudScreenMap7000[];
 extern const u8 gHudScreenMap6800[];
@@ -1939,10 +1931,6 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
 }
 
 extern const u8 gText[];
-extern const u8 gPartBScriptAfterARelease[];
-extern const u8 gPartCScriptAfterARelease[];
-extern const u8 gPartBScriptWindowLayout[];
-extern const u8 gPartCScriptWindowLayout[];
 extern const u8 gPartBScriptModes34[];
 extern const u8 gPartCScriptModes34[];
 /*

@@ -53,8 +53,8 @@
 #include "field/map_loader.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* A rising number's position and motion; taken from World.nodePool, back there when it's gone. */
 struct PopupNode
@@ -162,12 +162,9 @@ struct RasterNode
     s16 line;
 };
 
-extern struct World *gWorld;
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
 extern u8 gGlyphIndexTable[];
-extern u32 gMapTable[];
-extern u8 gUnk_02000440[]; /* shadow of OBJ palette 14 */
 
 /* OBJ palettes of the number popups (number_popup's kind) */
 #define POPUP_PAL_NUMBER 11
@@ -1474,7 +1471,6 @@ struct OamRow
    ring + 0xEC (-1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) (*(s16 *)((u8 *)(obj)->ring + 0xEC) + 2)
 
-extern u8 *gWorkBuf;
 extern u8 *gParty;
 
 struct MenuTable;
@@ -2740,7 +2736,6 @@ void state_show_and_scale(struct SpriteTask *task);
 void state_random_step(struct SpriteTask *task);
 void state_set_anim_and_draw(struct SpriteTask *task);
 void state_draw_pose(struct SpriteTask *task);
-extern const u8 gTaskPickTable[];
 void load_table_entries(u16 code);
 struct MapObj;
 void destroy_map_obj(struct MapObj *obj, u32 kind);
@@ -2755,8 +2750,6 @@ struct ObjBit2
     u8 b2 : 1;
     u8 rest : 5;
 };
-extern const u16 gTileHalfTable[];
-extern const u8 gUnk_089F46B0[];
 extern u8 gUnk_020003C0[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void state_run_handler(struct SpriteTask *task);

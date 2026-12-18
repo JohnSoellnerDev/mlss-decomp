@@ -16,10 +16,9 @@
 #include "system/ram_routines.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct SpriteNode
 {
@@ -102,7 +101,6 @@ struct WorldView
 };
 
 extern u8 *gParty;
-extern u8 *gWorkBuf;
 
 
 

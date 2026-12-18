@@ -24,6 +24,7 @@
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct Actor *obj, u32 id)
@@ -66,7 +67,6 @@ struct LinkBlock
     u8 flags;
 };
 
-extern struct World *gWorld;
 // While link_actor_pair_start holds both heroes (until unlink_actor_pair): the states of hero
 // A and hero B, the states of their child chains (16 each), and how many of those are saved.
 extern void *gUnk_03000ED4;
@@ -344,7 +344,6 @@ void countdown_spawn_pair_link(struct Actor *obj)
     }
 }
 
-extern struct Sys gSys;
 
 struct Actor;
 

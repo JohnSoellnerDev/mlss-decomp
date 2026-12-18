@@ -11,8 +11,8 @@
 #include "effect/effect_state.h"
 #include "scene/scene_sprites.h"
 #include "struct/sys.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 struct SubObj
 {
@@ -261,7 +261,6 @@ struct SceneObj
 
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
-extern u16 gUnk_03000D3C;
 void obj_fill_sprite_entry(struct Obj *obj)
 {
     u8 *base = (u8 *)gUnk_03000FFC + (((gUnk_03000D40 << 0x1C) >> 0x1E) * 0x6F8 + 0x10);

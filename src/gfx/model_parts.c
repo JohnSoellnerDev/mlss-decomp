@@ -16,10 +16,9 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "text/text_printer.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
-extern struct Sys gSys;
 
 struct ActiveMgr
 {
@@ -36,7 +35,6 @@ struct ActiveMgr
 
 extern struct ActiveMgr *gModelCtx;
 extern const s16 gOffsetRows[];
-extern u8 *gWorkBuf;
 extern u8 gUnk_02000420[];
 extern const u8 gUnk_083BA8A0[];
 extern const u8 gUnk_083BA8AC[];

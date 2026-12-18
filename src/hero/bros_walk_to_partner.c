@@ -24,10 +24,9 @@
 #include "hero/world_mode.h"
 #include "hero/body_steps.h"
 #include "actor/actor_candidates.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
-extern struct World *gWorld;
 extern u8 *gParty;
 
 /* An orbiting body keeps its angle in targetX (8.8 fixed point, 256 = a full turn), its angular

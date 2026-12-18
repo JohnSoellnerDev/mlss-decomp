@@ -29,8 +29,8 @@
 #include "hero/bros_timing.h"
 #include "hero/pair_to_partner.h"
 #include "hero/hero_inline.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 /* Body mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -125,7 +125,6 @@ void hero_a_active_place_partner_anims(struct Actor *body)
     }
 }
 
-extern struct Sys gSys;
 
 /* Actor.flags: set by state_stack_advance_progress once progress passes 0x3FFF */
 #define HERO_MOTION_DONE 0x20

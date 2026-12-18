@@ -29,6 +29,7 @@
 #include "actor/actor_candidates.h"
 #include "menu/result_screen.h"
 #include "text/text_window.h"
+#include "globals.h"
 
 struct OwnerState
 {
@@ -128,8 +129,6 @@ struct SubStartCmd
     u16 unkC;
 };
 
-extern struct World *gWorld;
-extern u8 *gWorkBuf;
 
 struct WorkHits
 {
@@ -1356,7 +1355,6 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-extern struct Sys gSys;
 
 struct WorldSlotTable
 {

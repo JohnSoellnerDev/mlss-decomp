@@ -11,6 +11,7 @@
 #include "actor/pickup_collect.h"
 #include "scene/transition_states.h"
 #include "struct/char_obj.h"
+#include "globals.h"
 
 struct TileObj;
 
@@ -19,7 +20,6 @@ struct CharSpeedS {
     s16 unk14;
 };
 
-extern struct GameState *gGamePtr;
 struct SubObj *obj_get_sprite(void *obj);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);

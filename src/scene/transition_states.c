@@ -28,8 +28,8 @@
 #include "scene/char_walker.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* A sprite that slides in from the left, holds, then slides out to the right (obj_anim_fall_step). */
 struct FallObj {
@@ -237,7 +237,6 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     return 1;
 }
 
-extern struct GameState *gGamePtr;
 extern u16 gUnk_0200000C;
 extern const u8 gHeapTagTransitionRec[];
 extern const u8 gTransitionClassDf20[];
@@ -354,9 +353,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 }
 
 extern u8 gGameMode[];
-extern u8 *gUnk_03001014;
 extern u8 gText[];
-extern u16 gUnk_02000008;
 extern u16 gUnk_02000004;
 extern u16 gUnk_02000080;
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
@@ -394,7 +391,6 @@ extern const u8 gTransitionClassDec0[];
 extern const u8 gHeapTagTransitionObjDec0[];
 extern const u8 gHeapTagTransitionObjDea0[];
 extern const u8 gHeapTagScanPoolObj[];
-extern const u8 gHeapTagWindowObj[];
 
 void game_var_write(s32 index, u8 value);
 void sync_script_vars(void);
@@ -1436,8 +1432,6 @@ extern const u8 gTransitionClassDf80[];
 extern const u8 gTransitionClassDfc0[];
 extern const u8 gTransitionClassE000[];
 extern const u8 gTransitionClassE040[];
-extern const u8 gTransitionClassE080[];
-extern const u8 gClassE400[];
 extern const u8 gTransitionClassDea0[];
 extern const u8 gTransitionClassDf00[];
 extern const u8 gHeapTagObjInitBuf[];
@@ -1527,7 +1521,6 @@ extern vu16 gUnk_02000080;
 #define IRQ_SLOT_HBLANK     4    // set_irq_callback
 
 extern const u8 gHeapTagTransitionObjDf60[];
-extern const u8 gTransitionClassDf60[];
 
 static inline void trans_reset_char(struct TransChar *o)
 {
@@ -2551,7 +2544,6 @@ s32 obj_mode_update(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 un
 }
 
 extern const u8 gTransitionClassE0c0[];
-extern const u8 gClassE100[];
 extern const u8 gClassE140[];
 extern const u8 gClassE180[];
 extern const u8 gClassE1c0[];
@@ -2559,7 +2551,6 @@ extern const u8 gClassE200[];
 extern const u8 gClassE240[];
 extern const u8 gClassE300[];
 extern const u8 gClassE340[];
-extern const u8 gClassE380[];
 
 
 /* Gives the transition object the E0C0 class, then resets it (obj_reset; arg is its flags). */
@@ -2988,7 +2979,6 @@ struct ClassObj
     s32 unk14;
     const void *unk18;
 };
-extern const u8 gSceneDisplayClass[];
 
 struct SceneVt
 {

@@ -29,10 +29,9 @@
 #include "gfx/model_parts.h"
 #include "structs.h"
 #include "hero/object_states.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
-extern struct World *gWorld;
 extern u8 *gParty;
 
 /* Starts a hero pair like hero_pair_start: the pose value comes from the party entry of the body's pose
@@ -1190,7 +1189,6 @@ void hero_pair_place_both_finish_step(struct Actor *body)
 
 /* Actor.flags bit set by state_stack_advance_progress once progress passes 0x3FFF. */
 #define HERO_FLAG_PROGRESS_DONE 0x20
-extern const u8 gRoom149Layer1[];
 
 
 

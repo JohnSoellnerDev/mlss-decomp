@@ -49,6 +49,7 @@
 #include "text/text_window.h"
 #include "field/obj_tile_collide.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
 extern const u8 gDirMask[];
 
@@ -453,7 +454,6 @@ update_state:
     obj_shift_state_slots((struct Obj *)bro);
 }
 
-extern struct Sys gSys;
 
 struct FollowFrame
 {
@@ -532,8 +532,6 @@ struct Bits358
     u16 hi4 : 4;
 };
 
-extern const u8 gRomTileOfsA[];
-extern const u8 gRomTileOfsB[];
 extern u8 gRomFacingTable[];
 extern s16 gDirVectors[];
 extern u8 gNibbleDirTable[];
@@ -2395,7 +2393,6 @@ void swap_sub_pair(struct SceneObj *obj, s32 mode)
     ((struct Bits8 *)&obj->flags209)->b0 = 1;
 }
 
-extern u8 *gEffectState;
 /* Hands the lead of a pair of sub-parts over to the other one: flips the lead bit, points subA at
    the new leader and subB at the follower, swaps their mid8 fields, gives them their animation
    frames (1 for the leader, 2 for the follower) and snaps both to their targets. The lead is also

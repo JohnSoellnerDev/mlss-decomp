@@ -21,8 +21,8 @@
 #include "actor/actor_inline.h"
 #include "struct/world.h"
 #include "system/mt19937.h"
+#include "globals.h"
 
-extern struct World *gWorld;
 
 /* The sprite node an object draws with (sprite_node_take). */
 struct ActorNode

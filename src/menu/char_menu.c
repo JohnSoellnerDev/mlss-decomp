@@ -29,8 +29,8 @@
 #include "script/party_rewards.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 extern u8 *gParty;
 extern struct GearRow gRowTable[];
@@ -448,7 +448,6 @@ struct SelEntry
     u8 fillerD[0x10 - 0xD];
 };
 
-extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat rate, +0x3C enabled keys */
 
 /* Stores through a pointer to the field, so its address is taken before the value is computed */
 #define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
@@ -457,17 +456,13 @@ extern u8 gUnk_03000388[]; /* key input settings: [8] repeat delay, [9] repeat r
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
 extern u8 *gUnk_03000FC0;
 extern const u8 gWindowObjClass[];
-extern const u8 gWindowChildClass[];
 extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
-extern u16 gUnk_02000008;   /* BG0CNT shadow */
-extern u16 gUnk_0200000E;   /* BG3CNT shadow (BG2CNT just below it) */
 extern u16 gUnk_02000012;   /* BG0VOFS shadow */
 extern u16 gUnk_02000040;   /* WIN0H shadow */
-extern u16 gUnk_02000052;   /* BLDALPHA shadow */
 
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
@@ -562,7 +557,6 @@ extern const u8 gTagMscr[];
 extern const struct SelEntry gSelTableA[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
-extern void (*gUnk_03000C78)(void);
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u8 gUnk_03000C80;
 extern const u8 gWindowRowIds[];

@@ -5,6 +5,7 @@
 #include "struct/obj_list.h"
 #include "struct/vt_entry.h"
 #include "system/class_list.h"
+#include "globals.h"
 
 struct ClassObj
 {
@@ -40,9 +41,6 @@ struct ClassObj4
     const void *vtable;
 };
 
-extern const u8 gObjBaseClass[];
-extern const u8 gClassE400[];
-extern const u8 gReleaseVtableE920[];
 extern struct VtEntry gClassEa88[];
 extern const u8 gListClassVtable[];
 extern const u8 gListNodeTag[];

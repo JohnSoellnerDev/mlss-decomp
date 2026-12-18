@@ -26,8 +26,8 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -38,7 +38,6 @@ extern struct Sys gSys;
 /* Actor.flags bit 5: the body's motion has reached its target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-extern struct World *gWorld;
 extern u8 *gParty;
 
 

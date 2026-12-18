@@ -22,6 +22,7 @@
 #include "system/link_window.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
 /* Once obj's animation has played out (pose flag 8): plays action 3 and sound 0x3A, and marks the
  * target position of the owner's part with effect 0xDCE when obj's dy is 0 (the fast shot of
@@ -925,7 +926,6 @@ void obj_arc_step_timer(struct Actor *obj)
 }
 
 /* gUnk_03000E18: the anim record the build path is played from (gBuildAnimRecord). */
-extern struct SplinePath *gUnk_03000E18;
 /* gUnk_03000E28: the path's 5 points as (x, y) pixel pairs (gBuildAnimPoints). */
 extern s16 gUnk_03000E28[][2];
 extern const s16 gAnimOffsetTable[][4][2];

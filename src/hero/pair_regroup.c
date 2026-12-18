@@ -32,13 +32,12 @@
 #include "hero/body_speed.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 #define KEY_A 1
 #define KEY_B 2
 
-extern struct World *gWorld;
 
 // World.flags: slow everything down while a timed press is due.
 #define WORLD_SLOW_TIMING 8

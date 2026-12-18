@@ -23,6 +23,7 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
+#include "globals.h"
 
 struct ObjList
 {
@@ -39,7 +40,6 @@ void obj_release_entry(struct FieldObj *obj, u8 restorePalette);
 void obj_entry_release(struct FieldObj *obj);
 void obj_entry_activate(struct FieldObj *obj);
 
-extern u8 *gEffectState;
 extern u8 *gUnk_03000FC0;
 
 

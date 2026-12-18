@@ -26,6 +26,7 @@
 #include "field/obj_motion.h"
 #include "structs.h"
 #include "field/obj_settle_on_tiles.h"
+#include "globals.h"
 
 struct Bits33C
 {
@@ -159,7 +160,6 @@ struct ObjSel353
 extern u8 *gUnk_03000FC0;
 extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
-extern u8 gUnk_02000001[];
 extern const u8 gFacingTable[];
 
 /* Writes the OAM entry of obj (obj->oam44) from its position: attr0 and attr1 get the screen X and Y
@@ -537,7 +537,6 @@ struct ObjLink33C
     u8 rest33D : 5;
 };
 
-extern const u8 gObjBaseClass[];
 extern const u8 gObjAttachedChildClass[];
 
 /* Suspends the object: deactivates it (0x20C bit 0) and puts it in link mode 2, which

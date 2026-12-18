@@ -26,8 +26,8 @@
 #include "struct/hit_entry.h"
 #include "field/pair_frame4_step.h"
 #include "struct/sys.h"
+#include "globals.h"
 
-extern struct Sys gSys;
 
 /* bits 5-7, read as a byte */
 struct Hi3BitsP
