@@ -15,71 +15,6 @@
 #include "struct/obj_list_head.h"
 
 
-struct Owner
-{
-    u32 unk0;
-    void (*state)(struct Owner *);
-    struct Sprite *sprite;
-    struct Obj *target;
-    s16 timer;
-    s16 posX;
-    s16 posY;
-    s16 index;
-    s16 scrollStep;
-    u8 filler1A[0x6C - 0x1A];
-    struct ModeBlock *block;
-};
-
-struct WorldView
-{
-    struct Scene *scene;
-    u8 filler4[0xB - 0x4];
-    u8 flags0B;
-    u8 filler0C[0x4C - 0xC];
-    void *listHead;
-    u8 filler50[0x58 - 0x50];
-    struct Obj *list58[8];
-    u8 filler78[0x7C - 0x78];
-    u8 *curObj;
-    struct Obj *fig80[2];
-    u8 filler88[0x244 - 0x88];
-    u32 unk244;
-    struct Menu *menu248;
-    void *ptr24C;
-    void *mapSrc250;
-    u8 filler254[0x278 - 0x254];
-    struct Owner *obj278;
-    u32 unk27C;
-    u32 unk280;
-    u8 filler284[0x2B0 - 0x284];
-    u32 word2B0;
-    u8 filler2B4[0x2BF - 0x2B4];
-    u8 flags2BF; /* bit 5 (0x20): menu flag, cleared when a menu state ends */
-    u8 figMode2C0;
-    u8 filler2C1[0x2D8 - 0x2C1];
-    struct Effect *oldEffect;
-    u8 filler2DC[0x2F9 - 0x2DC];
-    u8 mode2F9;
-    u8 filler2FA[0x310 - 0x2FA];
-    void *task310;
-    u8 filler314[0x33F - 0x314];
-    u8 hero33F;
-    u8 unk340;
-    u8 filler341;
-    u8 pose342;
-    u8 filler343[0x346 - 0x343];
-    u8 menuMode346;
-    u8 filler347[0x349 - 0x347];
-    u8 unk349;
-    u8 filler34A[0x364 - 0x34A];
-    void *savedList;
-    u8 filler368[0x374 - 0x368];
-    void *listOut374;
-    u8 filler378[4];
-    void *scrollObj37C;
-    u8 filler380[0x3A5 - 0x380];
-    u8 mode3A5;
-};
 struct MarkerLink
 {
     u16 unk0; /* the unit sprite's screen x */
@@ -155,7 +90,7 @@ void update_world_objects(void)
     struct MarkerObj *unit;
     s32 i;
 
-    slot = (struct MarkerObj **)((struct WorldView *)gWorld)->list58;
+    slot = (struct MarkerObj **)gWorld->slots;
     for (i = 6; i > 0; slot++, i--)
     {
         unit = *slot;

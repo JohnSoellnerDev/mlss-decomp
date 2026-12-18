@@ -20,6 +20,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/group_obj.h"
+#include "struct/obj_list.h"
 
 struct Timer
 {
@@ -1227,13 +1228,6 @@ set3:
     return 0;
 }
 
-struct ObjList
-{
-    struct GroupObj *head;
-    struct GroupObj *tail;
-    u32 count;
-};
-
 /* two groups of three child objects after the first word */
 struct Triples
 {
@@ -1573,7 +1567,7 @@ void obj_run_children3_free(struct GroupObj *group, u32 flags)
  * position camX, camY. */
 void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY)
 {
-    struct GroupObj *node = list->head;
+    struct GroupObj *node = (struct GroupObj *)list->head;
 
     while (node != 0)
     {
@@ -1823,7 +1817,7 @@ void clear_gate_flags(void)
 /* Counts the objects in a list whose kind (unk0) equals the given kind. */
 s32 obj_list_count_value(struct ObjList *list, u32 kind)
 {
-    struct GroupObj *node = list->head;
+    struct GroupObj *node = (struct GroupObj *)list->head;
     u32 count = 0;
 
     while (node != 0)
@@ -1843,7 +1837,7 @@ void obj_list_drain(struct ObjList *list)
 {
     while (list->head != 0)
     {
-        struct GroupObj *node = list->head;
+        struct GroupObj *node = (struct GroupObj *)list->head;
         struct GroupObj *prev = node->unk4;
 
         if (prev != 0)
@@ -1856,7 +1850,7 @@ void obj_list_drain(struct ObjList *list)
             else
             {
                 prev->unk8 = 0;
-                list->tail = node->unk4;
+                list->tail = (struct ObjListNode *)node->unk4;
             }
         }
         else
@@ -1864,7 +1858,7 @@ void obj_list_drain(struct ObjList *list)
             if (node->unk8 != 0)
             {
                 node->unk8->unk4 = prev;
-                list->head = node->unk8;
+                list->head = (struct ObjListNode *)node->unk8;
             }
             else
             {
@@ -1894,7 +1888,7 @@ void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
         else
         {
             prev->unk8 = 0;
-            list->tail = node->unk4;
+            list->tail = (struct ObjListNode *)node->unk4;
         }
     }
     else
@@ -1902,7 +1896,7 @@ void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
         if (node->unk8 != 0)
         {
             node->unk8->unk4 = prev;
-            list->head = node->unk8;
+            list->head = (struct ObjListNode *)node->unk8;
         }
         else
         {
@@ -1935,7 +1929,7 @@ void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
         else
         {
             prev->unk8 = 0;
-            list->tail = node->unk4;
+            list->tail = (struct ObjListNode *)node->unk4;
         }
     }
     else
@@ -1943,7 +1937,7 @@ void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
         if (node->unk8 != 0)
         {
             node->unk8->unk4 = prev;
-            list->head = node->unk8;
+            list->head = (struct ObjListNode *)node->unk8;
         }
         else
         {
@@ -1958,7 +1952,7 @@ void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
  * Does nothing if obj is already in the list. */
 void list_insert(struct ObjList *list, struct GroupObj *obj)
 {
-    struct GroupObj *cur = list->head;
+    struct GroupObj *cur = (struct GroupObj *)list->head;
 
     while (cur != 0)
     {
@@ -1972,15 +1966,17 @@ void list_insert(struct ObjList *list, struct GroupObj *obj)
     {
         obj->unk8 = 0;
         obj->unk4 = 0;
-        list->tail = obj;
-        list->head = obj;
+        list->tail = (struct ObjListNode *)obj;
+        list->head = (struct ObjListNode *)obj;
     }
     else
     {
-        list->tail->unk8 = obj;
-        obj->unk4 = list->tail;
+        struct GroupObj **tail = (struct GroupObj **)&list->tail;
+
+        (*tail)->unk8 = obj;
+        obj->unk4 = *tail;
         obj->unk8 = 0;
-        list->tail = obj;
+        *tail = obj;
     }
     list->count++;
 }

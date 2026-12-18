@@ -67,71 +67,6 @@ struct ChainBit5
     u8 rest : 2;
 };
 
-struct WorldView
-{
-    u8 filler0[4];
-    u8 unk4;
-    u8 unk5;
-    u8 filler6[2];
-    u8 phase8 : 4;
-    u8 phase8Hi : 4;
-    u8 unk9;
-    u8 filler0A;
-    u8 flags0B;
-    u8 flags0C;
-    u8 filler0D[0x16 - 0x0D];
-    u16 unk16;
-    u16 unk18;
-    u8 filler1A[0x58 - 0x1A];
-    struct WorldObj *list58[8];
-    struct WorldObj *chain;
-    struct WorldObj *curObj;
-    struct WorldObj *fig1;
-    struct WorldObj *fig2;
-    u8 filler88[0x1B8 - 0x88];
-    u8 *table1B8;
-    u8 filler1BC[0x244 - 0x1BC];
-    void *unk244;
-    u8 filler248[0x24C - 0x248];
-    void *focus24C;
-    void *slot4;
-    u8 filler254[0x278 - 0x254];
-    struct Actor *leader278;
-    u8 filler27C[0x2BD - 0x27C];
-    u8 mode2BD;
-    u8 flags2BE;
-    u8 level2BF;
-    u8 figMode;
-    u8 flags2C1;
-    u8 filler2C2[0x2C4 - 0x2C2];
-    u8 slot2C4[2][3];
-    u8 slot2CA[2][3];
-    u8 slot2D0[2][3];
-    s16 timer2D6;
-    u8 filler2D8[0x2F9 - 0x2D8];
-    u8 unk2F9;
-    u8 filler2FA[0x310 - 0x2FA];
-    void *status310;
-    u8 filler314[0x31C - 0x314];
-    u8 entry31C[0x33E - 0x31C];
-    u8 entry33E;
-    u8 heroSel33F;
-    u8 heroSel340;
-    u8 filler341;
-    u8 flags342;
-    u8 filler343[0x345 - 0x343];
-    u8 entry345;
-    u8 menuMode;
-    u8 counter347;
-    u8 heroSel;
-    u8 order349[5];
-    u8 order34E[2];
-    u8 filler350[0x368 - 0x350];
-    u8 *marker368;
-    u8 filler36C[0x3A6 - 0x36C];
-    u8 unk3A6;
-};
-
 struct FigInner
 {
     u8 filler0[0x14];
@@ -160,7 +95,7 @@ struct WorkResults
  * objects drawn or still running a state, also kept in the top nibble of gWorld->unk9. */
 u32 process_object_chain(void)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldObj *obj;
     u32 modes;
     u32 shifted;
@@ -235,7 +170,7 @@ u32 process_object_chain(void)
             obj = obj->next;
         } while (obj != NULL);
     }
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     shifted = modes << 4;
     world->unk9 = (world->unk9 & 0xF) | shifted;
     return modes;
@@ -247,7 +182,7 @@ u32 process_object_chain(void)
  * counter347. Then hands over to state_update_hero_markers. */
 void world_mode_step(struct StateOwner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldObj *curObj;
     u8 *actor;
     struct WorldPart *part;
@@ -264,22 +199,22 @@ void world_mode_step(struct StateOwner *owner)
     ((void (*)(u8 *))((u32 *)*(u32 **)(actor + 0x6C))[1])(actor);
     ((struct FlagBits56 *)&curObj->flags7F)->b6 = 0;
     ((struct FlagBits56 *)&curObj->flags7F)->b5 = 0;
-    world = (struct WorldView *)gWorld;
-    if (world->menuMode == 1)
+    world = gWorld;
+    if (world->mode346 == 1)
     {
         steps = (u8)((world->heroSel & 0x7F) / 3) + 1;
         world->phase8 = steps | (steps << 2);
         part = *(struct WorldPart **)(actor + 0x28);
         fc = part->unkFC;
         if ((gWorld->flags2BF.byte >> 6) <= 1)
-            step = ((struct WorldView *)gWorld)->table1B8[gWorld->heroSel * 24 + 0x10];
+            step = ((u8 *)gWorld->unk1B8)[gWorld->heroSel * 24 + 0x10];
         else
-            step = ((struct WorldView *)gWorld)->table1B8[gWorld->heroSel * 24 + 0x11];
+            step = ((u8 *)gWorld->unk1B8)[gWorld->heroSel * 24 + 0x11];
         part->unkFC = fc - step;
     }
     else
     {
-        world->phase8 = (world->counter347 & 0x7F) + 1;
+        world->phase8 = (world->sel347 & 0x7F) + 1;
         if (((struct WorldObj *)gWorld->active)->animIndex == -2)
             gWorld->phase8 = gWorld->phase8 << 2;
     }
@@ -385,7 +320,7 @@ void state_update_hero_markers(struct StateOwner *owner)
    state_place_sprite_at_obj. */
 void state_hero_anim_begin(struct StateOwner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldObj *curObj;
     s32 mode;
     s32 index;
@@ -395,8 +330,8 @@ void state_hero_anim_begin(struct StateOwner *owner)
     {
         return;
     }
-    world = (struct WorldView *)gWorld;
-    curObj = world->curObj;
+    world = gWorld;
+    curObj = (struct WorldObj *)world->active;
     owner->unk12 = 0;
     /* modes 4, 5 and 6 take their speed from the timer (the compare tree of a switch) */
     mode = curObj->mode12B;
@@ -455,7 +390,7 @@ speed_done:
  */
 void state_choose_hero(struct StateOwner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldObj *figA;
     struct WorldObj *figB;
     u32 pick;
@@ -466,18 +401,18 @@ void state_choose_hero(struct StateOwner *owner)
         return;
     }
     owner->callback = (u32)state_check_slots;
-    world = (struct WorldView *)gWorld;
-    if (world->curObj->animIndex >= 0)
+    world = gWorld;
+    if (((struct WorldObj *)world->active)->animIndex >= 0)
     {
         clear_cur_flags(0x200);
         set_cur_flags_pending(0x4000);
     }
     else
     {
-        if (world->flags0B & 1)
+        if (world->flags0B.byte & 1)
         {
-            figA = world->fig1;
-            figB = world->fig2;
+            figA = (struct WorldObj *)world->fig[0];
+            figB = (struct WorldObj *)world->fig[1];
             pick = 0;
             if ((figA->ctrl7E & 6) == 2 && (figB->ctrl7E & 6) == 2 && !(figA->bits11E & 0x300) && !(figB->bits11E & 0x300))
             {
@@ -491,8 +426,8 @@ void state_choose_hero(struct StateOwner *owner)
             }
             else
             {
-                world = (struct WorldView *)gWorld;
-                ((struct ChooseBit0 *)&world->flags0B)->b0 = 0;
+                world = gWorld;
+                world->flags0B.bits.bit0 = 0;
             }
             clear_cur_flags(8);
             set_cur_flags_pending(0x80);
@@ -503,8 +438,8 @@ void state_choose_hero(struct StateOwner *owner)
             set_cur_flags_pending(0x80);
         }
     }
-    world = (struct WorldView *)gWorld;
-    ((struct ChooseBit4 *)&world->flags0C)->b4 = 0;
+    world = gWorld;
+    world->flagsC.bits.bit4 = 0;
 }
 
 /*
@@ -515,7 +450,7 @@ void state_choose_hero(struct StateOwner *owner)
  */
 void state_check_slots(struct StateOwner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldObj *obj;
     s32 i;
     u32 mode;
@@ -524,7 +459,7 @@ void state_check_slots(struct StateOwner *owner)
     {
         return;
     }
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     if (world->unk4 == 0 || world->unk5 == 0)
     {
         owner->callback = (u32)state_wait_free_slots;
@@ -533,7 +468,7 @@ void state_check_slots(struct StateOwner *owner)
     owner->callback = (u32)state_wait_menu_ready;
     for (i = 0; i < 8; i++)
     {
-        obj = world->list58[i];
+        obj = (struct WorldObj *)world->slots[i];
         mode = 6 & obj->ctrl7E;
         if (mode != 6 && mode != 0 && !(obj->flags110 & 0x80))
         {
@@ -559,7 +494,7 @@ void state_check_slots(struct StateOwner *owner)
  */
 void state_wait_free_slots(u32 *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     u16 *statusA;
     u16 *statusB;
 
@@ -567,15 +502,15 @@ void state_wait_free_slots(u32 *owner)
     {
         return;
     }
-    world = (struct WorldView *)gWorld;
-    if (world->flags0B & 4)
+    world = gWorld;
+    if (world->flags0B.byte & 4)
     {
         return;
     }
-    if ((world->flags0C & 0x80) && world->unk5 == 0)
+    if ((world->flagsC.byte & 0x80) && world->unk5 == 0)
     {
-        statusA = &world->fig1->bits11E;
-        statusB = &world->fig2->bits11E;
+        statusA = &((struct WorldObj *)world->fig[0])->bits11E;
+        statusB = &((struct WorldObj *)world->fig[1])->bits11E;
         if (!((*statusA | *statusB) & 0x300))
         {
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_wait_free_slots;
@@ -759,7 +694,7 @@ void state_fig_flags_reset(struct StateOwner *owner)
  */
 void state_setup_status_display(struct StateOwner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct FigSlot **leader;
     register u32 figMode asm("r0");
     u32 shown;
@@ -771,13 +706,13 @@ void state_setup_status_display(struct StateOwner *owner)
     u32 luigiSprite;
     u32 extraSprite;
 
-    world = (struct WorldView *)gWorld;
-    figMode = world->figMode;
+    world = gWorld;
+    figMode = world->figMode2C0.byte;
     shown = figMode & 3;
     if (shown != 0)
     {
         secondOffset = figMode & 4;
-        leader = (struct FigSlot **)&world->fig1;
+        leader = (struct FigSlot **)world->fig;
         leader = (struct FigSlot **)((u8 *)leader + secondOffset);
         draw_sprite_block(4, 0, 0x20, 0xFF, (*leader)->inner->unk14);
         glyphIndex = gGlyphIndexTable[0];

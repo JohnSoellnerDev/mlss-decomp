@@ -2,6 +2,7 @@
  * entry sprites and frame handler slots. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/entity.h"
 #include "struct/bit1_bits.h"
@@ -33,89 +34,6 @@ struct DmaSource
 {
     u8 filler0[8];
     void *data;
-};
-
-struct Room
-{
-    u8 state;
-    u8 filler1[0x1C - 0x01];
-    struct SceneTable *table;
-    u8 filler20[0x24 - 0x20];
-    u8 *blocks;
-    void *entities[32];
-    void *heapBufs[8];
-    u16 *idTable;
-    u8 filler0CC[0xF0 - 0xCC];
-    u32 dirtyMask;
-    u16 unkF4;
-    u16 unkF6;
-    u8 keyFlags;
-    u8 pending;
-    u8 filler0FA;
-    u8 flagsFB;
-    u16 fc;
-    u8 filler0FE[0x100 - 0xFE];
-    u16 half100;
-    u8 filler102[0x10B - 0x102];
-    u8 childCount;
-    u8 idCount;
-    u8 filler10D[0x112 - 0x10D];
-    u8 itemFlag;
-    u8 itemCount;
-    u8 filler114[0x12B - 0x114];
-                s8 slot; // 0x12B: the object's scene slot (set_scene_slot)
-      u8 state12C;
-    u8 flags12D;
-    u8 filler12E[0x200 - 0x12E];
-    struct SubObjA *subA;
-    struct SubObjA *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
-    struct BroSlot slots[2];
-    u8 filler23C[0x246 - 0x23C];
-    u8 mode246;
-    u8 filler247[0x26B - 0x247];
-    u8 flags26B;
-    u8 filler26C[0x274 - 0x26C];
-    s16 unk274;
-    s16 unk276;
-    s16 unk278;
-    u16 scrollX;        // view's top-left corner on the map, pixels
-    u16 scrollY;
-    s16 camX;
-    s16 camY;
-    u8 filler282[0x286 - 0x282];
-    u16 mapWidth;       // pixels
-    u16 mapHeight;
-    u8 unk28A;
-    u8 unk28B;
-    u8 unk28C;
-    u8 unk28D;
-    u8 unk28E;
-    u8 unk28F;
-    u8 filler290[0x2AC - 0x290];
-    u16 saved2AC;
-    u8 filler2AE[0x2B4 - 0x2AE];
-    u16 half2B4;
-    u8 filler2B6[0x2D8 - 0x2B6];
-    u8 flags2D8;
-    u8 filler2D9[0x2EC - 0x2D9];
-    u16 scrollFromX;    // a scroll move (see sprites_obj_set_move_target): start,
-    u16 scrollFromY;
-    u8 filler2F0[0x2F2 - 0x2F0];
-    u16 scrollToX;      // target,
-    u16 scrollToY;
-    u8 filler2F6[0x2F8 - 0x2F6];
-    u16 unk2F8;
-    u16 scrollTime;     // frames done,
-    u16 scrollDuration; // frames in all,
-    u8 scrollAngle;     // direction (256 to a turn)
-    u8 filler2FF[0x304 - 0x2FF];
-    void *resource;
-    u8 filler308[0x314 - 0x308];
-    void *child;
 };
 
 struct SceneStateBits
@@ -172,10 +90,10 @@ void unload_scene(struct Room *obj)
     slot_reset(0);
     object_teardown(obj);
     text_window_close();
-    if (obj->resource != 0)
+    if (obj->map304 != 0)
     {
-        obj_release_parts(obj->resource, 3);
-        obj->resource = 0;
+        obj_release_parts(obj->map304, 3);
+        obj->map304 = 0;
     }
     set_irq_callback(2, 0);
     obj->state = 1;
@@ -290,16 +208,16 @@ void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
    2 - value, and the child display is faded with the same value first. */
 void set_obj_fc_state(struct Room *obj, s32 value)
 {
-    struct FcByteBits *fcBits = (struct FcByteBits *)&obj->fc;
+    struct FcByteBits *fcBits = (struct FcByteBits *)&obj->flagsFC;
 
     switch ((u32)(*(u8 *)fcBits << 25) >> 28)
     {
     case 1:
-        display_run_update(obj->child, value);
+        display_run_update(obj->menu314, value);
         fcBits->mode = value + 1;
         break;
     case 2:
-        display_run_update(obj->child, value);
+        display_run_update(obj->menu314, value);
         fcBits->mode = 2 - value;
         break;
     }
@@ -309,13 +227,13 @@ void set_obj_fc_state(struct Room *obj, s32 value)
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct Room *obj)
 {
-    s32 mode = ((u32)(*(u8 *)&obj->fc) << 25) >> 28;
+    s32 mode = ((u32)(*(u8 *)&obj->flagsFC) << 25) >> 28;
 
     switch (mode)
     {
     case 1:
     case 2:
-        display_save_frame_count(obj->child);
+        display_save_frame_count(obj->menu314);
         break;
     }
 }
@@ -343,7 +261,7 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    display_start_fade(obj->child, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
+    display_start_fade(obj->menu314, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
         (p5 & 1) ? (s32)gBg3GradientColors : 0, (p5 & 1) ? (s32)gBg3GradientLines : 0);
 }
 
@@ -374,9 +292,9 @@ void destroy_obj_children(struct Room *obj)
 {
     s32 i;
 
-    for (i = 0; i < obj->childCount; i++)
+    for (i = 0; i < obj->entryCount; i++)
     {
-        struct Entity *e = (struct Entity *)obj->entities[i];
+        struct Entity *e = (struct Entity *)obj->entries[i];
 
         if (e != 0)
         {
@@ -403,10 +321,10 @@ void process_obj_item_list(struct Room *obj)
     void **child;
     s32 i;
 
-    if (obj->itemFlag != 0)
+    if (obj->modeStart != 0)
     {
-        child = &obj->entities[2];
-        for (i = 0; i < obj->itemCount; i++)
+        child = &obj->entries[2];
+        for (i = 0; i < obj->modeCount; i++)
             obj_update_child(*child++);
     }
 }
@@ -533,16 +451,16 @@ void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 o
    line scroll, then the mode is set to 0xF. */
 void finish_obj_fc(struct Room *obj)
 {
-    if (((obj->fc << 21) >> 28) == 0)
-        obj_stop_line_scroll(obj->resource);
-    ((struct FcHalfBits *)&obj->fc)->field = 0xF;
+    if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)
+        obj_stop_line_scroll(obj->map304);
+    ((struct FcHalfBits *)&obj->flagsFC)->field = 0xF;
 }
 
 /* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource (map_obj_init_display_b). */
 void release_obj_resource_if_idle(struct Room *obj)
 {
-    if (((obj->fc << 21) >> 28) == 0)
-        map_obj_init_display_b(obj->resource);
+    if ((((*(u16 *)&obj->flagsFC) << 21) >> 28) == 0)
+        map_obj_init_display_b(obj->map304);
 }
 
 /* When flag is 0, re-initialises the object's display resource (map_obj_init_display) and clears the
@@ -551,8 +469,8 @@ void reset_obj_fc(struct Room *obj, s32 flag)
 {
     if (flag == 0)
     {
-        map_obj_init_display(obj->resource);
-        ((struct FcHalfBits *)&obj->fc)->field = 0;
+        map_obj_init_display(obj->map304);
+        ((struct FcHalfBits *)&obj->flagsFC)->field = 0;
     }
 }
 
@@ -560,7 +478,7 @@ void reset_obj_fc(struct Room *obj, s32 flag)
 void clear_208_bit1_set_351_bit6(struct Room *obj)
 {
     ((struct Bit1Bits *)&obj->flags208)->bit1 = 0;
-    ((struct KeyFlagBits *)&obj->subA->flags351)->bit6 = 1;
+    ((struct KeyFlagBits *)&((struct SubObjA *)obj->subA)->flags351)->bit6 = 1;
 }
 
 /* Releases sub A of the pair: sets bit 1 of flags208, copies the pair's base speed (half100) into sub A's
@@ -568,8 +486,8 @@ void clear_208_bit1_set_351_bit6(struct Room *obj)
 void set_208_bit1_copy_100(struct Room *obj)
 {
     ((struct Bit1Bits *)&obj->flags208)->bit1 = 1;
-    obj->subA->half23E = obj->half100;
-    ((struct KeyFlagBits *)&obj->subA->flags351)->bit6 = 0;
+    ((struct SubObjA *)obj->subA)->half23E = obj->move100;
+    ((struct KeyFlagBits *)&((struct SubObjA *)obj->subA)->flags351)->bit6 = 0;
 }
 
 /* Plays sound 0x50 (set_slot_value with -1 queues it). */

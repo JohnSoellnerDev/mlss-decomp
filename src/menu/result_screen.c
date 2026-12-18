@@ -64,95 +64,6 @@
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
 
-struct WorldView
-{
-    struct Scene *scene;
-    u8 unk4;
-    u8 unk5;
-    u8 filler6;
-    u8 digitCtr;
-    u8 spriteMode;
-    u8 unk9;
-    u8 fillerA;
-    u8 flags0B;
-    u8 flags0C;
-    u8 fillerD[0x16 - 0xD];
-    u16 unk16;
-    u16 unk18;
-    u8 filler1A[0x40 - 0x1A];
-    u32 unk40;
-    u32 unk44;
-    u8 list48[16];
-    struct Figure *list58[8];
-    struct WorldObj *chain;
-    u8 *curObj;
-    struct Figure *fig80[2];
-    u8 filler88[0x1B8 - 0x88];
-    u8 *table1B8;
-    u8 filler1BC[0x1F0 - 0x1BC];
-    u8 *tileBank;
-    u8 filler1F4[0x244 - 0x1F4];
-    u32 unk244;
-    struct Menu *menu248;
-    void *focus24C; /* the camera: offset_three_words makes positions screen-relative to it */
-    void *mapSrc250;
-    u8 filler254[0x278 - 0x254];
-    struct Owner *obj278; /* the stat row cursor */
-    u32 unk27C;
-    u32 unk280;
-    u8 filler284[0x290 - 0x284];
-    u32 unk290;
-    u8 filler294[0x2B0 - 0x294];
-    u32 word2B0;
-    u8 filler2B4[0x2BD - 0x2B4];
-    u8 mode2BD;
-    u8 unk2BE_0 : 3;
-    u8 statusCount : 3; /* status icons in gWorkBuf + 0x8E4E */
-    u8 unk2BE_6 : 2;
-    u8 flags2BF; /* bit 5 (0x20): menu flag, cleared when a menu state ends */
-    u8 figMode2C0;
-    u8 flags2C1;
-    u8 filler2C2[0x2C4 - 0x2C2];
-    u8 slot2C4[2][3];
-    u8 slot2CA[2][3];
-    u8 slot2D0[2][3];
-    s16 timer2D6;
-    struct Effect *oldEffect;
-    u8 filler2DC[0x2F9 - 0x2DC];
-    u8 unk2F9;
-    u8 filler2FA[0x310 - 0x2FA];
-    void *task310;
-    u8 filler314[0x31C - 0x314];
-    u8 entry31C[34];
-    u8 entry33E;
-    u8 hero33F;
-    u8 heroSel340;
-    u8 filler341;
-    u8 pose342; /* stat row picked for the level-up bonus (0-5) */
-    u8 filler343[0x345 - 0x343];
-    u8 entry345;
-    u8 menuMode346;
-    u8 counter347;
-    u8 heroSel;
-    u8 unk349;
-    u8 filler34A[0x34E - 0x34A];
-    u8 order34E[2];
-    u8 filler350[0x364 - 0x350];
-    void *savedList;
-    struct Widget *menuObj;
-    struct Widget *obj36C;
-    struct Widget *digitObj;
-    void *listOut374;
-    void *spriteChain;
-    struct Scroll *scrollObj37C; /* the up/down scroll arrows beside the stat rows */
-    struct DisplayEntry *entry380[6];
-    u32 unk398[3];
-    u8 state3A4;
-    u8 unk3A5;
-    u8 unk3A6;
-    u8 filler3A7;
-};
-
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
     sprite_set_action((struct Actor *)&fig->sprite8, 0, action, 0);
@@ -160,7 +71,7 @@ static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 
 void state_heroes_walk_to_end(struct StateOwner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldObj *fig;
     s32 walking;
     s32 i;
@@ -174,8 +85,8 @@ void state_heroes_walk_to_end(struct StateOwner *owner)
     walking = 0;
     for (i = 0; i < 2; i++)
     {
-        world = (struct WorldView *)gWorld;
-        fig = (struct WorldObj *)world->fig80[i];
+        world = gWorld;
+        fig = (struct WorldObj *)world->fig[i];
         if (fig != NULL && (fig->ctrl7E & 6) == 2)
         {
             fig->x18 += -0x300;
@@ -377,7 +288,7 @@ struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 m
     u32 valueBcd;
     u32 statBcd;
 
-    entry = (struct DisplayEntry *)list_add_task((struct TaskNode **)((struct WorldView *)gWorld)->list48, state_display_entry_draw);
+    entry = (struct DisplayEntry *)list_add_task((struct TaskNode **)&gWorld->taskList, state_display_entry_draw);
     sub = (struct DisplaySub *)sprite_node_alloc_default();
     valueBcd = to_bcd(value);
     statBcd = to_bcd(stat);
@@ -623,7 +534,7 @@ void obj_apply_world_mode(struct Figure *fig)
         return;
     if ((fig->ctrl & 6) != 2)
         return;
-    modeBits = ((u32)((struct WorldView *)gWorld)->spriteMode) << 28;
+    modeBits = ((u32)((u8 *)gWorld)[8]) << 28;
     lowNibble = modeBits >> 28;
     action = 3;
     action &= lowNibble;
@@ -1193,7 +1104,7 @@ void state_figure_land(struct Owner *owner)
         }
         fig->link->flags.bits.mode = 1;
         widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
-        ((struct WorldView *)gWorld)->menuObj = (struct Widget *)widget;
+        gWorld->marker368 = (u8 *)widget;
         sprite_entry_update(widget);
         widget->x = 0x78;
         widget->y = 0x1C;
@@ -1236,7 +1147,7 @@ void state_figure_land(struct Owner *owner)
         task->unk14 = 0x3A;
         task->unk16 = to_bcd(points);
         task->timer = 0;
-        ((struct WorldView *)gWorld)->digitObj = (struct Widget *)task;
+        gWorld->digitObj = (struct TaskNode *)task;
         owner->state = state_tally_hero_stats;
     }
 }
@@ -1328,13 +1239,13 @@ void state_slide_back(struct Owner *owner)
     }
     else
     {
-        struct WorldView *world;
+        struct World *world;
 
         owner->timer = 0x40;
         owner->fig->x += -0x300;
-        world = (struct WorldView *)gWorld;
-        world->menuObj->unk0 -= 3;
-        world->digitObj->unk12 -= 3;
+        world = gWorld;
+        ((struct Widget *)world->marker368)->unk0 -= 3;
+        ((struct Widget *)world->digitObj)->unk12 -= 3;
         world->obj36C->unk0 -= 3;
         owner->timer -= 3;
         owner->state = state_create_result_entries;
@@ -1347,7 +1258,7 @@ void state_slide_back(struct Owner *owner)
 void state_create_result_entries(struct Owner *owner)
 {
     struct Figure *fig = owner->fig;
-    struct WorldView *world;
+    struct World *world;
     s32 overshoot;
     s32 i;
     s32 gain_x;
@@ -1357,9 +1268,9 @@ void state_create_result_entries(struct Owner *owner)
     s32 width;
 
     fig->x += -0x300;
-    world = (struct WorldView *)gWorld;
-    world->menuObj->unk0 -= 3;
-    world->digitObj->unk12 -= 3;
+    world = gWorld;
+    ((struct Widget *)world->marker368)->unk0 -= 3;
+    ((struct Widget *)world->digitObj)->unk12 -= 3;
     world->obj36C->unk0 -= 3;
     gBg3HOfsShadow += 3;
     owner->timer -= 3;
@@ -1369,8 +1280,8 @@ void state_create_result_entries(struct Owner *owner)
     if (overshoot != 0)
     {
         fig->x -= overshoot << 8;
-        world->menuObj->unk0 -= overshoot;
-        world->digitObj->unk12 -= overshoot;
+        ((struct Widget *)world->marker368)->unk0 -= overshoot;
+        ((struct Widget *)world->digitObj)->unk12 -= overshoot;
         world->obj36C->unk0 -= overshoot;
         gBg3HOfsShadow += overshoot;
         owner->timer -= overshoot;
@@ -1392,7 +1303,7 @@ void state_create_result_entries(struct Owner *owner)
     row_y2 = 0x20;
     for (; i < 6; i++)
     {
-        ((struct WorldView *)gWorld)->entry380[i] = create_display_entry(owner,
+        gWorld->entry380[i] = create_display_entry(owner,
             ((struct LevelUpBuf *)gWorkBuf)->stats[i] - ((struct LevelUpBuf *)gWorkBuf)->before.list[i],
             ((struct LevelUpBuf *)gWorkBuf)->before.list[i], 0x999,
             row_y2, row_y, row_y, 0xC, 0xC0, stat_x, width, gain_x, width);
@@ -1519,7 +1430,7 @@ void state_hero_entry_timeline(struct Owner *owner)
         ((struct SpriteBits1F *)arrows->sprite)->d = 0;
         ((struct ObjFlags76 *)arrows)->bit6 = 1;
         ((struct ObjFlags76 *)arrows)->mode = 3;
-        ((struct WorldView *)gWorld)->curObj = 0;
+        gWorld->active = 0;
         place_world_object(arrows->baseX / 0x100, arrows->baseY / 0x100, 0x70 - (s16)obj_last_y(gWorld->focus24C), 3, 0x7003);
         cursor = gWorld->obj278;
         rowY = 0x1C;
@@ -1551,7 +1462,7 @@ void state_hero_entry_timeline(struct Owner *owner)
  */
 void state_scroll_entry_to_focus(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
     struct Scroll *arrows = world->scrollObj37C;
     struct Owner *cursor = world->obj278;
     s32 x;
@@ -1831,7 +1742,7 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
  */
 void state_show_hero_panel(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
     struct Owner *cursor = world->obj278;
 
     if (cursor->sprite->flags.byte & SPRITE_FLAG_ANIM_DONE)
@@ -1843,7 +1754,7 @@ void state_show_hero_panel(struct Owner *owner)
         u8 level = hero->level;
 
         hero_panel_digits(bonusDigits, level, workBuf + LEVELUP_STATS, workBuf + LEVELUP_GAINS,
-                          world->pose342, heroIdx);
+                          world->cursor342, heroIdx);
         sprite_set_action((struct Actor *)cursor, 7, 0, 0);
         owner->timer = 0;
         owner->state = state_digit_input_wait;
@@ -1981,7 +1892,7 @@ void state_add_points_to_hero(struct Owner *owner)
         entry = create_display_entry(owner, decimal, statValue, 0x999, 0, 0, 0x20, 0xC,
                                      (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8,
                                      (statRow << 4) + 0x2A, 0xA8);
-        ((struct WorldView *)gWorld)->entry380[statRow] = entry;
+        gWorld->entry380[statRow] = entry;
         hero = &gParty->bros[owner->posX];
         switch (gWorld->cursor342)
         {
@@ -2479,7 +2390,7 @@ void state_menu_open_wait(struct Owner *owner)
  * cycle (state3A4) first when unk290 is set. */
 void set_text_ptrs(u32 entry)
 {
-    if (((struct WorldView *)gWorld)->unk290 != 0)
+    if (gWorld->timerObj != 0)
     {
         gWorld->state3A4 = 0;
     }
@@ -2561,7 +2472,7 @@ u8 world_list_idle(void)
     }
     /* the slot table, four slots per pass */
     i = 0;
-    slot = &((struct WorldView *)gWorld)->list58[0];
+    slot = (struct Figure **)gWorld->slots;
     for (; i < 8; i += 4)
     {
         if (slot[0]->unk111 & 1)
@@ -3047,7 +2958,7 @@ void state_menu_build(struct Owner *owner)
         } while (1);
 
         menu = (struct Sprite *)spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
-        ((struct WorldView *)gWorld)->menuObj = (struct Widget *)menu;
+        gWorld->marker368 = (u8 *)menu;
         sprite_entry_update(menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
@@ -3116,7 +3027,7 @@ void state_menu_alloc_scene(struct Owner *owner)
     }
     else
     {
-        struct WorldView *world = (struct WorldView *)gWorld;
+        struct World *world = gWorld;
         u32 heroIdx;
         struct Figure *hero;
         struct Pos38 *pose;
@@ -3128,12 +3039,12 @@ void state_menu_alloc_scene(struct Owner *owner)
         u8 second;
 
         heroIdx = 0;
-        if (world->fig80[1] != 0)
+        if (world->fig[1] != 0)
         {
-            second = world->figMode2C0 & 4;
+            second = world->figMode2C0.byte & 4;
             heroIdx = second != 0;
         }
-        hero = world->fig80[heroIdx];
+        hero = world->fig[heroIdx];
         pose = (struct Pos38 *)((u8 *)hero + 8);
         work = gWorkBuf;
         screenX = pose->x;
@@ -3204,7 +3115,7 @@ struct Chance
  * until the timer runs out; then it plays the scroll sound and moves on to state_menu_scroll_begin. */
 void state_menu_scroll_wait(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
     u16 *scrollPos = &world->scene->pos40.scroll;
     s32 scrollBase = *scrollPos - 1;
     s32 pixels = owner->scrollStep;
@@ -3222,7 +3133,7 @@ void state_menu_scroll_wait(struct Owner *owner)
     }
     else
     {
-        set_slot_value((world->figMode2C0 & 4) ? 0xFA : 0xE8, -1);
+        set_slot_value((world->figMode2C0.byte & 4) ? 0xFA : 0xE8, -1);
         owner->timer = 0x28;
         owner->state = state_menu_scroll_begin;
     }
@@ -3252,12 +3163,12 @@ void state_clear_menu_flag_and_end(struct Owner *owner)
     }
     else
     {
-        struct WorldView *world = (struct WorldView *)gWorld;
-        s32 flags = world->flags2BF;
+        struct World *world = gWorld;
+        s32 flags = world->flags2BF.byte;
         s32 mask = ~0x20;
 
         mask &= flags;
-        world->flags2BF = mask;
+        world->flags2BF.byte = mask;
         owner->state = NULL;
     }
 }
@@ -3267,7 +3178,7 @@ void state_clear_menu_flag_and_end(struct Owner *owner)
  * pinned to 0 and the owner's state is cleared. */
 void state_menu_scroll_stop(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
     union ScenePos *pos = &world->scene->pos40;
     s32 scrollBase = pos->scroll - 1;
     s32 pixels = owner->scrollStep;
@@ -3334,9 +3245,9 @@ void state_wait_menu_clear(struct Owner *owner)
     }
     else
     {
-        struct WorldView *world = (struct WorldView *)gWorld;
+        struct World *world = gWorld;
 
-        if ((world->unk27C | world->unk280) == 0)
+        if (((u32)world->marks[0] | (u32)world->marks[1]) == 0)
         {
             display_pause();
             owner->timer = 0x20;
@@ -3349,7 +3260,7 @@ void state_wait_menu_clear(struct Owner *owner)
    sprite's code, fills its 0x500-byte VRAM block and starts state_menu_build as a task. */
 void menu_open_setup(void)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
 
     ((struct SpriteModeBits *)&world->figMode2C0)->bit5 = 1;
     ((struct SpriteModeBits *)&world->flags2BF)->bit5 = 1;
@@ -3621,7 +3532,7 @@ void state_map_copy_and_list(struct Owner *owner)
     mapSrc = gWorld->slot4;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
                       (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9200);
-    ((struct WorldView *)gWorld)->listOut374 = list_add_task((struct TaskNode **)(&gWorld->list4C), state_init_map_tiles);
+    gWorld->listOut = list_add_task((struct TaskNode **)(&gWorld->list4C), state_init_map_tiles);
     owner->state = state_hero_entry_timeline;
     set_slot_value(0x36, -1);
 }
@@ -3747,11 +3658,11 @@ void state_wait_menu_ready(struct Owner *owner)
 {
     if (world_list_idle())
     {
-        struct WorldView *world = (struct WorldView *)gWorld;
+        struct World *world = gWorld;
 
-        if ((world->flags2BF & 4) == 0)
+        if ((world->flags2BF.byte & 4) == 0)
         {
-            if (world->menuMode346 == 2)
+            if (world->mode346 == 2)
             {
                 set_mark_state(0, 0);
                 set_mark_state(1, 0);
@@ -3781,11 +3692,11 @@ void state_countdown_then_clear(struct Owner *owner)
  * (at curObj + 8), hands the owner back to world_mode_step and sets flags 4. */
 void state_active_obj_release(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
 
-    if (world->task310 == 0)
+    if (world->statusObj == 0)
     {
-        u8 *curObj = world->curObj;
+        u8 *curObj = world->active;
 
         noop_stub_080826AC();
         run_sequence_of_obj_b((struct Actor *)(curObj + 8));
@@ -3816,11 +3727,11 @@ void state_obj_release_when_free(struct Owner *owner)
  * current item and moves the object to state_obj_release_when_free. */
 void state_stop_menu_obj(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
+    struct World *world = gWorld;
 
-    if (world->task310 == 0)
+    if (world->statusObj == 0)
     {
-        sprite_load_tables(world->unk349);
+        sprite_load_tables(world->item349);
         owner->state = state_obj_release_when_free;
         set_cur_flags_both(4);
     }
@@ -3830,7 +3741,7 @@ void state_stop_menu_obj(struct Owner *owner)
    then goes back to the state saved in gWorkBuf. */
 void state_free_saved_list(struct Owner *owner)
 {
-    void **slot = &((struct WorldView *)gWorld)->savedList;
+    void **slot = (void **)&gWorld->node364;
     struct SpriteNode *node = ((struct SavedList *)*slot)->unk8;
 
     while (node != NULL)
@@ -3852,7 +3763,7 @@ void state_menu_open_active(struct Owner *owner)
 
         owner->state = state_wait_menu_ready;
         set_cur_flags_both(0x100);
-        reset_entry_part((struct OwnerObj *)((struct WorldView *)gWorld)->unk244, gWorld->active[0xF4],
+        reset_entry_part((struct OwnerObj *)gWorld->cur, gWorld->active[0xF4],
                          *(u32 *)(gWorld->active + 0xE8));
         flags = gWorld->flags2BF.byte;
         gWorld->flags2BF.byte = flags | 4;
@@ -3863,13 +3774,13 @@ void state_menu_open_active(struct Owner *owner)
    action 4, the figure selected by figMode2C0 bit 2 to action 9, and hands the owner over to figure_sync_step. */
 void state_show_figs(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    u32 figSide = ((u32)world->figMode2C0 << 29) >> 31;
+    struct World *world = gWorld;
+    u32 figSide = ((u32)world->figMode2C0.byte << 29) >> 31;
     s32 movingIdx = 1;
     struct Owner *moving;
 
     movingIdx ^= figSide;
-    moving = (struct Owner *)((u8 *)world->fig80[movingIdx] + 8);
+    moving = (struct Owner *)((u8 *)world->fig[movingIdx] + 8);
     if (step_motion((struct Actor *)moving) == 0)
     {
         struct Owner *selected;
@@ -3890,13 +3801,13 @@ void state_show_figs(struct Owner *owner)
  * over to state_camera. */
 void state_fig_active_call(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    u32 figSide = ((u32)world->figMode2C0 << 29) >> 31;
+    struct World *world = gWorld;
+    u32 figSide = ((u32)world->figMode2C0.byte << 29) >> 31;
     s32 figIndex = 1;
     struct Figure *fig;
 
     figIndex ^= figSide;
-    fig = world->fig80[figIndex];
+    fig = world->fig[figIndex];
     if (fig->link->flags.byte & 8)
     {
         owner->state = (void (*)(struct Owner *))state_camera;
@@ -3939,16 +3850,16 @@ void state_call_saved_if_flag(struct Owner *owner)
  * When the timer is 0 and no state is busy, it chooses the hero. */
 void state_obj_wait_then_select(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    u8 *curObj = world->curObj;
-    s32 flags = world->flags0B;
+    struct World *world = gWorld;
+    u8 *curObj = world->active;
+    s32 flags = world->flags0B.byte;
 
     if (flags & 2)
     {
         s32 cleared = ~2;
 
         cleared &= flags;
-        world->flags0B = cleared;
+        world->flags0B.byte = cleared;
     }
     else if (*(s16 *)(curObj + 0xF6) != 0)
     {
@@ -3967,15 +3878,15 @@ void state_obj_wait_then_select(struct Owner *owner)
  * back into the state saved in gWorkBuf (the state it had before the flag was raised). */
 void state_restore_saved_when_flag(struct Owner *owner)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    s32 flags = world->flags0B;
+    struct World *world = gWorld;
+    s32 flags = world->flags0B.byte;
 
     if (flags & 2)
     {
         s32 mask = ~2;
 
         mask &= flags;
-        world->flags0B = mask;
+        world->flags0B.byte = mask;
     }
     else
     {

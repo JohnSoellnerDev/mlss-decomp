@@ -903,57 +903,6 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
 }
 
 
-struct WorldView
-{
-    u8 filler0[4];
-    u8 unk4;
-    u8 filler5[0xC - 5];
-    u8 unkC; /* bit 7: two heroes */
-    u8 fillerD[0x18 - 0xD];
-    u16 unk18;
-    u8 filler1A[0x1C - 0x1A];
-    u8 *unk1C;
-    u8 filler20[0x24 - 0x20];
-    void (*callback24)(void);
-    u8 filler28[0x30 - 0x28];
-    u16 unk30; /* frames for callback24 */
-    u8 filler32[0x58 - 0x32];
-    u8 *slots[8];
-    u8 *unk78;
-    u8 *curObj;
-    u8 *fig1; /* the two battle figures (WorldSlotObj; hp at +0xF6, sprite object at +8) */
-    u8 *fig2;
-    u8 filler88[0x248 - 0x88];
-    u8 *unk248; /* the screen's palette fader (the object display_start_fade starts a fade on) */
-    void *focus; /* the map object the camera follows */
-    u8 filler250[0x2B4 - 0x250];
-    u16 unk2B4;
-    u8 filler2B6[0x2BF - 0x2B6];
-    u8 unk2BF;
-    u8 unk2C0; /* bits 0-1: knock-out state, bit 4: a slot spawn ran */
-    u8 filler2C1[0x2E0 - 0x2C1];
-    u32 partGfx[3]; /* graphics blocks cmd_world_slot loaded (lookup_or_alloc_13b4) */
-    u16 unk2EC;
-    u16 unk2EE;
-    u8 filler2F0[0x310 - 0x2F0];
-    u8 *statusObj; /* the status display's owner (state_status_release) */
-    u8 filler314[0x346 - 0x314];
-    u8 unk346;
-    u8 filler347[0x350 - 0x347];
-    u8 unk350;
-    u8 unk351;
-    u8 filler352[0x354 - 0x352];
-    /* Camera scroll, run by world_scroll_step: the focus moves from (scrollStartX, scrollStartY)
-     * by (scrollDX, -scrollDY), scrollSpeed sixteenths of a pixel per frame. */
-    s16 scrollStartX;
-    s16 scrollStartY;
-    s16 scrollDX;
-    s16 scrollDY;
-    u16 scrollSpeed;
-    u16 scrollProgress; /* distance covered so far, in sixteenths of a pixel */
-};
-
-
 /* The object in one of gWorld's slots (0x130 bytes; its sprite object starts at +8). */
 struct WorldSlotObj
 {
@@ -1300,14 +1249,14 @@ u32 cmd_slot_link_list(u32 unused0, u32 unused1, u32 *cmd)
  * the 8.8 `factor` through anim_set_motion_a/b/c, with a chance that always passes. Returns 1. */
 u32 slot_cmds_cmd_slot_set_motion(u32 unused0, u32 unused1, u32 *args)
 {
-    struct WorldView *world;
+    struct World *world;
     u32 *arg;
     u8 *battler;
     s32 stat;
 
     arg = args;
-    world = (struct WorldView *)gWorld;
-    battler = world->slots[*arg++];
+    world = gWorld;
+    battler = (u8 *)world->slots[*arg++];
     stat = *arg++;
     switch (stat)
     {
@@ -1342,7 +1291,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     s32 wantSide;
     s16 i;
     s16 matches;
-    struct WorldView *world;
+    struct World *world;
 
     gWorld->active = (u8 *)gWorld->slots[((struct SlotByteFD *)thread)->lo];
     slot = gWorld->active;
@@ -1402,7 +1351,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         ((struct WorldSlotObj *)slot)->unkA8 = cmd[4];
     if ((s32)cmd[5] > -0x10000)
         ((struct WorldSlotObj *)slot)->unkAC = cmd[5];
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     if (world->callback24 != (void (*)(void))state_update_hero_markers)
     {
         owner_state_set_flags(owner, 0x200);
@@ -1420,7 +1369,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
  */
 u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
 {
-    struct WorldView *world;
+    struct World *world;
     u32 *args;
     u8 *slot;
     u8 *obj;
@@ -1489,7 +1438,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         ((struct WorldSlotObj *)slot)->unkA8 = args[4];
     if ((s32)args[5] > -0x10000)
         ((struct WorldSlotObj *)slot)->unkAC = args[5];
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     if (world->callback24 != (void (*)(void))state_update_hero_markers)
     {
         flag = 0x200;
@@ -2035,12 +1984,12 @@ u32 cmd_world_scroll(u32 unused0, u8 *obj, u32 *cmd)
  * when cmd[3] is nonzero. */
 u32 cmd_set_scroll(u32 unused0, u8 *obj, u32 *cmd)
 {
-    struct WorldView *world;
+    struct World *world;
     u32 *arg;
 
     gWorld->scrollStartX = obj_last_x(gWorld->focus24C);
     gWorld->scrollStartY = obj_last_y(gWorld->focus24C);
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     arg = cmd;
     world->scrollDX = *arg++;
     world->scrollDY = *arg++;

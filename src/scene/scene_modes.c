@@ -2,6 +2,7 @@
  * and the camera and scroll code. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/sprite.h"
 #include "struct/entity.h"
 #include "struct/bits2_a9.h"
@@ -89,139 +90,6 @@ struct Bits12D
     u8 low4 : 4;
     u8 bit4 : 1;
     u8 rest : 3;
-};
-
-struct Room
-{
-    u8 state;
-    u8 filler1[0x1C - 0x1];
-    struct SceneTable *table;
-    u8 filler20[0x24 - 0x20];
-    u8 *blocks;
-    void *entities[32];
-    void *sub0A8[8];
-    u16 *idTable;
-    u8 fillerCC[0xE4 - 0xCC];
-    void *sub0E4;
-    u8 fillerE8[0xF0 - 0xE8];
-    u32 unkF0;
-    u16 unkF4;
-    u16 unkF6;
-    u8 flagsF8;
-    u8 pending;
-    u8 fillerFA;
-    u8 flagsFB;
-    u8 flagsFC;
-    u8 flagsFD;
-    u16 half0FE;
-    u16 half100;
-    u16 half102;
-    u16 half104;
-    u16 half106;
-    u16 half108;
-    u8 byte10A;
-    u8 childCount;
-    u8 idCount;
-    u8 filler10D[0x112 - 0x10D];
-    u8 itemFlag;
-    u8 itemCount;
-    u8 filler114[0x120 - 0x114];
-    u16 half120;
-    u8 filler122[0x124 - 0x122];
-    u16 half124;
-    u8 filler126[0x128 - 0x126];
-    u16 half128;
-    u8 flags12A;
-    s8 slot; // 0x12B: the object's scene slot (set_scene_slot)
-    u8 state12C;
-    u8 flags12D;
-    u16 half12E;
-    u16 half130;
-    u8 filler132[0x1FA - 0x132];
-    u16 timer1FA;
-    void *sub1FC;
-    struct Sub200 *sub200;
-    void *sub204;
-    u8 flags208;
-    u8 flags209;
-    u16 half20A;
-    u8 filler20C[0x244 - 0x20C];
-    u16 half244;
-    u8 flags246;
-    u8 filler247[0x261 - 0x247];
-    s8 byte261;
-    u8 filler262[0x26B - 0x262];
-    u8 flags26B;
-    u8 filler26C[0x274 - 0x26C];
-    s16 unk274;
-    s16 unk276;
-    s16 unk278;
-    u16 scrollX; // view's top-left corner on the map, pixels
-    u16 scrollY;
-    u16 half27E;
-    u16 half280;
-    u8 filler282[0x286 - 0x282];
-    u16 mapWidth; // pixels
-    u16 mapHeight;
-    u8 byte28A;
-    u8 byte28B;
-    u8 byte28C;
-    u8 byte28D;
-    u8 unk28E;
-    u8 unk28F;
-    u8 filler290;
-    u8 flags291;
-    u8 filler292[0x294 - 0x292];
-    u16 half294;
-    u8 filler296[0x2A8 - 0x296];
-    u8 flags2A8;
-    u8 flags2A9;
-    u16 half2AA;
-    u16 half2AC;
-    u8 byte2AE;
-    u8 byte2AF;
-    u8 byte2B0; /* flags2A9's 3-bit field, handed to the battle (obj_start_battle) */
-    u8 flags2B1;
-    u8 filler2B2[0x2B4 - 0x2B2];
-    u16 half2B4;
-    u8 filler2B6[0x2B8 - 0x2B6];
-    u8 flags2B8;
-    u8 byte2B9;
-    u8 byte2BA;
-    u8 byte2BB;
-    s32 unk2BC;
-    s32 unk2C0;
-    s32 unk2C4;
-    s32 unk2C8;
-    s32 unk2CC;
-    u32 unk2D0;
-    u32 unk2D4;
-    u8 flags2D8;
-    u8 filler2D9;
-    u16 half2DA;
-    s32 unk2DC;
-    s32 unk2E0;
-    s32 unk2E4;
-    s32 unk2E8;
-    u16 scrollFromX; // a scroll move (see sprites_obj_set_move_target): start,
-    u16 scrollFromY;
-    u8 filler2F0[0x2F2 - 0x2F0];
-    u16 scrollToX; // target,
-    u16 scrollToY;
-    u8 filler2F6[0x2F8 - 0x2F6];
-    u16 unk2F8;
-    u16 scrollTime; // frames done,
-    u16 scrollDuration; // frames in all,
-    u8 scrollAngle; // direction (256 to a turn)
-    u8 filler2FF[0x304 - 0x2FF];
-    void *sub304;
-    void *sub308;
-    void *sub30C;
-    void *sub310;
-    void *sub314;
-    void *sub318;
-    void *sub31C;
-    void *sub320;
 };
 
 /* Room.flags2B1 */
@@ -371,25 +239,25 @@ void apply_display_state(struct Room *obj)
             {
                 pair_ring_pair_step((struct Room *)obj);
             }
-            else if ((obj->flags246 & 0x1C) == 0x14)
+            else if ((obj->state246.byte & 0x1C) == 0x14)
             {
-                ((struct Bits1C246 *)&obj->flags246)->f3 = 0;
+                ((struct Bits1C246 *)&obj->state246.byte)->f3 = 0;
                 pair_set_mode(obj, 0, 0);
             }
         }
         ((struct Bits3Of8 *)&obj->flags2B8)->b0 = 0;
     }
     {
-        u32 bits = obj->half20A & 0x180;
+        u32 bits = (*(u16 *)&obj->flags20A) & 0x180;
 
         if (bits == 0x100 || (bits == 0 && (gSys.keyMask & 0x33) == 0))
         {
             obj->half244 = 0xFFC8;
         }
     }
-    if (obj->flags12A == 0)
+    if (obj->phase12A == 0)
     {
-        obj->flags12A = 1;
+        obj->phase12A = 1;
         ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
         ((struct Bits3Of8 *)&obj->flagsF8)->b2 = 0;
     }
@@ -437,11 +305,11 @@ void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
         sync_and_draw_obj(obj, (mode != 1) ? 4 : 0, drawArgA, drawArgB, blockMaskLo, blockMaskHi);
         break;
     case 4:
-        if (obj->unkF0 != 0)
+        if (obj->dirtyMask != 0)
         {
-            gSys.objPalDirty = obj->unkF0 >> 16;
-            gSys.bgPalDirty = obj->unkF0;
-            gSys.palMask = obj->unkF0;
+            gSys.objPalDirty = obj->dirtyMask >> 16;
+            gSys.bgPalDirty = obj->dirtyMask;
+            gSys.palMask = obj->dirtyMask;
             flush_dirty_blocks(obj);
         }
         else
@@ -463,7 +331,7 @@ void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
     case 5:
         gBgPalette15Color9Shadow = 0;
         gSys.bgPalDirty |= 0x8000;
-        init_bg_view(obj->sub1FC, (u8)(mode - 3));
+        init_bg_view(obj->block1FC, (u8)(mode - 3));
         obj->half128 = 0;
         break;
     }
@@ -486,18 +354,18 @@ void object_setup_wipe(obj, mode, duration, x, y)
     u16 dist_y;
     void **wipe_slot;
 
-    refresh_bg_layer((u32)obj->sub31C);
+    refresh_bg_layer((u32)obj->effect31C);
     obj->byte10A = 0;
     ((void (*)(u32, void *, u32))gMemRoutines)(0x99999999, (void *)0x0600C000, 0x20);
     ((void (*)(u32, void *, u32))gMemRoutines)(0xF000F000, (void *)0x0600C800, 0x800);
     switch (mode)
     {
     case 6:
-        if (obj->unkF0 != 0)
+        if (obj->dirtyMask != 0)
         {
-            gSys.objPalDirty = obj->unkF0 >> 16;
-            gSys.bgPalDirty = obj->unkF0;
-            gSys.palMask = obj->unkF0;
+            gSys.objPalDirty = obj->dirtyMask >> 16;
+            gSys.bgPalDirty = obj->dirtyMask;
+            gSys.palMask = obj->dirtyMask;
             flush_dirty_blocks(obj);
         }
         else
@@ -548,14 +416,14 @@ u32 object_mode_check(struct Room *obj)
 
     if (((struct BitsFC16 *)&obj->flagsFC)->mode <= 2)
     {
-        running = display_fade_running(obj->sub314);
+        running = display_fade_running(obj->menu314);
         if ((u8)running)
             running = 1;
         return running;
     }
     else if (((struct BitsFC16 *)&obj->flagsFC)->mode >= 3 && ((struct BitsFC16 *)&obj->flagsFC)->mode <= 5)
     {
-        u8 busy = ((u8 *)obj->sub1FC)[0xA];
+        u8 busy = ((u8 *)obj->block1FC)[0xA];
 
         if (busy)
             busy = 1;
@@ -642,56 +510,56 @@ void object_teardown(struct Room *obj)
     ((struct ObjFlags120 *)obj)->b10 = gSys.dpadTurns;
     ((struct ObjFlags120 *)obj)->b12 = gSys.swapUpDown;
     ((struct ObjFlags120 *)obj)->b13 = gSys.swapRightLeft;
-    if (obj->sub1FC != NULL)
+    if (obj->block1FC != NULL)
     {
-        free_block_if_bit0(obj->sub1FC, 3);
-        obj->sub1FC = NULL;
+        free_block_if_bit0(obj->block1FC, 3);
+        obj->block1FC = NULL;
     }
-    if (obj->sub308 != NULL)
+    if (obj->mapView != NULL)
     {
-        map_view_map_obj_destroy(obj->sub308, 3);
-        obj->sub308 = NULL;
+        map_view_map_obj_destroy(obj->mapView, 3);
+        obj->mapView = NULL;
     }
-    if (obj->sub310 != NULL)
+    if (obj->task310 != NULL)
     {
-        ((struct TaskCls *)obj->sub310)->cls18 = gEntryUpdateTaskClass;
-        task_remove(obj->sub310, 3);
-        obj->sub310 = NULL;
+        ((struct TaskCls *)obj->task310)->cls18 = gEntryUpdateTaskClass;
+        task_remove((void *)obj->task310, 3);
+        obj->task310 = NULL;
     }
-    if (obj->sub30C != NULL)
+    if (obj->task30C != NULL)
     {
-        task_remove(obj->sub30C, 3);
-        obj->sub30C = NULL;
+        task_remove(obj->task30C, 3);
+        obj->task30C = NULL;
     }
-    free_effect_state(obj->sub31C);
+    free_effect_state(obj->effect31C);
     if (obj->flagsF8 & 1)
     {
         run_pending_obj_callbacks();
         ((struct Bits3Of8 *)&obj->flagsF8)->b0 = 0;
     }
-    if (obj->sub314 != NULL)
+    if (obj->menu314 != NULL)
     {
-        menu_obj_free(obj->sub314, 3);
-        obj->sub314 = NULL;
+        menu_obj_free(obj->menu314, 3);
+        obj->menu314 = NULL;
     }
     // each of these holds its task node first
-    set_flag_2_2(*(void **)obj->sub31C);
-    set_flag_2_2(*(void **)obj->sub320);
+    set_flag_2_2(*(void **)obj->effect31C);
+    set_flag_2_2(*(void **)obj->taskSlot);
     set_flag_2_2((u8 *)obj);
-    for (i = 0; i < obj->childCount; i++)
+    for (i = 0; i < obj->entryCount; i++)
     {
         struct ChildEntity *child;
         struct EntityClass *cls;
 
-        child = obj->entities[i];
+        child = obj->entries[i];
         cls = child->cls;
         cls->teardown((u8 *)child + cls->teardownThisAdj);
     }
     {
-        u32 flags = obj->pending;
+        u32 flags = obj->flagsF9;
 
         flags |= 0x80;
-        obj->pending = flags;
+        obj->flagsF9 = flags;
     }
 }
 
@@ -716,8 +584,8 @@ void object_start_kind(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    obj_clear_vram(obj->sub304);
-    set_flag_2_2(obj->sub304);
+    obj_clear_vram(obj->map304);
+    set_flag_2_2(obj->map304);
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 2;
@@ -745,8 +613,8 @@ void object_start_flag(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    obj_clear_vram(obj->sub304);
-    set_flag_2_2(obj->sub304);
+    obj_clear_vram(obj->map304);
+    set_flag_2_2(obj->map304);
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 2;
@@ -775,10 +643,10 @@ void object_start_sign(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    if (obj->sub304 != 0)
+    if (obj->map304 != 0)
     {
-        obj_release_parts(obj->sub304, 3);
-        obj->sub304 = 0;
+        obj_release_parts(obj->map304, 3);
+        obj->map304 = 0;
     }
     set_irq_callback(2, 0);
     obj->state = 2;
@@ -786,7 +654,7 @@ void object_start_sign(struct Room *obj)
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
-    window_create(window, 8, (u8 *)gTagSign, obj->half124);
+    window_create(window, 8, (u8 *)gTagSign, obj->room);
 }
 
 /* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
@@ -810,10 +678,10 @@ void obj_start_scene_mode2(struct Room *obj)
         obj->flagsFC = flags;
     }
     object_teardown(obj);
-    if (obj->sub304 != 0)
+    if (obj->map304 != 0)
     {
-        obj_release_parts(obj->sub304, 3);
-        obj->sub304 = 0;
+        obj_release_parts(obj->map304, 3);
+        obj->map304 = 0;
     }
     set_irq_callback(2, 0);
     obj->state = 2;
@@ -840,7 +708,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     u32 bit5;
 
     sound_stop_all();
-    refresh_bg_layer((u32)obj->sub31C);
+    refresh_bg_layer((u32)obj->effect31C);
     entry = obj->table->entries25C;
     for (i = 0; i < 4; i++, entry++)
     {
@@ -890,7 +758,7 @@ void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bi
     struct Room *obj; u16 id; u8 index; u8 bit5;
     u32 field2; u32 byte2AE; u32 byte2AF; u32 bit7; u32 bit1; u32 bit0; u32 bit5Of2A9;
 {
-    obj->half2AC = id;
+    obj->saved2AC = id;
     obj->byte2AE = byte2AE;
     obj->byte2AF = byte2AF;
     ((struct Bits2A8 *)&obj->flags2A8)->bit7 = bit7;
@@ -922,9 +790,9 @@ void obj_start_battle(struct Room *obj)
     for (i = 0; i < 2; i++)
     {
         if (i == 0)
-            part = (struct BattlePart *)obj->sub200;
+            part = (struct BattlePart *)((struct Sub200 *)obj->subA);
         else
-            part = obj->sub204;
+            part = (struct BattlePart *)obj->subB;
         if (!part->saved)
             continue;
         part->half218 = part->half356;
@@ -945,17 +813,17 @@ void obj_start_battle(struct Room *obj)
         part->bit5_212 = 0;
     }
     object_teardown(obj);
-    if (obj->sub304 != 0)
+    if (obj->map304 != 0)
     {
-        obj_release_parts(obj->sub304, 3);
-        obj->sub304 = 0;
+        obj_release_parts(obj->map304, 3);
+        obj->map304 = 0;
     }
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 1;
     if (gUnpackTailRoutine == 0)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
 }
 
 
@@ -964,9 +832,9 @@ static inline void obj_destroy_children(struct Room *obj)
 {
     s32 i;
 
-    for (i = 0; i < obj->childCount; i++)
+    for (i = 0; i < obj->entryCount; i++)
     {
-        struct ChildEntity *child = obj->entities[i];
+        struct ChildEntity *child = obj->entries[i];
 
         if (child != NULL)
         {
@@ -1004,24 +872,24 @@ void draw_entity_sprite(struct Room *obj)
     s32 posY;
     u32 i;
 
-    rec = obj->sub0E4;
+    rec = (void *)obj->e4;
     if (!rec->mode)
     {
         switch ((u32)rec->dir)
         {
         case 0:
         case 4:
-            posX = obj->unk2D0;
+            posX = obj->zoneOffX;
             posY = 0xF00;
             break;
         case 2:
         case 6:
             posX = 0x800;
-            posY = obj->unk2D4;
+            posY = obj->zoneOffY;
             break;
         }
-        posX += ((struct EntitySpriteRec *)obj->sub0E4)->tileX << 12;
-        posY += ((struct EntitySpriteRec *)obj->sub0E4)->tileY << 12;
+        posX += ((struct EntitySpriteRec *)obj->e4)->tileX << 12;
+        posY += ((struct EntitySpriteRec *)obj->e4)->tileY << 12;
     }
     else
     {
@@ -1030,16 +898,16 @@ void draw_entity_sprite(struct Room *obj)
     }
     for (i = 0; i < 8; i++)
     {
-        if (*(s16 *)((u8 *)obj->sub204 + 4) == gSpriteKeyTable[i])
+        if (*(s16 *)((u8 *)obj->subB + 4) == gSpriteKeyTable[i])
         {
             pair_set_mode(obj, 0, 0);
             break;
         }
     }
-    obj_reinit(obj, ((struct EntitySpriteRec *)obj->sub0E4)->id, ((struct EntitySpriteRec *)obj->sub0E4)->flag,
-               ((struct EntitySpriteRec *)obj->sub0E4)->dir, posX, posY, ((struct EntitySpriteRec *)obj->sub0E4)->bit5 == 0 ? -1 : -2,
-               obj->sub200->unk18 > 0x1E00 ? 0x1E00 : obj->sub200->unk18, 0, -3, (u8)1);
-    obj->sub0E4 = 0;
+    obj_reinit(obj, ((struct EntitySpriteRec *)obj->e4)->id, ((struct EntitySpriteRec *)obj->e4)->flag,
+               ((struct EntitySpriteRec *)obj->e4)->dir, posX, posY, ((struct EntitySpriteRec *)obj->e4)->bit5 == 0 ? -1 : -2,
+               ((struct Sub200 *)obj->subA)->unk18 > 0x1E00 ? 0x1E00 : ((struct Sub200 *)obj->subA)->unk18, 0, -3, (u8)1);
+    obj->e4 = 0;
 }
 
 void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
@@ -1067,54 +935,54 @@ void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
         if ((flags & 0x50) == 0 && (obj->flags2D8 & 0x1F) == 0x1F)
         {
             ((struct Bits2D8 *)&obj->flags2D8)->slot = (((u32)flags << 29) >> 31) ^ 1;
-            obj->half2DA = obj->half124;
-            ((struct Bits2D8 *)&obj->flags2D8)->pal = ((u32)((struct Entity *)obj->sub204)->byte24 << 29) >> 29;
-            obj->unk2DC = ((struct Entity *)obj->sub204)->unkC;
-            obj->unk2E0 = ((struct Entity *)obj->sub204)->unk10;
-            obj->unk2E4 = ((struct Entity *)obj->sub204)->unk14;
-            obj->unk2E8 = ((struct Entity *)obj->sub204)->unk18;
+            obj->unk2DA = obj->room;
+            ((struct Bits2D8 *)&obj->flags2D8)->pal = ((u32)((struct Entity *)obj->subB)->byte24 << 29) >> 29;
+            obj->unk2DC = ((struct Entity *)obj->subB)->unkC;
+            obj->unk2E0 = ((struct Entity *)obj->subB)->unk10;
+            obj->unk2E4 = ((struct Entity *)obj->subB)->unk14;
+            obj->unk2E8 = ((struct Entity *)obj->subB)->unk18;
         }
     }
     obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
-        heap_free_b(obj->sub0A8[i]);
-    if (obj->sub310 != NULL)
+        heap_free_b(obj->heapBufs[i]);
+    if (obj->task310 != NULL)
     {
-        ((struct TaskCls *)obj->sub310)->cls18 = gEntryUpdateTaskClass;
-        task_remove(obj->sub310, 3);
-        obj->sub310 = NULL;
+        ((struct TaskCls *)obj->task310)->cls18 = gEntryUpdateTaskClass;
+        task_remove((void *)obj->task310, 3);
+        obj->task310 = NULL;
     }
-    if (obj->sub30C != NULL)
+    if (obj->task30C != NULL)
     {
-        task_remove(obj->sub30C, 3);
-        obj->sub30C = NULL;
+        task_remove(obj->task30C, 3);
+        obj->task30C = NULL;
     }
-    free_effect_state(obj->sub31C);
+    free_effect_state(obj->effect31C);
     text_window_close();
-    if (obj->sub308 != NULL)
+    if (obj->mapView != NULL)
     {
-        map_view_map_obj_destroy(obj->sub308, 3);
-        obj->sub308 = NULL;
+        map_view_map_obj_destroy(obj->mapView, 3);
+        obj->mapView = NULL;
     }
-    if (obj->sub314 != NULL)
+    if (obj->menu314 != NULL)
     {
-        menu_obj_free(obj->sub314, 3);
-        obj->sub314 = NULL;
+        menu_obj_free(obj->menu314, 3);
+        obj->menu314 = NULL;
     }
-    if (obj->sub1FC != NULL)
+    if (obj->block1FC != NULL)
     {
-        free_block_if_bit0(obj->sub1FC, 3);
-        obj->sub1FC = NULL;
+        free_block_if_bit0(obj->block1FC, 3);
+        obj->block1FC = NULL;
     }
-    if (obj->sub304 != NULL)
+    if (obj->map304 != NULL)
     {
-        obj_release_parts(obj->sub304, 3);
-        obj->sub304 = NULL;
+        obj_release_parts(obj->map304, 3);
+        obj->map304 = NULL;
     }
     set_irq_callback(2, NULL);
     // each of these holds its task node first
-    set_flag_2_2(*(void **)obj->sub31C);
-    set_flag_2_2(*(void **)obj->sub320);
+    set_flag_2_2(*(void **)obj->effect31C);
+    set_flag_2_2(*(void **)obj->taskSlot);
     ((struct Bits2B8 *)&obj->flags2B8)->bit4 = flag;
     ((struct Bits2B8 *)&obj->flags2B8)->dir = dir;
     obj->unk2BC = x;
@@ -1130,8 +998,8 @@ void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
     }
     ((struct Bits2B8 *)&obj->flags2B8)->bit0 = 1;
     ((struct Bits2B8 *)&obj->flags2B8)->bit6 = 0;
-    obj->half124 = id;
-    obj->pending |= 8;
+    obj->room = id;
+    obj->flagsF9 |= 8;
     ((struct Bits3Of8 *)&obj->flagsF8)->b1 = 0;
     obj->state = 0;
 }
@@ -1149,10 +1017,10 @@ void scene_transition_step(struct Room *obj)
     if (obj->flags12D & 0x10)
     {
         object_teardown(obj);
-        if (obj->sub304 != 0)
+        if (obj->map304 != 0)
         {
-            obj_release_parts(obj->sub304, 3);
-            obj->sub304 = 0;
+            obj_release_parts(obj->map304, 3);
+            obj->map304 = 0;
         }
         set_irq_callback(2, 0);
         ((struct Bits12D *)&obj->flags12D)->bit4 = 0;
@@ -1193,8 +1061,8 @@ void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, Slo
 // entities share a palette when the object's pal flags are set.
 void update_entity_render(struct Room *obj)
 {
-    struct Entity *partner = obj->sub204;
-    struct Entity *entity = (struct Entity *)obj->sub200;
+    struct Entity *partner = (struct Entity *)obj->subB;
+    struct Entity *entity = (struct Entity *)((struct Sub200 *)obj->subA);
     s32 x;
     s32 y;
 
@@ -1213,8 +1081,8 @@ void update_entity_render(struct Room *obj)
         s32 height;
         void *tile;
 
-        entity->layer290 = obj->sub304;
-        tile = tile_query(obj->sub304, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
+        entity->layer290 = obj->map304;
+        tile = tile_query(obj->map304, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
         if (obj->unk2C4 == -2)
         {
             height = outC;
@@ -1252,7 +1120,7 @@ void update_entity_render(struct Room *obj)
 
             if (add == 0 && (obj->flags2D8 & 0x1F) != 0x1F)
             {
-                if (obj->half2DA == obj->half124)
+                if (obj->unk2DA == obj->room)
                 {
                     obj_set_or_add_pos((struct FieldObj *)partner, obj->unk2DC, obj->unk2E0, obj->unk2E4 + obj->unk2E8, 1, add);
                     ((struct Low3Bits *)&partner->byte24)->low3 = obj->flags2D8 >> 5;
@@ -1266,7 +1134,7 @@ void update_entity_render(struct Room *obj)
             }
         }
     }
-    if ((obj->flags246 & 0x1C) == 0x1C && obj->byte261 != 0)
+    if ((obj->state246.byte & 0x1C) == 0x1C && (s8)obj->field261 != 0)
     {
         u8 pal = obj->byte2BB;
 
@@ -1294,7 +1162,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
   {
     oldX = obj->scrollX;
     oldY = obj->scrollY;
-    ent = obj->entities[idx];
+    ent = obj->entries[idx];
     relX = (ent->unkC / 0x100) - oldX;
     relY = (((ent->unk10 - ent->unk14) - ent->unk18) / 0x100) - oldY;
     if ((relX < obj->byte28A) || (relX > obj->byte28B))
@@ -1309,7 +1177,7 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
     camera_update(obj, -1);
     if (snap != 0)
     {
-      obj_set_scroll_target(obj->sub304, obj->scrollX, obj->scrollY);
+      obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
     }
     else
     {
@@ -1328,11 +1196,11 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
         dy = e;
         if ((((dx >= 0x20) || (dx <= (-0x20))) || (dy >= 0x20)) || (dy <= (-0x20)))
         {
-          obj_set_scroll_target(obj->sub304, obj->scrollX, obj->scrollY);
+          obj_set_scroll_target(obj->map304, obj->scrollX, obj->scrollY);
         }
         else
         {
-          clamp_camera_to_map(obj->sub304, (s16) obj->scrollX, (s16) obj->scrollY);
+          clamp_camera_to_map(obj->map304, (s16) obj->scrollX, (s16) obj->scrollY);
         }
       }
     }
@@ -1353,8 +1221,8 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
     obj->unk278 = h;
     obj->unk276 = h - (((ent->unk14 + ent->unk18) - base) / 0x100);
   }
-  obj->half27E = obj->scrollX + obj->half12E;
-  obj->half280 = obj->scrollY + obj->half130;
+  obj->camX = obj->scrollX + obj->half12E;
+  obj->camY = obj->scrollY + obj->half130;
 }
 
 struct ByteBit5
@@ -1392,14 +1260,14 @@ void camera_update(struct Room *obj, s32 focus_idx)
 
     if (focus_idx >= 0)
     {
-        focus = obj->entities[focus_idx];
+        focus = obj->entries[focus_idx];
         prev_cell_x = obj->unk274;
         obj->unk274 = focus->unkC / 256;
         rel_x = obj->unk274 - obj->scrollX - focus->width / 2;
         rel_right = focus->width;
         rel_right += rel_x;
-        dead_left = (obj->pending & 4) == 0 ? obj->byte28A : 0x78;
-        dead_right = (obj->pending & 4) == 0 ? obj->byte28B : 0x78;
+        dead_left = (obj->flagsF9 & 4) == 0 ? obj->byte28A : 0x78;
+        dead_right = (obj->flagsF9 & 4) == 0 ? obj->byte28B : 0x78;
         if ((s16)rel_x < dead_left)
         {
             if (obj->unk274 < prev_cell_x)
@@ -1420,14 +1288,14 @@ void camera_update(struct Room *obj, s32 focus_idx)
         rel_y = obj->unk276 - obj->scrollY;
         if (focus->unk25C >= 0)
         {
-            dead_top = obj->unk28E;
-            dead_bottom = obj->unk28F;
+            dead_top = obj->byte28E;
+            dead_bottom = obj->byte28F;
             rel_y -= focus->unk283;
         }
         else
         {
-            dead_top = (obj->pending & 4) == 0 ? obj->byte28C : 100;
-            dead_bottom = (obj->pending & 4) == 0 ? obj->byte28D : 100;
+            dead_top = (obj->flagsF9 & 4) == 0 ? obj->byte28C : 100;
+            dead_bottom = (obj->flagsF9 & 4) == 0 ? obj->byte28D : 100;
         }
         scrolled_y = 0;
         if ((s16)rel_y < (s16)dead_top && obj->unk276 < prev_y)
@@ -1597,7 +1465,7 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
     }
     obj->scrollTime = 0;
     obj->scrollAngle = arc_tan2((s16)(obj->scrollFromY - obj->scrollToY), (s16)(obj->scrollToX - obj->scrollFromX)) >> 8;
-    ((struct PendingBits *)&obj->pending)->low2 = mode;
+    ((struct PendingBits *)&obj->flagsF9)->low2 = mode;
 }
 
 /* Advances the object's scroll one frame while either axis is pending (bits 0-1 of pending).
@@ -1608,7 +1476,7 @@ void sprites_obj_step_move(struct Room *obj)
 {
     u32 arrived;
 
-    if (obj->pending & 3)
+    if (obj->flagsF9 & 3)
     {
         obj->scrollTime++;
         obj->scrollX = obj->scrollFromX + ((s16)obj->scrollToX - (s16)obj->scrollFromX) * obj->scrollTime / obj->scrollDuration;
@@ -1677,13 +1545,13 @@ void clear_obj_state_2f8(struct Room *obj)
 {
     obj->unk2F8 = 0;
     obj->scrollDuration = 0;
-    ((struct PendingBits *)&obj->pending)->low2 = 0;
+    ((struct PendingBits *)&obj->flagsF9)->low2 = 0;
 }
 
 /* Returns 1 when the object's scroll is still pending on an axis (bits 0-1 of pending), else 0. */
 u16 obj_has_pending_bits(struct Room *obj)
 {
-    u32 pendingAxes = obj->pending & 0x3;
+    u32 pendingAxes = obj->flagsF9 & 0x3;
     s32 result = (u8)pendingAxes;
     while (pendingAxes != 0)
     {
@@ -1697,17 +1565,17 @@ u16 obj_has_pending_bits(struct Room *obj)
    with yAdj1 and yAdj2 taken off y) minus the camera position. */
 void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
-    struct Entity *entity = (struct Entity *)obj->entities[index];
+    struct Entity *entity = (struct Entity *)obj->entries[index];
     s32 x = entity->unkC;
     s32 y;
 
     if (x < 0)
         x += 0xFF;
-    *screenX = (x >> 8) - (s16)obj->half27E;
+    *screenX = (x >> 8) - (s16)obj->camX;
     y = entity->unk10 - entity->unk14 - entity->unk18;
     if (y < 0)
         y += 0xFF;
-    *screenY = (y >> 8) - (s16)obj->half280;
+    *screenY = (y >> 8) - (s16)obj->camY;
 }
 
 /* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
@@ -1758,7 +1626,7 @@ void set_scene_loaded(struct Room *obj)
  * block loads are queued, and starts the battle tag's effect with the saved value. */
 void start_battle_block(struct Room *obj)
 {
-    obj->half2AC = obj->half2B4;
+    obj->saved2AC = obj->half2B4;
     obj->half2B4 = 0xFFFF;
     set_flag_2_2((u8 *)obj);
     obj->state = 2;
@@ -1767,6 +1635,6 @@ void start_battle_block(struct Room *obj)
         gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
+        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->saved2AC));
     }
 }

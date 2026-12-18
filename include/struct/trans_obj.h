@@ -3,10 +3,14 @@
 
 #include "global.h"
 
+struct ObjCore;
+struct Pos16;
 struct Sprite;
+struct SubObj;
 
-/* An object of the transition scenes (transition_scene.c): a sprite moving with speed and
- * acceleration, stepped by its behavior class; slot34..slot40 hold what the behavior needs. */
+/* An object of the transition scenes (transition_scene.c, transition_states.c): a sprite moving
+ * with speed and acceleration, stepped by its behavior class; slot34..slot40 hold what the
+ * behavior needs. */
 struct TransObj
 {
     struct Sprite *sprite;
@@ -61,7 +65,41 @@ struct TransObj
         u16 half;
         struct TransObj *child;
         struct Sprite *sprite;
+        struct Pos16 *pos;
     } slot40;
+    s32 unk44;
+};
+
+/* View of a transition scene object used by transition_states.c and scene_setup.c (same 0x48-byte
+ * layout as struct TransObj). */
+struct TransView
+{
+    struct ObjCore *core;
+    s32 unk04;
+    s32 unk08;
+    s32 unk0C;
+    s32 unk10;
+    s16 unk14;
+    u8 filler16[2];
+    s16 unk18;
+    u8 filler1A[2];
+    u16 unk1C;
+    u8 filler1E[6];
+    u8 unk24;
+    u8 unk25;               /* PlacementRecord.kind */
+    u8 unk26;
+    u8 filler27;
+    u8 unk28;
+    u8 unk29;
+    u8 filler2A[0x2E - 0x2A];
+    u8 flags2E;             /* bit 0: near the screen */
+    u8 filler2F;
+    const void *unk30;      /* class table (gClassE280, gClassE2c0, ... or struct ChildTable *) */
+    u16 unk34;
+    u16 unk36;
+    u32 unk38;
+    struct TransView *unk3C;
+    struct SubObj *unk40;   /* sub-sprite object from create_obj_de4, released on reset */
     s32 unk44;
 };
 

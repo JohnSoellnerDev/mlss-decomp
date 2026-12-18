@@ -67,25 +67,6 @@ struct PairTuning
 #define MOTION_RATE(frames) \
     ((frames) != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, (frames)) : 0x4000)
 
-struct WorldView
-{
-    u8 filler0[0xC - 0x0];
-    u8 flags;
-    u8 fillerD[0x58 - 0xD];
-    struct FieldObj *partners[6];
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
-    u8 filler78[0x7C - 0x78];
-    struct ActorPart *unk7C;
-    u8 filler80[0x24C - 0x80];
-    void *unk24C;
-    u8 filler250[0x2DC - 0x250];
-    struct MapEntry *curEntry;
-};
-
-
-
-
 /* Starts a pair on obj's partner: stores the party record's 0x2A stat in obj->data->slotValue, gives both heroes
    the partner and the anim, clears their resume and pair, sets the partner and both hero bodies to scale 0x100,
    switches obj to state_pair_setup_motion and queues the partner's pose task. */
@@ -302,17 +283,17 @@ static inline void *walk_focus(void)
    object's position, then sets it to wait for detach. */
 void hero_random_walk(struct Actor *hero)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    struct Actor *heroA = &world->heroA->body;
-    struct Actor *heroB = &world->heroB->body;
+    struct World *world = gWorld;
+    struct Actor *heroA = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &world->slots[HERO_SLOT_B]->body;
     s32 particleDelay;
     u32 rnd;
     s32 stopX;
 
     {
-        s32 worldFlags = world->flags;
+        s32 worldFlags = world->flagsC.byte;
 
-        world->flags = worldFlags | 0x10;
+        world->flagsC.byte = worldFlags | 0x10;
     }
     if (hero == heroA)
         set_body_part(hero, 1, 0, -0x24, 1);
@@ -813,17 +794,17 @@ void follow_spawn_child(struct Actor *body)
  */
 void follow_focus_x(struct Actor *body)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    struct Actor *hero_a = &world->heroA->body;
-    struct Actor *hero_b = &world->heroB->body;
+    struct World *world = gWorld;
+    struct Actor *hero_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *hero_b = &world->slots[HERO_SLOT_B]->body;
     s32 particleDelay;
     s32 speed;
     s32 stopX;
 
     {
-        s32 worldFlags = world->flags;
+        s32 worldFlags = world->flagsC.byte;
 
-        world->flags = worldFlags | 0x10;
+        world->flagsC.byte = worldFlags | 0x10;
     }
     if (body == hero_a)
         set_body_part(body, 1, 0, -0x24, 1);
@@ -958,9 +939,9 @@ void follow_focus_wait(struct Actor *body)
             }
         }
         {
-            struct WorldView *world = (struct WorldView *)gWorld;
-            struct Actor *hero_a = &world->heroA->body;
-            struct Actor *hero_b = &world->heroB->body;
+            struct World *world = gWorld;
+            struct Actor *hero_a = &world->slots[HERO_SLOT_A]->body;
+            struct Actor *hero_b = &world->slots[HERO_SLOT_B]->body;
 
             if (body == hero_a)
             {

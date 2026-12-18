@@ -16,76 +16,7 @@
 #include "struct/gfx_task.h"
 #include "struct/pair_frames.h"
 #include "field/pair_units.h"
-
-struct PairSub
-{
-    u8 filler0[0x2 - 0x0];
-    u8 byte2;
-    u8 filler3;
-    u16 state;
-    u8 filler6[0xC - 0x6];
-    s32 posX0C;
-    s32 posY10;
-    s32 unk14;
-    s32 unk18;
-    u8 filler1C[0x24 - 0x1C];
-    u8 lo3_24 : 3;
-    u8 hi24 : 5;
-    u8 filler25;
-    u8 b0_26 : 1;
-    u8 b1_26 : 1;
-    u8 hi26 : 6;
-    u8 filler27[0x40 - 0x27];
-    s32 unk40;
-    u8 filler44[0x54 - 0x44];
-    u8 group54;
-    u8 filler55[0x20D - 0x55];
-    u8 lo3_20D : 3;
-    u8 b3_20D : 1;
-    u8 b4_20D : 1;
-    u8 b5_20D : 1;
-    u8 b6_20D : 1;
-    u8 b7_20D : 1;
-    u8 filler20E[0x210 - 0x20E];
-    u8 flags210;
-    u8 filler211[0x214 - 0x211];
-    u8 stateWord214;
-    u8 filler215[0x218 - 0x215];
-    u16 half218;
-    u8 filler21A[0x230 - 0x21A];
-    s32 unk230;
-    s32 unk234;
-    s8 field238;
-    u8 field239;
-    u8 filler23A;
-    u8 field23B;
-    u8 filler23C[0x258 - 0x23C];
-    s32 unk258;
-    s32 unk25C;
-    u8 filler260[0x283 - 0x260];
-    u8 byte283;
-    u8 filler284[0x294 - 0x284];
-    struct PairSprite *sprite;
-    u8 filler298[0x2B4 - 0x298];
-    s8 field2B4;
-    u8 filler2B5[0x338 - 0x2B5];
-    struct SubTable338 *table338;
-    u8 filler33C[0x351 - 0x33C];
-    u8 flags351;
-    u8 mode352;
-    u8 filler353[0x355 - 0x353];
-    s8 field355;
-    u8 filler356[0x358 - 0x356];
-    u8 ringFlags358;
-    u8 field359;
-    u8 filler35A;
-    u8 flags35B;
-    u8 filler35C[0x368 - 0x35C];
-    struct PairFrames *frames;
-    struct PairCtl *ctl36C;
-    u8 filler370[0x388 - 0x370];
-    struct PairSub *part388;
-};
+#include "struct/pair_sub.h"
 
 
 extern const u8 gPairUnitStepTable[];
@@ -100,13 +31,13 @@ void pair_sub_load_record(struct Room *owner, struct PairSub *unit)
 {
     u8 step = gPairUnitStepTable[unit->field355 / 4];
     u32 last = step & 0x80;
-    u8 recA = unit->sprite->byte21;
-    u8 recB = unit->sprite->unk23;
+    u8 recA = ((struct PairSprite *)unit->sprite)->byte21;
+    u8 recB = ((struct PairSprite *)unit->sprite)->unk23;
     u32 entry = step & 0x7F;
     u16 id = gPairUnitSpriteTable[entry + ((unit->field359 >> 5) << 1)];
     obj_set_id((struct UnitObj *)unit, id);
     obj_load_record((struct Sprite *)unit->sprite, recA, recB, NULL, 0);
-    unit->sprite->half6 = gPairUnitSpriteTable[(entry + ((unit->field359 >> 5) << 1)) + 1];
+    ((struct PairSprite *)unit->sprite)->half6 = gPairUnitSpriteTable[(entry + ((unit->field359 >> 5) << 1)) + 1];
     if (last != 0)
     {
         owner->gfxState = 0;
@@ -126,15 +57,15 @@ void setup_sub_unit(struct Room *obj, struct PairSub *brother)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     ((struct Bits35B *)&brother->flags35B)->bit4 = 0;
-    brother->flags210 |= 2;
-    brother->flags210 |= 4;
-    brother->state = 0x3E;
+    brother->flags210.byte |= 2;
+    brother->flags210.byte |= 4;
+    brother->state4 = 0x3E;
     ((struct Bits352 *)&brother->flags351)->bit6 = 1;
     brother->field23B = 0;
     ((struct Bits352 *)&brother->mode352)->bit6 = 0;
-    ((struct StateLo3 *)&brother->stateWord214)->lo3 = 4;
+    ((struct StateLo3 *)&brother->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)brother, 0x1044);
-    brother->sprite->flags12.bits.mode = 1;
+    ((struct PairSprite *)brother->sprite)->flags12.bits.mode = 1;
     set_slot_value(0x38, -1);
 }
 
@@ -180,15 +111,15 @@ void set_unit_table_flags(struct Room *obj, struct PairSub *unit)
     }
     update_pair_facing((struct FollowObj *)obj, 1, 1);
 
-    ((struct StateLo3 *)&unit->stateWord214)->lo3 = 0;
-    unit->state = 0x6B;
+    ((struct StateLo3 *)&unit->stateBits214)->lo3 = 0;
+    unit->state4 = 0x6B;
     ((struct Flag351Bits *)&unit->flags351)->b6 = 1;
     unit->field23B = 0;
-    if (unit->ringFlags358 & UNIT_HAS_LINKED_PART)
+    if (unit->flags358 & UNIT_HAS_LINKED_PART)
     {
-        unit->part388->state = 0x6B;
-        ((struct Flag351Bits *)&unit->part388->flags351)->b6 = 1;
-        unit->part388->field23B = 0;
+        unit->partner->state4 = 0x6B;
+        ((struct Flag351Bits *)&unit->partner->flags351)->b6 = 1;
+        unit->partner->field23B = 0;
     }
     unit->field355 = 0;
     set_slot_value(0x4A, -1); /* plays sound 0x4A */
@@ -207,24 +138,24 @@ void setup_unit_move(struct Room *obj, struct PairSub *unit)
     void (*method)(void *, u32);
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    unit->state = 0x48;
+    unit->state4 = 0x48;
     ((struct Flag351Bits *)&unit->flags351)->b6 = 1;
     unit->field23B = 0;
-    if (unit->ringFlags358 & UNIT_HAS_LINKED_PART)
+    if (unit->flags358 & UNIT_HAS_LINKED_PART)
     {
-        unit->part388->state = 0x48;
-        ((struct Flag351Bits *)&unit->part388->flags351)->b6 = 1;
-        unit->part388->field23B = 0;
+        unit->partner->state4 = 0x48;
+        ((struct Flag351Bits *)&unit->partner->flags351)->b6 = 1;
+        unit->partner->field23B = 0;
     }
     obj_set_id((struct UnitObj *)unit, 0x1002);
     motion_obj_set_move_target((struct FieldObj *)unit, 0x18, 0x75, obj->move100);
-    table = unit->table338;
+    table = (struct SubTable338 *)unit->routines;
     self = (u8 *)unit + table->off38;
     method = table->func3C;
     method(self, 1);
     unit->field23B = 0;
     obj_setup_aux_1045((struct UnitObj *)unit);
-    unit->ctl36C->frame20 = obj->flagsFB >> 3;
+    ((struct PairCtl *)unit->attached36C)->frame20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1); /* plays sound 0x46 */
 }
 
@@ -241,8 +172,8 @@ void setup_pair_move_58(struct Room *obj)
         struct PairSub *a = obj->subA;
 
         zero = 0;
-        a->state = 0x58;
-        b->state = 0x58;
+        a->state4 = 0x58;
+        b->state4 = 0x58;
     }
     {
         struct PairSub *b = obj->subB;
@@ -261,14 +192,14 @@ void setup_pair_move_58(struct Room *obj)
     obj_set_id((struct UnitObj *)obj->subA, 0x1002);
     motion_obj_set_move_target((struct FieldObj *)obj->subA, 0x18, 0x75, obj->move100);
     {
-        struct SubTable338 *table = obj->subA->table338;
+        struct SubTable338 *table = (struct SubTable338 *)obj->subA->routines;
         u8 *self = (u8 *)obj->subA + table->off38;
         void (*method)(void *, u32) = table->func3C;
         method(self, 1);
     }
     *(u32 *)&obj->flags208 &= 0xFFFE7FFF;
     obj_setup_aux_1045((struct UnitObj *)obj->subA);
-    obj->subA->ctl36C->frame20 = obj->flagsFB >> 3;
+    ((struct PairCtl *)obj->subA->attached36C)->frame20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1);
 }
 
@@ -284,12 +215,12 @@ void init_sub_unit_table(struct Room *obj, struct PairSub *unit)
     u8 frame;
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    unit->state = 0x3A;
+    unit->state4 = 0x3A;
     ((struct Flag351Bits *)&unit->flags351)->b6 = 1;
     unit->field23B = 0;
-    ((struct StateLo3 *)&unit->stateWord214)->lo3 = 4;
+    ((struct StateLo3 *)&unit->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)unit, 0x1030);
-    sprite = unit->sprite;
+    sprite = (struct PairSprite *)unit->sprite;
     frame = obj->flagsFB >> 3;
     sprite->prio20 = frame;
     unit->field239 = frame;
@@ -309,22 +240,22 @@ void release_unit(struct Room *obj, struct PairSub *unit)
     s32 id;
     struct PairSprite *sprite;
 
-    unit->state = 0xF;
-    if (unit->ringFlags358 & UNIT_HAS_LINKED_PART)
-        unit->part388->state = 0xF;
+    unit->state4 = 0xF;
+    if (unit->flags358 & UNIT_HAS_LINKED_PART)
+        unit->partner->state4 = 0xF;
     for (i = 0; i < 8; i++)
         obj_release_oam(obj->heapBufs[i]);
-    if (unit->group54 == 0)
+    if (unit->byte54 == 0)
         id = 0x1001;
     else
         id = 0x1002;
     obj_set_id((struct UnitObj *)unit, id);
-    sprite = unit->sprite;
+    sprite = (struct PairSprite *)unit->sprite;
     sprite->half6 = 0x100; /* scale 1.0 */
     sprite->half4 = 0x100;
     unit->field23B = 0;
     {
-        struct SubTable80 *method = (struct SubTable80 *)((u8 *)unit->table338 + 0x80);
+        struct SubTable80 *method = (struct SubTable80 *)(unit->routines + 0x80);
         u8 *self = (u8 *)unit + method->off0;
         method->func4(self, 1);
     }

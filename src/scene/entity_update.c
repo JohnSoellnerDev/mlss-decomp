@@ -20,108 +20,9 @@
 #include "struct/ent_class.h"
 #include "struct/sub_obj.h"
 #include "struct/field_obj.h"
+#include "struct/obj.h"
+#include "struct/room.h"
 
-
-struct Obj
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-    s32 depth;
-    s32 depthDelta;
-    u8 *unk1C;
-    u8 filler20[0x28 - 0x20];
-    struct Obj *entries[2];
-    u8 filler30[0x40 - 0x30];
-    s32 deltaDir;
-    u8 filler44[0xCC - 0x44];
-    u8 *resList;
-    u8 *record;
-    u8 filler0D4[0xDC - 0xD4];
-    u8 *blockTable; /* count, first block id (u16), offset back to its 8-byte entries (u16) */
-    u8 filler0E0[0xF8 - 0xE0];
-    u32 lo6F8 : 6;
-    u32 bitF8_6 : 1;
-    u32 bitF8_7 : 1;
-    u8 fillerF9;
-    u32 lo5FA : 5;
-    u32 mid5FA : 5;
-    u32 hi6FA : 6;
-    u8 unkFC;
-    u8 filler0FD[0x10A - 0xFD];
-    u8 unk10A;
-    u8 entryTotal;
-    u8 filler10C;
-    u8 resCount;
-    u8 cntA;
-    u8 filler10F;
-    u8 cntB;
-    u8 filler111;
-    u8 cntC;
-    u8 filler113;
-    u8 cntD;
-    u8 filler115;
-    u8 cntE;
-    u8 filler117[0x11A - 0x117];
-    u8 cntF;
-    u8 cntG;
-    u8 filler11C[0x124 - 0x11C];
-    u16 room;
-    u8 filler126[0x12A - 0x126];
-    u8 testLevel;
-    u8 filler12B[0x134 - 0x12B];
-    /* the map's hit blocks (build_object_table) */
-    struct HitEntry
-    {
-        struct
-        {
-            u8 solid : 1;   /* not an 0xA0 block: hit even when desc->unk54 != 1 */
-            u8 blocked : 1; /* its story flag (0x1360 + blockId) is set */
-            u8 rest : 6;
-        } __attribute__((packed)) flags;
-        u8 gx;
-        u8 gy;
-        u8 tag;
-        u16 blockId;
-        u8 filler6[2];
-        u8 *def; /* its 8-byte block entry */
-    } hits[16];
-    u8 entryCount;
-    u8 filler1F5;
-    u16 seqTimer;
-    s8 seqIndex;
-    u8 filler1F9[0x200 - 0x1F9];
-    struct SubObj *sub200;
-    struct SubObj *sub204;
-    u32 bit208_0 : 1;
-    u32 bit208_1 : 1;
-    u32 bit208_2 : 1; /* which bro leads */
-    u32 bit208_3 : 1;
-    u32 bit208_4 : 1;
-    u32 bit208_5 : 1;
-    u32 bit208_6 : 1;
-    u32 bit208_7 : 1;
-    u8 filler209[0x246 - 0x209];
-    u8 unk246;
-    u8 filler247[0x26B - 0x247];
-    u8 unk26B;
-    u8 filler26C[0x270 - 0x26C];
-    s16 boxYOfs;
-    u16 boxXSize;
-    u16 boxDepthSize;
-    u16 boxYSize;
-    u8 filler278[0x2D8 - 0x278];
-    u8 partnerLo5 : 5; /* 0x1F: the partner is with the leader (obj_fill_sprite_entry) */
-    u8 partnerDir : 3;
-    u8 filler2D9;
-    u16 unk2DA;
-    s32 unk2DC;
-    s32 unk2E0;
-    s32 unk2E4;
-    s32 unk2E8;
-    u8 filler2EC[0x31C - 0x2EC];
-    u32 unk31C;
-};
 
 extern const u16 gInputSequenceKeys[];
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
@@ -356,6 +257,7 @@ void process_obj_entries(struct EntObj *obj)
  * applied) all overlap the subject's. Used as a quick "who is this touching" test. */
 u32 obj_collision_mask(struct Obj *owner, u32 idx)
 {
+    struct Room *room = (struct Room *)owner;
     struct Obj *subject;
     struct Obj *other;
     u8 mask;
@@ -370,18 +272,18 @@ u32 obj_collision_mask(struct Obj *owner, u32 idx)
     s32 hi;
     u32 fullO;
 
-    subject = owner->entries[idx];
+    subject = room->entries[idx];
     mask = 0;
-    leftS = subject->posX - (subject->boxXSize >> 1);
-    yS = subject->posY + subject->boxYOfs;
-    depthS = subject->depth;
-    if (subject->depthDelta > 0 || (subject->depthDelta < 0 && subject->deltaDir < 0))
-        depthS += subject->depthDelta;
+    leftS = subject->x - (subject->unk272 >> 1);
+    yS = subject->y + subject->boxYOfs;
+    depthS = subject->z;
+    if (subject->dz > 0 || (subject->dz < 0 && subject->posZ < 0))
+        depthS += subject->dz;
     for (k = 0; k < 2; k++)
     {
-        other = owner->entries[k];
-        fullO = other->boxXSize;
-        leftO = other->posX - (fullO >> 1);
+        other = room->entries[k];
+        fullO = other->unk272;
+        leftO = other->x - (fullO >> 1);
         if (leftO < leftS)
         {
             hi = leftO + fullO;
@@ -389,26 +291,26 @@ u32 obj_collision_mask(struct Obj *owner, u32 idx)
         }
         else
         {
-            hi = subject->boxXSize + leftS;
+            hi = subject->unk272 + leftS;
             lo = leftO;
         }
         if (hi - lo <= 0)
             continue;
-        yO = other->posY + other->boxYOfs;
+        yO = other->y + other->boxYOfs;
         if (yO > yS)
-            hi = yS - (yO - other->boxYSize);
+            hi = yS - (yO - other->unk276);
         else
-            hi = yO - (yS - subject->boxYSize);
+            hi = yO - (yS - subject->unk276);
         if (hi <= 0)
             continue;
-        depthO = other->depth;
-        yO = other->depthDelta;
-        if (yO > 0 || (yO < 0 && other->deltaDir < 0))
+        depthO = other->z;
+        yO = other->dz;
+        if (yO > 0 || (yO < 0 && other->posZ < 0))
             depthO += yO;
         if (depthO <= depthS)
-            hi = depthO + other->boxDepthSize - depthS;
+            hi = depthO + other->unk274 - depthS;
         else
-            hi = depthS + subject->boxDepthSize - depthO;
+            hi = depthS + subject->unk274 - depthO;
         if (hi < 0)
             continue;
         mask |= 1 << k;
@@ -433,7 +335,9 @@ struct BroKeyTable
  * 6: L held and R pressed, or R held and L pressed; 7: L and R both held (gSys keys). */
 u8 obj_test_mode(struct Obj *obj, u32 mode)
 {
-    if (obj->testLevel <= 1)
+    struct Room *room = (struct Room *)obj;
+
+    if (room->phase12A <= 1)
         return 0;
     if (mode > 7)
         return 0;
@@ -441,10 +345,10 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
     {
     case 0:
     {
-        struct KeyState *keys = (struct KeyState *)obj->record;
+        struct KeyState *keys = (struct KeyState *)room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroKeyTable *bro = (struct BroKeyTable *)obj->sub200->table;
+            struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subA)->table;
             if (keys->pressed & bro->actionKeys)
                 return 1;
         }
@@ -452,10 +356,10 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
     }
     case 1:
     {
-        struct KeyState *keys = (struct KeyState *)obj->record;
+        struct KeyState *keys = (struct KeyState *)room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroKeyTable *bro = (struct BroKeyTable *)obj->sub204->table;
+            struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subB)->table;
             if (keys->pressed & bro->actionKeys)
                 return 1;
         }
@@ -463,41 +367,41 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
     }
     case 2:
     {
-        struct KeyState *keys = (struct KeyState *)obj->record;
-        struct BroKeyTable *bro = (struct BroKeyTable *)obj->sub204->table;
+        struct KeyState *keys = (struct KeyState *)room->keys;
+        struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subB)->table;
         if (keys->held & bro->unk6)
             break;
-        bro = (struct BroKeyTable *)obj->sub200->table;
+        bro = (struct BroKeyTable *)((struct SubObj *)room->subA)->table;
         if (keys->pressed & bro->unk6)
             return 1;
         break;
     }
     case 3:
     {
-        struct KeyState *keys = (struct KeyState *)obj->record;
-        struct BroKeyTable *bro = (struct BroKeyTable *)obj->sub200->table;
+        struct KeyState *keys = (struct KeyState *)room->keys;
+        struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subA)->table;
         if (keys->held & bro->unk6)
             break;
-        bro = (struct BroKeyTable *)obj->sub204->table;
+        bro = (struct BroKeyTable *)((struct SubObj *)room->subB)->table;
         if (keys->pressed & bro->unk6)
             return 1;
         break;
     }
     case 4:
-        if (((struct KeyState *)obj->record)->pressed & START_BUTTON)
+        if (((struct KeyState *)room->keys)->pressed & START_BUTTON)
             return 1;
         break;
     case 5:
         /* held & (L | R) == 0 and pressed == Select, read as one word */
-        if ((*(u32 *)obj->record & 0xFFFF0300) == 0x40000)
+        if ((*(u32 *)room->keys & 0xFFFF0300) == 0x40000)
             return 1;
         break;
     case 6:
         /* pressed R with L held */
-        if ((*(u32 *)obj->record & 0x01000200) == 0x01000200)
+        if ((*(u32 *)room->keys & 0x01000200) == 0x01000200)
             return 1;
         /* pressed L with R held: the mask 0x02000100 comes through a symbol at that address */
-        if ((*(u32 *)obj->record & (u32)gBgPalette4Shadow) == (u32)gBgPalette4Shadow)
+        if ((*(u32 *)room->keys & (u32)gBgPalette4Shadow) == (u32)gBgPalette4Shadow)
             return 1;
         break;
     case 7:

@@ -302,7 +302,7 @@ void update_sub_pair_layers(struct Room *obj)
     {
         tile = (struct PairTile *)tile_query(obj->map304, obj->subA->posX + gProbeOffsets083a1288[probe * 2],
                           obj->subA->posY + gProbeOffsets083a1288[probe * 2 + 1], &probeLevelA, &probeLevelB, &probeLevelC,
-                          (u8)0, (u8)((obj->subA->flags20D >> 3) & 1));
+                          (u8)0, (u8)((obj->subA->flags20D.byte >> 3) & 1));
         if (obj->subA->posZ == probeLevelA)
         {
             if (tile->kindA > 3u)
@@ -1565,7 +1565,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 /* The entry that the slot byte of a sub object selects. */
 static inline struct PairSub *pair_slot_entry(struct Room *obj, struct PairSub *sub)
 {
-    return obj->entries[((s32)(sub->slot33C << 25)) >> 25];
+    return obj->entries[((s32)(sub->slot33C.byte << 25)) >> 25];
 }
 
 /*
@@ -1699,7 +1699,7 @@ void pair_start_state_2a(struct Room *obj)
     state = obj->subA->state4;
     if ((u16)(state - 0x21) > 3 && state != 0x2C)
         return;
-    slot = ((s32)(obj->subA->slot33C << 25)) >> 25;
+    slot = ((s32)(obj->subA->slot33C.byte << 25)) >> 25;
     entry = obj->entries[slot];
     obj->field25C = slot;
     obj->field254 = entry->posZ + entry->posZB + 0x6000;

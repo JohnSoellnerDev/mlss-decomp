@@ -370,7 +370,7 @@ void pair_state_step(struct Room *obj)
             subB4->move260 = move;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
             if (((u8 *)obj)[0x20A] & 2)
-                pair_sub_jump_state_3e(obj, (struct PairSub *)(*slotA));
+                pair_sub_jump_state_3e(obj, *slotA);
         }
         else
         {
@@ -412,7 +412,7 @@ void pair_state_step(struct Room *obj)
             motion_obj_step_motion((struct FieldObj *)(*slot));
             advance_obj_motion((struct FieldObj *)(*slot), (struct ShapeRef **)obj->entries);
         }
-        pair_call_entry_routine(obj, (struct PairSub *)(*slot));
+        pair_call_entry_routine(obj, *slot);
         obj_advance_motion((struct FieldObj *)(*slot));
         sub = *slot;
         entry = &((struct PairVtbl *)sub->routines)->step68;
@@ -528,7 +528,7 @@ void pair_state_step(struct Room *obj)
             ((u8 *)obj)[0x20B] &= 0x7F;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
             if (((u8 *)obj)[0x20A] & 2)
-                pair_sub_jump_state_3e(obj, (struct PairSub *)(*slotA));
+                pair_sub_jump_state_3e(obj, *slotA);
             break;
         }
         }
@@ -933,7 +933,7 @@ void pair_b_state_step(struct Room *obj)
         struct PairSub *subA;
         struct PairVtSlot *entry;
 
-        pair_call_entry_routine(obj, (struct PairSub *)(*slotA));
+        pair_call_entry_routine(obj, *slotA);
         obj_advance_motion((struct FieldObj *)(*slotA));
         subA = *slotA;
         entry = &((struct PairVtbl *)subA->routines)->step68;
@@ -1094,7 +1094,7 @@ void pair_b_state_step(struct Room *obj)
         struct PairSub *subB;
         struct PairVtSlot *entry;
 
-        pair_call_entry_routine(obj, (struct PairSub *)(*slotB3));
+        pair_call_entry_routine(obj, *slotB3);
         obj_advance_motion((struct FieldObj *)(*slotB3));
         subB = *slotB3;
         entry = &((struct PairVtbl *)subB->routines)->step68;

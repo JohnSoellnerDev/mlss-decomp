@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/world.h"
+#include "struct/anim_obj.h"
 #include "struct/anim_task.h"
 #include "struct/dialog_voice.h"
 #include "struct/oam_node.h"
@@ -32,51 +33,6 @@
 #include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/obj_list_head.h"
-
-struct AnimObj
-{
-    u8 filler0[0x8 - 0x0];
-    struct AnimPic pic;
-    u8 filler14[0x18 - 0x14];
-    s32 unk18;
-    u8 filler1C[0x28 - 0x1C];
-    u8 *anim;
-    u8 filler2C[0x40 - 0x2C];
-    s32 unk40;
-    u8 filler44[0x4C - 0x44];
-    u32 unk4C;
-    u8 filler50[0x58 - 0x50];
-    u32 unk58;
-    u8 filler5C[0x77 - 0x5C];
-    u8 flags77;
-    u8 filler78[0x7E - 0x78];
-    u8 ctrl;
-    u8 filler7F[0xB2 - 0x7F];
-    u16 stepB2;
-    u8 fillerB4[0xEC - 0xB4];
-    s16 index;
-    u8 fillerEE[0xF0 - 0xEE];
-    u8 *part;
-    u8 fillerF4[0x108 - 0xF4];
-    s16 unk108; /* a party member's stat28 (menu/result_screen.c) */
-    u16 factor10A;
-    u16 factor10C;
-    u8 filler10E[0x118 - 0x10E];
-    void *lowestPose;
-    u16 factor11C;
-    u16 bits;
-    u8 unk120;
-    u8 unk121;
-    u8 flags;
-    u8 filler123[0x126 - 0x123];
-    u16 unk126;
-    u8 unk128;
-    u8 unk129;
-    u8 unk12A;
-    u8 filler12B;
-    u8 unk12C;
-    u8 filler12D[0x130 - 0x12D];
-};
 
 /* An AnimObj with its 3-bit fields at 0x120-0x122 spelled out (unk120, unk121, flags) */
 struct AnimObjFields
@@ -249,7 +205,7 @@ s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[(obj->part[0x1C] >> 2) & 3];
+        resist = 100 - gPoseChancePct[((*(u8 **)&obj->unkF0)[0x1C] >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -325,7 +281,7 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[(obj->part[0x1C] >> 2) & 3];
+        resist = 100 - gPoseChancePct[((*(u8 **)&obj->unkF0)[0x1C] >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -426,7 +382,7 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
     }
     else
     {
-        limit = 100 - gAnimPhaseBasePct[(obj->part[0x1C] >> 4) & 3];
+        limit = 100 - gAnimPhaseBasePct[((*(u8 **)&obj->unkF0)[0x1C] >> 4) & 3];
         if (limit == 100)
         {
             result = 0;
@@ -624,7 +580,7 @@ s32 anim_set_motion_a(struct AnimObj *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[obj->part[0x1C] & 3];
+            resist = 100 - gPoseKindPct[(*(u8 **)&obj->unkF0)[0x1C] & 3];
             if (resist == 100)
             {
                 return 0;
@@ -685,7 +641,7 @@ s32 anim_set_motion_b(struct AnimObj *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[obj->part[0x1C] & 3];
+            resist = 100 - gPoseKindPct[(*(u8 **)&obj->unkF0)[0x1C] & 3];
             if (resist == 100)
             {
                 return 0;
@@ -746,7 +702,7 @@ s32 anim_set_motion_c(struct AnimObj *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[obj->part[0x1C] & 3];
+            resist = 100 - gPoseKindPct[(*(u8 **)&obj->unkF0)[0x1C] & 3];
             if (resist == 100)
             {
                 return 0;
@@ -859,68 +815,6 @@ struct Flags78Hi3
 {
     u8 lo5 : 5;
     u8 hi3 : 3;
-};
-
-struct WorldView
-{
-    u8 filler0[0x7 - 0x0];
-    u8 lock; /* bits 5-7: the status slot picked, plus 1 */
-    u8 filler8[0xA - 0x8];
-    u8 modeByte;
-    u8 flags0B;
-    u8 fillerC;
-    u8 flags0D;
-    u8 fillerE[0x1C - 0xE];
-    u8 *flagPtr1C;
-    u8 filler20[0x74 - 0x20];
-    s32 unk74;
-    u8 filler78[0x7C - 0x78];
-    struct ActiveObj *active;
-    struct AnimObj *fig80[2];
-    u8 filler88[0x1B8 - 0x88];
-    struct Unit24 *units;
-    struct Fig *defaultTarget;
-    u8 filler1C0[0x1F0 - 0x1C0];
-    u8 *tileBank;
-    u8 filler1F4[0x24C - 0x1F4];
-    void *unk24C;
-    void *slot4Tiles;
-    u8 filler254[0x278 - 0x254];
-    struct Obj *markerObj;
-    struct Obj *marks[2];
-    struct Obj *slotObjs[2];
-    struct WorldEffect *effect;
-    struct Obj *timerObj;
-    u8 filler294[0x29C - 0x294];
-    struct DialogVoice voice29C;
-    u32 unk2B0;
-    u8 filler2B4[0x2BC - 0x2B4];
-    u8 uploadState;
-    u8 filler2BD[0x2BF - 0x2BD];
-    u8 flags2BF;
-    u8 figMode : 2; /* 0: no hero block drawn */
-    u8 figLead2 : 1; /* fig2 leads */
-    u8 figModeHi : 5;
-    u8 flags2C1;
-    s8 scroll[3]; /* first list entry shown, per list kind */
-    s8 cursorRow[3]; /* row of the cursor in the 5 shown, per list kind */
-    u8 filler2C8[0x2F9 - 0x2C8];
-    u8 stateByte;
-    u8 filler2FA[0x2FC - 0x2FA];
-    struct BattleObj *slots[4];
-    struct BattleObj *held[1]; /* lock slot 5: the slot taken out of slots[] (status_anim_start) */
-    struct Obj *statusObj;
-    u16 counter314;
-    u16 scroll316;
-    u32 tierBits;
-    u8 filler31C[0x32C - 0x31C];
-    u8 items2[19]; /* entries of list kind 2 */
-    u8 count0;
-    u8 count1;
-    u8 count2;
-    u8 filler342;
-    u8 sel[3]; /* selected entry (low 7 bits), per list kind */
-    u8 filler346[0x348 - 0x346];
 };
 
 /* Bits 15-17 of the word at AnimObj+0x120: the turns status 0x400 / 0x800 has left. */
@@ -1343,7 +1237,7 @@ void state_figure_wait(struct AnimTask *owner)
     sprite = obj->pic.sprite;
     kind = sprite->kind21;
     if (!((kind == 0 || kind == 0xE || kind == 1)
-          && ((heroIndex = *(s16 *)(obj->anim + 0xEC)) != HERO_INDEX_MARIO
+          && ((heroIndex = *(s16 *)(((u8 *)obj->rows[2]) + 0xEC)) != HERO_INDEX_MARIO
               || POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE)
           && (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
@@ -1434,13 +1328,13 @@ void state_figure_limit(struct AnimTask *owner)
     }
     obj->stepB2 -= FIGURE_JUMP_GRAVITY;
     obj->unk18 = obj->unk40 + (s16)obj->stepB2;
-    if (obj->unk18 > *(s32 *)(obj->anim + 0xE0))
+    if (obj->unk18 > *(s32 *)(((u8 *)obj->rows[2]) + 0xE0))
     {
         return;
     }
     obj->unk58 = 0;
     ((struct AnimFlags77 *)&obj->flags77)->low3 = 0;
-    obj->unk18 = *(s32 *)(obj->anim + 0xE0);
+    obj->unk18 = *(s32 *)(((u8 *)obj->rows[2]) + 0xE0);
     if ((u8 *)obj != gWorld->active + 8)
     {
         sprite_set_action((struct Actor *)obj, 8, 0, 0);
@@ -1487,6 +1381,13 @@ void state_figure_end(struct AnimTask *owner)
  * else plus kindBase; without a table every slot is kind 5), creating the slot object where there is
  * none, and releases the slots past task->count. A slot the lock has picked up goes back into its place
  * first. Sets the scroll step for the slots shown. */
+/* World.table2FC[4] (0x30C) as its own array so status_slots_setup emits base + 0x30C before indexing. */
+struct WorldHeld
+{
+    u8 filler0[0x30C];
+    struct BattleObj *held[1];
+};
+
 void status_slots_setup(struct StatusTask *task)
 {
     s32 count;
@@ -1503,7 +1404,7 @@ void status_slots_setup(struct StatusTask *task)
     if (gWorld->affine.byte & 0xE0)
     {
         /* lock slots 1-4 are slots[0-3], 5 is held[0] */
-        picked = (struct StatusSlot *)((struct WorldView *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
+        picked = (struct StatusSlot *)((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
         for (i = 0;; i++)
         {
             if (kinds != NULL)
@@ -1519,8 +1420,8 @@ void status_slots_setup(struct StatusTask *task)
         }
         if ((struct StatusSlot *)gWorld->table2FC[i] != NULL)
             obj_release((struct Actor *)((struct StatusSlot *)gWorld->table2FC[i]));
-        ((struct WorldView *)gWorld)->slots[i] = (struct BattleObj *)picked;
-        ((struct WorldView *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
+        gWorld->table2FC[i] = (struct BattleObj *)picked;
+        ((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
         gWorld->affine.bits.hi3 = i + 1;
     }
     for (i = 0; i < count; i++)
@@ -1531,7 +1432,7 @@ void status_slots_setup(struct StatusTask *task)
             slot = (struct StatusSlot *)obj_spawn(NULL, 0x7001, *(s32 *)(gWorld->active + 0x40) / 0x100, *(s32 *)(gWorld->active + 0x44) / 0x100, 0x30, 0, 1);
             slot->listSlot = 0xFF;
             ((struct Flags78Hi3 *)&slot->flags78)->hi3 = 1;
-            ((struct WorldView *)gWorld)->slots[i] = (struct BattleObj *)slot;
+            gWorld->table2FC[i] = (struct BattleObj *)slot;
         }
         if (kinds != NULL)
             kind = kinds[i];
@@ -1692,12 +1593,12 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
    object is still occupied; when that slot is free, it clears the lock bits and returns to the slot update. */
 void state_status_wait_slot(struct Owner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct BattleObj *statusSlot;
     s32 progress;
 
     status_slots_update(owner);
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     progress = world->counter314 += 0x400;
     if ((s32)(progress << 16) > 0x1FFF0000)
     {
@@ -1709,7 +1610,7 @@ void state_status_wait_slot(struct Owner *owner)
         }
         else
         {
-            world->lock &= 0x1F;
+            world->affine.byte &= 0x1F;
             owner->state = status_slots_update;
         }
     }
@@ -1720,7 +1621,7 @@ void state_status_wait_slot(struct Owner *owner)
    key repeat goes back to its normal rate (4). */
 void state_status_release(struct Owner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct BattleObj *slot;
     s32 counter;
     s32 i;
@@ -1729,7 +1630,7 @@ void state_status_release(struct Owner *owner)
         ;
     status_slots_update(owner);
     owner->state = state_status_release;
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     counter = world->counter314 -= 0x400;
     if ((s32)(counter << 16) <= 0)
     {
@@ -1757,7 +1658,7 @@ void state_status_release(struct Owner *owner)
    status object's index lifts while it is idle. */
 void status_slots_update(struct Owner *owner)
 {
-    struct WorldView *world;
+    struct World *world;
     struct ActiveObj *active;
     struct BattleObj *slot;
     struct BattleObj *fig;
@@ -1779,8 +1680,8 @@ void status_slots_update(struct Owner *owner)
     s32 dy;
     s32 limit;
 
-    world = (struct WorldView *)gWorld;
-    active = world->active;
+    world = gWorld;
+    active = (struct ActiveObj *)world->active;
     activeX = ((struct BattleObj *)active)->z;
     activeY = *(s32 *)((u8 *)active + 0x1C);
     timer = (s16)owner->timer;
@@ -2168,7 +2069,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
  */
 s32 slot_marker_step(u32 slot)
 {
-    struct WorldView *world;
+    struct World *world;
     struct BattleObj *block;
     struct ActiveObj *bro;
     struct SpriteBox *sprite;
@@ -2178,9 +2079,9 @@ s32 slot_marker_step(u32 slot)
     s32 topZ;
     s32 speed;
 
-    world = (struct WorldView *)gWorld;
-    block = world->slots[slot];
-    if ((world->lock & WORLD_LOCK_INPUT) != 0)
+    world = gWorld;
+    block = world->table2FC[slot];
+    if ((world->affine.byte & WORLD_LOCK_INPUT) != 0)
     {
         return 0;
     }
@@ -2197,7 +2098,7 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    bro = world->active;
+    bro = (struct ActiveObj *)world->active;
     sprite = &bro->sprite;
     speedZ = &bro->speed;
     if (*speedZ < 0)
@@ -2485,7 +2386,7 @@ struct PicBits1F
    its motion restarts and its state-release task is queued. */
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
-    struct WorldView *world;
+    struct World *world;
     struct BattleObj *obj;
     struct PicBits1F *picBits;
     s32 action;
@@ -2497,10 +2398,10 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     s32 *posX;
 
     action = mode;
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     slotOfs = 0x278;
     obj = *(struct BattleObj **)((u8 *)world + slotOfs);
-    if ((s32)world->active == world->unk74)
+    if ((s32)world->active == (s32)world->slots[HERO_SLOT_B])
     {
         action += 1;
     }
@@ -2701,10 +2602,10 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
  * other 8 tiles. */
 void tile_upload_step(u16 block)
 {
-    struct WorldView *world;
+    struct World *world;
     u8 countdown;
 
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     countdown = world->uploadState;
     if (countdown == 0)
     {
@@ -2824,7 +2725,7 @@ void update_voice_message(struct Owner *owner)
    or 0x32C) and records the kind with bit 31 set. */
 void set_world_effect(s32 kind)
 {
-    struct WorldView *world;
+    struct World *world;
     struct WorldEffect *effect;
 
     effect = gWorld->effect;
@@ -2837,7 +2738,7 @@ void set_world_effect(s32 kind)
         effect = (struct WorldEffect *)task_create_list_48(draw_world_effect_rows, 0);
         effect->kind = -1;
     }
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     world->effect = effect;
     effect->unk14 = 0;
     effect->unk10 = 0;
@@ -3025,7 +2926,7 @@ void draw_world_effect_rows(struct EffRow *obj)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, bank, 0x10E0);
     }
-    scroll = ((struct WorldView *)gWorld)->scroll[kind];
+    scroll = (s8)gWorld->cmd2C2[0][kind];
 
     do
     {
@@ -3058,7 +2959,7 @@ void draw_world_effect_rows(struct EffRow *obj)
         case 1:
         {
             struct Fig *active = (struct Fig *)gWorld->active;
-            struct Unit24 *rec = &((struct WorldView *)gWorld)->units[item];
+            struct Unit24 *rec = &((struct Unit24 *)gWorld->unk1B8)[item];
             u32 pal;
             u32 y;
             u32 frame;
@@ -3197,7 +3098,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, ((struct WorldView *)gWorld)->count0);
+                    LIST_PIXELS(pixels, gWorld->hero33F);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -3206,7 +3107,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, ((struct WorldView *)gWorld)->count1);
+                    LIST_PIXELS(pixels, gWorld->hero340);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -3215,7 +3116,7 @@ void draw_world_effect_rows(struct EffRow *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, ((struct WorldView *)gWorld)->count2);
+                    LIST_PIXELS(pixels, gWorld->count2);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -3249,7 +3150,7 @@ void draw_obj_display(void *obj)
     s32 sel;
 
     kind = list->flags & 0xF;
-    scroll = &((struct WorldView *)gWorld)->scroll[kind];
+    scroll = (s8 *)&gWorld->cmd2C2[0][kind];
     switch (kind)
     {
     case 0:
@@ -3263,7 +3164,7 @@ void draw_obj_display(void *obj)
         sel = gWorld->cursor344 & 0x7F;
         oam = gSys.oamCur;
         top = gSlotTableZ[1] * 8;
-        *oam++ = ((((struct WorldView *)gWorld)->cursorRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
+        *oam++ = (((s8)gWorld->cmd2C2[1][1] * 11 + top + 6) & 0xFF) | 0x4000;
         *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
@@ -3317,7 +3218,7 @@ void draw_obj_display(void *obj)
         *oam++ = 0xB0A7;
         oam++;
         gSys.oamCur = oam;
-        if (((struct WorldView *)gWorld)->cursorRow[kind] == 0)
+        if ((s8)gWorld->cmd2C2[1][kind] == 0)
         {
             if (*scroll == (s16)list->count - 1 && sel == 0)
                 return;
@@ -3332,7 +3233,7 @@ void draw_obj_display(void *obj)
                 set_world_effect(list->flags);
             }
         }
-        else if (((struct WorldView *)gWorld)->cursorRow[kind] == 4)
+        else if ((s8)gWorld->cmd2C2[1][kind] == 4)
         {
             if (sel < *scroll && sel + (s16)list->count - 5 == *scroll)
             {
@@ -3877,7 +3778,7 @@ void update_slot_display(u32 index)
     struct Obj *obj;
     struct Obj *slot;
     struct Obj *created;
-    struct WorldView *world;
+    struct World *world;
     struct Fig *fig;
     struct Sprite *rec;
     s32 frame;
@@ -3887,9 +3788,9 @@ void update_slot_display(u32 index)
     u8 *slotBase;
     u8 state;
 
-    world = (struct WorldView *)gWorld;
+    world = gWorld;
     slotOffset = index << 2;
-    if ((world->flags0B & 8) != 0)
+    if ((world->flags0B.byte & 8) != 0)
     {
         return;
     }
@@ -5001,7 +4902,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    struct BattleObj *held = ((struct WorldView *)gWorld)->held[0];
+    struct BattleObj *held = gWorld->table2FC[4];
 
     gWorld->affine.byte = (gWorld->affine.byte & 0x1F) | 0xA0;
     while (held == NULL)
@@ -5015,9 +4916,9 @@ u32 status_anim_wait(void)
    status_anim_wait then sends it on to the active object. */
 u32 status_anim_start(void)
 {
-    struct WorldView *world = (struct WorldView *)gWorld;
-    s32 offset = (s16)world->statusObj->unk10 * sizeof(struct BattleObj *);
-    struct BattleObj **entry = world->slots;
+    struct World *world = gWorld;
+    s32 offset = (s16)((struct Obj *)world->statusObj)->unk10 * sizeof(struct BattleObj *);
+    struct BattleObj **entry = world->table2FC;
     struct BattleObj *obj, *empty;
     struct Obj *active;
     s32 targetY;
@@ -5027,7 +4928,7 @@ u32 status_anim_start(void)
     active = (struct Obj *)world->active;
     targetY = active->unk44 - 0x800;
     empty = 0;
-    world->held[0] = obj;
+    world->table2FC[4] = obj;
     *entry = empty;
     return (u32)obj_motion_start(obj, active->unk40 - 0x2000, targetY, 0, 0x3800);
 }

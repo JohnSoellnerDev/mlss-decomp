@@ -2,6 +2,7 @@
  * object. */
 
 #include "global.h"
+#include "struct/room.h"
 #include "struct/lo3_bits.h"
 #include "struct/bro_stats.h"
 #include "struct/sys_keys78.h"
@@ -37,89 +38,6 @@
 #include "struct/party.h"
 #include "struct/bro_slot.h"
 
-
-struct Room
-{
-    u8 state;
-    u8 filler1[0x1C - 0x01];
-    struct SceneTable *table;
-    u8 filler20[0x24 - 0x20];
-    u8 *blocks;
-    void *entities[32];
-    void *heapBufs[8];
-    u16 *idTable;
-    u8 filler0CC[0xF0 - 0xCC];
-    u32 dirtyMask;
-    u16 unkF4;
-    u16 unkF6;
-    u8 keyFlags;
-    u8 pending;
-    u8 filler0FA;
-    u8 flagsFB;
-    u16 fc;
-    u8 filler0FE[0x100 - 0xFE];
-    u16 half100;
-    u8 filler102[0x10B - 0x102];
-    u8 childCount;
-    u8 idCount;
-    u8 filler10D[0x112 - 0x10D];
-    u8 itemFlag;
-    u8 itemCount;
-    u8 filler114[0x12B - 0x114];
-                s8 slot; // 0x12B: the object's scene slot (set_scene_slot)
-      u8 state12C;
-    u8 flags12D;
-    u8 filler12E[0x200 - 0x12E];
-    struct SubObjA *subA;
-    struct SubObjA *subB;
-    u8 flags208;
-    u8 flags209;
-    u8 flags20A;
-    u8 flags20B;
-    struct BroSlot slots[2];
-    u8 filler23C[0x246 - 0x23C];
-    u8 mode246;
-    u8 filler247[0x26B - 0x247];
-    u8 flags26B;
-    u8 filler26C[0x274 - 0x26C];
-    s16 unk274;
-    s16 unk276;
-    s16 unk278;
-    u16 scrollX;        // view's top-left corner on the map, pixels
-    u16 scrollY;
-    s16 camX;
-    s16 camY;
-    u8 filler282[0x286 - 0x282];
-    u16 mapWidth;       // pixels
-    u16 mapHeight;
-    u8 unk28A;
-    u8 unk28B;
-    u8 unk28C;
-    u8 unk28D;
-    u8 unk28E;
-    u8 unk28F;
-    u8 filler290[0x2AC - 0x290];
-    u16 saved2AC;
-    u8 filler2AE[0x2B4 - 0x2AE];
-    u16 half2B4;
-    u8 filler2B6[0x2D8 - 0x2B6];
-    u8 flags2D8;
-    u8 filler2D9[0x2EC - 0x2D9];
-    u16 scrollFromX;    // a scroll move (see sprites_obj_set_move_target): start,
-    u16 scrollFromY;
-    u8 filler2F0[0x2F2 - 0x2F0];
-    u16 scrollToX;      // target,
-    u16 scrollToY;
-    u8 filler2F6[0x2F8 - 0x2F6];
-    u16 unk2F8;
-    u16 scrollTime;     // frames done,
-    u16 scrollDuration; // frames in all,
-    u8 scrollAngle;     // direction (256 to a turn)
-    u8 filler2FF[0x304 - 0x2FF];
-    void *resource;
-    u8 filler308[0x314 - 0x308];
-    void *child;
-};
 
 /* A flag byte bit by bit (packed, so it is read and written with ldrb/strb). */
 struct PairBits8
@@ -170,106 +88,106 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     u32 slots;
     u32 b4;
 
-    ((struct Mode246Bits *)&obj->mode246)->mode = mode;
+    ((struct Mode246Bits *)&obj->state246.byte)->mode = mode;
     b4 = ((struct PairBits8 *)&obj->flags208)->b4;
     ((struct PairBits8 *)&obj->flags208)->b0 = b4 ^ 1;
     ((struct PairBits8 *)&obj->flags20B)->b7 = 0;
     ((struct PairBits8 *)&obj->flags209)->b5 = 0;
-    ((struct PairBits8 *)&obj->subA->flags352)->b6 = 0;
-    if (obj->subA->unk54 == 0)
+    ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags352)->b6 = 0;
+    if (((struct SubObjA *)obj->subA)->unk54 == 0)
     {
-        unit0 = obj->subA;
-        unit1 = obj->subB;
+        unit0 = (struct SubObjA *)obj->subA;
+        unit1 = (struct SubObjA *)obj->subB;
     }
     else
     {
-        unit1 = obj->subA;
-        unit0 = obj->subB;
+        unit1 = (struct SubObjA *)obj->subA;
+        unit0 = (struct SubObjA *)obj->subB;
     }
-    ((struct Hi3Bits *)&obj->flags26B)->hi3 = 0;
+    ((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 = 0;
     reset_pair_slots(obj);
     switch (mode)
     {
     case 0:
         if (flag != 0 && overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)obj->subB))
         {
-            obj->subB->unkC = obj->subA->unkC;
-            obj->subB->unk10 = obj->subA->unk10;
-            obj->subB->unk14 = obj->subA->unk14;
-            obj->subB->unk18 = obj->subA->unk18;
-            obj->subB->unk34 = obj->subA->unk34;
-            obj->subB->unk38 = obj->subA->unk38;
-            obj->subB->unk3C = obj->subA->unk3C;
-            obj->subB->unk40 = obj->subA->unk40;
+            ((struct SubObjA *)obj->subB)->unkC = ((struct SubObjA *)obj->subA)->unkC;
+            ((struct SubObjA *)obj->subB)->unk10 = ((struct SubObjA *)obj->subA)->unk10;
+            ((struct SubObjA *)obj->subB)->unk14 = ((struct SubObjA *)obj->subA)->unk14;
+            ((struct SubObjA *)obj->subB)->unk18 = ((struct SubObjA *)obj->subA)->unk18;
+            ((struct SubObjA *)obj->subB)->unk34 = ((struct SubObjA *)obj->subA)->unk34;
+            ((struct SubObjA *)obj->subB)->unk38 = ((struct SubObjA *)obj->subA)->unk38;
+            ((struct SubObjA *)obj->subB)->unk3C = ((struct SubObjA *)obj->subA)->unk3C;
+            ((struct SubObjA *)obj->subB)->unk40 = ((struct SubObjA *)obj->subA)->unk40;
         }
-        SUB_ANIM_SET_STATE(obj->subA->anim368, 0);
+        SUB_ANIM_SET_STATE(((struct SubObjA *)obj->subA)->anim368, 0);
         {
-            struct SubObjA *sub = obj->subA;
-            sub->half240 = obj->half100;
-            sub->half23E = obj->half100;
-            sub->half260 = obj->half100;
+            struct SubObjA *sub = (struct SubObjA *)obj->subA;
+            sub->half240 = obj->move100;
+            sub->half23E = obj->move100;
+            sub->half260 = obj->move100;
         }
-        ((struct PairBits8 *)&obj->subA->flags358)->b3 = 0;
-        ((struct PairBits8 *)&obj->subA->flags351)->b6 = 0;
-        ((struct PairBits8 *)&obj->subA->flags210)->b1 = 1;
-        ((struct PairBits8 *)&obj->subA->flags210)->b2 = 1;
-        ((struct PairBits8 *)&obj->subA->flags20D)->b5 = 0;
-        ((struct PairBits8 *)&obj->subA->flags20D)->b6 = 1;
-        obj_set_id((struct UnitObj *)obj->subA, obj->subA->unk54 == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale(obj->subA->sprite);
-        ((struct PairBits8 *)&obj->subA->flags212)->b6 = 0;
-        obj->subA->unk23B = 0;
-        ((struct PairBits8 *)&obj->subA->flags35B)->b3 = 0;
-        ((struct PairBits8 *)&obj->subA->flags35B)->b4 = 0;
-        ((struct PairBits8 *)&obj->subA->flags35B)->b5 = 0;
-        ((struct PairBits8 *)&obj->subA->flags35B)->b6 = 0;
-        ((struct PairBits8 *)&obj->subA->flags351)->b7 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35A)->b0 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35A)->b1 = 0;
-        if (obj->subA->anim368->unk12 != -1)
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags358)->b3 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags351)->b6 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags210)->b1 = 1;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags210)->b2 = 1;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags20D)->b5 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags20D)->b6 = 1;
+        obj_set_id((struct UnitObj *)obj->subA, ((struct SubObjA *)obj->subA)->unk54 == 0 ? 0x1001 : 0x1002);
+        unit_reset_scale(((struct SubObjA *)obj->subA)->sprite);
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags212)->b6 = 0;
+        ((struct SubObjA *)obj->subA)->unk23B = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags35B)->b3 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags35B)->b4 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags35B)->b5 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags35B)->b6 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags351)->b7 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35A)->b0 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35A)->b1 = 0;
+        if (((struct SubObjA *)obj->subA)->anim368->unk12 != -1)
         {
-            obj->subA->anim368->unk10 = obj->subA->anim368->unk12;
-            obj->subA->anim368->unk12 = -1;
+            ((struct SubObjA *)obj->subA)->anim368->unk10 = ((struct SubObjA *)obj->subA)->anim368->unk12;
+            ((struct SubObjA *)obj->subA)->anim368->unk12 = -1;
         }
         ((struct PairBits8 *)&obj->flags208)->b0 = 1;
         ((struct PairBits8 *)&obj->flags20B)->b4 = 0;
-        SUB_ANIM_SET_STATE(obj->subB->anim368, 0);
-        ((struct PairBits8 *)&obj->subB->flags358)->b3 = 0;
-        ((struct PairBits8 *)&obj->subB->flags351)->b6 = 0;
-        ((struct PairBits8 *)&obj->subB->flags20D)->b5 = 0;
-        ((struct PairBits8 *)&obj->subB->flags20D)->b6 = 1;
-        obj_set_id((struct UnitObj *)obj->subB, obj->subB->unk54 == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale(obj->subB->sprite);
-        ((struct PairBits8 *)&obj->subB->flags212)->b6 = 0;
-        obj->subB->unk23B = 0;
-        ((struct PairBits8 *)&obj->subB->flags35A)->b1 = 0;
+        SUB_ANIM_SET_STATE(((struct SubObjA *)obj->subB)->anim368, 0);
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags358)->b3 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags351)->b6 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags20D)->b5 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags20D)->b6 = 1;
+        obj_set_id((struct UnitObj *)obj->subB, ((struct SubObjA *)obj->subB)->unk54 == 0 ? 0x1001 : 0x1002);
+        unit_reset_scale(((struct SubObjA *)obj->subB)->sprite);
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags212)->b6 = 0;
+        ((struct SubObjA *)obj->subB)->unk23B = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35A)->b1 = 0;
         if (obj->flags208 & 0x10)
         {
-            if (obj->subB->anim368->unk12 != -1)
+            if (((struct SubObjA *)obj->subB)->anim368->unk12 != -1)
             {
-                obj->subB->anim368->unk10 = obj->subB->anim368->unk12;
-                obj->subB->anim368->unk12 = -1;
+                ((struct SubObjA *)obj->subB)->anim368->unk10 = ((struct SubObjA *)obj->subB)->anim368->unk12;
+                ((struct SubObjA *)obj->subB)->anim368->unk12 = -1;
             }
         }
         else
         {
-            if (obj->subB->anim368->unk12 != -1)
+            if (((struct SubObjA *)obj->subB)->anim368->unk12 != -1)
             {
-                obj->subB->anim368->unk14 = obj->subB->anim368->unk12;
-                obj->subB->anim368->unk12 = -1;
+                ((struct SubObjA *)obj->subB)->anim368->unk14 = ((struct SubObjA *)obj->subB)->anim368->unk12;
+                ((struct SubObjA *)obj->subB)->anim368->unk12 = -1;
             }
         }
-        ((struct PairBits8 *)&obj->subB->flags35B)->b3 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35B)->b4 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35B)->b5 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35B)->b6 = 0;
-        ((struct PairBits8 *)&obj->subB->flags351)->b7 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35B)->b3 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35B)->b4 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35B)->b5 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags35B)->b6 = 0;
+        ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags351)->b7 = 0;
         if (obj->flags208 & 0x10)
         {
-            struct SubObjA *sub = obj->subB;
-            sub->half240 = obj->half100;
-            sub->half23E = obj->half100;
-            sub->half260 = obj->half100;
+            struct SubObjA *sub = (struct SubObjA *)obj->subB;
+            sub->half240 = obj->move100;
+            sub->half23E = obj->move100;
+            sub->half260 = obj->move100;
         }
         break;
     case 1:
@@ -281,8 +199,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 0;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 1;
         obj_set_id((struct UnitObj *)unit0, 0x102E);
-        if (((struct Hi3Bits *)&obj->flags26B)->hi3 == 0)
-            ((struct Hi3Bits *)&obj->flags26B)->hi3 = 3;
+        if (((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 == 0)
+            ((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
             follow_anchor((struct SceneObj *)obj, 0);
         if (unit0->anim368->unk12 == -1)
@@ -378,15 +296,15 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     }
     ((struct PairBits8 *)&obj->flags20A)->b3 = 0;
-    obj->subA->unk4 = 0;
-    ((struct Lo3Bits *)&obj->subA->flags214)->lo3 = 3;
-    if ((obj->flags208 & 0x10) || obj->subB->unk4 > 12)
+    ((struct SubObjA *)obj->subA)->unk4 = 0;
+    ((struct Lo3Bits *)&((struct SubObjA *)obj->subA)->flags214)->lo3 = 3;
+    if ((obj->flags208 & 0x10) || ((struct SubObjA *)obj->subB)->unk4 > 12)
     {
-        obj->subB->unk4 = 0;
-        ((struct Lo3Bits *)&obj->subB->flags214)->lo3 = 3;
+        ((struct SubObjA *)obj->subB)->unk4 = 0;
+        ((struct Lo3Bits *)&((struct SubObjA *)obj->subB)->flags214)->lo3 = 3;
     }
-    unlink_d54(obj->subA->aux36C);
-    unlink_d54(obj->subB->aux36C);
+    unlink_d54(((struct SubObjA *)obj->subA)->aux36C);
+    unlink_d54(((struct SubObjA *)obj->subB)->aux36C);
     advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
     advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
     pair_turn_and_sample((struct SceneObj *)obj, 0);

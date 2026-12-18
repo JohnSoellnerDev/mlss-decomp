@@ -778,7 +778,7 @@ struct PartKindWord
 } __attribute__((packed, aligned(2)));
 
 /* A party slot's record as place_part_in_slot rebuilds it (gWorld->slots[n]). */
-struct PartRec
+struct SlotPartRec
 {
     u8 filler0[0x04];
     void *obj4;
@@ -790,7 +790,7 @@ struct PartRec
     s32 posY;
     s32 posZ;
     u8 filler24[0x30 - 0x24];
-    struct PartRec *self;
+    struct SlotPartRec *self;
     u8 filler34[0x40 - 0x34];
     s32 targetX;
     s32 targetY;
@@ -870,7 +870,7 @@ struct PartWorldState
 
 /* A slot of kind 0x19 sets unk108 to its party member's base value plus a bonus from the party
  * bytes 0x8A-0x8D (0xFF = none, weights 51, 51, 76 and 102 per 256), capped at 999. */
-static inline void part_add_bonus(struct PartRec *h)
+static inline void part_add_bonus(struct SlotPartRec *h)
 {
     if (h != NULL && h->kind == 0x19)
     {
@@ -893,7 +893,7 @@ static inline void part_add_bonus(struct PartRec *h)
 
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
-    struct PartRec *h;
+    struct SlotPartRec *h;
     u8 *entry;
     u16 *setup;
     u8 *entrySp;
@@ -902,7 +902,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     u16 setupH;
     struct PartObjBits1F bits;
 
-    h = (struct PartRec *)((struct SlotHead *)gWorld->slots[slot]);
+    h = (struct SlotPartRec *)((struct SlotHead *)gWorld->slots[slot]);
     ((struct PartWorldState *)gWorld)->obj = h->obj4;
     ((struct PartWorldState *)gWorld)->unkF6 = h->unkF6;
     ((struct PartWorldState *)gWorld)->unkFC = h->unkFC;

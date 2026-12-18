@@ -5,19 +5,18 @@
 
 struct Actor;
 struct PartnerObj;
-struct WaveObj;
 
 /* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of the anchor slide. */
 
-void spawn_child_and_arm(struct WaveObj *obj);
-void start_move_to_part_target(struct WaveObj *obj);
-void wait_timer_then_move(struct WaveObj *obj);
-void spawn_slot_sprite(struct WaveObj *obj);
-void handle_group_mode(struct WaveObj *obj);
-void move_by_velocity(struct WaveObj *obj);
-void accelerate_height(struct WaveObj *obj);
-void wait_timer_then_place(struct WaveObj *obj);
-u32 obj_setup_and_place(struct WaveObj *obj);
+void spawn_child_and_arm(struct Actor *obj);
+void start_move_to_part_target(struct Actor *obj);
+void wait_timer_then_move(struct Actor *obj);
+void spawn_slot_sprite(struct Actor *obj);
+void handle_group_mode(struct Actor *obj);
+void move_by_velocity(struct Actor *obj);
+void accelerate_height(struct Actor *obj);
+void wait_timer_then_place(struct Actor *obj);
+u32 obj_setup_and_place(struct Actor *obj);
 void reset_height_motion(struct Actor *obj);
 void spawn_child_and_place(struct Actor *obj);
 void place_and_move_fixed(struct Actor *obj);

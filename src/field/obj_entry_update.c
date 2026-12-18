@@ -38,38 +38,7 @@
 #include "struct/io_shadow.h"
 #include "struct/byte_bits.h"
 #include "struct/party.h"
-
-
-struct PairSub
-{
-    u8 filler0[4];
-    u16 state;
-    u8 filler6[0x54 - 0x6];
-    u8 group54;
-    u8 filler55[0x214 - 0x55];
-    u8 stateWord214;
-    u8 filler215[0x218 - 0x215];
-    u16 half218;
-    u8 filler21A[0x239 - 0x21A];
-    u8 field239;
-    u8 filler23A;
-    u8 field23B;
-    u8 filler23C[0x294 - 0x23C];
-    struct PairSprite *sprite;
-    u8 filler298[0x338 - 0x298];
-    struct SubTable338 *table338;
-    u8 filler33C[0x351 - 0x33C];
-    u8 flags351;
-    u8 filler352[0x355 - 0x352];
-    u8 field355;
-    u8 filler356[0x358 - 0x356];
-    u8 ringFlags358;
-    u8 status359;
-    u8 filler35A[0x36C - 0x35A];
-    struct PairCtl *ctl36C;
-    u8 filler370[0x388 - 0x370];
-    struct PairSub *part388;
-};
+#include "struct/pair_sub.h"
 
 
 /* Room.flags208, the low byte of the flag word at 0x208. */

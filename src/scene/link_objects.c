@@ -33,20 +33,10 @@
 
 struct Obj;
 
-struct WorldView
+/* World entry array at offset 0x80 of gWorld (overlaps World.fig and World.filler88). */
+struct LinkWorldEntries
 {
-    u8 filler0[0x5 - 0x0];
-    u8 unk5;
-    u8 filler6[0xC - 0x6];
-    u8 flags;
-    u8 fillerD[0x1C - 0xD];
-    u8 *unk1C;
-    u8 filler20[0x58 - 0x20];
-    struct Scene *scene;
-    u8 filler5C[0x60 - 0x5C];
-    u8 *linkA;
-    u8 *linkB;
-    u8 filler68[0x80 - 0x68];
+    u8 filler0[0x80];
     u32 entries[32];
 };
 
@@ -93,7 +83,7 @@ void obj_setup_world_links(struct Obj *obj)
         link->velocity = obj->velocity;
         if (obj->scene->mode == 3)
         {
-            link->owner = (struct Owner *)(((struct WorldView *)gWorld)->entries[(s16)owner->entry->slot + 2] + 8);
+            link->owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[(s16)owner->entry->slot + 2] + 8);
         }
         if (((struct SpriteBits *)&link->action)->mode == 2)
         {
@@ -536,7 +526,7 @@ u32 obj_claim_partner(struct Obj *obj, struct Obj *partner)
     obj->scene->mode = 1;
     if ((gWorld->flagsC.byte & 0x80) != 0)
     {
-        entry = (struct WorldEntry *)((struct WorldView *)gWorld)->entries[(s16)partner->scene->slot + 2];
+        entry = (struct WorldEntry *)((struct LinkWorldEntries *)gWorld)->entries[(s16)partner->scene->slot + 2];
         entry->level7D = partner->level + 1;
         entry->cb54 = obj_place_target_a;
         gWorld->flagsC.byte = gWorld->flagsC.byte & 0x7F;
@@ -698,7 +688,7 @@ u32 obj_attach_to_scene(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -724,7 +714,7 @@ u32 scene_attach_mode1(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -755,7 +745,7 @@ u32 scene_attach_mode3(struct Obj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)((struct WorldView *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)((u8 *)((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {

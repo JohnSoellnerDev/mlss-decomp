@@ -52,6 +52,7 @@
 #include "globals.h"
 #include "struct/oam_node.h"
 #include "struct/obj_list_head.h"
+#include "struct/rec.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
@@ -3114,23 +3115,6 @@ s32 randomize_obj_params(struct ObjParams *p, struct ObjParamSrc *src)
     return (rnd & 1) + 1;
 }
 
-struct Rec
-{
-    u16 x;
-    u16 y;
-    u16 w4;
-    u16 h6;
-    u8 unk8;
-    u8 filler9[8];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x78 - 0x13];
-    u16 count78;
-    u16 extra7A;
-    u8 filler7C[2];
-    u8 flags7E;
-};
-
 struct PosObj
 {
     u8 filler0[4];
@@ -3227,15 +3211,15 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
     if (offsetTrack != 0)
     {
         const s16 *offset = &gDeltaTable[offsetTrack];
-        if (rec->flags11 & 0x40)
+        if (((struct Sprite *)rec)->mirror.byte & 0x40)
         {
-            rec->x = rec->x - offset[0];
+            ((struct Sprite *)rec)->x = ((struct Sprite *)rec)->x - offset[0];
         }
         else
         {
-            rec->x = rec->x + offset[0];
+            ((struct Sprite *)rec)->x = ((struct Sprite *)rec)->x + offset[0];
         }
-        rec->y = rec->y + offset[1];
+        ((struct Sprite *)rec)->y = ((struct Sprite *)rec)->y + offset[1];
     }
     if (sizeTrack != 0)
     {
@@ -3404,7 +3388,7 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 void release_or_update_rec(struct StreamObj *obj)
 {
     struct Rec *rec = obj->rec;
-    u32 doneFlag = rec->flags12 & 8;
+    u32 doneFlag = ((struct Sprite *)rec)->flags.byte & 8;
     if (doneFlag == 0)
     {
         write_entry_offsets_camera((u16 *)rec, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, doneFlag);

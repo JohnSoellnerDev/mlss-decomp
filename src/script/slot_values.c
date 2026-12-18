@@ -690,7 +690,7 @@ void obj_task_attach(struct TaskObj *obj)
 /* Attaches the object's part slot (index unkF4) to the current task: clears the slot's 0xA0 field, restarts it through cmd_reset_obj_part with params {1, unkE8}, then sets bit 2 (0x4) of gWorld->flags2BF. */
 void obj_task_attach_idx(struct TaskObj *obj)
 {
-    struct PartRec
+    struct TaskPartRec
     {
         u8 filler0[0xA0];
         u16 unkA0;
@@ -704,7 +704,7 @@ void obj_task_attach_idx(struct TaskObj *obj)
     s32 flags;
     args[0] = 1;
     args[1] = arg2;
-    ((struct PartRec *)task->unk2C)[partIdx + 1].unkA0 = 0;
+    ((struct TaskPartRec *)task->unk2C)[partIdx + 1].unkA0 = 0;
     cmd_reset_obj_part((struct OwnerObj *)task, (u8 *)task->unk2C, args, partIdx);
     flags = gWorld->flags2BF.byte;
     flags |= 4;

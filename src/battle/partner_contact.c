@@ -5,6 +5,7 @@
 #include "struct/world.h"
 #include "struct/action_obj.h"
 #include "struct/action_part.h"
+#include "struct/actor_part.h"
 #include "struct/anim_obj.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
@@ -19,32 +20,6 @@
 #include "globals.h"
 #include "battle/battle_display.h"
 
-
-struct Obj
-{
-    u8 filler0[4];
-    void *unk4;
-    struct Obj *unk8;
-    struct Obj *unkC;
-    s16 unk10;
-    u16 unk12;
-    u16 unk14;
-    u16 unk16;
-    u16 unk18;
-    u8 filler1A[0x40 - 0x1A];
-    s32 unk40;
-    s32 unk44;
-    u8 filler48[0x4C - 0x48];
-    void *unk4C;
-    u8 filler50[0x79 - 0x50];
-    u8 unk79;
-    u8 filler7A[0x80 - 0x7A];
-    void *unk80;
-    u8 filler84[0xE0 - 0x84];
-    s32 unkE0;
-    u8 fillerE4[0xEC - 0xE4];
-    s16 unkEC;
-};
 
 struct Flags0B
 {
@@ -745,7 +720,7 @@ void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target
         attacker->unkCC = 0;
         attacker->unkCA = 0;
     }
-    if (((struct Obj *)gWorld->active)->unkEC < 0)
+    if (((struct ActorPart *)gWorld->active)->slot < 0)
     {
         set_cur_flags_both(0x20);
         obj_task_attach_idx((struct TaskObj *)target->unk28);
