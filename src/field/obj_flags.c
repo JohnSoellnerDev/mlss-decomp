@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/sub_bits12.h"
+#include "struct/field_data.h"
 #include "struct/field_obj.h"
 #include "struct/flags216_bits.h"
 #include "struct/field_sub.h"
@@ -77,18 +78,6 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
         unlink_d54((struct Sprite *)obj->sub);
     }
 }
-
-struct FieldData
-{
-    u8 filler0[0x38];
-    s16 unk38;
-    u8 filler3A[0x2];
-    void (*callback)(u8 *, u32);
-    u8 filler40[0x78 - 0x40];
-    s16 unk78;
-    u8 filler7A[0x2];
-    void (*callbackA)(u8 *, u32);
-};
 
 /* flags213 bits 6-7: motion sub-mode, copied from sub->unk12 by obj_set_motion_mode */
 struct FieldBits213
@@ -315,10 +304,10 @@ void obj_refresh_sub_attr(struct FieldObj *obj)
     obj_load_record((struct RecObj *)obj->sub, obj->sub->unk21, 0, (void (*)(void *, s32))0, 0);
 }
 
-/* Sets the object's current move speed (unk23E, 8.8 px a frame). The target speed (unk260) is not touched. */
+/* Sets the object's current move speed (moveSpeed, 8.8 px a frame). The target speed (unk260) is not touched. */
 void set_half_23e(struct FieldObj *obj, s16 speed)
 {
-    obj->unk23E = speed;
+    obj->moveSpeed = speed;
 }
 
 /* Sets the rotation tween's mode (flags2B6 bits 4-5, axis E) to 0. */
@@ -455,24 +444,24 @@ u32 flag_2b5_bit3(struct FieldObj *obj)
 }
 
 /* Starts a move to `value`: mode 0 goes through obj_init_motion, other modes through
-   motion_obj_set_move_target. The speed (unk23E) is kept across the call, and flags2B5 bit 3 is set. */
+   motion_obj_set_move_target. The speed (moveSpeed) is kept across the call, and flags2B5 bit 3 is set. */
 void obj_set_move(struct FieldObj *obj, u32 mode, u32 value)
 {
-    s32 speed = obj->unk23E;
+    s32 speed = obj->moveSpeed;
 
     if (mode == 0)
         obj_init_motion(obj, value, -1, -1);
     else
         motion_obj_set_move_target(obj, value, -1, -1);
-    obj->unk23E = speed;
+    obj->moveSpeed = speed;
     ((struct FieldBit3 *)&obj->moveFlags2B5)->bit3 = 1;
 }
 
-/* Sets the object's limit to limit; the previous limit is kept in unk268. */
+/* Sets the object's default gravity to limit; the previous one is kept in pending268. */
 void obj_set_limit(struct FieldObj *obj, s32 limit)
 {
-    obj->pending268 = obj->unk266;
-    obj->unk266 = limit;
+    obj->pending268 = obj->defaultGravity;
+    obj->defaultGravity = limit;
 }
 
 /* Returns 1 if any of flags2B5 bits 0-2 are set, 0 otherwise. */
@@ -627,10 +616,10 @@ u32 obj_angle_to_saved_pos(struct FieldObj *obj)
 }
 
 /* Clears an object's move state: no move counter (-1), bit 5 of flags213 cleared, the two
-   pending-move words (unk24C, unk250) set to -1 (none), and the current speed (unk23E) set back to unk240. */
+   pending-move words (unk24C, unk250) set to -1 (none), and the current speed (moveSpeed) set back to savedMoveSpeed. */
 void obj_reset_move_state(struct FieldObj *obj)
 {
-    obj->counter25C = -1;
+    obj->jumpFrame = -1;
     ((struct FieldBit5 *)&obj->flags213)->bit5 = 0;
     {
         s32 *p24C = &obj->jumpStartZ;
@@ -639,20 +628,20 @@ void obj_reset_move_state(struct FieldObj *obj)
         *p250 = -1;
         *p24C = -1;
     }
-    obj->unk23E = obj->savedMoveSpeed;
+    obj->moveSpeed = obj->savedMoveSpeed;
 }
 
-/* Sets an object's speed: the current speed (unk23E) and the target speed (unk260) become `speed`,
+/* Sets an object's speed: the current speed (moveSpeed) and the target speed (unk260) become `speed`,
    unk262/264/266 take the other three values, and the motion counters reset (-1 means none pending). */
 void obj_set_motion_params(struct FieldObj *obj, u16 speed, u32 unk262, u32 unk264, u32 unk266)
 {
-    obj->unk23E = speed;
+    obj->moveSpeed = speed;
     obj->unk260 = speed;
     obj->jumpMoveSpeed = unk262;
     obj->defaultJumpVelocity = unk264;
-    obj->unk266 = unk266;
+    obj->defaultGravity = unk266;
     obj->jumpVelocity = 0;
-    obj->counter25C = -1;
+    obj->jumpFrame = -1;
     obj->jumpStartZ = -1;
     obj->jumpStartHeight = -1;
 }
@@ -775,16 +764,16 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
 extern u8 *gSelectStateCodePtrTable[];
 
 /* Picks the object's state code (unk344) for `mode`. The base code comes from its character's
-   table (gSelectStateCodePtrTable[unk54], 0 or 1) at its action unk04. For actions 0-4 and 0xD,
+   table (gSelectStateCodePtrTable[unk54], 0 or 1) at its action. For actions 0-4 and 0xD,
    modes 0-4 override it for one character or the other (flags213 bit 5 picks between pairs);
    in mode 2 character 0 also turns 7 into 0xC and 9 into 0xE. Last, codes 7 and 0xC become
    their variants 8 and 0xD when last frame's code (unk345) was that variant, unk343 is set, or
    unk2C is 6 or 7. */
 void obj_select_state_code(struct FieldObj *obj, u32 mode)
 {
-    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->unk54] + obj->unk04);
+    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->unk54] + obj->action);
 
-    if ((u16)obj->unk04 <= 4 || obj->unk04 == 0xD)
+    if ((u16)obj->action <= 4 || obj->action == 0xD)
     {
         switch (mode)
         {
@@ -1036,7 +1025,7 @@ void obj_copy_sprite_attrs(struct FieldObj *obj)
 /* Picks the animation record for a field object's sub-object: the frame index comes from the
    gFrameAttrTable entry for the object's flags and stage (plus a per-state offset on the walking
    and jumping states), and the record is reloaded only when the index, the direction bit or
-   force changes. For unk04 0 to 3 the frame is kept as it is unless the flags select an attribute
+   force changes. For actions 0 to 3 the frame is kept as it is unless the flags select an attribute
    entry, and the record is reloaded only when the frame or direction changes. */
 void obj_sub_frame_update(struct FieldObj *obj, u8 force)
 {
@@ -1044,7 +1033,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
     u32 dirBit;
     s32 extraFlag;
 
-    if (obj->unk04 >= 0 && obj->unk04 <= 3)
+    if (obj->action >= 0 && obj->action <= 3)
     {
         u32 flags;
         u32 bit7;
@@ -1065,10 +1054,10 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             bit7 &= flags;
             if (bit7
                 && (((struct FieldBit3 *)&obj->state214)->low3 == 2 || ((struct FieldBit3 *)&obj->state214)->low3 == 3)
-                && (obj->unk04 == 2 || obj->unk04 == 3))
-                frameIndex += (obj->unk04 - 1) * 5;
+                && (obj->action == 2 || obj->action == 3))
+                frameIndex += (obj->action - 1) * 5;
         }
-        if (obj->unk04 == 1 && obj->unk2C == 0
+        if (obj->action == 1 && obj->unk2C == 0
             && (((struct FieldBit3 *)&obj->state214)->low3 == 2 || ((struct FieldBit3 *)&obj->state214)->low3 == 3))
             extraFlag = 1;
         if (obj->sub->unk21 != frameIndex || (((u32)obj->sub->unk11 << 25) >> 31) != dirBit || force != 0)
@@ -1084,7 +1073,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
         dirBit = attr >> 7;
         if (obj->unk352 & 0x80)
         {
-            switch (obj->unk04)
+            switch (obj->action)
             {
             case 6:
             case 8:
@@ -1131,7 +1120,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             case 72:
             case 88:
             case 101:
-                if ((obj->flags216 & 0x80) && obj->counter25C >= 0)
+                if ((obj->flags216 & 0x80) && obj->jumpFrame >= 0)
                 {
                     if (obj->velocityZ > 0)
                         frameIndex += 5;
@@ -1172,7 +1161,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
         }
         else
         {
-            switch (obj->unk04)
+            switch (obj->action)
             {
             case 11:
             case 12:
@@ -1235,7 +1224,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
                 break;
             case 101:
             case 160:
-                if ((obj->flags216 & 0x80) && obj->counter25C >= 0)
+                if ((obj->flags216 & 0x80) && obj->jumpFrame >= 0)
                 {
                     if (obj->velocityZ > 0)
                         frameIndex += 5;
@@ -1295,7 +1284,7 @@ enum UnitState
 {
     UNIT_STATE_STAND = 0,
     UNIT_STATE_WALK = 1, // velocity unk242/unk244 not zero
-    UNIT_STATE_AIR_UP = 2, // in the air (counter25C >= 0), unk14 + unk18 >= unk3C + unk40
+    UNIT_STATE_AIR_UP = 2, // in the air (jumpFrame >= 0), unk14 + unk18 >= unk3C + unk40
     UNIT_STATE_AIR_DOWN = 3, // in the air, below that
     UNIT_STATE_4 = 4, // stage 4 (obj_enter_stage4), sprite 0x103B/0x103C/0x1052
     UNIT_STATE_5 = 5, // obj_enter_stage4_slot

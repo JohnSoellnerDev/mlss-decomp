@@ -5,6 +5,8 @@
 #include "struct/lo3_bits.h"
 #include "struct/byte_bits.h"
 #include "struct/sub_bits12.h"
+#include "struct/field_data.h"
+#include "struct/field_obj.h"
 #include "struct/field_sub.h"
 #include "struct/flags216_bits.h"
 #include "struct/oam_node.h"
@@ -100,117 +102,6 @@ struct SubSpriteSave
     u16 unk06;     /* 0x06 */
 };
 
-struct FieldVtable
-{
-    u8 filler0[0x38];
-    s16 off38;
-    u8 filler3A[0x2];
-    void (*fn3C)(u8 *, u32);
-};
-
-struct FieldObj
-{
-    u8 filler0[0x1];
-    u8 unk01;
-    u8 unk02;
-    u8 filler3;
-    s16 state4;
-    s16 screenX; /* on screen, set by obj_update_screen_pos */
-    s16 screenY;
-    s16 unkA;
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 filler1C[0x24 - 0x1C];
-    u8 unk24;
-    u8 filler25[0x28 - 0x25];
-    u8 unk28;
-    s8 unk29;
-    u8 filler2A[0x2C - 0x2A];
-    s16 unk2C;
-    u8 filler2E[0x34 - 0x2E];
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 unk40;
-    u8 filler44[0x4C - 0x44];
-    u8 unk4C;
-    u8 filler4D[0x50 - 0x4D];
-    u16 unk50;
-    u16 unk52;
-    u8 filler54;
-    u8 unk55;       /* the sub's default record (obj_create_sub) */
-    u8 filler56[0x20C - 0x56];
-    u8 flags20C;
-    u8 flags20D;
-    u8 flags20E;
-    u8 flags20F;
-    u8 flags210;
-    u8 flags211;
-    u8 flags212;    /* bit 5: obj_load_part_shape has run */
-    u8 flags213;
-    u8 state214;
-    u8 filler215;
-    u8 flags216;
-    u8 flags217;
-    u16 id218;
-    u8 filler21A[0x21E - 0x21A];
-    u16 extra21E;
-    u8 filler220[0x222 - 0x220];
-    u8 unk222;      /* index into ids2A8 (0xFF: use sprite 0x8006) */
-    u8 unk223;      /* index into extras2AC */
-    u8 filler224[0x230 - 0x224];
-    s32 unk230;
-    s32 unk234;
-    s8 unk238;
-    u8 unk239;
-    s8 unk23A;
-    s8 unk23B;
-    u8 filler23C;
-    u8 unk23D;
-    u16 moveSpeed;           /* walking speed; the air speed while jumping */
-    u16 savedMoveSpeed;      /* moveSpeed before the jump, restored on landing */
-    s16 unk242;
-    s16 unk244;
-    u8 filler246[0x248 - 0x246];
-    s32 gravity;             /* taken off velocityZ each frame of a jump */
-    s32 jumpStartZ;          /* unk14 + unk18 when the jump started */
-    s32 jumpStartHeight;     /* unk18 when the jump started */
-    s32 jumpVelocity;        /* vertical speed the jump started with */
-    s32 velocityZ;           /* current vertical speed, added to unk18 each frame */
-    s32 jumpFrame;           /* frames since the jump started, -1 = not jumping */
-    u8 filler260[0x262 - 0x260];
-    u16 jumpMoveSpeed;       /* default air speed of a jump */
-    s16 defaultJumpVelocity; /* default jumpVelocity (0x52C) */
-    s16 defaultGravity;      /* default gravity (0x75) */
-    s16 unk268;
-    u8 filler26A[0x26C - 0x26A];
-    u16 spriteId;   /* sprite graphics id, 0xFFFF = none */
-    s8 spriteSlot;  /* slot from sprite_alloc, -1 (0xFF) = none */
-    u8 filler26F[0x274 - 0x26F];
-    u16 unk274;
-    u8 filler276[0x282 - 0x276];
-    u8 unk282;
-    u8 unk283;
-    u8 filler284[0x294 - 0x284];
-    struct FieldSub *sub;
-    u8 subSave[0x2A6 - 0x298]; /* struct SubSpriteSave */
-    u8 filler2A6[0x2A8 - 0x2A6];
-    const u16 *ids2A8;    /* sprite ids, picked by unk222 (obj_create_sub) */
-    const u16 *extras2AC; /* extra21E values, picked by unk223 */
-    u8 filler2B0[0x2B5 - 0x2B0];
-    u8 flags2B5;
-    u8 filler2B6;
-    u8 flags2B7;
-    u8 flags2B8;
-    u8 filler2B9[0x334 - 0x2B9];
-    void *table334;
-
-    struct FieldVtable *vt338;
-    u8 unk33C;
-};
-
 /* the word at flags20C: bits 15-17 pick the row of gMovementModeYOffsetTable */
 struct Word20CBits
 {
@@ -227,7 +118,7 @@ extern const u8 gSpriteFacingTable[];
  * into it unless `def` is -1. */
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 {
-    obj->vt338 = (struct FieldVtable *)gObjBaseClass;
+    obj->data = (struct FieldData *)gObjBaseClass;
     obj->unk01 = 0xFF;
     obj->unk29 = -1;
     ((struct ByteBits *)&obj->flags20C)->b0 = 1;
@@ -238,7 +129,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     ((struct ByteBits *)&obj->flags210)->b2 = 1;
     ((struct ByteBits *)&obj->flags210)->b3 = 1;
     ((struct ByteBits *)&obj->flags210)->b6 = 1;
-    ((struct Lo3Bits *)&obj->flags2B5)->lo3 = 0;
+    ((struct Lo3Bits *)&obj->moveFlags2B5)->lo3 = 0;
     ((struct Lo3Bits *)&obj->flags2B7)->rest = 0x1F;
     ((struct Lo3Bits *)&obj->flags2B8)->lo3 = 7;
     ((struct Word214Bits *)&obj->state214)->lo3 = 3;
@@ -247,12 +138,12 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     ((struct Flags298Bits *)&obj->flags216)->f2 = 0;
     obj->unk230 = -1;
     obj->unk234 = -1;
-    obj->unk238 = -1;
+    obj->linkIndex = -1;
     obj->unk239 = 0x10;
     obj->unk23D = 0;
     obj->spriteId = 0xFFFF;
-    obj->spriteSlot = -1;
-    obj->unk268 = -1;
+    obj->entry = 0xFF;
+    obj->pending268 = -1;
     obj_set_motion_params(obj, 0x200, 0x200, 0x52C, 0x75);
     if (def != -1)
     {
@@ -262,7 +153,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 }
 
 /* Unless flags216 bit 5 is set, copies the field object's sprite block with cpu_set, works out which
- * of its four tracked values changed (bit 0: unk34/unkC, bit 1: unk38/unk10, bit 2: unk3C/unk14,
+ * of its four tracked values changed (bit 0: tgtX/posX, bit 1: tgtY/posY, bit 2: unk3C/unk14,
  * bit 3: unk40/unk18) into flags213's dirty field, and copies the sub-object's position to unk50/unk52. */
 void obj_refresh_dirty(struct FieldObj *obj)
 {
@@ -271,8 +162,8 @@ void obj_refresh_dirty(struct FieldObj *obj)
     if (!(obj->flags216 & 0x20))
     {
         cpu_set(obj, &obj->unk28, 0x0400000A);
-        dirty = obj->unk34 != obj->unkC;
-        if (obj->unk38 != obj->unk10)
+        dirty = obj->tgtX != obj->posX;
+        if (obj->tgtY != obj->posY)
         {
             dirty |= 2;
         }
@@ -296,7 +187,7 @@ void obj_refresh_dirty(struct FieldObj *obj)
 void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
-    u16 *pSpeed;
+    s16 *pSpeed;
     s32 vel;
     s32 dist;
     s32 rising;
@@ -372,7 +263,7 @@ void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpe
 {
     s32 *pGravity;
     s32 *pVelocity;
-    u16 *pSpeed;
+    s16 *pSpeed;
     s32 rising;
 
     pGravity = &obj->gravity;
@@ -453,7 +344,7 @@ void motion_obj_step_motion(struct FieldObj *obj)
     }
 }
 
-/* Picks the object's animation state (state4) from its jump and movement:
+/* Picks the object's animation state (action) from its jump and movement:
  * 2 or 3 while jumping (rising or falling, by height against the landing level),
  * 1 while walking, and the stored value (0) when standing still. */
 void obj_update_state(struct FieldObj *obj)
@@ -465,17 +356,17 @@ void obj_update_state(struct FieldObj *obj)
         if (obj->jumpFrame >= 0)
         {
             if (obj->unk14 + obj->unk18 >= obj->unk3C + obj->unk40)
-                obj->state4 = 2;
+                obj->action = 2;
             else
-                obj->state4 = 3;
+                obj->action = 3;
         }
         else if (obj->unk242 || (state = obj->unk244))
         {
-            obj->state4 = 1;
+            obj->action = 1;
         }
         else
         {
-            obj->state4 = state;
+            obj->action = state;
         }
     }
 }
@@ -494,7 +385,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     u16 bits;
     u32 flags;
 
-    obj->ids2A8 = ids;
+    obj->idTable = ids;
     obj->extras2AC = extras;
     obj->table334 = table;
     if (((struct SubSpriteSave *)obj)->valid)
@@ -716,7 +607,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     u32 facing;
     u32 flags216;
     u32 facingMode;
-    struct FieldVtable *vt;
+    struct FieldData *vt;
     u8 *facingTable;
 
     if ((*(u32 *)((u8 *)obj + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
@@ -758,8 +649,8 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 2:
             case 3:
             case 5:
-                /* state4 is the move state obj_update_state picks; unk2C the one last shown */
-                if (obj->state4 != obj->unk2C)
+                /* action is the move state obj_update_state picks; unk2C the one last shown */
+                if (obj->action != obj->unk2C)
                 {
                     reload = 1;
                 }
@@ -780,8 +671,8 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             if (reload != 0)
             {
                 savedPair = ((struct SubBits12 *)obj->sub)->pair12;
-                vt = obj->vt338;
-                vt->fn3C((u8 *)obj + vt->off38, 1);
+                vt = obj->data;
+                vt->callback((u8 *)obj + vt->unk38, 1);
                 ((struct SubBits12 *)obj->sub)->pair12 = savedPair;
             }
             ((struct SubBits12 *)obj->sub)->bit4 = still;
@@ -823,7 +714,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
 extern const s8 gMovementModeYOffsetTable[];
 /* Places an object on screen from its world position minus the camera (camX, camY), with a y offset
    for its movement mode, and puts that position and depth on its sub. An object linked to another
-   (unk238) takes its height from that object. An object still in view is queued for the sub update
+   (linkIndex) takes its height from that object. An object still in view is queued for the sub update
    while its sub is linked; one out of view is unlinked from its sub (and its slot marked). */
 void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs)
 {
@@ -835,18 +726,18 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
 
     if (obj->unk222 == 0xFF)
         return;
-    obj->screenX = obj->unkC / 256 - camX;
-    obj->screenY = (obj->unk10 - obj->unk14) / 256 - camY
+    obj->screenX = obj->posX / 256 - camX;
+    obj->screenY = (obj->posY - obj->unk14) / 256 - camY
         - gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode];
     subX = obj->screenX + obj->unk23A;
     subY = obj->screenY - obj->unk18 / 256 + gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode]
         + (s16)(obj->unk23B + 1);
     obj->sub->posX = subX;
     obj->sub->posY = subY;
-    obj->sub->depth = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->unk10 / 256);
+    obj->sub->depth = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->posY / 256);
     if ((u32)((struct Word20CBits *)&obj->flags20C)->moveMode <= 2)
     {
-        linked = obj->unk238 >= 0 ? objs[obj->unk238] : NULL;
+        linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
         if (linked != NULL)
             obj->unkA = (linked->unk18 - (obj->unk14 - linked->unk14) + linked->unk274) / 256;
         else
@@ -874,8 +765,8 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
             pair = ((struct SubBits12 *)obj->sub)->pair12;
             obj_queue_update((struct Sprite *)obj->sub);
             ((struct SubBits12 *)obj->sub)->pair12 = pair;
-            if ((u8)obj->spriteSlot != 0xFF)
-                menu_entry_mark_1(obj->table334, obj->spriteSlot);
+            if (obj->entry != 0xFF)
+                menu_entry_mark_1(obj->table334, obj->entry);
         }
     }
     return;
@@ -886,8 +777,8 @@ offscreen:
     {
         if ((unlinked = obj->sub->unk12 & 0x20) == 0)
         {
-            if ((u8)obj->spriteSlot != 0xFF)
-                menu_entry_mark_2(obj->table334, obj->spriteSlot);
+            if (obj->entry != 0xFF)
+                menu_entry_mark_2(obj->table334, obj->entry);
             obj->unk23D = unlinked;
             unlink_d54((struct Sprite *)obj->sub);
         }

@@ -9,7 +9,7 @@ struct FieldObj
     u8 unk01;
     u8 unk02;
     u8 filler3;
-    s16 unk04;
+    s16 action; /* 1 walking, 2/3 jumping (rising, falling), else unk242/unk244's value (obj_update_state) */
     s16 screenX; /* px, from x and the camera */
     s16 screenY; /* px, from y and unk14 and the camera */
     s16 unkA;
@@ -41,7 +41,7 @@ struct FieldObj
     u16 unk50;
     u16 unk52;
     u8 unk54;
-    u8 unk55;
+    u8 unk55; /* the sub's default record (obj_create_sub) */
     u8 filler56[0x1D6 - 0x56];
     u8 unk1D6; /* bit 0: lined up (slot_obj_flag_1d6); bits 2 and 3: see slot_obj_not_bits_2_3 */
     u8 filler1D7[0x1EC - 0x1D7];
@@ -53,7 +53,7 @@ struct FieldObj
     u8 flags20F;
     u8 flags210;
     u8 flags211;
-    u8 flags212;
+    u8 flags212; /* bit 5: obj_load_part_shape has run */
     u8 flags213;
     u8 state214; /* struct StateBits214; bit 7: id218 was overridden, the old id is in nextId21A */
     u8 flags215; /* struct SlotBits; bit 0: id218 was overridden, the old id is in prevId21C */
@@ -65,8 +65,8 @@ struct FieldObj
     u16 extra21E;
     u8 anim220; /* sprite animation saved in slot 0 (obj_sync_sub_slot) */
     u8 anim221; /* sprite animation saved in slot 1 */
-    u8 unk222;
-    u8 unk223;
+    u8 unk222; /* index into idTable (0xFF: use sprite 0x8006) */
+    u8 unk223; /* index into extras2AC */
     u8 filler224[0x230 - 0x224];
     s32 unk230;
     s32 unk234;
@@ -76,25 +76,25 @@ struct FieldObj
     s8 unk23B;
     u8 unk23C;
     u8 unk23D;
-    s16 unk23E;
-    u16 savedMoveSpeed;
-    u16 unk242;
-    u16 unk244;
+    s16 moveSpeed; /* walking speed; the air speed while jumping */
+    u16 savedMoveSpeed; /* moveSpeed before the jump, restored on landing */
+    s16 unk242;
+    s16 unk244;
     u8 filler246[0x248 - 0x246];
-    s32 gravity;
-    s32 jumpStartZ;
-    s32 jumpStartHeight;
-    s32 jumpVelocity;
-    s32 velocityZ;
-    s32 counter25C;
+    s32 gravity; /* taken off velocityZ each frame of a jump */
+    s32 jumpStartZ; /* unk14 + unk18 when the jump started */
+    s32 jumpStartHeight; /* unk18 when the jump started */
+    s32 jumpVelocity; /* vertical speed the jump started with */
+    s32 velocityZ; /* current vertical speed, added to unk18 each frame */
+    s32 jumpFrame; /* frames since the jump started, -1 = not jumping */
     u16 unk260;
-    u16 jumpMoveSpeed;
-    s16 defaultJumpVelocity;
-    u16 unk266;
-    u16 pending268;
+    u16 jumpMoveSpeed; /* default air speed of a jump */
+    s16 defaultJumpVelocity; /* default jumpVelocity (0x52C) */
+    s16 defaultGravity; /* default gravity (0x75) */
+    u16 pending268; /* defaultGravity to restore (obj_set_limit) */
     u8 filler26A[0x26C - 0x26A];
     u16 spriteId; /* sprite key for entry: 0xFFFF while the entry is free */
-    u8 entry; /* sprite entry from sprite_alloc (see obj_alloc_entry) */
+    u8 entry; /* sprite entry from sprite_alloc (see obj_alloc_entry), 0xFF = none */
     u8 filler26F[0x274 - 0x26F];
     u16 unk274;
     u8 filler276[0x282 - 0x276];
@@ -103,10 +103,10 @@ struct FieldObj
     u8 filler284[0x290 - 0x284];
     void *owner;
     struct FieldSub *sub;
-    u8 subSave[14];
+    u8 subSave[14]; /* struct SubSpriteSave */
     u8 filler2A6[0x2A8 - 0x2A6];
-    u16 *idTable;
-    const u16 *extras2AC;
+    const u16 *idTable; /* sprite ids, picked by unk222 (obj_create_sub) */
+    const u16 *extras2AC; /* extra21E values, picked by unk223 */
     u8 *moveTable;
     u8 unk2B4;
     u8 moveFlags2B5;
