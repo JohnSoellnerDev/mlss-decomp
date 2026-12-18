@@ -13,6 +13,7 @@
 #include "structs.h"
 #include "struct/item_entry.h"
 #include "globals.h"
+#include "menu/party_overview.h"
 
 
 extern struct Party *gParty;

@@ -14,6 +14,7 @@
 #include "struct/sub_table338.h"
 #include "struct/gfx_task.h"
 #include "struct/pair_frames.h"
+#include "field/pair_units.h"
 
 struct PairSub
 {

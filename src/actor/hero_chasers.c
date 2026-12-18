@@ -14,6 +14,7 @@
 #include "structs.h"
 #include "globals.h"
 #include "struct/mode_table.h"
+#include "actor/hero_chasers.h"
 
 /* An object that bobs in place until hero A comes near, then walks at it (obj_behavior_e220).
    Positions are 24.8 fixed point, the u16 speeds are read as s16. */

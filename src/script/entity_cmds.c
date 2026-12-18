@@ -25,6 +25,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "struct/party_sprite_rec.h"
+#include "script/entity_cmds.h"
 
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
