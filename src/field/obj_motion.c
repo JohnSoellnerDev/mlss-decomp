@@ -1692,7 +1692,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtRight - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, i, row, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -1933,7 +1933,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtRight - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, i, row, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -2166,7 +2166,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtBack - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, col, i, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -2407,7 +2407,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 end = (tgtBack - 1) / 0x1000;
                 for (; i <= end; i++)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, col, i, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
                     if (pass != 0)
                     {
                         sub = 0;
@@ -2635,7 +2635,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = tgtFront / 0x1000 - 1;
                 if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2689,7 +2689,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = tgtFront / 0x1000 - 1;
                 if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2743,7 +2743,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = (tgtBack - 0x100) / 0x1000 + 1;
                 if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {
@@ -2797,7 +2797,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                 cy = (tgtBack - 0x100) / 0x1000 + 1;
                 if ((cx << 12) < curRight && (cy << 12) < curBack)
                 {
-                    tile = (struct Tile *)obj_probe_tile_heights((struct FieldObj *)obj, cx, cy, &hBase, &hLow, &hHigh);
+                    tile = (struct Tile *)obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                     sub = 0;
                     if ((u16)tile->kindA > 3u)
                     {

@@ -1536,7 +1536,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         slot->motionFlags = busy;
         break;
     case 3:
-        release_object_data((struct ActorPart *)gWorld->slots[args[0]]);
+        release_object_data(gWorld->slots[args[0]]);
         break;
     case 2:
         slot = (struct WorldSlotObj *)gWorld->slots[args[0]];
