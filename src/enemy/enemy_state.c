@@ -317,7 +317,6 @@ enum Dir8
     DIR8_LEFT,
     DIR8_UP_LEFT
 };
-void move_step_handler(void);
 
 /* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is

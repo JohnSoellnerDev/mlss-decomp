@@ -527,7 +527,6 @@ static inline s32 hit_box_edge(s32 v, s16 *entry)
     return edge;
 }
 
-void move_step_handler(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_pick_next_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_owner_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_handler_random_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
@@ -4438,10 +4437,8 @@ struct EnemyMoveTable
 };
 void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *out);
 void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out);
-void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void bounce_and_check(void *ctx, struct Enemy *obj, EnemyFn *out);
 void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out);
-void random_collide(struct Owner *owner, struct Enemy *obj, EnemyFn *out);
 void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
@@ -5700,7 +5697,6 @@ struct Enemy58
     s32 hopStartZ;  /* Enemy+0xE4 */
     s32 hopStartDz; /* Enemy+0xE8 */
 };
-void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 
 /* The party member an enemy goes for: the active one, or the one flags208 bit 1 selects. */

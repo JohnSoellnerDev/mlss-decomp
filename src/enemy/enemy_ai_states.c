@@ -35,6 +35,7 @@
 #include "globals.h"
 #include "struct/enemy_rec.h"
 #include "struct/bits4.h"
+#include "field/obj_tweens.h"
 
 struct Bits1
 {
@@ -637,17 +638,8 @@ struct Flag2B6
 
 struct Obj;
 struct Owner;
-void enemy_run_move(void);
-void aim_and_start_move(void);
-void enemy_hop_face_partner(void);
-void enemy_hop_start_kick(void);
 struct State;
-void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
 struct FieldObj;
-void obj_advance_axes(struct FieldObj *obj);
-void enemy_hop_return_home(void);
-void random_collide(void);
-void load_record_state_b(void);
 
 
 struct __attribute__((packed)) Facing3
@@ -1069,7 +1061,7 @@ void enemy_begin_motion(void *owner, struct Enemy *ent, void **handlers)
 {
     struct EnemyAiRecord *rec = (struct EnemyAiRecord *)ent->rec;
 
-    obj_set_motion_a_08046AA4(ent, 2, 0, rec->unk24, rec->unk26);
+    obj_set_motion_a_08046AA4((struct FieldObj *)ent, 2, 0, rec->unk24, rec->unk26);
     obj_advance_axes((struct FieldObj *)ent);
     ((struct Flags1D6 *)&ent->unk1D6)->bit0 = 0;
     handlers[0] = enemy_start_motion_if_free;
@@ -1501,7 +1493,7 @@ void enemy_start_motion_if_free(void *owner, struct Enemy *ent, void **nextState
     {
         if (!obj_flags_2b5_30_set((struct FieldObj *)ent))
         {
-            obj_set_motion_a_08046AA4(ent, 2, 0, 0x100, rec->unk27);
+            obj_set_motion_a_08046AA4((struct FieldObj *)ent, 2, 0, 0x100, rec->unk27);
             obj_advance_axes((struct FieldObj *)ent);
             ((struct Flags1D6 *)&ent->unk1D6)->bit0 = 1;
         }
@@ -1796,7 +1788,6 @@ struct RecBox
 };
 
 
-void move_step_handler(void);
 
 /* Once the sprite's current animation has finished (flags12 bit 3): picks one of four moves at
  * random, its kind from the u16 table at Enemy+0x108 (into unk239 and sprite->unk20) and its

@@ -37,6 +37,8 @@
 #include "struct/level_exp.h"
 #include "struct/owner_state.h"
 #include "script/slot_cmds.h"
+#include "gfx/sprite_objects.h"
+#include "menu/menu_objects.h"
 
 struct RingEntry
 {
@@ -132,17 +134,7 @@ extern u8 *gParty;
 #define WORK_SLOT_OBJS 0x300
 #define WORK_SLOT_OBJ_SIZE 0xD0
 
-void run_slot_script(s32 index);
 
-u8 is_state_busy(void);
-void draw_sprite_small(u32 kind, u32 x, u32 y);
-void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
-void display_finish(u32 a, s32 b);
-void display_pause(void);
-void obj_detach_active(void *obj);
-u8 display_fade_running(void *menu);
-void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
-void task_spawn_wait_idle(void *obj);
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
 // buffer (0xD0 bytes each, from +0x300). With mode 0 it sets the slot's timer (slot_set_timer);
@@ -1063,7 +1055,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct CopyNode *node)
 {
-    if (display_fade_running(gWorld->menu248) != 0 || world_entry_ready() != 0
+    if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 0 || world_entry_ready() != 0
         || (gWorld->flags2BF.byte & 0x20) != 0 || gWorld->word2F0 != 0)
     {
         node->unk0 = node->unk14;
@@ -1184,7 +1176,7 @@ u32 cmd_noop(void *unused0, void *unused1, u32 *args)
  * the copy waits (returns 0); once the world is free it returns 1 to go on. */
 u32 busy_state_copy(void *unused0, struct CopyNode *node)
 {
-    if (is_state_busy())
+    if ((u8)is_state_busy())
     {
         node->unk0 = node->unk14;
         return 0;

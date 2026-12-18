@@ -55,6 +55,7 @@
 #include "struct/mode_block.h"
 #include "struct/orbit_node.h"
 #include "struct/bro_stats.h"
+#include "menu/menu_objects.h"
 
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
@@ -2135,9 +2136,7 @@ struct SpriteObj;
 #define WORK_WIPE_POINT 0x8E10
 
 extern u8 gSceneTable0820218c[];
-u8 display_fade_running(void *menu);
 struct MenuTable;
-u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 struct TaskNode;
 
 
@@ -2454,7 +2453,7 @@ void state_menu_open_wait(struct Owner *owner)
     {
         owner->timer--;
     }
-    else if ((gWorld->flags2BF.byte & 2) != 0 && display_fade_running(gWorld->menu248) == 0)
+    else if ((gWorld->flags2BF.byte & 2) != 0 && (u8)display_fade_running((struct MenuTable *)gWorld->menu248) == 0)
     {
         if (gWorld->unk4 == 0 && (gWorld->figMode2C0.byte & 0x20) == 0)
         {
@@ -4041,7 +4040,7 @@ void state_select_by_status(struct Owner *owner)
    active candidate's sprite, and starts a 12-frame pause before state_wait_then_clear. */
 void state_wait_result_then_close(struct Owner *owner)
 {
-    if (display_fade_running(gWorld->menu248) != 1)
+    if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 1)
     {
         struct Obj *target = (struct Obj *)owner->fig;
         struct Cand *cand;

@@ -189,11 +189,17 @@ void set_flag_0x40_then_call(void *ctx, struct Enemy *ent);
 void enter_state_c188(void *ctx, struct Enemy *obj);
 void partner_seek_after_countdown(void *ctx, struct Enemy *obj);
 void enter_hop_phase(void *ctx, struct Enemy *ent);
+void random_collide(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void load_record_state_b(u8 *owner, struct Enemy *ent, EnemyFn *out);
+void aim_and_start_move(void *ctx, struct Enemy *obj, EnemyFn *out);
 void init_state_from_box(void *ctx, struct Enemy *obj);
 void enemy_hop_state_runner(u8 *owner, struct Enemy *ent);
+void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent);
 u32 enemy_edge_limit_check(u32 owner, struct Enemy *ent, s32 h0, s32 h1, s32 h2);
+void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_group_sibling_setup(struct Owner *owner, struct Enemy *ent);
+void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_approach_partner(struct Owner *owner, struct Enemy *ent, void **out);
 void enemy_init_group_random(struct Owner *owner, struct Enemy *ent);
 void enemy_state_run_move(struct Owner *owner, struct Enemy *ent);
@@ -204,6 +210,7 @@ void enemy_prepare_move_to_partner(struct Owner *owner, struct Enemy *ent, void 
 
 void tick_body_timer(void *ctx, struct Enemy *obj, EnemyFn *next);
 void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
+void move_step_handler(void *ctx, struct Enemy *ent, EnemyFn *out);
 void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
 void move_handler_timed_settle(void *ctx, struct Enemy *obj, EnemyFn *handlers);
 void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot);
@@ -211,6 +218,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
 void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out);
 void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 
 #endif /* GUARD_ENEMY_ENEMY_MOTION_H */
