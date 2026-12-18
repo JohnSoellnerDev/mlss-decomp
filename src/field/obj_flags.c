@@ -528,7 +528,7 @@ void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
     if (obj->linkIndex != -1)
     {
         linked = list[obj->linkIndex];
-        if (obj->unk14 >= linked->unk14 + linked->unk18 + linked->unk274)
+        if (obj->posZ >= linked->posZ + linked->unk18 + linked->unk274)
         {
             obj->unk29 = 0xFF;
             obj->unk01 = 0xFF;
@@ -536,7 +536,7 @@ void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
             linked = 0;
         }
     }
-    drawH = obj->unk14;
+    drawH = obj->posZ;
     if (linked != 0)
         drawH += linked->unk18 + linked->unk274;
     obj->unk1C = drawH;
@@ -661,9 +661,9 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
     {
         obj->posX += x;
         obj->posY += y;
-        obj->unk18 += obj->unk14 + z;
+        obj->unk18 += obj->posZ + z;
     }
-    obj->unk14 = 0;
+    obj->posZ = 0;
     if (copyPos != 0)
     {
         struct FieldTail *tail;
@@ -931,7 +931,7 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
             if (culled == 0)
             {
                 obj->screenX = sx = obj->posX / 0x100 - (s16)camX;
-                sy = (obj->posY - obj->unk14) / 0x100 - (s16)camY - 3;
+                sy = (obj->posY - obj->posZ) / 0x100 - (s16)camY - 3;
                 obj->screenY = sy;
                 obj->sub->posX = obj->screenX + (s8)obj->unk23A;
                 obj->sub->posY = obj->screenY - obj->unk18 / 0x100 + ((s8)obj->unk23B + 4);

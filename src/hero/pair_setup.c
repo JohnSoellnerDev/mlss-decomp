@@ -5,7 +5,7 @@
 #include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/world.h"
-#include "struct/partner.h"
+#include "struct/field_obj.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
@@ -72,7 +72,7 @@ struct WorldView
     u8 filler0[0xC - 0x0];
     u8 flags;
     u8 fillerD[0x58 - 0xD];
-    struct Partner *partners[6];
+    struct FieldObj *partners[6];
     struct ActorPart *heroA;
     struct ActorPart *heroB;
     u8 filler78[0x7C - 0x78];
@@ -199,7 +199,7 @@ void state_pair_setup_motion(struct Actor *obj)
     s32 timer2;
 
     for (i = 0; i < 6; i++) {
-        struct Partner *p = (struct Partner *)gWorld->slots[i];
+        struct FieldObj *p = (struct FieldObj *)gWorld->slots[i];
 
         if ((p->flags7E & 6) == 4) {
             sumX += p->unkF5;
@@ -695,7 +695,7 @@ void pair_sum_offsets(struct Actor *obj)
     u8 *ctx;
 
     for (i = 0; i < 6; i++) {
-        struct Partner *partner = (struct Partner *)gWorld->slots[i];
+        struct FieldObj *partner = (struct FieldObj *)gWorld->slots[i];
 
         if ((partner->flags7E & 6) == 4) {
             sumRate += partner->unkF5;

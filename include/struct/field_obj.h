@@ -11,11 +11,11 @@ struct FieldObj
     u8 filler3;
     s16 action; /* 1 walking, 2/3 jumping (rising, falling), else unk242/unk244's value (obj_update_state) */
     s16 screenX; /* px, from x and the camera */
-    s16 screenY; /* px, from y and unk14 and the camera */
+    s16 screenY; /* px, from y and posZ and the camera */
     s16 unkA;
     s32 posX; /* x, 1/256 px */
     s32 posY; /* y, 1/256 px */
-    s32 unk14;
+    s32 posZ; /* z (height), 1/256 px; unk18 is the jump height above it */
     s32 unk18;
     s32 unk1C;
     u32 *ptr20;
@@ -42,7 +42,14 @@ struct FieldObj
     u16 unk52;
     u8 unk54;
     u8 unk55; /* the sub's default record (obj_create_sub) */
-    u8 filler56[0x1D6 - 0x56];
+    u8 filler56[0x7E - 0x56];
+    u8 flags7E;
+    u8 filler7F[0xF5 - 0x7F];
+    s8 unkF5;
+    u8 fillerF6[0x106 - 0xF6];
+    s16 unk106;
+    s16 unk108;
+    u8 filler10A[0x1D6 - 0x10A];
     u8 unk1D6; /* bit 0: lined up (slot_obj_flag_1d6); bits 2 and 3: see slot_obj_not_bits_2_3 */
     u8 filler1D7[0x1EC - 0x1D7];
     s32 vec1EC[3];
@@ -78,11 +85,11 @@ struct FieldObj
     u8 unk23D;
     s16 moveSpeed; /* walking speed; the air speed while jumping */
     u16 savedMoveSpeed; /* moveSpeed before the jump, restored on landing */
-    s16 unk242;
-    s16 unk244;
+    s16 unk242; /* x speed per frame */
+    s16 unk244; /* y speed per frame */
     u8 filler246[0x248 - 0x246];
     s32 gravity; /* taken off velocityZ each frame of a jump */
-    s32 jumpStartZ; /* unk14 + unk18 when the jump started */
+    s32 jumpStartZ; /* posZ + unk18 when the jump started */
     s32 jumpStartHeight; /* unk18 when the jump started */
     s32 jumpVelocity; /* vertical speed the jump started with */
     s32 velocityZ; /* current vertical speed, added to unk18 each frame */
@@ -97,7 +104,11 @@ struct FieldObj
     u8 entry; /* sprite entry from sprite_alloc (see obj_alloc_entry), 0xFF = none */
     u8 filler26F[0x274 - 0x26F];
     u16 unk274;
-    u8 filler276[0x282 - 0x276];
+    u8 filler276[0x278 - 0x276];
+    u16 width; /* 8.8 fixed point */
+    u8 filler27A[0x27C - 0x27A];
+    u16 height; /* 8.8 fixed point */
+    u8 filler27E[0x282 - 0x27E];
     u8 unk282;
     u8 unk283;
     u8 filler284[0x290 - 0x284];

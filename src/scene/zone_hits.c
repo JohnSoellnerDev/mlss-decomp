@@ -290,8 +290,8 @@ u32 boxes_overlap(extents, self, other, zAbove, zBelow)
 {
     if (self->posX / 0x100 - extents[0] <= other->posX / 0x100 && self->posX / 0x100 + extents[1] >= other->posX / 0x100
         && self->posY / 0x100 - extents[3] <= other->posY / 0x100 && self->posY / 0x100 + extents[2] >= other->posY / 0x100
-        && (self->unk14 + self->unk18) / 0x100 - zBelow <= (other->unk14 + other->unk18) / 0x100
-        && (self->unk14 + self->unk18) / 0x100 + zAbove >= (other->unk14 + other->unk18) / 0x100)
+        && (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100
+        && (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
     {
         return 1;
     }
@@ -342,8 +342,8 @@ u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
     }
     if (self->posX / 0x100 - left <= other->posX / 0x100 && self->posX / 0x100 + right >= other->posX / 0x100
         && self->posY / 0x100 - back <= other->posY / 0x100 && self->posY / 0x100 + front >= other->posY / 0x100
-        && (self->unk14 + self->unk18) / 0x100 - zBelow <= (other->unk14 + other->unk18) / 0x100
-        && (self->unk14 + self->unk18) / 0x100 + zAbove >= (other->unk14 + other->unk18) / 0x100)
+        && (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100
+        && (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
     {
         return 1;
     }
@@ -411,7 +411,7 @@ u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
         raw += 0xFF;
     }
     py = (raw << 8) >> 16;
-    z = obj->unk14 + obj->unk18;
+    z = obj->posZ + obj->unk18;
     if ((s32)z < 0)
     {
         z += 0xFF;

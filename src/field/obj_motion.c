@@ -167,7 +167,7 @@ void obj_refresh_dirty(struct FieldObj *obj)
         {
             dirty |= 2;
         }
-        if (obj->unk3C != obj->unk14)
+        if (obj->unk3C != obj->posZ)
         {
             dirty |= 4;
         }
@@ -242,7 +242,7 @@ void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s
     }
     ((struct Flags213Bits *)&obj->flags213)->bit5 = rising;
     obj->jumpFrame = 0;
-    obj->jumpStartZ = obj->unk14 + obj->unk18;
+    obj->jumpStartZ = obj->posZ + obj->unk18;
     obj->jumpStartHeight = obj->unk18;
     pSpeed = &obj->moveSpeed;
     obj->savedMoveSpeed = *pSpeed;
@@ -286,7 +286,7 @@ void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpe
     }
     obj->velocityZ = obj->jumpVelocity;
     obj->jumpFrame = 0;
-    obj->jumpStartZ = obj->unk14 + obj->unk18;
+    obj->jumpStartZ = obj->posZ + obj->unk18;
     obj->jumpStartHeight = obj->unk18;
     pSpeed = &obj->moveSpeed;
     obj->savedMoveSpeed = *pSpeed;
@@ -330,12 +330,12 @@ void motion_obj_step_motion(struct FieldObj *obj)
         }
         else
         {
-            if (obj->unk14 + obj->unk18 <= obj->jumpStartZ)
+            if (obj->posZ + obj->unk18 <= obj->jumpStartZ)
             {
                 obj_reset_move_state(obj);
-                if (obj->unk14 + obj->unk18 < 0)
+                if (obj->posZ + obj->unk18 < 0)
                 {
-                    obj->unk18 = -obj->unk14;
+                    obj->unk18 = -obj->posZ;
                 }
                 return;
             }
@@ -355,7 +355,7 @@ void obj_update_state(struct FieldObj *obj)
     {
         if (obj->jumpFrame >= 0)
         {
-            if (obj->unk14 + obj->unk18 >= obj->unk3C + obj->unk40)
+            if (obj->posZ + obj->unk18 >= obj->unk3C + obj->unk40)
                 obj->action = 2;
             else
                 obj->action = 3;
@@ -727,7 +727,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     if (obj->unk222 == 0xFF)
         return;
     obj->screenX = obj->posX / 256 - camX;
-    obj->screenY = (obj->posY - obj->unk14) / 256 - camY
+    obj->screenY = (obj->posY - obj->posZ) / 256 - camY
         - gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode];
     subX = obj->screenX + obj->unk23A;
     subY = obj->screenY - obj->unk18 / 256 + gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode]
@@ -739,7 +739,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     {
         linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
         if (linked != NULL)
-            obj->unkA = (linked->unk18 - (obj->unk14 - linked->unk14) + linked->unk274) / 256;
+            obj->unkA = (linked->unk18 - (obj->posZ - linked->posZ) + linked->unk274) / 256;
         else
             obj->unkA = 0;
     }

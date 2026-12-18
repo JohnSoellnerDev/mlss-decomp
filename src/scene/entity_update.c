@@ -19,6 +19,7 @@
 #include "struct/ent_desc10.h"
 #include "struct/ent_class.h"
 #include "struct/sub_obj.h"
+#include "struct/field_obj.h"
 
 
 struct Obj
@@ -137,20 +138,10 @@ struct EntRecord
     u8 kind21;
 };
 
-struct EntEntity
-{
-    u8 filler0[0x214];
-    u8 flags214;
-    u8 filler215[0x294 - 0x215];
-    struct EntRecord *record;
-    u8 filler298[0x338 - 0x298];
-    struct EntClass *info;
-};
-
 struct EntObj
 {
     u8 filler0[0x28];
-    struct EntEntity *entries[0x2B];
+    struct FieldObj *entries[0x2B];
     u8 filler0D4[0x10B - 0xD4];
     u8 entryCount;
     u8 filler10C[0x10E - 0x10C];
@@ -186,7 +177,7 @@ void obj_update_entities(struct EntObj *obj)
     u8 rest : 4;
   };
   s32 first;
-  struct EntEntity **slot;
+  struct FieldObj **slot;
   if (obj->listPStart != 0)
   {
     u32 remaining;
@@ -198,22 +189,22 @@ void obj_update_entities(struct EntObj *obj)
       {
         if ((obj->state246 & 0x1C) != 0xC)
         {
-          struct EntEntity *e = *slot;
-          struct EntDesc *d = &e->info->desc;
+          struct FieldObj *e = *slot;
+          struct EntDesc *d = &((struct EntClass *)e->data)->desc;
           d->cb(((u8 *) e) + d->viewOff, &obj->entries[((struct Bits8 *) (&obj->flags208))->b2], 1, 0);
         }
         if (((obj->flags208 & 0x10) == 0) || ((obj->state246 & 0x1C) == 0xC))
         {
-          struct EntEntity *e = *slot;
-          struct EntDesc *d = &e->info->desc;
+          struct FieldObj *e = *slot;
+          struct EntDesc *d = &((struct EntClass *)e->data)->desc;
           u8 *view = ((u8 *) e) + d->viewOff;
           u32 sel = ((struct Bits8 *) (&obj->flags208))->b2;
           d->cb(view, &obj->entries[sel ^ 1], 1, 0);
         }
       }
       {
-        struct EntEntity *e = *slot++;
-        struct EntDesc *d = &e->info->desc;
+        struct FieldObj *e = *slot++;
+        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
         d->cb(((u8 *) e) + d->viewOff, &obj->entries[2], obj->entryCount - 2, 0);
       }
       remaining--;
@@ -221,7 +212,7 @@ void obj_update_entities(struct EntObj *obj)
   }
   if (obj->listAStart != 0)
   {
-    struct EntEntity **slot = &obj->entries[obj->listAStart];
+    struct FieldObj **slot = &obj->entries[obj->listAStart];
     u32 remaining = obj->listACount;
     while (remaining != 0)
     {
@@ -229,8 +220,8 @@ void obj_update_entities(struct EntObj *obj)
       u32 count;
       if ((obj->state246 & 0x1C) == 0xC)
       {
-        struct EntEntity *e = *slot;
-        struct EntDesc *d = &e->info->desc;
+        struct FieldObj *e = *slot;
+        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
         d->cb(((u8 *) e) + d->viewOff, obj->entries, 1, 0);
         sel = 2;
         count = obj->entryCount - 2;
@@ -241,8 +232,8 @@ void obj_update_entities(struct EntObj *obj)
         count = obj->entryCount;
       }
       {
-        struct EntEntity *e = *slot;
-        struct EntDesc *d = &e->info->desc;
+        struct FieldObj *e = *slot;
+        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
         d->cb(((u8 *) e) + d->viewOff, &obj->entries[sel], count, 0);
       }
       remaining--;
@@ -251,7 +242,7 @@ void obj_update_entities(struct EntObj *obj)
   }
   if (obj->listCStart != 0)
   {
-    struct EntEntity **slot = &obj->entries[obj->listCStart];
+    struct FieldObj **slot = &obj->entries[obj->listCStart];
     u32 remaining = obj->listCCount;
     while (remaining != 0)
     {
@@ -268,8 +259,8 @@ void obj_update_entities(struct EntObj *obj)
         count = obj->entryCount - 2;
       }
       {
-        struct EntEntity *e = *slot;
-        struct EntDesc *d = &e->info->desc;
+        struct FieldObj *e = *slot;
+        struct EntDesc *d = &((struct EntClass *)e->data)->desc;
         d->cb(((u8 *) e) + d->viewOff, &obj->entries[sel], count, 0);
       }
       obj_update_flags_from_child((u8 *)(*slot));
@@ -296,14 +287,14 @@ void obj_update_entities(struct EntObj *obj)
     remaining = obj->listB1Count + obj->listB2Count;
     while (remaining != 0)
     {
-      struct EntEntity *e = *slot;
-      if ((e->record->kind21 == 1) && ((e->record->flags12 & 8) != 0))
+      struct FieldObj *e = *slot;
+      if ((((struct EntRecord *)e->sub)->kind21 == 1) && ((((struct EntRecord *)e->sub)->flags12 & 8) != 0))
       {
-        obj_set_sprite_link((struct FieldObj *)e, 0);
-        ((struct Lo3Bits *) (&(*slot)->flags214))->lo3 = 0;
-        obj_load_record((struct Sprite *)(*slot)->record, 0, 0, NULL, 0);
-        ((struct RecBits12 *) (&(*slot)->record->flags12))->b12 = 0;
-        ((struct RecBits12 *) (&(*slot)->record->flags12))->b3 = 0;
+        obj_set_sprite_link(e, 0);
+        ((struct Lo3Bits *) (&(*slot)->state214))->lo3 = 0;
+        obj_load_record((struct Sprite *)(struct EntRecord *)(*slot)->sub, 0, 0, NULL, 0);
+        ((struct RecBits12 *) (&((struct EntRecord *)(*slot)->sub)->flags12))->b12 = 0;
+        ((struct RecBits12 *) (&((struct EntRecord *)(*slot)->sub)->flags12))->b3 = 0;
       }
       remaining--;
       slot++;
@@ -318,7 +309,7 @@ void process_obj_entries(struct EntObj *obj)
 {
     s32 first;
     u32 remaining;
-    struct EntEntity **slot;
+    struct FieldObj **slot;
 
     if (obj->listPStart != 0)
         first = obj->listPStart;
@@ -341,19 +332,19 @@ void process_obj_entries(struct EntObj *obj)
         remaining = obj->entryCount - first;
         while (remaining != 0)
         {
-            obj_advance_motion((struct FieldObj *)(*slot));
+            obj_advance_motion((*slot));
             {
                 /* virtual call: the method gets the entity adjusted by viewOff */
-                struct EntEntity *ent = *slot;
-                struct EntDesc1 *method = &ent->info->desc68;
+                struct FieldObj *ent = *slot;
+                struct EntDesc1 *method = &((struct EntClass *)ent->data)->desc68;
                 method->cb((u8 *)ent + method->viewOff);
             }
             {
-                struct EntEntity *ent = *slot;
-                struct EntDesc3 *method = &ent->info->desc70;
+                struct FieldObj *ent = *slot;
+                struct EntDesc3 *method = &((struct EntClass *)ent->data)->desc70;
                 method->cb((u8 *)ent + method->viewOff, obj->entries, 0);
             }
-            obj_update_state((struct FieldObj *)(*slot));
+            obj_update_state((*slot));
             remaining--;
             slot++;
         }

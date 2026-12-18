@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/flags8.h"
-#include "struct/partner.h"
+#include "struct/field_obj.h"
 #include "struct/mode3.h"
 #include "struct/record.h"
 #include "struct/enemy.h"
@@ -57,7 +57,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *sta
     }
     else
     {
-        struct Partner *partner;
+        struct FieldObj *partner;
         s32 dx;
         s32 dy;
         s32 scale;
@@ -91,7 +91,7 @@ u8 entry_box_check(struct Room *owner, struct Enemy *ent)
     s16 *sensor;
     s16 box[8];
     u8 slot;
-    struct Partner *member;
+    struct FieldObj *member;
     s16 x;
     s16 y;
 
@@ -115,7 +115,7 @@ u8 entry_box_check(struct Room *owner, struct Enemy *ent)
     box[3] = y - sensor[9] * 0x10;  /* top */
     box[1] = x + sensor[10] * 0x10; /* right */
     box[2] = y + sensor[11] * 0x10; /* bottom */
-    return (u8)point_in_box(box, (struct FieldObj *)member, 0x7FFF, 0) == 1;
+    return (u8)point_in_box(box, member, 0x7FFF, 0) == 1;
 }
 
 /* Enemy state: the enemy appears. Picks one of its record's 4 variants (index 0-3) at random, links
@@ -153,7 +153,7 @@ void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     s16 *sensor;
     u8 activeIndex;
     u8 partyIndex;
-    struct Partner *partner;
+    struct FieldObj *partner;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -223,7 +223,7 @@ void enemy_aim_at_entry(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     u8 activeIdx;
     u8 broIdx;
     u32 aboveBro;
-    struct Partner *bro;
+    struct FieldObj *bro;
 
     ai = (u8 *)ent + 0x58;
     rec = ent->rec;
@@ -258,7 +258,7 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     struct Record *rec;
     s16 *sensor;
     u8 activeIdx;
-    struct Partner *partner;
+    struct FieldObj *partner;
     s32 dx;
     s32 dy;
     s32 dist;
@@ -280,7 +280,7 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     else
     {
-        partner = *(struct Partner **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
+        partner = *(struct FieldObj **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
     }
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;

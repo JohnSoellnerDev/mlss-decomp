@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/enemy.h"
 #include "struct/flags8.h"
-#include "struct/partner.h"
+#include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/mode3.h"
 #include "struct/record.h"
@@ -43,7 +43,7 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     u32 rise;
     u8 activeIdx;
     u8 broIdx;
-    struct Partner *bro;
+    struct FieldObj *bro;
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
@@ -136,7 +136,7 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     u32 scale;
     u32 rise;
     u8 activeIdx;
-    struct Partner *bro;
+    struct FieldObj *bro;
     s32 dx;
     s32 dy;
     s32 len;
@@ -154,7 +154,7 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
-        bro = *(struct Partner **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
+        bro = *(struct FieldObj **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
     dx = bro->posX - ent->posX;
     dy = bro->posY - ent->posY;
     dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 0x10);
@@ -166,7 +166,7 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
-        bro = *(struct Partner **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
+        bro = *(struct FieldObj **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
     ent->unk214.bits.mode = 1;
@@ -241,7 +241,7 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
-    if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 && ((struct Partner *)owner->entries[0])->unk4 == 4) || ((struct Partner *)owner->entries[1])->unk4 == 4)
+    if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 && ((struct FieldObj *)owner->entries[0])->action == 4) || ((struct FieldObj *)owner->entries[1])->action == 4)
     {
         if (find_active_entry(owner, &broIdx) != 0)
         {
@@ -249,7 +249,7 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
             ((struct Flags8 *)(ai + 0x180))->bit1 = 1;
         }
     }
-    if (((struct Partner *)owner->subA)->unk18 == 0 && ((struct Partner *)owner->subB)->unk18 == 0)
+    if (((struct FieldObj *)owner->subA)->unk18 == 0 && ((struct FieldObj *)owner->subB)->unk18 == 0)
     {
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }
@@ -265,7 +265,7 @@ void set_box_flag_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     s16 *sensor;
     s16 box[8];
     u8 activeSlot;
-    struct Partner *partner;
+    struct FieldObj *partner;
 
     sensor = ent->sensor;
     if (find_active_entry(owner, &activeSlot) == 0)
@@ -281,7 +281,7 @@ void set_box_flag_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         sensor++;
         box[1] = *sensor * 0x10 + 0x20;
         box[2] = sensor[1] * 0x10 + 0x20;
-        if (point_in_box(box, (struct FieldObj *)partner, 0x7FFF, 0) == 0)
+        if (point_in_box(box, partner, 0x7FFF, 0) == 0)
         {
             ((struct Flags8 *)&ent->unk1D8)->bit0 = 0;
         }
@@ -328,7 +328,7 @@ void enemy_start_fall(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 broIdx;
-    struct Partner *bro;
+    struct FieldObj *bro;
 
     ent->unk18 = ent->unk18 - ent->unk2DC;
     if ((*(u32 *)&ent->unk24 & 0x18000) != 0)
@@ -381,7 +381,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
     }
     else
     {
-        struct Partner *partner;
+        struct FieldObj *partner;
         s32 dx;
         s32 dy;
         s32 scale;
@@ -418,7 +418,7 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
     struct Sprite *sprite;
     s16 box[8];
     u8 slot;
-    struct Partner *partner;
+    struct FieldObj *partner;
     s16 pixX;
     s16 pixY;
     u8 *handler;
@@ -429,8 +429,8 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
     flags = &ent->unk1D8;
     sprite->animSpeed = (s32)((u32)*flags << 30) < 0 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
-    if (((s32)((u32)*flags << 29) >= 0 && (s32)((u32)*flags << 30) >= 0 && ((struct Partner *)owner->entries[0])->unk4 == 4)
-        || ((struct Partner *)owner->entries[1])->unk4 == 4)
+    if (((s32)((u32)*flags << 29) >= 0 && (s32)((u32)*flags << 30) >= 0 && ((struct FieldObj *)owner->entries[0])->action == 4)
+        || ((struct FieldObj *)owner->entries[1])->action == 4)
     {
         if (find_active_entry(owner, &slot) != 0)
         {
@@ -443,13 +443,13 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
             sensor++;
             box[1] = pixX + sensor[0] * 0x10;
             box[2] = pixY + sensor[1] * 0x10;
-            if ((u8)point_in_box(box, (struct FieldObj *)partner, 0x7FFF, 0))
+            if ((u8)point_in_box(box, partner, 0x7FFF, 0))
             {
                 ((struct Flags8 *)(ai + 0x180))->bit1 = 1;
             }
         }
     }
-    if (((struct Partner *)owner->subA)->unk18 == 0 && ((struct Partner *)owner->subB)->unk18 == 0)
+    if (((struct FieldObj *)owner->subA)->unk18 == 0 && ((struct FieldObj *)owner->subB)->unk18 == 0)
     {
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }

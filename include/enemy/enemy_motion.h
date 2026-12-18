@@ -9,7 +9,7 @@ struct Enemy;
 struct Box6;
 struct Obj;
 struct Room;
-struct Partner;
+struct FieldObj;
 struct State;
 struct Vec3;
 
@@ -36,7 +36,7 @@ void load_part_offsets(struct Enemy *obj, s16 index);
 u8 advance_move_step(void *ctx, struct Enemy *obj);
 u32 position_blocked(struct Room *owner, struct Enemy *obj, u32 x, u32 y, u32 z);
 u32 div_scaled_fixed(u32 frames, u32 dist, u32 height, u32 speed);
-struct Partner *owner_entry(struct Room *owner, u16 index);
+struct FieldObj *owner_entry(struct Room *owner, u16 index);
 void load_hop_entry(struct Enemy *ent, s16 index);
 void set_timer_from_table(struct Enemy *ent, s16 index);
 void load_hit_box_bytes(struct Enemy *ent, s16 index);
