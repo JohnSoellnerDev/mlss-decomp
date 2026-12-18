@@ -574,8 +574,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 memcpy(counts, gMenuListCounts, 2);
                 owned[0] = gParty->gearCount;
                 owned[1] = gParty->gearCCount;
-                slots[0] = (u8 *)gParty->gearOrder;
-                slots[1] = (u8 *)gParty->gearCOrder;
+                slots[0] = gParty->gearOrder;
+                slots[1] = gParty->gearCOrder;
                 obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0((struct Sprite *)obj->hand30);
                 if (obj->broBC != 0xFF)

@@ -40,14 +40,14 @@ s32 pair_start_pose_then_place(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
     s32 pose;
-    u8 *record;
+    struct BroStats *record;
     struct World *world;
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
 
     data = body->part;
     pose = data->slot;
-    record = *party - (pose * 0x3C + 0x3C);
-    data->damageScale = *(u16 *)(record + 0x2A);
+    record = (*party)->bros - (pose + 1);
+    data->damageScale = record->unk2A;
     world = gWorld;
     hero_a_body = &world->slots[HERO_SLOT_A]->body;
     hero_b_body = &world->slots[HERO_SLOT_B]->body;

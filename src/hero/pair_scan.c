@@ -2232,15 +2232,15 @@ void hero_b_wait_idle(struct Actor *body)
 u32 hero_pair_init_pose_partner(struct Actor *body)
 {
     struct ActorPart *data;
-    u8 *poseRecord;
+    struct BroStats *poseRecord;
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
     const u8 *anim;
 
-    poseRecord = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    poseRecord = gParty->bros - (body->part->slot + 1);
     data = body->part;
-    data->damageScale = *(u16 *)(poseRecord + 0x2A);
+    data->damageScale = poseRecord->unk2A;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
@@ -2276,8 +2276,8 @@ void hero_pair_pose_b_mode(struct Actor *body)
 
     gWorld->unk0E = 3;
     gWorld->mode.bits.hi2 =
-        (((struct PartyFlagsLow6 *)(u8 *)gParty + 0xB)->low6 & 1)
-        + (((struct PartyFlagsHigh6 *)(u8 *)gParty + 0xD)->high6 & 1) * 2;
+        (((struct PartyFlagsLow6 *)((u8 *)gParty + 0xB))->low6 & 1)
+        + (((struct PartyFlagsHigh6 *)((u8 *)gParty + 0xD))->high6 & 1) * 2;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;

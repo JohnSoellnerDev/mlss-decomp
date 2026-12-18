@@ -382,16 +382,16 @@ void noop_after_visible_action_9(struct Actor *body)
  * pair_place_targets. Schedules the partner's pose task. */
 u32 pair_begin(struct Actor *body)
 {
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
     struct ActorPart *data = body->part;
     struct Actor *partner;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
     const u8 *anim;
-    u8 *entry;
+    struct BroStats *entry;
 
-    entry = *party - (data->slot * 0x3C + 0x3C);
-    data->damageScale = *(u16 *)(entry + 0x2A);
+    entry = (*party)->bros - (data->slot + 1);
+    data->damageScale = entry->unk2A;
     hero_a_body = &gWorld->slots[6]->body;
     hero_b_body = &gWorld->slots[7]->body;
     partner = body->owner;

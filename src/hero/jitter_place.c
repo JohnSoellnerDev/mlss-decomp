@@ -3489,15 +3489,15 @@ void hero_b_step_active_to_176c(struct Actor *body)
 u32 hero_pair_start_store_pose(struct Actor *body)
 {
     struct ActorPart *data;
-    u8 *partyRec;
+    struct BroStats *partyRec;
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;
     const u8 *anim;
 
-    partyRec = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    partyRec = gParty->bros - (body->part->slot + 1);
     data = body->part;
-    data->damageScale = *(u16 *)(partyRec + 0x2A);
+    data->damageScale = partyRec->unk2A;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;

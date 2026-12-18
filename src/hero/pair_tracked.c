@@ -39,15 +39,15 @@
 u32 hero_pair_start_with_pose(struct Actor *body)
 {
     struct ActorPart *data;
-    u8 *record;
+    struct BroStats *record;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
     struct Actor *partner;
     const u8 *anim;
 
-    record = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    record = gParty->bros - (body->part->slot + 1);
     data = body->part;
-    data->damageScale = *(u16 *)(record + 0x2A);
+    data->damageScale = record->unk2A;
     hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
@@ -100,8 +100,8 @@ void hero_pair_place_both_tracked(struct Actor *body)
     world->unk0E = 7;
     /* world mode bits 6-7 from the low bits of the party flags at 0x47 and 0x49 */
     gWorld->mode.bits.hi2 =
-        (((struct PoseByte47 *)(u8 *)gParty + 0x47)->low6 & 1)
-        + (((struct PoseByte49 *)(u8 *)gParty + 0x49)->high6 & 1) * 2;
+        (((struct PoseByte47 *)((u8 *)gParty + 0x47))->low6 & 1)
+        + (((struct PoseByte49 *)((u8 *)gParty + 0x49))->high6 & 1) * 2;
     set_slot_value(0x53, -1);
 
     /* hero A */

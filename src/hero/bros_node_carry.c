@@ -52,14 +52,14 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
     s32 pose;
-    u8 *poseRecord;
+    struct BroStats *poseRecord;
     struct World *world;
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
 
     data = body->part;
     pose = data->slot;
-    poseRecord = *party - (pose * 60 + 0x3C);
-    data->damageScale = *(u16 *)(poseRecord + 0x2A);
+    poseRecord = (*party)->bros - (pose + 1);
+    data->damageScale = poseRecord->unk2A;
     world = gWorld;
     bodyA = &world->slots[HERO_SLOT_A]->body;
     bodyB = &world->slots[HERO_SLOT_B]->body;
@@ -742,14 +742,14 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
     s32 pose;
-    u8 *poseRecord;
+    struct BroStats *poseRecord;
     struct World *world;
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
 
     data = body->part;
     pose = data->slot;
-    poseRecord = *party - (pose * 60 + 0x3C);
-    data->damageScale = *(u16 *)(poseRecord + 0x2A);
+    poseRecord = (*party)->bros - (pose + 1);
+    data->damageScale = poseRecord->unk2A;
     world = gWorld;
     heroA = &world->slots[HERO_SLOT_A]->body;
     heroB = &world->slots[HERO_SLOT_B]->body;

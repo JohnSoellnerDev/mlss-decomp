@@ -162,13 +162,13 @@ s32 dispatch_slot_jump(struct HoldActor *obj)
  * cleared, and its data's slotValue is the stat at +0x2A of the second bro's gParty record (0x3C in). */
 s32 slot_begin_c(struct HoldActor *obj)
 {
-    u8 *bro;
+    struct BroStats *bro;
 
     obj->anim = gAnim374;
-    bro = (u8 *)gParty + 0x3C;
+    bro = &gParty->bros[1];
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
-    obj->data->slotValue = *(u16 *)(bro + 0x2A);
+    obj->data->slotValue = bro->unk2A;
     obj->state = hold_orbit_start_jump_arc_c;
     return 1;
 }
@@ -177,13 +177,13 @@ s32 slot_begin_c(struct HoldActor *obj)
    copies the party's u16 at 0x2A into its data's slot value, and moves to hold_orbit_start_jump_arc_d. */
 s32 slot_begin_d(struct HoldActor *obj)
 {
-    u8 *entry;
+    struct BroStats *entry;
 
     obj->anim = gAnim278;
-    entry = (u8 *)gParty;
+    entry = gParty->bros;
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
-    obj->data->slotValue = *(u16 *)(entry + 0x2A);
+    obj->data->slotValue = entry->unk2A;
     obj->state = hold_orbit_start_jump_arc_d;
     return 1;
 }
@@ -359,14 +359,14 @@ s32 dispatch_slot_list(struct HoldActor *obj)
 u32 random_jump_setup_list_slot_a(struct Actor *obj)
 {
     struct ActorPart *data;
-    u8 *luigi;
+    struct BroStats *luigi;
 
     obj->anim = gAnim374;
-    luigi = (u8 *)gParty + PARTY_HERO_SIZE;
+    luigi = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = (struct ActorPart *)obj->part;
-    data->damageScale = *(u16 *)(luigi + 0x2A);
+    data->damageScale = luigi->unk2A;
     obj->state = random_jump_start_jump_arc_a;
     return 1;
 }
@@ -376,14 +376,14 @@ u32 random_jump_setup_list_slot_a(struct Actor *obj)
 u32 random_jump_setup_list_slot_b(struct Actor *obj)
 {
     struct ActorPart *data;
-    u8 *mario;
+    struct BroStats *mario;
 
     obj->anim = gAnim278;
-    mario = (u8 *)gParty;
+    mario = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = (struct ActorPart *)obj->part;
-    data->damageScale = *(u16 *)(mario + 0x2A);
+    data->damageScale = mario->unk2A;
     obj->state = random_jump_start_jump_arc_b;
     return 1;
 }
@@ -540,13 +540,13 @@ u32 dispatch_slot_begin_hold(struct Actor *obj)
    switches, plays the wind-up in Luigi's animation set and hands over to random_jump_timer_arc_c. */
 u32 begin_hold_a(struct Actor *obj)
 {
-    u8 *entry;
+    struct BroStats *entry;
 
     obj->anim = gAnim374;
-    entry = (u8 *)gParty + PARTY_HERO_SIZE;
+    entry = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    ((struct ActorPart *)obj->part)->damageScale = *(u16 *)(entry + 0x2A);
+    ((struct ActorPart *)obj->part)->damageScale = entry->unk2A;
     sprite_set_action((struct SpriteObj *)obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->sprite->animSpeed = 0x60;
     obj->param9C = 1;
@@ -559,13 +559,13 @@ u32 begin_hold_a(struct Actor *obj)
  * result to 0x60 and a one-frame timer, then moves on to random_jump_timer_arc_d. */
 u32 begin_hold_b(struct Actor *obj)
 {
-    u8 *lead;
+    struct BroStats *lead;
 
     obj->anim = gAnim278;
-    lead = (u8 *)gParty;
+    lead = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    *(u32 *)((u8 *)obj->part + 0x114) = *(u16 *)(lead + 0x2A);
+    *(u32 *)((u8 *)obj->part + 0x114) = lead->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x60;
     obj->param9C = 1;

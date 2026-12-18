@@ -33,16 +33,16 @@
  * hero_a_go_to_partner. Schedules the partner's pose task. */
 u32 hero_pair_start(struct Actor *body)
 {
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
     struct ActorPart *data = body->part;
     struct Actor *partner;
     struct Actor *hero_a_body;
     struct Actor *hero_b_body;
     u32 anim;
-    u8 *entry;
+    struct BroStats *entry;
 
-    entry = *party - (data->slot * 0x3C + 0x3C);
-    data->damageScale = *(u16 *)(entry + 0x2A);
+    entry = (*party)->bros - (data->slot + 1);
+    data->damageScale = entry->unk2A;
     hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
@@ -698,15 +698,15 @@ void hero_a_show_anim_0(struct Actor *body)
 u32 pair_meet_hero_pair_start_b(struct Actor *body)
 {
     struct ActorPart *data;
-    u8 *party_rec;
+    struct BroStats *party_rec;
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;
     const u8 *anim;
 
-    party_rec = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    party_rec = gParty->bros - (body->part->slot + 1);
     data = body->part;
-    data->damageScale = *(u16 *)(party_rec + 0x2A);
+    data->damageScale = party_rec->unk2A;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;

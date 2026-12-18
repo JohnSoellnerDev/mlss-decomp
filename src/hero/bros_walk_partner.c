@@ -1503,14 +1503,14 @@ u32 pair_start_pose(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
     s32 poseIndex;
-    u8 *partyRecord;
+    struct BroStats *partyRecord;
     struct World *world;
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
 
     data = body->part;
     poseIndex = data->slot;
-    partyRecord = *party - (poseIndex * 60 + 0x3C);
-    data->damageScale = *(u16 *)(partyRecord + 0x2A);
+    partyRecord = (*party)->bros - (poseIndex + 1);
+    data->damageScale = partyRecord->unk2A;
     world = gWorld;
     body_a = &world->slots[HERO_SLOT_A]->body;
     body_b = &world->slots[HERO_SLOT_B]->body;

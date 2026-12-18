@@ -869,16 +869,16 @@ void enter_body_speed_z_step(struct Actor *body)
  * slot50 and count, sets hero_b_place_with_effect as the state, and schedules the pose task. */
 u32 hero_pair_setup_pose(struct Actor *body)
 {
-    u8 **party = (u8 **)&gParty;
+    struct Party **party = &gParty;
     struct ActorPart *data = body->part;
     struct Actor *partner;
     struct Actor *body_a;
     struct Actor *body_b;
     u32 anim;
-    u8 *record;
+    struct BroStats *record;
 
-    record = *party - (data->slot * 0x3C + 0x3C);
-    data->damageScale = *(u16 *)(record + 0x2A);
+    record = (*party)->bros - (data->slot + 1);
+    data->damageScale = record->unk2A;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;

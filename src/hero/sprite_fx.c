@@ -3661,15 +3661,15 @@ u32 hero_pair_setup(struct Actor *body)
     struct Actor *hero_b_body;
     struct Actor *partner;
     const u8 *anim;
-    u8 **party;
-    u8 *entry;
+    struct Party **party;
+    struct BroStats *entry;
     s32 pose;
 
-    party = (u8 **)&gParty;
+    party = &gParty;
     data = body->part;
     pose = data->slot;
-    entry = *party - ((((pose << 4) - pose) << 2) + 0x3C);
-    data->damageScale = *(u16 *)(entry + 0x2A);
+    entry = (*party)->bros - (pose + 1);
+    data->damageScale = entry->unk2A;
     hero_a = gWorld->slots[HERO_SLOT_A];
     hero_a_body = &hero_a->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
@@ -3712,7 +3712,7 @@ void hero_pair_place_finish_ab(struct Actor *body)
     gWorld->unk0E = 5;
     /* world mode bits 6-7 from a party flag bit at 0x46 and one at 0x48 */
     gWorld->mode.bits.hi2 =
-        (((struct PartyByteA *)(u8 *)gParty + 0x46)->high6 & 1)
+        (((struct PartyByteA *)((u8 *)gParty + 0x46))->high6 & 1)
         + ((((u32)*(u16 *)((u8 *)gParty + 0x48) << 22) >> 26) & 1) * 2;
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;

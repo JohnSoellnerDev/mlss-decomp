@@ -60,13 +60,13 @@ u32 random_jump_a(struct Actor *obj)
     s32 waitFrames;
     s32 root;
     s32 (*isqrt)(u32);
-    u8 *hero;
+    struct BroStats *hero;
 
     obj->anim = gAnim278;
-    hero = (u8 *)gParty;
+    hero = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    obj->part->damageScale = *(u16 *)(hero + 0x2A);
+    obj->part->damageScale = hero->unk2A;
     waitFrames = rand_below(6, mt19937_next()) + 4;
     if (waitFrames != 0)
     {
@@ -97,13 +97,13 @@ u32 random_jump_b(struct Actor *obj)
     s32 waitFrames;
     s32 root;
     s32 (*isqrt)(u32);
-    u8 *hero;
+    struct BroStats *hero;
 
     obj->anim = gAnim374;
-    hero = (u8 *)gParty + PARTY_HERO_SIZE;
+    hero = &gParty->bros[1];
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    obj->part->damageScale = *(u16 *)(hero + 0x2A);
+    obj->part->damageScale = hero->unk2A;
     waitFrames = rand_below(22, mt19937_next()) + 10;
     if (waitFrames != 0)
     {
@@ -972,18 +972,18 @@ s32 hold_orbit_random_pause_jump_a(struct Obj *obj)
 {
     struct Sprite *pose;
     struct ActorPart *data;
-    u8 *party;
+    struct BroStats *party;
     u32 delay;
     void (*next)(struct Obj *);
     u32 (*sqrt)(u32);
     s32 root;
 
     obj->anim = (u32)gAnim278;
-    party = (u8 *)gParty; /* entry 0 */
+    party = gParty->bros; /* entry 0 */
     ((struct ObjFlagBits *)&obj->flags)->switchB = 0;
     ((struct ObjFlagBits *)&obj->flags)->switchA = 0;
     data = obj->data;
-    data->damageScale = *(u16 *)(party + 0x2A);
+    data->damageScale = party->unk2A;
     delay = rand_below(8, mt19937_next()) + 8;
     if (delay != 0)
     {
@@ -1012,19 +1012,19 @@ s32 hold_orbit_random_pause_jump_b(struct Obj *obj)
 {
     struct Sprite *pose;
     struct ActorPart *data;
-    u8 *party;
+    struct BroStats *party;
     u32 delay;
     void (*next)(struct Obj *);
     u32 (*sqrt)(u32);
     s32 root;
 
     obj->anim = (u32)gAnim374;
-    party = (u8 *)gParty;
-    party += 0x3C; /* entry 1 */
+    party = gParty->bros;
+    party++; /* entry 1 */
     ((struct ObjFlagBits *)&obj->flags)->switchB = 0;
     ((struct ObjFlagBits *)&obj->flags)->switchA = 0;
     data = obj->data;
-    data->damageScale = *(u16 *)(party + 0x2A);
+    data->damageScale = party->unk2A;
     delay = rand_below(0x16, mt19937_next()) + 0xA;
     if (delay != 0)
     {
@@ -2532,16 +2532,16 @@ void hold_decay_dispatch_slot_spawn(struct Actor *obj)
 u32 hold_decay_random_pause_jump_a(struct Actor *obj)
 {
     s32 delay;
-    u8 *member;
+    struct BroStats *member;
     struct ActorPart *data;
 
     obj->anim = gAnim374;
-    member = (u8 *)gParty;
-    member += 0x3C; /* entry 1 */
+    member = gParty->bros;
+    member++; /* entry 1 */
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;
-    data->damageScale = *(u16 *)(member + 0x2A);
+    data->damageScale = member->unk2A;
     delay = rand_below(5, mt19937_next()) + 10;
     if (delay != 0)
     {
@@ -2563,15 +2563,15 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
 u32 hold_decay_random_pause_jump_b(struct Actor *obj)
 {
     s32 delay;
-    u8 *member;
+    struct BroStats *member;
     struct ActorPart *data;
 
     obj->anim = gAnim278;
-    member = (u8 *)gParty;
+    member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;
-    data->damageScale = *(u16 *)(member + 0x2A);
+    data->damageScale = member->unk2A;
     delay = rand_below(6, mt19937_next()) + 2;
     if (delay != 0)
     {

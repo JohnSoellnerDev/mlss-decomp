@@ -107,7 +107,7 @@ struct WorldView
    switches obj to state_pair_setup_motion and queues the partner's pose task. */
 u32 pair_begin_setup(struct Actor *obj)
 {
-    u8 *record = (u8 *)gParty - (obj->part->slot * 0x3C + 0x3C);
+    struct BroStats *record = gParty->bros - (obj->part->slot + 1);
     struct ActorPart *heroA;
     struct ActorPart *heroB;
     struct Actor *bodyA;
@@ -115,7 +115,7 @@ u32 pair_begin_setup(struct Actor *obj)
     struct Actor *partner;
     const u8 *anim;
 
-    obj->part->damageScale = *(u16 *)(record + 0x2A);
+    obj->part->damageScale = record->unk2A;
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
     heroB = gWorld->slots[HERO_SLOT_B];
@@ -660,7 +660,7 @@ void child_release_when_empty(struct Actor *obj)
    pair_sum_offsets with the partner's pose task scheduled. */
 u32 pair_begin_setup_b(struct Actor *obj)
 {
-    u8 *member = (u8 *)gParty - (obj->part->slot * 0x3C + 0x3C);
+    struct BroStats *member = gParty->bros - (obj->part->slot + 1);
     struct ActorPart *heroA;
     struct ActorPart *heroB;
     struct Actor *bodyA;
@@ -668,7 +668,7 @@ u32 pair_begin_setup_b(struct Actor *obj)
     struct Actor *partner;
     const u8 *anim;
 
-    obj->part->damageScale = *(u16 *)(member + 0x2A);
+    obj->part->damageScale = member->unk2A;
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
     heroB = gWorld->slots[HERO_SLOT_B];

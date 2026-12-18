@@ -82,15 +82,15 @@ struct PartyFlags44
 u32 pair_arrive_hero_pair_start_b(struct Actor *body)
 {
     struct ActorPart *data;
-    u8 *poseRecord;
+    struct BroStats *poseRecord;
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;
     const u8 *anim;
 
-    poseRecord = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    poseRecord = gParty->bros - (body->part->slot + 1);
     data = body->part;
-    data->damageScale = *(u16 *)(poseRecord + 0x2A);
+    data->damageScale = poseRecord->unk2A;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;

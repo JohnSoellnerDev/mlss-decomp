@@ -2510,13 +2510,13 @@ void dispatch_slot_orbit(struct HoldActor *obj)
    u16 at +0x2A into the data's slotValue, and start a 6-frame wait before the jump arc. */
 s32 slot_begin_a(struct HoldActor *obj)
 {
-    u8 *member;
+    struct BroStats *member;
 
     obj->anim = gAnim374;
-    member = (u8 *)gParty + 0x3C;
+    member = &gParty->bros[1];
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
-    obj->data->slotValue = *(u16 *)(member + 0x2A);
+    obj->data->slotValue = member->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x204D, 0);
     obj->pose->result = 0x10;
     obj->timer = 6;
@@ -2529,13 +2529,13 @@ s32 slot_begin_a(struct HoldActor *obj)
    pose result and waits 2 frames in timer_wait_b. */
 s32 slot_begin_b(struct HoldActor *obj)
 {
-    u8 *party;
+    struct BroStats *party;
 
     obj->anim = gAnim278;
-    party = (u8 *)gParty;
+    party = gParty->bros;
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
-    obj->data->slotValue = *(u16 *)(party + 0x2A);
+    obj->data->slotValue = party->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
     obj->pose->result = 0x30;
     obj->timer = 2;
