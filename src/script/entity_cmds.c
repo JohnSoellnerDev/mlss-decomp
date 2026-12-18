@@ -900,21 +900,21 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
 }
 
 
-/* gEffectState's key filters (+0x554) and the flag byte after them (+0x55A). */
+/* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */
 struct EffectKeyState
 {
     u8 filler0[0x548];
     u8 unk548;
     u8 filler549[0x554 - 0x549];
     u16 keys[3];
-    u8 bit0 : 1;
-    u8 keySet : 1;  /* a key filter is set */
-    u8 slot0 : 1;   /* the key was set for slot 0 */
-    u8 mode : 3;
-    u8 bros : 2;    /* bros 0 and 1 marked themselves */
-    u8 bit0_55B : 1;
-    u8 motionSlots : 4; /* motion slots (+0x2A0) in use, see set_motion_slot */
-    u8 rest55B : 3;
+    u16 bit0 : 1;
+    u16 keySet : 1;  /* a key filter is set */
+    u16 slot0 : 1;   /* the key was set for slot 0 */
+    u16 mode : 3;
+    u16 bros : 2;    /* bros 0 and 1 marked themselves */
+    u16 bit0_55B : 1;
+    u16 motionSlots : 4; /* motion slots (+0x2A0) in use, see set_motion_slot */
+    u16 rest55B : 3;
 };
 
 
@@ -961,16 +961,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
             }
             else
             {
-                u8 *src = &((struct EffectKeyState *)gEffectState)->unk548;
-                u8 *flagByte = (u8 *)gEffectState + 0x55A;
-                register u8 mask asm("r0") = 7;
-                u32 mode = (mask & *src) << 3;
-                u32 flags = *flagByte;
-                s32 cleared = ~0x38;
-
-                cleared &= flags;
-                cleared |= mode;
-                *flagByte = cleared;
+                ((struct EffectKeyState *)gEffectState)->mode = ((struct EffectKeyState *)gEffectState)->unk548;
             }
         }
         ((struct EffectKeyState *)gEffectState)->slot0 = (slot == 0);

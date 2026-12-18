@@ -527,18 +527,17 @@ u32 cmd_copy_if_flag(struct OwnerObj *owner, u32 *dst, s32 *args)
 }
 extern const u8 gSlotTableTag[];
 
+/* gEffectState's flag bits at +0x55A */
+struct EffectFlags
+{
+    u8 filler0[0x55A];
+    u16 bit0 : 1;
+};
+
 /* Script command: sets bit 0 of the global flags byte (gEffectState + 0x55A) to the low bit of args[0]. Returns 1. */
 u32 cmd_set_global_flag(u32 unused0, u32 unused1, u8 *args)
 {
-    u8 *flags = gEffectState + 0x55A;
-    register u8 mask asm("r0") = 1;
-    u32 bit = mask & *args;
-    u32 old = *flags;
-    s32 value = ~1;
-
-    value &= old;
-    value |= bit;
-    *flags = value;
+    ((struct EffectFlags *)gEffectState)->bit0 = *args;
     return 1;
 }
 
@@ -617,20 +616,15 @@ u32 cmd_find_slot(u8 *owner, u8 *objRef, u32 *out, u32 *rec, u32 kindArg, u32 co
  * (cmd[0] == 0) or clears (cmd[0] == 1) bit 2 (0x4) of its u16 flags at 0xF8. Always returns 1. */
 u32 cmd_set_clear_flag4(u8 *owner, u32 unused, u32 *cmd)
 {
-    u32 index = cmd[1];
-    u32 list = *(u32 *)(owner + 0x14);
-    register u8 *obj asm("r0") = *(u8 **)(list + 4 * index + 0x28);
-    u16 *flags;
+    struct Entity *obj = ((struct Entity **)(*(u8 **)(owner + 0x14) + 0x28))[cmd[1]];
 
     switch (cmd[0])
     {
     case 0:
-        flags = (u16 *)(obj + 0xF8);
-        ((struct { u16 v; } *)flags)->v |= 4;
+        obj->unkF8 |= 4;
         break;
     case 1:
-        flags = (u16 *)(obj + 0xF8);
-        *flags &= 0xFFFB;
+        obj->unkF8 &= ~4;
         break;
     }
     return 1;

@@ -1111,19 +1111,12 @@ s32 transition_scene_step(struct TransScene *game)
             visible = 0;
         if (visible)
         {
-            union { u8 v; } __attribute__((packed)) cur;
-            u8 bit;
-            register u32 one asm("r0");
-            s32 on;
+            s32 on = obj->flags2E & 1;
 
-            cur.v = obj->flags2E;
-            bit = 1;
-            one = 1;
-            on = (u8)one & cur.v;
             flags = &obj->flags2E;
             if (!on)
             {
-                *flags = bit | *flags;
+                obj->flags2E |= 1;
                 obj->table->update((u8 *)obj + obj->table->off10, 0, 0, &game->scrollX, 3);
             }
         }
