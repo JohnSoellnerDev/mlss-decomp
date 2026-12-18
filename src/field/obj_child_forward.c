@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/sprite.h"
 #include "struct/lo3_bits.h"
-#include "struct/sprite_rec.h"
 #include "struct/half_bit0.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit5.h"
@@ -120,7 +119,7 @@ struct Obj
     u8 filler260[0x274 - 0x260];
     u16 unk274;
     u8 filler276[0x294 - 0x276];
-    struct SpriteRec *sprite294;
+    struct Sprite *sprite294;
     u8 filler298[0x2B5 - 0x298];
     u8 unk2B5;
     u8 filler2B6[0x338 - 0x2B6];
@@ -490,7 +489,7 @@ void obj_refresh_child_sprite(struct Obj *obj)
 
     ((struct HalfBit0 *)&*((u8 *)obj + 0x20C))->bit0 = 0;
     ((struct SpinRecoverBits *)((u8 *)obj + 0x33C))->mid12 = 1;
-    ((struct HalfBit4 *)&obj->sprite294->bits12)->bit4 = 1;
+    ((struct HalfBit4 *)&obj->sprite294->flags.byte)->bit4 = 1;
     refreshSlot = (struct VtEntry *)((u8 *)obj->vtable338 + 0x80);
     refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);
     child = obj->child344;
@@ -499,7 +498,7 @@ void obj_refresh_child_sprite(struct Obj *obj)
         struct VtEntry *childRefresh;
 
         ((struct HalfBit0 *)((u8 *)child + 0x20C))->bit0 = 0;
-        ((struct HalfBit4 *)&obj->child344->sprite294->bits12)->bit4 = 1;
+        ((struct HalfBit4 *)&obj->child344->sprite294->flags.byte)->bit4 = 1;
         linked = obj->child344;
         childRefresh = (struct VtEntry *)((u8 *)linked->vtable338 + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);

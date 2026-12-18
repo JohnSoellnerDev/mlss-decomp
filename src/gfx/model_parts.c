@@ -661,7 +661,7 @@ struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
     u32 prio4;
 
     obj = (struct PartObj *)create_obj_de4(0, id, mode, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj, variant, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj, variant, -1, NULL, 0);
     prio = attr & 3;
     flags = obj->unk1F;
     flags = (flags & -4) | prio;

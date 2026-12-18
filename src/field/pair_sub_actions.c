@@ -499,7 +499,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                     sprite = unit->sprite;
                     kind = sprite->byte21;
                     phase = kind % 5;
-                    obj_load_record((struct Sprite *)sprite, (u8)phase + 5, 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)sprite, (u8)phase + 5, 0, NULL, 0);
                 }
                 goto offs;
             case 2:
@@ -848,7 +848,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
             for (pair = gRecPairs, i = 0; i < 4; i++, pair++)
             {
                 if (pair->frame == sub->field355)
-                    obj_load_record((struct Sprite *)sub->ctl36C, pair->rec, 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)sub->ctl36C, pair->rec, 0, NULL, 0);
             }
         }
         if (*obj->keys & sub->frames->keys)
@@ -872,12 +872,12 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
             sub->field355 = 0x28;
         ((struct StateLo3 *)&sub->stateWord214)->lo3 = 0;
         sub->state = 0xC;
-        obj_load_record((struct Sprite *)sub->ctl36C, 5, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)sub->ctl36C, 5, 0, NULL, 0);
         ((struct CtlBits12 *)&sub->ctl36C->byte12)->mode = 1;
         break;
     case 12:
         if (sub->ctl36C->byte21 == 5 && (sub->ctl36C->byte12 & 8))
-            obj_load_record((struct Sprite *)sub->ctl36C, 6, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)sub->ctl36C, 6, 0, NULL, 0);
         if (sub->field355 != 0 && --sub->field355 == 0)
         {
             obj_enter_stage3_unlink((struct UnitObj *)sub);
@@ -945,7 +945,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         entry = step & 0x7F;
         id = gIdTable14b4[entry + ((sub->field359 >> 5) << 1)];
         obj_set_id((struct UnitObj *)sub, id);
-        obj_load_record((struct Sprite *)sub->sprite, recA, recB, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)sub->sprite, recA, recB, NULL, 0);
         sub->sprite->half6 = gIdTable14b4[(entry + ((sub->field359 >> 5) << 1)) + 1];
         if (last != 0)
         {
@@ -1053,7 +1053,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         spriteIndex = frameCode & 0x7F;
         spriteId = gPairSpriteIdTable[spriteIndex + ((pair->subA->field359 >> 5) << 1)];
         obj_set_id((struct UnitObj *)pair->subA, spriteId);
-        obj_load_record((struct Sprite *)pair->subA->sprite, recordA, recordB, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)pair->subA->sprite, recordA, recordB, NULL, 0);
         pair->subA->sprite->half6 = gPairSpriteIdTable[(spriteIndex + ((pair->subA->field359 >> 5) << 1)) + 1];
         if (lastFrame != 0)
         {

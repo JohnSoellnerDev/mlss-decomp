@@ -20,7 +20,7 @@ struct ScriptThread;
 struct SlotListEntry;
 struct SlotRec;
 struct SlotState;
-struct SpriteRec;
+struct TextSlot;
 struct TextItemRec;
 struct TextPair;
 struct TextStream;
@@ -31,7 +31,7 @@ struct VarCmd;
 void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
 void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
 void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
-void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
+void set_obj_fields(u32 unused0, struct TextSlot *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
 void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec);
 void *init_slot_table(void **tablePtr);
 /* Old-style definition: callers pass the arguments as full words. */

@@ -972,7 +972,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             else
                 record += 5;
         }
-        obj_load_record(sub->ptr294, record, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record(sub->ptr294, record, 0, NULL, 0);
         sub->count355 = 20;
         break;
     }
@@ -999,7 +999,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             {
                 if (rec->count == sub->count355)
                 {
-                    obj_load_record(sub->aux36C, rec->record, 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record(sub->aux36C, rec->record, 0, NULL, 0);
                     if (sub->count355 == 0x3B)
                     {
                         sound_stop_song(sub->bank54 == 0 ? 0x157 : 0x87);
@@ -1033,12 +1033,12 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             sub->count355 = 0x28;
         ((struct Bits214 *)sub)->low3 = 0;
         sub->rate4 = 0xC;
-        obj_load_record(sub->aux36C, 5, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record(sub->aux36C, 5, 0, NULL, 0);
         sub->aux36C->flags.bits.mode = 1;
         break;
     case 12:
         if (sub->aux36C->anim == 5 && (sub->aux36C->flags.byte & 8))
-            obj_load_record(sub->aux36C, 6, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record(sub->aux36C, 6, 0, NULL, 0);
         if (sub->count355 != 0 && --sub->count355 == 0)
         {
             obj_enter_stage3_unlink((struct UnitObj *)sub);

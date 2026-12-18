@@ -623,7 +623,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             if (!((*slotB)->sprite->flags12.byte & 8))
                 break;
             obj->timer26E = 0x14;
-            obj_load_record((struct Sprite *)(*slotB)->sprite, (*slotB)->sprite->unk21 + 5, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)(*slotB)->sprite, (*slotB)->sprite->unk21 + 5, 0, NULL, 0);
             subB = *slotB;
             subA = *slotA;
             subA->state4 = 0x5A;

@@ -438,9 +438,9 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         record = obj->unk55;
         flip = 0;
     }
-    obj_load_record((struct Sprite *)sub, record, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)sub, record, -1, NULL, 0);
     if (frame != -1)
-        obj_load_record((struct Sprite *)sub, record, frame, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)sub, record, frame, NULL, 0);
     if (sub->gfx48 != NULL)
     {
         s32 width = read_varlen_plus1(*(void **)(sub->gfx48 + 4)) >> 5;
@@ -531,7 +531,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         record = attr & 0x7F;
     if (flip == -1)
         flip = attr >> 7;
-    obj_load_record((struct Sprite *)obj->sub, record, mode == 1 ? -1 : 0, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->sub, record, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sub->gfx48 != NULL)
     {
         s32 width = read_varlen_plus1(*(void **)(obj->sub->gfx48 + 4)) / 32;
@@ -706,7 +706,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     }
     if (obj->sub->unk21 != record || ((struct SubBits11 *)obj->sub)->bit6 != flip || force != 0)
     {
-        obj_load_record((struct Sprite *)obj->sub, record, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)obj->sub, record, 0, NULL, 0);
         ((struct SubBits11 *)obj->sub)->bit6 = flip;
     }
 }

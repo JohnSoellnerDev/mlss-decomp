@@ -444,7 +444,7 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
     release_item_8(sub);
     sub->unk1C = anim;
     sub->unk08 = (struct PartObj *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)sub->unk08, anim, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)sub->unk08, anim, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)sub->unk08);
     bits = (struct FxBits1FLow *)sub->unk08;
     bits->d = prio;
@@ -868,7 +868,7 @@ void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize
 {
     release_item_c(sub);
     sub->unk0C = (struct ItemObj *)create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)sub->unk0C, recordId, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)sub->unk0C, recordId, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)sub->unk0C);
     ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
     ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;

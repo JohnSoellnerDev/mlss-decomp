@@ -244,7 +244,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
                     struct PairSub **slot = &obj->subB;
                     struct PairSub *partA;
 
-                    obj_load_record((struct Sprite *)(*slot)->rec, entry[1], 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)(*slot)->rec, entry[1], 0, NULL, 0);
                     partA = obj->subA;
                     partA->field239 = ((struct PairSprite *)partA->sprite)->prio20 = entry[2];
                     if (obj->timer26E == 0x3B)
@@ -284,7 +284,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 0;
             (*slotB)->state4++;
             obj->subA->state4++;
-            obj_load_record((struct Sprite *)(*slotB)->rec, 5, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)(*slotB)->rec, 5, 0, NULL, 0);
             ((struct Bits12 *)&(*slotB)->rec[0x12])->b12 = 1;
         }
         break;

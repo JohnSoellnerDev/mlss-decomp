@@ -275,7 +275,7 @@ void pair_state_step(struct Room *obj)
         if (!(((struct PairSprite *)(*slot)->sprite)->flags12.byte & 8))
             break;
         obj->timer26E = 20;
-        obj_load_record((struct Sprite *)(struct PairSprite *)(*slot)->sprite, ((struct PairSprite *)(*slot)->sprite)->byte21 + 5, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)(struct PairSprite *)(*slot)->sprite, ((struct PairSprite *)(*slot)->sprite)->byte21 + 5, 0, NULL, 0);
         subB = *slot;
         subA = obj->subA;
         subA->state4 = 0x3C;
@@ -739,7 +739,7 @@ void pair_state_a_49_4c(struct Room *obj)
         if (bSprite->unk2A > (u32)(obj->flagsFB >> 3))
             break;
         obj->timer26E = 20;
-        obj_load_record((struct Sprite *)(struct PairSprite *)(*slotB)->sprite, ((struct PairSprite *)(*slotB)->sprite)->byte21 + 10, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)(struct PairSprite *)(*slotB)->sprite, ((struct PairSprite *)(*slotB)->sprite)->byte21 + 10, 0, NULL, 0);
         slotA = &obj->subA;
         obj_set_id((struct UnitObj *)(*slotA), 0x1002);
         obj_setup_aux_1045((struct UnitObj *)(*slotA));
@@ -976,7 +976,7 @@ void pair_b_state_step(struct Room *obj)
         record = group + 5;
         if (kind == 3)
             record += 5;
-        obj_load_record((struct Sprite *)sprite, record, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)sprite, record, 0, NULL, 0);
         (*slotB)->field355 = 20;
         break;
     }
@@ -1020,7 +1020,7 @@ void pair_b_state_step(struct Room *obj)
             {
                 if (rec->count == (s8)obj->subB->field355)
                 {
-                    obj_load_record((struct Sprite *)obj->subB->attached36C, rec->record, 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)obj->subB->attached36C, rec->record, 0, NULL, 0);
                     if ((s8)obj->subB->field355 == 0x3B)
                     {
                         sound_stop_song(obj->subB->byte54 == 0 ? 0x157 : 0x87);
@@ -1064,7 +1064,7 @@ void pair_b_state_step(struct Room *obj)
         slotB2 = &obj->subB;
         ((struct Lo3Bits *)&(*slotB2)->stateBits214)->lo3 = 0;
         (*slotB2)->state4 = 0xC;
-        obj_load_record((struct Sprite *)(*slotB2)->attached36C, 5, 0, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)(*slotB2)->attached36C, 5, 0, NULL, 0);
         (*slotB2)->attached36C->flags12.bits.mode = 1;
         break;
     }
@@ -1075,7 +1075,7 @@ void pair_b_state_step(struct Room *obj)
 
         sprite = obj->subB->attached36C;
         if (sprite->byte21 == 5 && (sprite->flags12.byte & 8))
-            obj_load_record((struct Sprite *)sprite, 6, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)sprite, 6, 0, NULL, 0);
         slotB = &obj->subB;
         count = &(*slotB)->field355;
         if (*count == 0)

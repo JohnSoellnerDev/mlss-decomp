@@ -5,7 +5,7 @@
 
 struct BoxEnt;
 struct ObjWithState;
-struct SpriteRec;
+struct TextSlot;
 struct TextHolder;
 
 /* Text object and text box setup, drawing, and the animated box sprites. */
@@ -23,6 +23,6 @@ void copy_map_rects(struct ObjWithState *obj, u8 mask);
 void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 speed);
 void update_box_and_scroll(struct ObjWithState *obj);
 void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box);
-void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index);
+void emit_oam_entry(struct ObjWithState *obj, struct TextSlot *ent, u16 index);
 
 #endif /* GUARD_TEXT_TEXT_BOX_H */

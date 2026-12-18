@@ -14,9 +14,9 @@ struct WindowObj
     void *owner24;
     struct MapLoaderObj *sub28;
     void *buf2C;
-    struct SpriteRec *sprite30;
-    struct SpriteRec *sprite34;
-    struct SpriteRec *sprite38;
+    struct Sprite *sprite30;
+    struct Sprite *sprite34;
+    struct Sprite *sprite38;
     struct Sprite *page3C;
     void *icon40;
     u8 filler44[0x4C - 0x44];
@@ -24,7 +24,7 @@ struct WindowObj
     u32 unk54;
     u32 words58[4];
     u32 words68[7];
-    void *ptr84;
+    struct Sprite *sprite84;
     struct WindowSlide *slide88;
     u8 list8C[26]; /* build_menu_list buffers */
     u8 kindA6[56]; /* kind of each entry (index into gSymbolTable) */

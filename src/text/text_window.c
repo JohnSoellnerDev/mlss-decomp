@@ -4,7 +4,7 @@
 #include <string.h>
 #include "global.h"
 #include "struct/party.h"
-#include "struct/sprite_rec.h"
+#include "struct/sprite.h"
 #include "struct/obj_flags28.h"
 #include "struct/slot_state.h"
 #include "struct/text_printer.h"
@@ -32,19 +32,10 @@
 #include "struct/bro_stats.h"
 #include "text/text_box.h"
 
-// SpriteRec.b43: the OAM bits emit_oam_entry takes from it (b42 bit 7 is attr1's vertical flip).
-struct SpriteRecOamBits
-{
-    u8 hflip : 1; // attr1 bit 12
-    u8 size1 : 1; // attr1 bit 14: 16x16 for a square sprite
-    u8 tall : 1;  // attr0 bit 15: vertical shape, 8x16 at size 0
-    u8 tile : 5;  // attr2 tile number (palette 15)
-};
-
-// SpriteRec.flags: bits 3-6 the sprite's style (set_obj_fields; none when bits 3-5 are clear),
+// TextSlot.flags: bits 3-6 the pointer sprite's style (set_obj_fields; none when bits 3-5 are clear),
 // bit 7 horizontal flip, bits 8-10 how it is placed (0: flipped vertically, 1: at a tile row).
-#define SPRITE_REC_STYLE(flags) (((flags) & 0x78) >> 3)
-#define SPRITE_REC_HFLIP 0x80
+#define TEXT_SLOT_STYLE(flags) (((flags) & 0x78) >> 3)
+#define TEXT_SLOT_HFLIP 0x80
 
 extern u8 tile_shift_upload[];
 extern u8 tile_column_copy[];
@@ -239,16 +230,15 @@ void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u
 }
 
 /*
- * Sets up a sprite record's OAM bits and offsets from its flags word (SpriteRec.flags): placing
+ * Sets up a text box's pointer sprite (OAM bits and offsets) from its flags word (TextSlot.flags): placing
  * mode 0 flips it vertically, mode 1 puts it at tile row `row`; bit 7 flips it horizontally, and
  * the style picks the tile and size: 1 and 3 tile 5, 2 tile 7 (8x16, centred 4 pixels left of `x`),
  * 9 and 11 tile 9, 10 tile 13 (16x16, centred 8 pixels left). Other modes are left alone.
  */
-void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags)
+void set_obj_fields(u32 unused0, struct TextSlot *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags)
 {
     s32 mode;
     s32 style;
-    u8 b42;
     u32 hflip;
 
     if ((flags & 0x38) != 0)
@@ -259,42 +249,40 @@ void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3
             if (mode >= 0)
             {
                 rec->ofsX = x;
-                hflip = (flags & SPRITE_REC_HFLIP) >> 7;
-                ((struct SpriteRecOamBits *)&rec->b43)->hflip = hflip;
+                hflip = (flags & TEXT_SLOT_HFLIP) >> 7;
+                rec->hflip = hflip;
                 if (mode == 0)
                 {
-                    b42 = rec->b42;
-                    b42 |= 0x80; /* attr1 vertical flip */
-                    rec->b42 = b42;
+                    rec->vflip = 1;
                 }
                 else
                 {
                     rec->ofsY = (u32)row << 3;
                 }
                 rec->ofsY -= 8;
-                style = SPRITE_REC_STYLE(flags);
+                style = TEXT_SLOT_STYLE(flags);
                 switch (style)
                 {
                 case 1:
                 case 3:
-                    ((struct SpriteRecOamBits *)&rec->b43)->tile = 5;
-                    ((struct SpriteRecOamBits *)&rec->b43)->tall = 1;
+                    rec->tile = 5;
+                    rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
                 case 9:
                 case 11:
-                    ((struct SpriteRecOamBits *)&rec->b43)->tile = 9;
-                    ((struct SpriteRecOamBits *)&rec->b43)->size1 = 1;
+                    rec->tile = 9;
+                    rec->size16 = 1;
                     rec->ofsX -= 8;
                     break;
                 case 2:
-                    ((struct SpriteRecOamBits *)&rec->b43)->tile = 7;
-                    ((struct SpriteRecOamBits *)&rec->b43)->tall = 1;
+                    rec->tile = 7;
+                    rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
                 case 10:
-                    ((struct SpriteRecOamBits *)&rec->b43)->tile = 13;
-                    ((struct SpriteRecOamBits *)&rec->b43)->size1 = 1;
+                    rec->tile = 13;
+                    rec->size16 = 1;
                     rec->ofsX -= 8;
                     break;
                 default:
@@ -454,7 +442,7 @@ u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
         if (entry->inUse == 0)
         {
             obj = entry->obj;
-            obj_load_record((struct Sprite *)obj, record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj, record, -1, NULL, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = x;

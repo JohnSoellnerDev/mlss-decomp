@@ -8,7 +8,7 @@
 #include "struct/gear_row.h"
 #include "struct/bro_stats.h"
 #include "struct/gear8_row.h"
-#include "struct/sprite_rec.h"
+#include "struct/sprite.h"
 #include "struct/area_entry.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -850,19 +850,19 @@ void window_obj_step(struct WindowObj *obj)
         }
         break;
     case 14:
-        if (obj->sprite38->bits12 & 0x10)
+        if (obj->sprite38->flags.byte & 0x10)
         {
             set_slot_value(0x64, -1);
             start_sub_obj_display((struct StatsCtx *)obj);
-            *(s8 *)&obj->sprite38->bits12 &= ~0x10;
+            *(s8 *)&obj->sprite38->flags.byte &= ~0x10;
             obj->b188 = 1;
         }
         obj->state = 15;
         break;
     case 15:
-        if (obj->sprite38->bits12 & 8)
+        if (obj->sprite38->flags.byte & 8)
         {
-            obj_release_slots((struct Sprite *)obj->sprite38);
+            obj_release_slots(obj->sprite38);
             obj->b188 = 0;
             io = &gWinInShadow;
             *io = 0x1B;

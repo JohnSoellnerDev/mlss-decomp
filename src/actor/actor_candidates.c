@@ -7,7 +7,6 @@
 #include "struct/rec.h"
 #include "struct/half_bit0.h"
 #include "struct/cand_mgr.h"
-#include "struct/pose_bits11.h"
 #include "struct/pose_flip_bits.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"

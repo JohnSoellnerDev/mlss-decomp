@@ -105,7 +105,7 @@ void pair_sub_load_record(struct Room *owner, struct PairSub *unit)
     u32 entry = step & 0x7F;
     u16 id = gPairUnitSpriteTable[entry + ((unit->field359 >> 5) << 1)];
     obj_set_id((struct UnitObj *)unit, id);
-    obj_load_record((struct Sprite *)unit->sprite, recA, recB, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)unit->sprite, recA, recB, NULL, 0);
     unit->sprite->half6 = gPairUnitSpriteTable[(entry + ((unit->field359 >> 5) << 1)) + 1];
     if (last != 0)
     {

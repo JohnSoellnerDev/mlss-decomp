@@ -1293,7 +1293,7 @@ void obj_step_stage2(struct StageObj *obj)
         obj->part34->unk84 += 0x100;
         if (obj->part34->unk84 > 0x23FF)
         {
-            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, NULL, 0);
             obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             obj->substate = 2;
         }
@@ -1306,14 +1306,14 @@ void obj_step_stage2(struct StageObj *obj)
             {
                 off = 0x8C0;
                 win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C824))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
-                obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, r);
+                obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, r);
                 obj->substate = 3;
             }
             else
             {
                 off = 0x8C0;
                 win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
-                obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, 0);
                 obj->substate = 4;
             }
         }
@@ -1325,7 +1325,7 @@ void obj_step_stage2(struct StageObj *obj)
             obj_release_and_flush(obj->sprite, 0);
             off = 0x8C0;
             win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C838))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
-            obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, r);
+            obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, r);
             obj->substate = 4;
         }
         break;
@@ -1334,7 +1334,7 @@ void obj_step_stage2(struct StageObj *obj)
         if (r == 0)
         {
             obj_release_and_flush(obj->sprite, 0);
-            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, r);
+            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, NULL, r);
             obj_setup_slot(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             obj->substate = 5;
         }
@@ -1490,7 +1490,7 @@ void obj_spawn_phase(struct StageObj *obj)
         obj_update_anim_pair((struct DigitPair *)obj->anim3C, 0, 0);
         if (obj->tick == 0)
         {
-            obj_load_record((struct Sprite *)obj->part48->sprite, 0x25, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->part48->sprite, 0x25, 0, NULL, 0);
             obj->part48->sprite[0x12] |= 0x10;
         }
     }
@@ -1566,7 +1566,7 @@ void obj_step_stage4(struct StageObj *obj)
     case 0:
         zero = 0;
         obj->tick = zero;
-        obj_load_record((struct Sprite *)obj->part48->sprite, 0x25, 0, (void (*)(void *, s32))0, zero);
+        obj_load_record((struct Sprite *)obj->part48->sprite, 0x25, 0, NULL, zero);
         ((u8 *)obj->part48->sprite)[0x12] |= 0x10;
         flag88_slot97_set(obj->partA);
         obj_setup_slot(obj->part30, obj->part30->x, 0x8000, 0, 0x3C, zero);
@@ -1592,7 +1592,7 @@ void obj_step_stage4(struct StageObj *obj)
         obj->part34->unk84 += 0x100;
         if (obj->part34->unk84 > 0x23FF)
         {
-            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, NULL, 0);
             obj_setup_slot(obj->target, 0xFC00, 0x7000, 0, 0x5A, (u8)1);
             obj->substate = 4;
         }
@@ -1615,14 +1615,14 @@ void obj_step_stage4(struct StageObj *obj)
                     tween_groups_set_flag_bit(0x1F1, 1);
                     off = 0x8C0;
                     win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C860))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, r);
-                    obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, r);
+                    obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, r);
                     obj->substate = 8;
                 }
                 else
                 {
                     off = 0x8C0;
                     win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C9B4))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
-                    obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, 0);
                     obj->substate = 7;
                 }
             }
@@ -1630,7 +1630,7 @@ void obj_step_stage4(struct StageObj *obj)
             {
                 off = 0x8C0;
                 win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C9A0))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);
-                obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, 0);
                 obj->substate = 7;
             }
         }
@@ -1640,13 +1640,13 @@ void obj_step_stage4(struct StageObj *obj)
         {
         case 1:
             obj_release_and_flush(obj->sprite, 0);
-            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->target->rec, 0xA, 0, NULL, 0);
             obj_setup_slot(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)r);
             obj->substate = 5;
             break;
         case 2:
         case 0x3E7:
-            obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->target->rec, 0xB, 0, NULL, 0);
             obj_release_and_flush(obj->sprite, 0);
             off = 0x8C0;
             win_draw_text(obj->sprite, (u8 *)((const struct { u32 text[8]; } *)(gText + 0x11C874))->text[*((u8 *)&gSys + off)], obj->target->rec->x - 8, obj->target->rec->y - 0x10, 0);

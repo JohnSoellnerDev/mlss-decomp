@@ -1634,10 +1634,10 @@ void save_screen_task(struct ScreenObj *obj)
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]
                             = create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].kind, 1, -1, -1, -1, -1);
                         obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
-                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record, -1, (void (*)(void *, s32))0, 0);
+                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record, -1, NULL, 0);
                         obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record,
-                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, (void (*)(void *, s32))0, 0);
+                            obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, NULL, 0);
                         sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
@@ -1648,7 +1648,7 @@ void save_screen_task(struct ScreenObj *obj)
                     {
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, (void (*)(void *, s32))0, 0);
+                        obj_load_record(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, NULL, 0);
                         sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
@@ -3838,7 +3838,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, (u8 *)obj + 0x60, -1);
 
     obj->cursor = (struct SaveMenuCursor *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->cursor, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->cursor, 0, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->cursor);
     ((struct Sprite *)obj->cursor)->x = 0x24;
     ((struct Sprite *)obj->cursor)->y = obj->rowY[obj->row];
@@ -3852,7 +3852,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     bits29(obj->cursor)->b5 = 0;
 
     obj->unk3C = (u16 *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->unk3C, 1, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->unk3C, 1, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->unk3C);
     ((struct Sprite *)obj->unk3C)->x = 0x20;
     ((struct Sprite *)obj->unk3C)->y = 0xC0;
@@ -3867,7 +3867,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     bits12(obj->unk3C)->b4 = 1;
 
     obj->unk40 = (u16 *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->unk40, 7, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->unk40, 7, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->unk40);
     ((struct Sprite *)obj->unk40)->x = 0x20;
     ((struct Sprite *)obj->unk40)->y = 0xC0;

@@ -1033,10 +1033,10 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
             obj_setup_load((struct SpriteObj *)obj, *setup);
-            obj_load_record((struct Sprite *)obj, 0, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
-            obj_load_record((struct Sprite *)obj, 0, pick, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj, 0, pick, NULL, 0);
             bits = *(struct PartObjBits1F *)&obj[0x1F];
             bits.a = 2;
             bits.b = 2;
@@ -1114,10 +1114,10 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
 
             obj = ((struct PartWorldState *)gWorld)->obj;
             obj_setup_load((struct SpriteObj *)obj, setupH);
-            obj_load_record((struct Sprite *)obj, 0, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
-            obj_load_record((struct Sprite *)obj, 0, pick, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj, 0, pick, NULL, 0);
             bits = *(struct PartObjBits1F *)&obj[0x1F];
             bits.a = 2;
             bits.b = 2;
@@ -1618,9 +1618,9 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
         setup_obj_10bc((struct Sprite *)record, 0, group, 1, -1, -1, -1, -1);
         ((struct RecFlags13 *)&record->flags13)->b2 = 1;
         ((struct RecFlags13 *)&record->flags13)->b3 = 1;
-        obj_load_record((struct Sprite *)record, 0, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)record, 0, -1, NULL, 0);
         list_remove_active((struct Sprite *)record);
-        obj_load_record((struct Sprite *)record, 0, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)record, 0, -1, NULL, 0);
         sprite_entry_update((struct Sprite *)record);
         {
             struct ChildBits *bits = (struct ChildBits *)&record->flags1F;

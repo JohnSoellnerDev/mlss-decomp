@@ -762,7 +762,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     }
                     if (win->count == win->maxIdx)
                     {
-                        obj_load_record((struct Sprite *)win->sprite, 0, -1, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct Sprite *)win->sprite, 0, -1, NULL, 0);
                         sprite_update_cd0((struct Sprite *)win->sprite);
                         win->sprite->xy[0] = win->pos[win->count][0];
                         win->sprite->xy[1] = win->pos[win->count][1];
@@ -849,11 +849,11 @@ u32 obj_dialog_step(struct DialogObj *win)
                     }
                     if (*win->text == 1)
                     {
-                        obj_load_record((struct Sprite *)win->sprite, 6, -1, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct Sprite *)win->sprite, 6, -1, NULL, 0);
                     }
                     else
                     {
-                        obj_load_record((struct Sprite *)win->sprite, 1, -1, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct Sprite *)win->sprite, 1, -1, NULL, 0);
                     }
                     sprite_update_cd0((struct Sprite *)win->sprite);
                     // the arrow goes in the window's bottom right corner
@@ -3786,8 +3786,8 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         {
             set_slot_value(0x36, -1);
             shot->unk80 = 120;
-            obj_load_record((struct Sprite *)shot->unk10, 8, 0, (void (*)(void *, s32))0, 0);
-            obj_load_record((struct Sprite *)((struct SubObj *)pair->unk8->unk10), 0, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)shot->unk10, 8, 0, NULL, 0);
+            obj_load_record((struct Sprite *)((struct SubObj *)pair->unk8->unk10), 0, 0, NULL, 0);
             ((struct SubObj *)pair->unk8->unk10)->unk12.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
@@ -3940,7 +3940,7 @@ u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
                 part_clear_flag(target, 1);
                 play_sound(0x4C);
                 shot->unk80 = 0x78;
-                obj_load_record((struct Sprite *)shot->unk10, 0xB, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)shot->unk10, 0xB, 0, NULL, 0);
                 angle = target->unk7C;
                 shot->unk70 = -angle * (target->unk78 >> 3);
                 shot->unk78 = angle * (target->unk74 >> 3);
@@ -4060,12 +4060,12 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             if (obj->hits > 1)
             {
                 obj_set_fields_18((struct Obj *)proj, obj->pos.x + (proj->unk70 << 3), 0, obj->pos.y + (proj->unk78 << 3));
-                obj_load_record((struct Sprite *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->sprite, 0x11, 0, NULL, 0);
             }
             else
             {
                 obj_set_fields_18((struct Obj *)proj, obj->pos.x + (proj->unk70 << 4), 0, obj->pos.y + (proj->unk78 << 4));
-                obj_load_record((struct Sprite *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->sprite, 5, 0, NULL, 0);
             }
             ((struct NodeAttr *)&obj->sprite->attr)->mode = 1;
             obj->state = ORBITER_FIRED;
@@ -4086,9 +4086,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         {
             obj->idleTime = rand_scaled(0, 0x80);
             if (obj->hits > 1)
-                obj_load_record((struct Sprite *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->sprite, 0x11, 0, NULL, 0);
             else
-                obj_load_record((struct Sprite *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->sprite, 5, 0, NULL, 0);
             ((struct NodeAttr *)&obj->sprite->attr)->bit4 = 1;
             obj->state = ORBITER_ORBIT;
         }
@@ -4099,9 +4099,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         hub->hitCountA++;
         hub->hitCountB++;
         if (obj->hits > 1)
-            obj_load_record((struct Sprite *)obj->sprite, 0x12, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite, 0x12, 0, NULL, 0);
         else
-            obj_load_record((struct Sprite *)obj->sprite, 6, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite, 6, 0, NULL, 0);
         // Fly out to twice the orbit's radius over 60 frames.
         obj_setup_slot(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
                        obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1), 60, zeroFlag);
@@ -4161,9 +4161,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         obj->idleTime = rand_scaled(0, 0x80);
         obj_update_sprites((struct Obj *)obj);
         if (obj->hits > 1)
-            obj_load_record((struct Sprite *)obj->sprite, 0x11, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite, 0x11, 0, NULL, 0);
         else
-            obj_load_record((struct Sprite *)obj->sprite, 5, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->sprite, 5, 0, NULL, 0);
         ((struct NodeAttr *)&obj->sprite->attr)->bit4 = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
         obj_set_fields_18((struct Obj *)obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
@@ -4239,10 +4239,10 @@ void obj_counter_step(struct TimeBar *bar)
         switch (mode)
         {
         case 0:
-            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->unk10), 0xE, 0, (void (*)(void *, s32))0, mode);
+            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->unk10), 0xE, 0, NULL, mode);
             break;
         case 1:
-            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->unk10), 0x14, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->unk10), 0x14, 0, NULL, 0);
             break;
         }
     }

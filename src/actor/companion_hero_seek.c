@@ -237,7 +237,7 @@ void seek_hero(struct Actor *body)
         frame = ((u8 *)body->sprite)[0x23] + 1;
         if (frame == ((u8 *)body->sprite)[0x25])
             frame = 0;
-        obj_load_record(link, 0, frame, (void (*)(void *, s32))0, 0);
+        obj_load_record(link, 0, frame, NULL, 0);
         body->paramA8 = (s32)link;
         link->mirror.bits.mode = 1;
         link->x = body->sprite->x;

@@ -3949,7 +3949,7 @@ void update_slot_display(u32 index)
         rec = (struct Sprite *)spawn_obj_by_id(0x7001, 0, 2, 1);
         obj->unk8 = (struct Child *)rec;
     }
-    obj_load_record(rec, frame, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(rec, frame, -1, NULL, 0);
     rec->x = fig->unkD8 / 0x100 - 0xE;
     rec->y = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
     rec->unk1F.bits.prio3 = 1;

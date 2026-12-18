@@ -2783,7 +2783,7 @@ void state_marker_place_hero(struct Owner *owner)
         s32 mask;
 
         /* signedTimer is 0 here */
-        obj_load_record(marker, 1, -1, (void (*)(void *, s32))0, signedTimer);
+        obj_load_record(marker, 1, -1, NULL, signedTimer);
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->x;
@@ -2854,7 +2854,7 @@ void state_marker_text_place(struct Owner *owner)
             break;
         }
         keep = -1;
-        obj_load_record(marker, 6, keep, (void (*)(void *, s32))0, 0);
+        obj_load_record(marker, 6, keep, NULL, 0);
         sprite_entry_update(marker);
         x = ((struct Pos38 *)body)->x;
         if (x < 0)
@@ -2902,7 +2902,7 @@ void state_marker_gfx_place(struct Owner *owner)
 
         obj_setup_load((struct SpriteObj *)marker, 0x8004);
         /* signedTimer is 0 here */
-        obj_load_record(marker, 0, -1, (void (*)(void *, s32))0, signedTimer);
+        obj_load_record(marker, 0, -1, NULL, signedTimer);
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->x;

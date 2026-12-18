@@ -180,7 +180,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
                     struct PairSub **slot = &pair->subB;
                     struct PairSub *partA;
 
-                    obj_load_record((struct Sprite *)(*slot)->rec, entry[1], 0, (void (*)(void *, s32))0, 0);
+                    obj_load_record((struct Sprite *)(*slot)->rec, entry[1], 0, NULL, 0);
                     partA = pair->subA;
                     partA->field239 = ((struct PairSprite *)partA->sprite)->prio20 = entry[2];
                     if (pair->timer26E == 0x3B)
@@ -228,7 +228,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             ((struct Lo3Bits *)&(*slot)->state214)->lo3 = 0;
             (*slot)->state4++;
             pair->subA->state4++;
-            obj_load_record((struct Sprite *)(*slot)->rec, 5, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)(*slot)->rec, 5, 0, NULL, 0);
             ((struct Bits12 *)&(*slot)->rec[0x12])->b12 = 1;
         }
         break;
@@ -240,7 +240,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         struct PairSub **slotB;
 
         if (rec[0x21] == 5 && (rec[0x12] & 8))
-            obj_load_record((struct Sprite *)rec, 6, 0, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)rec, 6, 0, NULL, 0);
         if (pair->timer26E != 0 && --pair->timer26E == 0)
         {
             slotB = &pair->subB;

@@ -49,7 +49,7 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
     for (i = 0; i < 3; i++) {
         digit = (struct Sprite **)obj + i; /* unk00, unk04, unk08 */
         *digit = create_obj_de4(4, 0x500C, 0, -1, -1, -1, -1);
-        obj_load_record((*digit), 0xA, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((*digit), 0xA, -1, NULL, 0);
         sprite_update_cd0((*digit));
         (*digit)->x = 0xD8 + i * 8;
         (*digit)->y = 0x10;

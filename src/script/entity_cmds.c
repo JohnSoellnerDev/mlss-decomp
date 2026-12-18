@@ -802,7 +802,7 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
     struct Entity *entry = *(room->entries + index);
 
     obj_set_state((struct FieldObj *)entry, 0);
-    obj_load_record((struct Sprite *)entry->sub294, entry->sub294->unk21, args[1], (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)entry->sub294, entry->sub294->unk21, args[1], NULL, 0);
     ((struct Flags8 *)&entry->unk214)->bit7 = 0;
     ((struct Flags8 *)&entry->unk215)->bit1 = 0;
     entry->sub294->unk12.bits.mode = 0;

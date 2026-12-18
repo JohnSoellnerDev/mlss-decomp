@@ -94,7 +94,7 @@ struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind
     obj->bobPhase = rand_below(0xFF, mt19937_next());
     obj_create_sprite(obj, 0);
     obj->poof = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->poof, 0x27, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->poof, 0x27, -1, NULL, 0);
     obj->poof->unkE = obj->unk2C;
     obj->poof->unk1F.bits.f0 = obj->unk2D;
     obj->poof->unk1F.bits.f2 = obj->unk2D;
@@ -254,11 +254,11 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     /* gGamePtr->unk1F20: the scene state */
     if ((u8)(gGamePtr->sceneState - 1) <= 4) {
         if (gGamePtr->sceneState == 5)
-            obj_load_record((struct Sprite *)obj->overlay, 0xA, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->overlay, 0xA, -1, NULL, 0);
         else
-            obj_load_record((struct Sprite *)obj->overlay, gGamePtr->sceneState + 0x2F, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)obj->overlay, gGamePtr->sceneState + 0x2F, -1, NULL, 0);
     } else {
-        obj_load_record((struct Sprite *)obj->overlay, 0x30, -1, (void (*)(void *, s32))0, 0);
+        obj_load_record((struct Sprite *)obj->overlay, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0((struct Sprite *)obj->overlay);
     obj->overlay->unk12.bits.bit5 = 1; /* hidden */

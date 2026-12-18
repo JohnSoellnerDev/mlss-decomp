@@ -85,7 +85,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
-    obj_load_record((struct Sprite *)obj->sub, groupStart + index, loadFlags, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->sub, groupStart + index, loadFlags, NULL, 0);
     ((struct Flags11 *)&obj->sub->unk11)->bit6 = flipped;
 }
 
@@ -188,7 +188,7 @@ void obj_set_state(struct FieldObj *obj, u8 state)
             if (mask == 3)
             {
                 struct FieldSub *sub = obj->sub;
-                obj_load_record((struct Sprite *)sub, sub->unk21, 0, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)sub, sub->unk21, 0, NULL, 0);
             }
         }
     }

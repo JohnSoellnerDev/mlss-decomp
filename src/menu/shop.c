@@ -518,7 +518,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 u8 item;
                 u8 *owned;
 
-                obj_load_record((struct Sprite *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
                 sprite_update_cd0((struct Sprite *)obj->hand30);
                 obj->hand30->flags12.bits.prio = 2;
                 obj->flagB8 = 1;
@@ -576,7 +576,7 @@ void menu_screen_state_step(struct MenuObj *obj)
                 owned[1] = gParty->gearCCount;
                 slots[0] = gParty->gearOrder;
                 slots[1] = gParty->gearCOrder;
-                obj_load_record((struct Sprite *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+                obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
                 sprite_update_cd0((struct Sprite *)obj->hand30);
                 if (obj->broBC != 0xFF)
                 {
@@ -1424,7 +1424,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
 void menu_sprites_init(struct MenuObj *obj)
 {
     obj->cursor2C = (struct MenuSprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->cursor2C, 0, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->cursor2C, 0, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->cursor2C);
     if (obj->flagsBD == 0 || !(obj->flagsBE & 1))
     {
@@ -1446,7 +1446,7 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->cursor2C->b5_29 = 0;
 
     obj->hand30 = (struct MenuSprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
     obj->hand30->x = 0xC0;
     obj->hand30->y = 0x2C;
     obj->hand30->attrE = 0xEFFF;

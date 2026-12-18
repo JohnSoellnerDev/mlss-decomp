@@ -6,7 +6,6 @@
 #include "struct/sys.h"
 #include "struct/text_printer.h"
 #include "struct/text_obj.h"
-#include "struct/sprite_rec.h"
 #include "system/agb_main.h"
 #include "text/text_box.h"
 #include "system/ram_routines.h"
@@ -242,19 +241,19 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
     slot->unk42_b3 = 0;
     slot->unk28 = 0;
     slot->unk3A = 0;
-    slot->unk43_b2 = 0;
-    slot->unk43_b1 = 0;
-    slot->unk43_b0 = 0;
-    slot->unk42_b7 = 0;
-    slot->unk48 = 0;
-    slot->unk44 = 0;
+    slot->tall = 0;
+    slot->size16 = 0;
+    slot->hflip = 0;
+    slot->vflip = 0;
+    slot->ofsY = 0;
+    slot->ofsX = 0;
     size = (width + 1) * (height + 1) * 32;
     tileBuf = slot->buffer = free_list_alloc(holder->records, size) + holder->obj->bufferOffset;
     ((void (*)(u32, u32, u32))gMemRoutines)(0, tileBuf, size);
     sx = left;
     sy = top;
     fill_tile_map_rect((struct SlotState *)holder, (u8 *)slot, sx, sy, width + 1, height + 1);
-    set_obj_fields((u32)holder, (struct SpriteRec *)slot, slotIndex, width, height, a6, flags);
+    set_obj_fields((u32)holder, slot, slotIndex, width, height, a6, flags);
     text += 2;
     left = sx % 8;
     top = sy % 8;
@@ -336,19 +335,19 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     slot->unk42_b3 = 0;
     slot->unk28 = 0;
     slot->unk3A = 0;
-    slot->unk43_b2 = 0;
-    slot->unk43_b1 = 0;
-    slot->unk43_b0 = 0;
-    slot->unk42_b7 = 0;
-    slot->unk48 = 0;
-    slot->unk44 = 0;
+    slot->tall = 0;
+    slot->size16 = 0;
+    slot->hflip = 0;
+    slot->vflip = 0;
+    slot->ofsY = 0;
+    slot->ofsX = 0;
     byteSize = (width + 1) * (height + 1) * 32;
     tiles = slot->buffer = free_list_alloc(holder->records, byteSize) + holder->obj->bufferOffset;
     ((void (*)(u32, u32, u32))gMemRoutines)(0, tiles, byteSize);
     sx = x;
     sy = y;
     fill_tile_map_rect((struct SlotState *)holder, (u8 *)slot, sx, sy, width + 1, height + 1);
-    set_obj_fields((u32)holder, (struct SpriteRec *)slot, index, width, height, a6, flags);
+    set_obj_fields((u32)holder, slot, index, width, height, a6, flags);
     text += 2;
     x = sx % 8;
     y = sy % 8;
@@ -539,13 +538,13 @@ u16 text_layer_step(struct TextHolder *holder)
             continue;
         if (tmp)
         {
-            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, slot, i);
             drawn |= 1 << i;
             continue;
         }
         if (slot->unk42_b1)
         {
-            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, slot, i);
             holder->obj->flags1B2 &= ~(1 << i);
             holder->obj->unk1B3 |= 1 << i;
             slot->unk41_b3 = 0;
@@ -556,21 +555,21 @@ u16 text_layer_step(struct TextHolder *holder)
         }
         if (slot->unk42_b2)
         {
-            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, slot, i);
             slot->unk41_b3 = 0;
             drawn |= 1 << i;
             continue;
         }
         if (holder->obj->unk1B6_b6 && holder->obj->unk1B5 == i)
         {
-            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, slot, i);
             slot->unk41_b3 = 0;
             drawn |= 1 << i;
             continue;
         }
         if (slot->unk3A != 0)
         {
-            emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+            emit_oam_entry((struct ObjWithState *)holder, slot, i);
             slot->unk41_b3 = 0;
             slot->unk3A--;
             drawn |= 1 << i;
@@ -729,7 +728,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 printer->text -= 2;
                 if (!(slot->unk42_b0 | slot->unk42_b1))
                 {
-                    emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+                    emit_oam_entry((struct ObjWithState *)holder, slot, i);
                     drawn |= 1 << i;
                     text_mode_update((u32)holder, slot->sound, mode);
                     slot->unk41_b3 = 0;
@@ -747,7 +746,7 @@ u16 text_layer_step(struct TextHolder *holder)
             dma_copy_or_queue((const void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset), (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
             slot->dirty = 0;
         }
-        emit_oam_entry((struct ObjWithState *)holder, (struct SpriteRec *)slot, i);
+        emit_oam_entry((struct ObjWithState *)holder, slot, i);
         drawn |= 1 << i;
         text_mode_update((u32)holder, slot->sound, mode);
         slot->unk41_b3 = (mode == 0 || mode == 2) ? 0 : 3;
@@ -771,7 +770,7 @@ struct FlagBits8
     u8 bit2 : 1;
     u8 hi5 : 5;
 };
-#define SPRITE_REC_STYLE_SHOWN 0x38 // any of bits 3-5: the sprite is drawn
+#define TEXT_SLOT_STYLE_SHOWN 0x38 // any of bits 3-5: the pointer sprite is drawn
 
 // One animated box sprite: position, which box kind, its frame and a frame timer.
 struct BoxEnt
@@ -1230,9 +1229,9 @@ void emit_box_oam(struct ObjWithState *obj, struct BoxEnt *box)
     }
 }
 
-/* Writes one OAM entry (palette 15, attr3 left alone) for the object's sprite record at its
+/* Writes one OAM entry (palette 15, attr3 left alone) for a text box's pointer sprite at its
  * position plus offsets and the object's scroll, unless it has no style or is off screen. */
-void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
+void emit_oam_entry(struct ObjWithState *obj, struct TextSlot *ent, u16 index)
 {
     struct ObjState *st;
     struct Sys *sys;
@@ -1243,13 +1242,13 @@ void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
     u16 y;
     s16 screenY;
 
-    if ((ent->flags & SPRITE_REC_STYLE_SHOWN) != 0)
+    if ((ent->flags & TEXT_SLOT_STYLE_SHOWN) != 0)
     {
         s32 ofsX = ent->ofsX;
-        xSum = ent->unk34 + ofsX;
+        xSum = ent->x + ofsX;
         st = obj->state;
         xSum += st->prevX;
-        y = ent->unk36 + ent->ofsY + st->prevY;
+        y = ent->y + ent->ofsY + st->prevY;
         x = xSum;
         if (x >= -12 && x <= 252)
         {
@@ -1262,13 +1261,13 @@ void emit_oam_entry(struct ObjWithState *obj, struct SpriteRec *ent, u16 index)
                     oamCursor = &sys->oamCur;
                     oam = *oamCursor;
                     /* attr0: y, tall shape */
-                    *oam = (((u32)ent->b43 << 29) >> 31 << 15) | (screenY & 0xFF);
+                    *oam = (ent->tall << 15) | (screenY & 0xFF);
                     oam++;
                     /* attr1: x, 16x16 size, vertical and horizontal flip */
-                    *oam = ((((u32)ent->b43 << 30) >> 31) << 14) | (x & 0x1FF) | ((ent->b42 >> 7) << 13) | (((u32)ent->b43 << 31) >> 31 << 12);
+                    *oam = (ent->size16 << 14) | (x & 0x1FF) | (ent->vflip << 13) | (ent->hflip << 12);
                     oam++;
                     /* attr2: tile, palette 15 */
-                    *oam = (ent->b43 >> 3) | OAM_ATTR2_PALETTE(15);
+                    *oam = ent->tile | OAM_ATTR2_PALETTE(15);
                     oam += 2;
                     *oamCursor = oam;
                 }

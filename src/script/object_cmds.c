@@ -778,7 +778,7 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 
             {
                 obj_setup_load((struct SpriteObj *)sprite, 0x8004);
             }
-            obj_load_record((struct Sprite *)sprite, record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct Sprite *)sprite, record, -1, NULL, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = baseX;

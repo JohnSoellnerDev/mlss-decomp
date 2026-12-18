@@ -18,7 +18,8 @@ struct TextSlot
     u8 width;           /* in tiles */
     u8 height;
     u16 unk3A;
-    u16 flags;          /* bits 0-2: frame style */
+    u16 flags;          /* bits 0-2: frame style; bits 3-6 the pointer sprite's style (none when bits 3-5
+                           are clear), bit 7 flips it horizontally, bits 8-10 place it (set_obj_fields) */
     u8 filler3E[3];
     u8 unk41_lo : 3;
     u8 unk41_b3 : 2;
@@ -27,13 +28,13 @@ struct TextSlot
     u16 unk42_b1 : 1;
     u16 unk42_b2 : 1;
     u16 unk42_b3 : 4;
-    u16 unk42_b7 : 1;
-    u16 unk43_b0 : 1;
-    u16 unk43_b1 : 1;
-    u16 unk43_b2 : 1;
-    u16 unk43_hi : 5;
-    u32 unk44;
-    u32 unk48;
+    u8 vflip : 1;       /* the pointer sprite: OAM attr1 vertical flip */
+    u8 hflip : 1;       /* attr1 horizontal flip */
+    u8 size16 : 1;      /* attr1 size 1: 16x16 for a square sprite */
+    u8 tall : 1;        /* attr0 vertical shape, 8x16 at size 0 */
+    u8 tile : 5;        /* attr2 tile number (palette 15) */
+    s32 ofsX;           /* the pointer sprite's offset from x, y */
+    s32 ofsY;
 };
 
 #endif // GUARD_STRUCT_TEXT_SLOT_H

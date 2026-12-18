@@ -409,7 +409,7 @@ void enemy_turn_to_partner(struct Room *owner, struct Enemy *ent, void **out)
     ai->timerB = wait;
     ent->unk214.bits.mode = 1;
     ent->sprite->animSpeed = ((u8 *)rec)[*variant + 0x22];
-    obj_load_record(ent->sprite, 3, -1, (void (*)(void *, s32))0, zero);
+    obj_load_record(ent->sprite, 3, -1, NULL, zero);
     sprite_step_e6a0(ent->sprite);
     *out = enemy_wait_sprite_timer;
 }
@@ -429,7 +429,7 @@ void enemy_start_partner_walk(struct Room *owner, struct Enemy *ent, void **out)
 
     wait = ((u8 *)rec)[*indexPtr + 0x2E];
     ent->unk1D2 = wait;
-    obj_load_record(ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, 3, -1, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     ent->sprite->animSpeed = ((u8 *)rec)[*indexPtr + 0x2A];
     ent->sprite->flags.bits.mode = 0;
@@ -444,7 +444,7 @@ void enemy_start_partner_walk(struct Room *owner, struct Enemy *ent, void **out)
     }
     owner = *(owner->entries + partnerIdx);
     ent->unk214.bits.mode = 1;
-    obj_load_record(ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, 3, -1, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[0x1D];
     start_move_to((struct Obj *)ent, ((struct Enemy *)owner)->posX, ((struct Enemy *)owner)->posY, speed, (u8)0);
@@ -553,7 +553,7 @@ void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
         else
         {
             ent->unk214.bits.mode = 1;
-            obj_load_record(ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(ent->sprite, 3, -1, NULL, 0);
             sprite_step_e6a0(ent->sprite);
             speed = ((u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2))[0x1D];
         }
@@ -1254,7 +1254,7 @@ void enemy_activate(void *owner, struct Enemy *ent, void **out)
     ent->unk1D4 = 0;
     obj_set_sprite_link((struct FieldObj *)ent, 1);
     ent->unk214.bits.mode = 1;
-    obj_load_record(ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, 3, -1, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     ent->unk198 = run_state_handler;
     ent->unk1A0[0] = enemy_run_move;
@@ -1288,7 +1288,7 @@ void enemy_fall_step(void *owner, struct Enemy *ent, void **out)
    clears the vertical speed, and makes enemy_partner_in_box_check the next handler. */
 void enemy_land_reload_sprite(void *owner, struct Enemy *ent, void **nextFn)
 {
-    obj_load_record(ent->sprite, ent->sprite->anim, 2, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, ent->sprite->anim, 2, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     ent->unk18 = 0;
     nextFn[0] = enemy_partner_in_box_check;
@@ -1561,7 +1561,7 @@ void enemy_load_frame_wait(void *owner, struct Enemy *ent, void **handlers)
     ent->sprite->animSpeed = rec[ent->index + 0x32];
     ent->unk214.bits.mode = 1;
     ent->sprite->flags.bits.mode = 1;
-    obj_load_record(ent->sprite, 5, 0, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, 5, 0, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     handlers[0] = enemy_sprite_scale_check;
 }
@@ -1574,7 +1574,7 @@ void enemy_sprite_scale_check(void *owner, struct Enemy *ent, void **handlers)
     if (ent->sprite->unk2C > 0x18F)
     {
         ent->unk272[1] = 0x1200;
-        obj_load_record(ent->sprite, 5, 7, (void (*)(void *, s32))0, 0);
+        obj_load_record(ent->sprite, 5, 7, NULL, 0);
         sprite_step_e6a0(ent->sprite);
         ent->unk214.bits.mode = 0;
         handlers[0] = handlers[2];
@@ -2278,7 +2278,7 @@ void enemy_chase_step(struct Room *owner, struct Enemy *ent, u32 *state_out)
         s->anim = anim;
         ent->sprite->mirror.bits.flip = 0;
     }
-    obj_load_record(ent->sprite, ent->sprite->anim, 1, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, ent->sprite->anim, 1, NULL, 0);
     ent->unk214.bits.mode = 0;
     body->sprite->anim = ent->sprite->anim + 3;
     body->sprite->mirror.bits.flip = ent->sprite->mirror.bits.flip;
@@ -3242,7 +3242,7 @@ void enemy_start_wait(struct Room *owner, struct Enemy *ent, struct StateOut *st
         ent->sprite->anim = 9;
         break;
     }
-    obj_load_record(ent->sprite, ent->sprite->anim, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->sprite, ent->sprite->anim, -1, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     ai->unk17A = 20; /* wait timer */
     state_out->state = enemy_wait_count;
@@ -4073,12 +4073,12 @@ void enemy_align_body_to_partner(struct Room *owner, struct Enemy *ent, struct S
             ay = -ay;
         if (ax >= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, (void (*)(void *, s32))0, cell);
+            obj_load_record(body->sprite, 0xB, -1, NULL, cell);
             body->sprite->mirror.bits.flip = (u32)body->vx >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 9, -1, (void (*)(void *, s32))0, cell);
+            obj_load_record(body->sprite, 9, -1, NULL, cell);
             body->unk272[3] = 0x10;
             body->unk272[0] = 0x10;
             body->unk272[4] = 6;
@@ -4097,12 +4097,12 @@ void enemy_align_body_to_partner(struct Room *owner, struct Enemy *ent, struct S
             ay = -ay;
         if (ax <= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->mirror.bits.flip = (u32)~body->vy >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 0xA, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(body->sprite, 0xA, -1, NULL, 0);
             body->unk272[3] = 6;
             body->unk272[0] = 6;
             body->unk272[4] = 6;
@@ -4121,12 +4121,12 @@ void enemy_align_body_to_partner(struct Room *owner, struct Enemy *ent, struct S
             ay = -ay;
         if (ax >= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->mirror.bits.flip = (u32)~body->vx >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 9, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(body->sprite, 9, -1, NULL, 0);
             body->unk272[3] = 0x10;
             body->unk272[0] = 0x10;
             body->unk272[4] = 6;
@@ -4145,12 +4145,12 @@ void enemy_align_body_to_partner(struct Room *owner, struct Enemy *ent, struct S
             ay = -ay;
         if (ax <= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->mirror.bits.flip = (u32)body->vy >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 0xA, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record(body->sprite, 0xA, -1, NULL, 0);
             body->unk272[3] = 6;
             body->unk272[0] = 6;
             body->unk272[4] = 6;
@@ -4505,7 +4505,7 @@ void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
     obj_set_active((struct FieldObj *)ent->body, 1);
     obj_set_sprite_link((struct FieldObj *)ent->body, 1);
     ent->body->unk214.bits.mode = 1;
-    obj_load_record(ent->body->sprite, 1, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(ent->body->sprite, 1, -1, NULL, 0);
     sprite_step_e6a0(ent->body->sprite);
     ent->body->vecY = ent->body->unk52;
     *(u16 *)(ai + 0x17C) = 0;
@@ -5554,7 +5554,7 @@ void enemy_deactivate_body(struct Enemy *body)
         u8 *flags20F = &body->unk20F;
         *flags20F = *flags20F | 4;
     }
-    obj_load_record(body->sprite, 0xF, -1, (void (*)(void *, s32))0, 0);
+    obj_load_record(body->sprite, 0xF, -1, NULL, 0);
 }
 
 // Raises the enemy by its vertical speed. When its offset (unk52) falls below its height
