@@ -1069,7 +1069,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                     if (idx == 0x11)
                         obj_load_record((struct RecObj *)obj->objs[0x11], (1 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x297)) * 3, 0, (void (*)(void *, s32))0, 0);
-                    sprite_update_cd0((struct ObjNode *)obj->objs[idx]);
+                    sprite_update_cd0((struct Sprite *)obj->objs[idx]);
                     obj->objs[idx]->shift14 <<= gRomObjRecords[idx * 6 + 5];
                     switch (idx)
                     {
@@ -1131,7 +1131,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     break;
                 }
                 case 1:
-                    obj_release_slots((struct ObjNode *)obj->objs[obj->curRec->a]);
+                    obj_release_slots((struct Sprite *)obj->objs[obj->curRec->a]);
                     break;
                 case 2:
                     set_slot_target(0, 0x28, -1);
@@ -1551,7 +1551,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
             if (poll_spline_path(&obj->animRecord, &obj->objX[1], &obj->objY[1]) == 0)
             {
                 menu_entry_mark_2(obj->menu, 0);
-                obj_release_slots((struct ObjNode *)obj->objs[1]);
+                obj_release_slots((struct Sprite *)obj->objs[1]);
                 obj->flag2 = 1;
             }
             if (obj->flag3 && obj->objX[1] >= 0)
@@ -1649,7 +1649,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         obj->objX[i] -= 0x80;
                     obj->objY[i] += 0x40;
                     if (obj->objY[i] > 0x77FF)
-                        obj_release_slots((struct ObjNode *)obj->objs[i]);
+                        obj_release_slots((struct Sprite *)obj->objs[i]);
                     break;
                 }
                 break;
@@ -1702,7 +1702,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 case 6:
                     obj->objX[i] += 0x80;
                     if (obj->objX[i] > 0xF7FF)
-                        obj_release_slots((struct ObjNode *)obj->objs[i]);
+                        obj_release_slots((struct Sprite *)obj->objs[i]);
                     break;
                 }
                 break;

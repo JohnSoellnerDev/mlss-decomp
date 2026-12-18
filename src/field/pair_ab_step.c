@@ -202,7 +202,7 @@ void pair_ab_jump_start(struct Room *obj)
         mover->state4 = 0x5C;
         aux = other->attached36C;
         if (!(aux->flags12 & 0x20) && aux->kind16 == 0x54)
-            unlink_d54((struct ObjNode *)aux);
+            unlink_d54((struct Sprite *)aux);
         obj->timer272 = !(obj->flagsFB & PAIR_SLOW_JUMP) ? 0x1E : 0x14;
     }
     else

@@ -594,7 +594,7 @@ void pair_state_7a_7f(struct Room *obj)
                 obj_set_id((struct UnitObj *)(*slotA), 0x1001);
                 ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 2;
                 ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 2;
-                unlink_d54((struct ObjNode *)(*slotB)->rec);
+                unlink_d54((struct Sprite *)(*slotB)->rec);
                 ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
                 {
                     struct PairSub *a = *slotA;
@@ -664,7 +664,7 @@ void pair_state_7a_7f(struct Room *obj)
         ((struct Lo3Bits *)&(*slotA)->state214)->lo3 = 3;
         obj_set_id((struct UnitObj *)(*slotB), 0x1002);
         obj_set_id((struct UnitObj *)(*slotA), 0x1001);
-        unlink_d54((struct ObjNode *)(*slotB)->rec);
+        unlink_d54((struct Sprite *)(*slotB)->rec);
         sound_stop_song(0x156);
         sound_stop_song(0xDA);
         if (settle == 1)

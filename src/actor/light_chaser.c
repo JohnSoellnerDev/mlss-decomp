@@ -156,7 +156,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             if ((s16)obj->sprite->unk04 <= 0x20) {
                 obj->poof->unk00 = obj->sprite->unk00;
                 obj->poof->unk02 = obj->sprite->unk02;
-                sprite_update_cd0((struct ObjNode *)obj->poof);
+                sprite_update_cd0((struct Sprite *)obj->poof);
                 obj->state = LIGHT_CHASER_POOF;
                 return 0;
             }
@@ -261,7 +261,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     } else {
         obj_load_record((struct RecObj *)obj->overlay, 0x30, -1, (void (*)(void *, s32))0, 0);
     }
-    sprite_update_cd0((struct ObjNode *)obj->overlay);
+    sprite_update_cd0((struct Sprite *)obj->overlay);
     obj->overlay->unk12.bits.bit5 = 1; /* hidden */
 
     /* the overlay sits on the sprite, with its 2-bit fields at +0x1F */

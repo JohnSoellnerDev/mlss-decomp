@@ -7,7 +7,7 @@
 #include "system/ram_routines.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/obj_node.h"
+#include "struct/sprite.h"
 #include "struct/block_rec.h"
 #include "struct/record_source.h"
 
@@ -241,8 +241,8 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
 void obj_list_pass_0a8c(void)
 {
     struct ObjListHead *list = &gObjLists;
-    struct ObjNode *obj = list->first;
-    struct ObjNode *earlier;
+    struct Sprite *obj = list->first;
+    struct Sprite *earlier;
     u16 rangeNext;
     u8 palNext;
     u32 oamPos;
@@ -266,15 +266,15 @@ void obj_list_pass_0a8c(void)
                     earlier = list->first;
                     while (earlier != obj)
                     {
-                        if (!(earlier->flags & 0x20)
-                            && (earlier->unk1E & 0xF) == (obj->unk1E & 0xF)
+                        if (!(earlier->flags.byte & 0x20)
+                            && (earlier->b1E & 0xF) == (obj->b1E & 0xF)
                             && ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo
                             && ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi
                             && earlier->unk22 == obj->unk22
-                            && earlier->unk04 == obj->unk04
-                            && earlier->unk08 == obj->unk08
-                            && earlier->unk0C == obj->unk0C
-                            && (earlier->unk11 & 0xC0) == (obj->unk11 & 0xC0))
+                            && *(u32 *)&earlier->unk04 == *(u32 *)&obj->unk04
+                            && *(u32 *)&earlier->unk08 == *(u32 *)&obj->unk08
+                            && earlier->rotation == obj->rotation
+                            && (earlier->mirror & 0xC0) == (obj->mirror & 0xC0))
                         {
                             palShared = 1;
                             break;
@@ -307,8 +307,8 @@ void obj_list_pass_0a8c(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (*(u32 *)earlier->block48 == 0 && !(earlier->flags & 0x20)
-                                && (earlier->unk1E & 0xF) == (obj->unk1E & 0xF)
+                            if (*(u32 *)earlier->block48 == 0 && !(earlier->flags.byte & 0x20)
+                                && (earlier->b1E & 0xF) == (obj->b1E & 0xF)
                                 && earlier->unk18 == obj->unk18
                                 && earlier->unk1A == obj->unk1A
                                 && earlier->unk22 == obj->unk22)

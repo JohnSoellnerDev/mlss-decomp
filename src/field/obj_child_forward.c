@@ -169,7 +169,7 @@ void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y)
 /* Releases the object's OAM block: takes it off the sprite list and clears flag bit 6 of flags0. */
 void obj_release_oam(struct Obj *obj)
 {
-    unlink_d54((struct ObjNode *)obj->oam44);
+    unlink_d54(obj->oam44);
     ((struct Bit6Bits *)&obj->flags0)->bit6 = 0;
 }
 

@@ -12,7 +12,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/obj_node.h"
+#include "struct/sprite.h"
 #include "struct/block_rec.h"
 #include "struct/record_source.h"
 
@@ -39,14 +39,6 @@ struct Nibbles8
     u8 hi : 4;
 };
 
-/* ObjNode.unk00-unk0B as halfwords: screen position and the four affine values (create_obj_de4) */
-struct ObjPlace
-{
-    s16 x;
-    s16 y;
-    u16 affine[4];
-};
-
 /* ObjNode.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
  * hands it on to another object that shares it. */
 #define OBJ_OWNS_BLOCK48 4 /* block48, a kind-2 block from alloc_list_entry */
@@ -64,18 +56,18 @@ extern u8 *gPartCounts[];
 /* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
  * has a unk54 link, claims its object slots again. Its lo2 field (flags13) is then set from the outcome: 0 when
  * the slot claim reports 2, otherwise 1 plus bit 0 of the system byte at 0x888. */
-void sprite_update_cd0(struct ObjNode *obj)
+void sprite_update_cd0(struct Sprite *obj)
 {
     s32 result;
     struct Sys *sys;
 
-    if (obj->flags & 0x20)
+    if (obj->flags.byte & 0x20)
     {
-        ((struct ObjFlags12 *)&obj->flags)->bit5 = 0;
-        ((struct ObjFlags12 *)&obj->flags)->mode = 0;
+        ((struct ObjFlags12 *)&obj->flags.byte)->bit5 = 0;
+        ((struct ObjFlags12 *)&obj->flags.byte)->mode = 0;
         if (obj->unk54 != 0)
         {
-            result = find_or_alloc_obj_slots(obj->unk1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
+            result = find_or_alloc_obj_slots(obj->b1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
             if (result == 2)
                 ((struct Lo2Bits *)&obj->flags13)->lo2 = 0;
             else
@@ -90,17 +82,17 @@ void sprite_update_cd0(struct ObjNode *obj)
 /* Removes an object from the object list (gObjLists) on its first release (flag 0x20 marks it done).
    Unless another object still shares its slots (find_obj_1a2c), it also frees the slot entries in gObjSlotTable that
    its slotMask covers. */
-void unlink_d54(struct ObjNode *obj)
+void unlink_d54(struct Sprite *obj)
 {
     u16 *slotTable;
     s32 slotMask;
     struct ObjListHead *list;
-    struct ObjNode *prev;
-    struct ObjNode *next;
+    struct Sprite *prev;
+    struct Sprite *next;
 
-    if (!(obj->flags & 0x20))
+    if (!(obj->flags.byte & 0x20))
     {
-        obj->flags |= 0x20;
+        obj->flags.byte |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
             slotTable = gObjSlotTable;
@@ -133,10 +125,10 @@ void unlink_d54(struct ObjNode *obj)
     }
 }
 
-struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
+struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
 {
     struct ObjListHead *list;
-    struct ObjNode *obj;
+    struct Sprite *obj;
     u32 entryWord;
     u32 none;
     u32 recIndex;
@@ -218,20 +210,20 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
         ((struct ObjFlags12 *)&obj->unk10)->b0 = 1;
-        ((struct ObjPlace *)obj)->x = 0x78;
-        ((struct ObjPlace *)obj)->y = 0x50;
-        ((struct ObjPlace *)obj)->affine[0] = 0x100;
-        ((struct ObjPlace *)obj)->affine[1] = 0x100;
-        ((struct ObjPlace *)obj)->affine[2] = 0x100;
-        ((struct ObjPlace *)obj)->affine[3] = 0x100;
-        ((struct ObjFlags12 *)&obj->flags)->bit5 = 1;
+        obj->x = 0x78;
+        obj->y = 0x50;
+        obj->unk04 = 0x100;
+        obj->scale = 0x100;
+        obj->unk08 = 0x100;
+        obj->unk0A = 0x100;
+        ((struct ObjFlags12 *)&obj->flags.byte)->bit5 = 1;
         ((struct Flags13Bits *)&obj->flags13)->rest = palette;
-        obj->unk16 = index;
+        obj->key16 = index;
         obj->unk1A = recIndex;
         obj->unk18 = dataIndex;
         obj->unk1C = index2;
-        ((struct Nibbles8 *)&obj->unk1E)->lo = bank;
-        ((struct Nibbles8 *)&obj->unk1E)->hi = bank2;
+        ((struct Nibbles8 *)&obj->b1E)->lo = bank;
+        ((struct Nibbles8 *)&obj->b1E)->hi = bank2;
         obj->rangeLen = frames;
         obj_setup_blocks(obj, (u32)src, rec, part, tiles, withSize == 1 ? size : 0, none, 0);
     }
@@ -240,14 +232,14 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
         ((struct ObjFlags12 *)&obj->unk10)->b0 = 1;
-        ((struct ObjPlace *)obj)->x = 0x78;
-        ((struct ObjPlace *)obj)->y = 0x50;
-        ((struct ObjPlace *)obj)->affine[0] = 0x100;
-        ((struct ObjPlace *)obj)->affine[1] = 0x100;
-        ((struct ObjPlace *)obj)->affine[2] = 0x100;
-        ((struct ObjPlace *)obj)->affine[3] = 0x100;
-        ((struct ObjFlags12 *)&obj->flags)->bit5 = 1;
-        obj->unk16 = 0xFFFF;
+        obj->x = 0x78;
+        obj->y = 0x50;
+        obj->unk04 = 0x100;
+        obj->scale = 0x100;
+        obj->unk08 = 0x100;
+        obj->unk0A = 0x100;
+        ((struct ObjFlags12 *)&obj->flags.byte)->bit5 = 1;
+        obj->key16 = 0xFFFF;
     }
     list = &gObjLists;
     if (list->first == NULL)
@@ -266,7 +258,7 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
 // Gives an object the sprite of table entry `index` in `bank` (an index above 0xFFF names its
 // own bank): frees the object's old blocks, looks up the entry's record, graphics data, palette
 // and part list, works out how many tiles and bytes the object needs, and allocates its blocks.
-void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2)
+void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2)
 {
     u32 entryWord;
     u32 noData;
@@ -279,11 +271,11 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
     u32 palette;
     s32 partList;
 
-    if (obj->unk16 != 0xFFFF)
+    if (obj->key16 != 0xFFFF)
     {
-        if (!(obj->flags & 0x20))
+        if (!(obj->flags.byte & 0x20))
         {
-            obj->flags |= 0x20;
+            obj->flags.byte |= 0x20;
             if (find_obj_1a2c(obj, 2) == 0)
             {
                 u16 *slot = gObjSlotTable;
@@ -359,30 +351,30 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
             size = groups * perGroup + 1;
         size = (size + 3) & ~3;
     }
-    ((struct ObjFlags12 *)&obj->flags)->mode = 0;
+    ((struct ObjFlags12 *)&obj->flags.byte)->mode = 0;
     ((struct Flags13Bits *)&obj->flags13)->rest = palette;
-    obj->unk16 = index;
+    obj->key16 = index;
     obj->unk1A = recIndex;
     obj->unk18 = dataIndex;
     obj->unk1C = index2;
-    ((struct Nibbles8 *)&obj->unk1E)->lo = bank;
-    ((struct Nibbles8 *)&obj->unk1E)->hi = bank2;
+    ((struct Nibbles8 *)&obj->b1E)->lo = bank;
+    ((struct Nibbles8 *)&obj->b1E)->hi = bank2;
     obj_setup_blocks(obj, (u32)dataSrc, rec, partList, tiles, withSize == 1 ? size : 0, noData, 1);
 }
 
 /* Releases an object: on its first release, frees the object-slot entries it holds (gObjSlotTable) unless another
    object still shares them, then frees its blocks and unlinks it from the object list (gObjLists). */
-void release_obj_131c(struct ObjNode *obj)
+void release_obj_131c(struct Sprite *obj)
 {
     u16 *slotTable;
     s32 slotMask;
     struct ObjListHead *list;
-    struct ObjNode *prev;
-    struct ObjNode *next;
+    struct Sprite *prev;
+    struct Sprite *next;
 
-    if (!(obj->flags & 0x20))
+    if (!(obj->flags.byte & 0x20))
     {
-        obj->flags |= 0x20;
+        obj->flags.byte |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
             slotTable = gObjSlotTable;
@@ -674,9 +666,9 @@ u16 free_matching_slots_1930(u32 slotIndex)
  * obj's slots. Other modes need the same low nibble of unk1E too, and then: 0 the same unk18
  * (block48), 1 the same unk1A (block44), 3 the same rangeStart, 4 the same unk18 with no block44.
  * Returns the object found, or 0. */
-u32 find_obj_1a2c(struct ObjNode *obj, u32 mode)
+u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
 {
-    struct ObjNode *other;
+    struct Sprite *other;
 
     other = gObjLists.first;
     if (other == NULL)
@@ -685,7 +677,7 @@ u32 find_obj_1a2c(struct ObjNode *obj, u32 mode)
     {
         do
         {
-            if (other != obj && !(other->flags & 0x20) && !(other->flags29 & 0x10)
+            if (other != obj && !(other->flags.byte & 0x20) && !(other->flags29 & 0x10)
                 && (*(u32 *)&other->unk1C & 0x00F0FFFF) == (*(u32 *)&obj->unk1C & 0x00F0FFFF))
                 return (u32)other;
             other = other->next;
@@ -694,7 +686,7 @@ u32 find_obj_1a2c(struct ObjNode *obj, u32 mode)
     }
     do
     {
-        if (other != obj && (other->unk1E & 0xF) == (obj->unk1E & 0xF))
+        if (other != obj && (other->b1E & 0xF) == (obj->b1E & 0xF))
         {
             if ((mode == 0 && other->unk18 == obj->unk18)
                 || (mode == 1 && other->unk1A == obj->unk1A)
@@ -724,20 +716,20 @@ static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
  * (find_block_kind) or allocates one, and points obj's data at it. A link block (kind 3) holds the
  * object's offset table, or table - w when the table carries one. Without a link block, obj takes
  * a range from the bump allocator (gObjTileBumpPtr), or the range of an object sharing its data. */
-void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
+void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
 {
     u8 *sharedBlk;
     u8 *linkBlk;
     u32 linkOffset;
-    struct ObjNode *sharer;
+    struct Sprite *sharer;
     u8 *newBlk;
 
     if (inPlace == 0)
     {
-        sharedBlk = find_block_kind(2, ((u32)obj->unk1E << 28) >> 28, obj->unk18);
+        sharedBlk = find_block_kind(2, ((u32)obj->b1E << 28) >> 28, obj->unk18);
         if (sharedBlk == NULL)
         {
-            newBlk = alloc_list_entry(2, tileBytes + 0x10, ((u32)obj->unk1E << 28) >> 28, obj->unk18);
+            newBlk = alloc_list_entry(2, tileBytes + 0x10, ((u32)obj->b1E << 28) >> 28, obj->unk18);
             obj->block48 = (u32)newBlk;
             obj->block50 = dataSrc;
             obj->block4C = (u32)(newBlk + 0x10);
@@ -763,10 +755,10 @@ void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList,
         linkOffset = table[2] | (table[3] << 8);
         if (linkOffset == 0)
         {
-            linkBlk = find_block_kind(3, ((u32)obj->unk1E << 28) >> 28, obj->unk1A);
+            linkBlk = find_block_kind(3, ((u32)obj->b1E << 28) >> 28, obj->unk1A);
             if (linkBlk == NULL)
             {
-                linkBlk = alloc_list_entry(3, linkBytes, ((u32)obj->unk1E << 28) >> 28, obj->unk1A);
+                linkBlk = alloc_list_entry(3, linkBytes, ((u32)obj->b1E << 28) >> 28, obj->unk1A);
                 ((struct Flags13Bits *)&obj->flags13)->bit3 = 1;
             }
             else
@@ -778,7 +770,7 @@ void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList,
     }
     else if (noRange == 0)
     {
-        sharer = (struct ObjNode *)find_obj_1a2c(obj, 4);
+        sharer = (struct Sprite *)find_obj_1a2c(obj, 4);
         if (sharer == NULL)
         {
             obj->rangeStart = gObjTileBumpPtr;
@@ -797,14 +789,14 @@ void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList,
  * shares it (find_obj_1a2c), which then becomes its owner. block44 above 0x07FFFFFF is in ROM and
  * never freed. With no block44, obj took its range from the top of the list's bump allocator
  * (rangeEnd), which is given back if obj's range is the topmost one and nobody else uses it. */
-void obj_release_blocks(struct ObjNode *obj)
+void obj_release_blocks(struct Sprite *obj)
 {
-    struct ObjNode *sharer;
+    struct Sprite *sharer;
     struct ObjListHead *list;
 
     if (obj->block48 != 0 && (obj->flags13 & OBJ_OWNS_BLOCK48))
     {
-        sharer = (struct ObjNode *)find_obj_1a2c(obj, 0);
+        sharer = (struct Sprite *)find_obj_1a2c(obj, 0);
         if (sharer == NULL)
             release_block((void *)obj->block48);
         else
@@ -814,7 +806,7 @@ void obj_release_blocks(struct ObjNode *obj)
     {
         if (obj->block44 <= 0x07FFFFFF && (obj->flags13 & OBJ_OWNS_BLOCK44))
         {
-            sharer = (struct ObjNode *)find_obj_1a2c(obj, 1);
+            sharer = (struct Sprite *)find_obj_1a2c(obj, 1);
             if (sharer == NULL)
                 release_block((void *)obj->block44);
             else
@@ -960,11 +952,11 @@ u32 rom_table_ptr(u32 bank, u32 index)
 }
 /* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list
    yet, it is appended to the end of gObjLists, then its sprite is refreshed (sprite_update_cd0). */
-void obj_queue_update(struct ObjNode *obj)
+void obj_queue_update(struct Sprite *obj)
 {
     struct ObjListHead *list;
 
-    if (obj->flags & OBJ_FLAG_REFRESH)
+    if (obj->flags.byte & OBJ_FLAG_REFRESH)
     {
         if (obj->prev == obj->next)
         {
@@ -973,7 +965,7 @@ void obj_queue_update(struct ObjNode *obj)
                 list->first = obj;
             else
             {
-                obj->next = (*(struct ObjNode *volatile *)&list->last)->next;
+                obj->next = (*(struct Sprite *volatile *)&list->last)->next;
                 list->last->next = obj;
             }
             obj->prev = list->last;
@@ -987,14 +979,14 @@ void obj_queue_update(struct ObjNode *obj)
 /* Releases an object: on its first release (flags bit 5 marks it), frees the object-slot entries it holds in
  * gObjSlotTable. Nothing is freed while another object still shares the slots (find_obj_1a2c). Each entry under
  * the object's slotMask that has bit 14 set is set to 0xFFFF. */
-void obj_release_slots(struct ObjNode *obj)
+void obj_release_slots(struct Sprite *obj)
 {
     u16 *slot;
     s32 mask;
 
-    if (!(obj->flags & 0x20))
+    if (!(obj->flags.byte & 0x20))
     {
-        obj->flags |= 0x20;
+        obj->flags.byte |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
             slot = gObjSlotTable;
@@ -1018,8 +1010,8 @@ void obj_release_slots(struct ObjNode *obj)
    next pointer is read first, since the object may be freed. */
 void update_obj_list(void)
 {
-    struct ObjNode *obj = gObjLists.first;
-    struct ObjNode *next;
+    struct Sprite *obj = gObjLists.first;
+    struct Sprite *next;
     u32 kind;
 
     if (obj != NULL)
@@ -1030,9 +1022,9 @@ void update_obj_list(void)
             if (obj->flags29 & 0x40)
             {
                 sprite_step_e6a0(obj);
-                if (obj->flags & 8)
+                if (obj->flags.byte & 8)
                 {
-                    kind = obj->flags & 6;
+                    kind = obj->flags.byte & 6;
                     if (kind == 4)
                         obj_release_slots(obj);
                     else if (kind == 6)

@@ -771,7 +771,7 @@ void pair_state_a_49_4c(struct Room *obj)
         ((struct ByteBit6 *)&(*slotB)->flags212)->bit6 = 0;
         slotA = &obj->subA;
         ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 3;
-        unlink_d54((struct ObjNode *)(*slotA)->attached36C);
+        unlink_d54((struct Sprite *)(*slotA)->attached36C);
         (*slotA)->flags351 &= 0x7F;
         ((struct ByteBit6 *)&(*slotB)->flags20D)->bit6 = 0;
         subB = *slotB;

@@ -1610,7 +1610,7 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         }
         case FX_OP_SLOTS_REFRESH:
-            refresh_slots_for_mask((struct ObjNode *)fx->owner->sprite, (s16)args[0]);
+            refresh_slots_for_mask(fx->owner->sprite, (s16)args[0]);
             args++;
             break;
         case FX_OP_OWNER_ACTION:
@@ -3262,7 +3262,7 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
 void start_obj_from_stream(struct StreamObj *obj)
 {
     u32 handle = (u32)spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
-    sprite_entry_update((struct ObjNode *)handle);
+    sprite_entry_update((struct Sprite *)handle);
     obj->rec = (struct Rec *)handle;
     obj->state = release_or_update_rec;
     release_or_update_rec(obj);

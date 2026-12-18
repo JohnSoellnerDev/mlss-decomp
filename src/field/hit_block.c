@@ -439,8 +439,8 @@ void obj_activate_sprite(u8 *obj)
     {
         ((struct Bits33C *)blockFlags)->mid3 = 0;
         current = (struct SpriteObj **)(obj + 0x294);
-        unlink_d54((struct ObjNode *)(*current));
-        obj_queue_update((struct ObjNode *)(*pending));
+        unlink_d54((struct Sprite *)(*current));
+        obj_queue_update((struct Sprite *)(*pending));
         (*pending)->unkE = (*current)->unkE;
         (*pending)->flags1F.bits.lo2 = (*current)->flags1F.bits.lo2;
         (*pending)->flags1F.bits.b23 = (*current)->flags1F.bits.b23;
@@ -453,7 +453,7 @@ void obj_activate_sprite(u8 *obj)
         {
             return;
         }
-        unlink_d54((struct ObjNode *)swap);
+        unlink_d54((struct Sprite *)swap);
     }
     else
     {
@@ -489,8 +489,8 @@ void obj_commit_sprite(u8 *obj)
     if (*pending != NULL)
     {
         current = (struct SpriteObj **)(obj + 0x294);
-        unlink_d54((struct ObjNode *)(*current));
-        obj_queue_update((struct ObjNode *)(*pending));
+        unlink_d54((struct Sprite *)(*current));
+        obj_queue_update((struct Sprite *)(*pending));
         (*pending)->unkE = (*current)->unkE;
         (*pending)->flags1F.bits.lo2 = (*current)->flags1F.bits.lo2;
         (*pending)->flags1F.bits.b23 = (*current)->flags1F.bits.b23;
@@ -594,6 +594,6 @@ void script_init_obj_refresh_sprite(u8 *obj)
     flags = o->flags20F;
     flags = flags | 2;
     o->flags20F = flags;
-    obj_queue_update((struct ObjNode *)o->sprite);
+    obj_queue_update((struct Sprite *)o->sprite);
     o->unk23D = 7;
 }

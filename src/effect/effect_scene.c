@@ -1558,7 +1558,7 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
         obj_load_record(sprite, 0x21, -1, 0, 0);
         break;
     }
-    sprite_update_cd0((struct ObjNode *)banner->sprite);
+    sprite_update_cd0((struct Sprite *)banner->sprite);
     ((struct SpritePos *)banner->sprite)->x = 0x78;
     ((struct SpritePos *)banner->sprite)->y = y = 0x50;
     banner->timer = 0;

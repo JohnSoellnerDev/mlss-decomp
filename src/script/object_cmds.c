@@ -802,7 +802,7 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 
             ((struct FlagPairs *)&sprite->flags1F)->b23 = 1;
             ((struct FlagPairs *)&sprite->flags1F)->b01 = 1;
             sprite->depth = 0;
-            sprite_entry_update((struct ObjNode *)sprite);
+            sprite_entry_update((struct Sprite *)sprite);
             return slot;
         }
     }

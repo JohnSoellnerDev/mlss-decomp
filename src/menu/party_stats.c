@@ -504,10 +504,10 @@ void screen_view_update(struct ViewOwner *owner)
         {
             if (!(screen->cursor->flags12 & 0x20))
             {
-                obj_release_slots((struct ObjNode *)screen->cursor);
+                obj_release_slots((struct Sprite *)screen->cursor);
             }
-            obj_release_slots((struct ObjNode *)screen->sideL);
-            obj_release_slots((struct ObjNode *)screen->sideR);
+            obj_release_slots((struct Sprite *)screen->sideL);
+            obj_release_slots((struct Sprite *)screen->sideR);
             screen->slider->oam1 -= screen->slideStep;
             if (screen->slideMin > (s16)screen->slider->oam1)
             {
@@ -516,9 +516,9 @@ void screen_view_update(struct ViewOwner *owner)
         }
         else if (screen->slide->state == SLIDE_MOVE_RIGHT)
         {
-            obj_release_slots((struct ObjNode *)screen->cursor);
-            obj_release_slots((struct ObjNode *)screen->sideL);
-            obj_release_slots((struct ObjNode *)screen->sideR);
+            obj_release_slots((struct Sprite *)screen->cursor);
+            obj_release_slots((struct Sprite *)screen->sideL);
+            obj_release_slots((struct Sprite *)screen->sideR);
             screen->slider->oam1 += screen->slideStep;
             if (screen->slideMax < (s16)screen->slider->oam1)
             {
@@ -535,14 +535,14 @@ void screen_view_update(struct ViewOwner *owner)
                 screen->cursor->oam1 = screen->values[screen->index] * 0xB + 0xC;
                 if (screen->flagsTbl[screen->index] != 0)
                 {
-                    sprite_update_cd0((struct ObjNode *)screen->cursor);
+                    sprite_update_cd0((struct Sprite *)screen->cursor);
                 }
                 screen->sideL->oam0 = 0x84;
                 screen->sideR->oam0 = 0x14;
                 screen->sideL->oam1 = 0x7C;
                 screen->sideR->oam1 = 0x7C;
-                sprite_update_cd0((struct ObjNode *)screen->sideL);
-                sprite_update_cd0((struct ObjNode *)screen->sideR);
+                sprite_update_cd0((struct Sprite *)screen->sideL);
+                sprite_update_cd0((struct Sprite *)screen->sideR);
                 break;
             case SCREEN_MODE_SCROLL_LIST:
                 obj_load_record(screen->item, screen->page + 1, 0, 0, 0);
@@ -556,7 +556,7 @@ void screen_view_update(struct ViewOwner *owner)
 
                     screen->cursor->oam1 = left - (u8)flag222a * 8 - (u8)flag220 * 16 + screen->category * (0x20 - (u8)flag222b * 8);
                 }
-                sprite_update_cd0((struct ObjNode *)screen->cursor);
+                sprite_update_cd0((struct Sprite *)screen->cursor);
                 break;
             case SCREEN_MODE_MEMBER_STATUS:
                 obj_load_record(screen->item, screen->member + 1, 0, 0, 0);
@@ -590,9 +590,9 @@ void screen_view_update(struct ViewOwner *owner)
                 }
                 if (screen->pick != 0xFF)
                 {
-                    setup_obj_10bc((struct ObjNode *)screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
+                    setup_obj_10bc((struct Sprite *)screen->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
                     obj_load_record((struct RecObj *)screen->cursor, screen->pick, -1, (void (*)(void *, s32))0, 0);
-                    sprite_update_cd0((struct ObjNode *)screen->cursor);
+                    sprite_update_cd0((struct Sprite *)screen->cursor);
                     screen->cursor->oam0 = 0xDA;
                     screen->cursor->oam1 = 0xA;
                 }
@@ -601,20 +601,20 @@ void screen_view_update(struct ViewOwner *owner)
                 if (screen->cursor->tile16 == (langTiles[gSys.lang] & 0xFFF)
                     && screen->pick != 0xFF)
                 {
-                    setup_obj_10bc((struct ObjNode *)screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
+                    setup_obj_10bc((struct Sprite *)screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }
                 obj_load_record((struct RecObj *)screen->cursor, 0, -1, (void (*)(void *, s32))0, 0);
                 screen->cursor->oam0 = 0x18;
                 screen->cursor->oam1 = screen->cursorIdx * 0x18 + 0x46 - screen->count * 8;
-                sprite_update_cd0((struct ObjNode *)screen->cursor);
+                sprite_update_cd0((struct Sprite *)screen->cursor);
                 ((struct SprFlags12 *)&screen->cursor->flags12)->b4 = 0;
                 ((struct SprFlags12 *)&screen->cursor->flags12)->mode = 0;
                 screen->sideL->oam0 = 0xCC;
                 screen->sideR->oam0 = 0x6C;
                 screen->sideL->oam1 = 0x50;
                 screen->sideR->oam1 = 0x50;
-                sprite_update_cd0((struct ObjNode *)screen->sideL);
-                sprite_update_cd0((struct ObjNode *)screen->sideR);
+                sprite_update_cd0((struct Sprite *)screen->sideL);
+                sprite_update_cd0((struct Sprite *)screen->sideR);
                 ((struct SprFlags12 *)&screen->slider->flags12)->b4 = 0;
                 break;
             }
@@ -640,11 +640,11 @@ void screen_view_update(struct ViewOwner *owner)
                 {
                     if (screen->tweens[j].flags3C & 1)
                     {
-                        sprite_update_cd0((struct ObjNode *)screen->tweens[j].sprite);
+                        sprite_update_cd0((struct Sprite *)screen->tweens[j].sprite);
                     }
                     else
                     {
-                        obj_release_slots((struct ObjNode *)screen->tweens[j].sprite);
+                        obj_release_slots((struct Sprite *)screen->tweens[j].sprite);
                     }
                 }
             }

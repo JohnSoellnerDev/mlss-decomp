@@ -1764,7 +1764,7 @@ void obj_place_sprite_part(struct Actor *obj)
     part->posZ = item->targetZ;
     none = -1;
     sprite_set_action((struct SpriteObj *)part, none, none, 0);
-    sprite_entry_update((struct ObjNode *)part->sprite);
+    sprite_entry_update((struct Sprite *)part->sprite);
     effect_spawn_at(0x2900, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release((struct PoolObj *)obj);
     obj->state = NULL;

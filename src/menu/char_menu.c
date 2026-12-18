@@ -862,7 +862,7 @@ void window_obj_step(struct WindowObj *obj)
     case 15:
         if (obj->sprite38->bits12 & 8)
         {
-            obj_release_slots((struct ObjNode *)obj->sprite38);
+            obj_release_slots((struct Sprite *)obj->sprite38);
             obj->b188 = 0;
             io = &gWinInShadow;
             *io = 0x1B;

@@ -740,7 +740,7 @@ void update_obj_pair_anim(struct Room *obj)
         }
         else
         {
-            unlink_d54((struct ObjNode *)unit->ctl36C);
+            unlink_d54((struct Sprite *)unit->ctl36C);
             obj->phase12A = 0;
             a = obj->subA;
             b = obj->subB;

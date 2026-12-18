@@ -18,7 +18,7 @@
 #include "text/text_printer.h"
 #include "globals.h"
 #include "struct/obj_list_head.h"
-#include "struct/obj_node.h"
+#include "struct/sprite.h"
 
 
 
@@ -243,7 +243,7 @@ s32 find_frame_entry(struct FrameObj *obj, s32 index)
 void refresh_sprite_state(void)
 {
     s32 i;
-    struct ObjNode *obj;
+    struct Sprite *obj;
     u8 *table;
     u8 *entry;
 
@@ -263,7 +263,7 @@ void refresh_sprite_state(void)
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow, gObjPaletteShadow + i * 0x20, 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
-                if (!(obj->flags & 0x20) && (obj->slotMask & 0x2000))
+                if (!(obj->flags.byte & 0x20) && (obj->slotMask & 0x2000))
                     obj->slotMask = (obj->slotMask & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
@@ -482,10 +482,10 @@ u32 block_flag_byte(struct PartObj *obj)
 
 /* Puts replacement in node's place in the active part list (gModelCtx->first/last) and clears node's
    links, so node is no longer on the list. */
-void list_replace_active(struct ObjNode *node, struct ObjNode *replacement)
+void list_replace_active(struct Sprite *node, struct Sprite *replacement)
 {
-    struct ObjNode *next = node->next;
-    struct ObjNode *prev = node->prev;
+    struct Sprite *next = node->next;
+    struct Sprite *prev = node->prev;
 
     node->next = 0;
     node->prev = 0;
@@ -512,9 +512,9 @@ void list_replace_active(struct ObjNode *node, struct ObjNode *replacement)
 /* Links node into the active list in front of other (or as the head when other is the head). Does
  * nothing for a null node, a node that is already linked (it has neighbours) or one that is the
  * head already. Bumps the count in gModelCtx. */
-void list_insert_before_active(struct ObjNode *node, struct ObjNode *other)
+void list_insert_before_active(struct Sprite *node, struct Sprite *other)
 {
-    struct ObjNode *prev;
+    struct Sprite *prev;
 
     if (node == 0)
     {
@@ -545,9 +545,9 @@ void list_insert_before_active(struct ObjNode *node, struct ObjNode *other)
 
 /* Appends an object to the end of the active list in gModelCtx (first, last, count). Does nothing if the
  * object is already linked (its prev and next differ), is NULL, or is already the head. */
-void list_append_active(struct ObjNode *node)
+void list_append_active(struct Sprite *node)
 {
-    struct ObjNode *tail;
+    struct Sprite *tail;
 
     if (node == 0)
     {
@@ -576,9 +576,9 @@ void list_append_active(struct ObjNode *node)
 }
 /* Puts node at the head of the active list in gModelCtx, unless node is NULL, is already the head, or
  * its next and prev links differ (it is already on a list). */
-void list_push_active(struct ObjNode *node)
+void list_push_active(struct Sprite *node)
 {
-    struct ObjNode *head;
+    struct Sprite *head;
 
     if (node == 0)
     {
@@ -609,16 +609,16 @@ void list_push_active(struct ObjNode *node)
 /* Unlinks an object from the active list in gModelCtx (first, last, count) and clears its
  * list links. A node with no neighbours that isn't the head is already off the list, so it
  * is left alone. */
-void list_remove_active(struct ObjNode *node)
+void list_remove_active(struct Sprite *node)
 {
-    struct ObjNode *next;
-    struct ObjNode *prev;
+    struct Sprite *next;
+    struct Sprite *prev;
 
     if (node == 0)
     {
         return;
     }
-    ((struct Bits12 *)&node->flags)->bit5 = 1;
+    ((struct Bits12 *)&node->flags.byte)->bit5 = 1;
     next = node->next;
     prev = node->prev;
     if (next == prev)
@@ -644,7 +644,7 @@ void list_remove_active(struct ObjNode *node)
     {
         gModelCtx->last = prev;
     }
-    ((struct Bits11 *)&node->unk11)->bit4 = 0;
+    ((struct Bits11 *)&node->mirror)->bit4 = 0;
     node->prev = 0;
     node->next = 0;
     gModelCtx->count--;
@@ -674,7 +674,7 @@ struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode)
     obj->unk1F = (flags & 0x3F) | prioHigh;
     if (mode == 1)
     {
-        list_remove_active((struct ObjNode *)obj);
+        list_remove_active((struct Sprite *)obj);
     }
     return obj;
 }

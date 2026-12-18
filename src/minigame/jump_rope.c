@@ -711,7 +711,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                 c = (u16)text_print_char((struct TextPrinter *)((u8 *)win + 8));
                 if (c == 0)
                 {
-                    obj_release_slots((struct ObjNode *)win->sprite);
+                    obj_release_slots((struct Sprite *)win->sprite);
                     win->state = DIALOG_DONE;
                     continue;
                 }
@@ -735,7 +735,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     win->unk5C = 1;
                     return DIALOG_BUSY;
                 case DLG_PAGE:
-                    obj_release_slots((struct ObjNode *)win->sprite);
+                    obj_release_slots((struct Sprite *)win->sprite);
                     ((void (*)(void *))((u32)win->unk4C + ((u32)frame_9slice_tiles_routine - (u32)frame_9slice_tiles)))((u8 *)win + 0x20);
                     win->unk14 = 0xC;
                     win->unk15 = 0x14;
@@ -763,7 +763,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     if (win->count == win->maxIdx)
                     {
                         obj_load_record((struct RecObj *)win->sprite, 0, -1, (void (*)(void *, s32))0, 0);
-                        sprite_update_cd0((struct ObjNode *)win->sprite);
+                        sprite_update_cd0((struct Sprite *)win->sprite);
                         win->sprite->xy[0] = win->pos[win->count][0];
                         win->sprite->xy[1] = win->pos[win->count][1];
                     }
@@ -777,7 +777,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     }
                     if (win->unk58 == 0)
                     {
-                        obj_release_slots((struct ObjNode *)win->sprite);
+                        obj_release_slots((struct Sprite *)win->sprite);
                         win->state = DIALOG_DONE;
                         return DIALOG_BUSY;
                     }
@@ -855,7 +855,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     {
                         obj_load_record((struct RecObj *)win->sprite, 1, -1, (void (*)(void *, s32))0, 0);
                     }
-                    sprite_update_cd0((struct ObjNode *)win->sprite);
+                    sprite_update_cd0((struct Sprite *)win->sprite);
                     // the arrow goes in the window's bottom right corner
                     win->sprite->xy[0] = win->unk28 + (win->unk30 << 3) - 8;
                     win->sprite->xy[1] = win->unk2C + (win->unk34 << 3) - 8;
@@ -863,7 +863,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     win->text++;
                     return DIALOG_BUSY;
                 default:
-                    obj_release_slots((struct ObjNode *)win->sprite);
+                    obj_release_slots((struct Sprite *)win->sprite);
                     win->state = DIALOG_DONE;
                     return DIALOG_BUSY;
                 }
@@ -872,7 +872,7 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_WAIT_KEY:
             if (input->pressed & DLG_KEY_A)
             {
-                obj_release_slots((struct ObjNode *)win->sprite);
+                obj_release_slots((struct Sprite *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 continue;
             }
@@ -901,14 +901,14 @@ u32 obj_dialog_step(struct DialogObj *win)
             if (input->pressed & DLG_KEY_A)
             {
                 set_slot_value(0x60, -1);
-                obj_release_slots((struct ObjNode *)win->sprite);
+                obj_release_slots((struct Sprite *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 return win->idx + 1;
             }
             if (input->pressed & DLG_KEY_B)
             {
                 set_slot_value(0x60, -1);
-                obj_release_slots((struct ObjNode *)win->sprite);
+                obj_release_slots((struct Sprite *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;
             }
@@ -994,8 +994,8 @@ void obj_slide_setup(u8 *obj, s32 x, s32 y, s32 steps)
         y = 0x9C - height;
     *(s32 *)(obj + 0x90) = x;
     *(s32 *)(obj + 0x94) = y;
-    obj_release_slots((struct ObjNode *)(*(u32 *)obj));
-    obj_release_slots((struct ObjNode *)(*(u32 *)(obj + 4)));
+    obj_release_slots((struct Sprite *)(*(u32 *)obj));
+    obj_release_slots((struct Sprite *)(*(u32 *)(obj + 4)));
 }
 
 static inline void obj_dma_flush(u8 *obj)
@@ -1023,8 +1023,8 @@ void obj_release_tiles(u8 *win)
 
     zero = 0;
     cpu_fast_set(&zero, *(void **)(win + 0x20), 0x01000C00);
-    obj_release_slots((struct ObjNode *)(*(u32 *)win));
-    obj_release_slots((struct ObjNode *)(*(u32 *)(win + 4)));
+    obj_release_slots((struct Sprite *)(*(u32 *)win));
+    obj_release_slots((struct Sprite *)(*(u32 *)(win + 4)));
 }
 
 /* Releases a window's tile slots (obj_release_tiles) and, when flush is nonzero, also queues the
@@ -1096,8 +1096,8 @@ void window_destroy(u8 *win, u32 flags)
 {
     *(u16 *)*(void **)(win + 0x50) = 0;
     *(u16 *)*(void **)(win + 0x54) = 0;
-    release_obj_131c((struct ObjNode *)(*(u32 *)win));
-    release_obj_131c((struct ObjNode *)(*(u32 *)(win + 4)));
+    release_obj_131c((struct Sprite *)(*(u32 *)win));
+    release_obj_131c((struct Sprite *)(*(u32 *)(win + 4)));
     if (*(void **)(win + 0x48) != NULL)
         heap_free(*(void **)(win + 0x48));
     if (*(void **)(win + 0x44) != NULL)

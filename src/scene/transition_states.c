@@ -85,7 +85,7 @@ slide_out:
     obj->unk04->x = (s32)obj->unk0C >> 8;
     if ((s32)obj->unk0C < (240 << 8))
         return 0;
-    release_obj_131c((struct ObjNode *)obj->unk04);
+    release_obj_131c(obj->unk04);
     obj->unk04 = 0;
     return 2;
 }
@@ -106,7 +106,7 @@ struct CharXY {
    (state 1). */
 void obj_create_sprite_record(struct SlideSprite *obj)
 {
-    obj->unk04 = (struct Sprite *)create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
+    obj->unk04 = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
     switch (gSys.lang) {
     case 0:
         obj_load_record((struct RecObj *)obj->unk04, 0x1C, -1, (void (*)(void *, s32))0, 0);
@@ -127,7 +127,7 @@ void obj_create_sprite_record(struct SlideSprite *obj)
         obj_load_record((struct RecObj *)obj->unk04, 0x1B, -1, (void (*)(void *, s32))0, 0);
         break;
     }
-    sprite_update_cd0((struct ObjNode *)obj->unk04);
+    sprite_update_cd0(obj->unk04);
     obj->unk04->x = (s32)obj->unk0C >> 8;
     obj->unk04->y = (s32)obj->unk10 >> 8;
     obj->unk08 = 1;
@@ -2531,7 +2531,7 @@ void set_class_e100(struct TransObj *obj, u32 flags)
     obj->klass30 = gClassE100;
     if (obj->unk34.child != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->unk34.child);
+        release_obj_131c((struct Sprite *)obj->unk34.child);
         obj->unk34.child = 0;
     }
     obj_reset(obj, flags);
@@ -2946,7 +2946,7 @@ void obj_reset_e280(struct TransView *obj, u32 flags)
     obj->unk30 = gClassE280;
     if (obj->unk40 != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->unk40);
+        release_obj_131c((struct Sprite *)obj->unk40);
         obj->unk40 = 0;
     }
     obj_reset((struct TransObj *)obj, flags);
@@ -2969,7 +2969,7 @@ struct TransView *obj_create_e280(struct TransView *obj, void *record, u16 kind)
     obj_create_sprite_c0(obj);
     obj->unk40 = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->unk40);
+    sprite_update_cd0((struct Sprite *)obj->unk40);
     sub = obj->unk40;
     flags = sub->unk12.byte;
     flags = flags | 0x20;
@@ -3014,7 +3014,7 @@ void obj_reset_e2c0(struct TransView *obj, u32 flags)
     obj->unk30 = gClassE2c0;
     if (obj->unk40 != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->unk40);
+        release_obj_131c((struct Sprite *)obj->unk40);
         obj->unk40 = 0;
     }
     obj_reset((struct TransObj *)obj, flags);
@@ -3038,7 +3038,7 @@ struct TransView *obj_create_e2c0(struct TransView *obj, void *record, u16 kind)
     obj_create_sprite((struct TransObj *)obj, 0);
     obj->unk40 = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->unk40);
+    sprite_update_cd0((struct Sprite *)obj->unk40);
     sprite = obj->unk40;
     spriteFlags = sprite->unk12.byte;
     spriteFlags = spriteFlags | 0x20;

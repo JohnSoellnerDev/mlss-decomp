@@ -479,7 +479,7 @@ u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b23 = 1;
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b01 = 1;
             obj->depth = 0;
-            sprite_update_cd0((struct ObjNode *)obj);
+            sprite_update_cd0((struct Sprite *)obj);
             return i;
         }
     }
@@ -899,7 +899,7 @@ u32 slot_countdown(u8 **table, u32 idx)
         return 1;
     }
     slot = (struct SlotEntry *)(*table + off);
-    obj_release_slots((struct ObjNode *)slot->obj);
+    obj_release_slots((struct Sprite *)slot->obj);
     slot->inUse = framesLeft;
     return 0;
 }
@@ -910,7 +910,7 @@ void slot_obj_clear(u8 **table, u8 idx)
     u32 offset = (u8)idx << 4;
     struct SlotEntry *entry = (struct SlotEntry *)(*table + offset);
 
-    obj_release_slots((struct ObjNode *)entry->obj);
+    obj_release_slots((struct Sprite *)entry->obj);
     entry->inUse = 0;
 }
 

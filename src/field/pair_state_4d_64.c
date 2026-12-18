@@ -197,7 +197,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         if (pair->timer26E < 0x3C)
         {
             sound_stop_song((*slotB)->broIndex == 0 ? 0x157 : 0x87);
-            unlink_d54((struct ObjNode *)(*slotB)->rec);
+            unlink_d54((struct Sprite *)(*slotB)->rec);
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
             obj_set_id((struct UnitObj *)(*slotB), pair->subA->broIndex == 0 ? 0x1002 : 0x1001);
             ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 0;
@@ -244,7 +244,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         if (pair->timer26E != 0 && --pair->timer26E == 0)
         {
             slotB = &pair->subB;
-            unlink_d54((struct ObjNode *)(*slotB)->rec);
+            unlink_d54((struct Sprite *)(*slotB)->rec);
             ((struct Lo3Bits *)&(*slotB)->state214)->lo3 = 3;
             obj_set_id((struct UnitObj *)(*slotB), pair->subA->broIndex == 0 ? 0x1002 : 0x1001);
             contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100, 0,

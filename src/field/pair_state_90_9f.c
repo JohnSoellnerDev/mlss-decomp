@@ -303,7 +303,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         (*slotA)->state4++;
         (*slotB)->state4++;
         obj_set_id((struct UnitObj *)(*slotA), (*slotA)->broIndex == 0 ? 0x1035 : 0x104E);
-        unlink_d54((struct ObjNode *)(*slotB)->rec);
+        unlink_d54((struct Sprite *)(*slotB)->rec);
         partA = *slotA;
         partA->field239 = ((struct PairSprite *)partA->sprite)->prio20 = obj->flagsFB >> 3;
         obj_init_motion((struct FieldObj *)(*slotA), 0x52C, 0x75, -1);
@@ -469,7 +469,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             obj_set_id((struct UnitObj *)subA2, 0x1002);
             obj_set_id((struct UnitObj *)obj->subB, 0x1001);
         }
-        unlink_d54((struct ObjNode *)obj->subB->rec);
+        unlink_d54((struct Sprite *)obj->subB->rec);
         subA3 = obj->subA;
         subA3->field239 = ((struct PairSprite *)subA3->sprite)->prio20 = obj->flagsFB >> 3;
         ((struct Bits8 *)&obj->subB->flags20D)->b6 = 0;

@@ -1804,7 +1804,7 @@ void owner_release_handles(struct Owner *owner)
         {
             if (*handle != 0)
             {
-                release_obj_131c((struct ObjNode *)(*handle));
+                release_obj_131c((struct Sprite *)(*handle));
                 *handle = 0;
             }
             remaining--;

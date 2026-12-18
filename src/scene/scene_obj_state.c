@@ -515,16 +515,16 @@ void unlink_entry_sprites(struct Room *obj)
 
     sprite = table->entries25C[0].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct ObjNode *)sprite);
+        unlink_d54((struct Sprite *)sprite);
     sprite = table->entries25C[1].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct ObjNode *)sprite);
+        unlink_d54((struct Sprite *)sprite);
     sprite = table->entries25C[2].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct ObjNode *)sprite);
+        unlink_d54((struct Sprite *)sprite);
     sprite = table->entries25C[3].sprite;
     if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct ObjNode *)sprite);
+        unlink_d54((struct Sprite *)sprite);
 }
 
 /* Draws descriptor desc through obj_draw_desc_entries. Words 3-6 of desc give the entry's data and position;

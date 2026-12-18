@@ -177,7 +177,7 @@ void window_state_step(struct MapWindow *window)
             break;
         }
         set_flags_2_3(window->fader);
-        sprite_update_cd0((struct ObjNode *)window->marker);
+        sprite_update_cd0((struct Sprite *)window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
         scroll_clamp((struct WinObj *)window);
@@ -263,35 +263,35 @@ void scene_update_sprites(u8 *obj)
     ((struct FramePos *)window->marker)->y = window->markerY - window->scrollY;
     if (window->scrollY == 0)
     {
-        obj_release_slots((struct ObjNode *)window->arrowUp);
+        obj_release_slots((struct Sprite *)window->arrowUp);
     }
     else
     {
-        sprite_update_cd0((struct ObjNode *)window->arrowUp);
+        sprite_update_cd0((struct Sprite *)window->arrowUp);
     }
     if (window->scrollX == window->mapWidth - SCREEN_WIDTH)
     {
-        obj_release_slots((struct ObjNode *)window->arrowRight);
+        obj_release_slots((struct Sprite *)window->arrowRight);
     }
     else
     {
-        sprite_update_cd0((struct ObjNode *)window->arrowRight);
+        sprite_update_cd0((struct Sprite *)window->arrowRight);
     }
     if (window->scrollY == window->mapHeight - SCREEN_HEIGHT)
     {
-        obj_release_slots((struct ObjNode *)window->arrowDown);
+        obj_release_slots((struct Sprite *)window->arrowDown);
     }
     else
     {
-        sprite_update_cd0((struct ObjNode *)window->arrowDown);
+        sprite_update_cd0((struct Sprite *)window->arrowDown);
     }
     if (window->scrollX == 0)
     {
-        obj_release_slots((struct ObjNode *)window->arrowLeft);
+        obj_release_slots((struct Sprite *)window->arrowLeft);
     }
     else
     {
-        sprite_update_cd0((struct ObjNode *)window->arrowLeft);
+        sprite_update_cd0((struct Sprite *)window->arrowLeft);
     }
 }
 

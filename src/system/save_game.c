@@ -1596,7 +1596,7 @@ void save_screen_task(struct ScreenObj *obj)
                 if (obj->modeF0 == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        release_obj_131c((struct ObjNode *)obj->slotSprites20[obj->slotFA * 2 + i]);
+                        release_obj_131c((struct Sprite *)obj->slotSprites20[obj->slotFA * 2 + i]);
                 }
                 if (obj->modeF0 == 2)
                 {
@@ -1629,12 +1629,12 @@ void save_screen_task(struct ScreenObj *obj)
                 struct Sys *sys;
 
                 for (i = 0; i < 2; i++)
-                    release_obj_131c((struct ObjNode *)obj->slotSprites20[obj->slotFA * 2 + i]);
+                    release_obj_131c((struct Sprite *)obj->slotSprites20[obj->slotFA * 2 + i]);
                 ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
-                sprite_update_cd0((struct ObjNode *)obj->cursor1C);
+                sprite_update_cd0((struct Sprite *)obj->cursor1C);
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
@@ -1667,7 +1667,7 @@ void save_screen_task(struct ScreenObj *obj)
                         obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record,
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, (void (*)(void *, s32))0, 0);
-                        sprite_update_cd0((struct ObjNode *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
+                        sprite_update_cd0((struct Sprite *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b4_12 = 1;
@@ -1678,7 +1678,7 @@ void save_screen_task(struct ScreenObj *obj)
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = (struct SlotSprite *)create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
                         obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, (void (*)(void *, s32))0, 0);
-                        sprite_update_cd0((struct ObjNode *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
+                        sprite_update_cd0((struct Sprite *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
                     }
@@ -1695,7 +1695,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
-                sprite_update_cd0((struct ObjNode *)obj->cursor1C);
+                sprite_update_cd0((struct Sprite *)obj->cursor1C);
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
@@ -1757,7 +1757,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->timerEC = 0;
         obj->modeF0 = 0;
         obj->unkEE = 1;
-        sprite_update_cd0((struct ObjNode *)obj->cursor1C);
+        sprite_update_cd0((struct Sprite *)obj->cursor1C);
         obj->cursor1C->x = obj->slotFA * 32 + 32;
         obj->cursor1C->y = 0x16;
         obj->state = 13;
@@ -1918,13 +1918,13 @@ u8 obj_anim_step(struct AnimObj *obj)
             {
                 obj->timer = 0;
                 obj->unkEE = 1;
-                sprite_update_cd0((struct ObjNode *)obj->sprite);
+                sprite_update_cd0((struct Sprite *)obj->sprite);
             }
             else if (obj->timer > 300)
             {
                 obj->timer = 0;
                 obj->unkEE = 1;
-                sprite_update_cd0((struct ObjNode *)obj->sprite);
+                sprite_update_cd0((struct Sprite *)obj->sprite);
             }
         }
         return 0;
@@ -1987,7 +1987,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                         obj->unkEE = 1;
                         obj->index = 0;
                         set_slot_value(0x60, -1);
-                        obj_release_slots((struct ObjNode *)obj->sprite);
+                        obj_release_slots((struct Sprite *)obj->sprite);
                         sys = &gSys;
                         sys->unk88A_5 = 0;
                         sys->resetCombo = 0;
@@ -2009,7 +2009,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                     obj->unkEE = 1;
                     obj->index = 0;
                     set_slot_value(0x60, -1);
-                    obj_release_slots((struct ObjNode *)obj->sprite);
+                    obj_release_slots((struct Sprite *)obj->sprite);
                     sys = &gSys;
                     sys->unk88A_5 = 0;
                     sys->resetCombo = 0;
@@ -2028,7 +2028,7 @@ u8 obj_anim_step(struct AnimObj *obj)
                     if (obj->unk157 == 0)
                     {
                         obj->timer = 1;
-                        obj_release_slots((struct ObjNode *)obj->sprite);
+                        obj_release_slots((struct Sprite *)obj->sprite);
                     }
                     else
                     {
@@ -3704,7 +3704,7 @@ u32 save_menu_update(struct SaveMenu *menu)
         menu->choice = 0x80;
         menu->unkA4 = 1;
         menu->unk62 = stash_sound_slots(menu->unk63, 0x1E);
-        obj_release_slots((struct ObjNode *)menu->cursor);
+        obj_release_slots((struct Sprite *)menu->cursor);
         menu->unkB3 = 2;
         menu->unk67 = 1;
         menu->unk68 = 1;
@@ -3883,7 +3883,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
     obj->cursor = (struct SaveMenuCursor *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->cursor, 0, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->cursor);
+    sprite_update_cd0((struct Sprite *)obj->cursor);
     ((struct SpriteObj *)obj->cursor)->attr0 = 0x24;
     ((struct SpriteObj *)obj->cursor)->attr1 = obj->rowY[obj->row];
     bits1F(obj->cursor)->b01 = 0;
@@ -3897,7 +3897,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
     obj->unk3C = (u16 *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->unk3C, 1, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->unk3C);
+    sprite_update_cd0((struct Sprite *)obj->unk3C);
     ((struct SpriteObj *)obj->unk3C)->attr0 = 0x20;
     ((struct SpriteObj *)obj->unk3C)->attr1 = 0xC0;
     ((struct SpriteObj *)obj->unk3C)->attr2 = 0xEFFF;
@@ -3912,7 +3912,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
     obj->unk40 = (u16 *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->unk40, 7, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->unk40);
+    sprite_update_cd0((struct Sprite *)obj->unk40);
     ((struct SpriteObj *)obj->unk40)->attr0 = 0x20;
     ((struct SpriteObj *)obj->unk40)->attr1 = 0xC0;
     ((struct SpriteObj *)obj->unk40)->attr2 = 0xEFFF;

@@ -21,8 +21,8 @@ struct ObjListHead
     u16 unk0A;
     u16 palSlots[16];       /* what each OBJ palette holds: 0xFFFF free, 0x1FFF lent to place_layer_tile */
     struct BlockRec *firstBlock;
-    struct ObjNode *first;
-    struct ObjNode *last;
+    struct Sprite *first;
+    struct Sprite *last;
     struct OamNode *oamCur; /* the next OAM node to fill this frame */
     void *buf3C;            /* 130 sprite nodes (0xA28 bytes), sorted with (buf3C, buf3C + 0xA14) */
 };

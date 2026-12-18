@@ -33,7 +33,7 @@
 #include "globals.h"
 #include "menu/menu_objects.h"
 #include "struct/party.h"
-#include "struct/obj_node.h"
+#include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 
 
@@ -715,8 +715,8 @@ struct SpriteWorld
     u8 unk7C[0x1C0 - 0x7C];
     u32 frames[8];
     u8 unk1E0[0x220 - 0x1E0];
-    struct ObjNode *slot220;
-    struct ObjNode *slot224;
+    struct Sprite *slot220;
+    struct Sprite *slot224;
     u8 unk228[0x238 - 0x228];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
@@ -793,7 +793,7 @@ void update_sprite_list(void)
             visible &= linkFlags;
             if (visible)
             {
-                sprite_entry_update((struct ObjNode *)entry);
+                sprite_entry_update((struct Sprite *)entry);
                 node->callback(node);
             }
             goto next;
@@ -1276,15 +1276,15 @@ u32 place_from_table(s32 slot, s32 mode, s32 flag)
    free slot (bit clear in gWorld->unk14) and loads the entry's sprite into it. */
 void alloc_slot_for_node(struct SpriteNode *task)
 {
-    struct ObjNode *ent;
+    struct Sprite *ent;
     u32 entryKey;
     s32 palIndex;
     s32 i;
     s32 freeSlot;
     u8 *rec;
 
-    ent = (struct ObjNode *)task->unk8;
-    if (ent->flags & 0x20)
+    ent = (struct Sprite *)task->unk8;
+    if (ent->flags.byte & 0x20)
     {
         task->callback = NULL;
         return;
@@ -1298,7 +1298,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->unk1E << 28) >> 16) + 0x1000) | ent->unk16));
+    entryKey = (u16)find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->b1E << 28) >> 16) + 0x1000) | ent->key16));
     palIndex = 0;
     while (((((u16)(ent->slotMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -1329,15 +1329,15 @@ void alloc_slot_for_node(struct SpriteNode *task)
  */
 void alloc_slot_refresh_for_node(struct SpriteNode *task)
 {
-    struct ObjNode *ent;
+    struct Sprite *ent;
     u32 key;
     s32 palIndex;
     s32 i;
     s32 freeSlot;
     u8 *rec;
 
-    ent = (struct ObjNode *)task->unk8;
-    if (ent->flags & 0x20)
+    ent = (struct Sprite *)task->unk8;
+    if (ent->flags.byte & 0x20)
     {
         task->callback = NULL;
         return;
@@ -1379,7 +1379,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
 
 /* For each bit set in ent->mask14, refreshes the first slot of the table248 records (eight records of
    0x1C bytes) that is in use (byte 0, bits 0-1) and whose byte 1 low nibble is that bit number. */
-void refresh_slots_for_mask(struct ObjNode *ent, s32 mode)
+void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 {
     u32 mask = ent->slotMask;
     u32 bitIndex = 0;
@@ -1413,13 +1413,13 @@ void refresh_slots_for_mask(struct ObjNode *ent, s32 mode)
    entry whose graphic (bank = byte1E low nibble, id unk16) find_entry_code knows gets an
    alloc_slot_for_node task on gWorld->list4C, unless another hidden entry with the same mask14
    already holds a slot (flags13 low 2 bits). */
-void sprite_entry_update(struct ObjNode *ent)
+void sprite_entry_update(struct Sprite *ent)
 {
     if (ent == NULL)
     {
         return;
     }
-    if (!(ent->flags & 0x20))
+    if (!(ent->flags.byte & 0x20))
     {
         return;
     }
@@ -1433,7 +1433,7 @@ void sprite_entry_update(struct ObjNode *ent)
         u32 found;
         u16 newMask;
         u16 dirtyMask;
-        struct ObjNode *other;
+        struct Sprite *other;
         struct SpriteNode *task;
         struct SpriteWorld *world;
         void (*taskFn)(void *);
@@ -1450,21 +1450,21 @@ void sprite_entry_update(struct ObjNode *ent)
             gWorld->flags12 = dirtyMask | newMask;
         }
         code = ent->unk1C;
-        bankBits = (u32)ent->unk1E << 28;
+        bankBits = (u32)ent->b1E << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
-            if ((struct ObjNode *)gWorld->sprites[8] == NULL)
+            if ((struct Sprite *)gWorld->sprites[8] == NULL)
             {
                 ((struct SpriteWorld *)gWorld)->slot220 = ent;
             }
-            else if ((struct ObjNode *)gWorld->sprites[8] != ent)
+            else if ((struct Sprite *)gWorld->sprites[8] != ent)
             {
                 ((struct SpriteWorld *)gWorld)->slot224 = ent;
             }
         }
         else
         {
-            found = find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->unk16));
+            found = find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->key16));
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -1474,7 +1474,7 @@ void sprite_entry_update(struct ObjNode *ent)
             {
                 do
                 {
-                    if (!(other->flags & 0x20) && other != ent && other->slotMask == ent->slotMask
+                    if (!(other->flags.byte & 0x20) && other != ent && other->slotMask == ent->slotMask
                         && ((struct SpriteFlags13 *)&other->flags13)->lo2 != 0)
                     {
                         return;
@@ -1499,8 +1499,8 @@ void sprite_entry_update(struct ObjNode *ent)
         {
             return;
         }
-        ((struct SpriteFlags12 *)&ent->flags)->bit5 = 0;
-        ((struct SpriteFlags12 *)&ent->flags)->mode = 0;
+        ((struct SpriteFlags12 *)&ent->flags.byte)->bit5 = 0;
+        ((struct SpriteFlags12 *)&ent->flags.byte)->mode = 0;
         ent->slotMask = 0x7800;
         ((struct SpriteFlags13 *)&ent->flags13)->lo2 = 0;
     }
@@ -1516,7 +1516,7 @@ void obj_bind_slots(struct PoolRecord *rec)
 {
     u16 mask;
     s32 firstSlot;
-    struct ObjNode *other;
+    struct Sprite *other;
     s32 i;
 
     if (rec == NULL)
@@ -1543,7 +1543,7 @@ void obj_bind_slots(struct PoolRecord *rec)
     {
         for (other = gModelCtx->first; other != NULL; other = other->next)
         {
-            if (!(other->flags & 0x20) && other != (struct ObjNode *)rec && ((other->slotMask >> firstSlot) & 1))
+            if (!(other->flags.byte & 0x20) && other != (struct Sprite *)rec && ((other->slotMask >> firstSlot) & 1))
             {
                 // an exclusive slot is shared: stop here
                 for (;;)
@@ -1581,7 +1581,7 @@ void obj_bind_slots(struct PoolRecord *rec)
                     menu_entry_refresh((struct MenuTable *)gWorld->menu248, (u8)i, 0);
                     break;
                 }
-                if (!(other->flags & 0x20) && other != (struct ObjNode *)rec && ((other->slotMask >> firstSlot) & 1))
+                if (!(other->flags.byte & 0x20) && other != (struct Sprite *)rec && ((other->slotMask >> firstSlot) & 1))
                 {
                     break;
                 }
@@ -1590,7 +1590,7 @@ void obj_bind_slots(struct PoolRecord *rec)
         }
     }
 
-    obj_release_slots((struct ObjNode *)rec);
+    obj_release_slots((struct Sprite *)rec);
 }
 
 /* Takes a free slot from the object pool (0xD0-byte objects after gWorkBuf + 0x1000), clears it, links it
@@ -1622,13 +1622,13 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
         obj_bind_slots(record);
         ((struct RecFlags13 *)&record->flags13)->b2 = 0;
         ((struct RecFlags13 *)&record->flags13)->b3 = 0;
-        setup_obj_10bc((struct ObjNode *)record, 0, group, 1, -1, -1, -1, -1);
+        setup_obj_10bc((struct Sprite *)record, 0, group, 1, -1, -1, -1, -1);
         ((struct RecFlags13 *)&record->flags13)->b2 = 1;
         ((struct RecFlags13 *)&record->flags13)->b3 = 1;
         obj_load_record((struct RecObj *)record, 0, -1, (void (*)(void *, s32))0, 0);
-        list_remove_active((struct ObjNode *)record);
+        list_remove_active((struct Sprite *)record);
         obj_load_record((struct RecObj *)record, 0, -1, (void (*)(void *, s32))0, 0);
-        sprite_entry_update((struct ObjNode *)record);
+        sprite_entry_update((struct Sprite *)record);
         {
             struct ChildBits *bits = (struct ChildBits *)&record->flags1F;
 
@@ -1833,7 +1833,7 @@ void obj_release(struct PoolObj *obj)
             rec->unk5C = 0;
             rec->unk60 = 0;
             obj_bind_slots(rec);
-            list_remove_active((struct ObjNode *)rec);
+            list_remove_active((struct Sprite *)rec);
         }
         {
             struct PoolObj *prev = NULL;

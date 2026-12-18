@@ -610,7 +610,7 @@ void obj_update_special_flag(struct FieldObj *obj)
     isDefault <<= 7;
     flags = (*pf & 0x7F) | isDefault;
     *pf = flags;
-    setup_obj_10bc((struct ObjNode *)obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
+    setup_obj_10bc((struct Sprite *)obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
 }
 
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
@@ -657,7 +657,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     {
         u32 pair = ((struct SubBits12 *)obj->sub)->pair12;
 
-        obj_queue_update((struct ObjNode *)obj->sub);
+        obj_queue_update((struct Sprite *)obj->sub);
         ((struct SubBits12 *)obj->sub)->pair12 = pair;
         if (mode != 0 && (obj->flags20E & 0x40))
             obj_alloc_entry(obj, 0xFF);
@@ -872,7 +872,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         {
             ((struct ByteBits *)&obj->flags217)->b0 = 1;
             pair = ((struct SubBits12 *)obj->sub)->pair12;
-            obj_queue_update((struct ObjNode *)obj->sub);
+            obj_queue_update((struct Sprite *)obj->sub);
             ((struct SubBits12 *)obj->sub)->pair12 = pair;
             if ((u8)obj->spriteSlot != 0xFF)
                 menu_entry_mark_1(obj->table334, obj->spriteSlot);
@@ -889,7 +889,7 @@ offscreen:
             if ((u8)obj->spriteSlot != 0xFF)
                 menu_entry_mark_2(obj->table334, obj->spriteSlot);
             obj->unk23D = unlinked;
-            unlink_d54((struct ObjNode *)obj->sub);
+            unlink_d54((struct Sprite *)obj->sub);
         }
     }
 }

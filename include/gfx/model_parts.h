@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct FrameObj;
-struct ObjNode;
+struct Sprite;
 struct PartObj;
 
 /* Part sprite placement, text and number drawing, the active part list in the model context, and spawning a part object by id. */
@@ -23,11 +23,11 @@ s32 to_bcd(s32 value);
 s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg);
 void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h);
 u32 block_flag_byte(struct PartObj *obj);
-void list_replace_active(struct ObjNode *node, struct ObjNode *replacement);
-void list_insert_before_active(struct ObjNode *node, struct ObjNode *other);
-void list_append_active(struct ObjNode *node);
-void list_push_active(struct ObjNode *node);
-void list_remove_active(struct ObjNode *node);
+void list_replace_active(struct Sprite *node, struct Sprite *replacement);
+void list_insert_before_active(struct Sprite *node, struct Sprite *other);
+void list_append_active(struct Sprite *node);
+void list_push_active(struct Sprite *node);
+void list_remove_active(struct Sprite *node);
 struct PartObj *spawn_obj_by_id(u16 id, u32 variant, u32 attr, u32 mode);
 
 #endif /* GUARD_GFX_MODEL_PARTS_H */

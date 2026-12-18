@@ -2357,7 +2357,7 @@ void hero_marker_create(struct MenuOwner *owner)
     figSlot = ((struct WorldView *)gWorld)->list;
     gWorld->node364 = (struct Node *)sprite_node_take();
     gWorld->node364->sprite = (struct Sprite *)spawn_obj_by_id(0x7001, 0x16, 1, 1);
-    sprite_entry_update((struct ObjNode *)gWorld->node364->sprite);
+    sprite_entry_update(gWorld->node364->sprite);
     mode = gWorld->mode2BD;
     if (mode != 3)
     {
@@ -2406,7 +2406,7 @@ void hero_marker_create(struct MenuOwner *owner)
         if (cand != 0)
         {
             sprite = (struct Sprite *)spawn_obj_by_id(0x7001, ((struct Actor *)gWorld->obj278)->sprite->anim, 2, 1);
-            sprite_entry_update((struct ObjNode *)sprite);
+            sprite_entry_update(sprite);
             sprite->x = (cand->x40 / 0x100) + 0x20;
             sprite->y = (cand->y44 / 0x100) - 4;
             sprite->frame = ((struct Actor *)gWorld->obj278)->sprite->frame;
@@ -2718,7 +2718,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             ((struct FlagBit3 *)&((struct WorldObj *)gWorld->active)->flags7F)->b3 = 1;
             if (gWorld->marker368 != NULL)
             {
-                sprite_entry_update((struct ObjNode *)gWorld->marker368);
+                sprite_entry_update((struct Sprite *)gWorld->marker368);
                 gWorld->marker368[0x23] = 0;
                 /* draw the marker just above the leader's sprite */
                 *(u16 *)(gWorld->marker368 + 0x2A) = (u16)((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;

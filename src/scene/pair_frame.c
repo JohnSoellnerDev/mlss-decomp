@@ -736,7 +736,7 @@ void pair_frame_update(struct CtPair *room)
 
                 if (!(aux->flags12 & 0x20) && aux->kind16 == 0x54)
                 {
-                    unlink_d54((struct ObjNode *)aux);
+                    unlink_d54((struct Sprite *)aux);
                     serial_enter_phase_1();
                 }
             }

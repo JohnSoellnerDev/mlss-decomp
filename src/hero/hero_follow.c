@@ -1176,7 +1176,7 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
 {
     u16 baseSpeed;
 
-    unlink_d54((struct ObjNode *)sub->aux36C);
+    unlink_d54((struct Sprite *)sub->aux36C);
     ((u8 *)obj)[0x20B] &= 0x7F; /* unk20A bit 15 */
     ((u8 *)obj)[0x208] |= 1;
     ((struct Bits246 *)obj)->mid3_2 = 0;

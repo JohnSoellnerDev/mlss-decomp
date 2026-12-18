@@ -522,7 +522,7 @@ void attached_sprite_obj_setup_sprite(struct TileObj *obj)
     anim = attr & 0x7F;
     flipped = attr >> 7;
     obj_load_record((struct RecObj *)sprite, anim, -1, (void (*)(void *, s32))0, 0);
-    obj_queue_update((struct ObjNode *)obj->unk44);
+    obj_queue_update((struct Sprite *)obj->unk44);
     if (obj->unk3E != 0)
     {
         frame = obj->unk3E;
@@ -559,14 +559,14 @@ void obj_init_from_table(struct TileObj *obj, u32 kind, struct TileObj *src, s32
     ((struct AttachedObjHead *)obj)->kind = kind;
     kind -= 2;
     spriteId = gAttachedSpriteProtoTable[kind];
-    setup_obj_10bc((struct ObjNode *)obj->unk44, 0, spriteId, 1, -1, -1, -1, -1);
+    setup_obj_10bc((struct Sprite *)obj->unk44, 0, spriteId, 1, -1, -1, -1, -1);
     sprite = obj->unk44;
     ((struct AttachedObjHead *)obj)->facing = ((u32)src->unk24 << 29) >> 29;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + ((struct AttachedObjHead *)obj)->facing];
     anim = attr & 0x7F;
     flipped = attr >> 7;
     obj_load_record((struct RecObj *)sprite, anim, -1, (void (*)(void *, s32))0, 0);
-    obj_queue_update((struct ObjNode *)obj->unk44);
+    obj_queue_update((struct Sprite *)obj->unk44);
     if (frame != 0)
     {
         obj->unk3E = frame;

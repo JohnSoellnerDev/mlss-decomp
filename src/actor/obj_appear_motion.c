@@ -445,7 +445,7 @@ void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_siz
     sub->unk1C = anim;
     sub->unk08 = (struct PartObj *)create_obj_de4(bank, index, with_size, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)sub->unk08, anim, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)sub->unk08);
+    sprite_update_cd0((struct Sprite *)sub->unk08);
     bits = (struct FxBits1FLow *)sub->unk08;
     bits->d = prio;
     bits->c = prio;
@@ -717,15 +717,15 @@ void obj_zone_update(struct AnimSub *sub)
   register s32 cbArg asm("r5") = 0;
   if (pos < zoneTable[0]) {
    if (item->unk21 != zoneTable[1]) item_load_record(item, zoneTable[1], -1, 0, 0);
-   sprite_update_cd0((struct ObjNode *)sub->unk0C);
+   sprite_update_cd0((struct Sprite *)sub->unk0C);
   } else if ((zone = 1), pos < zoneTable[2]) {
    if (item->unk21 != zoneTable[3]) item_load_record(item, zoneTable[3], -1, 0, cbArg);
-   sprite_update_cd0((struct ObjNode *)sub->unk0C);
+   sprite_update_cd0((struct Sprite *)sub->unk0C);
   } else if ((zone = 2), pos < zoneTable[4]) {
    if (item->unk21 != zoneTable[5]) item_load_record(item, zoneTable[5], -1, 0, cbArg);
-   sprite_update_cd0((struct ObjNode *)sub->unk0C);
+   sprite_update_cd0((struct Sprite *)sub->unk0C);
   } else zone = 3;
-  if (zone > 2) obj_release_slots((struct ObjNode *)sub->unk0C);
+  if (zone > 2) obj_release_slots((struct Sprite *)sub->unk0C);
  }
 }
 
@@ -846,7 +846,7 @@ void release_item_c(struct AnimSub *sub)
 {
     if (sub->unk0C != NULL)
     {
-        release_obj_131c((struct ObjNode *)sub->unk0C);
+        release_obj_131c((struct Sprite *)sub->unk0C);
         sub->unk0C = NULL;
     }
 }
@@ -856,7 +856,7 @@ void release_item_8(struct AnimSub *sub)
 {
     if (sub->unk08 != NULL)
     {
-        release_obj_131c((struct ObjNode *)sub->unk08);
+        release_obj_131c((struct Sprite *)sub->unk08);
         sub->unk08 = NULL;
     }
 }
@@ -869,7 +869,7 @@ void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize
     release_item_c(sub);
     sub->unk0C = (struct ItemObj *)create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)sub->unk0C, recordId, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)sub->unk0C);
+    sprite_update_cd0((struct Sprite *)sub->unk0C);
     ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
     ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;
 }

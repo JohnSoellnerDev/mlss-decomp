@@ -6,7 +6,7 @@
 struct OamNode;
 struct PoolObj;
 struct PoolRecord;
-struct ObjNode;
+struct Sprite;
 struct SpriteEntry;
 struct SpriteNode;
 
@@ -20,8 +20,8 @@ void release_object(struct SpriteEntry *obj);
 u32 place_from_table(s32 slot, s32 mode, s32 flag);
 void alloc_slot_for_node(struct SpriteNode *task);
 void alloc_slot_refresh_for_node(struct SpriteNode *task);
-void refresh_slots_for_mask(struct ObjNode *ent, s32 mode);
-void sprite_entry_update(struct ObjNode *ent);
+void refresh_slots_for_mask(struct Sprite *ent, s32 mode);
+void sprite_entry_update(struct Sprite *ent);
 void obj_bind_slots(struct PoolRecord *rec);
 struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra);
 struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);

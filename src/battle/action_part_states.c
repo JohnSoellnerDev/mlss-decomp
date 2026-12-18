@@ -1178,7 +1178,7 @@ void obj_wait_motion_spawn_part(struct ActionObj *obj)
     if (busy == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, 0x10, 0, 0);
-        sprite_entry_update((struct ObjNode *)obj->record);
+        sprite_entry_update((struct Sprite *)obj->record);
         ((struct ActionFlagBits *)&obj->record->flags)->mode = 1;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         obj_list_push_default((struct SpriteObj *)obj);

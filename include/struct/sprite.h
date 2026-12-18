@@ -20,38 +20,54 @@ union SpriteFlagsByte
     struct SpriteFlagsBits bits;
 } __attribute__((packed));
 
+/* A sprite: one 0x6C-byte entry of the object list (gObjLists), made by create_obj_de4: its screen
+ * position and affine values, tiles and palette slots, animation, OAM nodes and list links. */
 struct Sprite
 {
     u16 x; /* screen x */
     s16 y; /* screen y */
-    u16 unk04;
+    u16 unk04; /* the four affine values, 0x100 = 1.0 (create_obj_de4) */
     u16 scale; /* 0x100 is normal size */
-    u32 unk8;
-    u16 rotation;
+    u16 unk08;
+    u16 unk0A;
+    s16 rotation;
     u16 unkE;
-    u8 filler10;
+    u8 unk10;
     u8 mirror; /* bit 6: flipped horizontally */
-    union SpriteFlagsByte flags;
-    u8 filler13;
-    u16 unk14;
+    union SpriteFlagsByte flags; /* bit 5: queued for a sprite refresh (OBJ_FLAG_REFRESH) */
+    u8 flags13; /* bits 2-3: the sprite allocated block48 / block44 itself (OBJ_OWNS_BLOCK48/44) */
+    u16 slotMask;
     u16 key16;
-    u8 filler18[0x1E - 0x18];
-    u8 b1E;
+    u16 unk18;
+    u16 unk1A;
+    u16 unk1C;
+    u8 b1E; /* bank of the tile data (low nibble) and of the parts (high nibble) */
     u8 unk1F; /* attribute byte: the four 2-bit priorities (Prio4Bits) */
     u8 animSpeed; /* 0x10 = normal */
     u8 anim; /* current animation (set by obj_load_record) */
-    u8 filler22;
+    u8 unk22;
     u8 frame; /* current frame of the animation */
     u8 filler24[0x29 - 0x24];
     u8 flags29;
     s16 unk2A;
     s16 unk2C;
-    u8 filler2E[0x34 - 0x2E];
+    u16 rangeStart;
+    u16 rangeLen;
+    u8 filler32[0x34 - 0x32];
     struct OamNode *ring;
-    u8 filler38[0x5C - 0x38];
+    void *unk38;
+    u8 filler3C[0x44 - 0x3C];
+    u32 block44;
+    u32 block48;
+    u32 block4C;
+    u32 block50;
+    s32 unk54;
+    s32 unk58;
     void (*callback5C)();
     void *data60;
-    u8 filler64[0xBA - 0x64];
+    struct Sprite *prev;
+    struct Sprite *next;
+    u8 filler6C[0xBA - 0x6C];
     u16 unkBA;
 };
 

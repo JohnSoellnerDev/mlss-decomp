@@ -186,7 +186,7 @@ void obj_countdown_place_and_setup(struct Actor *obj)
             sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
             effect_spawn_at(0x2059, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             owner = obj->owner;
-            power = ((struct Sprite *)(s32)obj->anim)->rotation;
+            power = *(u16 *)(obj->anim + 0xC); /* the halfword at 0xC of the anim record */
             part = obj->part;
             powScale = part->powScale;
             ownerPart = owner->part;
@@ -1655,7 +1655,7 @@ void obj_pose_action_6_finish(struct WaveObj *obj)
         set_slot_value(0x85, -1);
         effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
-        sprite_entry_update((struct ObjNode *)obj->owner->pose);
+        sprite_entry_update((struct Sprite *)obj->owner->pose);
         obj->owner->state = (void (*)(struct WaveObj *))wait_for_index;
         obj->state = anim7_then_idle;
     }

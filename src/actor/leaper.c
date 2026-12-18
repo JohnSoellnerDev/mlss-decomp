@@ -68,7 +68,7 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
     obj->sprite->unk11.bits.mode = 1;
     obj->overlay = (struct SubObj *)create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->overlay, 2, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->overlay);
+    sprite_update_cd0((struct Sprite *)obj->overlay);
     obj->overlay->unk12.bits.bit5 = 1; /* hidden */
     obj->overlay->unk00 = 0x78;
     obj->overlay->unk02 = 0x50;

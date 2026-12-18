@@ -329,7 +329,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 struct PairSub **slotB = &obj->subB;
 
                 ((struct Bit6 *)&(*slotB)->flags20D)->bit6 = 1;
-                unlink_d54((struct ObjNode *)(*slotB)->attached36C);
+                unlink_d54((struct Sprite *)(*slotB)->attached36C);
             }
         }
     }
@@ -694,7 +694,7 @@ void pair_state_6c_76_step(struct Room *obj)
                             struct PairSub **slotA = &obj->subA;
 
                             obj_set_id((struct UnitObj *)(*slotA), 0x1049);
-                            unlink_d54((struct ObjNode *)(*slotB)->attached36C);
+                            unlink_d54((struct Sprite *)(*slotB)->attached36C);
                             obj->subB->dir24.dir = obj->subA->dir24.dir;
                             obj->subB->posX = obj->subA->posX - (gDirVectors[obj->subA->dir24.dir * 2] << 2);
                             obj->subB->posY = obj->subA->posY - (gDirVectors[obj->subA->dir24.dir * 2 + 1] << 2);
@@ -870,7 +870,7 @@ void pair_state_6c_76_step(struct Room *obj)
             ((struct StateLo3 *)&(*slotA)->stateBits214)->lo3 = 3;
             obj_set_id((struct UnitObj *)(*slotB), 0x1001);
             obj_set_id((struct UnitObj *)(*slotA), 0x1002);
-            unlink_d54((struct ObjNode *)(*slotB)->attached36C);
+            unlink_d54((struct Sprite *)(*slotB)->attached36C);
             {
                 struct PairSub *a = *slotA;
 

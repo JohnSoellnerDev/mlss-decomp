@@ -1693,7 +1693,7 @@ struct ClassObj *set_class_e7e0_ex(struct ClassObj *obj, void *record, u16 class
 
     obj->childA = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childA, 0x1C, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->childA);
+    sprite_update_cd0((struct Sprite *)obj->childA);
     obj->childA->unk12 |= 0x20; /* hidden until armed */
     obj->childA->unkE = obj->byte2C;
     obj->childA->flags1F.bits.lo2 = obj->byte2D - 1;
@@ -1703,7 +1703,7 @@ struct ClassObj *set_class_e7e0_ex(struct ClassObj *obj, void *record, u16 class
 
     obj->childB = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->childB);
+    sprite_update_cd0((struct Sprite *)obj->childB);
     flags = obj->childB->unk12;
     obj->childB->unk12 = flags | 0x20; /* hidden until it lands */
     return obj;
@@ -1812,7 +1812,7 @@ struct ClassObj *set_class_e7a0_ex(struct ClassObj *obj, void *record, u16 class
 
     obj->childA = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childA, 0x20, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->childA);
+    sprite_update_cd0((struct Sprite *)obj->childA);
     obj->childA->unkE = 0;
     obj->childA->flags1F.bits.lo2 = 2;
     obj->childA->flags1F.bits.b23 = 2;
@@ -1821,7 +1821,7 @@ struct ClassObj *set_class_e7a0_ex(struct ClassObj *obj, void *record, u16 class
 
     obj->childB = (struct SpriteObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->childB, 0x1B, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)obj->childB);
+    sprite_update_cd0((struct Sprite *)obj->childB);
     {
         u32 flags = obj->childB->unk12;
         obj->childB->unk12 = flags | 0x20; /* hidden */
@@ -2755,7 +2755,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
             {
                 obj->child38->unk0 = obj->sprite->unk0;
                 obj->child38->unk2 = obj->sprite->unk2;
-                sprite_update_cd0((struct ObjNode *)obj->child38);
+                sprite_update_cd0((struct Sprite *)obj->child38);
                 obj->unk24 = 5;
                 return 0;
             }
@@ -2853,7 +2853,7 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     {
         obj_load_record((struct RecObj *)obj->child34, 0x30, none, (void (*)(void *, s32))0, zero);
     }
-    sprite_update_cd0((struct ObjNode *)obj->child34);
+    sprite_update_cd0((struct Sprite *)obj->child34);
     ((struct SprBits12 *)obj->child34)->bit5 = 1;
     sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     obj->child34->unk0 = sprite->x;
@@ -3117,13 +3117,13 @@ struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
     {
         g->digit[i] = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
         obj_load_record((struct RecObj *)g->digit[i], SCORE_DIGIT_RECORD, -1, (void (*)(void *, s32))0, 0);
-        sprite_update_cd0((struct ObjNode *)g->digit[i]);
+        sprite_update_cd0((struct Sprite *)g->digit[i]);
         g->digit[i]->unk0 = 0xD8 + i * 8;
         g->digit[i]->unk2 = 0x10;
     }
     g->childC = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)g->childC, 0x26, -1, (void (*)(void *, s32))0, 0);
-    sprite_update_cd0((struct ObjNode *)g->childC);
+    sprite_update_cd0((struct Sprite *)g->childC);
     g->childC->unk0 = SPRITE_OFFSCREEN;
     g->childC->unk2 = SPRITE_OFFSCREEN;
     return g;
@@ -4636,7 +4636,7 @@ void set_class_e620(struct TransObj *obj, u32 flags)
     obj->behavior = gClassE620;
     if (obj->slot34.child != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->slot34.child);
+        release_obj_131c((struct Sprite *)obj->slot34.child);
         obj->slot34.child = 0;
     }
     obj_reset(obj, flags);
@@ -4961,12 +4961,12 @@ void set_class_e7a0(struct TransObj *obj, u32 flags)
     obj->behavior = gClassE7a0;
     if (obj->slot40.child != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->slot40.child);
+        release_obj_131c((struct Sprite *)obj->slot40.child);
         obj->slot40.child = 0;
     }
     if (obj->slot3C.child != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->slot3C.child);
+        release_obj_131c((struct Sprite *)obj->slot3C.child);
         obj->slot3C.child = 0;
     }
     obj_reset(obj, flags);
@@ -4996,12 +4996,12 @@ void set_class_e7e0(struct TransObj *obj, u32 flags)
     obj->behavior = gClassE7e0;
     if (obj->slot40.child != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->slot40.child);
+        release_obj_131c((struct Sprite *)obj->slot40.child);
         obj->slot40.child = 0;
     }
     if (obj->slot3C.child != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->slot3C.child);
+        release_obj_131c((struct Sprite *)obj->slot3C.child);
         obj->slot3C.child = 0;
     }
     obj_reset(obj, flags);
@@ -5389,7 +5389,7 @@ void obj_free_sprite_slots(struct TransObj *obj)
 {
     if (obj->sprite != 0)
     {
-        obj_release_slots((struct ObjNode *)obj->sprite);
+        obj_release_slots((struct Sprite *)obj->sprite);
     }
 }
 
@@ -5398,7 +5398,7 @@ void obj_update_sprite(struct TransObj *obj)
 {
     if (obj->sprite != 0)
     {
-        sprite_update_cd0((struct ObjNode *)obj->sprite);
+        sprite_update_cd0((struct Sprite *)obj->sprite);
     }
 }
 
@@ -5465,7 +5465,7 @@ void obj_release_sprite(struct TransObj *obj)
 {
     if (obj->sprite != 0)
     {
-        release_obj_131c((struct ObjNode *)obj->sprite);
+        release_obj_131c((struct Sprite *)obj->sprite);
         obj->sprite = 0;
     }
 }

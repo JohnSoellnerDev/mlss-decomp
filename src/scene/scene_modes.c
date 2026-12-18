@@ -845,7 +845,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     for (i = 0; i < 4; i++, entry++)
     {
         if ((entry->sprite->flags & 0x20) == 0)
-            unlink_d54((struct ObjNode *)entry->sprite);
+            unlink_d54((struct Sprite *)entry->sprite);
     }
     obj->byte10A = 0;
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;

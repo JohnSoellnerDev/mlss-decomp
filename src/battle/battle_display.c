@@ -2518,7 +2518,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     {
         if ((*((u8 *)obj->pic + 0x12) & 0x20) != 0)
         {
-            sprite_entry_update((struct ObjNode *)obj->pic);
+            sprite_entry_update((struct Sprite *)obj->pic);
         }
         picBits = (struct PicBits1F *)obj->pic;
         picBits->hi2 = 2;
@@ -3981,7 +3981,7 @@ void update_slot_display(u32 index)
     {
         if ((s16)rec->unk4 == 0x100)
         {
-            sprite_entry_update((struct ObjNode *)rec);
+            sprite_entry_update((struct Sprite *)rec);
             obj->unk4 = clear_slot_entry;
         }
         else
@@ -4089,7 +4089,7 @@ void step_slot_object(struct Obj *obj)
             ((struct Bits12 *)&child->unk12)->b4 = 0;
             obj->unk4 = clear_slot_entry;
         }
-        sprite_entry_update((struct ObjNode *)child);
+        sprite_entry_update((struct Sprite *)child);
     }
 }
 
