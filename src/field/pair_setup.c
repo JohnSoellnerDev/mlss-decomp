@@ -418,7 +418,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 set_slot_value(0x2B, -1);
             }
             if (obj_test_mode((struct Obj *)obj, 4) || obj_test_mode((struct Obj *)obj, 1))
-                reset_slot_50((struct SceneObj *)obj);
+                reset_slot_50(obj);
         }
         if (obj->subA->field25C != -1)
             obj->subB->state4 = obj->subA->state4 = 0xA5;
@@ -624,7 +624,7 @@ L_7ca:
             *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
         }
         clear_sub_pair(obj);
-        set_object_mode((struct SceneObj *)obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+        set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
         ((struct Bits8 *)&obj->subA->flags351)->b6 = 1;
         ((struct Bits8 *)&obj->subB->flags351)->b6 = 1;
         ((struct Bits8 *)&obj->flags20B)->b7 = 0;

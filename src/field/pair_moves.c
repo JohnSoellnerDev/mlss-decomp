@@ -115,7 +115,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct PairSub *sub)
     }
     if (sub->entryIndex33E != -1)
     {
-        struct PairSub *linked = (struct PairSub *)obj->entries[sub->entryIndex33E];
+        struct PairSub *linked = obj->entries[sub->entryIndex33E];
         if ((linked->state20E & 0x38) == 0x18)
         {
             obj_reset_movement((struct Obj *)linked);
@@ -571,8 +571,8 @@ void pair_switch_active_part(struct Room *obj, struct PairSub *sub)
     sub->flags351 |= 0x80;
     ((u8 *)obj)[0x20B] |= 0x80;
     ((struct BitsLo6 *)&sub->mode352)->bit6 = 0;
-    sub->posX = obj->entries[sub->entryIndex33E]->posX;
-    sub->posY = obj->entries[sub->entryIndex33E]->posY;
+    sub->posX = ((struct FieldObj *)obj->entries[sub->entryIndex33E])->posX;
+    sub->posY = ((struct FieldObj *)obj->entries[sub->entryIndex33E])->posY;
     sub->field355 = 4;
     obj_set_id((struct UnitObj *)sub, 0x1045);
     obj->state246.bits.mode = 4;
@@ -1165,7 +1165,7 @@ void pair_b_state_step(struct Room *obj)
             if (obj->phase12A != 2)
                 break;
             if (obj_test_mode((struct Obj *)obj, 0))
-                reset_slot_50((struct SceneObj *)obj);
+                reset_slot_50(obj);
             if (!obj_test_mode((struct Obj *)obj, 1))
                 break;
             part = obj->subB;

@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/field_obj.h"
 #include "struct/vt_slot.h"
 #include "struct/bit5.h"
 #include "struct/pair_frames.h"
@@ -600,7 +599,7 @@ void pair_state_6c_76_step(struct Room *obj)
         if (obj->phase12A > 2)
             break;
         if (obj_test_mode((struct Obj *)obj, 4) || obj_test_mode((struct Obj *)obj, 1) || obj_test_mode((struct Obj *)obj, 2) || obj_test_mode((struct Obj *)obj, 3))
-            reset_slot_50((struct SceneObj *)obj);
+            reset_slot_50(obj);
         {
             struct PairSub *a = obj->subA;
 
@@ -655,7 +654,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         {
                             if (a3->posX == a3->savedX34 && a3->posY == a3->savedY38)
                             {
-                                if ((obj->entries[a3->slot33C.index]->flags20E & 0x38) == 0x28)
+                                if ((((struct PairSub *)obj->entries[a3->slot33C.index])->state20E & 0x38) == 0x28)
                                 {
                                     struct PairSub *b = obj->subB;
 

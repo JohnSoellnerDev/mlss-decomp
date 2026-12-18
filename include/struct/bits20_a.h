@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* the low byte of Room.half20A */
+/* Room.flags20A (the low byte of the halfword at 0x20A) */
 struct Bits20A
 {
     u8 b0 : 1;

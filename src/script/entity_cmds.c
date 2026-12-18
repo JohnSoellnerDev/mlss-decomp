@@ -158,7 +158,7 @@ u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
             kind &= gEffectState[0x55A];
             if (kind == 0)
             {
-                apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0x3FF);
+                apply_key_filter((struct Room *)(*(u8 **)(owner + 0x14)), 0x3FF);
             }
             break;
         }
@@ -785,7 +785,7 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
     if (args[0] != CAMERA_TARGET_LEAD)
     {
         ((struct Mid5Half *)((u8 *)owner->list + SCENE_CAMERA_TARGET))->mid5 = args[0];
-        set_flag_f8_40((struct SceneObj *)owner->list);
+        set_flag_f8_40((struct Room *)owner->list);
     }
     else
     {
@@ -794,7 +794,7 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
         set_bit6_f8(owner->list, args[1]);
     }
     if ((*(u8 *)((u8 *)owner->list + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
-        camera_track_entity((struct SceneObj *)owner->list, ((u32)*(u16 *)((u8 *)owner->list + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
+        camera_track_entity((struct Room *)owner->list, ((u32)*(u16 *)((u8 *)owner->list + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
     *(u32 *)(gEffectState + 0x530) = ((u32)*(u16 *)((u8 *)owner->list + SCENE_CAMERA_TARGET) << 22) >> 27;
     return 1;
 }
@@ -938,7 +938,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
     ((struct EffectKeyState *)gEffectState)->keys[slot] = args[0];
     if (args[0] != 0)
     {
-        apply_key_filter((struct SceneObj *)owner->list, args[0]);
+        apply_key_filter((struct Room *)owner->list, args[0]);
         if (slot == 1)
         {
             if (ent != NULL)
@@ -955,7 +955,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
     }
     else
     {
-        apply_key_filter((struct SceneObj *)owner->list, ((struct EffectKeyState *)gEffectState)->keys[0]);
+        apply_key_filter((struct Room *)owner->list, ((struct EffectKeyState *)gEffectState)->keys[0]);
         ((struct EffectKeyState *)gEffectState)->keySet = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
         ((struct EffectKeyState *)gEffectState)->mode = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
     }
@@ -1597,8 +1597,8 @@ u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *t
             speed = packed << 8;
         track->z = speed;
     }
-    entity_camera_offset((struct SceneObj *)owner->list, track->mode, &camX, &camY);
-    sprites_obj_set_move_target((struct SceneObj *)owner->list, (track->flags >> 1) & 3, 1,
+    entity_camera_offset((struct Room *)owner->list, track->mode, &camX, &camY);
+    sprites_obj_set_move_target((struct Room *)owner->list, (track->flags >> 1) & 3, 1,
         camX + track->x - 0x78, camY + track->y - 0x70, *(s16 *)&track->z);
     rec->unkA0 = rec->unkA0 | 0x100;
     return 0;

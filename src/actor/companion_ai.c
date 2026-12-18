@@ -2727,7 +2727,7 @@ struct BoxVol
 
 
 struct Obj;
-struct SceneObj;
+struct Room;
 struct Enemy;
 struct State;
 

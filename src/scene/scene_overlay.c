@@ -597,8 +597,8 @@ void overlay_update(struct OverlayObj *obj)
         {
           follow_anchor((struct SceneObj *)owner, 1);
         }
-        pair_set_mode((struct SceneObj *)owner, 0, 0);
-        draw_entity_sprite((struct SceneObj *)owner);
+        pair_set_mode((struct Room *)owner, 0, 0);
+        draw_entity_sprite((struct Room *)owner);
         ((struct ByteBits *) (owner + 0xF8))->b2 = 1;
         gSys.tickOn = 1;
         bros = (struct BroStats *) gParty;

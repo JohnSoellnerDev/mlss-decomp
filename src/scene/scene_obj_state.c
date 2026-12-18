@@ -34,7 +34,7 @@ struct DmaSource
     void *data;
 };
 
-struct SceneObj
+struct Room
 {
     u8 state;
     u8 filler1[0x1C - 0x01];
@@ -173,7 +173,7 @@ extern const u16 gLookup14b8Ids[];
  * text window, releases its resource parts, clears the IRQ callback, and switches the decompression
  * unpack mode (gUnpackTailRoutine) back to queuing jobs. The object is left in state 1; scene_setup is
  * given its old slot, then the slot is cleared to -1. */
-void unload_scene(struct SceneObj *obj)
+void unload_scene(struct Room *obj)
 {
     serial_link_disable();
     slot_reset(0);
@@ -193,14 +193,14 @@ void unload_scene(struct SceneObj *obj)
 }
 
 /* Stores the scene slot (-1 when none) in the object's slot byte (0x12B). */
-void set_scene_slot(struct SceneObj *obj, s32 slot)
+void set_scene_slot(struct Room *obj, s32 slot)
 {
     obj->slot = slot;
 }
 
 /* Stores a scene state in the object's flags12D byte: sets its bit0 (active), writes the flag to
    bit1 and the mode to its 2-bit field. */
-void set_scene_state(struct SceneObj *obj, u32 flag, u32 mode)
+void set_scene_state(struct Room *obj, u32 flag, u32 mode)
 {
     struct SceneStateBits *bits = (struct SceneStateBits *)&obj->flags12D;
 
@@ -210,7 +210,7 @@ void set_scene_state(struct SceneObj *obj, u32 flag, u32 mode)
 }
 
 /* Sets bit 1 (0x2) of the object's state12C byte, the flag script command 156 raises. The menu id in the top six bits is kept. */
-void set_obj_flags_12c_bit1(struct SceneObj *obj)
+void set_obj_flags_12c_bit1(struct Room *obj)
 {
     s32 state = obj->state12C;
     state |= 2;
@@ -218,7 +218,7 @@ void set_obj_flags_12c_bit1(struct SceneObj *obj)
 }
 
 /* Sets bit 0 of the object's state12C flags, leaving the other bits as they are. */
-void set_obj_flags_12c_bit0(struct SceneObj *obj)
+void set_obj_flags_12c_bit0(struct Room *obj)
 {
     s32 flags = obj->state12C;
     flags |= 1;
@@ -228,7 +228,7 @@ void set_obj_flags_12c_bit0(struct SceneObj *obj)
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
  * gFlowState 2, makes sure block loads are queued (gUnpackTailRoutine = decompress_routine_tail), opens the menu
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
-void enter_scene_mode2(struct SceneObj *obj)
+void enter_scene_mode2(struct Room *obj)
 {
     set_flag_2_2((u8 *)obj);
     obj->state = 2;
@@ -240,14 +240,14 @@ void enter_scene_mode2(struct SceneObj *obj)
 }
 
 /* Sets the menu id (the top six bits of state12C, read back as state12C >> 2 by create_menu_object); the two low flag bits are kept. */
-void set_obj_12c_field(struct SceneObj *obj, u32 menuId)
+void set_obj_12c_field(struct Room *obj, u32 menuId)
 {
     ((struct StateByteBits *)&obj->state12C)->field = menuId;
 }
 
 /* Copies each palette block whose bit is set in obj->dirtyMask (bit n is block n, 0x20 bytes each)
    into the palette shadow, shifting the mask down as it goes. */
-void flush_dirty_blocks(struct SceneObj *obj)
+void flush_dirty_blocks(struct Room *obj)
 {
     if (obj->dirtyMask != 0)
     {
@@ -267,7 +267,7 @@ void flush_dirty_blocks(struct SceneObj *obj)
 
 /* Copies each 32-byte block whose bit is set in the 32-bit mask (maskLo | maskHi << 16) from the palette shadow
  * (gBgPaletteShadow) into obj->blocks, and marks that block dirty in obj->dirtyMask. */
-void load_dirty_blocks(struct SceneObj *obj, u32 maskHi, u16 maskLo)
+void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
 {
     u32 mask = maskLo;
     u8 *shadow;
@@ -295,7 +295,7 @@ void load_dirty_blocks(struct SceneObj *obj, u32 maskHi, u16 maskLo)
 
 /* Set the object's fc mode from its current one: in mode 1 it goes to value + 1, in mode 2 to
    2 - value, and the child display is faded with the same value first. */
-void set_obj_fc_state(struct SceneObj *obj, s32 value)
+void set_obj_fc_state(struct Room *obj, s32 value)
 {
     struct FcByteBits *fcBits = (struct FcByteBits *)&obj->fc;
 
@@ -314,7 +314,7 @@ void set_obj_fc_state(struct SceneObj *obj, s32 value)
 
 /* Runs the child's display_save_frame_count step for an object whose fc mode (bits 3-6 of fc's low byte, see
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
-void call_7380_for_state(struct SceneObj *obj)
+void call_7380_for_state(struct Room *obj)
 {
     s32 mode = ((u32)(*(u8 *)&obj->fc) << 25) >> 28;
 
@@ -332,7 +332,7 @@ void call_7380_for_state(struct SceneObj *obj)
  * gSys (+0x884) and into unkF4 / unkF6. load != 0 loads the dirty blocks, otherwise they are flushed when any is
  * marked. The child gets the pair gBg3GradientColors / gBg3GradientLines when p5 is odd.
  */
-void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
+void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
 {
     u8 *palReg;
 
@@ -377,7 +377,7 @@ void clear_bd4_bit6(struct BdObj *obj)
 
 /* Destroys an object's children: each entity in entities[] gets its proc called with code 3, then the
  * object's eight heap buffers are freed. */
-void destroy_obj_children(struct SceneObj *obj)
+void destroy_obj_children(struct Room *obj)
 {
     s32 i;
 
@@ -405,7 +405,7 @@ void destroy_obj_children(struct SceneObj *obj)
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
  * stored from entities[2] on gets obj_update_child. */
-void process_obj_item_list(struct SceneObj *obj)
+void process_obj_item_list(struct Room *obj)
 {
     void **child;
     s32 i;
@@ -422,7 +422,7 @@ void process_obj_item_list(struct SceneObj *obj)
 /* Resolves each id in obj->idTable to its tile block (found or decompressed by lookup_or_alloc_14b8)
  * and stores the block pointers in obj->table->ids15C. The counterpart of load_id_table_13b4, which
  * fills ids5C for the other table. */
-void resolve_ids_14b8(struct SceneObj *obj)
+void resolve_ids_14b8(struct Room *obj)
 {
     u16 *p;
     s32 i;
@@ -435,7 +435,7 @@ void resolve_ids_14b8(struct SceneObj *obj)
 /* Loads the id table of the given bank into obj: reads the bank's id list, then finds or decompresses
  * the tile block of each id into obj->table->ids5C. The decompression queue is off while the blocks
  * are looked up, so they are unpacked at once, and it is switched back on afterwards. */
-void load_id_table_13b4(struct SceneObj *obj, u16 bank)
+void load_id_table_13b4(struct Room *obj, u16 bank)
 {
     u16 *idPtr;
     s32 i;
@@ -451,7 +451,7 @@ void load_id_table_13b4(struct SceneObj *obj, u16 bank)
 
 /* Queues the DMA of the scene's two OBJ tile blocks (table->unk0 and table->unk0C, set by
    load_table_13b4) into OBJ VRAM at 0x06010400 and 0x060108C0. */
-void queue_tile_dmas(struct SceneObj *obj)
+void queue_tile_dmas(struct Room *obj)
 {
     dma_copy_or_queue(obj->table->unk0->data, (void *)0x06010400, 0x4C0, 0x20, 0);
     dma_copy_or_queue(obj->table->unk0C->data, (void *)0x060108C0, 0x500, 0x20, 0);
@@ -459,7 +459,7 @@ void queue_tile_dmas(struct SceneObj *obj)
 
 /* Finds or decodes the records of the 11 ids in gLookup14b8Ids (bank 0, reused when already
  * loaded) with lookup_or_alloc_14b8 and keeps them in obj->table->ids2C. */
-void load_table_14b8(struct SceneObj *obj)
+void load_table_14b8(struct Room *obj)
 {
     const u16 *id = gLookup14b8Ids;
     s32 i;
@@ -471,7 +471,7 @@ void load_table_14b8(struct SceneObj *obj)
 /* Finds or makes the tile blocks of the 11 ids in gLookup13b4Ids (bank 0, reused when already
  * there) and keeps them as the first 11 pointers of obj->table. table_register decompresses them
  * at once meanwhile (gUnpackTailRoutine = 0), then goes back to queuing loads. */
-void load_table_13b4(struct SceneObj *obj)
+void load_table_13b4(struct Room *obj)
 {
     const u16 *id;
     s32 i;
@@ -491,7 +491,7 @@ void load_table_13b4(struct SceneObj *obj)
 
 /* Moves the scene's four entry sprites that are still on the sprite list to their map positions
    seen from the camera (camX, camY). */
-void update_entry_sprites(struct SceneObj *obj)
+void update_entry_sprites(struct Room *obj)
 {
     struct SceneTable *table = obj->table;
     struct EntrySlot *entry = table->entries25C;
@@ -508,7 +508,7 @@ void update_entry_sprites(struct SceneObj *obj)
 }
 
 /* Takes the object's four table sprites off the sprite list, skipping any that already are off it. */
-void unlink_entry_sprites(struct SceneObj *obj)
+void unlink_entry_sprites(struct Room *obj)
 {
     struct SceneTable *table = obj->table;
     struct SpriteEntry *sprite;
@@ -538,7 +538,7 @@ void draw_desc_with_offset(void *obj, void *desc, u32 count, ByteArg flag, s32 o
 
 /* Ends the object's fc mode (its 4-bit field): if the mode is 0 (idle) the resource stops its
    line scroll, then the mode is set to 0xF. */
-void finish_obj_fc(struct SceneObj *obj)
+void finish_obj_fc(struct Room *obj)
 {
     if (((obj->fc << 21) >> 28) == 0)
         obj_stop_line_scroll(obj->resource);
@@ -546,7 +546,7 @@ void finish_obj_fc(struct SceneObj *obj)
 }
 
 /* If the object's fc mode (its 4-bit field) is 0 (idle), re-initialises its display resource (map_obj_init_display_b). */
-void release_obj_resource_if_idle(struct SceneObj *obj)
+void release_obj_resource_if_idle(struct Room *obj)
 {
     if (((obj->fc << 21) >> 28) == 0)
         map_obj_init_display_b(obj->resource);
@@ -554,7 +554,7 @@ void release_obj_resource_if_idle(struct SceneObj *obj)
 
 /* When flag is 0, re-initialises the object's display resource (map_obj_init_display) and clears the
    4-bit field of fc, the sprite's display mode. */
-void reset_obj_fc(struct SceneObj *obj, s32 flag)
+void reset_obj_fc(struct Room *obj, s32 flag)
 {
     if (flag == 0)
     {
@@ -564,7 +564,7 @@ void reset_obj_fc(struct SceneObj *obj, s32 flag)
 }
 
 /* Takes sub A back: clears bit 1 of flags208 and sets sub A's busy bit (flags351 bit 6). */
-void clear_208_bit1_set_351_bit6(struct SceneObj *obj)
+void clear_208_bit1_set_351_bit6(struct Room *obj)
 {
     ((struct Bit1Bits *)&obj->flags208)->bit1 = 0;
     ((struct KeyFlagBits *)&obj->subA->flags351)->bit6 = 1;
@@ -572,7 +572,7 @@ void clear_208_bit1_set_351_bit6(struct SceneObj *obj)
 
 /* Releases sub A of the pair: sets bit 1 of flags208, copies the pair's base speed (half100) into sub A's
  * half23E, and clears sub A's busy bit (flags351 bit 6). clear_208_bit1_set_351_bit6 is the opposite. */
-void set_208_bit1_copy_100(struct SceneObj *obj)
+void set_208_bit1_copy_100(struct Room *obj)
 {
     ((struct Bit1Bits *)&obj->flags208)->bit1 = 1;
     obj->subA->half23E = obj->half100;
@@ -580,7 +580,7 @@ void set_208_bit1_copy_100(struct SceneObj *obj)
 }
 
 /* Plays sound 0x50 (set_slot_value with -1 queues it). */
-void reset_slot_50(struct SceneObj *obj)
+void reset_slot_50(struct Room *obj)
 {
     set_slot_value(0x50, -1);
 }
@@ -621,7 +621,7 @@ void call_0d80_handlers(void)
 
 /* Clears the scene's object slot table, then sets up its two slots: each takes its pointer pair from
  * gSlotInitPtrPairs and has its 4 unk12 bytes set to 0xFF. */
-void init_obj_slots(struct SceneObj *obj)
+void init_obj_slots(struct Room *obj)
 {
     s32 slot;
 

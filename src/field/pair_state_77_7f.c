@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/field_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
@@ -479,7 +478,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct PairSub *b = *slotB;
             struct PairSprite *rec = b->rec;
             struct PairSub **slotA;
-            struct FieldObj **entry;
+            void **entry;
             s32 i;
 
             if (rec->byte21 != 5)
@@ -506,7 +505,7 @@ void pair_state_7a_7f(struct Room *obj)
             entry = &obj->entries[2];
             for (i = 0; i < obj->entryCount - 2; i++, entry++)
             {
-                if (objects_overlap((struct BoxObj *)obj->subB, (struct BoxObj *)*entry))
+                if (objects_overlap((struct BoxObj *)obj->subB, *entry))
                     break;
             }
             if (i == obj->entryCount - 2)
@@ -524,7 +523,7 @@ void pair_state_7a_7f(struct Room *obj)
                 break;
             if (obj_test_mode((struct Obj *)obj, 4) || obj_test_mode((struct Obj *)obj, 0) || obj_test_mode((struct Obj *)obj, 1) || obj_test_mode((struct Obj *)obj, 2)
                 || obj_test_mode((struct Obj *)obj, 3))
-                reset_slot_50((struct SceneObj *)obj);
+                reset_slot_50(obj);
 
             {
                 struct PairSub **slotA1 = &obj->subA;
@@ -575,12 +574,12 @@ void pair_state_7a_7f(struct Room *obj)
             }
             if ((*slotB)->flags35A.raw & 1)
             {
-                struct FieldObj **entry = &obj->entries[2];
+                void **entry = &obj->entries[2];
                 s32 i;
 
                 for (i = 0; i < obj->entryCount - 2; i++, entry++)
                 {
-                    if (objects_overlap((struct BoxObj *)obj->subB, (struct BoxObj *)*entry))
+                    if (objects_overlap((struct BoxObj *)obj->subB, *entry))
                         break;
                 }
                 if (i == obj->entryCount - 2)

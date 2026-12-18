@@ -53,7 +53,7 @@ struct OwnerObj
 };
 struct Enemy;
 struct Obj;
-struct SceneObj;
+struct Room;
 
 void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
 {

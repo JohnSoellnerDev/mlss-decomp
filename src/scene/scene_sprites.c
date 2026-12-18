@@ -155,7 +155,7 @@ struct Desc
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
-struct SceneObj
+struct Room
 {
     u8 filler0[0x1C];
     u8 *unk1C;
@@ -515,7 +515,7 @@ void obj_load_resources(struct Obj *obj, u16 id)
 /* Sets up the scene object's sprites: creates its 4 sprite records, then runs each entry's view
  * callback, the active bro first, then the other bro, then the rest of the entries. Finally it
  * sets up the 8 attached sprites. */
-void sprites_obj_setup_sprites(struct SceneObj *obj, u16 def)
+void sprites_obj_setup_sprites(struct Room *obj, u16 def)
 {
     void *sprite;
     s32 i;

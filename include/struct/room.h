@@ -60,7 +60,7 @@ struct Room
     struct SceneTable *table;
     void *attr20;
     u8 *blocks;
-    struct FieldObj *entries[32];
+    void *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
     void *heapBufs[8];
     u16 *idTable;
     u8 *resList;

@@ -50,7 +50,7 @@ struct BehaviorFlags
 /* Behavior.flags / Actor.flags1D6: a move started by start_move_to is in progress */
 #define ENEMY_AI_MOVING 0x10
 
-struct SceneObj;
+struct Room;
 
 /* Enemy state for a hovering enemy: runs its current AI handler, then (unless it is aiming at,
  * moving to or returning from a hero) bobs it up and down on a sine wave above landZ and moves

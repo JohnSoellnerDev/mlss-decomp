@@ -171,7 +171,7 @@ void update_obj_gfx_state(struct Room *obj)
             task_remove((struct ListNode *)obj->task310, 3);
         }
         obj->task310 = NULL;
-        load_dirty_blocks((struct SceneObj *)obj, 0xFFFF, 0xFFFF);
+        load_dirty_blocks((struct Room *)obj, 0xFFFF, 0xFFFF);
         set_0d80_slot(NULL, 0);
         {
             vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;

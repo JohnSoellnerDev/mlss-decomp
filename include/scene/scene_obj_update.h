@@ -4,11 +4,11 @@
 #include "global.h"
 
 struct PackObj;
-struct SceneObj;
+struct Room;
 
 /* Per-frame update of the scene object, and the save and restore of its state. */
 
-void scene_obj_update(struct SceneObj *obj);
+void scene_obj_update(struct Room *obj);
 void scene_obj_return_copy(struct PackObj *obj);
 void obj_pack_attrs(struct PackObj *obj);
 

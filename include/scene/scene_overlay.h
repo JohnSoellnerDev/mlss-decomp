@@ -8,7 +8,7 @@ struct MapObj;
 struct MapScene;
 struct OverlayObj;
 struct LogoScene;
-struct SceneObj;
+struct Room;
 struct TextBoxObj;
 
 /* Overlay menu and scene objects: their create, step and free functions, the map scene update, and the serial link setup at its end. */

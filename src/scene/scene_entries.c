@@ -128,7 +128,7 @@ struct Obj
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
-struct SceneObj
+struct Room
 {
     u8 filler0[0x1C];
     u8 *unk1C;
@@ -181,7 +181,7 @@ extern const u8 gSceneObjItemTag[];
 // the definition lists each kind together, first<k>/count<k> record where each kind's
 // run starts and how long it is. Then marks the leading bro (flags208 bit 2), notes the
 // first entry of kinds 1-3 and their total, and allocates the 8 slot objects.
-void build_scene_children(struct SceneObj *obj, u32 def)
+void build_scene_children(struct Room *obj, u32 def)
 {
     s32 index;
     s32 slot;

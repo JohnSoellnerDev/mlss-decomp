@@ -3153,7 +3153,7 @@ struct AimSub
     u8 filler17C[0x17E - 0x17C];
     u8 flags1D6;
 };
-struct SceneObj;
+struct Room;
 struct FieldObj;
 struct MapTile;
 /* The tile_query calls below build its byte arguments in their stack slots (see stack_arg.h). */

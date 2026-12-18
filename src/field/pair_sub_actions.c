@@ -296,7 +296,7 @@ void set_flags_208_bit3(struct Room *obj, u32 value)
 }
 
 /* Stops the songs of the paired sound slots: 0x157/0x87 (the song pair chosen by broIndex) and 0xDB/0xDA. 0xDA is stopped twice, as in the original. */
-void reset_pair_slots(struct SceneObj *obj)
+void reset_pair_slots(struct Room *obj)
 {
     sound_stop_song(0x157);
     sound_stop_song(0x87);
@@ -326,7 +326,7 @@ void advance_sub_a_state(struct Room *obj)
  * flags208 bit 4 is clear, or when the frame count is 0xA. */
 u32 entry_table_value(struct Room *obj, u32 idx)
 {
-    struct PairSub *entry = (struct PairSub *)obj->entries[idx];
+    struct PairSub *entry = obj->entries[idx];
     struct PairFrames *frames = entry->frames;
     u32 mode = entry->mode352;
     u32 index = (mode >> 7) ^ 1;
@@ -430,7 +430,7 @@ void scan_ledge_contact(struct Room *pair, struct PairSub *sub)
 /* Sets the pair's mode with flag 1 (copy the sub-unit stats when they overlap). */
 void call_9a20_pair(struct Room *obj, u32 mode)
 {
-    pair_set_mode((struct SceneObj *)obj, mode, 1);
+    pair_set_mode(obj, mode, 1);
 }
 
 /* Starts (flag set) or stops the pair's sub action. Both subs are marked; when started, the unit picked
@@ -478,8 +478,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
         flags = obj->flags2A9;
         if ((flags & 0x1C) != 0)
         {
-            unit = (struct PairSub *)obj->entries[(flags << 26) >> 31];
-            src = (struct PairSub *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
+            unit = obj->entries[(flags << 26) >> 31];
+            src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
             if ((obj->flags2A8 & 0x20) != 0)
             {
                 src = src->f344.ptr;
@@ -522,7 +522,7 @@ offs:
         {
             if (obj->subB->field238 != -1)
             {
-                e = (struct PairSub *)obj->entries[obj->subB->field238];
+                e = obj->entries[obj->subB->field238];
                 refY = e->unk14 + e->unk18;
             }
             else
@@ -549,7 +549,7 @@ offs:
             {
                 ofs = &obj->byte28F;
             }
-            sprites_obj_set_move_target((struct SceneObj *)obj, 1, 0, offX, offY - *ofs, 0xC00);
+            sprites_obj_set_move_target(obj, 1, 0, offX, offY - *ofs, 0xC00);
         }
     }
     else
@@ -580,13 +580,13 @@ void update_obj_pair_anim(struct Room *obj)
         return;
     if ((obj->flags2A9 & 0x40) != 0)
     {
-        sprites_obj_step_move((struct SceneObj *)obj);
-        ((struct Bits2A9 *)&obj->flags2A9)->bit6 = obj_has_pending_bits((struct SceneObj *)obj);
+        sprites_obj_step_move(obj);
+        ((struct Bits2A9 *)&obj->flags2A9)->bit6 = obj_has_pending_bits(obj);
     }
-    unit = (struct PairSub *)obj->entries[((struct PairFlagBits2A9 *)obj)->bit5];
+    unit = obj->entries[((struct PairFlagBits2A9 *)obj)->bit5];
     if ((s8)obj->gfxState == -2)
     {
-        src = (struct PairSub *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
+        src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
         if ((obj->flags2A8 & 0x20) != 0)
         {
             src = src->f344.ptr;
@@ -667,13 +667,13 @@ void update_obj_pair_anim(struct Room *obj)
             case 6:
                 if ((obj->subA->ringFlags358 & 8) != 0)
                 {
-                    release_unit(obj, (struct PairSub *)obj->entries[1]);
+                    release_unit(obj, obj->entries[1]);
                     break;
                 }
                 f = obj->flags208 & 0x10;
                 if (f != 0 || unit->group54 == 1)
                 {
-                    setup_sub_unit(obj, (struct PairSub *)obj->entries[1]);
+                    setup_sub_unit(obj, obj->entries[1]);
                 }
                 else
                 {
@@ -684,7 +684,7 @@ void update_obj_pair_anim(struct Room *obj)
                 f = obj->flags208 & 0x10;
                 if (f != 0)
                 {
-                    setup_unit_move(obj, (struct PairSub *)obj->entries[1]);
+                    setup_unit_move(obj, obj->entries[1]);
                 }
                 else
                 {
@@ -697,18 +697,18 @@ void update_obj_pair_anim(struct Room *obj)
             case 11:
                 if ((s16)obj->subB->state > 100)
                 {
-                    set_unit_table_flags(obj, (struct PairSub *)obj->entries[0]);
+                    set_unit_table_flags(obj, obj->entries[0]);
                 }
                 else if ((obj->subA->ringFlags358 & 8) != 0)
                 {
-                    release_unit(obj, (struct PairSub *)obj->entries[0]);
+                    release_unit(obj, obj->entries[0]);
                 }
                 else
                 {
                     f = obj->flags208 & 0x10;
                     if (f != 0 || unit->group54 == 0)
                     {
-                        set_unit_table_flags(obj, (struct PairSub *)obj->entries[0]);
+                        set_unit_table_flags(obj, obj->entries[0]);
                     }
                     else
                     {

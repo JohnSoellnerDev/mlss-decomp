@@ -7,7 +7,6 @@
 #include "struct/bit6_bits.h"
 #include "struct/pair_sub.h"
 #include "struct/room.h"
-#include "struct/field_obj.h"
 #include "struct/bit5.h"
 #include "struct/pair_spr.h"
 #include "struct/bit4_bits.h"
@@ -166,12 +165,12 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
             pair->subB->unk40 = pair->subA->unk40;
         }
         {
-            struct PairSub *second = (struct PairSub *)pair->entries[1];
+            struct PairSub *second = pair->entries[1];
             u16 state = second->state4;
             if (!((u16)(state - 0x40) <= 5 || (u16)(state - 0x3B) <= 2))
                 pair_sub_jump_state_3e(pair, second);
         }
-        if ((pair->entries[0]->flags20C & 1) != 0)
+        if ((((struct PairSub *)pair->entries[0])->flags20C & 1) != 0)
         {
             u16 firstState = ((struct PairSub *)pair->entries[0])->state4;
             if ((u16)(firstState - 5) <= 4)
@@ -802,7 +801,7 @@ void pair_b_state_10_1c(struct Room *obj)
         {
             s8 c = ((s8 *)obj->subA)[1];
 
-            if (c != -1 && (obj->entries[c]->flags20E & 0x38) == 0x18)
+            if (c != -1 && (((struct PairSub *)obj->entries[c])->state20E & 0x38) == 0x18)
                 break;
         }
         obj->subA->posX &= 0xFFFFFF00;
@@ -1566,7 +1565,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 /* The entry that the slot byte of a sub object selects. */
 static inline struct PairSub *pair_slot_entry(struct Room *obj, struct PairSub *sub)
 {
-    return (struct PairSub *)obj->entries[((s32)(sub->slot33C << 25)) >> 25];
+    return obj->entries[((s32)(sub->slot33C << 25)) >> 25];
 }
 
 /*
@@ -1701,7 +1700,7 @@ void pair_start_state_2a(struct Room *obj)
     if ((u16)(state - 0x21) > 3 && state != 0x2C)
         return;
     slot = ((s32)(obj->subA->slot33C << 25)) >> 25;
-    entry = (struct PairSub *)obj->entries[slot];
+    entry = obj->entries[slot];
     obj->field25C = slot;
     obj->field254 = entry->posZ + entry->posZB + 0x6000;
     {

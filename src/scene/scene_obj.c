@@ -35,7 +35,7 @@
 #include "struct/bro_slot.h"
 
 
-struct SceneObj
+struct Room
 {
     u8 state;                   /* scene_obj_state_dispatch's state */
     u8 filler1[0x18 - 0x1];
@@ -100,7 +100,7 @@ void run_pending_obj_callbacks(void)
     gModelCtx = 0;
 }
 
-/* Flag bits of struct SceneObj (init_scene_obj sets them up). */
+/* Flag bits of struct Room (init_scene_obj sets them up). */
 struct SceneBits
 {
     u8 b0 : 1;
@@ -287,7 +287,7 @@ struct UnitMid3
     u8 hi2 : 2;
 } __attribute__((packed));
 
-/* An entity of the scene (SceneObj.ents), such as the two bros (sub200 / sub204). */
+/* An entity of the scene (Room.ents), such as the two bros (sub200 / sub204). */
 struct SceneUnit
 {
     u8 filler0[2];
@@ -342,7 +342,7 @@ struct SceneUnit
 };
 
 /* Sets up a scene object: task, task slot, effect state, RNG seed, buffers and the initial flags. */
-struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, const u8 *tag, u32 speed, ByteArg arg5, ByteArg arg6)
+struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed, ByteArg arg5, ByteArg arg6)
 {
     u32 a5;
     u32 a6;
@@ -374,14 +374,14 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, const u8 *tag, u3
     task = heap_alloc2(0x24, 0, gTagTask, 0);
     task = task_slot_attach(task, 1, 7, (u8 *)gTagTask);
     *slot = task;
-    *(struct SceneObj **)(*(u8 **)task + 0x14) = obj;
+    *(struct Room **)(*(u8 **)task + 0x14) = obj;
     set_flag_2_2(*(void **)task);
 
     slot = (void **)&obj->effect;
     effect = heap_alloc2(0x24, 0, gTagEffect, 0);
     effect = init_effect_state(effect, 1, 6, (u8 *)gTagEffect);
     *slot = effect;
-    *(struct SceneObj **)(*(u8 **)effect + 0x14) = obj;
+    *(struct Room **)(*(u8 **)effect + 0x14) = obj;
     set_flag_2_2(*(void **)effect);
 
     sys = &gSys;
@@ -521,9 +521,9 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, const u8 *tag, u3
 /* Destructor of the scene object init_scene_obj builds: frees its menu, tasks, map view, parts,
    children and buffers, its effect state and task slot, turns IRQ callback 2 off, clears the
    gSys flag init_scene_obj set and removes the object's own task. */
-void obj_teardown_subs(struct SceneObj *obj, u32 flags)
+void obj_teardown_subs(struct Room *obj, u32 flags)
 {
-    struct SceneObj *entryTask;
+    struct Room *entryTask;
     struct Sys *sys;
 
     obj->klass = gSceneObjClass;
@@ -597,7 +597,7 @@ static inline s32 unit_distance(struct SceneUnit *a, struct SceneUnit *b)
 
 /* One step of the scene object's state machine: states 0-13 build the scene over several frames and
  * state 15 updates the running scene (state 14 first sets up the entry move). */
-void scene_obj_state_dispatch(struct SceneObj *obj)
+void scene_obj_state_dispatch(struct Room *obj)
 {
     s32 i;
     struct SceneAnim animA;
@@ -939,7 +939,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         }
         {
             void **slot = &obj->task30C;
-            struct SceneObj *task = heap_alloc2(0x1C, 0, gHeapTagPartA, 0);
+            struct Room *task = heap_alloc2(0x1C, 0, gHeapTagPartA, 0);
 
             task_insert((struct ListNode *)task, 8, gHeapTagPartA);
             task->klass = gObjUpdateOamTaskClass;
@@ -947,7 +947,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         }
         {
             void **slot = &obj->entryTask;
-            struct SceneObj *task = heap_alloc2(0x1C, 0, gHeapTagPartB, 0);
+            struct Room *task = heap_alloc2(0x1C, 0, gHeapTagPartB, 0);
 
             task_insert((struct ListNode *)task, 5, gHeapTagPartB);
             task->klass = gEntryUpdateTaskClass;
@@ -971,7 +971,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         if (SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
             if (SCENE_MEMBER(obj, 0x208, SceneBits).b4)
-                pair_turn_and_sample(obj, 0);
+                pair_turn_and_sample((struct SceneObj *)obj, 0);
         }
         else if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
         {
@@ -982,7 +982,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
             obj->sub204->x = obj->sub200->x;
             obj->sub204->y = obj->sub200->y;
             obj->sub204->z = obj->sub200->z;
-            follow_anchor(obj, 1);
+            follow_anchor((struct SceneObj *)obj, 1);
         }
         if ((SCENE_MEMBER(obj, 0x2B8, SceneBits).b0 || SCENE_MEMBER(obj, 0xF8, SceneBits).b1) && SCENE_MEMBER(obj, 0xF8, SceneBits).b6)
             camera_track_entity(obj, SCENE_MEMBER(obj, 0xFA, SceneHalfFA).mid5, 1);
@@ -1069,7 +1069,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
                 obj->sub204->h = obj->sub200->h;
                 if (contacts_obj_start_move((struct MoveObj *)obj->sub204, 1, 0, obj->sub200->x / 256, obj->sub200->y / 256, obj->sub200->z / 256, obj->unk100))
                 {
-                    while (unit_distance(obj->sub204, obj->sub200) > 0x1000 || overlaps_entry_lists(obj, (struct SubPart *)obj->sub204))
+                    while (unit_distance(obj->sub204, obj->sub200) > 0x1000 || overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)obj->sub204))
                     {
                         advance_obj_motion((struct FieldObj *)obj->sub204, (struct ShapeRef **)obj->ents);
                         if (!obj_flags_2b5_07_set((struct FieldObj *)obj->sub204))
@@ -1174,8 +1174,8 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         if (SCENE_FIELD(obj, 0x12A, u8) != 3)
             SCENE_FIELD(obj, 0x12A, u8) = 0;
         if (SCENE_MEMBER(obj, 0x2A8, SceneBits).b6 && SCENE_MEMBER(obj, 0x208, SceneBits).b4)
-            pair_turn_and_sample(obj, 0);
-        apply_test_level(obj);
+            pair_turn_and_sample((struct SceneObj *)obj, 0);
+        apply_test_level((struct SceneObj *)obj);
         if (SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b4)
         {
             if (SCENE_MEMBER(obj, 0x12C, SceneBits12C).hi6 != 0x3E)

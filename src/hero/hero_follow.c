@@ -854,7 +854,7 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         pair_part_start_move((struct Room *)obj, (struct PairSub *)sub);
         break;
     case 13:
-        reset_slot_50((struct SceneObj *)obj);
+        reset_slot_50((struct Room *)obj);
         break;
     }
 }
@@ -1256,7 +1256,7 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
         obj_state_tick(obj, lead);
         goto advance;
     }
-    reset_slot_50((struct SceneObj *)obj);
+    reset_slot_50((struct Room *)obj);
 advance:
     advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->partA, 0, animFlag);
 }
@@ -1513,7 +1513,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
                 && !(obj->subB->frames->flags16 & 0x80))
                 obj_state_tick((struct FollowObj *)obj, (struct FollowObj *)obj->subB);
             else
-                reset_slot_50(obj);
+                reset_slot_50((struct Room *)obj);
         }
         else
         {
@@ -1592,7 +1592,7 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
     advance_anim_frame(obj, obj->subB, ((struct PairFlagBits *)obj)->b4,
                        ((struct PairFlagBits *)obj)->b4 ? active : 0);
     if (!((struct PairFlagBits *)obj)->b4 && obj_test_mode((struct Obj *)obj, 3))
-        reset_slot_50(obj);
+        reset_slot_50((struct Room *)obj);
 }
 
 /* Puts the pair into follow mode: unless flags209 bit 6 is set, with B on frame entry 1 the pair's
@@ -1820,7 +1820,7 @@ void advance_anim_frame(struct SceneObj *obj, struct SubPart *sub, u32 part, u32
     }
     else if (advanced)
     {
-        reset_slot_50(obj);
+        reset_slot_50((struct Room *)obj);
     }
 }
 /* Turns the follower part of a scene pair to face its leader, then fills the pair's motion queue with
@@ -2129,7 +2129,7 @@ void set_sub_pair_mode(struct SceneObj *obj, u8 a, u8 b, u8 c)
     {
         pair_mode = obj->flags246 & 0x1C;
         if (pair_mode == 0x14 || pair_mode == 0x18 || pair_mode == 0x1C)
-            pair_set_mode(obj, 0, 0);
+            pair_set_mode((struct Room *)obj, 0, 0);
         /* Clear bit 4, put a in bit 6 and c in bit 7, set bit 0; b goes to bit 1 of flags20B. */
         {
             struct Bits8H *f = (struct Bits8H *)&obj->flags208;
@@ -2299,11 +2299,11 @@ void start_sub_pair_step(struct SceneObj *obj, s32 mode)
                 margin = &obj->sel28D;
             else
                 margin = &obj->sel28F;
-            sprites_obj_set_move_target(obj, 1, 0, camX, camY - *margin, 0xC00);
+            sprites_obj_set_move_target((struct Room *)obj, 1, 0, camX, camY - *margin, 0xC00);
         }
         else
         {
-            camera_track_entity(obj, ((u32)(obj->unkFA << 22) >> 27) ^ 1, 0);
+            camera_track_entity((struct Room *)obj, ((u32)(obj->unkFA << 22) >> 27) ^ 1, 0);
         }
         obj->action12A = 4;
     }
@@ -2313,7 +2313,7 @@ void start_sub_pair_step(struct SceneObj *obj, s32 mode)
 
         if (mode == 0)
             step = 0x10;
-        set_object_mode(obj, 2, step, 0, 0xFFFF, 0xFFFF);
+        set_object_mode((struct Room *)obj, 2, step, 0, 0xFFFF, 0xFFFF);
         ((struct Bit3Bits *)&obj->subA->flags20D)->bit3 = 0;
         ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 0;
         ((struct Bit5Bits *)&obj->flagsF9)->bit5 = 1;
@@ -2519,7 +2519,7 @@ u32 try_engage_pair(struct Room *obj, struct PairSub *other, u8 engage, u8 zoneF
                     }
                 }
 
-                set_object_mode((struct SceneObj *)obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                set_object_mode((struct Room *)obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
                 obj->subA->flags351 |= 0x40;
                 flagsB = &obj->subB->flags351;
                 *flagsB |= 0x40;

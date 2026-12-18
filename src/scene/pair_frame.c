@@ -38,7 +38,7 @@
 #include "struct/bro_slot.h"
 
 
-struct SceneObj
+struct Room
 {
     u8 state;
     u8 filler1[0x1C - 0x01];
@@ -134,7 +134,7 @@ struct PairBits8
     u8 b7 : 1;
 } __attribute__((packed));
 
-/* SceneObj.mode246: bits 2-4 hold the pair's mode (pair_set_mode). */
+/* Room.mode246: bits 2-4 hold the pair's mode (pair_set_mode). */
 struct Mode246Bits
 {
     u8 lo2 : 2;
@@ -163,7 +163,7 @@ static inline void unit_reset_scale(struct SubSprite *sprite)
     sprite->scale4 = 0x100;
 }
 
-void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
+void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
 {
     struct SubObjA *unit0;
     struct SubObjA *unit1;
@@ -191,7 +191,7 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
     switch (mode)
     {
     case 0:
-        if (flag != 0 && overlaps_entry_lists(obj, (struct SubPart *)obj->subB))
+        if (flag != 0 && overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)obj->subB))
         {
             obj->subB->unkC = obj->subA->unkC;
             obj->subB->unk10 = obj->subA->unk10;
@@ -284,7 +284,7 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
         if (((struct Hi3Bits *)&obj->flags26B)->hi3 == 0)
             ((struct Hi3Bits *)&obj->flags26B)->hi3 = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
-            follow_anchor(obj, 0);
+            follow_anchor((struct SceneObj *)obj, 0);
         if (unit0->anim368->unk12 == -1)
             unit0->anim368->unk12 = unit0->anim368->unk10;
         unit0->anim368->unk10 = 0;
@@ -387,9 +387,9 @@ void pair_set_mode(struct SceneObj *obj, u32 mode, u32 flag)
     }
     unlink_d54(obj->subA->aux36C);
     unlink_d54(obj->subB->aux36C);
-    advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
-    advance_anim_frame(obj, (struct SubPart *)obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
-    pair_turn_and_sample(obj, 0);
+    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
+    pair_turn_and_sample((struct SceneObj *)obj, 0);
 }
 
 struct SyncSub

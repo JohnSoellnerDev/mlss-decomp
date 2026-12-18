@@ -6,7 +6,7 @@
 
 struct Desc;
 struct Obj;
-struct SceneObj;
+struct Room;
 
 /* Scene object sprites: sprite entries, hit lookup, description entries, the item message, palettes and sprite setup. */
 
@@ -15,6 +15,6 @@ u32 obj_find_hit_entry(struct Obj *obj, struct Desc *desc);
 void obj_draw_desc_entries(struct Obj *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg flagArg);
 void obj_build_message(struct Obj *obj, u32 unused, u32 kind, u32 id, u32 flag);
 void obj_load_resources(struct Obj *obj, u16 id);
-void sprites_obj_setup_sprites(struct SceneObj *obj, u16 def);
+void sprites_obj_setup_sprites(struct Room *obj, u16 def);
 
 #endif /* GUARD_SCENE_SCENE_SPRITES_H */

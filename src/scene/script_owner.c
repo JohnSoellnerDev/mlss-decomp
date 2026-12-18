@@ -279,7 +279,7 @@ void text_bubble_show_at(struct Owner *owner, s32 x, s32 y, u32 arg)
   attr = 9;
   idx = (((u32) ((u8 *) owner->list)[0x208]) << 29) >> 31;
   ent = ((u8 **) (((u8 *) owner->list) + 0x28))[idx];
-  entity_camera_offset((struct SceneObj *)owner->list, idx, &cx, &cy);
+  entity_camera_offset((struct Room *)owner->list, idx, &cx, &cy);
   if (y > 0x54)
   {
     mode = 2;

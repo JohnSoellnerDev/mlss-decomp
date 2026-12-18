@@ -91,7 +91,7 @@ struct Bits12D
     u8 rest : 3;
 };
 
-struct SceneObj
+struct Room
 {
     u8 state;
     u8 filler1[0x1C - 0x1];
@@ -224,7 +224,7 @@ struct SceneObj
     void *sub320;
 };
 
-/* SceneObj.flags2B1 */
+/* Room.flags2B1 */
 struct Bits2B1
 {
     u8 lo2 : 2;
@@ -233,7 +233,7 @@ struct Bits2B1
     u8 hi : 3;
 };
 
-/* SceneObj.flags2B1 as bits at their own offset */
+/* Room.flags2B1 as bits at their own offset */
 struct SceneFlagBits2B1
 {
     u8 filler0[0x2B1];
@@ -243,7 +243,7 @@ struct SceneFlagBits2B1
     u8 hi_2B1 : 3;
 };
 
-/* SceneObj.flags208 as bits at their own offset (bit 2: which bro leads) */
+/* Room.flags208 as bits at their own offset (bit 2: which bro leads) */
 struct SceneFlagBits208
 {
     u8 filler0[0x208];
@@ -280,7 +280,7 @@ struct BattleSprite
     u16 half2C;
 };
 
-/* a party member of the scene (SceneObj.sub200 / sub204) with the sprite state it saved, which
+/* a party member of the scene (Room.sub200 / sub204) with the sprite state it saved, which
  * obj_start_battle puts back before the battle */
 struct BattlePart
 {
@@ -349,7 +349,7 @@ struct Bits1C246
    if flagged (flags291 bit 1), restores BG0CNT from half294 and clears BG0's first tile and its map;
    turns window 0 off; settles pending pair-ring state (flags2B8); then flushes the other pending
    flags (half244, flagsF8, the sound level from timer1FA) and refreshes the current object's gfx. */
-void apply_display_state(struct SceneObj *obj)
+void apply_display_state(struct Room *obj)
 {
     // REG_DISPCNT shadow
     *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
@@ -420,7 +420,7 @@ struct FcModeBits
    is none), flush them, restore the display, save gBgPalette15Color9Shadow and set flagsFD bit 3; then as
    3 and 5: set up the background view (view mode = mode - 3). */
 void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
-    struct SceneObj *obj;
+    struct Room *obj;
     u32 mode;
     u32 drawArgA;
     u16 drawArgB;
@@ -475,7 +475,7 @@ extern const u8 gTagWipe[];
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
  * object. The radius is the distance from (x, y) to the farthest screen corner. */
 void object_setup_wipe(obj, mode, duration, x, y)
-    struct SceneObj *obj;
+    struct Room *obj;
     u32 mode;
     u32 duration;
     u16 x;
@@ -542,7 +542,7 @@ void object_setup_wipe(obj, mode, duration, x, y)
 
 /* Reports whether the object's current mode is still busy: modes 0-2 wait on its menu,
    modes 3-5 on the flag at byte 0xA of its bg view, modes 6-7 on its linked task. */
-u32 object_mode_check(struct SceneObj *obj)
+u32 object_mode_check(struct Room *obj)
 {
     u32 running;
 
@@ -585,14 +585,14 @@ struct TaskCls
     const u8 *cls18;
 };
 
-/* SceneObj.flags2D8: the partner's pending slot (0x1F: none) and palette */
+/* Room.flags2D8: the partner's pending slot (0x1F: none) and palette */
 struct Bits2D8
 {
     u8 slot : 5;
     u8 pal : 3;
 };
 
-/* SceneObj.flags2B8 */
+/* Room.flags2B8 */
 struct Bits2B8
 {
     u8 bit0 : 1;
@@ -631,7 +631,7 @@ struct ChildEntity
    entry-update task (sub310), task (sub30C), effect state and menu (sub314), flushes pending
    callbacks, pauses its effect task (sub31C), task slot (sub320) and itself, runs every child
    entity's teardown method and marks it torn down (flagsF9 bit 7). */
-void object_teardown(struct SceneObj *obj)
+void object_teardown(struct Room *obj)
 {
     s32 i;
 
@@ -700,7 +700,7 @@ void object_teardown(struct SceneObj *obj)
  * (flagsFC bit 0: restore it on return), tears the scene down, clears and pauses its parts (sub304),
  * removes the IRQ callback, switches decompression to queued jobs and opens the party menu window
  * with the signed field in state12C bits 2-7. */
-void object_start_kind(struct SceneObj *obj)
+void object_start_kind(struct Room *obj)
 {
     struct Sys *sys;
 
@@ -729,7 +729,7 @@ void object_start_kind(struct SceneObj *obj)
 /* Leaves the scene for the flag window: saves the music volume (sound slot 0, gSys + 0x89C) in
  * timer1FA, sets flagsFC bit 0 (the volume is restored on return), tears the scene down and starts
  * the flag's menu object. */
-void object_start_flag(struct SceneObj *obj)
+void object_start_flag(struct Room *obj)
 {
     struct Sys *sys;
 
@@ -759,7 +759,7 @@ void object_start_flag(struct SceneObj *obj)
  * timer1FA and fades it to half over 8 frames (flagsFC bit 0: restore it on return), tears the scene
  * down and releases its parts, removes the IRQ callback, switches decompression to queued jobs and
  * opens the window (window_create, tag gTagSign) for sign half124. */
-void object_start_sign(struct SceneObj *obj)
+void object_start_sign(struct Room *obj)
 {
     void *window;
     struct Sys *sys;
@@ -794,7 +794,7 @@ void object_start_sign(struct SceneObj *obj)
  * tears the scene down and releases its parts, removes the IRQ callback, switches decompression to
  * queued jobs and opens the menu screen with the flag and mode set_scene_state left in flags12D
  * (bit 1 and bits 2-3). */
-void obj_start_scene_mode2(struct SceneObj *obj)
+void obj_start_scene_mode2(struct Room *obj)
 {
     u32 request;
     struct Sys *sys;
@@ -832,7 +832,7 @@ static inline void set_flags2a9_bits67(u8 *flags, u32 v)
     ((struct Bits2A9 *)flags)->bit7 = ((struct Bits2A9 *)flags)->bit6 = v;
 }
 
-void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag)
+void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag)
 {
     struct EntrySlot *entry;
     u8 f = flag.value;
@@ -887,7 +887,7 @@ static inline void set_flags2a8_bit5(u8 *flags, u32 v)
  * obj_start_battle hands to the battle), and the bit fields of flags2A8/2A9 (obj_start_battle copies
  * flags2A9's 3-bit field to 0x2B0). Then sets flags2A8 bit 6. */
 void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bit1, bit0, bit5Of2A9)
-    struct SceneObj *obj; u16 id; u8 index; u8 bit5;
+    struct Room *obj; u16 id; u8 index; u8 bit5;
     u32 field2; u32 byte2AE; u32 byte2AF; u32 bit7; u32 bit1; u32 bit0; u32 bit5Of2A9;
 {
     obj->half2AC = id;
@@ -903,7 +903,7 @@ void obj_set_draw_attrs(obj, id, index, bit5, field2, byte2AE, byte2AF, bit7, bi
     ((struct Bits2A8 *)&obj->flags2A8)->bit6 = 1;
 }
 
-void obj_start_battle(struct SceneObj *obj)
+void obj_start_battle(struct Room *obj)
 {
     struct BattlePart *part;
     s32 i;
@@ -960,7 +960,7 @@ void obj_start_battle(struct SceneObj *obj)
 
 
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
-static inline void obj_destroy_children(struct SceneObj *obj)
+static inline void obj_destroy_children(struct Room *obj)
 {
     s32 i;
 
@@ -982,7 +982,7 @@ extern const u16 gSpriteKeyTable[];
  * plus an offset (or, for a record with mode 0, a fixed offset by facing) is handed to obj_reinit,
  * with the record's frame id, flip flag and direction. Entities whose key matches gSpriteKeyTable
  * get their pair mode reset first. The record is released afterwards. */
-void draw_entity_sprite(struct SceneObj *obj)
+void draw_entity_sprite(struct Room *obj)
 {
     struct EntitySpriteRec
     {
@@ -1043,7 +1043,7 @@ void draw_entity_sprite(struct SceneObj *obj)
 }
 
 void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
-    struct SceneObj *obj;
+    struct Room *obj;
     u16 id;
     u16 flag;
     u8 dir;
@@ -1140,7 +1140,7 @@ void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
 // opens the Game Over screen (overlay_init) when var 0x1BE5 holds its kind. Otherwise it frees the
 // game state and clears gSaveData (0x570 bytes), then reloads the current save slot if it holds
 // a save, or opens the file screen (open_screen) if it doesn't.
-void scene_transition_step(struct SceneObj *obj)
+void scene_transition_step(struct Room *obj)
 {
     u8 gameOverKind;
     void *block;
@@ -1191,7 +1191,7 @@ void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, Slo
 // the entity's sprite. A fixed height (unk2C4 >= 0) is used as is; otherwise the height comes
 // from the tile under the position. A partner entity follows the object's anchor, and two
 // entities share a palette when the object's pal flags are set.
-void update_entity_render(struct SceneObj *obj)
+void update_entity_render(struct Room *obj)
 {
     struct Entity *partner = obj->sub204;
     struct Entity *entity = (struct Entity *)obj->sub200;
@@ -1242,7 +1242,7 @@ void update_entity_render(struct SceneObj *obj)
         {
             ((struct Low3Bits *)&partner->byte24)->low3 = ((u32)entity->byte24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
-            follow_anchor(obj, 1);
+            follow_anchor((struct SceneObj *)obj, 1);
             ((struct EntityClass *)partner->unk338)->refresh((u8 *)partner + ((struct EntityClass *)partner->unk338)->refreshThisAdj, 1);
             obj->flags2D8 |= 0x1F;
         }
@@ -1277,7 +1277,7 @@ void update_entity_render(struct SceneObj *obj)
     }
 }
 
-void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
+void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
 {
   struct Entity *ent;
   s32 oldX;
@@ -1373,7 +1373,7 @@ struct PendingBits
 extern const u8 gTagEndd[];
 
 /* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
-void camera_update(struct SceneObj *obj, s32 focus_idx)
+void camera_update(struct Room *obj, s32 focus_idx)
 {
     struct Entity *focus;
     s16 prev_cell_x;
@@ -1550,7 +1550,7 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,
    clamped so the screen stays on the map. Mode 1 moves at `speed` (8.8 pixels a frame, so the
    duration is distance / speed + 1 frames); other modes take `speed` as the duration itself. */
-void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
+void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
 {
     u16 spd = speed;
 
@@ -1604,7 +1604,7 @@ void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s
  * Each axis is interpolated from scrollFrom to scrollTo over scrollDuration frames and snaps
  * to its target once it passes it. arrived gets bit 0 for X and bit 1 for Y; when both have
  * arrived the scroll state is cleared. */
-void sprites_obj_step_move(struct SceneObj *obj)
+void sprites_obj_step_move(struct Room *obj)
 {
     u32 arrived;
 
@@ -1635,7 +1635,7 @@ void sprites_obj_step_move(struct SceneObj *obj)
    Without the object's keyFlags bit 5, the kept keys are added to the held state and the keys are
    polled; the held words 3E-42 then keep only the keys that were enabled and are blocked now.
    With bit 5 set, the held words are copied from the raw key state for the blocked keys. Sets bit 5. */
-void apply_key_filter(struct SceneObj *obj, u16 keepMask)
+void apply_key_filter(struct Room *obj, u16 keepMask)
 {
   u16 blockMask;
   u16 oldEnableBlocked;
@@ -1673,7 +1673,7 @@ void free_slot_and_call_1588(s32 unused, u32 bank, u32 index, s32 slot)
 }
 
 /* Clears the object's scroll state: unk2F8, the scroll duration, and the scroll mode in the low 2 bits of pending. */
-void clear_obj_state_2f8(struct SceneObj *obj)
+void clear_obj_state_2f8(struct Room *obj)
 {
     obj->unk2F8 = 0;
     obj->scrollDuration = 0;
@@ -1681,7 +1681,7 @@ void clear_obj_state_2f8(struct SceneObj *obj)
 }
 
 /* Returns 1 when the object's scroll is still pending on an axis (bits 0-1 of pending), else 0. */
-u16 obj_has_pending_bits(struct SceneObj *obj)
+u16 obj_has_pending_bits(struct Room *obj)
 {
     u32 pendingAxes = obj->pending & 0x3;
     s32 result = (u8)pendingAxes;
@@ -1695,7 +1695,7 @@ u16 obj_has_pending_bits(struct SceneObj *obj)
 
 /* Gives the entity's position on screen: its x and y (8.8 fixed point, rounded toward zero for negatives,
    with yAdj1 and yAdj2 taken off y) minus the camera position. */
-void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY)
+void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
     struct Entity *entity = (struct Entity *)obj->entities[index];
     s32 x = entity->unkC;
@@ -1711,13 +1711,13 @@ void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *sc
 }
 
 /* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
-void clear_flags_f8_41(struct SceneObj *obj)
+void clear_flags_f8_41(struct Room *obj)
 {
     ((struct KeyFlagBits *)&obj->flagsF8)->bit6 = 0;
 }
 
 /* Sets bit 6 (0x40) of the scene object's keyFlags (KeyFlagBits.bit6). */
-void set_flag_f8_40(struct SceneObj *obj)
+void set_flag_f8_40(struct Room *obj)
 {
     s32 v = obj->flagsF8;
     v |= 0x40;
@@ -1726,7 +1726,7 @@ void set_flag_f8_40(struct SceneObj *obj)
 
 /* Starts the ending: turns the serial link off, tears down the scene object that is running (if any),
  * and makes the end-screen status object (tag gTagEndd, 0x4AC bytes) that takes over. */
-void scene_end_begin(struct SceneObj *scene)
+void scene_end_begin(struct Room *scene)
 {
     void *endObj;
 
@@ -1738,7 +1738,7 @@ void scene_end_begin(struct SceneObj *scene)
 }
 
 /* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
-void set_scene_flag_20(struct SceneObj *obj)
+void set_scene_flag_20(struct Room *obj)
 {
     s32 flags = obj->flags12D;
     flags |= 0x20;
@@ -1746,7 +1746,7 @@ void set_scene_flag_20(struct SceneObj *obj)
 }
 
 /* Marks the scene as loaded: sets bit 4 (0x10) of its flags12D byte. */
-void set_scene_loaded(struct SceneObj *obj)
+void set_scene_loaded(struct Room *obj)
 {
     s32 v = obj->flags12D;
     v |= 0x10;
@@ -1756,7 +1756,7 @@ void set_scene_loaded(struct SceneObj *obj)
 /* Starts a battle block: saves the scene's pending value (half2B4) into saved2AC and clears half2B4, sets
  * up the scene's 2-2 flag, switches the scene to state 2 and the flow to battle (gFlowState 1), makes sure
  * block loads are queued, and starts the battle tag's effect with the saved value. */
-void start_battle_block(struct SceneObj *obj)
+void start_battle_block(struct Room *obj)
 {
     obj->half2AC = obj->half2B4;
     obj->half2B4 = 0xFFFF;

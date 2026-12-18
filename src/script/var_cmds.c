@@ -1618,7 +1618,7 @@ void update_owner_objects(u8 *owner)
         else if (*(u16 *)(state + 0xA0) & 0x100)
         {
             if (!((*objs)[0x216] & 0x20))
-                sprites_obj_step_move((struct SceneObj *)(*(u8 **)(owner + 0x14)));
+                sprites_obj_step_move((struct Room *)(*(u8 **)(owner + 0x14)));
         }
     }
 }
@@ -1744,7 +1744,7 @@ void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
                 ((struct ObjFlag20D *)*(u8 **)(pair + 0x2C))->bit0 = 0;
             }
             if (!(gEffectState[0x55A] & 2))
-                apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0x3FF);
+                apply_key_filter((struct Room *)(*(u8 **)(owner + 0x14)), 0x3FF);
             break;
         }
     }
@@ -1809,7 +1809,7 @@ void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg)
                     ((struct ObjFlag20D *)*(u8 **)(pair + 0x2C))->bit0 = 0;
                 }
                 if (!(gEffectState[0x55A] & 2))
-                    apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0x3FF);
+                    apply_key_filter((struct Room *)(*(u8 **)(owner + 0x14)), 0x3FF);
                 break;
             }
             slot = effect + 0x150;
@@ -1916,7 +1916,7 @@ u32 step_effect_slot(u8 *owner, u32 index, u8 *state)
     if (!ks->keySet)
     {
         if (ks->unk548 == 1)
-            apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), 0);
+            apply_key_filter((struct Room *)(*(u8 **)(owner + 0x14)), 0);
     }
     else if (!ks->slot0 && ks->mode == ks->unk548)
     {
@@ -1926,7 +1926,7 @@ u32 step_effect_slot(u8 *owner, u32 index, u8 *state)
         s32 bit2;
         s32 bit1;
 
-        apply_key_filter((struct SceneObj *)(*(u8 **)(owner + 0x14)), ks->keys[0]);
+        apply_key_filter((struct Room *)(*(u8 **)(owner + 0x14)), ks->keys[0]);
         after = (struct EffectSlotState *)gEffectState;
         x = after->keys[0] != 0;
         flags = (s8 *)after + 0x55A;
@@ -1939,7 +1939,7 @@ u32 step_effect_slot(u8 *owner, u32 index, u8 *state)
     return 1;
 }
 
-struct SceneObj;
+struct Room;
 
 
 /* the scene object's halfword +0x20A, bits 7-8 */
@@ -2271,15 +2271,15 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
             index = args[1];
         else
             index = gEffectState[0x52C];
-        obj_set_draw_attrs((struct SceneObj *)scene, id, index, 0, args[2], args[3], args[4], args[5] & 1, ((s32)args[5] >> 1) & 1,
+        obj_set_draw_attrs((struct Room *)scene, id, index, 0, args[2], args[3], args[4], args[5] & 1, ((s32)args[5] >> 1) & 1,
             ((s32)args[5] >> 2) & 1, args[6]);
         return 0;
     }
     case 153:
-        set_scene_slot((struct SceneObj *)(*(u8 **)(owner + 0x14)), args[0]);
+        set_scene_slot((struct Room *)(*(u8 **)(owner + 0x14)), args[0]);
         return 0;
     case 156:
-        set_obj_flags_12c_bit1((struct SceneObj *)(*(u8 **)(owner + 0x14)));
+        set_obj_flags_12c_bit1((struct Room *)(*(u8 **)(owner + 0x14)));
         return 0;
     case 154:
         return (s8)obj_12c_command((struct OwnerObj *)owner, thread, args);
@@ -2288,7 +2288,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 158:
         return (s8)obj_status_check_copy(owner, (u32 *)thread, args);
     case 155:
-        set_scene_state((struct SceneObj *)(*(u8 **)(owner + 0x14)), args[0], args[1]);
+        set_scene_state((struct Room *)(*(u8 **)(owner + 0x14)), args[0], args[1]);
         return 0;
     case 159:
         return (s8)obj_set_bit0_208((struct OwnerObj *)owner, thread, args);

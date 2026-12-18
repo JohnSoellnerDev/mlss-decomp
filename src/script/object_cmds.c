@@ -298,12 +298,12 @@ u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block)
             }
         }
         stored = block[0];
-        set_208_bit1_copy_100((struct SceneObj *)owner->list);
+        set_208_bit1_copy_100((struct Room *)owner->list);
     }
     else
     {
         stored = 0xFF;
-        clear_208_bit1_set_351_bit6((struct SceneObj *)owner->list);
+        clear_208_bit1_set_351_bit6((struct Room *)owner->list);
     }
     state = gEffectState;
     *(u32 *)(state + 0x528) = stored;

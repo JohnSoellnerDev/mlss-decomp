@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/field_obj.h"
 #include "struct/bit5_bits.h"
 #include "struct/bit1_bits.h"
 #include "struct/bit3_bits.h"
@@ -453,7 +452,7 @@ void pair_frame4_step(struct Room *obj)
 
         if (obj->subA->path25C != -1)
             break;
-        if (obj->subA->target1 != -1 && (obj->entries[obj->subA->target1]->flags20E & 0x38) == 0x18)
+        if (obj->subA->target1 != -1 && (((struct PairSub *)obj->entries[obj->subA->target1])->state20E & 0x38) == 0x18)
             break;
         {
             struct PairSub *subB = obj->subB;
@@ -610,8 +609,8 @@ void pair_frame4_step(struct Room *obj)
                 subB->state4 = 0x2C;
             }
             ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 1;
-            ((struct Bit4Bits *)&obj->entries[obj->field25C]->flags20D)->bit4 = 1;
-            ((struct Bit0Bits *)&obj->entries[obj->field25C]->flags217)->bit0 = 1;
+            ((struct Bit4Bits *)&((struct PairSub *)obj->entries[obj->field25C])->flags20D)->bit4 = 1;
+            ((struct Bit0Bits *)&((struct PairSub *)obj->entries[obj->field25C])->flags217)->bit0 = 1;
             ((struct Bit4Bits *)&obj->subB->flags20D)->bit4 = 1;
             ((struct Bit4Bits *)&obj->subA->flags20D)->bit4 = 1;
             obj_init_motion((struct FieldObj *)obj->subA, 0x11A, 10, -1);
