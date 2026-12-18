@@ -24,6 +24,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/party_sprite_rec.h"
 
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);

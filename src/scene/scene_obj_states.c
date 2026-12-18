@@ -29,6 +29,7 @@
 #include "globals.h"
 #include "struct/world_entry.h"
 #include "struct/kind_bits.h"
+#include "struct/scene.h"
 
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
@@ -1659,36 +1660,6 @@ void obj_scene_move_or_stop(struct SceneObj *obj)
 }
 
 #define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
-
-struct Scene
-{
-    u8 filler0[0x34];
-    struct Owner *entry;
-    struct Obj *main;
-    u8 filler3C[0x40 - 0x3C];
-    s32 unk40;
-    u8 filler44[0x54 - 0x44];
-    void (*cb54)(struct Obj *);
-    u8 filler58[0x04];
-    void (*cb5C)(struct Obj *);
-    u8 filler60[0x1E];
-    u8 unk7E;
-    u8 unk7F;
-    u8 filler80[0x24];
-    s32 copyA4;
-    s32 copyA8;
-    s32 copyAC;
-    u8 filler[0x28];
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 fillerE4[0x08];
-    u16 slot;
-    u8 fillerEE[0x08];
-    s16 unkF6;
-    u8 fillerF8[0x1B];
-    u8 mode;
-};
 
 struct Obj
 {
