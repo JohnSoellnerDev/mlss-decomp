@@ -654,13 +654,13 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     statBytes = owner + 0x39;
     if (owner[0x34] & 2)
         statBytes = owner + 0x3B;
-    oam = (u16 *)draw_two_values(oam, member[0x30], member[0x6C], 0);
+    oam = draw_two_values(oam, member[0x30], member[0x6C], 0);
     hours = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(playSeconds, 0xE10);
     oam = text_sprites_b(oam, (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
                          (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C), *(u16 *)(member + 0x88));
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
-    oam = (u16 *)gSpriteEmitRoutine(gObjLists.buf3C, oam);
+    oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     oam = draw_member_status(oam, statBytes[0], statBytes[1]);
     gSys.oamCur = oam;
 }
@@ -1910,8 +1910,7 @@ extern u8 gObjDigitsClass[];
 void oam_draw_unit_markers(struct DigitsObj *obj)
 {
   u8 *parent = obj->parent;
-  u8 *sys;
-  u32 oam;
+  u16 *oam;
   struct ObjListHead *lists;
   struct OamNode *node;
   s32 i;
@@ -1919,8 +1918,7 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
   s16 top;
   s16 bottom;
   obj_list_pass_0a8c();
-  sys = (u8 *)&gSys;
-  oam = *((u32 *) (sys + 0x880));
+  oam = gSys.oamCur;
   lists = &gObjLists;
   if (((u8) ((*((u8 **) (parent + 0xDC)))[0x21] - 3)) <= 2)
   {
@@ -1951,9 +1949,7 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
   }
   gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
   oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-  i = 0x880;
-  sys = (u8 *)&gSys;
-  *((u32 *) (sys + i)) = oam;
+  gSys.oamCur = oam;
 }
 
 /* Starts a digits task (struct DigitsObj, priority kind) showing `value` as 6 decimal digits and
@@ -2019,8 +2015,8 @@ void map_scene_free(struct MapObj *obj, u32 kind)
 void flip_oam_buffer(void)
 {
     struct Sys *sys = &gSys;
-    u32 *oamWritePtr = (u32 *)&sys->oamCur;
-    u32 oam = *oamWritePtr;
+    u16 **oamWritePtr = &sys->oamCur;
+    u16 *oam = *oamWritePtr;
 
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);

@@ -1440,9 +1440,9 @@ void update_bg_scroll_shadows(void *node)
 {
     struct TransScene *game = *(struct TransScene **)((u8 *)node + 0x14);
     struct Sys *sys;
-    u32 *oamCurSlot;
+    u16 **oamCurSlot;
     struct ObjListHead *list;
-    u32 oamCur;
+    u16 *oamCur;
     vu16 *bg1Shadow;
     vu16 *bg3Shadow;
     s32 bg0ScrollX;
@@ -1451,7 +1451,7 @@ void update_bg_scroll_shadows(void *node)
     update_obj_list();
     obj_list_pass_0a8c();
     sys = &gSys;
-    oamCurSlot = (u32 *)&sys->oamCur;
+    oamCurSlot = &sys->oamCur;
     oamCur = *oamCurSlot;
     gSpriteSortRoutine(gObjLists.buf3C,
         (u8 *)gObjLists.buf3C + 0xA14);

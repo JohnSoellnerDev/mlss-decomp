@@ -1349,12 +1349,12 @@ cursor_done:
 void run_frame_hooks(void)
 {
     struct Sys *sys;
-    u32 *oam_slot;
+    u16 **oam_slot;
     struct ObjListHead *list;
-    u32 oam;
+    u16 *oam;
 
     sys = &gSys;
-    oam_slot = (u32 *)&sys->oamCur;
+    oam_slot = &sys->oamCur;
     oam = *oam_slot;
     update_obj_list();
     obj_list_pass_0a8c();

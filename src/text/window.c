@@ -301,11 +301,11 @@ void scene_update_sprites(u8 *obj)
 void obj_emit_oam(void)
 {
     struct Sys *base;
-    u32 *oamPtr;
-    u32 oam;
+    u16 **oamPtr;
+    u16 *oam;
 
     base = &gSys;
-    oamPtr = (u32 *)&base->oamCur;
+    oamPtr = &base->oamCur;
     oam = *oamPtr;
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
@@ -1523,7 +1523,7 @@ void textbox_emit_oam(struct TextboxObj *task)
   }
   obj_list_pass_0a8c();
   gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
-  oam = (u16 *) gSpriteEmitRoutine(gObjLists.buf3C, oam);
+  oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
   if ((box->unk3C & 1) == 0)
   {
     oam[0] = 0x4028;
@@ -2187,11 +2187,11 @@ void textbox_task_free(struct TextboxObj *obj, u32 kind)
 void oam_emit_objects(void)
 {
     struct Sys *sys;
-    u32 *oamNext;
-    u32 oam;
+    u16 **oamNext;
+    u16 *oam;
 
     sys = &gSys;
-    oamNext = (u32 *)&sys->oamCur;
+    oamNext = &sys->oamCur;
     oam = *oamNext;
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);

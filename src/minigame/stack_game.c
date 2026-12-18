@@ -1749,7 +1749,7 @@ void obj_tween_state(struct EffectObj *obj)
 void obj_frame_callback(void)
 {
     struct ObjListHead *list;
-    u32 (**hook)();
+    u16 *(**hook)(void *, u16 *);
     struct Sys *base;
     void *head;
 
@@ -1759,7 +1759,7 @@ void obj_frame_callback(void)
     hook = &gSpriteEmitRoutine;
     head = list->buf3C;
     base = &gSys;
-    *(u32 *)&base->oamCur = (*hook)(head, *(u32 *)&base->oamCur);
+    base->oamCur = (*hook)(head, base->oamCur);
 }
 
 /* Tears an effect object down: frees its two buffers, destroys its owner object and its sprite

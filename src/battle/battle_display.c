@@ -3542,10 +3542,10 @@ struct Obj *spawn_slot_marker(u32 index)
 /* Draws the BCD number `value` as 8x8 digit sprites (tiles 0x49 + 2 * digit, palette 11) ending at x. */
 static inline void draw_digits_49(u32 value, u32 x, s32 y)
 {
-    s16 *oam;
+    u16 *oam;
 
     y &= 0xFF;
-    oam = (s16 *)gSys.oamCur;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (value & 0xF) * 2 + 0x49;
@@ -3557,7 +3557,7 @@ static inline void draw_digits_49(u32 value, u32 x, s32 y)
         oam += 4;
         value >>= 4;
     } while (value != 0);
-    gSys.oamCur = (u16 *)oam;
+    gSys.oamCur = oam;
 }
 
 /* Bit `bit` of `mask` is clear. */
@@ -3718,7 +3718,7 @@ void draw_counter_display(struct Obj *obj)
     s32 numX;
     s32 base;
     u32 bcd;
-    s16 *oam;
+    u16 *oam;
 
     if (fig->unkEC == -1)
         pal = 11;
@@ -3777,7 +3777,7 @@ void draw_counter_display(struct Obj *obj)
         s32 dx = numX;
         s32 dy = (y + 4) & 0xFF;
 
-        oam = (s16 *)gSys.oamCur;
+        oam = gSys.oamCur;
         do
         {
             s32 tile = (value & 0xF) * 2 + 0x49;
@@ -3789,7 +3789,7 @@ void draw_counter_display(struct Obj *obj)
             oam += 4;
             value >>= 4;
         } while (value != 0);
-        gSys.oamCur = (u16 *)oam;
+        gSys.oamCur = oam;
     }
 
     if (!(gWorld->flags0B.byte & 0x80))
@@ -3799,7 +3799,7 @@ void draw_counter_display(struct Obj *obj)
         oam += 2;
         oam[0] = (pal << 12) | 0x6F;
         oam += 2;
-        gSys.oamCur = (u16 *)oam;
+        gSys.oamCur = oam;
     }
 }
 
@@ -4921,14 +4921,14 @@ void draw_digits_c0_p12(u32 value, u32 x, s32 y, s32 right)
  * (number_right_edge). Writes the OAM entries at gSys.oamPtr and advances it. */
 void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign)
 {
-    s16 *oam;
+    u16 *oam;
 
     if (rightAlign != 0)
     {
         x = number_right_edge(digits, x);
     }
     y &= 0xFF;
-    oam = (s16 *)gSys.oamCur;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (digits & 0xF) * 2 + 0x49;
@@ -4940,7 +4940,7 @@ void draw_digits_49_p12(u32 digits, u32 x, s32 y, s32 rightAlign)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
-    gSys.oamCur = (u16 *)oam;
+    gSys.oamCur = oam;
 }
 
 /* Draws `value` as hex digits: one OAM sprite per digit, 8 px apart, going left from x, each using the
@@ -4975,14 +4975,14 @@ void draw_digits_c0_p11(u32 value, u32 x, s32 y, s32 right)
    (number_right_edge). Writes the OAM entries at gSys.oamPtr and advances it. */
 void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
 {
-    s16 *oam;
+    u16 *oam;
 
     if (right != 0)
     {
         x = number_right_edge(value, x);
     }
     y &= 0xFF;
-    oam = (s16 *)gSys.oamCur;
+    oam = gSys.oamCur;
     do
     {
         s32 tile = (value & 0xF) * 2 + 0x49;
@@ -4994,7 +4994,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
         oam += 4;
         value >>= 4;
     } while (value != 0);
-    gSys.oamCur = (u16 *)oam;
+    gSys.oamCur = oam;
 }
 
 /* Sets the world's mode bits to 0xA0, busy-waits until the status object pointer is set,

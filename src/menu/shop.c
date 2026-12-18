@@ -674,9 +674,9 @@ void menu_screen_state_step(struct MenuObj *obj)
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV);
-u32 draw_decimal_sprites(u8 flags, u32 value, u32 oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
-u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
+u16 *draw_decimal_sprites(u8 flags, u32 value, u16 *oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
+u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
+u16 *draw_party_stats_2(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 
 /* The shop's sell list: items, then gRowTable rows, then gRowTableC rows. Without the amount
  * cursor (bit 7 of cursorC4), A starts it with the amount carried as the most (worn gear left
@@ -1468,7 +1468,7 @@ void menu_sprites_init(struct MenuObj *obj)
  * the mark of a new entry) with the scroll arrows, the coins, the amount carried of the entry
  * under the cursor, the amount and the total price while choosing an amount, and on the gear
  * screen the stats of the bro who tries the gear on. Returns the next free OAM entry. */
-u32 draw_party_panel(struct MenuObj *obj, u32 oam)
+u16 *draw_party_panel(struct MenuObj *obj, u16 *oam)
 {
     u8 *carried[2];
     u16 tile;
@@ -1494,19 +1494,19 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
                 tile = 0x1C8 + gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].tile1;
             }
         }
-        oam = (u32)draw_sprite((u16 *)oam, obj->path68 >> 8, obj->path6C >> 8, 0, 0, 0, tile, 2, 2, 0, 0);
+        oam = draw_sprite(oam, obj->path68 >> 8, obj->path6C >> 8, 0, 0, 0, tile, 2, 2, 0, 0);
     }
 
     if (obj->flagsBD == 0 || !(obj->flagsBE & 1) || (obj->unkC0 & 0x80))
     {
-        oam = (u32)draw_sprite((u16 *)oam, 0xA5, 0xD, 0, 1, 1, 0x144, 1, 0, 0, 0);
+        oam = draw_sprite(oam, 0xA5, 0xD, 0, 1, 1, 0x144, 1, 0, 0, 0);
         if (obj->flagsBD == 0)
         {
             oam = draw_decimal_sprites(9, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->unk54[obj->cursorC4 & 0x7F], 4),
                                        oam, 0xA8, 8, 3, -1, -1);
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
-            oam = (u32)draw_sprite((u16 *)oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
-            oam = (u32)draw_sprite((u16 *)oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
             {
                 s32 j;
                 for (j = 0; j < 2; j++)
@@ -1514,7 +1514,7 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
                     s32 wears = (obj->kindB6 >> j) & 1;
 
                     if ((u8)wears)
-                        oam = (u32)draw_sprite((u16 *)oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
+                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
                 }
             }
         }
@@ -1534,8 +1534,8 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
                                            oam, 0xA8, 8, 3, -1, -1);
             }
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
-            oam = (u32)draw_sprite((u16 *)oam, 0xC8, 0x10, 0, 1, 0, 0xF3, 2, 1, 0, 0);
-            oam = (u32)draw_sprite((u16 *)oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF3, 2, 1, 0, 0);
+            oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);
             {
                 s32 j;
                 for (j = 0; j < 2; j++)
@@ -1543,7 +1543,7 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
                     s32 wears = (obj->kindB6 >> j) & 1;
 
                     if ((u8)wears)
-                        oam = (u32)draw_sprite((u16 *)oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
+                        oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
                 }
             }
         }
@@ -1551,27 +1551,27 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
         if (obj->flagsBD == 0 || !(obj->flagsBE & 1))
         {
             if (obj->rowC5 <= 1)
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
             else if (obj->rowC5 <= 3)
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
             else
             {
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
             }
         }
         else
         {
             if (obj->rowC5 == 0)
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 1, 1, 0x156, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x156, 2, 0, 0, 0);
             else if (obj->rowC5 <= 2)
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 1, 1, 0x278, 2, 0, 0, 0);
             else if (obj->rowC5 <= 4)
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x27C, 2, 0, 0, 0);
             else
             {
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
-                oam = (u32)draw_sprite((u16 *)oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x18, 0, 2, 2, 0x284, 2, 0, 0, 0);
+                oam = draw_sprite(oam, 0xA0, 0x38, 0, 0, 1, 0x28C, 2, 0, 0, 0);
             }
         }
     }
@@ -1584,17 +1584,17 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
 
             if (hi)
             {
-                oam = (u32)draw_sprite((u16 *)oam, 8, 0x43, 0, 2, 2, (obj->unkC0 & 0x7F) * 8 + 0x260, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 8, 0x43, 0, 2, 2, (obj->unkC0 & 0x7F) * 8 + 0x260, 2, 2, 0, 0);
             }
             else
             {
-                oam = (u32)draw_sprite((u16 *)oam, 0x18, 0x20, 0, 2, 2, 0x260, 2, 2, hi, hi);
-                oam = (u32)draw_sprite((u16 *)oam, 0x18, 0x3A, 0, 2, 2, 0x268, 2, 2, hi, hi);
+                oam = draw_sprite(oam, 0x18, 0x20, 0, 2, 2, 0x260, 2, 2, hi, hi);
+                oam = draw_sprite(oam, 0x18, 0x3A, 0, 2, 2, 0x268, 2, 2, hi, hi);
             }
         }
         else
         {
-            oam = (u32)draw_sprite((u16 *)oam, 0, 0, 0, 0, 2, 0x220, 1, 2, 0, 0);
+            oam = draw_sprite(oam, 0, 0, 0, 0, 2, 0x220, 1, 2, 0, 0);
         }
         if (obj->flagsBD != 0 && (obj->flagsBE & 1) && !(obj->unkC0 & 0x80))
             goto rows;
@@ -1602,7 +1602,7 @@ u32 draw_party_panel(struct MenuObj *obj, u32 oam)
     if (obj->countA8 > 6)
     {
         for (i = 0; i < 2; i++)
-            oam = (u32)draw_sprite((u16 *)oam, 0x50, i * 0x48 + ((obj->unkC0 & 0x80) ? 0 : 0x10), 0, 0, 0, 0x67, 0, 2, 0, i);
+            oam = draw_sprite(oam, 0x50, i * 0x48 + ((obj->unkC0 & 0x80) ? 0 : 0x10), 0, 0, 0, 0x67, 0, 2, 0, i);
     }
 
 rows:
@@ -1650,20 +1650,20 @@ rows:
             }
             oam = draw_decimal_sprites(0x11, obj->unk58[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
             y = (s16)(row * 11 + 0x18);
-            oam = (u32)draw_sprite((u16 *)oam, 0x1C, y, 0, 0, 0, rowTile, 2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (role == 3)
             {
                 idx++;
                 row++;
-                oam = (u32)draw_sprite((u16 *)oam, 0xE, y, 0, 0, 0, 0xF0, 2, 2, 0, 0);
-                oam = (u32)draw_sprite((u16 *)oam, 0x14, y, 0, 0, 0, 0xF1, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0xE, y, 0, 0, 0, 0xF0, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0x14, y, 0, 0, 0, 0xF1, 2, 2, 0, 0);
             }
             else
             {
                 idx++;
                 row++;
                 if (role != 0)
-                    oam = (u32)draw_sprite((u16 *)oam, 0x14, y, 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x14, y, 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
             }
             if (idx >= obj->countA8)
                 idx = 0;
@@ -1712,19 +1712,19 @@ rows:
                     icon = 0x1DA + gRowTable[item].wearers11;
                 }
                 oam = draw_decimal_sprites(0x11, price, oam, 0x88, listRow * 11 + 4, 3, -1, -1);
-                oam = (u32)draw_sprite((u16 *)oam, 0x1C, (s16)(listRow * 11 + 8), 0, 0, 0, icon, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0x1C, (s16)(listRow * 11 + 8), 0, 0, 0, icon, 2, 2, 0, 0);
                 /* Both bros wear it: two markers; one bro: one marker. */
                 if (role == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        oam = (u32)draw_sprite((u16 *)oam, 0xE + i * 6, (s16)(listRow * 11 + 8), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                        oam = draw_sprite(oam, 0xE + i * 6, (s16)(listRow * 11 + 8), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
                 }
                 else if (role != 0)
                 {
-                    oam = (u32)draw_sprite((u16 *)oam, 0x14, (s16)(listRow * 11 + 8), 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x14, (s16)(listRow * 11 + 8), 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
                 }
                 if (obj->unk40[idx] & 0x80)
-                    oam = (u32)draw_sprite((u16 *)oam, 0xC, (s16)(listRow * 11 + 8), 0, 1, 0, 0xF7, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0xC, (s16)(listRow * 11 + 8), 0, 1, 0, 0xF7, 2, 2, 0, 0);
                 idx++;
                 if (idx >= obj->countA8)
                     idx = 0;
@@ -1746,9 +1746,9 @@ rows:
 
             oam = draw_decimal_sprites(0x11, obj->unk58[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
             y = (s16)(row * 11 + 0x18);
-            oam = (u32)draw_sprite((u16 *)oam, 0x1C, y, 0, 0, 0, 0x1C8 + gItemTable[item].tile1, 2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, 0x1C8 + gItemTable[item].tile1, 2, 2, 0, 0);
             if (obj->unk40[idx] & 0x80)
-                oam = (u32)draw_sprite((u16 *)oam, 0xC, y, 0, 1, 0, 0xF7, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0xC, y, 0, 1, 0, 0xF7, 2, 2, 0, 0);
             idx++;
             if (idx >= obj->countA8)
                 idx = 0;
@@ -1767,9 +1767,9 @@ rows:
             carried[0] = gParty->gearCount;
             carried[1] = gParty->gearCCount;
             if (obj->unkC0 & 0x7F)
-                oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
             else
-                oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0,
+                oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
                                   0x1DA + gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11, 2, 2, 0, 0);
             count = &carried[obj->unkC0 & 0x7F][obj->unk40[obj->cursorC4 & 0x7F] & 0x7F];
             if (*count == 0xFF)
@@ -1779,7 +1779,7 @@ rows:
         }
         else
         {
-            oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0,
+            oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0,
                               0x1C8 + gItemTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].tile1, 2, 2, 0, 0);
             if (gParty->items[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F] == 0xFF)
                 oam = draw_decimal_sprites(9, 0, oam, 0xC0, 0x30, 2, -1, -1);
@@ -1809,7 +1809,7 @@ rows:
             tailTile = 0x1DA;
             carriedCount = gParty->gearCCount[item];
         }
-        oam = (u32)draw_sprite((u16 *)oam, 0xC0, 0x2C, 0, 0, 0, tailTile, 2, 2, 0, 0);
+        oam = draw_sprite(oam, 0xC0, 0x2C, 0, 0, 0, tailTile, 2, 2, 0, 0);
         oam = draw_decimal_sprites(9, carriedCount, oam, 0xC0, 0x30, 2, -1, -1);
     }
 
@@ -1819,13 +1819,13 @@ cursor:
         if (!(obj->flagsBE & 1) || obj->flagsBD == 0)
         {
             oam = draw_decimal_sprites(9, obj->amountC2, oam, 0x9C, 0x68, 3, -1, -1);
-            oam = (u32)draw_sprite((u16 *)oam, 0xB3, 0x6D, 0, 0, 0, 0x4C, 1, 0, 0, 0);
+            oam = draw_sprite(oam, 0xB3, 0x6D, 0, 0, 0, 0x4C, 1, 0, 0, 0);
             if (obj->maxC3 > 1)
             {
                 s32 n;
 
                 for (n = 0; n < 2; n++)
-                    oam = (u32)draw_sprite((u16 *)oam, 0xA4, 0x64 + n * 0x13, 0, 0, 0, 0x67, 0, 2, 0, n);
+                    oam = draw_sprite(oam, 0xA4, 0x64 + n * 0x13, 0, 0, 0, 0x67, 0, 2, 0, n);
             }
             if (obj->flagsBD == 0)
                 oam = draw_decimal_sprites(8, obj->priceB2 * obj->amountC2, oam, 0xBB, 0x68, 4, -1, -1);
@@ -1849,8 +1849,8 @@ stats:
                 u8 worn[2] = { gParty->bros[obj->unkC1].gear[1], gParty->bros[obj->unkC1].gear[0] };
                 if ((obj->unkC0 & 0x7F) == 0)
                 {
-                    oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
-                    oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC0, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD8, 2, 2, 0, 0);
                     oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].maxHp, oam, 0x28, 0x64, 3, -1, -1);
                     oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].speed, oam, 0x90, 0x64, 3, -1, -1);
                     oam = draw_party_stats(oam, obj->unkC1, worn[obj->unkC0 & 0x7F],
@@ -1858,16 +1858,16 @@ stats:
                 }
                 else if ((obj->unkC0 & 0x7F) == 1)
                 {
-                    oam = (u32)draw_sprite((u16 *)oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
-                    oam = (u32)draw_sprite((u16 *)oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 8, 0x64, 0, 1, 2, 0xC8, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x70, 0x64, 0, 1, 2, 0xD0, 2, 2, 0, 0);
                     oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].maxBp, oam, 0x28, 0x64, 3, -1, -1);
                     oam = draw_decimal_sprites(9, gParty->bros[obj->unkC1].pow, oam, 0x90, 0x64, 3, -1, -1);
                     oam = draw_party_stats_2(oam, obj->unkC1, worn[obj->unkC0 & 0x7F],
                                              obj->unk40[obj->cursorC4 & 0x7F] & 0x7F, 1);
                 }
             }
-            oam = (u32)draw_sprite((u16 *)oam, 0x1C, 0x46, 0, 0, 1, 0x14E, 1, 0, 0, 0);
-            oam = (u32)draw_sprite((u16 *)oam, 0x6C, 0x46, 0, 0, 1, 0x152, 1, 0, 0, 0);
+            oam = draw_sprite(oam, 0x1C, 0x46, 0, 0, 1, 0x14E, 1, 0, 0, 0);
+            oam = draw_sprite(oam, 0x6C, 0x46, 0, 0, 1, 0x152, 1, 0, 0, 0);
         }
     }
     return oam;

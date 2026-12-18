@@ -597,9 +597,7 @@ void menu_list_build(struct MenuList *menu)
 void obj_view_frame(struct ViewOwner *ctx)
 {
     struct ViewFrame *view = (struct ViewFrame *)ctx->screen;
-    u32 oamOffset = 0x880;
-    u32 *oamSlot = (u32 *)(((u8 *)&gSys) + oamOffset);
-    u32 oam = *oamSlot;
+    u16 *oam = gSys.oamCur;
 
     if (view->mode > 3)
     {
@@ -612,7 +610,7 @@ void obj_view_frame(struct ViewOwner *ctx)
         gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
         oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         oam = draw_party_panel((struct MenuObj *)view, oam);
-        *oamSlot = oam;
+        gSys.oamCur = oam;
     }
 }
 
@@ -1945,7 +1943,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
 {
     u8 *view = ctx->view;
     struct Sys *sys;
-    u32 oamPos;
+    u16 *oamPos;
     struct ObjListHead *list;
     struct GaugeGroup *group;
     struct OamNode *sprite;
@@ -1953,7 +1951,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
 
     obj_list_pass_0a8c();
     sys = &gSys;
-    oamPos = *(u32 *)&sys->oamCur;
+    oamPos = sys->oamCur;
     group = (struct GaugeGroup *)(view + 0x30C);
     list = &gObjLists;
     sprite = list->oamCur;
@@ -1974,7 +1972,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
     oamPos = gSpriteEmitRoutine(gObjLists.buf3C, oamPos);
     sys = &gSys;
-    *(u32 *)&sys->oamCur = oamPos;
+    sys->oamCur = oamPos;
 }
 
 /* HBlank interrupt of the status screen: advances the screen's scroll bands (when its flags say so),

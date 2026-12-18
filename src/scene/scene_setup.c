@@ -1781,8 +1781,8 @@ void scene_update_screen(void *node)
 {
     struct GameState *game = *(struct GameState **)((u8 *)node + 0x14);
     struct Sys *base;
-    u32 *oamSlot;
-    u32 oam;
+    u16 **oamSlot;
+    u16 *oam;
     vu16 *dst;
     vu16 *bg2;
     s32 x;
@@ -1795,7 +1795,7 @@ void scene_update_screen(void *node)
     update_obj_list();
     obj_list_pass_0a8c();
     base = &gSys;
-    oamSlot = (u32 *)&base->oamCur;
+    oamSlot = &base->oamCur;
     oam = *oamSlot;
     gSpriteSortRoutine(gObjLists.buf3C,
         (u8 *)gObjLists.buf3C + 0xA14);

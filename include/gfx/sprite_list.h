@@ -29,6 +29,6 @@ struct PoolObj *pool_slot_init(s32 slot, u32 height);
 void obj_release(struct PoolObj *obj);
 void draw_sprite_nodes(void);
 void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
-u32 emit_active_parts_oam(u32 oam);
+u16 *emit_active_parts_oam(u16 *oam);
 
 #endif /* GUARD_GFX_SPRITE_LIST_H */

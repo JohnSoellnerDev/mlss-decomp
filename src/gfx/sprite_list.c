@@ -2033,9 +2033,9 @@ struct PartKids
 
 
 /* Writes the OAM entries for every visible pool object, from the top layer down: multi-part objects emit each child part, single objects emit their frame, and objects with a height (posZ) above zero are drawn scaled through an affine slot. Returns the OAM position after the last entry. */
-u32 emit_active_parts_oam(u32 oam)
+u16 *emit_active_parts_oam(u16 *oam)
 {
-    u32 out = oam;
+    u16 *out = oam;
     u32 level;
     struct PoolObj *obj;
     struct PartKids *kids;
@@ -2089,11 +2089,11 @@ u32 emit_active_parts_oam(u32 oam)
                 for (left--; left != -1; left--)
                 {
                     lowBits = (src[0] + screenY) & 0xFF;
-                    ((u16 *)out)[0] = lowBits | src[1];
+                    out[0] = lowBits | src[1];
                     lowBits = (src[2] + screenX) & 0x1FF;
-                    ((u16 *)out)[1] = lowBits | src[3];
-                    ((u16 *)out)[2] = src[4];
-                    out += 8;
+                    out[1] = lowBits | src[3];
+                    out[2] = src[4];
+                    out += 4;
                     src += 5;
                 }
             }
@@ -2115,11 +2115,11 @@ u32 emit_active_parts_oam(u32 oam)
             for (quadCount--; quadCount != -1; quadCount--)
             {
                 lowBits = (frame[0] + entryY) & 0xFF;
-                ((u16 *)out)[0] = lowBits | frame[1];
+                out[0] = lowBits | frame[1];
                 lowBits = (frame[2] + entryX) & 0x1FF;
-                ((u16 *)out)[1] = lowBits | frame[3];
-                ((u16 *)out)[2] = frame[4];
-                out += 8;
+                out[1] = lowBits | frame[3];
+                out[2] = frame[4];
+                out += 4;
                 frame += 5;
             }
             continue;
@@ -2135,11 +2135,11 @@ u32 emit_active_parts_oam(u32 oam)
         if (quadCount == 1)
         {
             lowBits = (frame[0] + entryY) & 0xFF;
-            ((u16 *)out)[0] = lowBits | frame[1] | 0x100;
+            out[0] = lowBits | frame[1] | 0x100;
             lowBits = (frame[2] + entryX) & 0x1FF;
-            ((u16 *)out)[1] = lowBits | frame[3] | (level << 9);
-            ((u16 *)out)[2] = frame[4];
-            out += 8;
+            out[1] = lowBits | frame[3] | (level << 9);
+            out[2] = frame[4];
+            out += 4;
         }
         else
         {
@@ -2151,10 +2151,10 @@ u32 emit_active_parts_oam(u32 oam)
                     offX = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(offX << 8, scale);
                 if (offY != 0)
                     offY = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(offY << 8, scale);
-                ((u16 *)out)[0] = ((entryY + offX) & 0xFF) | frame[1] | 0x100;
-                ((u16 *)out)[1] = ((entryX + offY) & 0x1FF) | frame[3] | (level << 9);
-                ((u16 *)out)[2] = frame[4];
-                out += 8;
+                out[0] = ((entryY + offX) & 0xFF) | frame[1] | 0x100;
+                out[1] = ((entryX + offY) & 0x1FF) | frame[3] | (level << 9);
+                out[2] = frame[4];
+                out += 4;
                 frame += 5;
             }
         }

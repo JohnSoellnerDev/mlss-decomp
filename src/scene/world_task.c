@@ -73,7 +73,7 @@ struct WorldSys
     u8 busy79 : 1;
     u8 unk79_7 : 1;
     u8 filler7A[0x880 - 0x7A];
-    u32 oamCur;
+    u16 *oamCur;
     u32 palMask;
     u8 unk888_0 : 4;
     u8 oamHold : 1;
@@ -287,10 +287,10 @@ void world_main_frame(void)
         // Unlink the model while its parts are emitted, then link it back.
         node = gModelCtx->oamCur->prev;
         node->next = NULL;
-        WORLD_SYS->oamCur = gSpriteEmitRoutine(gObjLists.buf3C, WORLD_SYS->oamCur);
+        gSys.oamCur = gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
         node->next = gModelCtx->oamCur;
     }
-    WORLD_SYS->oamCur = emit_active_parts_oam(WORLD_SYS->oamCur);
+    gSys.oamCur = emit_active_parts_oam(gSys.oamCur);
     update_obj_list();
     update_slot_sprites();
     if (gWorld->flag2F8 == 0)

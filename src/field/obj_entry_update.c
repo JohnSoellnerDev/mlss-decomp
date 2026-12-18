@@ -708,15 +708,6 @@ tail:
 extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
 
-struct SysKeysOam
-{
-    u8 filler0[0x78];
-    u16 keyEnable : 10;
-    u16 rest78 : 6;
-    u8 filler7A[0x880 - 0x7A];
-    u32 oamCur;
-};
-
 struct ObjFlags209
 {
     u8 filler0[0x209];
@@ -735,7 +726,7 @@ struct ObjKind24
 void obj_update_oam(u8 *ent)
 {
     u8 *obj;
-    u32 oam;
+    u16 *oam;
     u32 n;
     u8 *target;
     u8 *node;
@@ -748,7 +739,7 @@ void obj_update_oam(u8 *ent)
 
     obj = *(u8 **)(ent + 0x14);
     update_effect_slots((u8 **)(*(u32 *)(obj + 0x31C)));
-    oam = ((struct SysKeysOam *)&gSys)->oamCur;
+    oam = gSys.oamCur;
     if (*(s16 *)(obj + 0x244) > -0x38)
     {
         u32 idx = ((u32)obj[0x208] << 29) >> 31;
@@ -855,7 +846,7 @@ void obj_update_oam(u8 *ent)
     }
     gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
-    ((struct SysKeysOam *)&gSys)->oamCur = oam;
+    gSys.oamCur = oam;
 }
 
 /* One map cell as tile_ptr_at returns it. The heights are in 1/16 tiles (<< 11, << 1 more when
@@ -913,7 +904,7 @@ extern const u16 gOamPartAttrTable[];
 /* Writes the OAM entries for one part of a pair object's sprite at oam and returns the next free
    entry: an optional extra entry above the sprite, the sprite and its second half, and, when the
    part is flipped, the affine matrix in the bank being built. */
-u32 build_sprite_oam(u8 *ent, u32 oam, u32 part_index, u32 flip)
+u16 *build_sprite_oam(u8 *ent, u16 *oam, u32 part_index, u32 flip)
 {
     u8 *obj = *(u8 **)(ent + 0x14);
     struct OamPartSub *part = ((struct OamPartOwner *)obj)->parts[part_index];
@@ -939,31 +930,31 @@ u32 build_sprite_oam(u8 *ent, u32 oam, u32 part_index, u32 flip)
     }
     if (part->desc->flags16 & 0x80)
     {
-        ((u16 *)oam)[0] = (y + 11) & 0xFF;
-        ((u16 *)oam)[1] = ((x + 9) & 0x1FF) | 0x4000;
-        ((u16 *)oam)[2] = (((s32)part_index << 5) + 0x7E) | 0xE000;
-        oam += 8;
+        oam[0] = (y + 11) & 0xFF;
+        oam[1] = ((x + 9) & 0x1FF) | 0x4000;
+        oam[2] = (((s32)part_index << 5) + 0x7E) | 0xE000;
+        oam += 4;
     }
     pos_x = gOamPartOffsetTable[part->desc->frame * 2] + x;
     pos_y = gOamPartOffsetTable[part->desc->frame * 2 + 1] + y;
     flipBit = flip ? 0x100 : 0;
-    ((u16 *)oam)[0] = flipBit | gOamPartAttrTable[part->desc->frame * 2] | (pos_y & 0xFF);
-    ((u16 *)oam)[1] = gOamPartAttrTable[part->desc->frame * 2 + 1] | (pos_x & 0x1FF);
+    oam[0] = flipBit | gOamPartAttrTable[part->desc->frame * 2] | (pos_y & 0xFF);
+    oam[1] = gOamPartAttrTable[part->desc->frame * 2 + 1] | (pos_x & 0x1FF);
     tile = ((s32)part_index << 5) + 0x6E;
     if (part->desc->frame == 6 && (gSys.frameCount1C & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else
         tile_attr = tile | 0xE000;
-    ((u16 *)oam)[2] = tile_attr;
-    oam += 8;
-    ((u16 *)oam)[0] = ((y - (flip * 2 - 0x10)) & 0xFF) | flipBit;
-    ((u16 *)oam)[1] = ((x + flip * 2) & 0x1FF) | 0x4000;
-    ((u16 *)oam)[2] = ((side << 2) + 0x66) | 0xE000;
-    oam += 8;
-    ((u16 *)oam)[0] = flipBit | (y & 0xFF);
-    ((u16 *)oam)[1] = (x & 0x1FF) | 0x8000;
-    ((u16 *)oam)[2] = (((s32)part_index << 4) + 0x46) | 0xE000;
-    oam += 8;
+    oam[2] = tile_attr;
+    oam += 4;
+    oam[0] = ((y - (flip * 2 - 0x10)) & 0xFF) | flipBit;
+    oam[1] = ((x + flip * 2) & 0x1FF) | 0x4000;
+    oam[2] = ((side << 2) + 0x66) | 0xE000;
+    oam += 4;
+    oam[0] = flipBit | (y & 0xFF);
+    oam[1] = (x & 0x1FF) | 0x8000;
+    oam[2] = (((s32)part_index << 4) + 0x46) | 0xE000;
+    oam += 4;
     if (flip)
     {
         /* affine matrix 0 of the bank being built (in entries 0-3) */

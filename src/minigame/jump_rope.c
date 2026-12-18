@@ -2892,7 +2892,7 @@ void obj_frame_update(struct GridObj *obj)
     listFn = &gSpriteSortRoutine;
     root = gObjLists.buf3C;
     (*listFn)(root, root + 0xA14);
-    gSys.oamCur = (u16 *)gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
+    gSys.oamCur = gSpriteEmitRoutine(gObjLists.buf3C, gSys.oamCur);
     grid_lines_obj_draw_grid(child);
 }
 
@@ -5506,7 +5506,7 @@ void obj_update_children(u8 *obj)
 void child_states_obj_list_pass_store(void)
 {
     struct ObjListHead *objList;
-    u32 (**emitFn)();
+    u16 *(**emitFn)(void *, u16 *);
     struct Sys *sys;
     void *listHead;
 
@@ -5516,7 +5516,7 @@ void child_states_obj_list_pass_store(void)
     emitFn = &gSpriteEmitRoutine;
     listHead = objList->buf3C;
     sys = &gSys;
-    *(u32 *)&sys->oamCur = (*emitFn)(listHead, *(u32 *)&sys->oamCur);
+    sys->oamCur = (*emitFn)(listHead, sys->oamCur);
 }
 
 /* Clears bit 3 (value 8) of the object's flag word at 0x490. */

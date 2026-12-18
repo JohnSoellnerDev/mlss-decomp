@@ -655,7 +655,7 @@ void obj_phase_count_b(struct SlideHud *obj)
 void slot_hud_obj_list_pass_store(void)
 {
     struct ObjListHead *list;
-    u32 (**emitHook)();
+    u16 *(**emitHook)(void *, u16 *);
     struct Sys *sys;
     void *listBuf;
 
@@ -666,7 +666,7 @@ void slot_hud_obj_list_pass_store(void)
     emitHook = &gSpriteEmitRoutine;
     listBuf = list->buf3C;
     sys = &gSys;
-    *(u32 *)&sys->oamCur = (*emitHook)(listBuf, *(u32 *)&sys->oamCur);
+    sys->oamCur = (*emitHook)(listBuf, sys->oamCur);
 }
 
 /* While Start is held, puts the HUD object into state 4. */

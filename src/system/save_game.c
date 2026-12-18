@@ -26,7 +26,6 @@
 #include "struct/sys_bits888.h"
 #include "struct/menu_sprite.h"
 #include "struct/sub_obj.h"
-#include "struct/sys_view.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"
@@ -2295,7 +2294,7 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
     }
 }
 
-u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
+u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam)
 {
     u32 rowY;
     unsigned tile;
@@ -2306,9 +2305,9 @@ u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
     s32 y;
 
     entry = (u8 *)obj + obj->unkFA * 0x1C;
-    oam = (u32)text_sprites_b((u16 *)oam, entry[0x116], entry[0x117], *(u16 *)(entry + 0x110));
+    oam = text_sprites_b(oam, entry[0x116], entry[0x117], *(u16 *)(entry + 0x110));
     member = (u8 *)obj + obj->unkFA * 0x1C;
-    oam = (u32)draw_member_status((u16 *)oam, member[0x104], member[0x10C]);
+    oam = draw_member_status(oam, member[0x104], member[0x10C]);
     for (i = 0; i < 3; i++)
     {
         y = 8;
@@ -2324,12 +2323,12 @@ u32 draw_list_rows(struct SaveScreen *obj, u32 oam)
         }
         if (((obj->unkF1 >> i) & 1) == 0)
         {
-            oam = (u32)draw_sprite((u16 *)oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x20), 2, 3, 0, 0);
         }
         else
         {
-            oam = (u32)draw_sprite((u16 *)oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
-            oam = (u32)draw_sprite((u16 *)oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x20), rowY, 0, 1, 0, (u16)(0x92 + i * 2), 2, 3, 0, 0);
+            oam = draw_sprite(oam, (s16)(i * 0x20 + 0x18), (s16)y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }
     return oam;
@@ -2543,9 +2542,7 @@ void update_entry_flags(struct SaveScreen *obj)
  * OAM write cursor at gSys+0x880. */
 void update_screen(struct SaveScreen *obj)
 {
-    u32 sysBase = (u32)((u8 *)&gSys);
-    u32 *oamCursor = (u32 *)(sysBase + 0x880);
-    u32 oam = *oamCursor;
+    u16 *oam = gSys.oamCur;
     struct SaveScreen *menu = (struct SaveScreen *)obj->unk14;
     if (menu->unk0 > 3)
     {
@@ -2561,7 +2558,7 @@ void update_screen(struct SaveScreen *obj)
             u8 value0 = info[0x114];
             u8 value1 = info[0x115];
             u8 *secondShown = &menu->unkF3;
-            oam = draw_two_values((void *)oam, value0, value1, (1 << slot) & *secondShown);
+            oam = draw_two_values(oam, value0, value1, (1 << slot) & *secondShown);
         }
         update_obj_list();
         obj_list_pass_0a8c();
@@ -2569,7 +2566,7 @@ void update_screen(struct SaveScreen *obj)
             (u8 *)gObjLists.buf3C + 0xA14);
         oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         oam = draw_list_rows(menu, oam);
-        *oamCursor = oam;
+        gSys.oamCur = oam;
     }
 }
 
@@ -2621,7 +2618,7 @@ void reset_child_anim(struct SaveScreen *obj)
 
 /* Draws the two values of the save screen's current slot (index in unkFA, 0x1C-byte slot records
  * from obj+0), with a flag saying whether that slot's bit is set in unkF3. Returns draw_two_values' result. */
-u32 draw_slot_two_values(struct SaveScreen *obj, void *oam)
+u16 *draw_slot_two_values(struct SaveScreen *obj, u16 *oam)
 {
     s8 idx = obj->unkFA;
     u8 *entry = (u8 *)obj + idx * 0x1C;
@@ -4120,7 +4117,7 @@ struct StatusView
 /* Draws the member panel: when view->unkB1 is set, the selected save slot's play time as hours
  * (capped at 99, then 59 minutes) and minutes, its status, and its name line; otherwise the values
  * stored in the view. Returns the OAM pointer after the sprites it wrote. */
-void *member_panel_draw(struct StatusView *view, void *oam)
+u16 *member_panel_draw(struct StatusView *view, u16 *oam)
 {
     u8 hoursCl;
     u8 minutes;
@@ -4541,7 +4538,7 @@ void window_state_update(struct StatusView *view)
 void status_screen_update(struct StatusCtx *ctx)
 {
     struct StatusView *view = ctx->view14;
-    void *oam = (void *)((struct SysView *)&gSys)->oam880;
+    u16 *oam = gSys.oamCur;
 
     if (view->state0 > 4)
     {
@@ -4553,19 +4550,19 @@ void status_screen_update(struct StatusCtx *ctx)
             {
                 u8 first;
                 u8 second;
-                void *next;
+                u16 *next;
 
                 if (view->unkB1 != 0)
                 {
                     first = gParty->bros[0].level;
                     second = gParty->bros[1].level;
-                    next = (void *)draw_two_values(oam, first, second, 2 & view->flagsAF);
+                    next = draw_two_values(oam, first, second, 2 & view->flagsAF);
                 }
                 else
                 {
                     first = view->unk84;
                     second = view->unk85;
-                    next = (void *)draw_two_values(oam, first, second, 1 & view->flagsAF);
+                    next = draw_two_values(oam, first, second, 1 & view->flagsAF);
                 }
                 oam = next;
             }
@@ -4573,9 +4570,9 @@ void status_screen_update(struct StatusCtx *ctx)
             obj_list_pass_0a8c();
             gSpriteSortRoutine(gObjLists.buf3C,
                 (u8 *)gObjLists.buf3C + 0xA14);
-            oam = (void *)gSpriteEmitRoutine(gObjLists.buf3C, oam);
+            oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
             oam = member_panel_draw(view, oam);
-            ((struct SysView *)&gSys)->oam880 = (u32)oam;
+            gSys.oamCur = oam;
         }
     }
 }
@@ -4619,7 +4616,7 @@ void save_menu_fade_in(struct SaveScreen *obj)
 // view->unkB1 is set, else the view's own unk84 and unk85. The matching bit of flagsAF (bit 1 for
 // the party, bit 0 for the view) is passed on as the mask. Returns the OAM pointer after the
 // sprites it wrote.
-void *draw_two_values_dispatch(struct StatusView *view, void *oam)
+u16 *draw_two_values_dispatch(struct StatusView *view, u16 *oam)
 {
     u8 first;
     u8 second;
@@ -4628,13 +4625,13 @@ void *draw_two_values_dispatch(struct StatusView *view, void *oam)
     {
         first = gParty->bros[0].level;
         second = gParty->bros[1].level;
-        oam = (void *)draw_two_values(oam, first, second, 2 & view->flagsAF);
+        oam = draw_two_values(oam, first, second, 2 & view->flagsAF);
     }
     else
     {
         first = view->unk84;
         second = view->unk85;
-        oam = (void *)draw_two_values(oam, first, second, 1 & view->flagsAF);
+        oam = draw_two_values(oam, first, second, 1 & view->flagsAF);
     }
     return oam;
 }

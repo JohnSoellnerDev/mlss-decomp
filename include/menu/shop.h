@@ -14,6 +14,6 @@ u8 menu_list_input(struct MenuObj *obj);
 u8 menu_amount_input(struct MenuObj *obj);
 u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj);
 void menu_sprites_init(struct MenuObj *obj);
-u32 draw_party_panel(struct MenuObj *obj, u32 oam);
+u16 *draw_party_panel(struct MenuObj *obj, u16 *oam);
 
 #endif /* GUARD_MENU_SHOP_H */

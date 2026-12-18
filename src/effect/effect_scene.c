@@ -787,12 +787,12 @@ void obj_task_update(struct EffectObj *obj)
 void update_objects_frame(void)
 {
     struct Sys *sys;
-    u32 *oamCur;
+    u16 **oamCur;
     struct ObjListHead *list;
-    u32 oam;
+    u16 *oam;
 
     sys = &gSys;
-    oamCur = (u32 *)&sys->oamCur;
+    oamCur = &sys->oamCur;
     oam = *oamCur;
     update_obj_list();
     obj_list_pass_0a8c();

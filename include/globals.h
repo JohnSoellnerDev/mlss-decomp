@@ -83,7 +83,7 @@ extern void *gCurObj;
  * first routine (sorts the object list, called with (head, head + 0xA14)), gSpriteEmitRoutine writes
  * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */
 extern void (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
+extern u16 *(*gSpriteEmitRoutine)(void *list, u16 *oam);
 extern void (*gSpriteThirdRoutine)();
 /* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
  * the sprite script interpreter in gfx/line_draw.c. */

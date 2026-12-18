@@ -513,7 +513,7 @@ void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
     struct ObjListHead *list;
-    u32 (**emitHook)();
+    u16 *(**emitHook)(void *, u16 *);
     struct Sys *sys;
     void *owner;
 
@@ -528,7 +528,7 @@ void scene_obj_list_pass(struct ObjList *head)
     emitHook = &gSpriteEmitRoutine;
     owner = list->buf3C;
     sys = &gSys;
-    *(u32 *)&sys->oamCur = (*emitHook)(owner, *(u32 *)&sys->oamCur);
+    sys->oamCur = (*emitHook)(owner, sys->oamCur);
 }
 
 /* Returns how many entries the object list holds (its count field). */

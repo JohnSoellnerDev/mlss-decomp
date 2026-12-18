@@ -8,7 +8,6 @@
 #include "struct/window_obj.h"
 #include "struct/screen_view.h"
 #include "struct/view_owner.h"
-#include "struct/sys_view.h"
 #include "struct/party.h"
 #include "struct/sys.h"
 #include "struct/bro_stats.h"
@@ -420,10 +419,9 @@ void tween_save_sprite_state(struct ScreenView *screen)
     }
 }
 
-#define SYS_VIEW ((struct SysView *)&gSys)
 
 /* Draws the level of both brothers (party entries 0x3C bytes apart). */
-static inline u32 bro_levels_draw(u32 oam)
+static inline u16 *bro_levels_draw(u16 *oam)
 {
     s32 i;
 
@@ -440,7 +438,7 @@ void screen_view_update(struct ViewOwner *owner)
 {
     struct ScreenView *screen;
     u16 langTiles[5];
-    u32 oam;
+    u16 *oam;
     s32 i;
     s32 j;
     s32 k;
@@ -450,7 +448,7 @@ void screen_view_update(struct ViewOwner *owner)
 
     memcpy(langTiles, gScreenLangTileTable, 0xA);
     screen = owner->screen;
-    oam = SYS_VIEW->oam880;
+    oam = gSys.oamCur;
     if (screen->state <= 4)
     {
         return;
@@ -637,7 +635,7 @@ void screen_view_update(struct ViewOwner *owner)
                 break;
             }
         }
-        SYS_VIEW->oam880 = oam;
+        gSys.oamCur = oam;
     }
     if (screen->waveFlag != 0)
     {
@@ -804,7 +802,7 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
 
 /* Draw callback for the brothers' level numbers. The screen argument is unused; the sprites go
    into the OAM list at oam, and the next free OAM index is returned. */
-u32 draw_bro_levels(void *unused, u32 oam)
+u16 *draw_bro_levels(void *unused, u16 *oam)
 {
     return bro_levels_draw(oam);
 }
@@ -829,7 +827,7 @@ struct WindowObj *window_child_init(struct WindowObj *window, u8 kind, u8 *data)
     return window;
 }
 
-u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing)
+u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing)
 {
     u8 fl = flags;
     u16 left = x;
@@ -890,13 +888,13 @@ u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width,
 
                 pal = bit != 0;
             }
-            ((u16 *)oam)[0] = attr0;
-            ((u16 *)oam)[1] = px;
+            oam[0] = attr0;
+            oam[1] = px;
             attr2 = pal << 12;
             attr2 |= 0x400;
             attr2 |= tile;
-            ((u16 *)oam)[2] = attr2;
-            oam += 8;
+            oam[2] = attr2;
+            oam += 4;
             i++;
         } while (i < count);
     }
@@ -959,22 +957,22 @@ u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
    digits) with the slot's value (its unkA8) drawn before the clock. Returns the OAM cursor. */
 u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
 {
-    oam = (u16 *)draw_decimal_sprites(0x10, value, (u32)oam, 0x88, 0x28, 4, -1, 7);
+    oam = draw_decimal_sprites(0x10, value, oam, 0x88, 0x28, 4, -1, 7);
     if (hours > 99)
-        oam = (u16 *)draw_decimal_sprites(2, 99, (u32)oam, 0xBA, 0x28, 1, -1, -1);
+        oam = draw_decimal_sprites(2, 99, oam, 0xBA, 0x28, 1, -1, -1);
     else
     {
         if (hours < 10)
-            oam = (u16 *)draw_decimal_sprites(2, 0, (u32)oam, 0xBA, 0x28, 1, -1, -1);
-        oam = (u16 *)draw_decimal_sprites(0x12, hours, (u32)oam, 0xBA, 0x28, 2, -1, 6);
+            oam = draw_decimal_sprites(2, 0, oam, 0xBA, 0x28, 1, -1, -1);
+        oam = draw_decimal_sprites(0x12, hours, oam, 0xBA, 0x28, 2, -1, 6);
     }
     if (minutes > 59)
-        oam = (u16 *)draw_decimal_sprites(2, 59, (u32)oam, 0xC8, 0x28, 1, -1, -1);
+        oam = draw_decimal_sprites(2, 59, oam, 0xC8, 0x28, 1, -1, -1);
     else
     {
         if (minutes < 10)
-            oam = (u16 *)draw_decimal_sprites(2, 0, (u32)oam, 0xC8, 0x28, 1, -1, -1);
-        oam = (u16 *)draw_decimal_sprites(0x12, minutes, (u32)oam, 0xC8, 0x28, 2, -1, 6);
+            oam = draw_decimal_sprites(2, 0, oam, 0xC8, 0x28, 1, -1, -1);
+        oam = draw_decimal_sprites(0x12, minutes, oam, 0xC8, 0x28, 2, -1, 6);
     }
     oam = draw_sprite_inline(oam, 0xC5, 0x28, 0, 2, 0, 0x4A, 2, 1, 0, 0);
     oam = draw_sprite_inline(oam, 0x7C, 0x20, 0, 1, 3, 0xAC, 2, 1, 0, 0);
@@ -1002,7 +1000,7 @@ u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
 }
 /* Draws the two values as number boxes, the first one at the right (x 0xA0), the second 0x28 to its left.
  * With onlyFirst set, only the first is drawn. Returns the OAM pointer after the last sprite. */
-u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
+u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 {
     u8 values[2];
     s32 i;
@@ -1016,9 +1014,9 @@ u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
             break;
         y = 0x60;
         oam = draw_sprite_inline_u(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
-        oam = (u16 *)draw_decimal_sprites(0x10, values[i], (u32)oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
+        oam = draw_decimal_sprites(0x10, values[i], oam, (u16)(0xB9 - i * 0x28), 0x59, 2, -1, -1);
     }
-    return (u32)oam;
+    return oam;
 }
 
 
@@ -1035,16 +1033,16 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
     switch (stat)
     {
     case 100:
-        oam = (u16 *)draw_decimal_sprites(8, gParty->bros[member].maxHp, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 103:
-        oam = (u16 *)draw_decimal_sprites(8, gParty->bros[member].speed, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, gParty->bros[member].speed, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 101:
-        oam = (u16 *)draw_decimal_sprites(8, gParty->bros[member].maxBp, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 102:
-        oam = (u16 *)draw_decimal_sprites(8, gParty->bros[member].pow, (u32)oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, gParty->bros[member].pow, oam, x + 0x48, 100, 3, -1, -1);
         break;
     }
     oam = draw_sprite_inline(oam, x + 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
@@ -1073,7 +1071,7 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
         value = 999;
     if (value != 0)
     {
-        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
         if (gParty->bros[bro].maxHp < value)
             oam = draw_sprite_inline_u(oam, 0x40, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (gParty->bros[bro].maxHp > value)
@@ -1092,7 +1090,7 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
         value = 999;
     if (value != 0)
     {
-        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
         if (gParty->bros[bro].speed < value)
             oam = draw_sprite_inline_u(oam, 0xA8, 100, 0, 2, 0, 0x6C, 2, 2, 0, 0);
         else if (gParty->bros[bro].speed > value)
@@ -1137,7 +1135,7 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
         value = 999;
     if (value != 0)
     {
-        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0x48, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, value, oam, 0x48, 100, 3, -1, -1);
         if (gParty->bros[member].maxBp < value)
             oam = draw_sprite_inline(oam, 0x40, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
         else if (gParty->bros[member].maxBp > value)
@@ -1156,7 +1154,7 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
         value = 999;
     if (value != 0)
     {
-        oam = (u16 *)draw_decimal_sprites(8, value, (u32)oam, 0xB0, 100, 3, -1, -1);
+        oam = draw_decimal_sprites(8, value, oam, 0xB0, 100, 3, -1, -1);
         if (gParty->bros[member].pow < value)
             oam = draw_sprite_inline(oam, 0xA8, 100, 0, 2, 0, ICON_ABOVE_BASE, 2, 2, 0, 0);
         else if (gParty->bros[member].pow > value)
