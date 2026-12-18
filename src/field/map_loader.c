@@ -287,12 +287,9 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
       bg3Priority = 1;
       break;
   }
-  {
-    register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
-    *(bgCnt++) = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
-    *(bgCnt++) = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
-    *bgCnt = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
-  }
+  *(vu16 *)0x0200000A = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
+  *(vu16 *)0x0200000C = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
+  *(vu16 *)0x0200000E = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
   obj->flag578 = 0;
   return obj;
 }
@@ -384,13 +381,9 @@ void init_obj_bg_layers(u8 *obj)
         bg3Priority = 1;
         break;
     }
-    {
-        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
-
-        *bgCnt++ = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
-        *bgCnt++ = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
-        *bgCnt = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
-    }
+    *(vu16 *)0x0200000A = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
+    *(vu16 *)0x0200000C = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
+    *(vu16 *)0x0200000E = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
 }
 
 /* Clamps the camera target (x, y) to the map's pixel size, given a 240x160 screen. Stores the
@@ -1917,20 +1910,12 @@ u16 count_area_entries(void)
  * registers each frame: the three x values masked to 9 bits and the three y values as bytes. */
 void write_scroll_shadows(u8 *obj)
 {
-    vu16 *hofs;
-    register vu16 *vofs asm("r1");
-
-    hofs = &gBg1HOfsShadow;
-    *hofs = 0x1FF & *(u16 *)(obj + 0x5A);
-    hofs += 2;
-    *hofs = 0x1FF & *(u16 *)(obj + 0x5C);
+    *(vu16 *)0x02000014 = 0x1FF & *(u16 *)(obj + 0x5A);
+    *(vu16 *)0x02000018 = 0x1FF & *(u16 *)(obj + 0x5C);
     gBg3HOfsShadow = 0x1FF & *(u16 *)(obj + 0x5E);
-    vofs = &gBg1VOfsShadow;
-    *vofs = obj[0x60];
-    vofs += 2;
-    *vofs = obj[0x62];
-    vofs += 2;
-    *vofs = obj[0x64];
+    *(vu16 *)0x02000016 = obj[0x60];
+    *(vu16 *)0x0200001A = obj[0x62];
+    *(vu16 *)0x0200001E = obj[0x64];
 }
 
 static inline struct SysWords *sys_words(void)

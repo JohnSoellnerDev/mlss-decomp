@@ -126,11 +126,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
 
     task_insert((struct ListNode *)obj, kind, tag);
     obj->vtable = (void *)gOverlayVtable;
-    {
-        *(vu16 *)0x02000050 = 0xFF;
-        *(vu16 *)0x02000054 = 0x10;
-        *(vu16 *)0x02000000 = 0;
-    }
+    *(vu16 *)0x02000050 = 0xFF;
+    *(vu16 *)0x02000054 = 0x10;
+    *(vu16 *)0x02000000 = 0;
     frame_update();
     choice = gStyleRecordPtrs[style];
     sys = (u8 *)&gSys;
@@ -364,14 +362,12 @@ done:
     gSys.objPalDirty = 0xFFFF;
     *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
-    {
-        *(vu16 *)0x02000050 = 0xFF;
-        *(vu16 *)0x02000054 = 0x10;
-        *(vu16 *)0x0200000C = 0x1802;
-        *(vu16 *)0x0200000E = 0x1906;
-        *(vu16 *)0x0200001A = gBg2HOfsShadow = 0;
-        *(vu16 *)0x0200001E = gBg3HOfsShadow = 0;
-    }
+    *(vu16 *)0x02000050 = 0xFF;
+    *(vu16 *)0x02000054 = 0x10;
+    *(vu16 *)0x0200000C = 0x1802;
+    *(vu16 *)0x0200000E = 0x1906;
+    *(vu16 *)0x0200001A = gBg2HOfsShadow = 0;
+    *(vu16 *)0x0200001E = gBg3HOfsShadow = 0;
     set_slot_target(1, 0x1E, -1);
     *(u16 *)0x02000000 = 0x1C40;
     return obj;
@@ -1062,19 +1058,15 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
     map_obj_draw_obj_setup_sprites(obj, mode);
   }
   gUnpackTailRoutine = decompress_routine_tail;
-  {
-    *(vu16 *)0x02000050 = 0xBF;
-    *(vu16 *)0x02000054 = 0x10;
-    *(vu16 *)0x02000008 = 0x1802;
-    *(vu16 *)0x0200000A = 0x5A03;
-    *(vu16 *)0x0200000C = 0x5984;
-  }
-  {
-    *(vu16 *)0x02000010 = 0;
-    *(vu16 *)0x02000012 = 0;
-    *(vu16 *)0x02000014 = 0;
-    *(vu16 *)0x02000016 = 0;
-  }
+  *(vu16 *)0x02000050 = 0xBF;
+  *(vu16 *)0x02000054 = 0x10;
+  *(vu16 *)0x02000008 = 0x1802;
+  *(vu16 *)0x0200000A = 0x5A03;
+  *(vu16 *)0x0200000C = 0x5984;
+  *(vu16 *)0x02000010 = 0;
+  *(vu16 *)0x02000012 = 0;
+  *(vu16 *)0x02000014 = 0;
+  *(vu16 *)0x02000016 = 0;
   if (gSys.linkMode == 0)
   {
     palette = gMapPaletteB;

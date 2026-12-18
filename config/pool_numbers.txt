@@ -80,3 +80,15 @@
 08155E3C  transition_setup_scene: BLDCNT shadow 0x02000050 written as a number
 08156014  transition_step_a: BLDCNT shadow 0x02000050 written as a number
 08159E7C  set_win_blend_shadow: BLDCNT shadow 0x02000050 written as a number
+0801A440  obj_init_gfx: BLDCNT shadow 0x02000050 written as a number
+08161EC4  effect_ctor_cls980: BLDCNT shadow 0x02000050 written as a number
+08161F5C  init_bg_gfx: BG1CNT shadow 0x0200000A written as a number
+080E0B74  leave_special_mode: BLDCNT shadow 0x02000050 written as a number
+080E3830  bg2_setup_text_layer: BG2CNT shadow 0x0200000C written as a number
+080E7C70  set_box_and_flags: WININ shadow 0x02000048 written as a number
+0810C5E4  create_status_objects: WININ shadow 0x02000048 written as a number
+0810DCE8  start_timer_display: WININ shadow 0x02000048 written as a number
+080584C8  init_obj_bg_layers: BG1CNT shadow 0x0200000A written as a number
+08058384  map_obj_start: BG1CNT shadow 0x0200000A written as a number
+0805A7AC  write_scroll_shadows: BG1HOFS shadow 0x02000014 written as a number
+0805A7B8  write_scroll_shadows: BG1VOFS shadow 0x02000016 written as a number

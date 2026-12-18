@@ -2343,15 +2343,11 @@ void leave_special_mode(void)
 {
     struct World *world = gWorld;
     u32 savedIrq = world->saved260;
-    register vu16 *ram asm("r1");
     struct DmaCtl0 *dma;
     if (savedIrq != 0) {
-        ram = &gBldCntShadow;
-        *ram = world->tile26C;
-        ram -= 3;
-        *ram = world->tile26E;
-        ram -= 5;
-        *ram = 0xF0;
+        *(vu16 *)0x02000050 = world->tile26C;
+        *(vu16 *)0x0200004A = world->tile26E;
+        *(vu16 *)0x02000040 = 0xF0;
         set_irq_callback(2, (void *)savedIrq);
         gWorld->tile26C = 0;
         gWorld->tile26E = 0;
@@ -4194,7 +4190,6 @@ struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 
 void bg2_setup_text_layer(s32 n)
 {
     // the shadows of BG2CNT (gBg2CntShadow), BG2HOFS and BG2VOFS
-    register vu16 *bgReg asm("r1");
     s32 i;
     struct Sys *sys;
     u16 allBanks;
@@ -4202,12 +4197,9 @@ void bg2_setup_text_layer(s32 n)
     u8 *map;
     u32 off;
 
-    bgReg = &gBg2CntShadow;
-    *bgReg = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
-    bgReg += 6;
-    *bgReg = 0;
-    bgReg++;
-    *bgReg = 8;
+    *(vu16 *)0x0200000C = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
+    *(vu16 *)0x02000018 = 0;
+    *(vu16 *)0x0200001A = 8;
     // two tilemap entries per word
     for (i = 0; i < 0x150; i++)
     {

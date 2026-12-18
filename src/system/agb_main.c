@@ -2376,15 +2376,10 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   sys->palMask = flags | (mask = 0xFFFF);
   sys->bgPalDirty = mask | (sys->bgPalDirty);
   frame_update();
-  {
-    register u16 *shadow asm("r1");
-    gBldCntShadow = 0xBF;
-    gBldYShadow = 0x10;
-    shadow = (u16 *) (((u8 *) shadow) - 0x48);
-    *shadow = 0x88;
-    shadow = (u16 *) (((u8 *) shadow) - 8);
-    *shadow = 0x140;
-  }
+  *(vu16 *)0x02000050 = 0xBF; /* BLDCNT shadow */
+  gBldYShadow = 0x10;
+  *(vu16 *)0x02000008 = 0x88; /* BG0CNT shadow */
+  *(vu16 *)0x02000000 = 0x140; /* DISPCNT shadow */
   return obj;
 }
 

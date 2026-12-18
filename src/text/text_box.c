@@ -1049,12 +1049,8 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 spee
         *(u16 *)0x02000000 |= 0x2000;
         *(u16 *)0x02000040 = (state->boxX0 << 8) | state->boxX1;
         *(u16 *)0x02000044 = (state->boxY0 << 8) | state->boxY1;
-        {
-            register vu16 *win asm("r1") = &gWinInShadow;
-            *win = 0x3F;
-            win++;
-            *win = 0x3E;
-        }
+        *(vu16 *)0x02000048 = 0x3F;
+        *(vu16 *)0x0200004A = 0x3E;
     }
 }
 

@@ -820,18 +820,14 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         *(void **)((u8 *)task + 0x14) = scene;
     }
     gGamePtr = (struct GameState *)scene;
-    {
-        *(vu16 *)0x02000050 = 0xDF;
-        REG_BLDCNT = *(vu16 *)0x02000050;
-        *(vu16 *)0x02000054 = 0x1F;
-        REG_BLDY = *(vu16 *)0x02000054;
-    }
+    *(vu16 *)0x02000050 = 0xDF;
+    REG_BLDCNT = *(vu16 *)0x02000050;
+    *(vu16 *)0x02000054 = 0x1F;
+    REG_BLDY = *(vu16 *)0x02000054;
     *(u16 *)0x04000000 = *(u16 *)0x02000000 & 0xFBFF;
-    {
-        *(vu16 *)0x0200000A = 0x1701;
-        *(vu16 *)0x0200000C = 0x5801;
-        *(vu16 *)0x0200000E = 0x1D02;
-    }
+    *(vu16 *)0x0200000A = 0x1701;
+    *(vu16 *)0x0200000C = 0x5801;
+    *(vu16 *)0x0200000E = 0x1D02;
 
     packedGfx = gSceneBgGfxPack + 0x81F4;
     unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);

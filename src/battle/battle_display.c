@@ -3472,12 +3472,8 @@ void create_status_objects(void)
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->timerObj->unkC = windowLine;
             windowLine->unk16 = gBg2VOfsShadow;
-            {
-                register vu16 *win asm("r1") = &gWinInShadow;
-                *win = 0x3F3F;
-                win++;
-                *win = 0x3F3B;
-            }
+            *(vu16 *)0x02000048 = 0x3F3F;
+            *(vu16 *)0x0200004A = 0x3F3B;
         }
         ((struct Obj *)raster_line_add(retract_window_panel, 0x88, 0))->unk14 = 0x18;
     }
@@ -4777,12 +4773,8 @@ void start_timer_display(void)
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->timerObj->unkC = windowLine;
         windowLine->unk16 = gBg2VOfsShadow;
-        {
-            register vu16 *win asm("r1") = &gWinInShadow;
-            *win = 0x3F3F;
-            win++;
-            *win = 0x3F3B;
-        }
+        *(vu16 *)0x02000048 = 0x3F3F;
+        *(vu16 *)0x0200004A = 0x3F3B;
     }
 }
 

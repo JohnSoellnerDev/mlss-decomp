@@ -846,13 +846,8 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
     obj->unk28 = 0;
     obj->unk40 = 0;
     obj->unk44 = 0;
-    {
-        register vu16 *p asm("r1") = &gBldCntShadow;
-
-        *p = 0xdf;
-        p += 2;
-        *p = 0x1f;
-    }
+    *(vu16 *)0x02000050 = 0xdf;
+    *(vu16 *)0x02000054 = 0x1f;
     return obj;
 }
 
@@ -875,12 +870,10 @@ void init_bg_gfx(struct EffectWorld *scene)
     cpu_fast_set(gScenePaletteA, gBgPaletteShadow, 0x200 / 4);
     *(u16 *)gBgPaletteShadow = 0x190; /* backdrop colour */
     {
-        /* gBg1CntShadow: the BG1CNT shadow, followed by BG2CNT and BG3CNT */
-        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
+        /* the BG1CNT and BG3CNT shadows */
 
-        *bgCnt = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
-        bgCnt += 2;
-        *bgCnt = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
+        *(vu16 *)0x0200000A = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
+        *(vu16 *)0x0200000E = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
     }
     *(vu16 *)0x02000000 |= DISPCNT_BG1_ON | DISPCNT_BG3_ON; /* DISPCNT shadow */
     gSys.bgPalDirty |= 0x7FFF;
