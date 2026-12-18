@@ -2,6 +2,7 @@
  * their wind-up, release and landing. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/lo3_bits.h"
 #include "struct/flags77_bits.h"
@@ -37,7 +38,6 @@ typedef s32 (*MathFunc)(s32, s32);
 
 /* Data.slot of the two heroes: the bitwise NOT of their gParty index */
 #define HERO_INDEX_MARIO -1
-extern u8 *gParty;
 
 
 
@@ -197,7 +197,7 @@ s32 setup_slot_by_flags(struct Actor *hero)
         struct BroStats *member;
 
         dest = &hero->part->damageScale;
-        member = (struct BroStats *)gParty;
+        member = gParty->bros;
         member += ~hero->part->slot;
         *dest = member->unk2C;
     }
@@ -962,7 +962,7 @@ s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
     struct BroStats *entry;
 
     obj->anim = gAnim374;
-    entry = (struct BroStats *)(gParty + 0x3C);
+    entry = &gParty->bros[1];
     clear_switches(obj);
     obj->part->damageScale = entry->unk2A;
     obj->state = jump_orbit_start_jump_arc_a;
@@ -979,7 +979,7 @@ s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
     s32 (*isqrt)(s32);
 
     obj->anim = gAnim278;
-    party = gParty;
+    party = (u8 *)gParty;
     clear_switches(obj);
     obj->part->damageScale = ((struct BroStats *)party)->unk2A;
     obj->state = jump_orbit_start_jump_arc_b;
@@ -1649,7 +1649,7 @@ s32 jump_orbit_setup_slot_spawn(struct Actor *obj)
 
     clear_switches(obj);
     slotValue = &obj->part->damageScale;
-    party = gParty;
+    party = (u8 *)gParty;
     member = (struct BroStats *)(party + (~obj->part->slot) * 0x3C);
     *slotValue = member->unk2C;
     obj->state = jump_orbit_dispatch_slot_spawn;
@@ -1688,7 +1688,7 @@ s32 pause_jump_b(struct Actor *obj)
     struct BroStats *entry;
 
     obj->anim = gAnim374;
-    entry = (struct BroStats *)(gParty + 0x3C);
+    entry = &gParty->bros[1];
     clear_switches(obj);
     obj->part->damageScale = entry->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x204D, 0);
@@ -1706,7 +1706,7 @@ s32 pause_jump_a(struct Actor *obj)
     struct BroStats *lead;
 
     obj->anim = gAnim278;
-    lead = (struct BroStats *)gParty;
+    lead = gParty->bros;
     clear_switches(obj);
     obj->part->damageScale = lead->unk2A;
     sprite_set_action((struct SpriteObj *)obj, 4, 0x2000, 0);
@@ -2468,7 +2468,7 @@ s32 list_slot_start(struct HoldActor *obj)
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     slotValue = &obj->data->slotValue;
-    member = gParty;
+    member = (u8 *)gParty;
     member += (~obj->data->slot) * 0x3C;
     *slotValue = *(u16 *)(member + 0x2C);
     obj->state = dispatch_slot_orbit;
@@ -2513,7 +2513,7 @@ s32 slot_begin_a(struct HoldActor *obj)
     u8 *member;
 
     obj->anim = gAnim374;
-    member = gParty + 0x3C;
+    member = (u8 *)gParty + 0x3C;
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     obj->data->slotValue = *(u16 *)(member + 0x2A);
@@ -2532,7 +2532,7 @@ s32 slot_begin_b(struct HoldActor *obj)
     u8 *party;
 
     obj->anim = gAnim278;
-    party = gParty;
+    party = (u8 *)gParty;
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     obj->data->slotValue = *(u16 *)(party + 0x2A);

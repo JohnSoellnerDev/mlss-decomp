@@ -120,7 +120,6 @@ extern const u8 gScreenTagOpen[];
 /* Stores the result of a call (an allocation) into a field, the field's address taken first. */
 #define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
 
-extern u8 *gParty;
 
 /* An 8-byte gTileInfoTbl entry. */
 
@@ -224,8 +223,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                         {
                             value = m->values58[pos];
                             if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
-                                || value > ((struct Party *)gParty)->coins
-                                || ((struct Party *)gParty)->gearCCount[id] == 9)
+                                || value > gParty->coins
+                                || gParty->gearCCount[id] == 9)
                                 pal = 0xB;
                             draw_text(m->text60, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys.lang][0], pal);
                         }
@@ -233,8 +232,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                         {
                             value = m->values58[pos];
                             if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
-                                || value > ((struct Party *)gParty)->coins
-                                || ((struct Party *)gParty)->gearCount[id] == 9)
+                                || value > gParty->coins
+                                || gParty->gearCount[id] == 9)
                                 pal = 0xB;
                             draw_text(m->text60, 0x12, 0x18, i * 11, gRowTable[id].names[gSys.lang][0], pal);
                         }
@@ -249,14 +248,14 @@ void menu_redraw_step(struct ViewFrame *menu)
                 }
                 if (m->unkC0 & 0x7F)
                 {
-                    if (((struct Party *)gParty)->bros[m->unkC1].gear[0] != 0xFF)
+                    if (gParty->bros[m->unkC1].gear[0] != 0xFF)
                         draw_text(m->text60, 0x12, 0xD, 0x4D,
-                            gRowTableC[((struct Party *)gParty)->bros[m->unkC1].gear[0]].names[gSys.lang][0], 5);
+                            gRowTableC[gParty->bros[m->unkC1].gear[0]].names[gSys.lang][0], 5);
                 }
                 else
                 {
                     draw_text(m->text60, 0x12, 0xD, 0x4D,
-                        gRowTable[((struct Party *)gParty)->bros[m->unkC1].gear[1]].names[gSys.lang][0], 5);
+                        gRowTable[gParty->bros[m->unkC1].gear[1]].names[gSys.lang][0], 5);
                 }
             }
             else
@@ -274,8 +273,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                     u16 value = m->values58[pos];
 
                     if (((m->cursorC4 & 0x80) && pos != (m->cursorC4 & 0x7F))
-                        || value > ((struct Party *)gParty)->coins
-                        || ((struct Party *)gParty)->items[id] == 0x63)
+                        || value > gParty->coins
+                        || gParty->items[id] == 0x63)
                         pal = 0xB;
                     draw_text(m->text60, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= m->countA8)
@@ -339,10 +338,10 @@ void menu_redraw_step(struct ViewFrame *menu)
                     }
                     else
                     {
-                        u8 ids[2] = { ((struct Party *)gParty)->bros[m->unkC1].gear[1],
-                                      ((struct Party *)gParty)->bros[m->unkC1].gear[0] };
-                        u8 icons[2] = { gRowTable[((struct Party *)gParty)->bros[m->unkC1].gear[1]].stat2,
-                                        gRowTableC[((struct Party *)gParty)->bros[m->unkC1].gear[0]].stat2 };
+                        u8 ids[2] = { gParty->bros[m->unkC1].gear[1],
+                                      gParty->bros[m->unkC1].gear[0] };
+                        u8 icons[2] = { gRowTable[gParty->bros[m->unkC1].gear[1]].stat2,
+                                        gRowTableC[gParty->bros[m->unkC1].gear[0]].stat2 };
                         u32 icon;
 
                         if (m->unkC0 & 0x80)
@@ -447,11 +446,11 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
     if (kind == 3)
     {
         stache = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
-            ((struct BroStats *)gParty)[0].stache + ((struct BroStats *)gParty)[1].stache, 2);
+            (gParty->bros)[0].stache + (gParty->bros)[1].stache, 2);
     }
     else
     {
-        hero = (struct BroStats *)gParty;
+        hero = gParty->bros;
         hero += kind >> 1;
         stache = hero->stache;
     }

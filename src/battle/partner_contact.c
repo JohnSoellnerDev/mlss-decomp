@@ -1,6 +1,7 @@
 /* Resolves contacts between partner heroes and the hits, marker damage and effects that follow. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/world.h"
 #include "struct/action_obj.h"
 #include "struct/action_part.h"
@@ -668,27 +669,26 @@ u32 hero_random_offset(struct PartnerObj *obj)
     return 1;
 }
 
-extern u8 *gParty;
 
 /* `value` plus the bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40,
  * 0x4C, / 0x100; minus it when `sub` is set. */
 static inline s32 party_gear_apply(s32 value, s32 sub)
 {
-    s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 0x33 : 0;
+    s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
     s32 sum = first;
 
-    if (gParty[0x8B] != 0xFF)
-        sum += gParty[0x8B] * 0x33;
-    if (gParty[0x8C] != 0xFF)
-        sum += gParty[0x8C] * 0x40;
+    if (gParty->items[1] != 0xFF)
+        sum += gParty->items[1] * 0x33;
+    if (gParty->items[2] != 0xFF)
+        sum += gParty->items[2] * 0x40;
     if (sub)
     {
-        if (gParty[0x8D] != 0xFF)
-            return value - (sum + gParty[0x8D] * 0x4C) / 0x100;
+        if (gParty->items[3] != 0xFF)
+            return value - (sum + gParty->items[3] * 0x4C) / 0x100;
         return value - sum / 0x100;
     }
-    if (gParty[0x8D] != 0xFF)
-        return value + (sum + gParty[0x8D] * 0x4C) / 0x100;
+    if (gParty->items[3] != 0xFF)
+        return value + (sum + gParty->items[3] * 0x4C) / 0x100;
     return value + sum / 0x100;
 }
 

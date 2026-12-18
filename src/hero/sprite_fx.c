@@ -2,6 +2,7 @@
  * B and its end states. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
@@ -3582,7 +3583,6 @@ void hero_b_active_fx(struct Actor *body)
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_pair_place_finish_b_sprite;
     }
 }
-extern u8 *gParty;
 
 
 
@@ -3665,7 +3665,7 @@ u32 hero_pair_setup(struct Actor *body)
     u8 *entry;
     s32 pose;
 
-    party = &gParty;
+    party = (u8 **)&gParty;
     data = body->part;
     pose = data->slot;
     entry = *party - ((((pose << 4) - pose) << 2) + 0x3C);
@@ -3712,8 +3712,8 @@ void hero_pair_place_finish_ab(struct Actor *body)
     gWorld->unk0E = 5;
     /* world mode bits 6-7 from a party flag bit at 0x46 and one at 0x48 */
     gWorld->mode.bits.hi2 =
-        (((struct PartyByteA *)&gParty[0x46])->high6 & 1)
-        + ((((u32)*(u16 *)(gParty + 0x48) << 22) >> 26) & 1) * 2;
+        (((struct PartyByteA *)(u8 *)gParty + 0x46)->high6 & 1)
+        + ((((u32)*(u16 *)((u8 *)gParty + 0x48) << 22) >> 26) & 1) * 2;
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
     heroB = gWorld->slots[HERO_SLOT_B];

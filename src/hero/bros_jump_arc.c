@@ -2,6 +2,7 @@
  * checks. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hold_actor.h"
 #include "struct/pose_flag_bits.h"
 #include "struct/actor_part.h"
@@ -20,7 +21,6 @@
 
 #define POSE_ANIM_DONE 0x08 // HoldPose.flags: the current animation has finished
 
-extern u8 *gParty;
 
 // Rising half of hero A's jump while holding something (images 0x2000, button A): the rise above
 // baseH (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall
@@ -165,7 +165,7 @@ s32 slot_begin_c(struct HoldActor *obj)
     u8 *bro;
 
     obj->anim = gAnim374;
-    bro = gParty + 0x3C;
+    bro = (u8 *)gParty + 0x3C;
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     obj->data->slotValue = *(u16 *)(bro + 0x2A);
@@ -180,7 +180,7 @@ s32 slot_begin_d(struct HoldActor *obj)
     u8 *entry;
 
     obj->anim = gAnim278;
-    entry = gParty;
+    entry = (u8 *)gParty;
     ((struct FlagsSwitch *)&obj->flags)->bit6 = 0;
     ((struct FlagsSwitch *)&obj->flags)->bit5 = 0;
     obj->data->slotValue = *(u16 *)(entry + 0x2A);
@@ -362,7 +362,7 @@ u32 random_jump_setup_list_slot_a(struct Actor *obj)
     u8 *luigi;
 
     obj->anim = gAnim374;
-    luigi = gParty + PARTY_HERO_SIZE;
+    luigi = (u8 *)gParty + PARTY_HERO_SIZE;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = (struct ActorPart *)obj->part;
@@ -379,7 +379,7 @@ u32 random_jump_setup_list_slot_b(struct Actor *obj)
     u8 *mario;
 
     obj->anim = gAnim278;
-    mario = gParty;
+    mario = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = (struct ActorPart *)obj->part;
@@ -543,7 +543,7 @@ u32 begin_hold_a(struct Actor *obj)
     u8 *entry;
 
     obj->anim = gAnim374;
-    entry = gParty + PARTY_HERO_SIZE;
+    entry = (u8 *)gParty + PARTY_HERO_SIZE;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     ((struct ActorPart *)obj->part)->damageScale = *(u16 *)(entry + 0x2A);
@@ -562,7 +562,7 @@ u32 begin_hold_b(struct Actor *obj)
     u8 *lead;
 
     obj->anim = gAnim278;
-    lead = gParty;
+    lead = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     *(u32 *)((u8 *)obj->part + 0x114) = *(u16 *)(lead + 0x2A);

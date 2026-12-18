@@ -2,6 +2,7 @@
  * pair's meet and release. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/sprite_entry.h"
 #include "struct/actor_part.h"
@@ -26,14 +27,13 @@
 #include "globals.h"
 
 
-extern u8 *gParty;
 
 /* Starts a hero pair: the body's pose value is taken from its party entry, both hero bodies (A and B)
  * get the same partner and animation, their slot50 and speed are reset, and the state moves on to
  * hero_a_go_to_partner. Schedules the partner's pose task. */
 u32 hero_pair_start(struct Actor *body)
 {
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
     struct ActorPart *data = body->part;
     struct Actor *partner;
     struct Actor *hero_a_body;
@@ -704,7 +704,7 @@ u32 pair_meet_hero_pair_start_b(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
 
-    party_rec = gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    party_rec = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
     data = body->part;
     data->damageScale = *(u16 *)(party_rec + 0x2A);
     body_a = &gWorld->slots[HERO_SLOT_A]->body;

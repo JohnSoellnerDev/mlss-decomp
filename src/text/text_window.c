@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/party.h"
 #include "struct/sprite_rec.h"
 #include "struct/obj_flags28.h"
 #include "struct/slot_state.h"
@@ -384,7 +385,6 @@ struct TextPair
 
 #define PARTY_HERO_COUNT 2
 
-extern u8 *gParty;
 extern void *gVarBitsDecodeFn;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gTagTextState[];
@@ -1360,7 +1360,7 @@ void party_field_bit_set(s16 slot, s16 field, u16 bitIndex)
 {
     struct { u8 unused[7]; u8 low : 2; u8 first : 6; u16 second : 6; u16 third : 6; } *record;
 
-    record = (void *)(gParty + slot * 60);
+    record = (void *)&gParty->bros[slot];
     switch (field)
     {
     case 0:
@@ -1391,7 +1391,7 @@ void party_field_bit_clear(s16 slot, s16 field, u16 bitIndex)
 {
     struct { u8 unused[7]; u8 low : 2; u8 first : 6; u16 second : 6; u16 third : 6; } *record;
 
-    record = (void *)(gParty + slot * 60);
+    record = (void *)&gParty->bros[slot];
     switch (field)
     {
     case 0:
@@ -1906,7 +1906,7 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
 
     if ((*cmd & 2) == 0)
     {
-        hero = (struct BroStats *)(gParty + *cmd * sizeof(struct BroStats));
+        hero = &gParty->bros[*cmd];
         cmd++;
         stat = *cmd++;
         switch (stat)
@@ -1959,7 +1959,7 @@ u32 update_obj_counters(u32 unused0, u32 unused1, u32 *cmd)
     }
     else
     {
-        hero = (struct BroStats *)gParty;
+        hero = gParty->bros;
         cmd++;
         stat = *cmd++;
         switch (stat)

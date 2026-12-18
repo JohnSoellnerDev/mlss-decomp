@@ -1,6 +1,7 @@
 /* Hero A's jitter placement near the partner, with its jitter steps and the pair's pose setup. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/hero_flag_bits.h"
@@ -3178,7 +3179,6 @@ struct PoseRecord
     u8 filler47;
     struct PoseFlagBits word48;
 };
-extern u8 *gParty;
 
 
 /* Once hero A's animation has finished: gives A (if active) action 5 of sprite 0x2034, then sends it
@@ -3495,7 +3495,7 @@ u32 hero_pair_start_store_pose(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
 
-    partyRec = gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    partyRec = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
     data = body->part;
     data->damageScale = *(u16 *)(partyRec + 0x2A);
     body_a = &gWorld->slots[HERO_SLOT_A]->body;

@@ -2,6 +2,7 @@
  * the item's effect on the target. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/action_entry.h"
 #include "struct/hero_work.h"
 #include "struct/actor_part.h"
@@ -88,7 +89,6 @@ struct WorldInputBits
     u8 hi6 : 6;
 };
 
-extern u8 *gParty;
 
 struct Actor;
 struct PoolObj;
@@ -382,7 +382,7 @@ void noop_after_visible_action_9(struct Actor *body)
  * pair_place_targets. Schedules the partner's pose task. */
 u32 pair_begin(struct Actor *body)
 {
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
     struct ActorPart *data = body->part;
     struct Actor *partner;
     struct Actor *hero_a_body;

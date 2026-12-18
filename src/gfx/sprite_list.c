@@ -806,7 +806,6 @@ void update_sprite_list(void)
     }
 }
 
-extern u8 *gParty;
 
 struct PartSlotBits7E
 {
@@ -957,14 +956,14 @@ static inline void part_add_bonus(struct PartRec *h)
 {
     if (h != NULL && h->kind == 0x19)
     {
-        s32 acc = ((gParty[0x8A] != 0xFF) ? gParty[0x8A] * 51 : 0)
-                + ((gParty[0x8B] != 0xFF) ? gParty[0x8B] * 51 : 0)
-                + ((gParty[0x8C] != 0xFF) ? gParty[0x8C] * 0x4C : 0);
+        s32 acc = ((gParty->items[0] != 0xFF) ? gParty->items[0] * 51 : 0)
+                + ((gParty->items[1] != 0xFF) ? gParty->items[1] * 51 : 0)
+                + ((gParty->items[2] != 0xFF) ? gParty->items[2] * 0x4C : 0);
         s32 val;
-        u32 base = ((struct Party *)gParty)->bros[~h->mode].stache;
+        u32 base = gParty->bros[~h->mode].stache;
 
-        if (gParty[0x8D] != 0xFF)
-            val = acc + gParty[0x8D] * 0x66;
+        if (gParty->items[3] != 0xFF)
+            val = acc + gParty->items[3] * 0x66;
         else
             val = acc;
         h->unk108 = base + val / 256;
@@ -1016,12 +1015,12 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
 
         if (mode == -2)
         {
-            entry = gParty + 0x3C;
+            entry = (u8 *)gParty + 0x3C;
             setup = gPartSetupA;
         }
         if (mode == -1)
         {
-            entry = gParty;
+            entry = (u8 *)gParty;
             setup = gPartSetupB;
         }
         obj = ((struct PartWorldState *)gWorld)->obj;

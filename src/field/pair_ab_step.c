@@ -29,6 +29,8 @@
 #include "struct/cell_attr.h"
 #include "struct/action246.h"
 #include "scene/scene_obj_state.h"
+#include "struct/party.h"
+#include "globals.h"
 
 struct PairSub
 {
@@ -132,15 +134,6 @@ struct PairSub
 };
 
 
-/* Party counters read by the pair moves. */
-struct PartyCounts
-{
-    u8 filler0[0x4A];
-    u16 count4A;
-    u8 filler4C[0x88 - 0x4C];
-    u16 count88;
-};
-
 
 enum MoveKind
 {
@@ -148,7 +141,6 @@ enum MoveKind
     MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
 };
 
-extern struct PartyCounts *gParty;
 extern u16 gScaleTable130c[];
 extern u16 gScaleTable132c[];
 extern s8 gSprite06Offsets[];
@@ -431,11 +423,11 @@ void pair_ab_step_59_6a(struct Room *obj)
                         motion_obj_set_move_target((struct FieldObj *)(*slotB2), height, (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x30 : 0x61,
                             obj->move100);
                         (*slotA)->unk258 = 0;
-                        if (gParty->count4A > 1)
+                        if (gParty->bros[1].hp > 1)
                         {
-                            if (gParty->count88 < 0x270F)
-                                gParty->count88++;
-                            gParty->count4A--;
+                            if (gParty->coins < 0x270F)
+                                gParty->coins++;
+                            gParty->bros[1].hp--;
                             draw_desc_with_offset(obj, *slotA, 1, (u8)1, 0, (u8)0);
                             set_slot_value(0x2C, -1);
                         }

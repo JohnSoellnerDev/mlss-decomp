@@ -13,6 +13,7 @@ struct PartySpriteRec
     u8 flipped : 1; /* the sprite faces the other way */
     u8 bit1 : 1;
     u8 rest : 6;
+    u8 filler6[2]; /* agbcc pads the struct to 8 bytes */
 };
 
 #endif // GUARD_STRUCT_PARTY_SPRITE_REC_H

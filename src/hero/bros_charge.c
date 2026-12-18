@@ -2,6 +2,7 @@
  * orbiting child and jump arc. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/flags79_bits.h"
 #include "struct/actor_data.h"
@@ -29,7 +30,6 @@
 
 
 
-extern u8 *gParty;
 #define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
 #define ANIM_ORBIT_CHARGE 0x2025 /* sprite_set_action arg: the orbit's charge animation (frames 0-3) */
 #define ANIM_ORBIT_WINDUP 0x2054 /* sprite_set_action arg: the second orbit's wind-up animation (frames 0-3) */
@@ -63,7 +63,7 @@ u32 random_jump_a(struct Actor *obj)
     u8 *hero;
 
     obj->anim = gAnim278;
-    hero = gParty;
+    hero = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     obj->part->damageScale = *(u16 *)(hero + 0x2A);
@@ -100,7 +100,7 @@ u32 random_jump_b(struct Actor *obj)
     u8 *hero;
 
     obj->anim = gAnim374;
-    hero = gParty + PARTY_HERO_SIZE;
+    hero = (u8 *)gParty + PARTY_HERO_SIZE;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     obj->part->damageScale = *(u16 *)(hero + 0x2A);
@@ -731,7 +731,7 @@ u32 random_jump_setup_slot_spawn(struct Actor *obj)
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     slotValue = (u32 *)&obj->part->damageScale;
-    member = gParty;
+    member = (u8 *)gParty;
     partyIndex = ~obj->part->slot;
     member = member + 0x3C * partyIndex;
     *slotValue = *(u16 *)(member + 0x2C);
@@ -979,7 +979,7 @@ s32 hold_orbit_random_pause_jump_a(struct Obj *obj)
     s32 root;
 
     obj->anim = (u32)gAnim278;
-    party = gParty; /* entry 0 */
+    party = (u8 *)gParty; /* entry 0 */
     ((struct ObjFlagBits *)&obj->flags)->switchB = 0;
     ((struct ObjFlagBits *)&obj->flags)->switchA = 0;
     data = obj->data;
@@ -1019,7 +1019,7 @@ s32 hold_orbit_random_pause_jump_b(struct Obj *obj)
     s32 root;
 
     obj->anim = (u32)gAnim374;
-    party = gParty;
+    party = (u8 *)gParty;
     party += 0x3C; /* entry 1 */
     ((struct ObjFlagBits *)&obj->flags)->switchB = 0;
     ((struct ObjFlagBits *)&obj->flags)->switchA = 0;
@@ -1661,7 +1661,7 @@ s32 charge_release_setup_slot_state(struct Obj *obj)
     ((struct ObjFlagBits *)&obj->flags)->switchA = 0;
     data = obj->data;
     slotValue = &data->damageScale;
-    list = gParty;
+    list = (u8 *)gParty;
     index = ~data->slot;
     entry = list + index * 0x3C;
     *slotValue = *(u16 *)(entry + 0x2C);
@@ -2490,7 +2490,7 @@ u32 hold_decay_setup_slot_state(struct Actor *obj)
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;
     slotValue = &data->damageScale;
-    member = gParty;
+    member = (u8 *)gParty;
     member += (~data->slot) * 0x3C;
     *slotValue = *(u16 *)(member + 0x2C);
     obj->state = hold_decay_dispatch_slot_spawn;
@@ -2536,7 +2536,7 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
     struct ActorPart *data;
 
     obj->anim = gAnim374;
-    member = gParty;
+    member = (u8 *)gParty;
     member += 0x3C; /* entry 1 */
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -2567,7 +2567,7 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
     struct ActorPart *data;
 
     obj->anim = gAnim278;
-    member = gParty;
+    member = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;

@@ -2,6 +2,7 @@
  * children. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/partner.h"
@@ -98,7 +99,6 @@ struct WorldView
     struct MapEntry *curEntry;
 };
 
-extern u8 *gParty;
 
 
 
@@ -107,7 +107,7 @@ extern u8 *gParty;
    switches obj to state_pair_setup_motion and queues the partner's pose task. */
 u32 pair_begin_setup(struct Actor *obj)
 {
-    u8 *record = gParty - (obj->part->slot * 0x3C + 0x3C);
+    u8 *record = (u8 *)gParty - (obj->part->slot * 0x3C + 0x3C);
     struct ActorPart *heroA;
     struct ActorPart *heroB;
     struct Actor *bodyA;
@@ -529,7 +529,7 @@ void sprite_nodes_fall(struct Actor *actor)
 void spawn_fall_particle(struct Actor *obj)
 {
     s32 speedBase = 0x180;
-    u16 *coins = (u16 *)(gParty + 0x88);
+    u16 *coins = &gParty->coins;
 
     if (*coins != 0) {
         struct SpriteNode *coin;
@@ -660,7 +660,7 @@ void child_release_when_empty(struct Actor *obj)
    pair_sum_offsets with the partner's pose task scheduled. */
 u32 pair_begin_setup_b(struct Actor *obj)
 {
-    u8 *member = gParty - (obj->part->slot * 0x3C + 0x3C);
+    u8 *member = (u8 *)gParty - (obj->part->slot * 0x3C + 0x3C);
     struct ActorPart *heroA;
     struct ActorPart *heroB;
     struct Actor *bodyA;

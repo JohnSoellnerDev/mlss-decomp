@@ -2,6 +2,7 @@
  * parameters, and the object command dispatch. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/lo3_bits.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/sys.h"
@@ -189,7 +190,6 @@ struct BinaryOpArgs
     u32 operand;
 };
 
-extern u8 *gParty;
 struct TextHolder;
 
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
@@ -278,19 +278,19 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
         switch ((sel >> 7) - 1)
         {
         case 0:
-            field = gParty + 0xBA + (sel & 0x7F);
+            field = &gParty->gearCCount[sel & 0x7F];
             break;
         case 1:
-            field = gParty + 0xF2 + (sel & 0x7F);
+            field = &gParty->gearCount[sel & 0x7F];
             break;
         case 3:
-            field = gParty + 0x8A + (sel & 0x7F);
+            field = &gParty->items[sel & 0x7F];
             break;
         case 2:
-            field = gParty + 0xAA + (sel & 0x7F);
+            field = &gParty->pieces[sel & 0x7F];
             break;
         case 5:
-            field = gParty + 0x12A + (sel & 0x7F);
+            field = &gParty->gear8Count[sel & 0x7F];
             break;
         case 4:
             cmd--;
@@ -334,7 +334,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
         switch (*cmd++)
         {
         case 0:
-            value = *(u16 *)(gParty + 0x88) + *cmd;
+            value = gParty->coins + *cmd;
             if (value > 9999)
             {
                 value = 9999;
@@ -346,7 +346,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
             }
             break;
         case 1:
-            value = *(u16 *)(gParty + 0x88) - *cmd;
+            value = gParty->coins - *cmd;
             if (value < 0)
             {
                 value = 0;
@@ -358,11 +358,11 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
             }
             break;
         }
-        *(u16 *)(gParty + 0x88) = value;
+        gParty->coins = value;
         break;
     case 2:
     bit_path:
-        field = &gParty[(cmd[0] & 0x7F) / 8 + 0xB2];
+        field = &gParty->flagBits[(cmd[0] & 0x7F) / 8];
         value = 1 << (cmd[0] % 8);
         switch (cmd[1])
         {
@@ -410,26 +410,26 @@ u32 cmd_read_store(void *ctx, struct ScriptObj *obj, u32 *args, u32 mid)
 
     if (*args == 0xFF)
     {
-        value = *(u16 *)(gParty + 0x88);
+        value = gParty->coins;
     }
     else
     {
         switch (((s32)*args >> 7) - 1)
         {
         case 0:
-            value = gParty[0xBA + (*args & 0x7F)];
+            value = ((u8 *)gParty)[0xBA + (*args & 0x7F)];
             break;
         case 1:
-            value = gParty[0xF2 + (*args & 0x7F)];
+            value = ((u8 *)gParty)[0xF2 + (*args & 0x7F)];
             break;
         case 3:
-            value = gParty[0x8A + (*args & 0x7F)];
+            value = ((u8 *)gParty)[0x8A + (*args & 0x7F)];
             break;
         case 2:
-            value = gParty[0xAA + (*args & 0x7F)];
+            value = ((u8 *)gParty)[0xAA + (*args & 0x7F)];
             break;
         case 5:
-            value = gParty[0x12A + (*args & 0x7F)];
+            value = ((u8 *)gParty)[0x12A + (*args & 0x7F)];
             break;
         case 4:
         {
@@ -438,7 +438,7 @@ u32 cmd_read_store(void *ctx, struct ScriptObj *obj, u32 *args, u32 mid)
             u32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
-            flagByte = gParty[0xB2 + ((item & 0x7F) >> 3)];
+            flagByte = ((u8 *)gParty)[0xB2 + ((item & 0x7F) >> 3)];
             rounded = item;
             if (item < 0)
             {

@@ -2,6 +2,7 @@
  * menu. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/bro_attack_flags.h"
 #include "struct/bit4_bits.h"
 #include "struct/world_part.h"
@@ -43,7 +44,6 @@
 
 #define WORLD ((struct WorldState *)gWorld)
 
-extern u8 *gParty;
 
 /* Starts a scene: turns on the serial link, puts every world part back at its home position,
    sets the two brothers' motions for their current poses, lists the party slots that are in use
@@ -86,7 +86,7 @@ void world_begin_scene(u32 *task)
         anim_set_motion_b((struct AnimObj *)hero, 0x180, 200);
     listCount = 0;
     slotList = WORLD->unk32C;
-    slotFlags = gParty + 0x8A;
+    slotFlags = gParty->items;
     for (slot = 0; slot < 18; slot++)
     {
         if (slotFlags[slot] != 0xFF && slotFlags[slot] != 0)
@@ -1119,7 +1119,7 @@ void state_select_targets(struct FigObj *obj)
             gWorld->table320[i++] = 2;
     }
     gWorld->hero33F = i;
-    party_entry = (struct PartyBits *)(gParty + side * 0x3C);
+    party_entry = (struct PartyBits *)&gParty->bros[side];
     rows = gStatusRowA;
     if (side != 0)
         rows = gStatusRowB;
@@ -1358,7 +1358,7 @@ void hero_select_begin(struct StateOwner *owner)
 
     }
   }
-  gWorld->levels318 = *((u32 *) ((new_var = gParty) - (-(hero * 0x3C))));
+  gWorld->levels318 = *((u32 *) ((new_var = (u8 *)gParty) - (-(hero * 0x3C))));
   {
     register u32 pick asm("r3") = gWorld->pick34A[2][hero];
     s32 i;
@@ -2080,7 +2080,7 @@ void hero_select_frame(struct MenuOwner *owner)
         show_slot4_text_left((void *)gItemTable[item].names[gSys.lang][1]);
     }
     markStep = slot_marker_step(gWorld->cursor342 & 0x7F);
-    itemCounts = gParty + 0x8A;
+    itemCounts = gParty->items;
     if (itemCounts[item] == 0 || markStep <= 0)
         return;
 
@@ -2494,7 +2494,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             struct BroAttackFlags *party;
 
             gWorld->pick34A[1][idx] = sel;
-            base = gParty;
+            base = (u8 *)gParty;
             party = (struct BroAttackFlags *)base + idx;
             party->levels0 = (party->levels0 & ~mask) | (gWorld->levels318 & mask);
             gWorld->cmdA2C8[idx][1] = gWorld->cmd2C2[0][1];

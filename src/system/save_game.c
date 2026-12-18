@@ -70,7 +70,6 @@ static inline u32 save_checksum(u8 *data, s32 size)
     return sum;
 }
 
-extern u8 *gParty;
 extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
 
@@ -115,7 +114,7 @@ void state_load(void)
 
     gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
     cpu_set(&saveFile->slots[CUR_SAVE_SLOT].data.fields.party, gParty, 0xDE);
-    gPartySpriteRecs = (struct PartySpriteRec *)(gParty + 0x78);
+    gPartySpriteRecs = gParty->sprites;
 }
 
 extern const u8 gSaveHeapTag[];
@@ -4587,8 +4586,8 @@ void status_screen_update(struct StatusCtx *ctx)
 
                 if (view->unkB1 != 0)
                 {
-                    first = gParty[0x30];
-                    second = gParty[0x6C];
+                    first = gParty->bros[0].level;
+                    second = gParty->bros[1].level;
                     next = (void *)draw_two_values(oam, first, second, 2 & view->flagsAF);
                 }
                 else
@@ -4656,8 +4655,8 @@ void *draw_two_values_dispatch(struct StatusView *view, void *oam)
 
     if (view->unkB1 != 0)
     {
-        first = gParty[0x30];
-        second = gParty[0x6C];
+        first = gParty->bros[0].level;
+        second = gParty->bros[1].level;
         oam = (void *)draw_two_values(oam, first, second, 2 & view->flagsAF);
     }
     else

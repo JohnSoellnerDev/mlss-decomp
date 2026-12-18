@@ -37,6 +37,7 @@
 #include "struct/gfx_task.h"
 #include "struct/io_shadow.h"
 #include "struct/byte_bits.h"
+#include "struct/party.h"
 
 
 struct PairSub
@@ -398,7 +399,6 @@ struct SubLo3
 u8 object_mode_check(void *obj);
 void apply_anim_state(void *actor, void *obj, void *src);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
-extern u8 *gParty;
 void obj_update_entry(u8 *task)
 {
     u8 *obj;
@@ -620,7 +620,7 @@ void obj_update_entry(u8 *task)
                         mode = 0;
                     else if ((ent[0x33D] & 0xF0) == 0x10)
                     {
-                        u8 *party = gParty;
+                        u8 *party = (u8 *)gParty;
 
                         party += unit[0x54] * 0x3C;
                         mode = party[0x35] == 1 ? 5 : 3;

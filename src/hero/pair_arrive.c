@@ -2,6 +2,7 @@
  * settle. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
@@ -37,7 +38,6 @@
 /* Actor.flags bit 5: the body's motion has reached its target. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-extern u8 *gParty;
 
 
 
@@ -88,7 +88,7 @@ u32 pair_arrive_hero_pair_start_b(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
 
-    poseRecord = gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    poseRecord = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
     data = body->part;
     data->damageScale = *(u16 *)(poseRecord + 0x2A);
     body_a = &gWorld->slots[HERO_SLOT_A]->body;

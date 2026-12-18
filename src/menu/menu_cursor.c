@@ -408,7 +408,6 @@ struct IconPair
     u32 image[2];
 };
 
-extern struct Party *gParty;
 extern const struct IconPair gIconPtrs;
 
 struct Sprite;

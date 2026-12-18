@@ -16,6 +16,7 @@ struct MotionEntry;
 struct ObjListHead;
 struct PartTemplate;
 struct PartySpriteRec;
+struct Party;
 struct SaveCtl;
 struct SplinePath;
 struct SymbolEntry;
@@ -102,6 +103,7 @@ extern u8 *gEffectState;
 extern struct World *gWorld;
 extern u8 *gWorkBuf;
 extern u16 *gWinLineTablePtr;
+extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
 extern struct PartySpriteRec *gPartySpriteRecs; /* the two sprite records in the party block (gParty->sprites) */
 extern u8 *gSaveImageBuf;
 extern u8 gGameMode[];

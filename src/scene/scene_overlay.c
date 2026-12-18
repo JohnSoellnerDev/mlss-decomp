@@ -2,6 +2,7 @@
  * and the serial link setup at its end. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/lang_text.h"
 #include "struct/overlay_obj.h"
 #include "struct/sys.h"
@@ -90,7 +91,6 @@ extern struct OverlayChoice *gStyleRecordPtrs[];
 extern const u8 gTagGodr[];
 extern const u8 gTagDstw[];
 extern const u8 gGameOverTextEnEs[];
-extern u8 *gParty;
 extern const struct OverlayXY gOverlayOamTemplate[];
 extern const u8 gTagBbwf[];
 extern const u8 gTagBbwi[];
@@ -646,7 +646,7 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     if (!(owner[0x34] & 2))
         member = *(u8 **)(owner + 0x40) + 0x1C;
     else
-        member = gParty;
+        member = (u8 *)gParty;
     if (!(owner[0x34] & 2))
         playSeconds = *(u32 *)(*(u8 **)(owner + 0x40) + 0x6EC);
     else

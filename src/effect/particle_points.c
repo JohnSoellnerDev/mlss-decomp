@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/party.h"
 #include "struct/dma_channel.h"
 #include "struct/world.h"
 #include "struct/action_entry.h"
@@ -53,7 +54,6 @@
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
-extern u8 *gParty;
 
 
 /*
@@ -327,7 +327,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
     u32 totalWeight = 0;
     u8 count;
 
-    count = ((struct ItemCounts *)gParty)->count[0];
+    count = gParty->items[0];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight = 70;
@@ -336,7 +336,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
             item = 0;
         }
     }
-    count = ((struct ItemCounts *)gParty)->count[1];
+    count = gParty->items[1];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 25;
@@ -345,7 +345,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
             item = 1;
         }
     }
-    count = ((struct ItemCounts *)gParty)->count[2];
+    count = gParty->items[2];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 5;

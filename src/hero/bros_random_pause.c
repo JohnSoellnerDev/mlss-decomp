@@ -2,6 +2,7 @@
  * decay and charge-release arcs. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
@@ -19,7 +20,6 @@
 
 #define POSE_ANIM_DONE 0x08 // Pose.flags: the current animation has finished
 
-extern u8 *gParty;
 
 
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
@@ -34,7 +34,7 @@ u32 random_jump_c(struct Actor *obj)
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim278;
-    member = gParty;
+    member = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;
@@ -68,7 +68,7 @@ u32 random_jump_d(struct Actor *obj)
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim374;
-    member = gParty;
+    member = (u8 *)gParty;
     member += 0x3C;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -267,7 +267,7 @@ u32 random_jump_e(struct Actor *obj)
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim278;
-    member = gParty;
+    member = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;
@@ -301,7 +301,7 @@ u32 random_jump_f(struct Actor *obj)
     s32 (*sqrt)(u32);
 
     obj->anim = gAnim374;
-    member = gParty;
+    member = (u8 *)gParty;
     member += 0x3C; /* entry 1 */
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
@@ -498,7 +498,7 @@ u32 random_pause_jump_c(struct Actor *obj)
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim278;
-    member = gParty;
+    member = (u8 *)gParty;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     data = obj->part;
@@ -532,7 +532,7 @@ u32 random_pause_jump_d(struct Actor *obj)
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim374;
-    member = gParty;
+    member = (u8 *)gParty;
     member += 0x3C;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;

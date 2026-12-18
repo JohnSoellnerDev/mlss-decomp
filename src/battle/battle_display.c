@@ -2,6 +2,7 @@
  * of battle. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/world.h"
 #include "struct/anim_task.h"
 #include "struct/dialog_voice.h"
@@ -112,7 +113,6 @@ enum AnimStatusBits
     ANIM_STATUS_BIT8000 = 0x8000
 };
 
-extern u8 *gParty;
 extern s8 gPoseChancePct[];
 
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
@@ -228,7 +228,7 @@ s32 anim_bit1_chance(struct AnimObj *obj, s32 chance)
     }
     if (obj->index < 0)
     {
-        party = gParty;
+        party = (u8 *)gParty;
         hero = ~obj->index;
         member = party + (((hero << 4) - hero) << 2);
         gear = member[0x37];
@@ -304,7 +304,7 @@ s32 anim_bit2_chance(struct AnimObj *obj, s32 chance)
     }
     if (obj->index < 0)
     {
-        party = gParty;
+        party = (u8 *)gParty;
         hero = ~obj->index;
         member = party + (((hero << 4) - hero) << 2);
         gear = member[0x37];
@@ -380,7 +380,7 @@ s32 anim_bit100_step(struct AnimObj *obj, s32 value)
     }
     if (obj->index < 0)
     {
-        party = gParty;
+        party = (u8 *)gParty;
         actor = ~obj->index;
         entry = party + (((actor << 4) - actor) << 2);
         kind = entry[0x37];
@@ -490,7 +490,7 @@ s32 anim_bit200_step(struct AnimObj *obj, s32 chance)
     {
         return 0;
     }
-    party = gParty;
+    party = (u8 *)gParty;
     partyIdx = ~obj->index;
     entry = party + (((partyIdx << 4) - partyIdx) << 2);
     kind = entry[0x37];
@@ -3109,7 +3109,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             s32 slot;
             u32 y;
 
-            heroValue = ((struct ItemCounts *)gParty)->count[item];
+            heroValue = gParty->items[item];
             pal = 3;
             if (heroValue != 0)
             {

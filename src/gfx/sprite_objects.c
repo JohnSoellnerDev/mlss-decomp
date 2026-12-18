@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/party.h"
 #include "struct/oam_node.h"
 #include "struct/bro_attack_flags.h"
 #include "struct/flags76_bits.h"
@@ -1447,7 +1448,6 @@ struct SpriteNode;
    ring + 0xEC (-1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) (*(s16 *)((u8 *)(obj)->ring + 0xEC) + 2)
 
-extern u8 *gParty;
 
 
 struct Lo77
@@ -3932,16 +3932,16 @@ extern u16 gSpriteLoadList[];
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
 static inline s32 party_gear_bonus(void)
 {
-    s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 0x33 : 0;
+    s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
     s32 sum = first;
     s32 total;
 
-    if (gParty[0x8B] != 0xFF)
-        sum += gParty[0x8B] * 0x33;
-    if (gParty[0x8C] != 0xFF)
-        sum += gParty[0x8C] * 0x40;
-    if (gParty[0x8D] != 0xFF)
-        total = sum + gParty[0x8D] * 0x4C;
+    if (gParty->items[1] != 0xFF)
+        sum += gParty->items[1] * 0x33;
+    if (gParty->items[2] != 0xFF)
+        sum += gParty->items[2] * 0x40;
+    if (gParty->items[3] != 0xFF)
+        total = sum + gParty->items[3] * 0x4C;
     else
         total = sum;
     return total / 0x100;

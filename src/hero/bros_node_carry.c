@@ -2,6 +2,7 @@
  * and the node drop and link. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
@@ -38,7 +39,6 @@
 /* Actor.rate that takes progress from 0 to 0x4000 in `frames` frames. */
 #define HERO_RATE_FRAMES(frames) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames)
 
-extern u8 *gParty;
 
 
 /* Start of the hero pair's pose: copies the party's pose value for this pair into its data, shares the
@@ -54,7 +54,7 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     s32 pose;
     u8 *poseRecord;
     struct World *world;
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
 
     data = body->part;
     pose = data->slot;
@@ -744,7 +744,7 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     s32 pose;
     u8 *poseRecord;
     struct World *world;
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
 
     data = body->part;
     pose = data->slot;

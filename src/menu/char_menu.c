@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/party.h"
 #include "system/link_window.h"
 #include "struct/gear_row.h"
 #include "struct/bro_stats.h"
@@ -37,10 +38,9 @@
 #include "struct/menu_keys.h"
 
 
-extern u8 *gParty;
 
 
-#define BRO(i) (((struct BroStatsBlock *)gParty)->bro[i])
+#define BRO(i) (gParty->bros[i])
 
 #define STAT_MAX 999
 
@@ -51,9 +51,9 @@ extern u8 *gParty;
 /* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the other member, or the member can't wear it); with `probeOnly` set it only tests that and changes nothing. */
 u8 char_menu_cell(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
-    u8 *slots[3] = { gParty + member * 0x3C + 0x32, gParty + member * 0x3C + 0x31, gParty + member * 0x3C + 0x33 };
+    u8 *slots[3] = { (u8 *)gParty + member * 0x3C + 0x32, (u8 *)gParty + member * 0x3C + 0x31, (u8 *)gParty + member * 0x3C + 0x33 };
     u8 otherGear[3] = { BRO(member ^ 1).gear[1], BRO(member ^ 1).gear[0], BRO(member ^ 1).gear[2] };
-    u8 *owned[3] = { gParty + 0xF2, gParty + 0xBA, gParty + 0x12A };
+    u8 *owned[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
     u8 stats[2];
     u8 amounts[2];
 
@@ -105,10 +105,10 @@ extern const u8 gCharMenuEntryCounts[];
 u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;
-    u8 marioGear[3] = { gParty[0x32], gParty[0x31], gParty[0x33] };
-    u8 luigiGear[3] = { gParty[0x6E], gParty[0x6D], gParty[0x6F] };
-    u8 *itemLists[3] = { gParty + 0x172, gParty + 0x13A, gParty + 0x1AA };
-    u8 *itemState[3] = { gParty + 0xF2, gParty + 0xBA, gParty + 0x12A };
+    u8 marioGear[3] = { gParty->bros[0].gear[1], gParty->bros[0].gear[0], gParty->bros[0].gear[2] };
+    u8 luigiGear[3] = { gParty->bros[1].gear[1], gParty->bros[1].gear[0], gParty->bros[1].gear[2] };
+    u8 *itemLists[3] = { gParty->gearOrder, gParty->gearCOrder, gParty->gear8Order };
+    u8 *itemState[3] = { gParty->gearCount, gParty->gearCCount, gParty->gear8Count };
     u8 entryCounts[3];
     u8 *end;
     s32 i;
@@ -171,7 +171,7 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
     switch (kind)
     {
     case 0:
-        record = gParty;
+        record = (u8 *)gParty;
         record += idx * BRO_RECORD_SIZE;
         gear = record;
         gear += BRO_GEAR_SLOT_0;
@@ -184,7 +184,7 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
         statKind = table[*gear * GEAR_ROW_SIZE + GEAR_ROW_BONUS1_STAT];
         break;
     case 1:
-        record = gParty;
+        record = (u8 *)gParty;
         record += idx * BRO_RECORD_SIZE;
         gear = record;
         gear += BRO_GEAR_SLOT_1;
@@ -216,7 +216,7 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
     switch (slot)
     {
     case 0:
-        record = gParty;
+        record = (u8 *)gParty;
         record += bro * BRO_RECORD_SIZE;
         gear = record;
         gear += BRO_GEAR_SLOT_0;
@@ -229,7 +229,7 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
         statKind = table[*gear * GEAR_ROW_SIZE + GEAR_ROW_BONUS2_STAT];
         break;
     case 1:
-        record = gParty;
+        record = (u8 *)gParty;
         record += bro * BRO_RECORD_SIZE;
         gear = record;
         gear += BRO_GEAR_SLOT_1;
@@ -243,7 +243,7 @@ u8 gear_second_bonus_stat(u8 slot, u8 bro)
         break;
     case 2:
     {
-        u8 *party = gParty;
+        u8 *party = (u8 *)gParty;
         u8 *gear2;
 
         party += bro * BRO_RECORD_SIZE;

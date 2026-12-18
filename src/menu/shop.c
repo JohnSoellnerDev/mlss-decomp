@@ -50,7 +50,6 @@ extern const u8 gScreenCallbacks[];
 extern const u8 gScreenTagTask[];
 extern const u8 gScreenTagMenu[];
 extern const u8 gScreenTagAnim[];
-extern struct Party *gParty;
 
 /* Constructor of a menu screen task: inserts it, blanks the display, saves the key input settings
  * (enabled keys, repeat delay and rate) and switches to all keys with repeat 10/8, stores the two
@@ -575,8 +574,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 memcpy(counts, gMenuListCounts, 2);
                 owned[0] = gParty->gearCount;
                 owned[1] = gParty->gearCCount;
-                slots[0] = (u8 *)gParty + 0x172;
-                slots[1] = (u8 *)gParty + 0x13A;
+                slots[0] = (u8 *)gParty->gearOrder;
+                slots[1] = (u8 *)gParty->gearCOrder;
                 obj_load_record((struct RecObj *)obj->hand30, 6, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0((struct Sprite *)obj->hand30);
                 if (obj->broBC != 0xFF)

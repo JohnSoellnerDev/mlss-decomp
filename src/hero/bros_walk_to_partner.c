@@ -2,6 +2,7 @@
  * body fall. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/sprite_entry.h"
 #include "struct/actor_part.h"
@@ -27,7 +28,6 @@
 #include "globals.h"
 
 
-extern u8 *gParty;
 
 /* An orbiting body keeps its angle in targetX (8.8 fixed point, 256 = a full turn), its angular
    speed in targetY and its radius in targetZ. */
@@ -48,7 +48,7 @@ u32 pair_heroes_with_partner(struct Actor *body)
     u8 *poseEntry;
     u32 anim;
 
-    poseEntry = gParty - (body->part->slot * 60 + 0x3C);
+    poseEntry = (u8 *)gParty - (body->part->slot * 60 + 0x3C);
     body->part->damageScale = ((struct PoseTable *)poseEntry)->value2A;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = gWorld->slots[HERO_SLOT_B];
@@ -869,7 +869,7 @@ void enter_body_speed_z_step(struct Actor *body)
  * slot50 and count, sets hero_b_place_with_effect as the state, and schedules the pose task. */
 u32 hero_pair_setup_pose(struct Actor *body)
 {
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
     struct ActorPart *data = body->part;
     struct Actor *partner;
     struct Actor *body_a;

@@ -2,6 +2,7 @@
  * display setup. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/part_template.h"
 #include "struct/state_owner.h"
 #include "struct/world_obj.h"
@@ -153,7 +154,6 @@ struct WorkResults
     u8 rewardFlags[4]; /* give_reward's flag for rewards[i] */
     u16 rewards[4];    /* kind << 7 | index; gWorld flags2BE bits 3-5 of them */
 };
-extern u8 *gParty;
 
 /* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
  * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the
@@ -605,7 +605,7 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
     void (*next)(struct StateOwner *);
 
     broIndex = ~((struct WorldObj *)gWorld->fig[0])->animIndex;
-    hero = (struct BroStats *)(gParty + broIndex * 60);
+    hero = &gParty->bros[broIndex];
     hero->hp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->hp;
     hero->bp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
     if (hero->hp == 0)
@@ -615,7 +615,7 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
     if ((struct WorldObj *)gWorld->fig[1] != NULL)
     {
         broIndex = ~((struct WorldObj *)gWorld->fig[1])->animIndex;
-        hero = (struct BroStats *)(gParty + broIndex * 60);
+        hero = &gParty->bros[broIndex];
         hero->hp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->hp;
         hero->bp = ((struct WorldObj *)gWorld->slots[broIndex + 6])->unkFC;
         if (hero->hp == 0)

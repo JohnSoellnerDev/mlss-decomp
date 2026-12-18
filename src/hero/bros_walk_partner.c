@@ -2,6 +2,7 @@
  * partner states. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/hero_sprite_bits.h"
 #include "struct/world.h"
@@ -1308,7 +1309,6 @@ void hero_a_step_stage_fx(struct Actor *body)
 
 /* HeroSprite.flags bit 3: the current animation has finished. */
 #define HERO_SPRITE_ANIM_DONE 8
-extern u8 *gParty;
 
 
 
@@ -1505,7 +1505,7 @@ u32 pair_start_pose(struct Actor *body)
     s32 poseIndex;
     u8 *partyRecord;
     struct World *world;
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
 
     data = body->part;
     poseIndex = data->slot;
@@ -1556,9 +1556,9 @@ void hero_b_on_object(struct Actor *body)
 
     gWorld->unk0E = 1;
     world = gWorld;
-    flagBit13 = ((*(u32 *)(gParty + 8) << 14) >> 27) & 1;
-    fieldLow = gParty[0xB] >> 6;
-    fieldHigh = gParty[0xC];
+    flagBit13 = ((*(u32 *)((u8 *)gParty + 8) << 14) >> 27) & 1;
+    fieldLow = ((u8 *)gParty)[0xB] >> 6;
+    fieldHigh = ((u8 *)gParty)[0xC];
     flagBit31 = ((((fieldHigh & 0xF) << 2) | fieldLow) >> 1) & 1;
     modeBits = (flagBit13 + (flagBit31 << 1)) << 6;
     world->mode.byte = (world->mode.byte & 0x3F) | modeBits;

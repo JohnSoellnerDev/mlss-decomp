@@ -2,6 +2,7 @@
  * chain is linked. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/hero_sprite_bits.h"
@@ -31,7 +32,6 @@
 #include "globals.h"
 
 
-extern u8 *gParty;
 
 /* Starts a hero pair like hero_pair_start: the pose value comes from the party entry of the body's pose
  * index, both hero bodies (A and B) share the partner and animation and get their counters and frame
@@ -45,7 +45,7 @@ u32 hero_pair_start_with_pose(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
 
-    record = gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
+    record = (u8 *)gParty - ((((body->part->slot << 4) - body->part->slot) << 2) + 0x3C);
     data = body->part;
     data->damageScale = *(u16 *)(record + 0x2A);
     hero_a_body = &gWorld->slots[HERO_SLOT_A]->body;
@@ -100,8 +100,8 @@ void hero_pair_place_both_tracked(struct Actor *body)
     world->unk0E = 7;
     /* world mode bits 6-7 from the low bits of the party flags at 0x47 and 0x49 */
     gWorld->mode.bits.hi2 =
-        (((struct PoseByte47 *)&gParty[0x47])->low6 & 1)
-        + (((struct PoseByte49 *)&gParty[0x49])->high6 & 1) * 2;
+        (((struct PoseByte47 *)(u8 *)gParty + 0x47)->low6 & 1)
+        + (((struct PoseByte49 *)(u8 *)gParty + 0x49)->high6 & 1) * 2;
     set_slot_value(0x53, -1);
 
     /* hero A */

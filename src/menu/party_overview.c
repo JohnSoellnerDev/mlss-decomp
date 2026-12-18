@@ -16,7 +16,6 @@
 #include "menu/party_overview.h"
 
 
-extern struct Party *gParty;
 
 /* Party overview screen: the play time (hours:minutes:seconds from the frame counter, or 99:59 once it is too big), the three party members' HP, BP and portraits, and the list of stored items, all as OAM sprites. Returns the next free OAM index. */
 u32 draw_party_overview(u8 *screen, u32 oam)

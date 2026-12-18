@@ -413,7 +413,6 @@ struct SyncSub
     u8 flags35B;
 };
 
-extern u8 *gParty;
 
 struct SyncPair
 {
@@ -587,12 +586,12 @@ void update_sub_objects(struct SyncPair *pair)
     else
     {
         if ((pair->subs[0]->flags35B & 0x78) == 0 && pair->subs[0]->unk4 == 0
-            && ((struct Party *)gParty)->bros[pair->subs[0]->group].hp <= 1)
+            && gParty->bros[pair->subs[0]->group].hp <= 1)
             obj_start_state_4((struct Obj *)pair->subs[0]);
         else if (pair->subs[0]->flags35A & 4)
             obj_update_stage3_id((struct UnitObj *)pair->subs[0]);
         if ((pair->subs[1]->flags35B & 0x78) == 0 && pair->subs[1]->unk4 == 0
-            && ((struct Party *)gParty)->bros[pair->subs[1]->group].hp <= 1)
+            && gParty->bros[pair->subs[1]->group].hp <= 1)
             obj_start_state_4((struct Obj *)pair->subs[1]);
         else if (pair->subs[1]->flags35A & 4)
             obj_update_stage3_id((struct UnitObj *)pair->subs[1]);

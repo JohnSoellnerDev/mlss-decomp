@@ -2,6 +2,7 @@
  * effects. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/actor.h"
@@ -25,7 +26,6 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 
-extern u8 *gParty;
 
 /* Starts the pose for both heroes of the pair: reads the pose value from the party record, gives the
    partner and both heroes the same animation, partner and frame, and resets their counters. Then it
@@ -40,7 +40,7 @@ s32 hero_pair_start_c(struct Actor *body)
     s32 pose;
     u8 *poseRecord;
     struct World *world;
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
 
     data = body->part;
     pose = data->slot;
@@ -90,8 +90,8 @@ void hero_pair_place_mirror(struct Actor *body)
     gWorld->unk0E = 2;
     /* world mode bits 6-7 from a party flag bit at 0xA and one at 0xC */
     gWorld->mode.bits.hi2 =
-        (((struct PartyByteA *)&gParty[0xA])->high6 & 1)
-        + ((((u32)*(u16 *)(gParty + 0xC) << 22) >> 26) & 1) * 2;
+        (((struct PartyByteA *)(u8 *)gParty + 0xA)->high6 & 1)
+        + ((((u32)*(u16 *)((u8 *)gParty + 0xC) << 22) >> 26) & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);

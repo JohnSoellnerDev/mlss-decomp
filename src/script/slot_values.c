@@ -1,6 +1,7 @@
 /* Reads and writes slot values and positions for scripts, plus world flags and item rewards. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/level_exp.h"
 #include "struct/owner.h"
 #include "struct/bro_stats.h"
@@ -126,7 +127,6 @@ struct WorkHits
     u16 hitKeys[4];
     u8 hitCounts[4];
 };
-extern u8 *gParty;
 
 /* A slot index below WORLD_SLOT_COUNT is an object of gWorld->slots; the others are objects of
    gWorkBuf, WORK_SLOT_OBJ_SIZE bytes each, indexed from gWorkBuf + WORK_SLOT_OBJS. */
@@ -222,7 +222,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     default:
         if (ownerKey < 0)
         {
-            struct BroStats *member = (struct BroStats *)gParty - ownerKey - 1;
+            struct BroStats *member = gParty->bros - ownerKey - 1;
 
             switch (field)
             {
@@ -247,7 +247,7 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
             case 0x16:
                 return member->exp;
             case 0x17:
-                return *(u16 *)(gParty + 0x88);
+                return gParty->coins;
             case 0x1B:
                 return gLevelExpTable[~ownerKey][member->level - 1].exp;
             }
@@ -351,16 +351,16 @@ u32 apply_slot_reward(u16 id, u16 amount)
     switch (id >> 7)
     {
     case 1:
-        addr = gParty + 0xBA + (id & 0x7F);
+        addr = &gParty->gearCCount[id & 0x7F];
         break;
     case 2:
-        addr = gParty + 0xF2 + (id & 0x7F);
+        addr = &gParty->gearCount[id & 0x7F];
         break;
     case 3:
-        addr = gParty + 0xAA + (id & 0x7F);
+        addr = &gParty->pieces[id & 0x7F];
         break;
     case 6:
-        addr = gParty + 0x12A + (id & 0x7F);
+        addr = &gParty->gear8Count[id & 0x7F];
         break;
     case 4:
         result = ((u32 (*)(u8, s16))change_item_count)(id, amount);
@@ -398,17 +398,17 @@ static inline void bro_recalc(u8 *bro)
 {
     if (bro != 0 && bro[0x12C] == 0x19)
     {
-        s32 first = (gParty[0x8A] != 0xFF) ? gParty[0x8A] * 0x33 : 0;
+        s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
         s32 sum = first;
         struct BroStats *member;
         u32 stat;
 
-        if (gParty[0x8B] != 0xFF)
-            sum += (u16)(gParty[0x8B] * 0x33);
-        if (gParty[0x8C] != 0xFF)
-            sum += (u16)(gParty[0x8C] * 0x4C);
-        member = (struct BroStats *)gParty + ~*(s16 *)(bro + 0xEC);
-        stat = member->stache + ((gParty[0x8D] != 0xFF) ? sum + gParty[0x8D] * 0x66 : sum) / 0x100;
+        if (gParty->items[1] != 0xFF)
+            sum += (u16)(gParty->items[1] * 0x33);
+        if (gParty->items[2] != 0xFF)
+            sum += (u16)(gParty->items[2] * 0x4C);
+        member = gParty->bros + ~*(s16 *)(bro + 0xEC);
+        stat = member->stache + ((gParty->items[3] != 0xFF) ? sum + gParty->items[3] * 0x66 : sum) / 0x100;
         *(u16 *)(bro + 0x108) = stat;
         if ((s16)stat > 999)
             *(u16 *)(bro + 0x108) = 999;
@@ -424,7 +424,7 @@ static inline void bro_recalc_both(void)
 u32 change_item_count(u8 index, s16 amount)
 {
   u8 *entry = gWorld->table32C;
-  u8 *counters = gParty + 0x8A;
+  u8 *counters = gParty->items;
   s16 left = gWorld->count2;
   u8 *counter;
   for (; left != 0; left--, entry++)

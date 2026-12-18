@@ -2,6 +2,7 @@
  * the step ends that set each pose. */
 
 #include "global.h"
+#include "struct/party.h"
 #include "struct/hero_work.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
@@ -27,7 +28,6 @@
 #include "gfx/model_parts.h"
 #include "globals.h"
 
-extern u8 *gParty;
 
 /* Starts a hero pair like hero_pair_start: the pose value comes from the party entry, both hero bodies
  * (A and B) share the partner and animation and get their counters and frame scale reset, then the
@@ -42,7 +42,7 @@ s32 pair_start_pose_then_place(struct Actor *body)
     s32 pose;
     u8 *record;
     struct World *world;
-    u8 **party = &gParty;
+    u8 **party = (u8 **)&gParty;
 
     data = body->part;
     pose = data->slot;
