@@ -16,6 +16,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "globals.h"
+#include "struct/oam_entry.h"
 
 /* TileObj.unk0: bit 6 set when the object has a real sprite; bits 3-5 its kind
    (kind - 2 indexes gAttachedSpriteProtoTable). TileObj.unk1 bits 3-5: its facing. */
@@ -988,14 +989,6 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
     }
   }
 }
-
-struct OamEntry
-{
-    u16 attr0;
-    u16 attr1;
-    u8 filler4[0xA];
-    u16 attrE;
-};
 
 struct Obj
 {

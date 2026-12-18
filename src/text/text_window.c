@@ -25,6 +25,8 @@
 #include "struct/slot_rect_u.h"
 #include "struct/slot_rec_flags12.h"
 #include "struct/slot_rec.h"
+#include "struct/slot_entry.h"
+#include "struct/slot_sprite.h"
 
 // SpriteRec.b43: the OAM bits emit_oam_entry takes from it (b42 bit 7 is attr1's vertical flip).
 struct SpriteRecOamBits
@@ -356,27 +358,6 @@ void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *r
 }
 
 
-struct SlotObj
-{
-    u16 x;
-    u16 y;
-    u8 filler4[0xA];
-    u16 unkE; /* draw order: 0x7FFF - y, so lower sprites are drawn in front */
-};
-
-/* One of the 4 sprite slots of a slot table (init_slot_table, claim_table_slot). */
-struct SlotEntry
-{
-    struct SlotObj *obj;
-    u16 baseX;    /* the sprite's position: base + offset (update_slot_bounds) */
-    u16 baseY;
-    u16 offsetX;  /* the camera offset of the entity it follows */
-    u16 offsetY;
-    u8 objIndex;  /* the slot object the sprite follows while `follow` is set */
-    u8 lifetime;  /* frames left (slot_countdown), 0: until cleared */
-    u8 follow;
-    u8 inUse;
-};
 
 /* What SlotState's unk4 points at (see struct TextObj in effect/particle_points.c). */
 struct TextObj
@@ -491,7 +472,7 @@ u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
     u8 lifetime;
 {
     struct SlotEntry *entry;
-    struct SlotObj *obj;
+    struct SlotSprite *obj;
     s16 i;
 
     i = 0;
@@ -514,7 +495,7 @@ u8 claim_table_slot(table, objIndex, record, follow, x, y, lifetime)
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b45 = 1;
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b23 = 1;
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b01 = 1;
-            obj->unkE = 0;
+            obj->depth = 0;
             sprite_update_cd0((struct ObjNode *)obj);
             return i;
         }
@@ -893,7 +874,7 @@ void update_slot_bounds(u8 **table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = *table;
-    struct SlotObj *obj;
+    struct SlotSprite *obj;
     struct SlotEntry *entry;
     u32 y;
 
@@ -905,7 +886,7 @@ void update_slot_bounds(u8 **table, u8 idx)
     base = (u8 *)(u32)entry->baseY;
     y += (u32)base;
     obj->y = y;
-    obj->unkE = 0x7FFF - y;
+    obj->depth = 0x7FFF - y;
 }
 
 /* Counts down the lifetime of slot idx in a slot table (16-byte entries). Returns 0 if the slot is not in

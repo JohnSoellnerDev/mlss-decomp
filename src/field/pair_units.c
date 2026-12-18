@@ -13,21 +13,7 @@
 #include "field/obj_motion.h"
 #include "struct/sub_table338.h"
 #include "struct/gfx_task.h"
-
-struct PairFrames
-{
-    u8 count;
-    u8 filler1;
-    u8 frame;
-    u8 filler3;
-    u16 keys4;
-    u8 filler6[0x10 - 0x6];
-    u8 cnt10;
-    u8 cnt11;
-    u8 filler12[0x16 - 0x12];
-    u8 lo16 : 7;
-    u8 bit16_7 : 1;
-};
+#include "struct/pair_frames.h"
 
 struct PairSub
 {

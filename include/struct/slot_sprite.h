@@ -10,7 +10,7 @@ struct SlotSprite
     s16 x;
     s16 y;
     u8 filler4[0xE - 0x4];
-    u16 unkE;
+    u16 depth; /* draw order: 0x7FFF - y, so lower sprites are drawn in front */
     u8 b0_10 : 1;
     u8 b1_5_10 : 5;
     u8 b6_7_10 : 2;

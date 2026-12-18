@@ -29,6 +29,8 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/obj_bit5.h"
+#include "struct/point_xy.h"
 
 
 /* A sprite that slides in from the left, holds, then slides out to the right (obj_anim_fall_step). */
@@ -2897,13 +2899,6 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
 
 struct CamPos;
 
-struct ObjBit5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 struct SceneObj
 {
     struct ObjCore *core;
@@ -2931,12 +2926,6 @@ struct SceneObj
     struct SceneObj *unk3C;
     struct SubObj *unk40;   /* sub-sprite object from create_obj_de4, released on reset */
     s32 unk44;
-};
-
-struct Pair
-{
-    s32 unk00;
-    s32 unk04;
 };
 
 struct ClassObj
@@ -3026,10 +3015,10 @@ struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
 }
 
 /* Sets up a scene object from a pair: both its unk04 and unk0C get the first value, unk08 and unk10 the second, and its unk14, unk18 and unk24 counters are cleared. */
-void obj_init_from_pair_b(struct SceneObj *obj, struct Pair *pair)
+void obj_init_from_pair_b(struct SceneObj *obj, struct PointXY *pair)
 {
-    s32 second = pair->unk04;
-    s32 first = pair->unk00;
+    s32 second = pair->y;
+    s32 first = pair->x;
     obj->unk04 = first;
     obj->unk08 = second;
     obj->unk0C = first;
@@ -3156,10 +3145,10 @@ s32 obj_pos_less_than_limit(struct SceneObj *obj)
 
 /* Copies a pair into a scene object: unk04 and unk0C get the pair's first value, unk08 and unk10 its second.
    The same as obj_init_from_pair_b without clearing the counters. */
-void obj_copy_pair(struct SceneObj *obj, struct Pair *pair)
+void obj_copy_pair(struct SceneObj *obj, struct PointXY *pair)
 {
-    s32 second = pair->unk04;
-    s32 first = pair->unk00;
+    s32 second = pair->y;
+    s32 first = pair->x;
     obj->unk04 = first;
     obj->unk08 = second;
     obj->unk0C = first;
@@ -3437,10 +3426,10 @@ s32 pool_first_free_slot(struct GameState *game)
    trans_place_cam_obj helper in this file. */
 void transition_place_camera_obj(struct GameState *game)
 {
-    struct Pair pos;
+    struct PointXY pos;
     s32 *p;
-    pos = *(struct Pair *)&game->charA->x;
-    p = &pos.unk00;
+    pos = *(struct PointXY *)&game->charA->x;
+    p = &pos.x;
     p[0] -= game->camX;
     p[1] -= game->camY;
     obj_place_on_screen((struct Obj *)game->camTarget, (struct CamXY *)p);

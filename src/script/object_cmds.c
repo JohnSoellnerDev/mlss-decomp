@@ -24,6 +24,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "globals.h"
+#include "struct/slot_entry.h"
 
 struct ObjList
 {
@@ -773,20 +774,6 @@ void *init_obj_slot_table(u8 **out)
     return out;
 }
 
-/* One of the 4 sprite slots of a slot table (init_obj_slot_table). */
-struct SlotEntry
-{
-    struct SlotSprite *obj;
-    u16 baseX;    /* the sprite's position: base + offset */
-    u16 baseY;
-    u16 offsetX;
-    u16 offsetY;
-    u8 objIndex;  /* the slot object the sprite follows while `follow` is set */
-    u8 lifetime;  /* frames left, 0: until cleared */
-    u8 follow;
-    u8 inUse;
-};
-
 /* Puts a new sprite into the first free slot of a slot table: loads its record, places it at
    baseX, baseY with the given lifetime and makes it visible. Returns the slot index, or 0xFF if all 4 are in use. */
 u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 baseY, u8 lifetime)
@@ -819,7 +806,7 @@ u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 
             ((struct FlagPairs *)&sprite->flags1F)->b45 = 1;
             ((struct FlagPairs *)&sprite->flags1F)->b23 = 1;
             ((struct FlagPairs *)&sprite->flags1F)->b01 = 1;
-            sprite->unkE = 0;
+            sprite->depth = 0;
             sprite_entry_update((struct SpriteEnt *)sprite);
             return slot;
         }

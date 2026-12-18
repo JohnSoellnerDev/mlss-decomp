@@ -9,7 +9,6 @@
 #include "struct/slot_entry.h"
 #include "struct/slot_sprite.h"
 #include "struct/part_template.h"
-#include "struct/slot_pos.h"
 #include "struct/script_thread.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -1081,13 +1080,13 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = *table;
-    struct SlotPos *sprite;
+    struct SlotSprite *sprite;
     struct SlotEntry *entry;
     u32 y;
 
     base += off;
     entry = (struct SlotEntry *)base;
-    sprite = (struct SlotPos *)entry->obj;
+    sprite = entry->obj;
     sprite->x = entry->baseX + entry->offsetX;
     y = entry->offsetY;
     base = (u8 *)(u32)entry->baseY;
@@ -2450,13 +2449,13 @@ void slot_reload_record(unused0, idx, record)
     if (sprite != NULL)
     {
         u8 flip = sprite->flip;
-        u16 savedE = sprite->unkE;
+        u16 savedE = sprite->depth;
         u32 saved5C = sprite->unk5C;
         u32 saved60 = sprite->unk60;
         u8 bit29 = sprite->bit1_29;
         obj_load_record((struct RecObj *)sprite, sprite->action, (s16)record, (void (*)(void *, s32))0, 0);
         sprite->flip = flip;
-        sprite->unkE = savedE;
+        sprite->depth = savedE;
         sprite->unk5C = saved5C;
         sprite->unk60 = saved60;
         sprite->bit1_29 = bit29;

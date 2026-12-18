@@ -40,20 +40,8 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-
-
-struct ObjBit5
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
-struct Pair
-{
-    s32 unk00;
-    s32 unk04;
-};
+#include "struct/obj_bit5.h"
+#include "struct/point_xy.h"
 
 
 /* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
@@ -240,10 +228,10 @@ void cam_scroll_anim(struct CamObj *cam, u8 enable)
 /* Camera update for a followed point: clamps the camera offset so the point plus the offset stays on screen,
    runs the vertical wobble (cam_start_wobble) along a cosine until its phase passes 0xFF, sets the
    scroll to -(point + offset) and, during vblank, rebuilds the per-line table. */
-void cam_follow_target(struct CamObj *cam, struct Pair *target)
+void cam_follow_target(struct CamObj *cam, struct PointXY *target)
 {
-    s32 x = cam->unk508 + target->unk00;
-    s32 y = cam->unk50C + target->unk04;
+    s32 x = cam->unk508 + target->x;
+    s32 y = cam->unk50C + target->y;
     u16 phase;
     s32 step;
     s32 nextPhase;
@@ -251,19 +239,19 @@ void cam_follow_target(struct CamObj *cam, struct Pair *target)
 
     if (x > SCREEN_WIDTH << 8)
     {
-        cam->unk508 = (SCREEN_WIDTH << 8) - target->unk00;
+        cam->unk508 = (SCREEN_WIDTH << 8) - target->x;
     }
     else if (x < 0)
     {
-        cam->unk508 = -target->unk00;
+        cam->unk508 = -target->x;
     }
     if (y > SCREEN_HEIGHT << 8)
     {
-        cam->unk50C = (SCREEN_HEIGHT << 8) - target->unk04;
+        cam->unk50C = (SCREEN_HEIGHT << 8) - target->y;
     }
     else if (y < 0)
     {
-        cam->unk50C = -target->unk04;
+        cam->unk50C = -target->y;
     }
     phase = cam->unk518;
     if ((s16)cam->unk518 > 0)
@@ -285,8 +273,8 @@ void cam_follow_target(struct CamObj *cam, struct Pair *target)
         cam->unk508 += cam->unk510;
         cam->unk50C += (s16)cam->unk514;
     }
-    cam->unk500 = -(target->unk00 + cam->unk508);
-    cam->unk504 = -(target->unk04 + cam->unk50C);
+    cam->unk500 = -(target->x + cam->unk508);
+    cam->unk504 = -(target->y + cam->unk50C);
     if (REG_VCOUNT >= SCREEN_HEIGHT)
     {
         cam_build_line_table(cam, target);
@@ -297,10 +285,10 @@ void cam_follow_target(struct CamObj *cam, struct Pair *target)
    cam->unk530 around the point pos, offset by the camera. Scanlines outside
    the circle are masked; inside, each line gets its left and right edges.
    The table is written over cam, which holds it as HblankLine entries. */
-void cam_build_line_table(struct CamObj *cam, struct Pair *pos)
+void cam_build_line_table(struct CamObj *cam, struct PointXY *pos)
 {
-    s32 cx = (pos->unk00 + cam->unk508) >> 8;
-    s32 cy = (pos->unk04 + cam->unk50C) >> 8;
+    s32 cx = (pos->x + cam->unk508) >> 8;
+    s32 cy = (pos->y + cam->unk50C) >> 8;
     s32 r = (cam->unk52C * (cam->unk530 / 256)) / 256;
     s32 i;
     struct HblankLine *lines = (struct HblankLine *)cam;
@@ -340,10 +328,10 @@ void cam_start_scroll_to(struct CamObj *cam, s32 radius)
 /* Builds the camera's line table as if the target were at the origin (0, 0). */
 void call_zeroed_arg_block_b(struct CamObj *cam)
 {
-    struct Pair origin;
+    struct PointXY origin;
 
-    origin.unk04 = 0;
-    origin.unk00 = 0;
+    origin.y = 0;
+    origin.x = 0;
     cam_build_line_table(cam, &origin);
 }
 
@@ -370,7 +358,7 @@ void cam_start_wobble(struct CamObj *cam, s32 step)
 
 /* Returns 1 when the target point lies within three quarters of the camera's window radius
    (scaled by its factor) from the origin point, offset by the camera's pan; 0 otherwise. */
-s32 cam_target_within_range(struct CamObj *cam, struct Pair *target, struct Pair *origin)
+s32 cam_target_within_range(struct CamObj *cam, struct PointXY *target, struct PointXY *origin)
 {
     s32 originX;
     s32 originY;
@@ -381,10 +369,10 @@ s32 cam_target_within_range(struct CamObj *cam, struct Pair *target, struct Pair
     s32 dist;
     s32 *factor;
 
-    originX = origin->unk00 + cam->unk508;
-    originY = origin->unk04 + cam->unk50C;
-    dx = target->unk00 - originX;
-    dy = target->unk04 - originY;
+    originX = origin->x + cam->unk508;
+    originY = origin->y + cam->unk50C;
+    dx = target->x - originX;
+    dy = target->y - originY;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     factor = &cam->unk52C;
     radius = cam->unk530 / 0x100 * *factor;
@@ -401,17 +389,17 @@ s32 cam_target_within_range(struct CamObj *cam, struct Pair *target, struct Pair
     return 0;
 }
 
-void cam_setup_relative(struct CamObj *cam, struct Pair *target, struct Pair *anchor, s32 zoom)
+void cam_setup_relative(struct CamObj *cam, struct PointXY *target, struct PointXY *anchor, s32 zoom)
 {
     /* Sets the camera's zoom and makes its offset relative to the anchor point: the offset becomes
        target - anchor, the line table is rebuilt around the anchor and scrolling is enabled. */
-    struct Pair *offset;
+    struct PointXY *offset;
 
     cam->unk52C = zoom;
-    offset = (struct Pair *)&cam->unk508;
+    offset = (struct PointXY *)&cam->unk508;
     *offset = *anchor;
-    offset->unk00 = target->unk00 - offset->unk00;
-    cam->unk50C = target->unk04 - cam->unk50C;
+    offset->x = target->x - offset->x;
+    cam->unk50C = target->y - cam->unk50C;
     cam_build_line_table(cam, anchor);
     cam_enable_scroll(cam);
 }
@@ -1097,7 +1085,7 @@ s32 transition_scene_step(struct TransScene *game)
             *(struct StepPos *)pos = *(struct StepPos *)&((struct StepChar *)game->heroA)->x;
             pos[0] -= game->scrollX;
             pos[1] -= game->scrollY;
-            cam_follow_target(game->cam, (struct Pair *)pos);
+            cam_follow_target(game->cam, (struct PointXY *)pos);
         }
         obj_update_y_limit((struct TransObj *)game->heroA, (struct TileObj *)game->tileBufs[0]);
     }
@@ -1204,7 +1192,7 @@ s32 transition_scene_step(struct TransScene *game)
             }
             break;
         case 9:
-            if (cam_target_within_range(game->cam, (struct Pair *)(&obj->x), (struct Pair *)(&((struct StepChar *)game->heroA)->x)))
+            if (cam_target_within_range(game->cam, (struct PointXY *)(&obj->x), (struct PointXY *)(&((struct StepChar *)game->heroA)->x)))
                 obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 7);
             if (obj_overlap_box((struct ClassObj *)game->objects[i], (struct ClassObj *)game->heroA))
             {
@@ -2184,7 +2172,7 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, struct TileObj *ground, u16 g
         }
         else if (obj->state == APPROACH_CHASE)
         {
-            if (cam_target_within_range(GAME_CAM1, (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
+            if (cam_target_within_range(GAME_CAM1, (struct PointXY *)(&obj->x), (struct PointXY *)(&LEAD_CHAR->x)) != 0)
             {
                 obj_set_dir_to_char_a((struct TransObj *)obj);
             }
@@ -2221,7 +2209,7 @@ u32 obj_cmd_approach_char(struct ApproachObj *obj, struct TileObj *ground, u16 g
         }
         else if (obj->state == APPROACH_BOUNCE)
         {
-            if (cam_target_within_range(GAME_CAM1, (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
+            if (cam_target_within_range(GAME_CAM1, (struct PointXY *)(&obj->x), (struct PointXY *)(&LEAD_CHAR->x)) != 0)
             {
                 obj_set_dir_to_char_a((struct TransObj *)obj);
             }
@@ -2759,7 +2747,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         break;
     }
     case 6:
-        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) == 0)
+        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct PointXY *)(&obj->x), (struct PointXY *)(&LEAD_CHAR->x)) == 0)
         {
             obj_set_sprite_kind((struct TransObj *)obj, 2);
             obj->unk24 = 2;
@@ -2793,7 +2781,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
+        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct PointXY *)(&obj->x), (struct PointXY *)(&LEAD_CHAR->x)) != 0)
         {
             obj->unk40 = 0;
             obj_set_sprite_kind((struct TransObj *)obj, 7);
@@ -3695,7 +3683,7 @@ s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
     pos.x -= scene->scrollX;
     rel = &pos;
     rel->y -= scene->scrollY;
-    cam_setup_relative(scene->cam, (struct Pair *)(&ref), (struct Pair *)rel, 0x7E);
+    cam_setup_relative(scene->cam, (struct PointXY *)(&ref), (struct PointXY *)rel, 0x7E);
     cam_enable_scroll(scene->cam);
     set_slot_target(0, 1, -1);
     REG_IME = 0;
@@ -3769,7 +3757,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         {
             scene->flags |= 1;
             cam_set_factor(scene->cam, step->radius >> 8);
-            cam_build_line_table(scene->cam, (struct Pair *)(&scene->heroA->posX));
+            cam_build_line_table(scene->cam, (struct PointXY *)(&scene->heroA->posX));
             scene->cam->unk508 += step->stepX;
             scene->cam->unk50C += step->stepY;
             step->radius -= step->shrink;

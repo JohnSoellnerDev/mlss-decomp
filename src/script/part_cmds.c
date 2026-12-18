@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/owner_obj.h"
 #include "struct/slot_table.h"
-#include "struct/slot_pos.h"
+#include "struct/slot_sprite.h"
 #include "gfx/sprite_objects.h"
 #include "script/object_cmds.h"
 #include "script/part_cmds.h"
@@ -648,7 +648,7 @@ void slot_place_sprite(struct SlotTable *table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = table->entries;
-    struct SlotPos *sprite;
+    struct SlotSprite *sprite;
     struct SlotEntry *entry;
     u32 pos;
 

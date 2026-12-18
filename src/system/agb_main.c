@@ -19,6 +19,7 @@
 #include "sound/sound_driver.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/anim_task.h"
 
 
 extern u32 gIrqHandlerTable[];
@@ -2813,16 +2814,6 @@ struct Bits28
 {
     u8 lo2 : 2;
     u8 hi6 : 6;
-};
-
-struct AnimTask
-{
-    u8 filler0[0x18];
-    const u8 *unk18;
-    void *unk1C;
-    u16 unk20;
-    u8 filler22[6];
-    u8 unk28;
 };
 
 struct Bits18b
