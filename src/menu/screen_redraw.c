@@ -19,22 +19,11 @@
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "menu/item_use.h"
+#include "menu/party_stats.h"
 #include "menu/screen_redraw.h"
 #include "system/agb_main.h"
 #include "system/save_game.h"
 #include "globals.h"
-
-u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
-
-u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
-
-
-
-
-u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-u16 *draw_party_stats_2(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 force);
-u16 *draw_markers(u16 *oam, u8 cur, u8 other);
-u16 *draw_stat(u16 *oam, u8 member, u8 stat);
 
 /* The member status page of a menu screen. */
 struct StatusScreen
@@ -478,8 +467,6 @@ extern struct ScreenTextList *gScreenRedrawLangList[];
 
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
 
-/* Shadows of the display registers, copied to the hardware each frame. */
-extern u8 window_irq_callback[];
 
 
 /* One step of the screen's slider. State 1 moves it down to 0 (then state 2, result 1),
