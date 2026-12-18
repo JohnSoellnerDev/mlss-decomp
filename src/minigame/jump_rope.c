@@ -4769,7 +4769,7 @@ struct ObjWithVt
 {
     u8 filler0[0xC];
     struct ObjVtable *vtable;
-    struct ChildObj *child10;
+    struct Sprite *sprite;
 };
 
 // The player-steered pair of parts (GridLinesObj in this file), the fields obj_run_phases uses.
@@ -5107,7 +5107,7 @@ void obj_run_phases(struct PhaseScreen *s)
             {
                 u32 owner = (u32)s->list;
 
-                if (((struct ObjWithVt *)node)->child10->flags12 & 0x10)
+                if (((struct ObjWithVt *)node)->sprite->flags.byte & 0x10)
                 {
                     obj_list_unlink((struct ObjList *)owner, (struct Obj *)node);
                     ((struct ObjWithVt *)node)->vtable->slot8.fn(node + ((struct ObjWithVt *)node)->vtable->slot8.offset, 3);
@@ -5342,7 +5342,7 @@ void obj_run_substates(u8 *obj)
         {
             void *l = *(void **)(obj + 0x1C);
 
-            if (((struct ObjWithVt *)node)->child10->flags12 & 0x10)
+            if (((struct ObjWithVt *)node)->sprite->flags.byte & 0x10)
             {
                 obj_list_unlink(l, (struct Obj *)node);
                 ((struct ObjWithVt *)node)->vtable->slot8.fn(node + ((struct ObjWithVt *)node)->vtable->slot8.offset, 3);
@@ -5588,14 +5588,14 @@ void obj_children_destroy(struct ObjChildren *obj, u32 freeObj)
         heap_free_b(obj);
 }
 
-/* If the child (child10) has flag 0x10 set, takes obj out of the list and calls its vtable's
+/* If obj's sprite holds (flags bit 4), takes obj out of the list and calls its vtable's
  * slot 8 handler with message 3. */
 void obj_remove_if_child_flagged(struct ObjWithVt *obj, struct ObjList *list)
 {
-    struct ChildObj *child;
+    struct Sprite *sprite;
 
-    child = obj->child10;
-    if (child->flags12 & 0x10)
+    sprite = obj->sprite;
+    if (sprite->flags.byte & 0x10)
     {
         obj_list_unlink(list, (struct Obj *)obj);
         if (obj != NULL)

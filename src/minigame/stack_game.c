@@ -21,6 +21,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "struct/child_obj.h"
 
 struct DigitPanel;
 typedef u8 *(*InitBigFn)(void *, u32);
@@ -351,39 +352,6 @@ struct PlacedObj
     s32 unk50;
 };
 
-/* An object of the stack minigame (the stack, its pairs, parts and puffs): a class pointer, its sprite
-   and its parts. The field child objects (struct ChildObj) share much of this layout. */
-struct StackObj
-{
-    s32 kind;
-    u8 filler4[0x8 - 0x4];
-    struct StackObj *next;
-    u32 classC;
-    u8 *sprite;
-    u8 filler14[0x18 - 0x14];
-    s32 unk18;                  /* stack: x (8.8 fixed point) */
-    s32 unk1C;                  /* stack: y, bounces between 0x4000 and 0x8000 */
-    u8 filler20[0x2C - 0x20];
-    s32 unk2C;
-    struct ChildPart *part30;
-    struct ChildPart *part34;
-    struct PlacedObj *placed38;
-    u8 filler3C[0x48 - 0x3C];
-    struct ChildPart *part48;
-    u8 filler4C[0x60 - 0x4C];
-    s32 unk60;
-    s32 unk64;
-    u8 filler68[0x6C - 0x68];
-    struct ChildPart *part6C;   /* stack: upper part (frame 3) */
-    struct ChildPart *part70;   /* stack: lower part (frame 4) */
-    struct ChildPart *part74;   /* stack: side part (frame 9, or 0xC when mirrored) */
-    s32 unk78;                  /* stack: 1 idle, 2 spreading apart, 3 closing */
-    s32 unk7C;
-    s32 unk80;                  /* stack: y step per frame */
-    s32 unk84;                  /* stack: how far the upper part sits above y */
-    s32 unk88;                  /* stack: how far the lower part sits below y */
-    s32 unk8C;                  /* stack: side part wobble phase, 0 = still */
-};
 /* sprite byte 0x11 (its mirror bits) bit 6: drawn flipped horizontally */
 #define SPRITE_MIRROR_OFS 0x11
 #define SPRITE_MIRROR_FLIP 0x40
@@ -476,10 +444,10 @@ static inline struct ChildPart *pair_part_init(struct ChildPart *part, u32 frame
 }
 /* Sets up obj as a pair: its class, two parts (each added to partList), its
    sprite, and cleared state fields, then aims its children. Returns obj. */
-struct StackObj *obj_create_pair_children(struct StackObj *obj, void *partList)
+struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
 {
     obj_init_big((struct BigObj *)obj, 0);
-    obj->classC = (u32)gPairClass;
+    obj->vtable = (struct ObjVtable *)gPairClass;
     obj->part6C = pair_part_init(heap_alloc2(0x7C, 0, gHeapTagPairPart, 0), 1, 0x5000);
     list_insert(partList, (struct Obj *)obj->part6C);
     obj->part70 = pair_part_init(heap_alloc2(0x7C, 0, gHeapTagPairPartB, 0), 0, 0xA000);
@@ -498,7 +466,7 @@ struct StackObj *obj_create_pair_children(struct StackObj *obj, void *partList)
  * (speed +0x20 per frame up to 0x100), a released part falls back (-0x20 down to -0x200);
  * both then take a bounce step. Sets slot 97's flag while either button is held, then re-aims
  * the children. */
-void obj_step_child_speeds(struct StackObj *obj)
+void obj_step_child_speeds(struct ChildObj *obj)
 {
     struct ChildPart *part;
     s32 speed;
@@ -552,7 +520,7 @@ void obj_step_child_speeds(struct StackObj *obj)
  * upper one (also the sprite's rotation), the midpoint between them, and the two points one
  * unit either side of the midpoint along that line (1.0 = 0x4000). Both parts are then placed
  * at their positions, the lower one 0x2000 further down. */
-void obj_aim_children(struct StackObj *obj)
+void obj_aim_children(struct ChildObj *obj)
 {
     s32 dx, dy, len;
 
@@ -581,13 +549,13 @@ void obj_aim_children(struct StackObj *obj)
  * Right of the screen centre (x > 120 px) the upper and lower parts are mirrored and the side
  * part uses frame 0xC. It starts idle, closed, still, bouncing by `yStep` per frame.
  */
-struct StackObj *obj_create_stack(struct StackObj *obj, void *list, s32 x, s32 y, s32 yStep)
+struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y, s32 yStep)
 {
     u8 *upperSprite;
     u8 *lowerSprite;
 
     obj_init_big((struct BigObj *)obj, 2);
-    obj->classC = (u32)gStackClass;
+    obj->vtable = (struct ObjVtable *)gStackClass;
     obj->part6C = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagStackPart1, 0), 3);
     list_insert(list, (struct Obj *)obj->part6C);
     obj_create_sprite_10((struct Obj *)obj->part6C, 4, 0x5007, 0, 3, 2);
@@ -626,7 +594,7 @@ struct StackObj *obj_create_stack(struct StackObj *obj, void *list, s32 x, s32 y
  * (unk84 and unk88) by 0x100 a frame up to 0x1800, then state 0 (fully open); state 3 closes
  * it back to 0, then state 1 (idle). Finally places the parts.
  */
-void obj_move_child_step(struct StackObj *stack)
+void obj_move_child_step(struct ChildObj *stack)
 {
     s32 *ySpeed = &stack->unk80;
     s32 gap;
@@ -686,7 +654,7 @@ sync:
  * left (to the right when the stack is mirrored), nudged in by half a sine wave while the
  * wobble phase unk8C runs from 3 up to 0x80 (it stops at 0 again).
  */
-void obj_sync_children_pos(struct StackObj *stack)
+void obj_sync_children_pos(struct ChildObj *stack)
 {
     s32 phase;
     s32 offset;
@@ -1135,17 +1103,17 @@ void obj_step_stages(struct StageObj *game)
  * shrinking (state 3) and shakes, sound 0x40. The table's special result adds 60 to the timer at
  * +0x64 and shows part48 (clears bit 4 of its sprite's +0x12). Then the counter is drawn.
  */
-void obj_step_children(struct StackObj *obj)
+void obj_step_children(struct ChildObj *obj)
 {
-    struct StackObj *node;
-    struct StackObj *next;
+    struct ChildObj *node;
+    struct ChildObj *next;
     s32 points;
     struct ChildPart *part;
     struct PlacedObj *counter;
     u8 *sprite;
     s32 bits;
 
-    node = *(struct StackObj **)obj->unk1C;
+    node = *(struct ChildObj **)obj->unk1C;
     if (node == 0)
         goto place;
     do
@@ -1160,7 +1128,7 @@ void obj_step_children(struct StackObj *obj)
             obj_move_child_step(node);
             break;
         case 6:
-            points = obj_chase_step((void *)node, (void *)obj->unk1C, (struct ChaseLine *)obj->unk2C, obj->part30, obj->part34);
+            points = obj_chase_step((void *)node, (void *)obj->unk1C, (struct ChaseLine *)obj->unk2C, (struct ChildPart *)obj->table, obj->part34);
             if (points == (s8)gChaseReturnTable[2])
             {
                 obj->unk64 += 60;
@@ -1201,7 +1169,7 @@ void obj_step_children(struct StackObj *obj)
                 }
                 if (obj->unk60 == 0)
                 {
-                    part = obj->part30;
+                    part = (struct ChildPart *)obj->table;
                     if (part->unk78 == 0)
                     {
                         part->unk78 = 3;
@@ -1266,7 +1234,7 @@ void obj_step_stage2(struct StageObj *obj)
     if (bounce->unk70 > 0x100)
         bounce->unk70 = 0x100;
     obj_step_bounce((struct EffectObj *)bounce);
-    obj_aim_children((struct StackObj *)obj->partA);
+    obj_aim_children((struct ChildObj *)obj->partA);
     obj_script_step((struct BigObj *)obj->part30);
     obj_script_step((struct BigObj *)obj->part34);
     obj_place_children((struct DigitPanel *)obj->placed38, 0);
@@ -1388,8 +1356,8 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     }
-    obj_sync_children_pos((struct StackObj *)obj->part30);
-    obj_sync_children_pos((struct StackObj *)obj->part34);
+    obj_sync_children_pos((struct ChildObj *)obj->part30);
+    obj_sync_children_pos((struct ChildObj *)obj->part34);
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
@@ -1483,7 +1451,7 @@ void obj_spawn_phase(struct StageObj *obj)
         }
         break;
     }
-    obj_step_children((struct StackObj *)obj);
+    obj_step_children((struct ChildObj *)obj);
     if (obj->tick != 0)
     {
         obj->tick--;
@@ -1507,8 +1475,8 @@ void obj_spawn_phase(struct StageObj *obj)
    a new best), and slide the parts back out before the stage moves on. */
 void obj_step_stage4(struct StageObj *obj)
 {
-    struct StackObj *node;
-    struct StackObj *next;
+    struct ChildObj *node;
+    struct ChildObj *next;
     struct ChildPart *bounce;
     struct PlacedObj *placed;
     s32 chaseCount;
@@ -1532,10 +1500,10 @@ void obj_step_stage4(struct StageObj *obj)
     if (bounce->unk70 > limit)
         bounce->unk70 = limit;
     obj_step_bounce((struct EffectObj *)bounce);
-    obj_aim_children((struct StackObj *)obj->partA);
+    obj_aim_children((struct ChildObj *)obj->partA);
 
     chaseCount = 0;
-    node = *(struct StackObj **)obj->children;
+    node = *(struct ChildObj **)obj->children;
     while (node != 0)
     {
         next = node->next;
@@ -1677,8 +1645,8 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     }
-    obj_sync_children_pos((struct StackObj *)obj->part30);
-    obj_sync_children_pos((struct StackObj *)obj->part34);
+    obj_sync_children_pos((struct ChildObj *)obj->part30);
+    obj_sync_children_pos((struct ChildObj *)obj->part34);
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
