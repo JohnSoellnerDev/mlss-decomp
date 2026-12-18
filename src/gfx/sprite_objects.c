@@ -1060,7 +1060,7 @@ void task_release_obj(struct Task *task)
     struct Actor *obj = (struct Actor *)task->data;
     struct SpriteRecord *record;
 
-    release_object((struct ActorPart *)obj->part);
+    release_object(obj->part);
     obj->state = 0;
     obj->handler68 = 0;
     if (((struct SpriteRing *)obj->part)->kind == -1)

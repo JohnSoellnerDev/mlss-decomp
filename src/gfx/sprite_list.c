@@ -380,7 +380,7 @@ void sprite_frame_update(void)
                     ring->actor.spr->y += step[1];
                     for (child = ring->actor.link30; child != NULL; child = child->link30)
                     {
-                        if (child->flags.byte & 8)
+                        if (child->flags79 & 8)
                         {
                             child->spr->x += step[0];
                             child->spr->y += step[1];
@@ -1685,7 +1685,7 @@ void obj_release(struct Actor *obj)
                     {
                         struct Actor *next = child->child;
 
-                        if (child->flags79 & 8)
+                        if (child->flags.byte & 8)
                         {
                             obj_release(child);
                         }
