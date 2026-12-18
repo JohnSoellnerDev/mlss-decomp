@@ -28,120 +28,12 @@
 #include "agb/libagbsyscall.h"
 #include "struct/window_child.h"
 #include "struct/obj_list_head.h"
+#include "struct/map_loader_obj.h"
 #include "globals.h"
+#include "struct/window_obj.h"
 
 struct WindowObj;
 
-struct WindowGfx
-{
-    u8 filler0[0x1C];
-    s16 busy1C;
-    u8 filler1E[0x68 - 0x1E];
-    void *p68;
-    u8 filler6C[0x70 - 0x6C];
-    void *p70;
-    u8 filler74[0x78 - 0x74];
-    void *p78;
-};
-
-struct WindowObj
-{
-    u8 state;
-    u8 filler1[0x14 - 0x1];
-    struct MenuParent *parent14;
-    const void *cls18;
-    struct WindowChild *child1C;
-    void *menu20;
-    void *owner24;
-    struct WindowGfx *sub28;
-    void *buf2C;
-    struct SpriteRec *sprite30;
-    struct SpriteRec *sprite34;
-    struct SpriteRec *sprite38;
-    struct PageSprite *page3C;
-    void *icon40;
-    u8 filler44[0x4C - 0x44];
-    u32 words4C[2];
-    u32 unk54;
-    u32 words58[4];
-    u32 words68[7];
-    void *ptr84;
-    struct WindowSlide *slide88;
-    u8 list8C[26]; /* build_menu_list buffers */
-    u8 kindA6[56]; /* kind of each entry (index into gSymbolTable) */
-    u8 textDE[46]; /* char_menu_cell rows, picked by b19E bits 0-6 */
-    u8 text10C[44];
-    u8 text138[12];
-    u8 filler144[0x14A - 0x144];
-    u8 slideMax14A;
-    u8 slideStep14B;
-    u8 slideMin14C;
-    u8 b14D;
-    u8 b14E;
-    u8 state14F;
-    u8 unk150;
-    u8 flags151;
-    u8 redraw152;
-    u8 redraw153;
-    u8 byte154;
-    u8 b155;
-    u8 sub156;
-    u8 filler157[0x164 - 0x157];
-    u16 unk164;
-    u8 filler166;
-    u8 unk167;
-    u8 b168;
-    u8 filler169[0x16C - 0x169];
-    s32 size16C; /* size of the unpacked graphics in p174 */
-    u8 filler170[0x178 - 0x170];
-    s32 size178;
-    u16 vram17C;
-    u16 blend17E;
-    struct MenuKeys *keys180;
-    u16 shadow184; /* enabled keys before the window opened */
-    u8 unk186; /* key repeat delay before the window opened */
-    u8 unk187; /* key repeat rate before the window opened */
-    u8 b188;
-    u8 cursor189;
-    u8 count18A;
-    u8 symbol18B[3]; /* entry of each place (index into list8C), bit 7: chosen */
-    u8 row18E[3]; /* cursor row of each place */
-    u8 count191[3]; /* entries of each place */
-    u8 place194; /* place under the cursor */
-    u8 filler195;
-    u8 mark196; /* target of the chosen entry (0xFD both bros, 0xFF none) */
-    u8 rebuild197; /* the icon sprite has to be set up again */
-    u8 mode198; /* 0 rolling, 1 stopped, 2 holding */
-    u8 pick199; /* stat picked by the reel (0xFF: none) */
-    u8 pickPrev19A;
-    u8 timer19B;
-    u8 filler19C[0x19E - 0x19C];
-    u8 sel19E; /* category (bits 0-6), bit 7: the category is entered */
-    u8 side19F; /* page side */
-    u8 mode1A0; /* 0 browse, 1 switch page side, 2 open */
-    u8 counts1A1[3]; /* rows of each category */
-    u8 row1A4;
-    u8 column1A5;
-    u8 b1A6;
-    u8 filler1A7;
-    s32 path1A8; /* poll_spline_path outputs */
-    s32 path1AC;
-    s16 anim1B0[6];
-    u8 b1BC;
-    u8 b1BD;
-    u8 b1BE;
-    u8 area1BF[2]; /* area ids of the two map labels */
-    u8 labelWidth[2]; /* pixel width of each label, rounded up */
-    u8 labelX1C3[2];
-    u8 labelY1C5[2];
-    u8 filler1C7;
-    u16 h1C8[12];
-    void *screenGfx[11];
-    u8 filler20C[0x220 - 0x20C];
-    void *ptr220;
-    u8 filler224[0x258 - 0x224];
-    void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
-};
 
 struct MenuHead
 {
@@ -428,8 +320,8 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 12;
-            dma_copy_or_queue(obj->sub28->p70, (void *)0x06008000, 0x6000, 0x20, 0);
-            dma_copy_or_queue(obj->sub28->p68, (void *)0x0600E000, 0x1800, 0x20, 0);
+            dma_copy_or_queue(obj->sub28->tilesBuf, (void *)0x06008000, 0x6000, 0x20, 0);
+            dma_copy_or_queue(obj->sub28->tilemapBuf, (void *)0x0600E000, 0x1800, 0x20, 0);
                 if (obj->labelGfx[0] != NULL)
         cpu_fast_set((void *)(((u32)obj->labelGfx[0] + 0x1F) & ~0x1F), (void *)(0x06018000 - obj->labelWidth[0] * 8), obj->labelWidth[0] * 2);
     if (obj->labelGfx[1] != NULL)

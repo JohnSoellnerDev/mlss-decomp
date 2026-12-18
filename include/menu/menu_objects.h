@@ -3,18 +3,18 @@
 
 #include "global.h"
 
-struct MenuObj;
+struct MenuSpriteObj;
 struct MenuTable;
 struct PaletteFadeObj;
 struct ScreenObj;
 
 /* Menu object tasks: per-frame menu step, palette fades, sprite slots and the palette test screen. */
 
-void menu_obj_step(struct MenuObj *obj);
+void menu_obj_step(struct MenuSpriteObj *obj);
 void owner_method_noop(void);
-void menu_obj_teardown(struct MenuObj *obj, u32 kind);
-struct MenuObj *menu_obj_init_sprite_fade(struct MenuObj *obj, u8 kind, const void *tag);
-struct MenuObj *menu_obj_insert_sprite_class(struct MenuObj *obj, u8 kind, const void *tag);
+void menu_obj_teardown(struct MenuSpriteObj *obj, u32 kind);
+struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 kind, const void *tag);
+struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8 kind, const void *tag);
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
@@ -31,8 +31,8 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg);
 void screen_obj_update(struct ScreenObj *screen);
 void run_frame_hooks(void);
-void obj_toggle_1c(struct MenuObj *obj);
+void obj_toggle_1c(struct MenuSpriteObj *obj);
 void screen_obj_release(struct ScreenObj *obj, u32 kind);
-struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u8 *data);
+struct MenuSpriteObj *screen_child_init(struct MenuSpriteObj *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_MENU_MENU_OBJECTS_H */

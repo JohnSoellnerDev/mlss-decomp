@@ -23,40 +23,8 @@
 #include "globals.h"
 #include "struct/menu_task.h"
 #include "struct/menu_scene.h"
+#include "struct/menu_sprite_obj.h"
 
-
-struct MenuObj
-{
-    u8 filler0[0x8 - 0x0];
-    struct MenuTask *task;
-    u8 fillerC[0x14 - 0xC];
-    struct MenuObj *parent14;
-    const void *vtable;
-    u8 cursor1C;
-    u8 state1D;
-    u8 filler1E[0x20 - 0x1E];
-    struct MenuObj *child20;
-    void *child24;
-    struct MenuScene *scene;
-    struct MenuEntry *entry;
-    struct MenuOwner *owner;
-    u8 filler34[0x38 - 0x34];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    void (*callback)(struct MenuObj *);
-    void (*cb50)(struct MenuObj *);
-    u8 filler54[0x76 - 0x54];
-    u8 flags76;
-    u8 filler77[0x9C - 0x77];
-    s32 unk9C;
-    s32 unkA0;
-    s32 unkA4;
-    u8 fillerA8[0xAC - 0xA8];
-    u16 timerAC;
-    u16 stepAE;
-};
 
 /* MenuTable.unk32: palette fade flags. */
 #define PALETTE_FADE_NO_OBJ 1 /* no OBJ rows to fade */
@@ -96,7 +64,7 @@ extern const struct EntryRef *const gEntryLookup9[];
 extern const struct EntryRef *const gEntryLookupA[];
 
 
-static inline void menu_obj_release(struct MenuObj *obj)
+static inline void menu_obj_release(struct MenuSpriteObj *obj)
 {
     if (obj != 0) {
         obj->vtable = gMenuVtable;
@@ -117,7 +85,7 @@ static inline void menu_obj_release(struct MenuObj *obj)
  * menu, and up/down move the cursor with wrap-around. display_start_fade starts a palette fade (mode 4 =
  * fade out) on the fader in child24; display_fade_running returns 0 once it has finished.
  */
-void menu_obj_step(struct MenuObj *obj)
+void menu_obj_step(struct MenuSpriteObj *obj)
 {
     u16 pressed;
     s32 choice;
@@ -188,7 +156,7 @@ void owner_method_noop(void)
 
 /* Releases a menu object: points its vtable at gMenuVtable, frees the child task at +0x20 and the
  * child at +0x24 if they exist, then removes the object's own task with the given kind. */
-void menu_obj_teardown(struct MenuObj *obj, u32 kind)
+void menu_obj_teardown(struct MenuSpriteObj *obj, u32 kind)
 {
     obj->vtable = gMenuVtable;
     if (obj->child20 != NULL) {
@@ -202,9 +170,9 @@ void menu_obj_teardown(struct MenuObj *obj, u32 kind)
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
    sprite child (task kind 8, vtable gClassDd28, parent = obj) and its fade child (menu_obj_init). */
-struct MenuObj *menu_obj_init_sprite_fade(struct MenuObj *obj, u8 kind, const void *tag)
+struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 kind, const void *tag)
 {
-    struct MenuObj *sprite;
+    struct MenuSpriteObj *sprite;
 
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = gMenuVtable;
@@ -222,7 +190,7 @@ struct MenuObj *menu_obj_init_sprite_fade(struct MenuObj *obj, u8 kind, const vo
 
 /* Inserts obj as task `kind` with the sprite class vtable (gClassDd28) and returns it. Unlike
  * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
-struct MenuObj *menu_obj_insert_sprite_class(struct MenuObj *obj, u8 kind, const void *tag)
+struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8 kind, const void *tag)
 {
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = gClassDd28;
@@ -1359,7 +1327,7 @@ cursor_done:
     }
     if (gSys.keys[0].pressed & B_BUTTON)
     {
-        obj_toggle_1c((struct MenuObj *)screen->unk4C);
+        obj_toggle_1c((struct MenuSpriteObj *)screen->unk4C);
     }
     if (gSys.keys[0].pressed & START_BUTTON)
     {
@@ -1403,7 +1371,7 @@ void run_frame_hooks(void)
 }
 
 /* Flips bit 0 of the flag byte at 0x1C; the B-button handler uses it to toggle the child menu object. */
-void obj_toggle_1c(struct MenuObj *obj)
+void obj_toggle_1c(struct MenuSpriteObj *obj)
 {
     obj->cursor1C ^= 1;
 }
@@ -1427,7 +1395,7 @@ void screen_obj_release(struct ScreenObj *obj, u32 kind)
 
 /* Sets up a screen's child object: inserts its task (kind, data), points its class at
  * gScreenChildClass and clears unk1C. Returns obj. */
-struct MenuObj *screen_child_init(struct MenuObj *obj, u8 kind, u8 *data)
+struct MenuSpriteObj *screen_child_init(struct MenuSpriteObj *obj, u8 kind, u8 *data)
 {
     task_insert((struct ListNode *)obj, kind, data);
     obj->vtable = gScreenChildClass;

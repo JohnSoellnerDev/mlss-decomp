@@ -27,6 +27,7 @@
 #include "struct/menu_scene.h"
 #include "struct/world_entry.h"
 #include "struct/kind_bits.h"
+#include "struct/menu_sprite_obj.h"
 
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
 
@@ -912,56 +913,22 @@ struct MenuLink
     s32 unk54;
 };
 
-struct MenuObj;
-
-struct MenuObj
-{
-    u8 filler0[0x8 - 0x0];
-    struct MenuTask *task;
-    u8 fillerC[0x14 - 0xC];
-    struct MenuObj *parent14;
-    const void *vtable;
-    u8 cursor1C;
-    u8 state1D;
-    u8 filler1E[0x20 - 0x1E];
-    struct MenuObj *child20;
-    void *child24;
-    struct MenuScene *scene;
-    struct MenuEntry *entry;
-    struct MenuOwner *owner;
-    u8 filler34[0x38 - 0x34];
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    void (*callback)(struct MenuObj *);
-    void (*cb50)(struct MenuObj *);
-    u8 filler54[0x76 - 0x54];
-    u8 flags76;
-    u8 filler77[0x9C - 0x77];
-    s32 unk9C;
-    s32 unkA0;
-    s32 unkA4;
-    u8 fillerA8[0xAC - 0xA8];
-    u16 timerAC;
-    u16 stepAE;
-};
-
+struct MenuSpriteObj;
 
 /* Starts the hold: the owner's target plays action 4, the hold timer runs 0x20 frames (see
  * obj_timer_release_hold), and the hold sound 0x120 starts. */
-void obj_begin_wait(struct MenuObj *obj)
+void obj_begin_wait(struct MenuSpriteObj *obj)
 {
     sprite_set_action((struct SpriteObj *)obj->owner->target, 4, 0, 0);
     obj->timerAC = 0x20;
-    obj->cb50 = (void (*)(struct MenuObj *))obj_timer_release_hold;
-    obj->callback = (void (*)(struct MenuObj *))callback_noop_idle;
+    obj->cb50 = (void (*)(struct MenuSpriteObj *))obj_timer_release_hold;
+    obj->callback = (void (*)(struct MenuSpriteObj *))callback_noop_idle;
     set_slot_value(0x120, -1);
 }
 
 /* Runs while the owner's target moves. When the motion is done, the callback becomes
  * obj_place_from_entry if unk9C is set, else obj_end_wait. */
-void obj_select_callback(struct MenuObj *obj)
+void obj_select_callback(struct MenuSpriteObj *obj)
 {
     if (step_motion((struct Actor *)obj->owner->target) == 0) {
         obj->callback = (obj->unk9C != 0) ? obj_place_from_entry : obj_end_wait;
@@ -972,7 +939,7 @@ void obj_select_callback(struct MenuObj *obj)
  * marks its task as mode 1, releases every object still on each link's cursor
  * list (gWorld->link60, then link64), marks their tasks as mode 1, and sets the
  * menu's callback to obj_unlink_if_flagged. */
-void world_links_release(struct MenuObj *obj)
+void world_links_release(struct MenuSpriteObj *obj)
 {
     struct MenuCursor *cursor;
 
@@ -993,18 +960,18 @@ void world_links_release(struct MenuObj *obj)
 
 /* Shows a menu object: plays its action 0x1B, sets its task's mode to 1, spawns effect 0x2AAF at
  * the object's position and makes obj_setup_world_links its next callback. */
-void screen_helpers_obj_show_at(struct MenuObj *obj)
+void screen_helpers_obj_show_at(struct MenuSpriteObj *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 0x1B, 0, 0);
     ((struct MenuTaskBits *)obj->task)->mode = 1;
     effect_spawn_at(0x2AAF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
-    obj->callback = (void (*)(struct MenuObj *))obj_setup_world_links;
+    obj->callback = (void (*)(struct MenuSpriteObj *))obj_setup_world_links;
 }
 
 // One step of obj's path to partner: links it through partner_link_update (non-zero while that is
 // busy, and returned as is). Each step counts stepAE; once it reaches unk9C the object plays
 // action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
-u32 obj_step_path(struct MenuObj *obj, u32 partner)
+u32 obj_step_path(struct MenuSpriteObj *obj, u32 partner)
 {
     u32 result = partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
 
@@ -1023,7 +990,7 @@ u32 obj_step_path(struct MenuObj *obj, u32 partner)
 
 /* Releases this object once its motion is over (step_motion returns 0) or its task's animation has
  * finished (MENU_TASK_ANIM_DONE). Stops song 0x10C first. */
-void screen_helpers_obj_release_when_idle(struct MenuObj *obj)
+void screen_helpers_obj_release_when_idle(struct MenuSpriteObj *obj)
 {
     if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
         sound_stop_song(0x10C);
@@ -1033,7 +1000,7 @@ void screen_helpers_obj_release_when_idle(struct MenuObj *obj)
 
 /* Callback that waits out the object's action: once none of its action bits (flags76 bits 3-5) are
  * set, it clears the callback and the scene's mode113 flag so the menu can go on. */
-void obj_clear_when_unflagged(struct MenuObj *obj)
+void obj_clear_when_unflagged(struct MenuSpriteObj *obj)
 {
     if ((obj->flags76 & 0x38) == 0) {
         obj->callback = NULL;
@@ -1042,7 +1009,7 @@ void obj_clear_when_unflagged(struct MenuObj *obj)
 }
 
 /* Ends the object's wait: starts the wait state (obj_begin_wait), then clears the scene's mode113 flag so the menu can go on. */
-void obj_end_wait(struct MenuObj *obj)
+void obj_end_wait(struct MenuSpriteObj *obj)
 {
     obj_begin_wait(obj);
     obj->scene->mode113 = 0;
@@ -1051,7 +1018,7 @@ void obj_end_wait(struct MenuObj *obj)
 /* Menu selection is done: the menu's callback becomes obj_start_if_free, and the owner's target
  * object moves to the cell the scene index picks (cell index + 2). It is placed at that cell's
  * sub-record position, offset by (0x1C, 1, 0x18) in 0x100 units, at motion speed 0x200. */
-void obj_place_from_entry(struct MenuObj *obj)
+void obj_place_from_entry(struct MenuSpriteObj *obj)
 {
     struct MenuCursor *cursor;
     struct MenuSub *sub;
@@ -1068,7 +1035,7 @@ void obj_place_from_entry(struct MenuObj *obj)
 /* Callback set by world_links_release: once the menu object's task has flags12 bit 3 set (the flag
  * screen_helpers_obj_release_when_idle also waits for), clears unk54 on both world links (gWorld->link60,
  * link64), stops the object's sprite action and drops the callback, so this runs only once. */
-void obj_unlink_if_flagged(struct MenuObj *obj)
+void obj_unlink_if_flagged(struct MenuSpriteObj *obj)
 {
     if ((obj->task->flags12 & 8) != 0) {
         ((struct MenuLink *)gWorld->slots[2])->unk54 = 0;
@@ -1080,7 +1047,7 @@ void obj_unlink_if_flagged(struct MenuObj *obj)
 
 /* Callback set by obj_place_from_entry: waits while the owner's target is still moving. Once it has
  * stopped, stops song 0xD5 and moves on to obj_end_wait, running it at once. */
-void obj_start_if_free(struct MenuObj *obj)
+void obj_start_if_free(struct MenuSpriteObj *obj)
 {
     if (step_motion((struct Actor *)obj->owner->target) == 0)
     {

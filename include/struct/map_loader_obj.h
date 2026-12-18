@@ -34,7 +34,13 @@ struct MapLoaderObj
     u16 trackB[3];
     s16 dstA[3]; /* per-layer scroll targets (struct TrackObj's dstA/dstB) */
     s16 dstB[3];
-    u8 filler66[0x94 - 0x66];
+    u8 filler66[0x68 - 0x66];
+    void *tilemapBuf; /* 0x3000 bytes: the tilemap */
+    u8 filler6C[0x70 - 0x6C];
+    void *tilesBuf; /* 0x6000 bytes: the tileset graphics */
+    u8 filler74[0x78 - 0x74];
+    void *paletteBuf; /* 0x200 bytes: the palette */
+    u8 filler7C[0x94 - 0x7C];
     void *bgBuf; /* DMAed to BG VRAM while layer3Flag579 is set */
     void *layerTiles;
     u8 filler9C[0xA4 - 0x9C];

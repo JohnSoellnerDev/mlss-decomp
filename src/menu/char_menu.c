@@ -32,6 +32,9 @@
 #include "globals.h"
 #include "struct/bro_stats_block.h"
 #include "struct/window_child.h"
+#include "struct/map_loader_obj.h"
+#include "struct/window_obj.h"
+#include "struct/menu_keys.h"
 
 
 extern u8 *gParty;
@@ -289,123 +292,6 @@ s32 menu_cursor_pos(s32 points, s32 maxPoints, s32 amount)
     return points;
 }
 
-struct WindowGfx
-{
-    u8 filler0[0x1C];
-    s16 busy1C;
-    u8 filler1E[0x68 - 0x1E];
-    void *p68;
-    u8 filler6C[0x70 - 0x6C];
-    void *p70;
-    u8 filler74[0x78 - 0x74];
-    void *p78;
-};
-
-struct WindowObj
-{
-    u8 state;
-    u8 filler1[0x14 - 0x1];
-    struct WindowObj *unk14;
-    const void *cls18;
-    struct WindowChild *child1C;
-    void *menu20;
-    void *owner24;
-    struct WindowGfx *sub28;
-    void *buf2C;
-    struct SpriteRec *sprite30;
-    struct SpriteRec *sprite34;
-    struct SpriteRec *sprite38;
-    u8 filler3C[0x40 - 0x3C];
-    void *ptr40;
-    u8 filler44[0x4C - 0x44];
-    u32 words4C[2];
-    u32 unk54;
-    u32 words58[4];
-    u32 words68[7];
-    void *ptr84;
-    struct WindowSlide *p88;
-    u8 list8C[0xA6 - 0x8C];   /* build_menu_list buffers */
-    u8 listA6[0xDA - 0xA6];
-    u8 listDA[0xDE - 0xDA];
-    u8 textDE[0x10C - 0xDE];   /* char_menu_cell rows, picked by b19E bits 0-6 */
-    u8 text10C[0x138 - 0x10C];
-    u8 text138[0x144 - 0x138];
-    void *p144;
-    u8 filler148[0x14A - 0x148];
-    u8 slideMax14A;
-    u8 slideStep14B;
-    u8 slideMin14C;
-    u8 b14D;
-    u8 b14E;
-    u8 state14F;
-    u8 unk150;
-    u8 flags151;
-    u8 byte152;
-    u8 byte153;
-    u8 byte154;
-    u8 b155;
-    u8 sub156;
-    u8 filler157[0x158 - 0x157];
-    void *p158;
-    void *p15C;
-    u8 filler160[0x164 - 0x160];
-    u16 unk164;
-    u8 filler166;
-    u8 unk167;
-    u8 b168;
-    u8 filler169[0x16C - 0x169];
-    s32 size16C;   /* size of the unpacked graphics in p174 */
-    void *p170;    /* packed ROM data being loaded */
-    void *p174;    /* work buffer */
-    s32 size178;
-    u16 vram17C;
-    u16 blend17E;
-    u8 *settings180; /* gKeySettings: [8] key repeat delay, [9] repeat rate, +0x3C enabled keys (10 bits) */
-    u16 shadow184;   /* enabled keys before the window opened */
-    u8 unk186;       /* key repeat delay before the window opened */
-    u8 unk187;       /* key repeat rate before the window opened */
-    u8 b188;
-    u8 cursor189;
-    u8 count18A;
-    u8 a18B[3];
-    u8 a18E[3];
-    u8 menuCounts[3];  /* build_menu_list results; read as one word with b190 */
-    u8 b194;
-    u8 filler195[0x197 - 0x195];
-    u8 b197;
-    u8 b198;
-    u8 b199;
-    u8 b19A;
-    u8 b19B;
-    u8 filler19C[0x19E - 0x19C];
-    u8 b19E;
-    u8 b19F;
-    u8 b1A0;
-    u8 b1A1;
-    u8 b1A2;
-    u8 b1A3;
-    u8 b1A4;
-    u8 b1A5;
-    u8 b1A6;
-    u8 filler1A7[0x1A8 - 0x1A7];
-    s32 path1A8; /* poll_spline_path outputs */
-    s32 path1AC;
-    u8 filler1B0[0x1BC - 0x1B0];
-    u8 b1BC;
-    u8 b1BD;
-    u8 b1BE;
-    u8 area1BF[2];   /* area ids of the two map labels */
-    u8 labelWidth[2]; /* pixel width of each label, rounded up */
-    u8 labelX1C3[2];
-    u8 labelY1C5[2];
-    u8 filler1C7;
-    u16 h1C8[12];
-    void *p1E0[11];
-    u8 filler20C[0x220 - 0x20C];
-    void *p220;
-    u8 filler224[0x258 - 0x224];
-    void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
-};
 
 /* The window's parent (WindowObj.unk14) as window_obj_step reads it */
 struct WindowParent
@@ -457,14 +343,14 @@ struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 
     task_insert((struct ListNode *)obj, prio, arg);
     obj->cls18 = gWindowObjClass;
     obj->flags151 = flags;
-    obj->settings180 = gKeySettings;
+    obj->keys180 = (struct MenuKeys *)gKeySettings;
     enabledKeys = *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS);
     obj->shadow184 = ((u32)enabledKeys << 22) >> 22;
     *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS) = enabledKeys | KEYS_ALL;
-    obj->unk186 = obj->settings180[8];
-    obj->unk187 = obj->settings180[9];
-    obj->settings180[8] = 10;
-    obj->settings180[9] = 8;
+    obj->unk186 = obj->keys180->repeatDelay8;
+    obj->unk187 = obj->keys180->repeatRate9;
+    obj->keys180->repeatDelay8 = 10;
+    obj->keys180->repeatRate9 = 8;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     child = (struct WindowChild *)heap_alloc2(0x1C, 0, gMenuChildTag, 1);
@@ -492,8 +378,8 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     REG_BUF_BLDCNT = 0;
     for (i = 10; i >= 0; i--)
     {
-        if (obj->p1E0[i] != NULL)
-            heap_free_a(obj->p1E0[i]);
+        if (obj->screenGfx[i] != NULL)
+            heap_free_a(obj->screenGfx[i]);
     }
     if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x225) << 24 != 0)
     {
@@ -503,19 +389,19 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     if (obj->owner24 != NULL)
         owner_destroy(obj->owner24, 3);
     run_pending_obj_callbacks();
-    buf88 = (void **)&obj->p88;
+    buf88 = (void **)&obj->slide88;
             if (obj->labelGfx[1] != NULL)
             heap_free_a(obj->labelGfx[1]);
         if (obj->labelGfx[0] != NULL)
             heap_free_a(obj->labelGfx[0]);
-    if (obj->p158 != NULL)
-        heap_free_a(obj->p158);
+    if (obj->buf158 != NULL)
+        heap_free_a(obj->buf158);
     if (*buf88 != NULL)
         heap_free_a(*buf88);
-    if (obj->p144 != NULL)
-        heap_free_a(obj->p144);
-    if (obj->p220 != NULL)
-        heap_free_a(obj->p220);
+    if (obj->lineTable != NULL)
+        heap_free_a(obj->lineTable);
+    if (obj->ptr220 != NULL)
+        heap_free_a(obj->ptr220);
     heap_free_b(obj->buf2C);
     if (obj->menu20 != NULL)
         menu_obj_free(obj->menu20, 3);
@@ -560,7 +446,7 @@ static inline u8 *layout_text(u16 layout)
  *   constant gets (1062 lines; walking a pointer over it: 290..350). */
 void window_obj_step(struct WindowObj *obj)
 {
-    struct WindowParent *parent = (struct WindowParent *)obj->unk14;
+    struct WindowParent *parent = (struct WindowParent *)obj->parent14;
     s32 size;
     u8 ids[16];
     vu16 *io; /* walks the window shadow registers */
@@ -569,9 +455,9 @@ void window_obj_step(struct WindowObj *obj)
     {
     case 0:
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
-        SET_FIELD(obj->p220, heap_alloc(0x800, 1, gTagMmsb, 1));
-        SET_FIELD(obj->p144, heap_alloc(0x140, 1, gTagMrst, 1));
-        gWinLineTableBase = gWinLineTablePtr = obj->p144;
+        SET_FIELD(obj->ptr220, heap_alloc(0x800, 1, gTagMmsb, 1));
+        SET_FIELD(obj->lineTable, heap_alloc(0x140, 1, gTagMrst, 1));
+        gWinLineTableBase = gWinLineTablePtr = obj->lineTable;
         {
         s32 i;
         for (i = 0; i < 160; i++)
@@ -594,8 +480,8 @@ void window_obj_step(struct WindowObj *obj)
         }
         }
         gWinLineTablePtr = gWinLineTableBase;
-        SET_FIELD(obj->p88, heap_alloc(0x40, 1, gTagMbgw, 1));
-        SET_FIELD(obj->p158, heap_alloc(0x300, 1, gTagMevd, 1));
+        SET_FIELD(obj->slide88, heap_alloc(0x40, 1, gTagMbgw, 1));
+        SET_FIELD(obj->buf158, heap_alloc(0x300, 1, gTagMevd, 1));
         if (obj->flags151 == 0xFF)
         {
             obj->state14F = 0;
@@ -618,47 +504,47 @@ void window_obj_step(struct WindowObj *obj)
         }
         obj->unk164 = 1;
         obj->unk167 = 0;
-        obj->byte152 = 0;
-        obj->byte153 = 0;
+        obj->redraw152 = 0;
+        obj->redraw153 = 0;
         obj->byte154 = 0;
         obj->b155 = 0;
-        obj->menuCounts[0] = menu_items(0, obj->list8C);
-        obj->menuCounts[1] = menu_items(1, obj->listA6);
-        obj->menuCounts[2] = menu_items(2, obj->listDA);
-        obj->b194 = 0;
+        obj->count191[0] = menu_items(0, obj->list8C);
+        obj->count191[1] = menu_items(1, obj->kindA6);
+        obj->count191[2] = menu_items(2, &obj->kindA6[52]);
+        obj->place194 = 0;
         {
         s32 i;
         for (i = 0; i < 3; i++)
         {
-            obj->a18B[i] = 0;
-            obj->a18E[i] = 0;
+            obj->symbol18B[i] = 0;
+            obj->row18E[i] = 0;
         }
         }
         {
         s32 i;
         for (i = 0; i < 3; i++)
         {
-            if (obj->menuCounts[i] != 0)
+            if (obj->count191[i] != 0)
             {
-                obj->b194 = i;
+                obj->place194 = i;
                 break;
             }
         }
         }
-        obj->b197 = 0;
-        obj->b198 = 0;
-        obj->b199 = 0;
-        obj->b19A = 0;
-        obj->b19B = 0;
-        obj->b19E = 0;
-        obj->b19F = 0;
-        obj->b1A0 = 0;
+        obj->rebuild197 = 0;
+        obj->mode198 = 0;
+        obj->pick199 = 0;
+        obj->pickPrev19A = 0;
+        obj->timer19B = 0;
+        obj->sel19E = 0;
+        obj->side19F = 0;
+        obj->mode1A0 = 0;
         obj->b1A6 = 0;
-        obj->b1A4 = 0x2D;
-        obj->b1A5 = 0;
-        obj->b1A1 = char_menu_list(0, obj->textDE, 0);
-        obj->b1A2 = char_menu_list(1, obj->text10C, 0);
-        obj->b1A3 = char_menu_list(2, obj->text138, 0);
+        obj->row1A4 = 0x2D;
+        obj->column1A5 = 0;
+        obj->counts1A1[0] = char_menu_list(0, obj->textDE, 0);
+        obj->counts1A1[1] = char_menu_list(1, obj->text10C, 0);
+        obj->counts1A1[2] = char_menu_list(2, obj->text138, 0);
         obj->b1BC = 0;
         obj->b1BD = 0;
         obj->sub156 = 0;
@@ -815,17 +701,17 @@ void window_obj_step(struct WindowObj *obj)
     case 1:
         gUnpackTailRoutine = NULL;
         gSys.palMask = 0;
-        obj->p170 = (void *)rom_table_entry(0, NULL);
-        obj->size16C = read_varlen_plus1(obj->p170);
-        obj->p174 = heap_alloc_raw(1, obj->size16C, gTagWork);
-        gRamDecompressRoutine(obj->p170, obj->p174);
-        obj->p170 = (void *)rom_table_entry(gSys.lang + 1, NULL);
-        unpack_to_block(obj->p170, (u8 *)obj->p174 + 0x1400, 0);
+        obj->packed170 = (void *)rom_table_entry(0, NULL);
+        obj->size16C = read_varlen_plus1(obj->packed170);
+        obj->work174 = heap_alloc_raw(1, obj->size16C, gTagWork);
+        gRamDecompressRoutine(obj->packed170, obj->work174);
+        obj->packed170 = (void *)rom_table_entry(gSys.lang + 1, NULL);
+        unpack_to_block(obj->packed170, (u8 *)obj->work174 + 0x1400, 0);
         obj->state = 2;
         break;
     case 2:
-        cpu_set(obj->p174, (void *)0x06010400, ((obj->size16C / 4) & 0x1FFFFF) | 0x04000000);
-        heap_free(obj->p174);
+        cpu_set(obj->work174, (void *)0x06010400, ((obj->size16C / 4) & 0x1FFFFF) | 0x04000000);
+        heap_free(obj->work174);
         obj->state = 3;
         break;
     case 3:
@@ -843,8 +729,8 @@ void window_obj_step(struct WindowObj *obj)
         obj->owner24 = owner;
         owner->unk14 = obj;
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x4000);
-        obj->p15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->p220, 0, 0x7000, 0xF, 0);
-        obj->byte152 = 3;
+        obj->unk15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0, 0x7000, 0xF, 0);
+        obj->redraw152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
         if (!test_flag(gSaveData + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
             obj->state = 7;
@@ -853,22 +739,22 @@ void window_obj_step(struct WindowObj *obj)
         break;
     }
     case 6:
-        obj->sub28 = (struct WindowGfx *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u8 *)gTagTmap, 0x200, 7);
+        obj->sub28 = (struct MapLoaderObj *)obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, (u8 *)gTagTmap, 0x200, 7);
         obj->state = 7;
         break;
     case 7:
         obj->vram17C = 0;
-        obj->p170 = (void *)rom_table_entry(0xD, NULL);
-        obj->size178 = read_varlen_plus1(obj->p170);
-        obj->p174 = heap_alloc_raw(1, obj->size178, gTagWork);
-        gRamDecompressRoutine(obj->p170, obj->p174);
-        obj->p170 = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
-        unpack_to_block(obj->p170, (u8 *)obj->p174 + 0x3800, 0);
+        obj->packed170 = (void *)rom_table_entry(0xD, NULL);
+        obj->size178 = read_varlen_plus1(obj->packed170);
+        obj->work174 = heap_alloc_raw(1, obj->size178, gTagWork);
+        gRamDecompressRoutine(obj->packed170, obj->work174);
+        obj->packed170 = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
+        unpack_to_block(obj->packed170, (u8 *)obj->work174 + 0x3800, 0);
         obj->state = 8;
         break;
     case 8:
-        cpu_set(obj->p174, (void *)(obj->vram17C + 0x06000000), ((obj->size178 / 4) & 0x1FFFFF) | 0x04000000);
-        heap_free(obj->p174);
+        cpu_set(obj->work174, (void *)(obj->vram17C + 0x06000000), ((obj->size178 / 4) & 0x1FFFFF) | 0x04000000);
+        heap_free(obj->work174);
         obj->vram17C += obj->size178;
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
             obj->vram17C = (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
@@ -883,18 +769,18 @@ void window_obj_step(struct WindowObj *obj)
         k = 0;
         for (i = 0; i <= 2; i++)
         {
-            obj->p170 = (void *)rom_table_entry(ids[i], NULL);
+            obj->packed170 = (void *)rom_table_entry(ids[i], NULL);
             obj->h1C8[i] = obj->vram17C;
             MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)(obj->vram17C + 0x06000000), 0x800);
-            obj->size178 = unpack_to_block(obj->p170, (void *)(obj->vram17C + 0x06000000), 0);
+            obj->size178 = unpack_to_block(obj->packed170, (void *)(obj->vram17C + 0x06000000), 0);
             obj->vram17C += obj->size178;
             if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
                 obj->vram17C = (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
         }
         for (i = 0; i <= 10; i++, k++)
         {
-            u32 offset = i * sizeof(obj->p1E0[0]);
-            u8 *slots = (u8 *)obj->p1E0;
+            u32 offset = i * sizeof(obj->screenGfx[0]);
+            u8 *slots = (u8 *)obj->screenGfx;
             void **slot = (void **)(slots + offset);
 
             *slot = heap_alloc(0x800, 1, gTagMscr, 1);
@@ -905,8 +791,8 @@ void window_obj_step(struct WindowObj *obj)
                 if (test_flag(gSaveData + 0x38C, 0, 0x222))
                     i++;
             }
-            obj->p170 = (void *)rom_table_entry(ids[i + 3], NULL);
-            obj->size178 = unpack_to_block(obj->p170, obj->p1E0[k], 0);
+            obj->packed170 = (void *)rom_table_entry(ids[i + 3], NULL);
+            obj->size178 = unpack_to_block(obj->packed170, obj->screenGfx[k], 0);
         }
         obj->state = 10;
         break;
@@ -915,18 +801,18 @@ void window_obj_step(struct WindowObj *obj)
     {
 
         if (!gSys.linkMode)
-            obj->p170 = (void *)rom_table_entry(0x13, &size);
+            obj->packed170 = (void *)rom_table_entry(0x13, &size);
         else
-            obj->p170 = (void *)rom_table_entry(0x14, &size);
-        cpu_set(obj->p170, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
+            obj->packed170 = (void *)rom_table_entry(0x14, &size);
+        cpu_set(obj->packed170, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
         gSys.bgPalDirty = 0xFFFF;
         gBg0VOfsShadow = 0xE0;
-        ((vu16 *)0x02000014)[0] = ((u16 *)obj->p88)[0x10] = 0;
-        ((vu16 *)0x02000014)[1] = ((u16 *)obj->p88)[0x11] = 0;
-        ((vu16 *)0x02000014)[2] = ((u16 *)obj->p88)[0x8] = 0;
-        ((vu16 *)0x02000014)[3] = ((u16 *)obj->p88)[0x9] = 0;
-        ((vu16 *)0x02000014)[4] = ((u16 *)obj->p88)[0x0] = 0;
-        ((vu16 *)0x02000014)[5] = ((u16 *)obj->p88)[0x1] = 0x60;
+        ((vu16 *)0x02000014)[0] = ((u16 *)obj->slide88)[0x10] = 0;
+        ((vu16 *)0x02000014)[1] = ((u16 *)obj->slide88)[0x11] = 0;
+        ((vu16 *)0x02000014)[2] = ((u16 *)obj->slide88)[0x8] = 0;
+        ((vu16 *)0x02000014)[3] = ((u16 *)obj->slide88)[0x9] = 0;
+        ((vu16 *)0x02000014)[4] = ((u16 *)obj->slide88)[0x0] = 0;
+        ((vu16 *)0x02000014)[5] = ((u16 *)obj->slide88)[0x1] = 0x60;
         gBg0CntShadow = (obj->h1C8[2] >> 11) << 8;
         gBg3CntShadow = ((obj->h1C8[0] >> 11) << 8) | 3;
         (&gBg3CntShadow)[-1] = ((obj->h1C8[1] >> 11) << 8) | 2;
@@ -950,14 +836,14 @@ void window_obj_step(struct WindowObj *obj)
             break;
         if (test_flag(gSaveData + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
         {
-            if (obj->sub28->busy1C != 0)
+            if (obj->sub28->phase != 0)
                 break;
-            cpu_set(obj->sub28->p78, gBgPalette7Shadow, 0x04000028);
+            cpu_set(obj->sub28->paletteBuf, gBgPalette7Shadow, 0x04000028);
             gSys.bgPalDirty = 0xFFFF;
         }
         gUnpackTailRoutine = decompress_routine_tail;
         obj->state = 14;
-        obj->byte152 = 1;
+        obj->redraw152 = 1;
         if (obj->flags151 != 0xFF)
         {
             begin_state_mode(obj->owner24, (u32)gSelTableA[obj->flags151].script0);
@@ -1033,8 +919,8 @@ void window_obj_step(struct WindowObj *obj)
             *(u16 *)gBgPaletteShadow = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->shadow184;
-            obj->settings180[8] = obj->unk186;
-            obj->settings180[9] = obj->unk187;
+            obj->keys180->repeatDelay8 = obj->unk186;
+            obj->keys180->repeatRate9 = obj->unk187;
             if (obj != NULL)
                 screen_obj_destroy(obj, 3);
             set_flags_2_3((u8 *)parent);

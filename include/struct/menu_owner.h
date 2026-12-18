@@ -9,7 +9,7 @@ struct MenuOwner
     void (*state)(struct MenuOwner *);
     void (*state2)(struct MenuOwner *);
     u8 fillerC[0x30 - 0xC];
-    struct MenuObj *target;
+    struct MenuSpriteObj *target;
 };
 
 #endif // GUARD_STRUCT_MENU_OWNER_H

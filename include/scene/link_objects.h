@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct MenuObj;
+struct MenuSpriteObj;
 struct Obj;
 
 /* World link objects that join scene objects to their partners, with their effects and hand-over callbacks. */
@@ -40,16 +40,16 @@ void obj_close_if_free(struct Obj *obj);
 void obj_begin_when_free(struct Obj *obj);
 void obj_reset_when_free(struct Obj *obj);
 void obj_wait_then_callback(struct Obj *obj);
-void obj_begin_wait(struct MenuObj *obj);
-void obj_select_callback(struct MenuObj *obj);
-void world_links_release(struct MenuObj *obj);
-void screen_helpers_obj_show_at(struct MenuObj *obj);
-u32 obj_step_path(struct MenuObj *obj, u32 partner);
-void screen_helpers_obj_release_when_idle(struct MenuObj *obj);
-void obj_clear_when_unflagged(struct MenuObj *obj);
-void obj_end_wait(struct MenuObj *obj);
-void obj_place_from_entry(struct MenuObj *obj);
-void obj_unlink_if_flagged(struct MenuObj *obj);
-void obj_start_if_free(struct MenuObj *obj);
+void obj_begin_wait(struct MenuSpriteObj *obj);
+void obj_select_callback(struct MenuSpriteObj *obj);
+void world_links_release(struct MenuSpriteObj *obj);
+void screen_helpers_obj_show_at(struct MenuSpriteObj *obj);
+u32 obj_step_path(struct MenuSpriteObj *obj, u32 partner);
+void screen_helpers_obj_release_when_idle(struct MenuSpriteObj *obj);
+void obj_clear_when_unflagged(struct MenuSpriteObj *obj);
+void obj_end_wait(struct MenuSpriteObj *obj);
+void obj_place_from_entry(struct MenuSpriteObj *obj);
+void obj_unlink_if_flagged(struct MenuSpriteObj *obj);
+void obj_start_if_free(struct MenuSpriteObj *obj);
 
 #endif /* GUARD_SCENE_LINK_OBJECTS_H */

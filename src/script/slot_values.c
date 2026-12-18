@@ -34,6 +34,7 @@
 #include "globals.h"
 #include "struct/world_slot_table.h"
 #include "struct/work_rec.h"
+#include "struct/level_exp.h"
 
 struct OwnerState
 {

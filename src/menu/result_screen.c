@@ -52,6 +52,7 @@
 #include "struct/gear_row.h"
 #include "globals.h"
 #include "struct/actor.h"
+#include "struct/level_exp.h"
 
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
