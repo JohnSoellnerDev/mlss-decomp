@@ -2307,26 +2307,26 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     body->posX += body->vx;
     body->posY += body->vy;
-    body->unk18 += *(s16 *)((u8 *)body + 0x2DC);
-    *(s16 *)((u8 *)body + 0x2DC) -= ent->unk248;
+    body->unk18 += body->unk2DC;
+    body->unk2DC -= ent->unk248;
     hit = 0;
-    if (*((u8 *)owner + 0x117) != 0)
+    if (owner->kind5Count != 0)
     {
-        for (i = *((u8 *)owner + 0x116); i < *((u8 *)owner + 0x116) + *((u8 *)owner + 0x117); i++)
+        for (i = owner->kind5First; i < owner->kind5First + owner->kind5Count; i++)
         {
             struct Enemy *other = *(struct Enemy **)((u8 *)owner + i * 4 + 0x28);
 
             if ((other->unk20C & 1) != 0)
             {
-                if (body->posX + (*(u16 *)((u8 *)body + 0x272) >> 1) >= other->posX - (*(u16 *)((u8 *)other + 0x272) >> 1)
-                    && body->posX - (*(u16 *)((u8 *)body + 0x272) >> 1) <= other->posX + (*(u16 *)((u8 *)other + 0x272) >> 1)
-                    && body->posY >= other->posY - *(u16 *)((u8 *)other + 0x276)
-                    && body->posY - *(u16 *)((u8 *)body + 0x276) <= other->posY)
+                if (body->posX + (body->unk272[0] >> 1) >= other->posX - (other->unk272[0] >> 1)
+                    && body->posX - (body->unk272[0] >> 1) <= other->posX + (other->unk272[0] >> 1)
+                    && body->posY >= other->posY - other->unk272[2]
+                    && body->posY - body->unk272[2] <= other->posY)
                 {
                     s32 bz = body->posZ + body->unk18;
 
-                    if (bz + *(u16 *)((u8 *)body + 0x274) >= other->posZ + other->unk18
-                        && bz <= other->posZ + other->unk18 + *(u16 *)((u8 *)other + 0x274))
+                    if (bz + body->unk272[1] >= other->posZ + other->unk18
+                        && bz <= other->posZ + other->unk18 + other->unk272[1])
                     {
                         hit = 1;
                         break;
@@ -2339,8 +2339,8 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
         if ((*(u32 *)&body->unk20C & 0x02000001) == 0
             || (*(u32 *)((u8 *)body + 0x24) & 0x1F800) != 0
             || (body->unk216 & 0x20) != 0
-            || (*((u8 *)body + 0x25) & 2) != 0
-            || (*((u8 *)body + 0x4C) & 0x78) != 0
+            || (body->unk25 & 2) != 0
+            || (body->unk4C & 0x78) != 0
             || hit != 0)
         {
             u8 wait;
@@ -2642,9 +2642,9 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
     if ((ai[0x17E] & 1) != 0)
     {
         /* out of range: settle at home, or wait / go idle */
-        if (*(s32 *)((u8 *)ent + 0x2CC) == ent->posX
-            && *(s32 *)((u8 *)ent + 0x2D0) == ent->posY
-            && (*((u8 *)ent->body + 0x20C) & 1) == 0)
+        if (ent->targetX == ent->posX
+            && ent->targetY == ent->posY
+            && (ent->body->unk20C & 1) == 0)
         {
             obj_set_cell_coord((struct FieldObj *)ent, gFrameAttrTable[((((u32)ent->unk216 << 28) >> 30) << 4) + (((u32)ent->unk24 << 29) >> 29) + 8] + 4, 0);
             flags_obj_set_mode((struct FieldObj *)ent, 0x10);
@@ -2653,7 +2653,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
         }
         else
         {
-            if (((((u32)*((u8 *)ent + 0x213) << 27) >> 28) & 3) == 0)
+            if (((((u32)ent->unk213 << 27) >> 28) & 3) == 0)
             {
                 u8 *rec;
                 u16 waitTime;
@@ -4084,12 +4084,12 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         else
         {
             obj_load_record((struct RecObj *)body->sprite, 9, -1, (void (*)(void *, s32))0, cell);
-            *(u16 *)((u8 *)body + 0x278) = 0x10;
-            *(u16 *)((u8 *)body + 0x272) = 0x10;
-            *(u16 *)((u8 *)body + 0x27A) = 6;
-            *(u16 *)((u8 *)body + 0x274) = 6;
-            *(u16 *)((u8 *)body + 0x27C) = 6;
-            *(u16 *)((u8 *)body + 0x276) = 6;
+            body->unk272[3] = 0x10;
+            body->unk272[0] = 0x10;
+            body->unk272[4] = 6;
+            body->unk272[1] = 6;
+            body->unk272[5] = 6;
+            body->unk272[2] = 6;
         }
     }
     else if (cell == 1)
@@ -4108,12 +4108,12 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         else
         {
             obj_load_record((struct RecObj *)body->sprite, 0xA, -1, (void (*)(void *, s32))0, 0);
-            *(u16 *)((u8 *)body + 0x278) = 6;
-            *(u16 *)((u8 *)body + 0x272) = 6;
-            *(u16 *)((u8 *)body + 0x27A) = 6;
-            *(u16 *)((u8 *)body + 0x274) = 6;
-            *(u16 *)((u8 *)body + 0x27C) = 6;
-            *(u16 *)((u8 *)body + 0x276) = 6;
+            body->unk272[3] = 6;
+            body->unk272[0] = 6;
+            body->unk272[4] = 6;
+            body->unk272[1] = 6;
+            body->unk272[5] = 6;
+            body->unk272[2] = 6;
         }
     }
     else if (cell == 2)
@@ -4132,12 +4132,12 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         else
         {
             obj_load_record((struct RecObj *)body->sprite, 9, -1, (void (*)(void *, s32))0, 0);
-            *(u16 *)((u8 *)body + 0x278) = 0x10;
-            *(u16 *)((u8 *)body + 0x272) = 0x10;
-            *(u16 *)((u8 *)body + 0x27A) = 6;
-            *(u16 *)((u8 *)body + 0x274) = 6;
-            *(u16 *)((u8 *)body + 0x27C) = 6;
-            *(u16 *)((u8 *)body + 0x276) = 6;
+            body->unk272[3] = 0x10;
+            body->unk272[0] = 0x10;
+            body->unk272[4] = 6;
+            body->unk272[1] = 6;
+            body->unk272[5] = 6;
+            body->unk272[2] = 6;
         }
     }
     else
@@ -4156,12 +4156,12 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         else
         {
             obj_load_record((struct RecObj *)body->sprite, 0xA, -1, (void (*)(void *, s32))0, 0);
-            *(u16 *)((u8 *)body + 0x278) = 6;
-            *(u16 *)((u8 *)body + 0x272) = 6;
-            *(u16 *)((u8 *)body + 0x27A) = 6;
-            *(u16 *)((u8 *)body + 0x274) = 6;
-            *(u16 *)((u8 *)body + 0x27C) = 6;
-            *(u16 *)((u8 *)body + 0x276) = 6;
+            body->unk272[3] = 6;
+            body->unk272[0] = 6;
+            body->unk272[4] = 6;
+            body->unk272[1] = 6;
+            body->unk272[5] = 6;
+            body->unk272[2] = 6;
         }
     }
 
@@ -4204,7 +4204,7 @@ void enemy_body_step(struct Owner *owner, struct Enemy *ent, u32 *out)
     }
     body->posX = body->posX + body->vx;
     body->posY = body->posY + body->vy;
-    if ((body->unk20F & 2) != 0 && (body->unk216 & 0x20) == 0 && (*((u8 *)body + 0x20C) & 1) != 0)
+    if ((body->unk20F & 2) != 0 && (body->unk216 & 0x20) == 0 && (body->unk20C & 1) != 0)
     {
         /* method entry: s16 offset to add to the object, then the function */
         u8 *method = (u8 *)body->methods + 0x68;

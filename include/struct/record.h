@@ -38,7 +38,10 @@ struct Record
     u8 unk46;
     u8 filler47[0x4A - 0x47];
     u16 unk4A[1];
-    u8 filler4C[0xA0 - 0x4C];
+    u16 unk4C;
+    u8 filler4E[0x54 - 0x4E];
+    u8 unk54;
+    u8 filler55[0xA0 - 0x55];
     u16 unkA0;
     u8 fillerA2[0x140 - 0xA2];
     void *unk140;

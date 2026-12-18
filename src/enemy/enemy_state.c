@@ -753,7 +753,7 @@ void obj_pick_move_vector(struct Enemy *obj, struct Enemy *center)
     right = ((struct EnemyArea *)route)->right + center->posX / 0x100;
     seed = mt19937_next();
     len = obj->unk130[rand_below(2, seed)];
-    margin = (*((u8 *)obj + 0x136) & 1) * (s16)len;
+    margin = (obj->unk136 & 1) * (s16)len;
     dir = 0;
     if (y - (s16)margin > (s16)top)
         dirs[dir++] = 0;

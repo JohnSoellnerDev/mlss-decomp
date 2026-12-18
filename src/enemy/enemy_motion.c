@@ -639,7 +639,7 @@ u32 obj_pick_dir_toward_owner(struct Owner *owner, struct Enemy *obj)
         pos += 0xFF;
     }
     wholeY = pos >> 8;
-    tiles = *(u8 *)((u8 *)obj + 0x136) & 1;
+    tiles = obj->unk136 & 1;
     margin = *(s16 *)((u8 *)hitBox + 0x30) * tiles;
     if (ownerEntry == NULL)
     {
@@ -4087,7 +4087,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
     sub = (struct AimSub *)((u8 *)ent + 0x58);
     if (find_active_entry((u8 *)owner, activeIdx) == 0)
     {
-        activeIdx[0] = ((u32)(*(u8 *)((u8 *)owner + 0x208)) << 29) >> 31;
+        activeIdx[0] = ((u32)(owner->flags208) << 29) >> 31;
     }
     target = *(struct Enemy **)((u8 *)owner + 0x28 + (activeIdx[0] << 2));
     dx = target->posX - ent->posX;
@@ -4101,7 +4101,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
     {
         heading = 0xFFFF;
     }
-    if (heading != (((u32)*((u8 *)ent + 0x24) << 29) >> 29))
+    if (heading != (((u32)ent->unk24 << 29) >> 29))
         obj_set_stage((struct FieldObj *)ent, heading);
 
     handler = (void **)&sub->handler;
@@ -4219,7 +4219,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
     sub = (struct AimSub *)((u8 *)ent + 0x58);
     if (find_active_entry((u8 *)owner, entryIdx) == 0)
     {
-        entryIdx[0] = ((u32)(*(u8 *)((u8 *)owner + 0x208)) << 29) >> 31;
+        entryIdx[0] = ((u32)(owner->flags208) << 29) >> 31;
     }
     target = *(struct Enemy **)((u8 *)owner + 0x28 + (entryIdx[0] << 2));
     dx = target->posX - ent->posX;
@@ -4232,7 +4232,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
     {
         heading = 0xFFFF;
     }
-    if (heading != (((u32)*((u8 *)ent + 0x24) << 29) >> 29))
+    if (heading != (((u32)ent->unk24 << 29) >> 29))
         obj_set_stage((struct FieldObj *)ent, heading);
 
     handler = (void **)&sub->handler;
@@ -4937,7 +4937,7 @@ void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
     }
     qy = t >> 2;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(qx * qx + qy * qy);
-    *(s32 *)((u8 *)body + 0x1CC) = dist << 2;
+    body->moveFrames = dist << 2;
     body->unk1D2 = body->unk128[body->index];
 
     x = body->vecX << 8;
@@ -4953,7 +4953,7 @@ void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
     hit = probe_body_hit((struct Obj *)ctx, (struct Obj *)body, body->posX, body->posY, height + body->unk18, 1, &blocked16);
     if ((u8)hit == 0)
     {
-        table = *(u8 **)((u8 *)body + 0x338) + 0x68;
+        table = body->methods + 0x68;
         subHit = (*(u8 (**)(struct Enemy *))(table + 4))((struct Enemy *)((u8 *)body + *(s16 *)table));
         if ((u8)subHit == 0)
         {
@@ -4967,7 +4967,7 @@ void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
                     sprite->flags.bits.mode = 1;
                     obj_set_sprite_link((struct FieldObj *)body, 1);
                     obj_settle_on_tiles((struct SettleObj *)body, 1);
-                    *(u8 *)((u8 *)body + 0x217) |= 1;
+                    body->unk217 |= 1;
                     body->unk20E.byte |= 4;
                     *nextFn = face_partner;
                     return;
@@ -6145,8 +6145,8 @@ void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out
     sprite->animSpeed = rec[ent->index + 0x44];
     pick = rand_below(4, mt19937_next());
     ent->unk1D2 = ((u8 *)ent->rec)[pick + 0x48];
-    ent->unk2DC = *(u16 *)((u8 *)ent->rec + 0x4C);
-    ent->unk248 = ((u8 *)ent->rec)[0x54];
+    ent->unk2DC = ent->rec->unk4C;
+    ent->unk248 = ent->rec->unk54;
     *out = (EnemyFn)enemy_hop_fall_then_next;
 }
 
@@ -6772,7 +6772,7 @@ void enemy_init_group_random(struct Owner *owner, struct Enemy *ent)
     ent->unk2D8 = speeds[3];
     ent->unk2EC = ent->posZ + ent->unk18;
     ent->unk2F4 = zero;
-    ent->unk2F8 = ((u8 *)rec)[1];
+    ent->unk2F8 = rec->unk1;
     ent->unk20E.bits.bit2 = 1;
     ent->unk20D.bits.bit5 = 1;
     *(void **)(ai + 0x140) = enemy_state_run_move;

@@ -96,7 +96,9 @@ struct Enemy
     s32 unk34;
     s32 unk38;
     s32 unk3C;
-    u8 filler40[0x52 - 0x40];
+    u8 filler40[0x4C - 0x40];
+    u8 unk4C;
+    u8 filler4D[0x52 - 0x4D];
     u16 unk52;
     u8 unk54;
     u8 filler55[0xF8 - 0x55];
@@ -164,7 +166,8 @@ struct Enemy
     union EnemyUnk214Byte unk214;
     u8 unk215;
     u8 unk216;
-    u8 filler217[0x239 - 0x217];
+    u8 unk217;
+    u8 filler218[0x239 - 0x218];
     u8 unk239;
     u8 filler23A;
     u8 unk23B;

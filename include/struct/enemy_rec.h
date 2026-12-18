@@ -5,7 +5,9 @@
 
 struct EnemyRec
 {
-    u8 filler0[0x1A - 0x0];
+    u8 filler0;
+    u8 unk1;
+    u8 filler2[0x1A - 0x2];
     u16 waitTimer;
     u8 filler1C[0x1E - 0x1C];
     u8 frames[4];

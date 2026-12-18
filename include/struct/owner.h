@@ -34,7 +34,10 @@ struct Owner
     u32 unkA8;
     u8 fillerAC[0x10B - 0xAC];
     u8 unk10B;
-    u8 filler10C[0x124 - 0x10C];
+    u8 filler10C[0x116 - 0x10C];
+    u8 kind5First; /* entries[] of kind 5 (scene_entries): index of the first one */
+    u8 kind5Count; /* and how many there are */
+    u8 filler118[0x124 - 0x118];
     u16 unk124; /* map id? (0x81, 0x83, 0x157, ... pick per-map edge rules) */
     u8 filler126[0x200 - 0x126];
     void *unk200;
