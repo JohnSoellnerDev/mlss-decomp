@@ -8,6 +8,7 @@
 #include "field/obj_flags.h"
 #include "field/obj_move.h"
 #include "struct/sprite_obj.h"
+#include "field/obj_entry_update.h"
 
 struct SlotBuf
 {
@@ -246,8 +247,6 @@ struct ContactLink
     struct UnitObj *next;
 };
 
-struct MapTile;
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 
 /* One zone of a table find_zone_offset searches: a box in tiles, the layer it is on and the
    direction class it wants; flagsA bit 1 marks the table's last entry. */

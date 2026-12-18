@@ -6,6 +6,7 @@
 #include "struct/vt_entry.h"
 #include "system/class_list.h"
 #include "globals.h"
+#include "system/agb_main.h"
 
 struct ClassObj
 {
@@ -45,8 +46,6 @@ extern struct VtEntry gClassEa88[];
 extern const u8 gListClassVtable[];
 extern const u8 gListNodeTag[];
 
-void heap_free_b(void *p);
-void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
 void obj_set_class_ea88(void *obj, u32 flags);
 void obj_set_class_ea88_keep(void *obj);
 void obj_release_both(void *obj, u32 flags);

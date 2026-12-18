@@ -144,8 +144,6 @@ struct MenuTileInfo
     u8 filler5[3];
 };
 
-struct MapLoaderObj;
-struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, u32 extra);
 
 /* One language's strings for a menu screen (an entry of gLangTblA..D). */
 struct MenuStrings
@@ -1000,14 +998,7 @@ extern u16 *gItemPalettePtrs[];
 extern u16 *gItemPalettePtrsAlt[];
 extern u8 *gTrackDataPtrs[];
 extern const u8 gSlotBankTable[];
-void status_hblank_scroll_irq(void);
 
-struct MenuTable;
-void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
-void menu_entry_mark_2(struct MenuTable *obj, u8 index);
-void menu_entry_mark_1(struct MenuTable *obj, u8 index);
-u32 find_entry_code(u32 unused, u32 key);
 
 /* Frame step of the status screen: the blend fade of the current mode, the two palette fades,
  * the screen's state (0: start the map, 1: run the script, 2: wait for a key), the text track,
@@ -2177,8 +2168,6 @@ struct StatusChild
     u8 filler0[0x18];
     const u8 *classData;
 };
-
-
 
 
 /* Destructor of the status screen task: clears its class, runs the pending callbacks, frees the

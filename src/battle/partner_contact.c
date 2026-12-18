@@ -128,7 +128,6 @@ struct PartnerObj
 };
 
 struct Actor;
-void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y);
 /* The same flags (gWorld byte 0x2C1) reached as a field of the world itself */
 struct WorldContact
 {

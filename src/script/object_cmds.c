@@ -35,10 +35,6 @@ struct ObjList
     u8 filler260[0x304 - 0x260];
     void *table304;
 };
-void obj_request_entry(struct FieldObj *obj, u32 spriteKey);
-void obj_release_entry(struct FieldObj *obj, u8 restorePalette);
-void obj_entry_release(struct FieldObj *obj);
-void obj_entry_activate(struct FieldObj *obj);
 
 extern u8 *gSaveData;
 

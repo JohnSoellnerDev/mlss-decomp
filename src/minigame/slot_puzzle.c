@@ -853,21 +853,12 @@ struct SlotOwner
     u8 filler0[0xE8];
     u16 state;
 };
-void obj_copy_mode_fields(struct Obj *obj);
 struct BigObj;
-struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
-struct ObjList;
-void list_insert(struct ObjList *list, struct Obj *obj);
-void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 extern u16 gBldCntShadow[];
 struct Timer;
-u8 timer_tick(struct Timer *timer);
-void palette_fill(u16 color);
-struct TweenObj;
-void obj_copy_pos_to_shadow(struct TweenObj *obj);
 
 struct HudSprite
 {
@@ -900,11 +891,6 @@ struct HudSprite
 #define HUD_MAP_AT(row, col) (HUD_MAP + (row) * 32 + (col))
 #define HUD_DIGITS 0x290
 
-void obj_update_frame_flags(struct BigObj *obj);
-u32 obj_script_step(struct BigObj *obj);
-u8 gate_flag_set(u16 mask);
-u8 obj_is_done(struct Obj *obj);
-void obj_set_table_fields(struct Obj *obj, void *table);
 extern const u8 gSlotHudUpScript[];
 extern const u8 gSlotHudDownScript[];
 extern const u8 gSlotHudLeftScript[];
@@ -1689,16 +1675,6 @@ extern const u8 gSlotPuzzleGfxSolo[];
 extern const u8 gSlotPuzzleGfxLink[];
 extern u8 gBgPaletteShadow[];
 extern u8 gBgPalette15Shadow[];
-void timer_init_default(struct Timer *timer);
-void clear_gate_flags(void);
-void timer_set(struct Timer *timer, u32 frames);
-u8 get_flag_bit(u32 flagId);
-void tween_groups_set_flag_bit(u16 index, u8 value);
-void *obj_init_empty(struct Obj *obj);
-void vram_load_packed(const u8 *src, void *dst);
-struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
-void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
-void obj_set_frame_table(struct Obj *obj, void *table);
 
 struct HudCounterObj
 {

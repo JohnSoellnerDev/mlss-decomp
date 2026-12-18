@@ -31,7 +31,9 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-
+#include "script/slot_cmds.h"
+#include "script/slot_values.h"
+#include "text/text_box.h"
 
 
 struct Obj
@@ -154,21 +156,8 @@ struct WorkSlot
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
 
-u32 world_frame_index(struct Owner *owner);
-u32 world_frame_index_b(struct Owner *owner);
 
-void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode);
-void slot_set_vec(s32 idx, s32 x, s32 y, s32 z, s32 flag);
 s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
-void slot_start_motion(s16 index, u8 refresh_ring);
-void slot_set_pos_rel(struct Owner *owner, u32 idx, s32 x, s32 y, s32 z);
-void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
-void refresh_slot_view(void *unused0, s16 idx);
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
-void slot_reload_record(void *unused0, s32 idx, s32 record);
-void slot_set_flag6(void *unused0, s32 idx, s32 flag);
-void slot_set_bias(void *unused0, s32 idx, s32 bias);
-void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 
 /* Script command: cmd[0] is a slot, cmd[1] what to set from cmd[2]: 0 the entry's 8.8 value
  * at +0x90, 1 its object's 12.4 value at +0x20, 2 the object's three 2-bit fields at +0x1F
@@ -952,7 +941,6 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
     return 1;
 }
 
-void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ);
 
 struct WorldView
 {
@@ -2191,7 +2179,6 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
 }
 
 struct TextHolder;
-void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 extern u8 gTextWidthTable[];
 /* Draws one list entry, data[0..5]: data[0] the text, data[1] the slot it sits by, data[2] its width
    index and column count, data[3] its attribute bits, data[4] and data[5] the language text. The box
@@ -2408,7 +2395,6 @@ struct SlotFlag110
     u8 flip : 1;
     u8 bit7 : 1;
 };
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 
 /* Saves slot idx's current animation set and action (and, for a gWorld slot, its flip flag) in its
    object, so that slot_apply_anim can put them back later. Slots 0-7 are gWorld->slots' objects,

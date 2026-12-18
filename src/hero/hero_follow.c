@@ -2507,9 +2507,6 @@ extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow)
 extern const u16 gRomLevelTable[];
 
 u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
-s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
-u8 obj_flags_2b5_07_set(struct FieldObj *obj);
-void obj_set_id(struct UnitObj *obj, u16 spriteId);
 extern const s8 gRomAmountTable[];
 
 struct PairSub

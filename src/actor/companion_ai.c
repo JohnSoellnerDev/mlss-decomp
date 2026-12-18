@@ -2816,24 +2816,10 @@ struct BoxVol
 
 void obj_deactivate(struct CompanionObj *obj);
 struct Obj;
-u8 probe_body_hit(struct Obj *ctx, struct Obj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relative);
 struct SceneObj;
-u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 struct Enemy;
-void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
-u8 step_pos_xy_plain(struct Obj *obj);
-u8 step_pos_xy_c(struct Obj *obj);
-s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
-s8 wander_diag(struct Obj *obj, u16 dist, s32 speed);
-void reset_record_fields(struct Enemy *obj);
 struct State;
-void run_state_handler(struct Obj *obj, struct State *state);
-s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
-u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
-void tick_store(void *ctx, struct State *state, u32 *out);
 void obj_roll_spawn(void);
-u8 find_active_entry(u8 *pair, u8 *chosen);
 void obj_load_kind_record(void);
 
 /* Starts the companion's seek AI: loads sprite record 9, eases both motion axes
@@ -2998,8 +2984,6 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
     *slot = (u32)ai_move_or_return;
 }
 
-u8 widths_overlap_x(struct Enemy *a, struct Enemy *b);
-u8 heights_overlap_y(struct Enemy *actor, struct Enemy *other);
 /*
  * AI state: with a small strike box (8 x 4 x 6 px, 8.8 fixed point) swapped in for the
  * check, if the object overlaps either of the owner's targets it goes on to
@@ -3309,7 +3293,6 @@ void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj
         angle = 0xFF;
     obj->angle = angle;
 }
-
 
 
 /* Mirrored sprite reload: loads obj's sprite again from record 5 (using the sprite's own record

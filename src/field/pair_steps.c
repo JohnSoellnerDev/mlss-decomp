@@ -32,9 +32,9 @@
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"
+#include "field/obj_entry_update.h"
 
 struct FieldObj;
-s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
 struct UnitObj;
 
 struct PairRoutineSlot
@@ -63,7 +63,6 @@ struct PairAnim
     struct PairAnimSrc *src10;
 };
 
-void obj_enter_stage3_unlink(struct UnitObj *obj);
 
 /* Per-frame update of the hero pair: the other entries (2 and up) and then the two heroes
  * (entries 0 and 1) get a chance to ride a platform, then the step for hero A's current
@@ -229,8 +228,6 @@ struct PairTile
     u32 unk24 : 8;
 };
 
-struct MapTile;
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 /* frames[0x16] of a pair sub: which layers it is drawn over (bits 0-6) and whether its tiles were loaded. */
 struct FrameLayers
 {

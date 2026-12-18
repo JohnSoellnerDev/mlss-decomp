@@ -29,7 +29,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-
+#include "menu/menu_objects.h"
 
 
 struct SlotHero
@@ -780,10 +780,7 @@ struct SpriteFlags13
 extern const u8 gRomMotionTable[];
 
 struct MenuTable;
-u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
-u32 find_entry_code(u32 unused, u32 key);
 struct MenuTable;
-u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 
 /* Walks the world's sprite list. Each node counts its timer down: when it reaches 0 (or goes negative
    with flag 8 set in the entry's link flags), the entry is released, the node's buffer is freed and its

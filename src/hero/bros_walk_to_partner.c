@@ -37,13 +37,6 @@ struct PoseTable
     u8 filler0[0x2A];
     u16 value2A;
 };
-u8 step_motion(struct Actor *obj);
-u32 state_stack_advance_progress(struct Actor *obj);
-void enter_finish_rebuild(struct Actor *body);
-void set_motion_start(struct Actor *body, u32 speed);
-void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
-void set_motion_offsets(struct Actor *obj, u32 value);
-void schedule_pose_task(struct Actor *body);
 
 /* Pairs hero A and hero B with the body's partner: they share its pose value, anim and speed, get count 0, then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
 u32 pair_heroes_with_partner(struct Actor *body)
@@ -241,8 +234,6 @@ void hero_a_move_to_partner_target(struct Actor *body)
     }
 }
 
-
-void obj_slot_update(struct Actor *body);
 
 /* Step length within x and progress at least x (x not clamped). */
 static inline u32 step_reached_at(struct Actor *a, s32 x)

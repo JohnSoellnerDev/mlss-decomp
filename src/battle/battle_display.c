@@ -932,12 +932,7 @@ struct WorldView
 #define FIGURE_KIND_OWN_BIT400 0x14
 
 struct SpriteObj;
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-void ensure_code_entry(u32 key);
-u32 is_state_busy(void);
 struct TaskNode;
-struct TaskNode *task_create_list_40(void *fn);
-struct TaskNode *task_create_list_4c(void *fn, void *obj);
 
 /* Called when the turns of status 0x400 / 0x800 run out: clears both statuses, gives a hero whose
    unk12C says it has one of them of its own (0x13: 0x800, 0x14: 0x400) that status back and
@@ -1650,7 +1645,6 @@ extern u8 gSlotTableX[];
 extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
-
 
 
 /* Like oam_write_tiles (gfx/sprite_objects.c), inlined, with OBJ palette 11 built in: writes the BCD
@@ -3008,8 +3002,6 @@ struct EffRow
 };
 extern vu16 gBg2VOfsShadow;
 extern u16 gBg3VOfsShadow;
-void obj_release_node(struct SpriteObj *obj);
-struct TaskNode *list_add_task(struct TaskNode **list, void *fn);
 extern u16 gWinInShadow;
 
 static inline void *world_slot4(void)
@@ -4410,7 +4402,6 @@ struct Flags79
 
 extern u16 gBg2VOfsShadow;
 
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 struct GlyphIndexTable
 {
     u8 filler0[0xE];

@@ -149,10 +149,6 @@ extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionBasic[];
 struct TransObj;
-struct TransObj *obj_init_find_type13(struct TransObj *obj);
-struct TransObj *obj_init_basic(struct TransObj *obj);
-void irq_copy_tilemaps(void);
-void irq_hblank_line(void);
 // Sets up a scene transition: places both heroes at their start views, points the iris at
 // hero A, turns the hblank interrupt on, runs the step's first hook, sets the screen's window
 // layers for a mode-2 or mode-0 transition, and allocates the transition's sprite object.
@@ -241,11 +237,7 @@ extern u16 gBg2CntShadow;
 extern const u8 gHeapTagTransitionRec[];
 extern const u8 gTransitionClassDf20[];
 struct GameState;
-s32 transition_scene_update(struct GameState *game);
 struct Obj;
-void obj_build_iris_rows(struct Obj *obj, s32 *offset);
-void game_set_chars_active(struct GameState *game, u32 active);
-void obj_clear_flag_01(struct Obj *obj);
 
 /* Iris transition, one of two variants: state 0 sets up the window and palette (or fades it when skipping),
  * state 1 shows the iris sprite, state 2 waits for the fall animation then aims the iris at the player,
@@ -392,14 +384,8 @@ extern const u8 gHeapTagTransitionObjDec0[];
 extern const u8 gHeapTagTransitionObjDea0[];
 extern const u8 gHeapTagScanPoolObj[];
 
-void game_var_write(s32 index, u8 value);
-void sync_script_vars(void);
 struct TileObj;
-void obj_free_tile_bufs(struct TileObj *obj);
 struct TileRing;
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
-u32 dma3_copy_tilemap(struct TileObj *obj);
-void hblank_iris_window(void);
 
 #define DISPCNT_SHADOW (*(u16 *)0x02000000)
 #define GAME_1064 0x1064
@@ -761,12 +747,7 @@ static inline void ddf_hblank_line(void)
     REG_IME = 1;
 }
 
-void obj_set_flag_08(struct Obj *obj, s32 on);
-void obj_set_flag_01(struct Obj *obj);
 struct CamXY;
-void obj_place_on_screen(struct Obj *obj, struct CamXY *cam);
-struct ObjPos *obj_ofs_addr(struct Obj *obj);
-s32 obj_get_base(struct Obj *obj);
 
 /* Puts the camera back over character A. */
 static inline void ddf_cam_to_char(struct DdfGame *game)
@@ -1475,7 +1456,6 @@ struct GameModeSigned
 {
     s8 mode : 5;
 };
-
 
 
 struct TransGame

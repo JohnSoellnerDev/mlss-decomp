@@ -139,18 +139,9 @@ struct OwnerObj
     u32 tgtB;
 };
 struct Enemy;
-void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 struct Obj;
-s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 struct SceneObj;
 
-void obj_halt(struct Obj *obj, u8 entry);
-u32 obj_target_in_reach(struct Obj *obj, struct Obj *target);
-void obj_random_cell(struct Obj *obj, s32 baseKind);
-void zone_target_check(struct Obj *parent, struct Obj *obj, void **slot);
-u32 distance_xy(struct Obj *from, struct Obj *to);
-void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
-u8 step_pos_xyz(struct Obj *obj);
 void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
@@ -312,7 +303,6 @@ enum TweenMode
 
 /* Advances every running sprite tween by a frame */
 struct FieldObj;
-void obj_advance_axes(struct FieldObj *obj);
 
 void zone_entry_handler(struct Owner *parent, struct Obj *obj)
 {
@@ -1322,21 +1312,7 @@ static inline u32 obj_facing(struct Obj *obj)
 }
 struct OwnerObj;
 struct CompanionObj;
-void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
-void enter_zone_move(s32 unused, struct Obj *obj, void **handler_slot);
-void enter_zone_entry(s32 unused, struct Obj *obj, void **handler_slot);
-void obj_jump_step(s32 unused, struct Obj *obj, void **slot);
-void obj_air_step(s32 unused, struct Obj *obj, void **slot);
-void zone_timer_step(void *parent, struct Obj *obj, void **slot);
-void zone_start_move(void *parent, struct Obj *obj, void **slot);
-void obj_apply_speed_xy(s32 unused, struct Obj *obj);
-void load_anim_tables_plain(struct Obj *obj);
 struct Owner;
-void zone_entry_handler(struct Owner *parent, struct Obj *obj);
-void zone_pick_handler(void *parent, struct Obj *obj, void **out);
-void obj_load_kind_record(s32 unused, struct Obj *obj, void **slot);
-void spawn_small_handler(s32 unused0, s32 unused1, void **slot);
-void spawn_big_handler(s32 unused0, s32 unused1, void **slot);
 
 /* Halts the object: clears its seq mid2 bits and unk2B4, then hands it to the zone entry handler when
  * entry is nonzero, or to the zone move handler when entry is 0. */

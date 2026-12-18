@@ -76,8 +76,6 @@ struct BehaviorFlags
 #define ENEMY_AI_MOVING 0x10
 
 struct SceneObj;
-u8 find_active_entry(u8 *pair, u8 *chosen);
-u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 
 /* Enemy state for a hovering enemy: runs its current AI handler, then (unless it is aiming at,
  * moving to or returning from a hero) bobs it up and down on a sine wave above landZ and moves
@@ -658,42 +656,18 @@ struct Flag2B6
 };
 
 struct Obj;
-u8 step_pos_xyz(struct Obj *obj);
 struct Owner;
-void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-u8 step_pos_xy_c(struct Obj *obj);
-s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
 void enemy_run_move(void);
-void load_record_fields(struct Enemy *obj, s16 index);
-void load_hit_box_words(struct Enemy *obj, s16 index);
-void setup_random_offset_state(void *ctx, struct Enemy *ent, EnemyFn *out);
 void aim_and_start_move(void);
-void start_move_to_3d(struct Obj *obj, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
-void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState);
-void load_record_fields_scaled(struct Enemy *obj, s16 index);
-void obj_state_run_advance(void *ctx, struct Enemy *ent);
-void start_move_to(struct Obj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relative);
-void enemy_timer_then_cell(u8 *owner, struct Enemy *ent, void **out);
 void enemy_hop_face_partner(void);
-s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
-void load_box_oriented(s16 *box, struct Enemy *ent, u32 a, u32 b);
-u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
-void enemy_hop_state_runner(u8 *owner, struct Enemy *ent);
 void enemy_hop_start_kick(void);
 struct State;
-void run_state_handler(struct Obj *obj, struct State *state);
 void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
 struct FieldObj;
 void obj_advance_axes(struct FieldObj *obj);
-void tick_store(void *ctx, struct State *state, u32 *out);
-void start_wander_b(u32 unused, struct Obj *obj, u32 *nextState);
 void enemy_hop_return_home(void);
-void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void random_collide(void);
 void load_record_state_b(void);
-void start_wander(u32 unused, struct Obj *obj, u32 *nextState);
-u8 step_pos_xy_plain(struct Obj *obj);
-void obj_box_to_stack(s16 *box, struct Enemy *obj, u16 flags, u16 index);
 
 
 struct __attribute__((packed)) Facing3
@@ -760,7 +734,6 @@ void enemy_start_return_home(void *owner, struct Enemy *ent, void **out)
     start_move_to((struct Obj *)ent, home->homeX, home->homeY, speed, zero);
     *out = enemy_wait_after_step_b;
 }
-
 
 
 /* find_touching_partner as enemy_idle_handler has it inlined: the active partner, if it is inside
@@ -2985,11 +2958,6 @@ struct StateOut
     void *unk8;
     void *unkC;
 };
-void start_z_move(struct Obj *obj, s32 zTo, u16 speed, u8 relative, s32 zLimit);
-void set_timer_from_table(struct Enemy *ent, s16 index);
-u8 z_approach(struct Obj *obj);
-void obj_drift_with_cap_step(struct Enemy *ent);
-u8 step_pos_xy_b(struct Obj *obj);
 /* Which of the owner's two targets box_hit_kind tests the hit box against (see enemy/enemy_motion.c). */
 enum BoxHitKind
 {
@@ -4243,40 +4211,7 @@ struct RecSensor
     struct Record *rec;
     void *sensor;
 };
-void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_z_fall_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_wander_to_edge(struct Owner *owner, struct Enemy *ent, u32 *out);
 struct StateOut;
-void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out);
-void enemy_guard_aim(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out);
-void enemy_step_wait(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *out);
-u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
-void clear_obj_flags(struct Enemy *body);
-void enemy_zone_pick(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_place_on_owner(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_place_body_quadrant(struct Enemy *body);
-void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *out);
-void bump_attack_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_wait_scan(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out);
-void enemy_fall_end_state(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_fall_decay(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_fall_pos(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_bump_wait(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_start_bump(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_idle_walk(struct Owner *owner, struct Enemy *ent, u32 *out);
-void enemy_start_run(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out);
-void enemy_chase_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out);
-void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *out);
-u8 enemy_companion_hit(struct Owner *owner, struct Enemy *ent);
-void enemy_pose_a(struct Owner *owner, struct Enemy *ent, u32 *out);
-u32 enemy_touches_companion_oriented(struct Owner *owner, struct Enemy *ent);
-void enemy_run_return(struct Owner *owner, struct Enemy *ent, u32 *out);
 
 /* Enemy state while its body flies off: counts the timer unk1D2 down once (then shows the cell of
  * its quarter direction and sets unk1D6 bit 4) and moves the body by its velocity. While the body
@@ -4555,10 +4490,6 @@ void enemy_release_body(struct Owner *owner, struct Enemy *ent)
     ent->unk1A0[0] = enemy_zone_pick;
 }
 
-struct MapTile;
-/* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
-void enemy_timer_expire(struct Owner *owner, struct Enemy *ent, u32 *out);
 /* Makes the enemy's body jump onto the active partner's position: a long leap (0x39 units ahead of the
    partner when both partners are in state 4), otherwise a short one (0x20 ahead). The jump is skipped if
    the landing tile is solid or the body would hit something. On success the body is activated, linked to

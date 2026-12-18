@@ -70,10 +70,8 @@ struct WinHead
 extern u8 gUnpackQueueCount[];
 extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
-void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
 struct MenuTable;
 struct MapObj;
-void obj_release_parts(struct MapObj *obj, u32 mode);
 
 extern u32 (*gSpriteSortRoutine)();
 extern u32 (*gSpriteEmitRoutine)();

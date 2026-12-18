@@ -34,6 +34,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "field/obj_tweens.h"
 
 /* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
 #define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
@@ -316,25 +317,13 @@ struct EffectWatch
 };
 
 struct SceneObj;
-u16 obj_has_pending_bits(struct SceneObj *obj);
 struct ScriptObj;
-void tick_obj_timer(void *ctx, struct ScriptObj *obj);
 struct ObjSubState;
-void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *other);
-void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg);
 extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
 void clear_slot_rect(u8 *rect, u32 n);
 void copy_map_rects(u8 *rects, u32 n);
 void release_obj_parts(u8 *p, u32 n);
-void free_ptr_pair(void **slot, u32 flags);
-void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
-void set_var(u8 *midSlots, u8 *lowSlots, u8 *flagsA, u8 *flagsB, s16 varIndex, u32 value);
-void text_window_close(void);
-void entity_camera_offset(struct SceneObj *obj, u32 index, s32 *screenX, s32 *screenY);
-u8 claim_table_slot(void *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y, s32 lifetime);
-void update_slot_bounds(u8 **table, u8 idx);
-void *init_slot_table(void **tablePtr);
 extern const u8 gBgLayerTag[];
 extern const u8 gBgBufferTag[];
 extern u16 gBg0HOfsShadow[];
@@ -342,7 +331,6 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
 void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
 u16 text_layer_step(struct TextHolder *holder);
 void update_box_and_scroll(u8 *owner);
-void update_owner_objects(u8 *owner);
 
 /* Script command: shows an overlay sprite in the effect slot table (gEffectSlotTable). args[0] is an
  * entity of the owner's scene, args[1] the sprite kind, args[2] nonzero to follow that entity
@@ -538,7 +526,6 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
 }
 
 extern const u8 gAreaEntryTable[];
-void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value);
 
 /* Script command (area, record, value): sets the "done" flag of one of an area's object records,
    flag 0x960 + the record's id, to value; only records of kind 3 (byte 0x12 bits 3-5) have one.
@@ -877,11 +864,7 @@ u32 set_state_slot(u8 *owner, u8 *obj, u8 *thread, u32 *cmds)
 #define SCRIPT_THREAD_3_OFFSET   0x1F8  /* the fourth thread, 3 * EFFECT_SLOT_SIZE */
 #define EFFECT_CUR_THREAD        0x548  /* u8: index of the thread being stepped */
 
-void sprites_obj_step_move(struct SceneObj *obj);
-u8 *decode_stream_run(u8 *rec, u32 *out, u8 *block, u8 *vars, u8 *extra, u32 kind);
 struct ScriptThread;
-u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args);
-u32 step_effect_slot(u8 *owner, u32 zero, u8 *record);
 
 /* Steps script thread 3 (the fourth one in gEffectState) for one frame: updates its waits, and if
  * it is running and not waiting, runs its script commands until one yields or fails. While it
@@ -1039,7 +1022,6 @@ void update_object_effects(u8 **obj)
 extern u8 gBgPalette15Shadow[];
 
 struct SlotState;
-u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
@@ -1079,7 +1061,6 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
     draw_text_box(gEffectTextHolder, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 
-u32 slot_countdown(u8 **table, u32 idx);
 
 struct EffectSlotPos
 {
@@ -1734,17 +1715,6 @@ extern void *gLastTaskSlot;
 
 
 struct FieldObj;
-u32 object_mode_check(struct SceneObj *obj);
-void set_scene_loaded(struct SceneObj *obj);
-void set_scene_flag_20(struct SceneObj *obj);
-u32 obj_set_move_params(struct FieldObj *obj, u32 mode, s32 angle, s32 dir, s32 stepOrFrames);
-void set_object_mode(struct SceneObj *obj, u32 mode, u32 drawArgA, s32 drawArgB, s32 blockMaskLo, s32 blockMaskHi);
-void obj_set_motion_a_08046AA4(void *obj, u32 a, u32 b, s32 c, u32 d);
-void obj_set_motion_b(void *obj, u32 a, u32 b, s32 c, u32 d);
-void obj_set_move(struct FieldObj *obj, u32 mode, u32 value);
-void obj_set_limit(struct FieldObj *obj, s32 limit);
-void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
-void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap);
 
 #define SCENE_CAMERA_FLAGS 0xF8  /* u8: bit 6 (SCENE_CAMERA_FOLLOW) makes the camera follow an entity */
 #define SCENE_CAMERA_FOLLOW 0x40
@@ -1762,20 +1732,11 @@ struct PlaceArgs
     s32 warp;      /* obj_set_or_add_pos's copy flag: the position becomes the object's base too */
     s32 relative;  /* add to the object's position instead of setting it */
 };
-void set_half_23e(struct FieldObj *obj, s16 speed);
-void sprites_obj_set_move_target(struct SceneObj *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed);
-void object_setup_wipe(struct SceneObj *obj, u32 mode, u32 duration, s32 x, s32 y);
 
 typedef u32 (*KindHandler)(struct ObjList *list, void *slot);
 struct EffectWatch;
 extern const u8 gLayer3Table[];
 
-void obj_clear_flags_2b5_30(struct FieldObj *obj);
-void obj_clear_flags_2b5_c0(struct FieldObj *obj);
-void obj_clear_flags_2b6_30(struct FieldObj *obj);
-u8 obj_flags_2b5_30_set(struct FieldObj *obj);
-u8 obj_flags_2b5_c0_set(struct FieldObj *obj);
-u8 obj_flags_2b6_30_set(struct FieldObj *obj);
 
 /* One frame of the effect thread at gEffectState + 0x1f8: drops its 0x100 wait flag once the owner's list has no pending bits, and counts its wait timer down while the 0x10 flag is set. */
 void step_status_1f8(struct OwnerObj **self)

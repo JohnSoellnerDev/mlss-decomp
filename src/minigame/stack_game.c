@@ -216,14 +216,8 @@ extern const u8 gHeapTagStackPart1[];
 extern const u8 gHeapTagStackPart2[];
 extern const u8 gHeapTagStackPart3[];
 struct BigObj;
-struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
 struct Obj;
-void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
-struct ObjList;
-void list_insert(struct ObjList *list, struct Obj *obj);
-void tween_groups_set_flag_bit(u16 index, u8 value);
 struct Timer;
-void timer_set(struct Timer *timer, u32 frames);
 extern const u8 gHeapTagAnimTaskData[];
 
 struct ChildPart
@@ -394,15 +388,7 @@ struct ChildObj
 #define SPRITE_MIRROR_FLIP 0x40
 
 extern const u8 gChaseReturnTable[];
-u8 timer_tick(struct Timer *timer);
-void palette_fill(u16 color);
 struct TweenObj;
-void obj_copy_pos_to_shadow(struct TweenObj *obj);
-u32 obj_script_step(struct BigObj *obj);
-u8 obj_is_done(struct Obj *obj);
-u8 get_flag_bit(u32 flagId);
-void obj_init_class_38fa(struct Obj *obj, u32 offset);
-void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 extern const u8 gText[];
 
 static inline u32 sys_lang(void)
@@ -785,7 +771,6 @@ struct ChaseLine
     s32 y2;
 };
 
-void obj_list_unlink(struct ObjList *list, struct Obj *node);
 
 s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, void *left, void *right)
 {
@@ -935,12 +920,6 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
     }
     return 0;
 }
-void timer_init_default(struct Timer *timer);
-void *obj_init_empty(struct Obj *obj);
-struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
-void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
-u32 obj_tween_step(struct TweenObj *obj);
-void vram_load_packed(const u8 *src, void *dst);
 extern const u8 gStageClass[];
 extern const u8 gHeapTagListBlock[];
 extern const u8 gHeapTagWindow08217bbc[];
@@ -1419,7 +1398,6 @@ void obj_step_stage2(struct StageObj *obj)
 }
 
 extern const u8 gHeapTagPuff[];
-s32 obj_list_count_value(struct ObjList *list, u32 kind);
 /* One frame of the stack minigame's spawn stage. Start leaves the stage at once. Otherwise: the
    substate machine starts the puffs and bounces the two parts, the children and animations step,
    and the stage moves on when the bounce ends. */

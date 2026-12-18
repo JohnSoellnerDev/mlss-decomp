@@ -20,8 +20,6 @@ extern const u8 gTextObjTag[];
 extern const u8 gTextTableTag[];
 extern const u8 gTextBlockTag[];
 extern u8 gTextFrameTiles[];
-struct FreeListState *build_record_chain(struct FreeListState *state, u32 start, u32 size, u32 count);
-void free_text_pair(struct TextPair *pair, u32 flags);
 extern const u16 gTextModeTable[];
 
 /* gTextBoxState: the choice cursor of the text boxes. Its first 6 bytes are the cursor sprite
@@ -243,15 +241,6 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     }
 }
 
-u32 lang_table_pair(u32 unused0, u8 **table);
-u32 free_list_alloc(struct FreeListState *st, u32 wanted);
-void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u8 height);
-void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3, u8 row, u16 x, u16 flags);
-void draw_obj_dma_tiles(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
-void upload_box_frame(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
-void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u8 h);
-void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
-void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 
 /* Draws one text box into a slot of the text holder: sizes the box (w/h are in tiles, 0 w = measure the
  * text from the language table), clears the slot's old box, allocates and clears its tile buffer,
@@ -467,11 +456,6 @@ void draw_text_box(struct TextHolder *holder, u8 index, u16 x, u16 y, u8 width, 
     }
 }
 
-void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *rec);
-void text_mode_update(u32 unused, u32 sound, u32 mode);
-u32 layout_text_run(struct TextPrinter printer, u32 mode);
-char *text_copy_entry(char *dst, u16 idx);
-void *format_decimal(void *dst, u16 width, s32 value);
 extern u8 *gStrEqual;
 extern u8 *gStrNotEqual;
 u16 text_layer_step(struct TextHolder *holder)

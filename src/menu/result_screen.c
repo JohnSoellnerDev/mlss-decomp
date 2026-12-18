@@ -51,7 +51,6 @@
 #include "globals.h"
 
 
-
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
@@ -2174,11 +2173,7 @@ struct OrbitRoot
 };
 
 struct SpriteNode;
-struct SpriteNode *sprite_node_take(void);
-struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z);
 struct MapObj;
-s32 obj_last_x(struct MapObj *obj);
-s32 obj_last_y(struct MapObj *obj);
 
 struct Scene;
 /* gMapTable entry `id` (an offset from gMapTable), plus `frame` words */
@@ -2194,23 +2189,15 @@ extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
 
 struct SpriteObj;
-void obj_setup_load(struct SpriteObj *obj, u32 spriteId);
 /* gWorkBuf + WORK_WIPE_POINT: three s16 (x, y, size) a wipe is centred on */
 #define WORK_WIPE_POINT 0x8E10
 
 extern u8 gSceneTable0820218c[];
-u32 is_state_busy(void);
 u8 display_fade_running(void *menu);
 struct MenuTable;
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
-void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
 struct TaskNode;
-struct TaskNode *list_add_task(struct TaskNode **list, void *fn);
-void display_finish(u32 a, s32 b);
 
-void obj_detach_active(void *obj);
-void obj_release_node(struct SpriteObj *obj);
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
 
 /* Level-up screen, once A is pressed: recalculates the shown hero's stats and gives its figure the new
  * level, then state_assign_figure looks for a hero with another level up. If it's the other hero, a
@@ -3292,21 +3279,10 @@ struct Chance
 };
 extern const u16 gEffectCodeTable[];
 
-void display_pause(void);
-void sprite_load_tables(u32 index);
-void load_table_entries(u16 code);
-void draw_fixed_labels(void);
-void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
-void ensure_code_entry(u32 id);
-void alloc_code_entry(u32 id);
-struct TaskNode *task_create_list_4c(void *fn, void *obj);
 extern u8 gBgPaletteShadow;
 extern u8 gObjPaletteShadow;
 extern u16 gBg2CntShadow;
 extern u16 gBg3VOfsShadow;
-u32 sprite_node_release(struct SpriteNode *node);
-void noop_stub_080826AC(void);
-void run_sequence_of_obj_b(struct SpriteObj *obj);
 
 /* Menu scroll, middle phase: the scene keeps scrolling, each frame faster (scrollStep grows by 0x19),
  * until the timer runs out; then it plays the scroll sound and moves on to state_menu_scroll_begin. */

@@ -10,6 +10,7 @@
 #include "field/obj_flags.h"
 #include "field/obj_motion.h"
 #include "field/obj_settle_on_tiles.h"
+#include "field/obj_entry_update.h"
 
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
@@ -111,8 +112,6 @@ struct SettleObj
 };
 
 extern s16 gTableLedge[];
-struct MapTile;
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
 
 void obj_settle_on_tiles(struct SettleObj *obj, u8 cellStep)
 {

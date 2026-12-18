@@ -171,7 +171,6 @@ extern u8 gGameMode;
 
 extern u8 *gSaveData;
 struct TileObj;
-void obj_free_tiles(struct TileObj *obj, u32 flags);
 extern const u8 gSceneTable08cdde80[];
 extern u16 gDispStatShadow;
 extern const u8 gHeapTagSceneKind0[];
@@ -764,7 +763,6 @@ extern const u8 gHeapTagSceneUnpack[];
 extern const u8 gHeapTagScrollBuf[];
 extern const u8 gHeapTagSceneTable[];
 extern const u8 gHeapTagSceneObjB[];
-struct TileObj *obj_clear_tile_ptrs(struct TileObj *obj);
 
 /* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
    palette registers, the scene's tiles and tilemap, a dimmed copy of the palette, the scroll
@@ -1003,9 +1001,6 @@ extern const u8 gHeapTagTimer[];
 extern const u8 gHeapTagBounds[];
 extern const u8 gHeapTagDigits[];
 struct TileRing;
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
-struct EffectB;
-struct EffectB *obj_clear_bounds(struct EffectB *obj);
 
 static inline void window_set_unkA2(void *window, u16 value)
 {

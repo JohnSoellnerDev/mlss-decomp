@@ -886,8 +886,6 @@ struct WorkSlot
 #define ARG_FRACTION 0x40
 #define ARG_FRACTION_MASK 0xF
 void slot_set_bias(void *unused0, s32 idx, s32 bias);
-void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
-void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
 
 /* Runs one reset command on a script node: stores the node's own slot number in its slot record,
  * then resets the slot's parameters from the command's kind (0-1 reset from the node's current

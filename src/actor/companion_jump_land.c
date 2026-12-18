@@ -1052,11 +1052,6 @@ void anim_by_sprite_key(struct Actor *body)
 
 /* Sprite.flags: the current animation has finished */
 #define SPRITE_FLAG_ANIM_DONE 0x08
-u8 step_motion(struct Actor *obj);
-u32 lookup_slot();
-void place_targets(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
-void set_motion_offsets(struct Actor *obj, u32 value);
-u32 state_stack_advance_progress(struct Actor *obj);
 
 /* Actor.flags: step_motion has reached the end of its motion */
 #define BODY_FLAG_MOTION_DONE 0x20

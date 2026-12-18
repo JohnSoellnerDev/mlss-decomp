@@ -868,10 +868,8 @@ extern u16 gBg1HOfsShadow;
 extern u16 gBg3HOfsShadow;
 extern u16 gBldCntShadow;
 struct TileRing;
-void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern const u8 gSlotTable[];
 struct TileObj;
-void obj_free_tile_bufs(struct TileObj *obj);
 extern const u8 gHeapTagSpawnE8e0A[];
 extern const u8 gHeapTagSpawnE8e0B[];
 extern const u8 gHeapTagSpawnE8a0[];
@@ -915,7 +913,6 @@ struct KlassUpdate
     void (*fn1C)(void *self, u32 arg);
 };
 
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s32 mapW, s32 mapH, s32 x, s32 y, s32 unk810, s32 unk80C);
 extern const u8 gHeapTagGroupA[];
 extern const u8 gHeapTagGroupB[];
 /* Starts a scene for its level: resets the scrolling and the layer state, spawns one object per

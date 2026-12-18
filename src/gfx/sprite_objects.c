@@ -1473,10 +1473,6 @@ struct OamRow
 
 extern u8 *gParty;
 
-struct MenuTable;
-void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-void display_save_frame_count(struct MenuTable *obj);
-void display_run_update(struct MenuTable *obj, u32 fade);
 
 struct Lo77
 {
@@ -1527,9 +1523,6 @@ struct DispObj
 };
 
 extern u8 gBgPaletteShadow[];
-u32 display_fade_running(struct MenuTable *menu);
-struct PaletteFadeObj;
-void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 
 /* Draws the world display's palette fade into the BG palette shadow for this frame. A fade that is running
    is reversed (resuming it with its remaining frames kept), an idle one is started, and the rows it covers
@@ -2719,30 +2712,11 @@ struct PoolNode10
     u8 filler4[0x10 - 0x04];
 };
 
-void sprite_update_parts(struct TaskNode *task);
 struct Task;
-void task_begin_obj(struct Task *task);
-void task_wait_idle(struct TaskNode *task);
-void obj_finish_anim(struct Actor *obj);
-void task_slide_back(struct TaskNode *task);
-void popup_wave_step(struct Task *task);
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-void oam_write_tiles(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign);
-u32 is_state_busy(void);
 struct SpriteTask;
-void state_clear_mode_bit(struct SpriteTask *task);
-void state_set_flags_and_run(struct SpriteTask *task);
-void state_show_and_scale(struct SpriteTask *task);
-void state_random_step(struct SpriteTask *task);
-void state_set_anim_and_draw(struct SpriteTask *task);
-void state_draw_pose(struct SpriteTask *task);
-void load_table_entries(u16 code);
 struct MapObj;
-void destroy_map_obj(struct MapObj *obj, u32 kind);
 struct PartObj;
-struct PartObj *create_map_object(struct PartObj *obj, u8 prio, u32 arg, u8 cfg, s16 x, s16 y, u32 ptr);
 extern const u8 gMapObjTag[];
-void task_init_map(struct TaskNode *task);
 extern struct ModelCtx *gModelCtx;
 struct ObjBit2
 {
@@ -2751,8 +2725,6 @@ struct ObjBit2
     u8 rest : 5;
 };
 extern u8 gObjPalette10Shadow[];
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
-void state_run_handler(struct SpriteTask *task);
 
 /* Counts the world's 8 battle parts whose mode (bits 1-2 of byte 0x7E: 1 = on the field, so
    targetable) is `mode`, leaving out those with flag 0x20 of flags110 set (skipped by every
@@ -3213,9 +3185,6 @@ void task_slide_back(struct TaskNode *task)
     }
 }
 
-void init_sprite_pools(void);
-void task_frame_update(void);
-void task_wait_poll_flag(struct TaskNode *task);
 extern const u8 gSpriteInitTag[];
 extern const u8 gSpritePoolTag[];
 void task_init_sprites(struct TaskNode *task)
@@ -3311,7 +3280,6 @@ void task_wait_poll_flag(struct TaskNode *task)
     }
 }
 
-void ensure_code_entry(u32 id);
 extern const u8 gMapTableTag[];
 extern u32 gTaskPickMaskTable[];
 
@@ -3439,7 +3407,6 @@ done3:
     task->fn = (void *)sprite_update_parts;
 }
 
-void task_run_parts(struct TaskNode *task);
 /*
  * Task step for the part sprites, skipped while a state is busy. It places every slot that is not
  * placed yet (flags bit 0 clear) from its table entry, then links the parts of each slot that has
@@ -3503,7 +3470,6 @@ void sprite_update_parts(struct TaskNode *task)
     task->fn = (void *)task_run_parts;
 }
 
-void task_spawn_objects(struct TaskNode *task);
 /* Task step after the part sprites are placed: runs the handler of each part that has one, one per
    step (the task resumes at the next part), then loads the picture palettes for the preview objects
    (gPictureArchive holds the pictures, gTileHalfTable their entry numbers) and hands on to task_spawn_objects. */
@@ -3543,7 +3509,6 @@ void task_run_parts(struct TaskNode *task)
     task->fn = next_fn;
 }
 
-void task_load_part_codes(struct TaskNode *task);
 /* Waits until no state is busy, then builds the eight preview objects (sprites 0x700A..0x7011).
    Each one's frame list is copied into the table at gWorkBuf + 0x3A68, and the object is freed.
    The buffer's unk8 grows by the frames' span, and the parts that are in play (mode 2 or 4) get a
@@ -3639,8 +3604,6 @@ void task_spawn_objects(struct TaskNode *task)
 /* Per hero (0/1), six rows of three action codes; ensure_code_entry loads each (code + 1 is its
    follow-up). */
 extern const u16 gActionCodes[2][6][3];
-void run_sequence(s32 index);
-void state_fill_table_and_spawn(struct SpriteTask *task);
 /*
  * Loads the code entries (sprite and sound codes) the current stage needs, once the game state is
  * idle: the sequences of active parts, the common codes, the action codes for the first group
@@ -4002,10 +3965,7 @@ struct DispEntry
 
 extern const u8 gMapObjDescriptor[];
 
-void run_obj_entry(u32 arg);
 struct Actor;
-void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
-u32 load_table_value(s32 *value, u32 index);
 
 /* Resource ids (lookup_or_alloc_14b8): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
 #define RES_BANK_MASK 0xF000
@@ -5478,7 +5438,6 @@ void destroy_map_obj(struct MapObj *obj, u32 kind)
     map_loader_map_obj_destroy((struct MapLoaderObj *)obj, kind);
 }
 struct MapLoaderObj;
-struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *spriteCtx);
 
 /* Sets up a map object at (x, y) through obj_setup_map_object, points it at the shared map object
  * descriptor, and clears its four 16-bit fields at 0x774..0x77A. */

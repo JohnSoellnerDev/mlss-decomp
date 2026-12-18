@@ -24,7 +24,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 
-void apply_key_filter(struct SceneObj *obj, u16 keepMask);
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
 void set_half_23e(void *obj, s32 speed);

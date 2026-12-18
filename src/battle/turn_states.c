@@ -34,8 +34,6 @@
 #include "globals.h"
 
 
-
-
 struct WorldUnk7C
 {
     u8 filler0[0xEC];
@@ -569,16 +567,6 @@ struct FigObj
 
 extern u16 gGlyphIndexTable[];
 struct SpriteObj;
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-u32 is_state_busy(void);
-void sprite_load_active_tables(void);
-void draw_obj_pose(struct SpriteObj *obj);
-struct Task;
-struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag);
-void noop_stub_080826AC(void);
-void slot_set_vec(s32 idx, s32 x, s32 y, s32 z, s32 flag);
-void slot_set_timer(s16 index, u32 timer);
-void slot_start_motion(s16 index, u8 refresh_ring);
 
 /* Starts the active bro's turn: the turn goes on to state_ready_check when owner->unk18 is set, else to
    state_wait_menu. Status bits 8-9 (0x100, 0x200) count down in timer12; when it runs out, bit 8 is
@@ -1143,7 +1131,6 @@ struct PartyBits
 extern struct StatusRow gStatusRowA[];
 extern struct StatusRow gStatusRowB[];
 extern u8 *gSaveData;
-void set_cur_flags_pending(u32 flags);
 
 /* Fills the target menus for the current battler: the two-entry status list (list0, with the
    hero-only entries), the status rows the party can pick (list1 with the affordable count) and the
@@ -1696,9 +1683,6 @@ static inline s32 scaled_cost(s32 cost)
 }
 extern const u32 gStatusTable[];
 
-struct SpriteNode;
-struct SpriteNode *sprite_node_take(void);
-struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z);
 
 
 /* Runs one frame of the hero-select menu: moves the status cursor, shows the

@@ -582,7 +582,6 @@ struct HeroLowFlagBits
     u8 bit2 : 1;
     u8 unk3 : 5;
 };
-struct Sprite *find_lowest_order_pose(struct Actor *obj);
 
 static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
 {
@@ -946,8 +945,6 @@ void pair_action_pick_partner(struct Actor *body)
 
 /* Actor.flags bit step_motion sets when the body has reached its motion target. */
 #define HERO_FLAG_MOTION_DONE 0x20
-
-
 
 
 /* Softer frame values (0x66) for the three body chains, layer 6 for every listed sprite. */

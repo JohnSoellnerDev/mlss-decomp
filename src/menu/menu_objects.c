@@ -1043,11 +1043,6 @@ extern u8 gObjLists[];
 
 extern u8 gScreenObjClass[];
 extern u8 gScreenChildClass[];
-void menu_obj_free(struct MenuTable *menu, u32 taskKind);
-u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
-u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
-void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
 extern const u8 gScreenChildTag[];
 extern const u8 gScreenChildTaskTag[];
 extern const u8 gScreenMenuTag[];
@@ -1324,7 +1319,6 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
     return obj;
 }
 
-void obj_toggle_1c(struct MenuObj *obj);
 /* Per-frame input of the palette test screen: Up/Down move the cursor over palettes 0-7, A loads the
    selected one into slot 0 of the screen's MenuTable (sprite_alloc) or frees it again
    (menu_entry_refresh), R fades the palettes to black over 8 frames, B toggles the child task and

@@ -93,13 +93,11 @@ u32 draw_party_overview(u8 *screen, u32 oam)
     return oam;
 }
 
-u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 
 extern struct ItemRow gItemTable[];
 extern const u16 gListRowTileTable[];
 extern const u16 gMaxValueTable[];
 
-u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
 
 /* The list part of a menu window object. */
 struct ListWindow

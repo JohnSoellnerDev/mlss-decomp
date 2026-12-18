@@ -566,18 +566,6 @@ u32 obj_claim_partner(struct Obj *obj, struct Obj *partner)
 }
 
 
-void callback_noop_idle(struct Obj *obj);
-void obj_remove_target(struct Obj *obj);
-void obj_begin_effect(struct Obj *obj);
-void obj_wait_then_callback(struct Obj *obj);
-void obj_close_if_free(struct Obj *obj);
-void obj_begin_when_free(struct Obj *obj);
-void obj_reset_when_free(struct Obj *obj);
-u32 obj_claim_partner(struct Obj *obj, struct Obj *partner);
-u32 obj_link_to_partner(struct Obj *obj, struct Obj *partner);
-
-void obj_release_when_motion_done(struct Obj *obj);
-
 /* Starts an object's target placement at its scene's position (x, y, z in 0x100 units). The
  * sprite action is 0xC with flags 0x204D, or 0x2000 when the scene slot is unset (-1). Then
  * sets sprite unk20 to 0xF0, places the targets (x is 12 cells to the left), sets the step

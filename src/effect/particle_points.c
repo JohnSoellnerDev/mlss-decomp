@@ -665,28 +665,12 @@ struct PoseBits29
 };
 
 struct RingNode;
-void task_list_remove(struct RingNode *head);
-void obj_detach_active(void *obj);
-void draw_sprite_small(u32 kind, u32 x, u32 y);
-struct TaskNode;
-struct TaskNode *task_create_list_40(void *fn);
-void display_finish(u32 a, s32 b);
 extern s16 gOffsetRows[];
-struct TaskNode *task_push_list_50(void *next, void *obj);
-struct TaskNode *task_create_list_4c(void *fn, void *obj);
 
 extern const s16 gDeltaTable[];
 extern const u8 gPairFxTag[];
-struct TaskNode *task_create_list_44(void *fn);
-void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 
 struct SpriteObj;
-void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags);
-void sprite_load_tables(u32 index);
-void ensure_code_entry(u32 id);
-u32 is_state_busy(void);
-void obj_list_push_default(struct SpriteObj *obj);
-void obj_list_remove(struct SpriteObj *obj);
 
 /* Waits for the current sprite action to end. Then, if the actor holds an item, spawns the item's
  * object (kind codeId, facing the same way as the actor) 20 px behind and 20 px above its base,
@@ -2063,11 +2047,6 @@ extern void (*gNodeUpdateFns[])(struct FxNode *node, u16 *data, struct NodeFxObj
 extern u8 **gPartListsA[];
 extern u8 **gPartListsB[];
 struct SpriteNode;
-struct SpriteNode *sprite_node_alloc_default(void);
-u32 sprite_node_release(struct SpriteNode *node);
-void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 flags);
-struct MenuTable;
-u32 display_fade_running(struct MenuTable *menu);
 void effect_obj_frame(struct NodeFxObj *obj)
 {
     u16 *oam;
@@ -3254,15 +3233,7 @@ extern const u8 gCellVtable[];
 extern u16 gBg2CntShadow;
 extern u8 gPaletteGrayPink[];
 extern const u32 gTileBlock5x2Table[];
-extern void fx_spawn_list_step();
-extern void fx_script_step();
-void run_command_stream(struct StreamObj *obj);
-void display_pause(void);
-void obj_release_node(struct SpriteObj *obj);
-void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused);
 struct Actor;
-void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
-void release_or_update_rec(struct StreamObj *obj);
 
 /* One frame of a falling object: moves it by its velocity and adds gravity to its fall speed vy. Once it
  * reaches the ground (y >= 0), a fall slower than params->limit ends the bounce (bounce = 0); a faster

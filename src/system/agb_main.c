@@ -1440,20 +1440,8 @@ extern u8 gUnpackQueueHead;    /* unpack queue head: the slot the search for a f
 extern u8 gUnpackQueueCount;    /* number of jobs waiting in the unpack queue */
 extern u8 gSerialLinkBits[];
 extern u8 gSerialHandshake[];
-void serial_irq_handler(void);
-void serial_timeout(void);
-void serial_clear_timer(void);
-void set_irq_callback(u32 kind, void *cb);
 extern struct UnpackJob *gUnpackQueue[UNPACK_QUEUE_SIZE]; /* unpack queue: jobs waiting to decompress */
-void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
-void heap_free_b(void *p);
 
-void sound_dma_reset(void);
-u32 slot_bit_test(u32 i);
-void slot_reset(u32 idx);
-void set_slot_fields(u32 idx, u8 level, u8 period);
-void set_ramp0_target(u8 level, u8 period);
-u8 move_complete_records(u8 *base);
 
 /* gLinkTransferBuf, the link's transfer buffer (0x54 bytes); serial_frame fills in the status bits
    at its start once a frame */
@@ -1491,7 +1479,6 @@ struct SioMultiCnt
     u16 send;          /* REG_SIOMLT_SEND */
 };
 
-struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data);
 
 /* Plays `song` on music player slot+1 (song 0 stops it), unless the player already plays it. A
  * started song gets volume `volume` (0xFFFFFFFF: the slot's last volume, slot8A0, or full volume
@@ -2112,7 +2099,6 @@ extern u8 irq_handler_2[];
 extern u8 irq_handler_2_end[];  /* = irq_handler_3: the end of the first handler's code */
 extern u8 irq_handler_3[];
 extern u8 gIrqHandler3End[];      /* the end of irq_handler_3's code */
-void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
 /* Opens the multiplayer serial link: masks the timer 3 and serial IRQs, puts SIO in multiplayer mode
    at 115200 bps, allocates and clears the link state and the transfer buffer, copies the two serial
    IRQ handlers into a heap block (the second becomes the serial IRQ callback) and unmasks the serial IRQ.
@@ -2163,7 +2149,6 @@ void serial_link_init(void)
     REG_IME = 1;
 }
 
-void heap_free(void *p);
 /* Tears down the serial link serial_link_init set up: masks and acknowledges the timer 3 and serial
    IRQs, leaves SIO idle in multiplayer mode at 115200 bps, stops timer 3 (reload 0xABFB), frees the
    link state (and its buffer at +0x180) and the transfer buffer, and clears bit 7 of the system's
@@ -2393,8 +2378,6 @@ extern const u8 gObjInitBgTiles[];
 extern const u8 gScreenMapObjInit[];
 extern u16 gBldCntShadow[];
 extern u16 gBldYShadow;
-u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
-void frame_update(void);
 
 /* Sets up a full-screen picture object: links it into the task list, resets its
  * graphics fields, copies the background palette, tiles and screen map into VRAM,
@@ -2438,7 +2421,6 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   return obj;
 }
 
-void task_remove(struct ListNode *task, u32 flags);
 /* The task that shows the full-screen picture obj_init_gfx loads (it sets BLDCNT to brighten and
    BLDY to 16, so the screen starts white). */
 struct AnimObj
@@ -2627,8 +2609,6 @@ void serial_link_disable(void)
     }
 }
 
-u32 serial_check_packet(u8 kind);
-u32 serial_make_packet(u8 kind, u32 unused1, u32 unused2, u32 packet);
 void serial_irq_handler(void)
 {
     u32 mine;
@@ -2748,7 +2728,6 @@ void serial_irq_handler(void)
     REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
 }
 
-u8 serial_rx_error(void);
 /* Checks the packet just received in link phase `phase` (2-4). It must pass serial_rx_error and
  * carry the type that phase expects: type 1 in phase 2 (which keeps the packet's bit 0 in regs[3]),
  * type 2 in phase 3 with that same bit, type 3 in phase 4. Returns 0 when it is good, else 1. */
@@ -2789,7 +2768,6 @@ struct LinkRam
     u32 rx2;
 };
 
-u32 serial_slot_bits(u32 slot);
 
 /*
  * Builds the link cable packet for a message kind (kind - 2 selects it): a 28-bit payload word with its

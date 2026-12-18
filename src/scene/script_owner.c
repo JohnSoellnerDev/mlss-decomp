@@ -153,9 +153,7 @@ struct OwnerFlag9A2
 };
 extern u8 *gCurObj;
 struct TextHolder;
-void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
 
-struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount);
 
 struct NodeFlags1F
 {
@@ -175,10 +173,7 @@ struct CurFlags28
 
 struct Owner;
 struct ScriptThread;
-void owner_tick_records(struct Owner *owner);
-void toggle_on_motion_done(struct Owner *owner, u8 *thread, u8 slot);
 struct SlotTimer;
-void tick_slot_timer(struct Owner *owner, struct SlotTimer *timer, u8 index);
 // Flags of a script thread (+0xA0). run_record runs a thread only while THREAD_ACTIVE is set;
 // owner_tick_records counts the waits down.
 enum ScriptThreadFlags
@@ -204,8 +199,6 @@ struct TextEntry
     struct TextLayer *layer;
 };
 
-u32 run_record(struct Owner *owner, u8 *rec);
-u16 text_layer_step(struct TextHolder *holder);
 // Runs one frame of a script owner: counts its threads' waits down, runs the main thread unless it
 // is paused or waiting on a timer, then every slot thread that isn't paused or waiting (curSlot tells
 // the script whose it is), and steps the text layer. When the owner keeps its own slot objects, each
@@ -276,7 +269,6 @@ void owner_step(struct Owner *owner)
     }
 }
 
-void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 void text_bubble_show_at(struct Owner *owner, s32 x, s32 y, u32 arg)
 {
   u16 sx16;
@@ -954,11 +946,7 @@ extern u8 gUnpackQueueCount[];
 extern u8 gClaimKindTable[];
 extern u8 gTextWidthTable[];
 
-void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
 struct ScreenView;
-void tween_move_to(struct ScreenView *screen, s32 index, u32 mode, u32 relative, s32 x, s32 y, s32 speed);
-u8 claim_table_slot(void *table, s32 objIndex, s32 record, s32 follow, s32 x, s32 y, s32 lifetime);
-void update_slot_bounds(u8 **table, u8 idx);
 
 /* A Slot with its flags byte (0x3C) seen as bits. */
 struct SlotFlagBits
@@ -969,19 +957,7 @@ struct SlotFlagBits
 };
 
 struct StatsCtx;
-void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell);
-void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId);
 struct FlagRec;
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
-u8 stats_sub_obj_busy(struct StatsCtx *ctx);
-void start_sub_obj(struct StatsCtx *ctx);
-void start_sub_obj_display(struct StatsCtx *ctx);
-void release_obj_slots(struct StatsCtx *ctx);
-void update_sprite_obj(struct StatsCtx *ctx);
-u32 restore_obj_word0(void *ctx, struct ScriptObj *obj);
-void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
-void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value, u8 byteA5Value);
-u32 lang_table_pair(u32 unused0, u8 **table);
 
 /*
  * Script command: starts script slot args[1] + 1 of the owner at address args[2]
@@ -1497,7 +1473,6 @@ u32 cmd_list_toggle(struct Owner *owner, u32 unused, u32 *args)
     return 1;
 }
 
-u32 stub_return_0(struct ObjList *list);
 
 /* Command handler. If the owner's list check (stub_return_0, a placeholder that returns 0)
  * isn't 1, copies cmd[5] into cmd[0] and returns 0. Otherwise sets the owner state's mode9A1

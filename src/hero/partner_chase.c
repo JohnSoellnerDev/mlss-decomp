@@ -99,9 +99,6 @@ extern const u16 gEffectCodeTable[];
 
 struct Actor;
 struct PoolObj;
-void obj_release(struct PoolObj *obj);
-u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
-struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
 
 /* Links the body to the partner that touched it (lookup_part sets body->partner first): flags the
  * world as moving, runs the body's leave callback (keeping its partner and anim), puts it back on the
@@ -1241,7 +1238,6 @@ void pair_partner_swap(struct Actor *body)
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))pair_children_end;
     }
 }
-
 
 
 // Actor.flags79: the motion has finished (state_stack_advance_progress went past 0x3FFF).

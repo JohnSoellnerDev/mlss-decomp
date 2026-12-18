@@ -193,13 +193,6 @@ struct T3dFace
     struct Vec3 unk10;
 };
 extern const u8 gAppearCallback10Class[];
-struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs);
-void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ);
-void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z);
-void mat4_set_identity(struct Mat4 *mat);
-void vec3_zero(struct Vec3 *v);
-void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
 
 
 static inline void vec3_clear(struct Vec3 *v)

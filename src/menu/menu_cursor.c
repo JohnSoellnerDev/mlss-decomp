@@ -553,9 +553,6 @@ extern u16 gBg1CntShadow;  /* BG1CNT shadow */
 extern u16 gBg2CntShadow;  /* BG2CNT shadow */
 
 struct ObjNode;
-void sprite_update_cd0(struct ObjNode *obj);
-void obj_release_slots(struct ObjNode *obj);
-void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
 
 /* Reads one of the game flags of the save block */
 #define menu_flag(id) test_flag(gSaveData + 0x38C, 0, id)
