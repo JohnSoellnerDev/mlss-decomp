@@ -634,7 +634,7 @@ void spawn_child_part(struct Actor *body)
                           body->baseX / 0x100 - 0xA,
                           body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD,
-                          ((u32)spr->mirror << 25) >> 31, 1);
+                          ((u32)spr->mirror.byte << 25) >> 31, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;

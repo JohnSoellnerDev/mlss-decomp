@@ -339,7 +339,7 @@ void spawn_child_and_place(struct Actor *obj)
         obj_detach_active(partner->sprite);
         /* bit 6 of pose->unk11: facing (mirrored) */
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100, (((u32)obj->sprite->mirror << 25) >> 31), 1);
+                          obj->baseZ / 0x100, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         zero = 0;
@@ -397,7 +397,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         obj->paramA0 = 0x33;
         /* bit 6 of pose->unk11: facing (mirrored) */
         rider = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100, (((u32)obj->sprite->mirror << 25) >> 31), 1);
+                          obj->baseZ / 0x100, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         (obj->child)->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;

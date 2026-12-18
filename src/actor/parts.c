@@ -47,7 +47,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         {
             set_slot_value(0x113, -1);
             shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0xA, ((struct PoseBits6 *)&obj->sprite->mirror)->bit6, 1);
+                             obj->baseZ / 0x100 + 0xA, obj->sprite->mirror.bits.flip, 1);
             ((struct PoseScale *)shot->sprite)->scaleX = 0x80;
             ((struct PoseScale *)shot->sprite)->scaleY = 0x80;
             obj->child = shot;
@@ -62,7 +62,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         {
             set_slot_value(0x114, -1);
             shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0x10, ((struct PoseBits6 *)&obj->sprite->mirror)->bit6, 1);
+                             obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
             ((struct PoseScale *)shot->sprite)->scaleX = 0x100;
             ((struct PoseScale *)shot->sprite)->scaleY = 0x100;
             obj->child = shot;
@@ -134,7 +134,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
-                         obj->baseZ / 0x100 + 0xF, ((struct PoseBits6 *)&obj->sprite->mirror)->bit6, 1);
+                         obj->baseZ / 0x100 + 0xF, obj->sprite->mirror.bits.flip, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 0x20);
         shot->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
@@ -516,7 +516,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         obj->sprite->flags.bits.mode = 1;
         obj->timer = 0;
         shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                         obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                         obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
         shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -895,7 +895,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
         return;
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40DC, (obj->owner)->part->targetX / 256 + 0x30, (obj->owner)->part->targetY / 256,
-                      obj->baseZ / 256 + 0x48, ((struct PoseBits6 *)&obj->sprite->mirror)->bit6, 1);
+                      obj->baseZ / 256 + 0x48, obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
     child->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
@@ -922,7 +922,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     if ((s16)--obj->timer > 0)
         return;
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40DD, (obj->owner)->part->targetX / 256, (obj->owner)->part->targetY / 256 + 2,
-                      obj->baseZ / 256, ((struct PoseBits6 *)&obj->sprite->mirror)->bit6, 1);
+                      obj->baseZ / 256, obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
     child->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;

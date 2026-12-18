@@ -56,13 +56,6 @@ struct CandBits
     u8 high : 4;
 };
 
-struct PoseFlags11
-{
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct FlagBits81
 {
     u8 bit0 : 1;
@@ -278,7 +271,7 @@ void obj_track_target(struct Actor *obj)
     if (obj->dx == 0 && *(s32 *)&obj->dy == 0)
     {
         sprite_set_action((struct SpriteObj *)obj, none, none, 0);
-        ((struct PoseBits11 *)&obj->sprite->mirror)->bit6 = 0;
+        obj->sprite->mirror.bits.flip = 0;
         obj->handler58 = 0;
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -293,7 +286,7 @@ void obj_track_target(struct Actor *obj)
             sprite_set_action((struct SpriteObj *)obj, 0, 0x204F, 0);
         /* walking left: draw the pose mirrored */
         if (obj->dx < 0)
-            ((struct PoseBits11 *)&obj->sprite->mirror)->bit6 = 1;
+            obj->sprite->mirror.bits.flip = 1;
         obj->state = obj_arrive_check;
     }
 }
@@ -345,7 +338,7 @@ void obj_arrive_check(struct Actor *obj)
         obj->posZ = rec->targetH;
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         /* bit 6: flipped horizontally (obj_track_target sets it when walking left) */
-        ((struct PoseBits11 *)&obj->sprite->mirror)->bit6 = 0;
+        obj->sprite->mirror.bits.flip = 0;
         obj->handler58 = 0;
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -520,7 +513,7 @@ void effect_follow(struct Actor *obj)
     frameOff = pose->frame * 6 + 12;
     offset = (const s16 *)(row + frameOff);
     anchorX = obj->targetX;
-    if ((pose->mirror & POSE_FLIPPED) != 0)
+    if ((pose->mirror.byte & POSE_FLIPPED) != 0)
         x = anchorX - (offset[0] << 8);
     else
         x = anchorX + (offset[0] << 8);
@@ -597,7 +590,7 @@ void obj_finish_placement(struct Actor *obj)
         set_motion_start(obj, 0x400);
         action = (hero->slot == -1) ? 0x2002 : 0x204F;
         sprite_set_action((struct SpriteObj *)obj, 0, action, 0);
-        ((struct PoseFlags11 *)&obj->sprite->mirror)->bit6 = 1;
+        obj->sprite->mirror.bits.flip = 1;
         ((struct PoseBits *)&obj->sprite->flags.byte)->mode = 0;
         obj->state = NULL;
         enter_finish_rebuild(obj);
@@ -706,7 +699,7 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     /* degrees (8.8) to a 16-bit binary angle */
     wrapped = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-partner->paramA0) << 8, 360);
     facing = wrapped & 0xFFFF;
-    if ((((struct Rec *)partner->part)->pose10->mirror & 0x40) != 0)
+    if ((((struct Rec *)partner->part)->pose10->mirror.byte & 0x40) != 0)
         angle = (angle + 0x8000) & 0xFFFF;
     if (angle < facing)
         angle += 0xFFFF;
@@ -1974,7 +1967,7 @@ void finish_rebuild(struct Actor *obj)
         if (mode == 2 || mode == 4)
         {
             sprite_set_action((struct SpriteObj *)obj, 0, 0xFFFFFFFF, 0);
-            ((struct PoseFlags11Bits *)&obj->sprite->mirror)->mirror = 0;
+            obj->sprite->mirror.bits.flip = 0;
             ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
         }
         obj->state = obj->savedState;
@@ -2080,7 +2073,7 @@ void finish_rebuild_checked(struct Actor *obj)
         if (mode == 2 || mode == 4)
         {
             sprite_set_action((struct SpriteObj *)obj, 0, 0xFFFFFFFF, 0);
-            ((struct PoseFlags11Bits *)&obj->sprite->mirror)->mirror = 0;
+            obj->sprite->mirror.bits.flip = 0;
             ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 0;
         }
         obj->state = obj->savedState;
@@ -2268,7 +2261,7 @@ void spawn_pose_child(struct Actor *obj)
     /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
        pose's mirror bit (flags11 bit 6). */
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
-                      obj->baseZ / 0x100 + 0xE, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                      obj->baseZ / 0x100 + 0xE, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -2541,7 +2534,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         }
         val = spriteType;
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xD, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0xD, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;

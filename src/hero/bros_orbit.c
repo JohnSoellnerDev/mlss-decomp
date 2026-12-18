@@ -61,7 +61,7 @@ static inline void actor_end_action(struct Actor *obj)
             obj_release((struct PoolObj *)obj->child);
             obj->child = NULL;
         }
-        ((struct PoseDirBits *)&obj->sprite->mirror)->turn = 0;
+        obj->sprite->mirror.bits.flip = 0;
         ((struct PoseFlagBits *)&obj->sprite->flags.byte)->hold = 0;
         obj->sprite->animSpeed = 0x10;
         sprite_set_action((struct SpriteObj *)obj, 0, -1, 0);
@@ -439,7 +439,7 @@ void orbit_position_a(struct Actor *obj)
     sinEntry = &gSineTable[tableIdx];
     sinScaled = *sinEntry / 64;
     child->posZ = centerH + sinScaled * 22;
-    *speed = (obj->sprite->mirror & 0x40) != 0 ? *speed + 0xC00 : *speed - 0xC00;
+    *speed = (obj->sprite->mirror.byte & 0x40) != 0 ? *speed + 0xC00 : *speed - 0xC00;
     if ((s16)obj->timer == 2)
         sprite_set_action((struct SpriteObj *)obj, 2, 0x2025, 1);
     if ((s16)obj->timer == 3)
@@ -698,7 +698,7 @@ void orbit_position_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx] / 64) * 24;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
         child->paramA4 += 0x998;
     else
         child->paramA4 += -0x998;
@@ -731,7 +731,7 @@ void orbit_position_b(struct Actor *obj)
 
 static inline void finish_pose_and_action(struct Actor *obj)
 {
-    ((struct PoseDirBits *)&obj->sprite->mirror)->turn = 0;
+    obj->sprite->mirror.bits.flip = 0;
     ((struct PoseFlagBits *)&obj->sprite->flags.byte)->hold = 0;
     obj->sprite->animSpeed = 0x10;
     sprite_set_action((struct SpriteObj *)obj, 0, -1, 0);
@@ -952,7 +952,7 @@ void end_action(struct Actor *obj)
             obj_release((struct PoolObj *)obj->child);
             obj->child = NULL;
         }
-        ((struct PoseDirBits *)&obj->sprite->mirror)->turn = 0;
+        obj->sprite->mirror.bits.flip = 0;
         ((struct PoseFlagBits *)&obj->sprite->flags.byte)->hold = 0;
         obj->sprite->animSpeed = 0x10;
         sprite_set_action((struct SpriteObj *)obj, 0, -1, 0);
@@ -1342,7 +1342,7 @@ void jump_orbit_circle_a(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx] / 64) * 22;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
         child->paramA4 += 0xC00;
     else
         child->paramA4 += -0xC00;
@@ -1567,7 +1567,7 @@ void jump_orbit_circle_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx] / 64) * 24;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
         child->paramA4 += 0x998;
     else
         child->paramA4 += -0x998;

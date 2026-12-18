@@ -644,7 +644,7 @@ void list_remove_active(struct Sprite *node)
     {
         gModelCtx->last = prev;
     }
-    ((struct Bits11 *)&node->mirror)->bit4 = 0;
+    node->mirror.bits.bit4 = 0;
     node->prev = 0;
     node->next = 0;
     gModelCtx->count--;

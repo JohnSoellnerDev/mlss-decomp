@@ -29,14 +29,6 @@
 /* ActorPose.flags: the animation has reached its end */
 #define POSE_ANIM_DONE 8
 
-/* ActorPose.unk11 */
-struct PoseFacingBits
-{
-    u8 low6 : 6;
-    u8 mirrored : 1; /* facing the other way */
-    u8 high : 1;
-};
-
 /* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
  * same way, as its child. The child plays action 0 and holds its last frame, with tag 0xFF;
@@ -56,7 +48,7 @@ void spawn_child_405a(struct Actor *obj)
         part = obj->part;
         /* bit 6 of pose->unk11: facing (mirrored) */
         obj->child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100,
-                               ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                               ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
         (obj->child)->sprite->flags.byte = ((obj->child)->sprite->flags.byte & clearMask) | 2;
@@ -82,7 +74,7 @@ void finish_child_and_move(struct Actor *obj)
         start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->sprite->flags.bits.mode = 0;
-        ((struct PoseFacingBits *)&obj->sprite->mirror)->mirrored = 0;
+        obj->sprite->mirror.bits.flip = 0;
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))turn_and_arrive;
     }
 }
@@ -603,7 +595,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
     *stepLeft = stepBefore - 1;
     if ((s16)stepBefore <= 0)
     {
-        traveler = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100, (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+        traveler = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100, (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = traveler;
         traveler->dx = 0;
         ((struct Flags79Bit0 *)&traveler->flags)->bit0 = 1;
@@ -743,7 +735,7 @@ void wait_then_spawn_walker(struct Actor *obj)
     *counter = before - 1;
     if ((s16)before <= 0)
     {
-        walker = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100, (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+        walker = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100, (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = walker;
         walker->dx = 0;
         ((struct Flags79Bit0 *)&walker->flags)->bit0 = 1;
@@ -1469,7 +1461,7 @@ void turn_and_arrive(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         pose = obj->sprite;
-        ((struct PoseDirBits *)&pose->mirror)->turn = 1;
+        pose->mirror.bits.flip = 1;
         on_arrive(obj);
     }
 }

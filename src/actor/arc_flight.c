@@ -48,7 +48,7 @@ void obj_spawn_part_start(struct Actor *obj)
     sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
     effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
-                      obj->posZ / 0x100 + 0xC, ((u32)obj->sprite->mirror << 25) >> 31, one = 1);
+                      obj->posZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, one = 1);
     if (obj->child != NULL)
     {
         ((struct ActorFlags78 *)&child->flags78)->kind = 1;
@@ -450,7 +450,7 @@ static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart
 {
     struct ActorPart *part = (struct ActorPart *)obj->part;
     return (struct Actor *)obj_spawn((struct PoolObj *)part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
-                     base_to_px(ownerData->targetH), ((u32)obj->sprite->mirror << 25) >> 31, sp8);
+                     base_to_px(ownerData->targetH), ((u32)obj->sprite->mirror.byte << 25) >> 31, sp8);
 }
 
 static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
@@ -807,7 +807,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         inherit_flags_77(obj, child);
@@ -938,7 +938,7 @@ void obj_spawn_child_append(struct Actor *obj)
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         data = (struct ActorPart *)obj->part;
         spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 4, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                            obj->baseZ / 0x100 + 4, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
         if (tail != 0)

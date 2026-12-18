@@ -492,7 +492,7 @@ void obj_spawn_child_part(struct Actor *obj)
     if (obj->sprite->flags.byte & 0x08)
     {
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 0x14, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x14, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct ActorDirBits *)&child->flags78)->kind = 1;
         copy_flags77_bits(obj, child);
@@ -571,7 +571,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
     {
         part = obj->part;
         child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 0x14, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x14, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct ActorDirBits *)&child->flags78)->kind = 1;
         copy_flags77_bits(obj, child);
@@ -1450,13 +1450,13 @@ void obj_drop_until_ground(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         /* toggle POSE_MIRROR */
         pose = obj->sprite;
-        attr = pose->mirror;
+        attr = pose->mirror.byte;
         mirror = ((u32)attr << 25) >> 31;
         mirror = mirror ^ 1;
         mirror = mirror << 6;
         rest = ~POSE_MIRROR & attr;
         rest = rest | mirror;
-        pose->mirror = rest;
+        pose->mirror.byte = rest;
         set_slot_value(0x11A, -1);
         obj->timer = 32;
         obj->state = (void (*)(struct Actor *))obj_wait_then_move_to_edge;
@@ -1650,13 +1650,13 @@ void obj_wait_index_pose_toggle(struct Actor *obj)
 
         sound_stop_song(0x11A);
         pose = obj->sprite;
-        flags = pose->mirror;
+        flags = pose->mirror.byte;
         mirrorBit = ((u32)flags << 25) >> 31;
         mirrorBit = mirrorBit ^ 1;
         mirrorBit = mirrorBit << 6;
         newFlags = ~POSE_MIRROR & flags;
         newFlags = newFlags | mirrorBit;
-        pose->mirror = newFlags;
+        pose->mirror.byte = newFlags;
         on_arrive(obj);
     }
 }
@@ -1727,13 +1727,13 @@ void obj_random_move_start(struct Actor *obj)
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     /* toggle the sprite's mirror bit (byte11 bit 6) */
     pose = obj->sprite;
-    poseFlags = pose->mirror;
+    poseFlags = pose->mirror.byte;
     mirror = ((u32)poseFlags << 25) >> 31;
     mirror = mirror ^ 1;
     mirror = mirror << 6;
     cleared = -0x41 & poseFlags;
     cleared = cleared | mirror;
-    pose->mirror = cleared;
+    pose->mirror.byte = cleared;
     set_slot_value(0x82, -1);
     coin = rand_below(1, mt19937_next());
     if (coin != 0)
@@ -2231,7 +2231,7 @@ void obj_screen_cull_step(struct Actor *obj)
     s32 screen[3];
 
     obj->dx += 4;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
     {
         obj->posX = obj->baseX - obj->dx;
     }

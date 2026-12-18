@@ -147,7 +147,7 @@ void spawn_child_4046(struct Actor *obj)
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4046, obj->part->targetX / 0x100 - 72,
                           obj->part->targetY / 0x100 + 2, obj->part->targetH / 0x100,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         ((struct ByteBits *)&child->flags)->b0 = 1;
@@ -206,7 +206,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         place_effect_at_base(obj, 0x2539);
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10,
                           obj->part->targetY / 0x100 + 8, obj->part->targetH / 0x100 + 0x10,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
@@ -314,17 +314,17 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     case 0:
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40,
                           obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         break;
     case 1:
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40,
                           obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
-                          ((u32)obj->sprite->mirror << 25) >> 31, kind);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, kind);
         break;
     default:
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40,
                           obj->part->targetY / 0x100, obj->part->targetH / 0x100 + 0xA0,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         break;
     }
     child->child = obj->child;
@@ -511,7 +511,7 @@ void spawn_child_4049_move(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4049, obj->part->targetX / 0x100, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->part->targetH / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags78 = (child->flags78 & 0x1F) | 0x20;

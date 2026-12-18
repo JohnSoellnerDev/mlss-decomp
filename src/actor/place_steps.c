@@ -110,13 +110,13 @@ void spawn_phase_child(struct Actor *obj)
             if (obj->dy != 0)
             {
                 child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 1;
             }
             else
             {
                 child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 0;
                 heightBias = 0xC00;
             }
@@ -149,13 +149,13 @@ void spawn_phase_child(struct Actor *obj)
             if (obj->dy != 0)
             {
                 child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 1;
             }
             else
             {
                 child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                                  obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 0;
                 heightBias = 0xC00;
             }

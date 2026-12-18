@@ -859,20 +859,6 @@ struct PoseBits6
     u8 high : 1;
 } __attribute__((packed));
 
-struct PoseDirBits
-{
-    u8 unk0_0 : 6;
-    u8 turn : 1;
-    u8 unk0_7 : 1;
-};
-
-struct PoseFlags11Bits
-{
-    u8 unk0 : 6;
-    u8 mirror : 1;
-    u8 unk7 : 1;
-};
-
 struct PoseFlagsBits
 {
     u8 unk0 : 1;

@@ -2187,12 +2187,12 @@ void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
   ay = dy;
  if (ay < 0) { ay = -ay; } if (ax > ay) {
     ent->sprite->anim = (0, 4);
-    ((struct Flags8 *) (&ent->sprite->mirror))->bit6 = ((u32) dx) >> 31;
+    ent->sprite->mirror.bits.flip = ((u32) dx) >> 31;
   }
   else
   {
     ent->sprite->anim = (dy >= 0) ? (5) : (3);
-    ((struct Flags8 *) (&ent->sprite->mirror))->bit6 = 0;
+    ent->sprite->mirror.bits.flip = 0;
   }
   obj_refresh_sub_attr((struct FieldObj *)ent);
   ent->unk214.bits.mode = 1;
@@ -2263,7 +2263,7 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     if (absDx > absDy)
     {
         ent->sprite->anim = 4;
-        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = (u32)dx >> 31;
+        ent->sprite->mirror.bits.flip = (u32)dx >> 31;
     }
     else
     {
@@ -2275,12 +2275,12 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
             anim = 5;
         }
         s->anim = anim;
-        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 0;
+        ent->sprite->mirror.bits.flip = 0;
     }
     obj_load_record((struct RecObj *)ent->sprite, ent->sprite->anim, 1, (void (*)(void *, s32))0, 0);
     ent->unk214.bits.mode = 0;
     body->sprite->anim = ent->sprite->anim + 3;
-    ((struct Flags8 *)&body->sprite->mirror)->bit6 = ((struct Flags8 *)&ent->sprite->mirror)->bit6;
+    body->sprite->mirror.bits.flip = ent->sprite->mirror.bits.flip;
     obj_refresh_sub_attr((struct FieldObj *)body);
     obj_set_active((struct FieldObj *)body, 1);
     obj_set_sprite_link((struct FieldObj *)body, 1);
@@ -3041,7 +3041,7 @@ void enemy_chase_companion(struct Owner *owner, struct Enemy *ent, struct StateO
         toY = partner->posY - ent->posY;
         ent->unk2 = (toX | toY) ? ((u32)(u16)angle_of_vector16(toX, toY) + 0x10) >> 8 : 0xff;
         prevAnim = ent->sprite->anim;
-        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 0;
+        ent->sprite->mirror.bits.flip = 0;
         quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2);
         switch (quadrant)
         {
@@ -3049,7 +3049,7 @@ void enemy_chase_companion(struct Owner *owner, struct Enemy *ent, struct StateO
             ent->sprite->anim = 4;
             break;
         case 3:
-            ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 1;
+            ent->sprite->mirror.bits.flip = 1;
             /* fall through: the side animation, flipped */
         case 1:
             ent->sprite->anim = 7;
@@ -3084,7 +3084,7 @@ void enemy_face_idle(struct Owner *owner, struct Enemy *ent, struct StateOut *st
         ent->sprite->anim = 4;
         break;
     case 3:
-        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 1;
+        ent->sprite->mirror.bits.flip = 1;
         // fall through: the side animation, flipped
     case 1:
         ent->sprite->anim = 7;
@@ -3145,7 +3145,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
         facing = -1;
     }
     ((struct Mode3 *)&ent->unk24)->mode = facing;
-    ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 0;
+    ent->sprite->mirror.bits.flip = 0;
     quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2);
     switch (quadrant)
     {
@@ -3153,7 +3153,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
         ent->sprite->anim = 5;
         break;
     case 3:
-        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 1;
+        ent->sprite->mirror.bits.flip = 1;
         // fall through: the side animation, flipped
     case 1:
         ent->sprite->anim = 8;
@@ -3224,7 +3224,7 @@ void enemy_start_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *s
     s32 quadrant;
 
     ai = (struct Ai *)((u8 *)ent + 0x58);
-    ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 0; /* not mirrored */
+    ent->sprite->mirror.bits.flip = 0; /* not mirrored */
     quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)ent->unk24 << 29) >> 29, 2);
     switch (quadrant)
     {
@@ -3232,7 +3232,7 @@ void enemy_start_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *s
         ent->sprite->anim = 3;
         break;
     case 3:
-        ((struct Flags8 *)&ent->sprite->mirror)->bit6 = 1;
+        ent->sprite->mirror.bits.flip = 1;
         // fall through: the side animation, mirrored
     case 1:
         ent->sprite->anim = 6;
@@ -4073,7 +4073,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         if (ax >= ay)
         {
             obj_load_record((struct RecObj *)body->sprite, 0xB, -1, (void (*)(void *, s32))0, cell);
-            ((struct Flags8 *)&body->sprite->mirror)->bit6 = (u32)body->vx >> 31;
+            body->sprite->mirror.bits.flip = (u32)body->vx >> 31;
         }
         else
         {
@@ -4097,7 +4097,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         if (ax <= ay)
         {
             obj_load_record((struct RecObj *)body->sprite, 0xB, -1, (void (*)(void *, s32))0, 0);
-            ((struct Flags8 *)&body->sprite->mirror)->bit6 = (u32)~body->vy >> 31;
+            body->sprite->mirror.bits.flip = (u32)~body->vy >> 31;
         }
         else
         {
@@ -4121,7 +4121,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         if (ax >= ay)
         {
             obj_load_record((struct RecObj *)body->sprite, 0xB, -1, (void (*)(void *, s32))0, 0);
-            ((struct Flags8 *)&body->sprite->mirror)->bit6 = (u32)~body->vx >> 31;
+            body->sprite->mirror.bits.flip = (u32)~body->vx >> 31;
         }
         else
         {
@@ -4145,7 +4145,7 @@ void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct 
         if (ax <= ay)
         {
             obj_load_record((struct RecObj *)body->sprite, 0xB, -1, (void (*)(void *, s32))0, 0);
-            ((struct Flags8 *)&body->sprite->mirror)->bit6 = (u32)body->vy >> 31;
+            body->sprite->mirror.bits.flip = (u32)body->vy >> 31;
         }
         else
         {
@@ -4498,7 +4498,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
             return;
         obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->vx * 0x20, partner->posY + partner->vy * 0x20, landZ, 1, 0);
     }
-    ((struct Flags8 *)&body->sprite->mirror)->bit7 = 1;
+    body->sprite->mirror.bits.bit7 = 1;
     *(s32 *)(ai + 0x188) = partner->posY;
     ent->body->unk20D.bits.bit3 = 0;
     obj_set_active((struct FieldObj *)ent->body, 1);
@@ -5012,7 +5012,7 @@ void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
         if (absDx > absDy)
         {
             ent->sprite->anim = 1;
-            ((struct SpriteBits11 *)&ent->sprite->mirror)->bit6 = (u32)dx >> 31;
+            ent->sprite->mirror.bits.flip = (u32)dx >> 31;
             ((struct Mode3 *)&ent->unk24)->mode = dx < 0 ? 6 : 2;
         }
         else

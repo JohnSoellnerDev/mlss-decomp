@@ -7,7 +7,6 @@
 #include "struct/actor.h"
 #include "struct/hero_work.h"
 #include "struct/hero_flag_bits.h"
-#include "struct/hero_mirror_bits.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "struct/hero_span.h"
@@ -114,7 +113,7 @@ void hero_pair_place_mirror(struct Actor *body)
         {
             sprite_set_action((struct SpriteObj *)heroB, 0, 0x204F, 0);
         }
-        ((struct HeroMirrorBits *)&heroB->sprite->mirror)->flip = (span = &HERO_WORK(heroB)->span.a)[0] >= span[1];
+        heroB->sprite->mirror.bits.flip = (span = &HERO_WORK(heroB)->span.a)[0] >= span[1];
         heroB->sprite->flags.bits.mode = 0;
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
@@ -140,7 +139,7 @@ void hero_pair_place_mirror(struct Actor *body)
         {
             sprite_set_action((struct SpriteObj *)heroA, 0, 0x204F, 0);
         }
-        ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = (span = &HERO_WORK(heroA)->span.a)[0] >= span[1];
+        heroA->sprite->mirror.bits.flip = (span = &HERO_WORK(heroA)->span.a)[0] >= span[1];
         heroA->sprite->flags.bits.mode = 0;
     }
     body->state = (void (*)(struct Actor *))hero_a_active_anim_none;
@@ -480,7 +479,7 @@ void hero_pair_place_finish_b_sprite(void)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
+                sprite->mirror.bits.flip = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -507,7 +506,7 @@ void hero_pair_place_finish_b_sprite(void)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                ((struct HeroMirrorBits *)&sprite->mirror)->flip = flip;
+                sprite->mirror.bits.flip = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }

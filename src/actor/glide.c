@@ -63,7 +63,7 @@ void obj_active_spawn_child_5(struct Actor *obj)
         obj->param9C = 0;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
         childFlags = *childFlagsp;
@@ -99,7 +99,7 @@ void obj_respawn_child_6(struct Actor *obj)
         obj->param9C |= 0x10;
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
         childFlags = *childFlagsp;
@@ -135,7 +135,7 @@ void obj_respawn_child_7_move(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
         childFlags = *childFlagsp;
@@ -168,7 +168,7 @@ void obj_spawn_linked_child(struct Actor *obj)
     s32 curve;
 
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                      obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                      obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;
     if (walk != NULL)
@@ -669,10 +669,10 @@ void obj_spawn_pair_child(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
     if (obj->param9C == 0)
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     else
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     if (obj->paramA0 == 1)
         obj->child->child = child;
     else
@@ -689,7 +689,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     child->state = obj_motion_init_600;
 
     tail = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
-                     obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                     obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     child->child = tail;
     ((struct ActorFlags78 *)&tail->flags78)->kind = 0;
     ((struct ActorFlags77 *)tail)->bit6_2 = ((struct ActorFlags77 *)obj)->bit6_2;

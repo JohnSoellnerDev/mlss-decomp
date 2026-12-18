@@ -225,14 +225,14 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         /* flip the pose's mirror bit (byte11 bit 6) */
         pose = obj->sprite;
-        poseByte = pose->mirror;
+        poseByte = pose->mirror.byte;
         mirror = ((u32)poseByte << 25) >> 31;
         mirror = mirror ^ 1;
         mirror = mirror << 6;
         value = -0x41;
         value &= poseByte;
         value |= mirror;
-        pose->mirror = value;
+        pose->mirror.byte = value;
         obj->state = (void (*)(struct Actor *))obj_slot_spawn_child_anim9;
         itemCode = &obj->part->heldItem;
         code = *itemCode;
@@ -276,7 +276,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         set_slot_value(0xA3, -1);
         itemSprite = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
-                               obj->baseZ / 0x100 + 0x27, (((u32)obj->sprite->mirror << 25) >> 31), 1);
+                               obj->baseZ / 0x100 + 0x27, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         obj->child = itemSprite;
         ((struct ObjFlags79Bit0 *)itemSprite)->bit0 = 1;
         itemSprite->owner = obj->owner;
@@ -690,7 +690,7 @@ void obj_state_spawn_child(struct Actor *obj)
 
             item = (struct Actor *)obj_spawn((struct PoolObj *)data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14,
-                             ((u32)pose->mirror << 25) >> 31, 1); /* bit 6: flipped */
+                             ((u32)pose->mirror.byte << 25) >> 31, 1); /* bit 6: flipped */
             obj->child = item;
             item->flags78 = item->flags78 & 0x1F;
             copy_flags77_bits(obj, item);
@@ -1014,13 +1014,13 @@ void obj_arrive_toggle_pose(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         pose = obj->sprite;
-        flags = pose->mirror;
+        flags = pose->mirror.byte;
         bit = ((u32)flags << 25) >> 31;
         bit = bit ^ 1;
         bit = bit << 6;
         cleared = -0x41 & flags;
         cleared = cleared | bit;
-        pose->mirror = cleared;
+        pose->mirror.byte = cleared;
         on_arrive(obj);
     }
 }
@@ -1349,7 +1349,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     if (type == 0)
         return 0;
     if (owner != 0)
-        mirror = ((struct SpawnedBits11 *)owner->sprite)->bit6;
+        mirror = owner->sprite->mirror.bits.flip;
     else
         mirror = 0;
     switch (type)
@@ -1649,7 +1649,7 @@ void fx_spawn_list_step(struct FxSpawnList *fx)
             s32 x = fx->baseX;
             struct Actor *owner = fx->owner;
 
-            if (owner != 0 && (owner->sprite->mirror & 0x40))
+            if (owner != 0 && (owner->sprite->mirror.byte & 0x40))
             {
                 x -= (s16)rec[1];
             }

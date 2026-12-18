@@ -274,7 +274,7 @@ void obj_list_pass_0a8c(void)
                             && *(u32 *)&earlier->unk04 == *(u32 *)&obj->unk04
                             && *(u32 *)&earlier->unk08 == *(u32 *)&obj->unk08
                             && earlier->rotation == obj->rotation
-                            && (earlier->mirror & 0xC0) == (obj->mirror & 0xC0))
+                            && (earlier->mirror.byte & 0xC0) == (obj->mirror.byte & 0xC0))
                         {
                             palShared = 1;
                             break;

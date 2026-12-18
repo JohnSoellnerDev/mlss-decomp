@@ -77,7 +77,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 38, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 38, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -147,7 +147,7 @@ void obj_timed_spawn_child(struct Actor *obj)
     {
         obj->paramA8 = obj->paramA8 - 1;
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
@@ -252,7 +252,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     }
     // the last argument but one is the pose's mirror bit (PoseMirrorBits.mirror)
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
-                      obj->baseZ / 0x100 + 0x26, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                      obj->baseZ / 0x100 + 0x26, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     child->child = obj->child;
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;

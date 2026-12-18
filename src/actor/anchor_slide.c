@@ -50,7 +50,7 @@ void spawn_child_at_base(struct Actor *obj)
         effect_spawn_at(0x2266, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         /* the last argument but one: the pose's mirror bit (bit 6 of unk11) */
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 3;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -485,21 +485,21 @@ void spawn_orbit_chain(struct Actor *obj)
     effect_spawn_at(0x22D4, obj->part->targetX / 0x100, obj->part->targetY / 0x100, obj->part->targetH / 0x100, obj);
 
     a = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
-                  ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                  ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = a;
     a->drawGroup = obj->drawGroup;
     ((struct Flags79Bit0 *)&a->flags)->bit0 = 1;
     a->state = 0;
 
     b = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
-                  ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                  ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     a->child = b;
     b->drawGroup = obj->drawGroup;
     ((struct Flags79Bit0 *)&b->flags)->bit0 = 1;
     b->state = 0;
 
     c = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
-                  ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                  ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     b->child = c;
     ((struct Flags78Bits *)&c->flags78)->kind = 1;
     c->param9C = 0;
@@ -528,7 +528,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c->timer = 0;
 
     d = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8, obj->posZ / 0x100 + 0x24,
-                  ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                  ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     c->child = d;
     ((struct Flags78Bits *)&d->flags78)->kind = 1;
     d->param9C = 0;
@@ -561,7 +561,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->timer = 0;
     obj->timer = 0;
 
-    e = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+    e = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     d->child = e;
     ((struct Flags78Bits *)&e->flags78)->kind = 1;
     e->drawGroup = obj->drawGroup;
@@ -571,7 +571,7 @@ void spawn_orbit_chain(struct Actor *obj)
     e->handler68 = (void (*)(struct Actor *))(void (*))on_arrive;
     e->anim = (const u8 *)(s32)obj->anim;
 
-    f = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+    f = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     e->child = f;
     ((struct Flags78Bits *)&f->flags78)->kind = 1;
     f->drawGroup = obj->drawGroup;
@@ -808,7 +808,7 @@ void spawn_child_chain(struct Actor *obj)
 
         /* first link: hangs off obj */
         link = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
-                         obj->baseZ / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                         obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = link;
         ((struct Flags78Bits *)&link->flags78)->kind = 1;
         link->drawGroup = obj->drawGroup;
@@ -828,7 +828,7 @@ void spawn_child_chain(struct Actor *obj)
         /* the rest: each hangs off the previous link */
         for (i = 1; i < *chainLen; i++) {
             next = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
-                             obj->baseZ / 0x100, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                             obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             link->child = next;
             link = next;
             link->flags78 = (link->flags78 & 0x1F) | 0x20; /* kind = 1 */

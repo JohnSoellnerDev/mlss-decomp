@@ -36,7 +36,7 @@ void obj_spawn_child_412b(struct Actor *obj)
     {
         part = (struct ActorPart *)obj->part;
         child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
-                          ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
         inherit_flags_77(obj, child);
@@ -159,7 +159,7 @@ void actor_start_pair(struct Actor *obj)
             sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
             shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
-                             obj->baseZ / 256 + 0x10, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                             obj->baseZ / 256 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             (obj->child)->child = shot;
             ((struct Flags78Bits *)&shot->flags78)->kind = 1;
             copy_flags77_bits(obj, shot);
@@ -176,7 +176,7 @@ void actor_start_pair(struct Actor *obj)
             sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
             effect_spawn_at(0x1C7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
             shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
-                             obj->baseZ / 256 + 0x10, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                             obj->baseZ / 256 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             (obj->child)->child = shot;
             ((struct Flags78Bits *)&shot->flags78)->kind = 1;
             copy_flags77_bits(obj, shot);

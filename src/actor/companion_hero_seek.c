@@ -50,14 +50,6 @@ struct ModeByte
     u8 rest : 5;
 };
 
-struct LinkBits11
-{
-    u8 filler0[0x11];
-    u8 lo2 : 2;
-    u8 mode : 2;
-    u8 hi : 4;
-};
-
 typedef void (*BodyFunc)(struct Actor *);
 
 extern u32 gPoseTable[];
@@ -247,7 +239,7 @@ void seek_hero(struct Actor *body)
             frame = 0;
         obj_load_record((struct RecObj *)link, 0, frame, (void (*)(void *, s32))0, 0);
         body->paramA8 = (s32)link;
-        ((struct LinkBits11 *)link)->mode = 1;
+        link->mirror.bits.mode = 1;
         link->x = body->sprite->x;
         link->y = body->sprite->y;
         link->unkE = heroBody->sprite->unkE - 1;

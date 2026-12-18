@@ -1758,7 +1758,7 @@ void obj_place_sprite_part(struct Actor *obj)
 
     item = (struct ListItem *)gWorld->slots[obj->param9C];
     part = (struct Actor *)&item->filler8;
-    ((struct SpriteFlags11 *)item->sprite)->mirror = ((struct ItemFlags110 *)item)->mirror;
+    item->sprite->mirror.bits.flip = ((struct ItemFlags110 *)item)->mirror;
     part->posX = item->targetX;
     part->posY = item->targetY;
     part->posZ = item->targetZ;

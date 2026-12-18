@@ -335,7 +335,7 @@ void random_jump_orbit_circle_a(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
@@ -572,7 +572,7 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
@@ -1256,7 +1256,7 @@ void charge_release_orbit_circle_a(struct Obj *obj)
     child->x = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseH + 0x1600;
     child->h = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if ((obj->pose->mirror & 0x40) != 0)
+    if ((obj->pose->mirror.byte & 0x40) != 0)
         child->velocity += 0xC00;
     else
         child->velocity -= 0xC00;
@@ -1487,7 +1487,7 @@ void charge_release_orbit_circle_b(struct Obj *obj)
     child->x = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseH + 0x1A00;
     child->h = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if ((obj->pose->mirror & 0x40) != 0)
+    if ((obj->pose->mirror.byte & 0x40) != 0)
         child->velocity += 0x998;
     else
         child->velocity -= 0x998;
@@ -2076,7 +2076,7 @@ void hold_decay_orbit_step_a(struct Obj *obj)
     child->x = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseH + 0x1600;
     child->h = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if ((obj->pose->mirror & 0x40) != 0)
+    if ((obj->pose->mirror.byte & 0x40) != 0)
         child->velocity += 0xC00;
     else
         child->velocity -= 0xC00;
@@ -2326,7 +2326,7 @@ void hold_decay_orbit_step_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if (obj->sprite->mirror & 0x40)
+    if (obj->sprite->mirror.byte & 0x40)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;

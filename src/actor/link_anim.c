@@ -232,9 +232,9 @@ void countdown_spawn_pair_link(struct Actor *obj)
         place_effect_at_base(obj, 0x29CA);
 
         muzzleA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
-                            obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                            obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         muzzleB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
-                            obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                            obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = muzzleA;
         muzzleA->child = muzzleB;
         ((struct Bf8_0_1 *)&muzzleA->flags)->f = 1;
@@ -289,7 +289,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         }
 
         shotA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
-                          obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         muzzleB->child = shotA;
         shotA->dx = 0;
         ((struct Bf8_0_1 *)&shotA->flags)->f = 1;
@@ -313,7 +313,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotA->state = (void (*)(struct Actor *))spawn_child_4025_adopt;
 
         shotB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
-                          obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         shotA->child = shotB;
         shotB->dx = 0;
         ((struct Bf8_0_1 *)&shotB->flags)->f = 1;

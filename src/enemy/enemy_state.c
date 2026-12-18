@@ -230,7 +230,7 @@ void obj_find_active_state(void *ctx, struct Enemy *obj, u32 *out)
 
 static inline void set_bit6_flag(struct Sprite *spr, u32 v)
 {
-    ((struct Bit6Byte *)&spr->mirror)->bit6 = v;
+    spr->mirror.bits.flip = v;
 }
 
 /* Starts an enemy glide: state 1, sub-slot 0, cell from the sprite's unk21 + 4, and the sprite's bit 6
@@ -247,7 +247,7 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     clearBit0Mask = -2;
     clearBit1Mask = -3;
     sprite = obj->sprite;
-    bit6 = ((u32)sprite->mirror << 25) >> 31;
+    bit6 = ((u32)sprite->mirror.byte << 25) >> 31;
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     obj_set_cell_coord((struct FieldObj *)obj, sprite->anim + 4, 0);

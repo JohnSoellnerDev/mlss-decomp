@@ -35,6 +35,23 @@ union SpriteUnk10Byte
     struct SpriteUnk10Bits bits;
 } __attribute__((packed));
 
+/* Sprite.mirror as bits */
+struct SpriteFlipBits
+{
+    u8 unused0 : 2;
+    u8 mode : 2;
+    u8 bit4 : 1;
+    u8 unused5 : 1;
+    u8 flip : 1; /* flipped horizontally */
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+union SpriteFlipByte
+{
+    u8 byte;
+    struct SpriteFlipBits bits;
+} __attribute__((packed));
+
 /* A sprite: one 0x6C-byte entry of the object list (gObjLists), made by create_obj_de4: its screen
  * position and affine values, tiles and palette slots, animation, OAM nodes and list links. */
 struct Sprite
@@ -48,7 +65,7 @@ struct Sprite
     s16 rotation;
     u16 unkE;
     union SpriteUnk10Byte unk10;
-    u8 mirror; /* bit 6: flipped horizontally */
+    union SpriteFlipByte mirror;
     union SpriteFlagsByte flags; /* bit 5: queued for a sprite refresh (OBJ_FLAG_REFRESH) */
     u8 flags13; /* bits 2-3: the sprite allocated block48 / block44 itself (OBJ_OWNS_BLOCK48/44) */
     u16 slotMask;

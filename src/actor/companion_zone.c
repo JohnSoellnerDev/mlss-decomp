@@ -30,7 +30,6 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/mirror_bits.h"
 #include "struct/companion_obj.h"
 
 struct ZoneAnim
@@ -101,7 +100,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     if (adx > ady)
     {
         obj->sprite->anim = 1;
-        ((struct MirrorBits *)&obj->sprite->mirror)->bit6 = dx < 0;
+        obj->sprite->mirror.bits.flip = dx < 0;
         dir = 2;
         if (dx < 0)
             dir = 6;

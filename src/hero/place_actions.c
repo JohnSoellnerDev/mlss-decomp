@@ -12,7 +12,6 @@
 #include "struct/actor_part.h"
 #include "struct/hero_cc_bits.h"
 #include "struct/world_flag_bits.h"
-#include "struct/hero_mirror_bits.h"
 #include "struct/hero_span.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
@@ -723,7 +722,7 @@ void hero_b_pair_finish(void)
             jumpX = &HERO_WORK(body)->span.a;
             if (!(jumpX[0] < jumpX[1]))
                 mirror = 1;
-            ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
+            sprite->mirror.bits.flip = mirror;
             body->sprite->flags.bits.mode = 0;
         }
         mode = &body->mode;
@@ -1089,7 +1088,7 @@ void hero_a_pair_finish(void)
             span = &HERO_WORK(hero_a)->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
-            ((struct HeroMirrorBits *)&sprite->mirror)->flip = mirror;
+            sprite->mirror.bits.flip = mirror;
             hero_a->sprite->flags.bits.mode = 0;
         }
         mode = &hero_a->mode;
@@ -1196,7 +1195,7 @@ void hero_b_stop_anim(struct Actor *body)
         if (HERO_MODE_ACTIVE(hero->body.mode))
         {
             sprite_set_action((struct SpriteObj *)heroBody, 0, 0xFFFFFFFF, 0);
-            ((struct HeroMirrorBits *)&heroBody->sprite->mirror)->flip = 0;
+            heroBody->sprite->mirror.bits.flip = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
         body->state = (void (*)(struct Actor *))hero_b_begin_step_16;
@@ -1212,7 +1211,7 @@ void hero_a_stop_anim_if_active(struct Actor *body)
     if ((heroA->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
         sprite_set_action((struct SpriteObj *)heroA, 0, 0xFFFFFFFF, 0);
-        ((struct HeroMirrorBits *)&heroA->sprite->mirror)->flip = 0;
+        heroA->sprite->mirror.bits.flip = 0;
         heroA->sprite->flags.bits.mode = 0;
         heroA->state = 0;
     }
@@ -1227,7 +1226,7 @@ void hero_b_stop_anim_if_active(struct Actor *body)
     if ((heroB->sprite->flags.byte & 8) != 0)
     {
         sprite_set_action((struct SpriteObj *)heroB, 0, 0xFFFFFFFF, 0);
-        ((struct HeroMirrorBits *)&heroB->sprite->mirror)->flip = 0;
+        heroB->sprite->mirror.bits.flip = 0;
         heroB->sprite->flags.bits.mode = 0;
         heroB->state = 0;
     }

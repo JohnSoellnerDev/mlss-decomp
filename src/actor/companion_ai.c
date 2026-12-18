@@ -34,7 +34,6 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/mirror_bits.h"
 #include "struct/companion_obj.h"
 #include "actor/companion_zone.h"
 
@@ -3370,7 +3369,7 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
     init_size_and_pose(child);
     spr = obj->sprite;
     facing = (s8)obj->sensor->unk8;
-    ((struct MirrorBits *)&spr->mirror)->bit6 = facing & 1;
+    spr->mirror.bits.flip = facing & 1;
     obj->variant = (*sprp)->anim;
     obj->homeX = obj->x;
     obj->homeY = obj->y;
@@ -3697,7 +3696,7 @@ void spawn_random_offset(struct CompanionObj *obj, u8 kind)
     {
     case 0:
         parent = obj->child;
-        if ((parent->sprite->mirror & 0x40) != 0)
+        if ((parent->sprite->mirror.byte & 0x40) != 0)
         {
             obj_set_or_add_pos((struct FieldObj *)obj, parent->x - 0x1400, parent->y, parent->z + parent->dz + 0xB00, 1, variant);
             obj->vx = -speed;
@@ -3744,7 +3743,7 @@ u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol
     switch (obj->variant)
     {
     case 0:
-        if ((obj->sprite->mirror & 0x40) != 0)
+        if ((obj->sprite->mirror.byte & 0x40) != 0)
         {
             xMinus = 0x6400;
             xPlus = 0;

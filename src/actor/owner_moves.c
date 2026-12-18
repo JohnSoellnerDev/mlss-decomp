@@ -22,7 +22,6 @@
 #include "structs.h"
 #include "effect/particle_points.h"
 #include "globals.h"
-#include "struct/unk11_bits.h"
 #include "struct/high_bit_byte.h"
 
 /* ActorObj.flags79 bit set once the current motion (or state-stack progress) has finished. */
@@ -61,7 +60,7 @@ void hero_b_end_a(struct Actor *obj)
         if (mode == 2 || mode == 4)
         {
             sprite_set_action((struct SpriteObj *)body, 0, -1, 0);
-            ((struct Unk11Bits *)&body->sprite->mirror)->b6 = 0;
+            body->sprite->mirror.bits.flip = 0;
             body->sprite->flags.bits.mode = 0;
         }
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_step16_when_a_free;
@@ -221,7 +220,7 @@ void obj_spawn_child_a(struct Actor *obj)
     if ((obj->sprite->flags.byte & 8) != 0)
     {
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -397,7 +396,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
     if ((obj->sprite->flags.byte & 8) != 0)
     {
         child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;

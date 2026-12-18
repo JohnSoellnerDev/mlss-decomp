@@ -208,7 +208,7 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, ((struct SpriteFlags11 *)obj->pose)->mirror, 1);
+    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct SpriteObj *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -271,7 +271,7 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, ((struct SpriteFlags11 *)obj->pose)->mirror, 1);
+    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct SpriteObj *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
