@@ -2781,7 +2781,7 @@ void task_list_remove(struct RingNode *head)
    task_wait_idle on the list4C list, taken from the pool of free nodes. */
 void task_spawn_wait_idle(struct Actor *obj)
 {
-    u8 *flags = &obj->flags;
+    u8 *flags = &obj->flags.byte;
     struct World *world;
     struct TaskNode *task;
     void *fn;
@@ -2806,7 +2806,7 @@ void task_wait_idle(struct TaskNode *task)
     struct Actor *obj = task->obj;
     u8 busy;
 
-    flags = &obj->flags;
+    flags = &obj->flags.byte;
     ((struct TwBit4 *)flags)->b4 = 0;
     if (obj->motionLeft != 0)
     {
@@ -2819,10 +2819,10 @@ void task_wait_idle(struct TaskNode *task)
     {
         if (advance_height(obj) == 0)
         {
-            ((struct TwBit4 *)&obj->flags)->b4 = 1;
+            obj->flags.bits.b4 = 1;
         }
     }
-    busy = obj->flags & 0x10;
+    busy = obj->flags.byte & 0x10;
     if (busy == 0)
     {
         task->fn = NULL;
@@ -5281,7 +5281,7 @@ void write_screen_entry(struct ScreenCamera *camera, struct Actor *obj)
     screenY = py - pz;
     entry->x = px - camera->unk774;
     entry->y = screenY - camera->unk776;
-    if ((obj->flags & 4) == 0)
+    if ((obj->flags.byte & 4) == 0)
     {
         base = 0x1F0;
         order = (s8)obj->drawGroup + base - py + (s8)obj->drawDepth;
@@ -5646,13 +5646,13 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     if (ring == 0) {
         goto update;
     }
-    if ((struct Actor *)((u8 *)ring + 8) != obj && !(obj->flags & 8)) {
+    if ((struct Actor *)((u8 *)ring + 8) != obj && !(obj->flags.byte & 8)) {
         goto update;
     }
 
     sprite_update_part(ring->part, mode, flags, flip, bit4, poseAnim);
     for (child = ring->children; child != 0; child = child->child) {
-        if (child->flags & 8) {
+        if (child->flags.byte & 8) {
             sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
         }
     }
@@ -5664,7 +5664,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     while (node != ring) {
         sprite_update_part(node->part, mode, flags, flip, bit4, poseAnim);
         for (child = node->children; child != 0; child = child->child) {
-            if (child->flags & 8) {
+            if (child->flags.byte & 8) {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
         }
@@ -5725,13 +5725,13 @@ void apply_pose_to_parts(struct Actor *obj)
         return;
     if ((struct Actor *)((u8 *)ring + 8) != obj)
     {
-        if (!(obj->flags & 8))
+        if (!(obj->flags.byte & 8))
             return;
         sprite_copy_pose(ring->part, a, b, c, d, e, flip, mid, bit4, anim);
     }
     for (child = ring->children; child != 0; child = child->child)
     {
-        if (child->flags & 8)
+        if (child->flags.byte & 8)
             sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
 
@@ -5743,7 +5743,7 @@ void apply_pose_to_parts(struct Actor *obj)
         sprite_copy_pose(node->part, a, b, c, d, e, flip, mid, bit4, anim);
         for (child = node->children; child != 0; child = child->child)
         {
-            if (child->flags & 8)
+            if (child->flags.byte & 8)
                 sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
         }
         node = node->next;

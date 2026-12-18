@@ -347,7 +347,7 @@ void obj_integrate_and_speed(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!(m->flags & 0x20))
+    if (!(m->flags.byte & 0x20))
     {
         tx += m->posX;
         ty += m->posY;
@@ -367,7 +367,7 @@ void obj_integrate_and_speed(struct Actor *m)
         motionIndex = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dist << 6, m->motionSpeed / 16);
     }
     m->motionLeft = motionIndex;
-    *(s8 *)&m->flags &= ~0x20;
+    *(s8 *)&m->flags.byte &= ~0x20;
     m->motionSpeed = 0;
     m->motionStart = 0;
     m->progress = 0x100;

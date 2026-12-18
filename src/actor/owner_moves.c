@@ -39,7 +39,7 @@ void hero_b_copy_pos(struct Actor *actor)
     (body->child)->posX = body->posX;
     (body->child)->posY = body->posY;
     (body->child)->posZ = body->posZ;
-    if (heroB->body.flags & HERO_FLAG_MOTION_DONE)
+    if (heroB->body.flags.byte & HERO_FLAG_MOTION_DONE)
     {
         actor->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_start_step32_then_next;
     }
@@ -54,7 +54,7 @@ void hero_b_end_a(struct Actor *obj)
     u32 mode;
 
     step_motion(body);
-    if (body->flags & 0x20)
+    if (body->flags.byte & 0x20)
     {
         mode = body->mode & 6;
         if (mode == 2 || mode == 4)
@@ -98,7 +98,7 @@ void obj_start_move_a(struct Actor *obj)
     obj->targetY = (obj->owner)->part->targetY;
     obj->targetZ = (obj->owner)->part->targetH;
     obj->targetZ = obj->baseZ;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -125,7 +125,7 @@ void obj_timed_move_a(struct Actor *obj)
             obj->targetX = obj->baseX + 0x2800;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion(obj);
@@ -160,7 +160,7 @@ void obj_start_move_b(struct Actor *obj)
     obj->targetX = (obj->owner)->part->targetX + 0x2800;
     obj->targetY = (obj->owner)->part->targetY;
     obj->targetZ = (obj->owner)->part->targetH;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -343,7 +343,7 @@ void obj_start_move_c(struct Actor *obj)
     obj->targetY = (obj->owner)->part->targetY;
     obj->targetZ = (obj->owner)->part->targetH;
     obj->targetZ = obj->baseZ;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -367,7 +367,7 @@ void obj_timed_move_b(struct Actor *obj)
             obj->targetX = obj->baseX + 0x2800;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion(obj);

@@ -235,7 +235,7 @@ void obj_spawn_child_from_table(struct Actor *obj)
     obj->child = child;
     child->drawGroup = obj->drawGroup;
     child->drawDepth = obj->drawDepth;
-    *(u8 *)&child->flags |= 1;
+    child->flags.bits.bit0 = 1;
     child->state = (void (*)(struct Actor *))NULL;
     if (target->part->targetY < 0x6800)
     {
@@ -608,7 +608,7 @@ void obj_land_random_target(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x4000;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
         set_slot_value(0xA7, -1);
@@ -780,7 +780,7 @@ void obj_count_down_exit(struct Actor *obj)
             obj->targetY = 0x6800;
             obj->targetZ = obj->baseZ;
             obj->motionSpeed = 0x100;
-            *(u8 *)&obj->flags |= 0x20;
+            obj->flags.bits.absTarget = 1;
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_index_zero_count;

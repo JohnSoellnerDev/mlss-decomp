@@ -98,7 +98,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         effect_spawn_at(0x28DF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
         body->child = orbit;
-        ((struct HeroFlag0Bits *)&orbit->flags)->bit0 = 1;
+        orbit->flags.bits.bit0 = 1;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;

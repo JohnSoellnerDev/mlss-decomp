@@ -380,7 +380,7 @@ void sprite_frame_update(void)
                     ring->actor.spr->y += step[1];
                     for (child = ring->actor.link30; child != NULL; child = child->link30)
                     {
-                        if (child->flags & 8)
+                        if (child->flags.byte & 8)
                         {
                             child->spr->x += step[0];
                             child->spr->y += step[1];
@@ -1982,7 +1982,7 @@ u16 *emit_active_parts_oam(u16 *oam)
             continue;
         if (((struct PoolRecord *)obj->sprite)->flags12 & 0x20)
             continue;
-        if (obj->flags & 1)
+        if (obj->flags.byte & 1)
             continue;
         kids = (struct PartKids *)obj->node;
         if (kids != NULL)
@@ -2028,7 +2028,7 @@ u16 *emit_active_parts_oam(u16 *oam)
             continue;
         frame = gWorld->frames[obj->flags78 >> 5];
         quadCount = *frame++;
-        if (obj->baseZ == 0 || (noScale = obj->flags & 2) != 0)
+        if (obj->baseZ == 0 || (noScale = obj->flags.byte & 2) != 0)
         {
             for (quadCount--; quadCount != -1; quadCount--)
             {

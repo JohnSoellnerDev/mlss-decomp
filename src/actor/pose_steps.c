@@ -116,7 +116,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         // mirror.bits.flip: the pose is mirrored
         effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                            obj->sprite->mirror.bits.flip, 1);
-        ((struct Flags79Bit0 *)&effect->flags)->bit0 = 1;
+        effect->flags.bits.bit0 = 1;
         copy_flags77_bits(obj, effect);
         effect->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
         effect->anim = (const u8 *)(s32)obj->anim;
@@ -278,7 +278,7 @@ s32 obj_query_part_start_motion(struct Actor *obj)
     obj->sprite->mirror.bits.flip = 0;
     obj->targetX = obj->param9C;
     obj->targetY = obj->paramA0;
-    ((struct Flags79Bit5 *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x300;
     obj->motionStart = found;
     start_motion(obj);
@@ -457,7 +457,7 @@ void obj_pose_active_choose_motion(struct Actor *obj)
             obj->targetZ = ownerPart->targetH;
             break;
         }
-        ((struct Flags79Bit5 *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -497,7 +497,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
                          obj->baseZ / 0x100 + 8, obj->sprite->mirror.bits.flip, 1);
         obj->child = shot;
-        ((struct Flags79Bit0 *)&shot->flags)->bit0 = 1;
+        shot->flags.bits.bit0 = 1;
         copy_flags77_bits(obj, shot);
         shot->state = (void (*)(struct Actor *))obj_pose_active_action1_timer8;
         shot->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
@@ -589,7 +589,7 @@ void obj_pose_active_aim_part_action3(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        ((struct Flags79Bit5 *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -979,9 +979,9 @@ void obj_timer_expired_set_motion(struct Actor *obj)
             obj->targetY = (obj->owner)->part->targetY;
             obj->targetZ = (obj->dh - 0x10) << 8;
             obj->dh = obj->posZ / 0x100;
-            flags = obj->flags;
+            flags = obj->flags.byte;
             flags |= 0x20;
-            obj->flags = flags;
+            obj->flags.byte = flags;
             obj->motionSpeed = 0x300;
             obj->motionStart = 0;
             start_motion(obj);
@@ -1005,9 +1005,9 @@ void obj_index_zero_set_motion(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->dh << 8;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x100;
         obj->motionStart = index;
         start_motion(obj);
@@ -1097,9 +1097,9 @@ void obj_index_zero_set_motion_b(struct Actor *obj)
         obj->targetX = obj->dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->dh << 8;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
         start_motion(obj);

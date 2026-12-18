@@ -114,7 +114,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
     *pTargetX += 0x4000;
     if (pTargetH == pLast)
         pTargetH = NULL;
-    ((struct ObjFlags79 *)obj)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
     start_motion(obj);
@@ -143,7 +143,7 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
         obj->targetX = (victim = (obj->owner)->part)->targetX;
         obj->targetY = victim->targetY;
         obj->targetZ = victim->targetH;
-        ((struct ObjFlags79 *)obj)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
@@ -219,7 +219,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         /* never true: keeps the register vars live as the original's */
         if (targetH == dst)
             targetH = 0;
-        ((struct ObjFlags79 *)obj)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -279,7 +279,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
         itemSprite = obj_spawn(obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
                                obj->baseZ / 0x100 + 0x27, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         obj->child = itemSprite;
-        ((struct ObjFlags79Bit0 *)itemSprite)->bit0 = 1;
+        itemSprite->flags.bits.bit0 = 1;
         itemSprite->owner = obj->owner;
         itemSprite->drawGroup = 0xFF;
         sprite_set_action(itemSprite, 0, 0, 0);
@@ -309,7 +309,7 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
         obj->targetX = (data = obj->part)->targetX;
         obj->targetY = data->targetY;
         obj->targetZ = data->targetH;
-        ((struct ObjFlags79 *)obj)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -429,7 +429,7 @@ void obj_rebuild_after_motion(struct Actor *item)
     s32 t;
 
     step_motion(item);
-    if (((struct ObjFlags79 *)item)->bit5)
+    if (item->flags.bits.absTarget)
     {
         effect_spawn_at(gEffectCodeTable[(*pw)->item349], owner->posX / 0x100, owner->posY / 0x100 + 2,
                         owner->posZ / 0x100 - 2, owner);
@@ -794,7 +794,7 @@ void obj_begin_move_pair(struct Actor *obj)
     /* never true: only keeps the pointers in r1-r3 */
     if (pTargetH == pLast)
         pTargetH = 0;
-    ((struct ObjFlags79 *)obj)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
     start_motion(obj);
@@ -821,7 +821,7 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
         obj->targetX = ((obj->owner)->part)->targetX;
         obj->targetY = ((obj->owner)->part)->targetY;
         obj->targetZ = ((obj->owner)->part)->targetH;
-        ((struct ObjFlags79 *)obj)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -892,7 +892,7 @@ void obj_timer_release_move_pair(struct Actor *obj)
             *targetX += 0x4000;
             if (targetH == lastSet)
                 targetH = 0;
-            ((struct ObjFlags79 *)obj)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
             start_motion(obj);
@@ -1702,7 +1702,7 @@ void fx_tick_move_records(struct FxMove *fx)
         {
             do
             {
-                if ((child->flags & 8) != 0)
+                if ((child->flags.byte & 8) != 0)
                 {
                     move_record_by_table((struct StreamObj *)child, offsetTrack, sizeTrack);
                 }

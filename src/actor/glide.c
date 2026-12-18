@@ -38,7 +38,7 @@ void obj_active_move_to_owner(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x1800;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -66,7 +66,7 @@ void obj_active_spawn_child_5(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
-        childFlagsp = &child->flags;
+        childFlagsp = &child->flags.byte;
         childFlags = *childFlagsp;
         childFlags |= 1;
         childFlags |= 8;
@@ -102,7 +102,7 @@ void obj_respawn_child_6(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
-        childFlagsp = &child->flags;
+        childFlagsp = &child->flags.byte;
         childFlags = *childFlagsp;
         childFlags |= 1;
         childFlags |= 8;
@@ -138,7 +138,7 @@ void obj_respawn_child_7_move(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
-        childFlagsp = &child->flags;
+        childFlagsp = &child->flags.byte;
         childFlags = *childFlagsp;
         childFlags |= 1;
         childFlags |= 8;
@@ -146,7 +146,7 @@ void obj_respawn_child_7_move(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x3000;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        flagsp = &obj->flags;
+        flagsp = &obj->flags.byte;
         *flagsp |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -302,7 +302,7 @@ void obj_active_move_to_owner_action_d(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x3000;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= MOTION_TARGET_ABSOLUTE;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -514,7 +514,7 @@ void obj_motion_to_owner_800(struct Actor *obj)
     obj->targetX = (obj->owner)->part->targetX + 0x800;
     obj->targetY = (obj->owner)->part->targetY;
     obj->targetZ = obj->baseZ;
-    flags = &obj->flags;
+    flags = &obj->flags.byte;
     *flags |= MOTION_TARGET_ABSOLUTE;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -633,7 +633,7 @@ void obj_active_motion_14c(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x4000;
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= MOTION_TARGET_ABSOLUTE;
         obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
@@ -738,7 +738,7 @@ void obj_motion_init_600(struct Actor *obj)
     obj->targetX = obj->owner->part->targetX;
     obj->targetY = obj->owner->part->targetY + 2;
     obj->targetZ = obj->owner->part->targetH + 0x1000;
-    flags = &obj->flags;
+    flags = &obj->flags.byte;
     *flags |= ACTOR_FLAG_ABS_TARGET;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
@@ -775,7 +775,7 @@ void obj_child_timer_finish(struct Actor *obj)
             obj->targetX = obj->dx << 8;
             obj->targetY = obj->dy << 8;
             obj->targetZ = obj->dh << 8;
-            flags = &obj->flags;
+            flags = &obj->flags.byte;
             *flags |= ACTOR_FLAG_ABS_TARGET;
             obj->motionSpeed = 0x600;
             obj->motionStart = 0;
@@ -1028,7 +1028,7 @@ void obj_active_motion_14c_b(struct Actor *obj)
         obj->targetX = obj->dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
@@ -1080,7 +1080,7 @@ void obj_spawn_effect_child(struct Actor *obj)
     u8 *childFlags;
     s32 flags;
     s32 count;
-    childFlags = &child->flags;
+    childFlags = &child->flags.byte;
     flags = *childFlags;
     flags |= 1;
     flags |= 8;

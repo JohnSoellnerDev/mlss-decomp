@@ -65,7 +65,7 @@ void spawn_child_at_base(struct Actor *obj)
         child->targetX = obj->posX;
         child->targetY = obj->posY;
         child->targetZ = obj->posZ + 0x8000;
-        ((struct Flags79Bit5 *)&child->flags)->bit5 = 1;
+        child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
@@ -90,9 +90,9 @@ void timer_then_target_from_owner(struct Actor *obj)
         obj->targetX = (ownerPart = (obj->owner)->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetZ = ownerPart->targetH;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
@@ -198,9 +198,9 @@ void wait_timer_then_settle(struct Actor *obj)
             obj->targetX = obj->posX;
             obj->targetY = obj->posY;
             obj->targetZ = obj->posZ + 0x8000;
-            flags79 = obj->flags;
+            flags79 = obj->flags.byte;
             flags79 |= 0x20;
-            obj->flags = flags79;
+            obj->flags.byte = flags79;
             obj->motionSpeed = 0x400;
             obj->motionStart = 0;
             start_motion(obj);
@@ -364,9 +364,9 @@ void settle_to_data_target(struct Actor *obj)
         obj->targetX = (part = obj->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetZ = part->targetH + 0x2000;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x500;
         obj->motionStart = index;
         start_motion(obj);
@@ -488,14 +488,14 @@ void spawn_orbit_chain(struct Actor *obj)
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = a;
     a->drawGroup = obj->drawGroup;
-    ((struct Flags79Bit0 *)&a->flags)->bit0 = 1;
+    a->flags.bits.bit0 = 1;
     a->state = 0;
 
     b = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     a->child = b;
     b->drawGroup = obj->drawGroup;
-    ((struct Flags79Bit0 *)&b->flags)->bit0 = 1;
+    b->flags.bits.bit0 = 1;
     b->state = 0;
 
     c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
@@ -1128,7 +1128,7 @@ u32 lookup_then_slide(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = 0xC000;
-        ((struct ObjFlagBits *)&obj->flags)->switchA = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x500;
         obj->motionStart = lookup;
         start_motion(obj);
@@ -1210,7 +1210,7 @@ void settle_to_owner_data(struct Actor *obj)
         *targetX = part->targetX;
         obj->targetY = part->targetY;
         obj->targetZ = part->targetH + 0x8000;
-        ((struct ObjFlagBits *)&obj->flags)->switchA = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = index;
         start_motion(obj);

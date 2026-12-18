@@ -70,7 +70,7 @@ void finish_child_and_move(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -114,7 +114,7 @@ void spawn_child_4059(struct Actor *obj)
         shot->targetX = owner->part->targetX;
         shot->targetY = owner->part->targetY;
         shot->targetZ = owner->part->targetH;
-        ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
+        shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
@@ -155,7 +155,7 @@ void spawn_child_4059_b(struct Actor *obj)
         child->targetX = owner->part->targetX;
         child->targetY = owner->part->targetY;
         child->targetZ = owner->part->targetH;
-        ((struct Flags79Bits *)&child->flags)->bit5 = 1;
+        child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x300;
         child->motionStart = 0;
         start_motion(child);
@@ -183,7 +183,7 @@ void release_then_move(struct Actor *obj)
             obj->targetX = obj->baseX + 0x3000;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x600;
             obj->motionStart = index;
             start_motion(obj);
@@ -298,7 +298,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         shot->targetX = owner->part->targetX - 0x2000;
         shot->targetY = owner->part->targetY - 0x400;
         shot->targetZ = owner->part->targetH + 0x1000;
-        ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
+        shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
         start_motion(shot);
@@ -347,7 +347,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         shot->targetX = owner->part->targetX - 0x2000;
         shot->targetY = owner->part->targetY + 0x400;
         shot->targetZ = owner->part->targetH + 0x1200;
-        ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
+        shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
         start_motion(shot);
@@ -397,7 +397,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         shot->targetX = owner->part->targetX + (obj->param9C << 8);
         shot->targetY = owner->part->targetY + (obj->paramA0 << 8);
         shot->targetZ = owner->part->targetH + (obj->paramA4 << 8);
-        ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
+        shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
@@ -447,7 +447,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         shot->targetX = owner->part->targetX + (obj->param9C << 8);
         shot->targetY = owner->part->targetY + (obj->paramA0 << 8);
         shot->targetZ = owner->part->targetH + (obj->paramA4 << 8);
-        ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
+        shot->flags.bits.absTarget = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
         start_motion(shot);
@@ -591,7 +591,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100, (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = traveler;
         traveler->dx = 0;
-        ((struct Flags79Bit0 *)&traveler->flags)->bit0 = 1;
+        traveler->flags.bits.bit0 = 1;
         traveler->targetX = traveler->baseX;
         traveler->targetY = traveler->baseY;
         traveler->targetZ = traveler->baseZ;
@@ -654,7 +654,7 @@ void travel_then_spawn_home(struct Actor *obj)
         spawned = obj_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100, data->body.targetZ / 0x100, 0, 1);
         sprite_set_action(spawned, 1, 0, 0);
         spawned->drawGroup = 0xFF;
-        ((struct Flags79Bit0 *)&spawned->flags)->bit0 = 1;
+        spawned->flags.bits.bit0 = 1;
         ((struct ActionBits *)&spawned->mode)->mode = 3;
         spawned->owner = template->owner;
         spawned->anim = template->anim;
@@ -731,7 +731,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100, (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = walker;
         walker->dx = 0;
-        ((struct Flags79Bit0 *)&walker->flags)->bit0 = 1;
+        walker->flags.bits.bit0 = 1;
         walker->targetX = walker->baseX;
         walker->targetY = walker->baseY;
         walker->targetZ = walker->baseZ;
@@ -807,7 +807,7 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned->sprite->flags.bits.mode = 0;
     spawned->drawGroup = 0xFF;
     spawned->owner = template->owner;
-    ((struct Flags79Bit0 *)&spawned->flags)->bit0 = 1;
+    spawned->flags.bits.bit0 = 1;
     spawned->anim = template->anim;
     obj_list_push_arg(spawned, 0);
     copy_template_flags(spawned, data);
@@ -871,7 +871,7 @@ void wait_then_start_motion(struct Actor *obj)
         obj->targetX = entry->unkD8;
         obj->targetY = entry->unkDC;
         obj->targetZ = entry->unkE0;
-        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1609,7 +1609,7 @@ void move_to_owner_base_3000(struct Actor *obj)
     obj->targetX = owner->baseX + 0x3000;
     obj->targetY = owner->baseY;
     obj->targetZ = owner->baseZ;
-    flags = &obj->flags;
+    flags = &obj->flags.byte;
     *flags |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
@@ -1676,7 +1676,7 @@ void start_move_to_owner(struct Actor *obj)
     obj->targetX = owner->baseX + 0x4800;
     obj->targetY = owner->baseY;
     obj->targetZ = owner->baseZ;
-    *(u8 *)&obj->flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200; /* travel speed */
     obj->motionStart = 0;     /* travel start */
     start_motion(obj);
@@ -1842,7 +1842,7 @@ void start_move_to_owner_b(struct Actor *obj)
     obj->targetX = owner->baseX;
     obj->targetY = owner->baseY;
     obj->targetZ = obj->baseZ;
-    flags = &obj->flags;
+    flags = &obj->flags.byte;
     *flags |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;

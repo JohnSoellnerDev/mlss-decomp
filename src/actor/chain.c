@@ -65,7 +65,7 @@ void obj_begin_chain(struct Actor *obj)
                           obj->posZ / 0x100 + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         child->dx = 0;
-        ((struct HalfBit0 *)&child->flags)->bit0 = 1;
+        child->flags.bits.bit0 = 1;
         child->targetX = child->baseX;
         child->targetY = child->baseY;
         child->targetZ = child->baseZ;
@@ -235,7 +235,7 @@ void chain_link_step(struct Actor *obj)
                       part->body.targetZ / 0x100, 0, 1);
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
-    ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;
+    child->flags.bits.bit0 = 1;
     ((struct ActionBits *)&child->mode)->mode = 3;
     child->owner = partObj->owner;
     child->anim = (const u8 *)(u32)partObj->anim;
@@ -283,7 +283,7 @@ void chain_link_end(struct Actor *obj)
 
 static inline void set_rebuild_flag(struct Actor *obj)
 {
-    u8 *flags = &obj->flags;
+    u8 *flags = &obj->flags.byte;
 
     *flags = *flags | 0x20;
 }
@@ -559,7 +559,7 @@ void obj_alloc_anim(struct Actor *obj)
 /* Sets flag 0x20 of flags79: start_motion's target is an absolute position, not an offset from the actor. */
 static inline void set_motion_absolute(struct Actor *obj)
 {
-    u8 *flags = &obj->flags;
+    u8 *flags = &obj->flags.byte;
 
     *flags = *flags | 0x20;
 }

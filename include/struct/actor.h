@@ -17,9 +17,27 @@ union ActorCcByte
     struct ActorCcBits bits;
 } __attribute__((packed));
 
-/* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
+/* Actor.flags as bits */
+struct ActorFlagsBits
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 b4 : 1;
+    u8 absTarget : 1; /* start_motion's target is absolute, not relative to the position (start_motion clears it) */
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union ActorFlagsByte
+{
+    u8 byte;
+    struct ActorFlagsBits bits;
+} __attribute__((packed));
+
 struct OamNode;
 
+/* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
     struct Actor *next; /* next entry when listed in World.nodes */
@@ -67,7 +85,7 @@ struct Actor
     u8 mode;
     union ActorFlags77Byte flags77;
     u8 flags78;
-    u8 flags; /* pool objects: 8 = released together with its owner's object */
+    union ActorFlagsByte flags; /* pool objects: 8 = released together with its owner's object */
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress; /* how much of motionLeft one frame of motion_step covers */

@@ -1061,9 +1061,9 @@ void obj_start_motion_when_idle(struct Actor *obj)
         obj->targetX = obj->paramA4 << 8;
         obj->targetY = 0x6A00;
         obj->targetZ = obj->baseZ;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags = flags | 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = busy;
         start_motion(obj);

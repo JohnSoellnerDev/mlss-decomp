@@ -46,24 +46,24 @@ void spawn_five_children(struct Actor *body)
     struct Actor *part;
 
     part = obj_spawn_linked(body, 0x40EA, NULL);
-    part->flags |= 1;
-    part->flags |= 8;
+    part->flags.byte |= 1;
+    part->flags.byte |= 8;
     part->drawDepth = body->drawDepth - 1;
     part = obj_spawn_linked(body, 0x40EB, NULL);
-    part->flags |= 1;
-    part->flags |= 8;
+    part->flags.byte |= 1;
+    part->flags.byte |= 8;
     part->drawDepth = body->drawDepth - 2;
     part = obj_spawn_linked(body, 0x40EC, NULL);
-    part->flags |= 1;
-    part->flags |= 8;
+    part->flags.byte |= 1;
+    part->flags.byte |= 8;
     part->drawDepth = body->drawDepth - 3;
     part = obj_spawn_linked(body, 0x40ED, NULL);
-    part->flags |= 1;
-    part->flags |= 8;
+    part->flags.byte |= 1;
+    part->flags.byte |= 8;
     part->drawDepth = body->drawDepth - 4;
     part = obj_spawn_linked(body, 0x40EE, NULL);
-    part->flags |= 1;
-    part->flags |= 8;
+    part->flags.byte |= 1;
+    part->flags.byte |= 8;
     part->drawDepth = body->drawDepth - 5;
 }
 
@@ -126,7 +126,7 @@ void start_child_chain(struct Actor *body)
                     child->posZ = z;
                     effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
                     set_slot_value(0x86, -1);
-                    ((struct ActorFlagByte *)&child->flags)->bit3 = 0;
+                    child->flags.bits.bit3 = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     ((struct SpriteFlagBits *)&((struct ActorSprite *)child->sprite)->flags)->mode = 0;
                     child->owner = body->owner;
@@ -134,7 +134,7 @@ void start_child_chain(struct Actor *body)
                     child->paramA0 = *srcA0;
                     child->paramA4 = *srcA4;
                     child->anim = body->anim;
-                    ((struct ActorFlagByte *)&child->flags)->bit0 = 0;
+                    child->flags.bits.bit0 = 0;
                     bits = &child->flags78;
                     *bits = (*bits & 0x1F) | 0x40;
                     child->savedState = 0;
@@ -168,7 +168,7 @@ void float_above_focus(struct Actor *body)
         body->paramA8 = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
-    if (body->flags & 0x20)
+    if (body->flags.byte & 0x20)
     {
         obj_list_push_default(body);
         body->handlers[1] = (void (*))approach_contact;
@@ -200,7 +200,7 @@ void draw_while_group_busy(struct Actor *body)
         body->paramA8 = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
-    if (body->flags & 0x20)
+    if (body->flags.byte & 0x20)
     {
         member = body->part->body.child;
         while (1)
@@ -495,7 +495,7 @@ void spawn_small_child(struct Actor *body)
                           body->baseZ / 0x100, 1, 1);
         orbit->child = body->child;
         body->child = orbit;
-        ((struct ByteBit0 *)&orbit->flags)->bit0 = 1;
+        orbit->flags.bits.bit0 = 1;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
@@ -665,7 +665,7 @@ void spawn_child_and_stop(struct Actor *body)
     u8 *flagsPtr;
     s32 flags;
 
-    flagsPtr = &child->flags;
+    flagsPtr = &child->flags.byte;
     flags = *flagsPtr;
     flags |= 1;
     flags |= 8;
@@ -807,7 +807,7 @@ void hero_helper_spawn(struct Actor *body)
             if (HERO_ON_FIELD(hero->mode))
             {
                 child = obj_spawn_linked(hero, 0x208E, (struct Actor *)0);
-                flagsPtr = &child->flags;
+                flagsPtr = &child->flags.byte;
                 flags = *flagsPtr;
                 flags |= 1;
                 *flagsPtr = flags;

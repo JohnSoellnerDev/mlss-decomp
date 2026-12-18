@@ -70,14 +70,14 @@ void build_part_chain(struct Actor *body)
         body->sprite->flags.bits.mode = 0;
         part = obj_spawn_linked(body, 0x4032, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
-        ((struct FlagBit1 *)&part->flags)->bit1 = 1;
+        part->flags.bits.bit1 = 1;
         part->state = (void *)arrange_group_on_ellipse;
         part = obj_spawn_linked(part, 0x4031, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
-        ((struct FlagBit1 *)&part->flags)->bit1 = 1;
+        part->flags.bits.bit1 = 1;
         part = obj_spawn_linked(part, 0x4033, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
-        ((struct FlagBit1 *)&part->flags)->bit1 = 1;
+        part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
         link = &part->nodes;
         chainHead = sprite_node_take();
@@ -94,7 +94,7 @@ void build_part_chain(struct Actor *body)
         part->state = (void *)place_chain_nodes;
         part = obj_spawn_linked(part, 0x4033, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
-        ((struct FlagBit1 *)&part->flags)->bit1 = 1;
+        part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
         set_slot_value(0xD5, -1);
         body->state = 0;
@@ -507,7 +507,7 @@ void build_twin_part_chain(struct Actor *body)
         set_slot_value(0x118, -1); /* plays sound 0x118 */
 
         partA = obj_spawn_linked(body, 0x4034, (struct Actor *)0);
-        ((struct BodyFlag0Bits *)&partA->flags)->bit0 = 1;
+        partA->flags.bits.bit0 = 1;
         angle = &partA->targetX;
         *angle = 0x4000;
         radius = &partA->targetZ;
@@ -522,7 +522,7 @@ void build_twin_part_chain(struct Actor *body)
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
         partB = obj_spawn_linked(partA, 0x4034, (struct Actor *)0);
-        ((struct BodyFlag0Bits *)&partB->flags)->bit0 = 1;
+        partB->flags.bits.bit0 = 1;
         partB->posX = 0x2F00 - (*radius * (gCosineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posY = 0x6C00 - (*radius * (gSineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posZ = 0;
@@ -533,7 +533,7 @@ void build_twin_part_chain(struct Actor *body)
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
         trail = obj_spawn_linked(partB, 0x4034, (struct Actor *)0);
-        ((struct BodyFlag0Bits *)&trail->flags)->bit0 = 1;
+        trail->flags.bits.bit0 = 1;
         sprite = trail->sprite;
         sprite->scale = 4;
         sprite->unk04 = 4;

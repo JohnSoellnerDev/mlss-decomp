@@ -215,7 +215,7 @@ void hero_b_begin_step_16(struct Actor *body)
         {
             body_b->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x10);
             body_b->progress = a_state;
-            ((struct HeroFlagBits *)&body_b->flags)->active = 0;
+            body_b->flags.bits.absTarget = 0;
         }
         body->state = (void (*)(struct Actor *))hero_b_advance_anim;
     }
@@ -318,7 +318,7 @@ void hero_b_step_window_4008(struct Actor *owner)
     end = rate * 10 + 0x4000;
 
     if (b_body->progress < end)
-        ((struct HeroFlagBits *)&b_body->flags)->active = 0;
+        b_body->flags.bits.absTarget = 0;
 
     if ((HERO_WORK(b_body)->timing >> 12) != 0)
         goto after_zero;
@@ -455,7 +455,7 @@ after_zero:
     if (step_reached(b_body, end))
         set_cur_flags_both(0x40000000);
 
-    if ((b_body->flags & HERO_FLAG_MOTION_DONE) != 0)
+    if ((b_body->flags.byte & HERO_FLAG_MOTION_DONE) != 0)
     {
         set_slot_value(0xAF, -1);
         if (HERO_MODE_ACTIVE(b_body->mode))
@@ -497,7 +497,7 @@ void hero_b_step_scaled(struct Actor *body)
             set_slot_value(0x7C, -1);
         body_a->sprite->scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(bZ << 8, aTop);
     }
-    if ((body_b->flags & HERO_FLAG_MOTION_DONE) != 0)
+    if ((body_b->flags.byte & HERO_FLAG_MOTION_DONE) != 0)
     {
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
@@ -601,7 +601,7 @@ void hero_b_partner_height_4c48(struct Actor *body)
     endStep += (rate << 2) + rate;
 
     if (bodyB->progress < endStep)
-        ((struct HeroFlagBits *)&bodyB->flags)->active = 0;
+        bodyB->flags.bits.absTarget = 0;
 
     if ((HERO_WORK(bodyB)->timing >> 12) != 0)
         goto after_zero;
@@ -700,7 +700,7 @@ after_zero:
             else
                 effect_spawn_at(0x6E3, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, partner);
             HERO_WORK(bodyB)->timing &= 0xFFF;
-            ((struct HeroFlagBits *)&bodyB->flags)->active = 1;
+            bodyB->flags.bits.absTarget = 1;
         }
     }
 
@@ -750,7 +750,7 @@ done:
         }
     }
 
-    if ((bodyB->flags & HERO_FLAG_MOTION_DONE) != 0)
+    if ((bodyB->flags.byte & HERO_FLAG_MOTION_DONE) != 0)
     {
         struct ActorPart *data;
         struct Sprite *sprite;
@@ -985,7 +985,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
         set_cur_flags_both(0x40000000);
     if (step_reached_max(body_b, limit_b))
         set_cur_flags_both(0x40000000);
-    if ((body_b->flags & 0x20) != 0)
+    if ((body_b->flags.byte & 0x20) != 0)
     {
         effect_spawn_at(0x2F7D, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
         body->state = (void (*)(struct Actor *))hero_b_go_to_partner_height_2;
@@ -1130,7 +1130,7 @@ void hero_b_arrive_59a8(struct Actor *body)
     end += rate * 10;
 
     if (b->progress < end)
-        ((struct HeroFlagBits *)&b->flags)->active = 0;
+        b->flags.bits.absTarget = 0;
 
     if ((HERO_WORK(b)->timing >> 12) != 0)
         goto after_zero;
@@ -1271,7 +1271,7 @@ void hero_b_step_done_6274(struct Actor *body)
     end = full + rate * 5;
 
     if (b->progress < end)
-        ((struct HeroFlagBits *)&b->flags)->active = 0;
+        b->flags.bits.absTarget = 0;
 
     if ((HERO_WORK(b)->timing >> 12) != 0)
         goto after_zero;
@@ -1371,11 +1371,11 @@ after_zero:
             else
                 effect_spawn_at(0x6F7, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
             HERO_WORK(b)->timing &= 0xFFF;
-            ((struct HeroFlagBits *)&b->flags)->active = 1;
+            b->flags.bits.absTarget = 1;
         }
     }
 
-    if ((b->flags & BODY_MOTION_DONE) == 0)
+    if ((b->flags.byte & BODY_MOTION_DONE) == 0)
         return;
 
     if (BODY_ON_FIELD(a))
@@ -1464,7 +1464,7 @@ void hero_pair_anim_set(struct Actor *body)
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
 
     step_motion_scaled(body_a);
-    if ((body_a->flags & BODY_MOTION_DONE) != 0)
+    if ((body_a->flags.byte & BODY_MOTION_DONE) != 0)
     {
         set_slot_value(0xAE, -1);
         if (BODY_ON_FIELD(body_a))
@@ -1564,7 +1564,7 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
     full = 0x4000;
 
     if (b->progress < end)
-        ((struct HeroFlagBits *)&b->flags)->active = 0;
+        b->flags.bits.absTarget = 0;
 
     if ((HERO_WORK(b)->timing >> 12) != 0)
         goto after_zero;
@@ -1665,12 +1665,12 @@ after_zero:
             else
                 effect_spawn_at(0x70B, b->posX / 0x100, b->posY / 0x100, b->posZ / 0x100, partner);
             HERO_WORK(b)->timing &= 0xFFF;
-            ((struct HeroFlagBits *)&b->flags)->active = 1;
+            b->flags.bits.absTarget = 1;
         }
     }
 
     gWorld->flagsC.bits.bit6 = 0;
-    if ((b->flags & 0x20) != 0)
+    if ((b->flags.byte & 0x20) != 0)
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_pair_settle;
 }
 

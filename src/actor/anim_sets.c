@@ -49,7 +49,7 @@ void spawn_actor_children(struct Actor *obj)
             sprite_set_action(children[i], obj->param9C, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
-            ((struct ActorFlags79 *)&children[i]->flags)->bit0 = 1;
+            children[i]->flags.bits.bit0 = 1;
             children[i]->flags77.bits.unk77_6 = 0;
             children[i]->flags77.bits.unk77_5 = 0;
             children[i]->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
@@ -94,7 +94,7 @@ void spawn_child_8031(struct Actor *obj)
         sprite_set_action(digit, obj->paramA0, 0, 0);
         digit->child = obj->child;
         obj->child = digit;
-        ((struct ActorFlags79 *)&digit->flags)->bit0 = 1;
+        digit->flags.bits.bit0 = 1;
         digit->flags77.bits.unk77_6 = 0;
         digit->flags77.bits.unk77_5 = 0;
         digit->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
@@ -150,7 +150,7 @@ void spawn_child_4046(struct Actor *obj)
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
-        ((struct ByteBits *)&child->flags)->b0 = 1;
+        child->flags.bits.bit0 = 1;
         set_slot_value(0x9D, -1);
         obj->state = (void (*)(struct Actor *))step_start_child_anim;
     }
@@ -232,7 +232,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         }
         child->targetZ = 0x800;
         child->motionSpeed = 0x400;
-        ((struct FlagBits5 *)&child->flags)->bit5 = 1;
+        child->flags.bits.absTarget = 1;
         child->motionStart = 0;
         start_motion(child);
         child->param9C = obj->param9C;
@@ -334,7 +334,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->targetY = gSpawnTargetY[kind] << 8;
     child->targetZ = 0x1000;
     child->motionSpeed = 0xB3 << 2;
-    ((struct FlagBits5 *)&child->flags)->bit5 = 1;
+    child->flags.bits.absTarget = 1;
     child->motionStart = 0;
     start_motion(child);
     child->flags77.bits.unk77_6 = 0;

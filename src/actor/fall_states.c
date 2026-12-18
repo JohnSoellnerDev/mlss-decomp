@@ -142,7 +142,7 @@ void obj_timed_spawn_child(struct Actor *obj)
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
-        ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
+        child->flags.bits.bit0 = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         child->state = (void (*)(struct Actor *))obj_begin_fall_to_owner_alt;
@@ -436,7 +436,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     trail = obj_spawn(obj->part, 0x417F, x, y, h, 1, 1);
     trail->child = child->child;
     child->child = trail;
-    ((struct ObjFlags79Bit0 *)trail)->bit0 = 1;
+    trail->flags.bits.bit0 = 1;
     node = sprite_node_take();
     trail->node = node;
     node->sprite = trail->sprite;

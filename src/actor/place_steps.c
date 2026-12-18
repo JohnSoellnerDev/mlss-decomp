@@ -134,7 +134,7 @@ void spawn_phase_child(struct Actor *obj)
             child->targetX = obj->posX - 0x2000;
             child->targetY = first->part->targetY;
             child->targetZ = obj->posZ + heightBias;
-            ((struct ObjFlagBits *)&child->flags)->switchA = 1;
+            child->flags.bits.absTarget = 1;
             child->motionSpeed = child->paramA0;
             child->motionStart = 0;
             start_motion(child);
@@ -174,7 +174,7 @@ void spawn_phase_child(struct Actor *obj)
             child->targetX = obj->posX - 0x3000;
             child->targetY = second->part->targetY;
             child->targetZ = obj->posZ + heightBias;
-            ((struct ObjFlagBits *)&child->flags)->switchA = 1;
+            child->flags.bits.absTarget = 1;
             child->motionSpeed = child->paramA0;
             child->motionStart = 0;
             start_motion(child);
@@ -229,9 +229,9 @@ void approach_then_place_a(struct Actor *obj)
             obj->targetX = (obj->owner)->part->targetX + 0x2000;
             obj->targetY = other->obj.part->targetY;
             obj->targetZ = obj->posZ;
-            flags = obj->flags;
+            flags = obj->flags.byte;
             flags |= 0x20;
-            obj->flags = flags;
+            obj->flags.byte = flags;
             obj->motionSpeed = obj->paramA0;
             obj->motionStart = index;
             start_motion(obj);
@@ -311,9 +311,9 @@ void approach_then_place_b(struct Actor *obj)
             obj->targetX = (obj->owner)->part->targetX + 0x2000;
             obj->targetY = other->obj.part->targetY;
             obj->targetZ = obj->posZ;
-            flags = obj->flags;
+            flags = obj->flags.byte;
             flags |= 0x20;
-            obj->flags = flags;
+            obj->flags.byte = flags;
             obj->motionSpeed = obj->paramA0;
             obj->motionStart = index;
             start_motion(obj);
@@ -479,7 +479,7 @@ void slide_step_to_target(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY + 0x100;
         obj->targetZ = obj->part->targetH + 0x2000;
-        ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -587,7 +587,7 @@ void start_move_then_wait_slot(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x1C00;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = (obj->owner)->part->targetH;
-        ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -655,9 +655,9 @@ void pose_start_move_then_wait(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);
@@ -720,7 +720,7 @@ void loop_targets_then_move(struct Actor *obj)
             targetXPtr = &obj->targetX;
             targetYPtr = &obj->targetY;
             targetHPtr = &obj->targetZ;
-            flags = &obj->flags;
+            flags = &obj->flags.byte;
             motionSpeedPtr = &obj->motionSpeed;
             motionStartPtr = &obj->motionStart;
             candToggle = &obj->paramA8;
@@ -771,7 +771,7 @@ void place_then_start_move(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = (obj->owner)->part->targetH + 0xC00;
-        ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
         start_motion(obj);
@@ -818,9 +818,9 @@ void move_speed280_then_wait(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH + 0xC00;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
         start_motion(obj);
@@ -868,9 +868,9 @@ void action_move_speed300_then_wait(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
         start_motion(obj);

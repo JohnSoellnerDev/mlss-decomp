@@ -313,9 +313,9 @@ void reset_height_motion(struct Actor *obj)
     obj->targetY = part->targetY;
     obj->targetZ = obj->posZ;
     obj->motionSpeed = 0x200;
-    flags = obj->flags;
+    flags = obj->flags.byte;
     flags |= MOTION_TARGET_ABSOLUTE;
-    obj->flags = flags;
+    obj->flags.byte = flags;
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 8;
@@ -344,7 +344,7 @@ void spawn_child_and_place(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         zero = 0;
         child->drawDepth = obj->drawDepth - 1;
-        ((struct Flags79Bits *)&child->flags)->bit3 = 1;
+        child->flags.bits.bit3 = 1;
         child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))zero;
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -370,9 +370,9 @@ void place_and_move_fixed(struct Actor *obj)
         obj->targetY = 0x6800;
         obj->targetZ = 0xA000;
         obj->motionSpeed = 0x500;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= MOTION_TARGET_ABSOLUTE;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionStart = 0;
         start_motion(obj);
         set_slot_value(0x69, -1);
@@ -401,7 +401,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         (obj->child)->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
-        ((struct Flags79Bits *)&rider->flags)->bit3 = 0;
+        rider->flags.bits.bit3 = 0;
         rider->state = (void (*)(struct Actor *))NULL;
         obj->state = (void (*)(struct Actor *))obj_fall_and_split;
     }
@@ -440,7 +440,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->drawDepth = 0x7F;
         leftA->param9C = 0;
         leftA->paramA0 = 0;
-        ((struct Flags79Bits *)&leftA->flags)->bit0 = 1;
+        leftA->flags.bits.bit0 = 1;
         leftA->flags77.bits.unk77_6 = 0;
         leftA->flags77.bits.unk77_5 = 0;
         leftA->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
@@ -470,7 +470,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->param9C = 0;
         leftB->paramA0 = 0x33;
         leftB->sprite->unk04 = 0x80;
-        ((struct Flags79Bits *)&leftB->flags)->bit0 = 1;
+        leftB->flags.bits.bit0 = 1;
         leftB->state = (void (*)(struct Actor *))scroll_obj_out;
         leftB->flags77.bits.unk77_6 = 0;
         leftB->flags77.bits.unk77_5 = 0;
@@ -818,9 +818,9 @@ void remove_child_and_move(struct Actor *obj)
         obj->targetY = part->targetY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x200;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
@@ -891,9 +891,9 @@ void slot_follow_move(struct Actor *obj)
         obj->targetY = slot->posY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x100;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = (void (*)(struct Actor *))action16_when_index_zero;
@@ -916,9 +916,9 @@ void slide_to_anchor_start(struct Actor *obj)
         obj->targetY = partner->posY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x100;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = (void (*)(struct Actor *))begin_fx_wait;

@@ -149,7 +149,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     act = (u8 *)&child->mode;
     *act = *act | 0x40;
     child->handler68 = on_arrive;
-    ((struct Flags79Bits *)&child->flags)->bit0 = 1;
+    child->flags.bits.bit0 = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     random_jump_orbit_step_a(obj);
@@ -394,7 +394,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     act = (u8 *)&child->mode;
     *act = *act | 0x40;
     child->handler68 = on_arrive;
-    ((struct Flags79Bits *)&child->flags)->bit0 = 1;
+    child->flags.bits.bit0 = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     random_jump_orbit_step_c(obj);

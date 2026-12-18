@@ -132,7 +132,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     obj->flags77.bits.unk77_5 = (unset >> 6) & 1;
     obj->anim = (const u8 *)(struct Actor *)slot;
     rec = (struct Rec *)obj->part;
-    if (rec != NULL && ((struct Actor *)((u8 *)rec + 8) == obj || (obj->flags & 8)))
+    if (rec != NULL && ((struct Actor *)((u8 *)rec + 8) == obj || (obj->flags.byte & 8)))
     {
         struct Actor *part = rec->field38;
         struct Rec *first = rec->ringNext;
@@ -141,7 +141,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 
         for (; part != NULL; part = part->child)
         {
-            if (part->flags & 8)
+            if (part->flags.byte & 8)
                 part->anim = (const u8 *)(struct Actor *)slot;
         }
         cur = first;
@@ -154,7 +154,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
                 next = cur->ringNext;
                 for (; part != NULL; part = part->child)
                 {
-                    if (part->flags & 8)
+                    if (part->flags.byte & 8)
                         part->anim = (const u8 *)(struct Actor *)slot;
                 }
                 cur = next;
@@ -459,7 +459,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->motionStart = row;
     followerPose = follower->sprite;
     ((struct PoseFlipBits *)&followerPose->mirror)->flipX = ((struct PoseFlipBits *)&obj->sprite->mirror)->flipX;
-    ((struct HalfBit0 *)&follower->flags)->bit0 = 1;
+    follower->flags.bits.bit0 = 1;
     follower->anim = obj->anim;
     follow = effect_follow;
     follower->state = follow;
@@ -730,7 +730,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
 
     for (child = obj->child; child != NULL; child = child->child)
     {
-        if ((child->flags & 8) && child->sprite->unkE < lowest->unkE)
+        if ((child->flags.byte & 8) && child->sprite->unkE < lowest->unkE)
             lowest = child->sprite;
     }
     head = (struct Rec *)obj->part;
@@ -745,7 +745,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
             next = rec->ringNext;
             for (; child != NULL; child = child->child)
             {
-                if ((child->flags & 8) && child->sprite->unkE < lowest->unkE)
+                if ((child->flags.byte & 8) && child->sprite->unkE < lowest->unkE)
                     lowest = child->sprite;
             }
             rec = next;
@@ -804,8 +804,8 @@ void arbitrate_candidates(struct Actor *owner)
     *((u8 *)actorA + 0x75) = zero;
     *((u8 *)actorB + 0x74) = zero;
     *((u8 *)actorB + 0x75) = zero;
-    ((struct FlagBits81 *)&actorA->flags)->bit2 = 0;
-    ((struct FlagBits81 *)&actorB->flags)->bit2 = 0;
+    actorA->flags.bits.bit2 = 0;
+    actorB->flags.bits.bit2 = 0;
     owner->node = NULL;
 }
 
@@ -858,7 +858,7 @@ void schedule_pose_task(struct Actor *obj)
             idle |= 2;
             break;
         }
-        if (child->flags & 8)
+        if (child->flags.byte & 8)
             break;
         child = child->child;
     }
@@ -1101,7 +1101,7 @@ void set_targets_from_record(struct Actor *obj)
     obj->targetY = ((struct Rec *)obj->part)->targetY;
     obj->targetZ = ((struct Rec *)obj->part)->targetH;
     {
-        u8 *flagsPtr = &obj->flags;
+        u8 *flagsPtr = &obj->flags.byte;
 
         *flagsPtr |= 0x20;
     }
@@ -1618,7 +1618,7 @@ void link_index_state(struct Actor *obj)
 void start_rebuild(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags & ACTOR_FLAG_MOTION_DONE)
+    if (obj->flags.byte & ACTOR_FLAG_MOTION_DONE)
     {
         u32 modeBits = obj->mode & 6;
 
@@ -1695,10 +1695,10 @@ u32 step_motion_checked(struct Actor *obj)
         obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
         obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
         obj->posZ = 0;
-        ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+        obj->flags.bits.absTarget = 1;
         return 0;
     }
-    ((struct FlagsBits *)&obj->flags)->rebuild = 0;
+    obj->flags.bits.absTarget = 0;
     return 1;
 }
 
@@ -1796,7 +1796,7 @@ void set_motion_start(struct Actor *obj, u32 speed)
     if (rate > 0x4000)
         rate = 0x4000;
     obj->motionStart = rate;
-    ((struct FlagsBits *)&obj->flags)->rebuild = 0;
+    obj->flags.bits.absTarget = 0;
 }
 
 /* Clamps the height offsets with clamp_reflect_offsets and stores the new height step, then starts the
@@ -1837,7 +1837,7 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     sum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((outA * (step - th->lo)) / 0x40) * outA), outB * (outB / 0x40));
     root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((value << 6) + root / 2, root) : 0x4000;
-    ((struct FlagsBits *)&obj->flags)->rebuild = 0;
+    obj->flags.bits.absTarget = 0;
     obj->dhStep = outA;
     obj->ground = outB;
 }
@@ -1880,7 +1880,7 @@ void set_motion_speed_aux(struct Actor *obj, u32 startSpeed, u32 accel)
     if (step > 0x600)
         step = 0x600;
     obj->motionStart = step;
-    ((struct FlagsBits *)&obj->flags)->rebuild = 0;
+    obj->flags.bits.absTarget = 0;
 }
 
 /* Starts a move that takes value frames: restarts the progress and sets the per-frame step to
@@ -1951,7 +1951,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
     *progress = next;
     if (next <= 0x3FFF)
         return 1;
-    ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+    obj->flags.bits.absTarget = 1;
     return 0;
 }
 
@@ -1959,7 +1959,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
  * mirror and mode 0, then restores the state saved before the rebuild. */
 void finish_rebuild(struct Actor *obj)
 {
-    if (obj->flags & 0x20)
+    if (obj->flags.byte & 0x20)
     {
         u32 mode = obj->mode & 6;
 
@@ -2052,7 +2052,7 @@ void start_action_6_if_posed(struct Actor *obj)
 void finish_if_flagged(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags & 0x20)
+    if (obj->flags.byte & 0x20)
     {
         obj->state = obj->savedState;
         obj->savedState = 0;
@@ -2065,7 +2065,7 @@ void finish_if_flagged(struct Actor *obj)
 void finish_rebuild_checked(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags & 0x20)
+    if (obj->flags.byte & 0x20)
     {
         u32 mode = obj->mode & 6;
 
@@ -2207,7 +2207,7 @@ void setup_motion_from_owner(struct Actor *obj)
     obj->targetX = ((struct Rec *)owner->part)->targetX;
     obj->targetY = ((struct Rec *)owner->part)->targetY;
     obj->targetZ = obj->baseZ;
-    ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -2235,7 +2235,7 @@ void timed_move_3000(struct Actor *obj)
             obj->targetX = obj->baseX + 0x3000;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion(obj);
@@ -2298,7 +2298,7 @@ void begin_countdown(struct Actor *obj)
     obj->targetX = ((struct Rec *)owner->part)->targetX;
     obj->targetY = ((struct Rec *)owner->part)->targetY;
     obj->targetZ = obj->baseZ;
-    ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
     start_motion(obj);
@@ -2327,7 +2327,7 @@ void countdown_then_move_2800(struct Actor *obj)
             obj->targetX = obj->baseX + 0x2800;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion(obj);
@@ -2352,7 +2352,7 @@ void start_jump(struct Actor *obj)
         obj->targetX = ((struct Rec *)owner->part)->targetX + 0x3000;
         obj->targetY = ((struct Rec *)owner->part)->targetY;
         obj->targetZ = obj->baseZ;
-        ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = index;
         obj->motionStart = obj->paramA4;
         start_motion(obj);
@@ -2390,7 +2390,7 @@ void state_stack_fall_step(struct Actor *obj)
         obj->targetX = ((struct Rec *)owner->part)->targetX;
         obj->targetY = ((struct Rec *)owner->part)->targetY;
         obj->targetZ = obj->baseZ;
-        ((struct FlagsBits *)&obj->flags)->rebuild = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = obj->paramA0 << 8;
         obj->motionStart = index; // 0
         start_motion(obj);
@@ -2434,7 +2434,7 @@ void timed_move_3800(struct Actor *obj)
             obj->targetX = obj->baseX + 0x3800;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = index;
             start_motion(obj);
@@ -2763,7 +2763,7 @@ void tick_timer_then_move(struct Actor *obj)
             obj->targetX = part->body.baseX - 0xA00;
             obj->targetY = part->body.baseY;
             obj->targetZ = part->body.baseZ + 0xD00;
-            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = flag;
             start_motion(obj);
@@ -2784,7 +2784,7 @@ void setup_motion_with_callbacks(struct Actor *obj)
     obj->targetX = owner->part->targetX;
     obj->targetY = owner->part->targetY;
     obj->targetZ = obj->baseZ;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -2815,7 +2815,7 @@ void timed_move_3400(struct Actor *obj)
             obj->targetX = obj->baseX + 0x3400;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
-            ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
             obj->motionStart = motionIndex;
             start_motion(obj);
@@ -3251,7 +3251,7 @@ void start_move_3400(struct Actor *obj)
     obj->targetX = owner->part->targetX + 0x3400;
     obj->targetY = owner->part->targetY;
     obj->targetZ = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
@@ -3286,7 +3286,7 @@ void start_move_3800(struct Actor *obj)
     obj->targetX = owner->part->targetX + 0x3800;
     obj->targetY = owner->part->targetY;
     obj->targetZ = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
@@ -3307,7 +3307,7 @@ void start_move_2800(struct Actor *obj)
     obj->targetX = owner->part->targetX + 0x2800;
     obj->targetY = owner->part->targetY;
     obj->targetZ = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
@@ -3398,7 +3398,7 @@ void start_move_3000(struct Actor *obj)
     obj->targetX = owner->part->targetX + 0x3000;
     obj->targetY = owner->part->targetY;
     obj->targetZ = owner->part->targetH;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
     start_motion(obj);
@@ -3535,7 +3535,7 @@ void prepare_jump(struct Actor *obj)
     obj->targetX = owner->part->targetX + 0x3400;
     obj->targetY = owner->part->targetY;
     obj->targetZ = obj->baseZ;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
     start_motion(obj);

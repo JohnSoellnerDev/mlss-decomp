@@ -72,7 +72,7 @@ void spawn_hero_children(struct Actor *body)
             child = obj_spawn_linked(body, 0x4147, (struct Actor *)0);
             sprite_set_action(child, 2, 0, 0);
             ((struct SpriteFlagBits *)&((struct ActorSprite *)child->sprite)->flags)->mode = 0;
-            flagsPtr = &child->flags;
+            flagsPtr = &child->flags.byte;
             flags = *flagsPtr;
             flags |= 1;
             *flagsPtr = flags;
@@ -104,7 +104,7 @@ void spawn_pending_child(struct Actor *body)
     if (childCount == 0)
     {
         child = obj_spawn_linked(body, 0x8031, (struct Actor *)0);
-        flagsPtr = &child->flags;
+        flagsPtr = &child->flags.byte;
         flags = *flagsPtr;
         flags |= 1;
         *flagsPtr = flags;
@@ -186,7 +186,7 @@ void spawn_twelve_parts(struct Actor *body)
         child->state = (void (*))start_pair_motion;
         set_slot_value(0xD2, -1);
         child = obj_spawn_linked(child, 0x4145, (struct Actor *)0);
-        flagsPtr = &child->flags;
+        flagsPtr = &child->flags.byte;
         flags = *flagsPtr;
         flags |= 1;
         *flagsPtr = flags;
@@ -868,9 +868,9 @@ void counter_then_begin_motion(struct Actor *body)
             body->targetX = data->body.baseX - 0xA00;
             body->targetY = data->body.baseY;
             body->targetZ = data->body.baseZ + 0xD00;
-            flags = body->flags;
+            flags = body->flags.byte;
             flags |= 0x20;
-            body->flags = flags;
+            body->flags.byte = flags;
             body->motionSpeed = 0x400;
             body->motionStart = spriteState;
             start_motion(body);
@@ -1060,7 +1060,7 @@ void anim4_with_effect_rate(struct Actor *body)
         {
             body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x3C);
             body->progress = 0;
-            ((struct FlagBit5 *)&body->flags)->bit5 = 0;
+            body->flags.bits.absTarget = 0;
         }
         body->paramA8 = 0;
         body->state = advance_and_fx_when_ready;
@@ -1081,7 +1081,7 @@ void advance_and_fx_when_ready(struct Actor *body)
         effect_spawn_at(0x2622, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
     }
-    if ((body->flags & 0x20) != 0)
+    if ((body->flags.byte & 0x20) != 0)
     {
         s32 bits;
         s32 flags;
@@ -1162,7 +1162,7 @@ void step_and_detach_child(struct Actor *body)
     struct Actor *partner = body->owner;
 
     step_motion(body);
-    if ((body->flags & 0x20) != 0)
+    if ((body->flags.byte & 0x20) != 0)
     {
         struct Actor *member = body->part->body.owner;
         s32 minusOne = -1;
@@ -1189,7 +1189,7 @@ void remove_when_group_idle(struct Actor *body)
 void step_then_remove_if_flagged(struct Actor *body)
 {
     step_motion(body);
-    if ((body->flags & BODY_FLAG_MOTION_DONE) != 0)
+    if ((body->flags.byte & BODY_FLAG_MOTION_DONE) != 0)
     {
         obj_release(body);
     }

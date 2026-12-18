@@ -601,7 +601,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
         }
         else
         {
-            ((struct Flag79Low *)&child->flags)->bit0 = 1;
+            child->flags.bits.bit0 = 1;
         }
         obj_list_push_default(child);
         child->handlers[2] = (void *)obj_lookup_slot_or_place;
@@ -686,7 +686,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
         }
         else
         {
-            ((struct Flag79Low *)&part->flags)->bit0 = 1;
+            part->flags.bits.bit0 = 1;
         }
     }
     obj_list_push_default(part);
@@ -902,9 +902,9 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     }
     else
     {
-        ((struct Flag79Low *)&childB->flags)->bit0 = 1;
+        childB->flags.bits.bit0 = 1;
     }
-    ((struct Flag79Low *)&childB->flags)->bit0 = 1;
+    childB->flags.bits.bit0 = 1;
 }
 
 /* Clamps the Y key pair (obj + 0x88, low / high s16 halves) with clamp_reflect_offsets (the result
@@ -945,7 +945,7 @@ void obj_set_motion_from_keys(struct Actor *obj, u32 speed, u32 b)
     lenSq = spanX * spanX + first * first + spanZ * spanZ;
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq);
     obj->motionStart = len != 0 ? MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((speed << 6) + len / 2, len) : 0x4000;
-    ((struct SceneFlag79Bits *)&obj->flags)->bit5 = 0;
+    obj->flags.bits.absTarget = 0;
     obj->dhStep = out1;
     obj->ground = out2;
 }
@@ -982,7 +982,7 @@ u32 obj_blend_position(struct Actor *obj)
     obj->posX = (s16)(obj->targetX >> 16) << 8;
     obj->posY = (s16)(obj->targetY >> 16) << 8;
     obj->posZ = (s16)(obj->targetZ >> 16) << 8;
-    ((struct SceneFlag79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     return 0;
 }
 
@@ -1052,7 +1052,7 @@ void obj_phase_countdown(struct Actor *obj)
     }
     obj->paramA8--;
     step_motion(obj);
-    if (obj->flags & 0x20)
+    if (obj->flags.byte & 0x20)
     {
         obj_release(obj);
         obj->state = 0;

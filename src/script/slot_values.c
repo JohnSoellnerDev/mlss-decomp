@@ -672,7 +672,7 @@ void slot_set_vec(idx, x, y, z, flag)
     obj->targetX = x << 8;
     obj->targetY = y << 8;
     obj->targetZ = z << 8;
-    ((struct Bit5Of79 *)&obj->flags)->b5 = flag;
+    obj->flags.bits.absTarget = flag;
 }
 
 /* Adds the object's slot (unkF4) with its entry (unkE8) to the current owner's task list,

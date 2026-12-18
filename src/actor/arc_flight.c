@@ -272,7 +272,7 @@ void obj_begin_drop_motion(struct Actor *obj)
         obj->targetX = 0x7800;
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
@@ -341,7 +341,7 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
         obj->targetX = (obj->owner->part)->targetX + 0x3800;
         obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
-        flagsPtr = &obj->flags;
+        flagsPtr = &obj->flags.byte;
         *flagsPtr |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -366,7 +366,7 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         obj->targetX = (obj->owner->part)->targetX + 0x1600;
         obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20; /* target is absolute, not relative to the current position */
         obj->motionSpeed = 0x200;
         obj->motionStart = framesLeft;
@@ -435,7 +435,7 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->targetX = (obj->owner->part)->targetX + 0x2600 + ((rnd & 0x1D) << 8);
             obj->targetY = (obj->owner->part)->targetY;
             obj->targetZ = obj->baseZ;
-            flagsPtr = &obj->flags;
+            flagsPtr = &obj->flags.byte;
             *flagsPtr |= 0x20;
             obj->motionSpeed = 0x200;
             obj->motionStart = index;
@@ -688,7 +688,7 @@ void obj_restart_follow(struct Actor *obj)
         obj->targetX = (obj->owner->part)->targetX + 0x1600;
         obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
@@ -882,7 +882,7 @@ void obj_child_arc_land(struct Actor *obj)
         ph = base_to_px(obj->baseZ);
         effect_spawn_at(effect, px, py, ph, obj);
         sprite_set_action(obj, 1, 0, 0);
-        ((struct ObjFlags79Bit0 *)obj)->bit0 = 1;
+        obj->flags.bits.bit0 = 1;
         switch (obj->targetZ)
         {
         case 0:
@@ -912,7 +912,7 @@ void obj_wait_free_action5(struct Actor *obj)
         obj->targetX = (obj->owner->part)->targetX + 0x3800;
         obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = busy;

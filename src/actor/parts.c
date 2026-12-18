@@ -620,7 +620,7 @@ void obj_timer_start_motion(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x900;
         obj->motionStart = 0;
         start_motion(obj);

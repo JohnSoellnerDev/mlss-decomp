@@ -38,7 +38,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         child = obj_spawn(part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
-        ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
+        child->flags.bits.bit0 = 1;
         inherit_flags_77(obj, child);
         child->handler68 = on_arrive;
         child->anim = obj->anim;
@@ -83,7 +83,7 @@ void obj_wait_child_then_place(struct Actor *obj)
             obj->targetY = (obj->owner)->part->targetY;
         }
         obj->targetZ = obj->baseZ;
-        ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
@@ -254,7 +254,7 @@ void actor_wait_child_then_move(struct Actor *obj)
         obj->targetX = obj->dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->baseZ;
-        ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = grandchild;
         start_motion(obj);
@@ -409,7 +409,7 @@ void actor_drop_to_ground(struct Actor *obj)
     obj->targetX = (obj->owner)->part->targetX + 0x4000;
     obj->targetY = (obj->owner)->part->targetY;
     obj->targetZ = obj->posZ;
-    ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x199;
     obj->motionStart = 0;
     start_motion(obj);
@@ -664,7 +664,7 @@ void actor_land_and_move(struct Actor *obj)
             obj->motionSpeed = 0x100;
         }
         obj->targetZ = obj->baseZ;
-        ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 20;
@@ -705,7 +705,7 @@ void actor_start_motion_wait(struct Actor *obj)
             }
             obj->motionStart = 0;
             obj->targetZ = obj->baseZ;
-            ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+            obj->flags.bits.absTarget = 1;
             start_motion(obj);
             obj_list_push_default(obj);
             obj->handlers[0] = 0;

@@ -33,7 +33,7 @@ void actor_slide_to_owner_part(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x5000;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
@@ -45,8 +45,6 @@ void actor_slide_to_owner_part(struct Actor *obj)
 /* ActorPose.flags bit: the current animation has finished. */
 #define POSE_FLAG_ANIM_DONE 0x08
 
-/* ActorObj.flags79 bit: start_motion's target is an absolute position, not an offset from the actor */
-#define ACTOR_MOTION_ABSOLUTE 0x20
 
 /* Actor state: counts frames (sound 0x125 on frame 30) and, once the current animation is done,
  * plays action 6 with effect 0xD7A and spawns a 0x408A child next to the actor that inherits its
@@ -189,7 +187,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->targetX = (obj->owner)->part->targetX;
             child->targetY = (obj->owner)->part->targetY;
             child->targetZ = obj->baseZ;
-            ((struct HalfBit5 *)&*(u8 *)&child->flags)->bit5 = 1;
+            ((struct HalfBit5 *)&*(u8 *)&child->flags.byte)->bit5 = 1;
             child->motionSpeed = 0x300;
             child->motionStart = 0;
             start_motion(child);
@@ -217,7 +215,7 @@ void obj_pose_active_move_high(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x4000;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion(obj);
@@ -268,7 +266,7 @@ void obj_timer_move_sprite(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x1000;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= ACTOR_MOTION_ABSOLUTE;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -317,7 +315,7 @@ void obj_timer_move_part_target(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x400;
         obj->motionStart = 0;
         start_motion(obj);
@@ -351,7 +349,7 @@ u32 obj_link_owner_move_part(struct Actor *obj)
     obj->targetX = obj->part->targetX;
     obj->targetY = obj->part->targetY;
     obj->targetZ = obj->baseZ;
-    *(u8 *)&obj->flags |= ACTOR_MOTION_ABSOLUTE;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x400;
     obj->motionStart = 0;
     start_motion(obj);
@@ -415,7 +413,7 @@ void actor_begin_offset_motion(struct Actor *obj)
         obj->targetX = obj->dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->dh << 8;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = index;
         start_motion(obj);
@@ -514,7 +512,6 @@ void actor_timed_effect_then_child(struct Actor *obj)
         obj->state = (void (*)(struct Actor *))obj_spawn_part_child;
     }
 }
-
 
 
 /* ActorPose.flags: the current animation has ended */
@@ -672,7 +669,7 @@ void actor_spawn_motion_child(struct Actor *obj)
         child->targetX = (obj->owner)->part->targetX;
         child->targetY = (obj->owner)->part->targetY;
         child->targetZ = (obj->owner)->part->targetH + 0x8000;
-        ((struct Flags79Bits *)&child->flags)->bit5 = 1;
+        child->flags.bits.absTarget = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
         start_motion(child);
@@ -697,7 +694,7 @@ void actor_retarget_to_owner_part(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = (obj->owner)->part->targetH;
-        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
         start_motion(obj);
@@ -865,7 +862,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100,
                               obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
             obj->child = child;
-            ((struct Flags79Bit0 *)&child->flags)->bit0 = 1;
+            child->flags.bits.bit0 = 1;
             copy_flags77_bits(obj, child);
             child->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
             child->anim = (const u8 *)(s32)obj->anim;
@@ -1009,7 +1006,7 @@ void actor_start_motion_to_part(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1263,7 +1260,7 @@ void actor_set_home_and_motion(struct Actor *obj)
     obj->targetX = obj->baseX - ACTOR_HOME_OFFSET_X;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
-    ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
+    obj->flags.bits.absTarget = 1;
     obj->motionSpeed = 0x180;
     obj->motionStart = 0;
     start_motion(obj);

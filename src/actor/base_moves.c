@@ -50,7 +50,7 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
         obj->targetX = (part = owner->part)->targetX + ((obj->param9C << 8) - part->targetX) * 2 / 3;
         obj->targetY = part->targetY + ((obj->paramA0 << 8) - part->targetY) * 2 / 3;
         obj->targetZ = (obj->paramA4 + 0x30) << 8;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -80,7 +80,7 @@ void obj_begin_approach(struct Actor *obj)
         obj->targetX = (part = owner->part)->targetX + ((obj->param9C << 8) - part->targetX) / 3;
         obj->targetY = part->targetY + ((obj->paramA0 << 8) - part->targetY) / 3;
         obj->targetZ = (obj->paramA4 + 0x30) << 8;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -104,9 +104,9 @@ void obj_begin_idle_at_base(struct Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 0x3000;
-        bits = obj->flags;
+        bits = obj->flags.byte;
         bits |= 0x20;
-        obj->flags = bits;
+        obj->flags.byte = bits;
         obj->motionSpeed = 0x280;
         obj->motionStart = index;
         start_motion(obj);
@@ -147,7 +147,7 @@ void obj_begin_move_to_owner(struct Actor *obj)
         {
             obj->targetZ = (obj->paramA4 + 0x48) << 8;
         }
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
@@ -176,7 +176,7 @@ void obj_begin_drop_to_base(struct Actor *obj)
             obj->targetZ = obj->baseZ - 0x5000;
         else
             obj->targetZ = obj->baseZ - 0x6000;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
@@ -198,9 +198,9 @@ void obj_begin_move_to_params(struct Actor *obj)
         obj->targetX = obj->param9C << 8;
         obj->targetY = obj->paramA0 << 8;
         obj->targetZ = obj->paramA4 << 8;
-        f = obj->flags;
+        f = obj->flags.byte;
         f |= 0x20;
-        obj->flags = f;
+        obj->flags.byte = f;
         obj->motionSpeed = 0x300;
         obj->motionStart = idx;
         start_motion(obj);
@@ -263,9 +263,9 @@ void obj_begin_hover_at_base(struct Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 0x3000;
-        flags = obj->flags;
+        flags = obj->flags.byte;
         flags |= 0x20;
-        obj->flags = flags;
+        obj->flags.byte = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = index;
         start_motion(obj);
@@ -388,7 +388,7 @@ void obj_begin_table_move(struct Actor *obj)
         obj->targetX = (part = (obj->owner)->part)->targetX + (gParamTable[variant].dx << 8);
         obj->targetY = part->targetY + (gParamTable[variant].dy << 8);
         obj->targetZ = part->targetH + (gParamTable[variant].dh << 8);
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = gParamTable[variant].speed;
         obj->motionStart = 0;
@@ -425,7 +425,7 @@ void obj_begin_table_jump(struct Actor *obj)
         obj->targetX = (part = (obj->owner)->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetZ = part->targetH + (gParamTable[variant].unk14 << 8);
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20; /* start_motion: targetX/Y/H are a position, not an offset */
         obj->motionSpeed = gParamTable[variant].unk18;
         obj->motionStart = 0;
@@ -996,7 +996,7 @@ void obj_begin_linked_wait(struct Actor *obj)
         obj->targetX = (ownerPart = (obj->owner)->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags;
+        flags = &obj->flags.byte;
         *flags |= 0x20;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
@@ -1013,7 +1013,7 @@ void obj_begin_linked_wait(struct Actor *obj)
 
 static inline void set_rebuild_flag(struct Actor *obj)
 {
-    u8 *flags = &obj->flags;
+    u8 *flags = &obj->flags.byte;
 
     *flags = *flags | 0x20;
 }

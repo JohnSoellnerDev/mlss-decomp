@@ -249,7 +249,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     flags = &child->mode;
     *flags = *flags | 0x40;
     child->handler68 = on_arrive;
-    flags = &child->flags;
+    flags = &child->flags.byte;
     *flags = *flags | 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
@@ -499,7 +499,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     flags = &child->mode;
     *flags = *flags | 0x40;
     child->handler68 = on_arrive;
-    flags = &child->flags;
+    flags = &child->flags.byte;
     *flags = *flags | 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
@@ -1160,7 +1160,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->anim = gAnim284;
     *(u8 *)&child->mode |= 0x40;
     child->handler68 = on_arrive;
-    *(u8 *)&child->flags |= 1;
+    child->flags.bits.bit0 = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     jump_orbit_step_a(obj);
@@ -1387,7 +1387,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->anim = gAnim284;
     *(u8 *)&child->mode |= 0x40;
     child->handler68 = on_arrive;
-    *(u8 *)&child->flags |= 1;
+    child->flags.bits.bit0 = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     jump_orbit_step_c(obj);
@@ -1903,7 +1903,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
     child->anim = gAnim284;
     ((struct ActionBit6 *)&child->mode)->bit6 = 1;
     child->handler68 = on_arrive;
-    ((struct ChildFlagBits *)&child->flags)->first = 1;
+    child->flags.bits.bit0 = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     orbit_step_e(obj);
@@ -2160,7 +2160,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->anim = gAnim284;
     ((struct ActionBit6 *)&child->mode)->bit6 = 1;
     child->handler68 = on_arrive;
-    ((struct ChildFlagBits *)&child->flags)->first = 1;
+    child->flags.bits.bit0 = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     orbit_start_a(obj);

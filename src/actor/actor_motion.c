@@ -183,7 +183,7 @@ void start_motion(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!(m->flags & 0x20))
+    if (!(m->flags.byte & 0x20))
     {
         tx += m->posX;
         ty += m->posY;
@@ -204,7 +204,7 @@ void start_motion(struct Actor *m)
         index = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(len << 6, m->motionSpeed / 16);
     }
     m->motionLeft = index;
-    *(s8 *)&m->flags &= ~0x20;
+    *(s8 *)&m->flags.byte &= ~0x20;
     m->motionSpeed = 0;
     m->motionStart = 0;
     m->progress = 0x100;

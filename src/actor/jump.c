@@ -34,7 +34,7 @@ void actor_fly_then_land_ext(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + (48 << 8);
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -58,7 +58,7 @@ void actor_move_countdown_next(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x3000;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -111,14 +111,14 @@ void actor_spawn_child_4072(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4072, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
-        ((struct ActorFlags79Bits *)&child->flags)->bit0 = 1;
+        child->flags.bits.bit0 = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = 0;
         child->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         child->drawGroup = obj->drawGroup;
-        ((struct ActorFlags79Bits *)&child->flags)->bit3 = 0;
+        child->flags.bits.bit3 = 0;
         obj_list_push_default(child);
         child->handlers[0] = 0;
         child->handlers[2] = (void (*)(struct Actor *))obj_find_slot;
@@ -714,7 +714,7 @@ void obj_counter_motion_to_owner(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x1600;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
@@ -746,7 +746,7 @@ void obj_pose_active_move_to_owner(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + (obj->paramA4 << 8);
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -769,7 +769,7 @@ void obj_timer_move_then_sprite(struct Actor *obj)
         obj->targetX = (obj->owner)->part->targetX + 0x800;
         obj->targetY = (obj->owner)->part->targetY;
         obj->targetZ = obj->baseZ;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -818,7 +818,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->paramA4 = spanX;
         obj->paramA8 = spanY;
         obj->timer = 0;
-        *(u8 *)&obj->flags77.byte |= 0x40;
+        obj->flags77.bits.unk77_6 = 1;
         obj_list_push_default(obj);
         obj->handlers[0] = (void (*)(struct Actor *))obj_link_owner_then_descend;
         obj->handlers[1] = (void (*)(struct Actor *))obj_lookup_part_then_wait;
@@ -848,7 +848,7 @@ void obj_arc_descend(struct Actor *obj)
         obj->targetX = obj->part->targetX;
         obj->targetY = obj->part->targetY;
         obj->targetZ = obj->part->targetH;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -1013,7 +1013,7 @@ void obj_pose_active_move_to_base(struct Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ + 0x8000;
-        *(u8 *)&obj->flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
