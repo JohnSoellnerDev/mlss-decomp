@@ -158,7 +158,7 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         broIdx = (((u32)owner->flags208) << 30) >> 31;
     }
     /* owner->party[broIdx] */
-    bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
+    bro = *(owner->entries + broIdx);
     collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->runLeft, 0);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
@@ -249,7 +249,7 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     rise = (u16)sensor[5];
     /* owner->party[...] */
     if (find_active_entry((u8 *)owner, &activeIdx) != 0)
-        bro = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
+        bro = *(owner->entries + activeIdx);
     else
         bro = *(struct Partner **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
     dx = bro->posX - ent->posX;
@@ -261,7 +261,7 @@ void enemy_hop_to_partner(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, len) * scale;
     z = bro->posZ + (rise << 8) - (ent->posZ + ent->unk18);
     if (find_active_entry((u8 *)owner, &activeIdx) != 0)
-        bro = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
+        bro = *(owner->entries + activeIdx);
     else
         bro = *(struct Partner **)((u8 *)owner + ((((u32)owner->flags208) << 30) >> 31) * 4 + 0x28);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
@@ -371,7 +371,7 @@ void set_box_flag_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     else
     {
-        partner = *(struct Partner **)((u8 *)owner + activeSlot * 4 + 0x28);
+        partner = *(owner->entries + activeSlot);
         box[0] = *sensor * 0x10 - 0x20;
         sensor++;
         box[3] = *sensor * 0x10 - 0x20;
@@ -445,7 +445,7 @@ void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         return;
     }
     /* owner->party[broIdx] */
-    bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
+    bro = *(owner->entries + broIdx);
     if (ent->posZ + ent->unk18 > bro->posZ + bro->unk18 + 0x2D00)
     {
         return;
@@ -484,7 +484,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
         s32 scale;
         s32 zTarget;
 
-        partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
+        partner = *(owner->entries + idx);
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
         scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
@@ -531,7 +531,7 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
     {
         if (find_active_entry((u8 *)owner, &slot) != 0)
         {
-            partner = *(struct Partner **)((u8 *)owner + slot * 4 + 0x28);
+            partner = *(owner->entries + slot);
             pixX = ent->posX / 0x100;
             pixY = ent->posY / 0x100;
             box[0] = pixX - sensor[0] * 0x10;

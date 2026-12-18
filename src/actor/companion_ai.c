@@ -63,7 +63,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *sta
         s32 scale;
         s32 zTarget;
 
-        partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
+        partner = *(owner->entries + idx);
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
         scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
@@ -108,7 +108,7 @@ u8 entry_box_check(struct Room *owner, struct Enemy *ent)
     {
         return 0;
     }
-    member = *(struct Partner **)((u8 *)owner + slot * 4 + 0x28); /* owner->party[slot] */
+    member = *(owner->entries + slot);
     x = ent->posX / 0x100;
     y = ent->posY / 0x100;
     box[0] = x - sensor[8] * 0x10;  /* left */
@@ -176,7 +176,7 @@ void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
                 partyIndex = (((u32)owner->flags208) << 30) >> 31;
             }
             /* owner->party[partyIndex] */
-            partner = *(struct Partner **)((u8 *)owner + partyIndex * 4 + 0x28);
+            partner = *(owner->entries + partyIndex);
             /* ai + 0x184.. is ent->homeX, homeY, homeZ, homeDZ */
             obj_set_or_add_pos((struct FieldObj *)ent, *(s32 *)(ai + 0x184), *(s32 *)(ai + 0x188), *(s32 *)(ai + 0x18C) + *(s32 *)(ai + 0x190), 1, 0);
             dx = partner->posX - ent->posX;
@@ -237,7 +237,7 @@ void enemy_aim_at_entry(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         broIdx = (((u32)owner->flags208) << 30) >> 31;
     }
     /* owner->party[broIdx] */
-    bro = *(struct Partner **)((u8 *)owner + broIdx * 4 + 0x28);
+    bro = *(owner->entries + broIdx);
     ent->unk2C4 = ent->posZ + ent->unk18;
     aboveBro = (u16)sensor[4];
     ent->unk2D4 = bro->posZ + (aboveBro << 8);
@@ -276,7 +276,7 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     /* owner->party[...] */
     if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
-        partner = *(struct Partner **)((u8 *)owner + activeIdx * 4 + 0x28);
+        partner = *(owner->entries + activeIdx);
     }
     else
     {
@@ -2757,7 +2757,7 @@ void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *s
     if (find_active_entry((u8 *)owner, &activeIdx) != 0)
     {
         /* owner's entries start at word 10 (+0x28) */
-        partner = (struct CompanionObj *)((u32 *)owner)[activeIdx + 10];
+        partner = *(owner->entries + activeIdx);
         obj_box_to_stack((s16 *)box, (struct Enemy *)obj, 0x22, 0x10);
         if (point_in_box((s16 *)box, (struct FieldObj *)partner, 0x7FFF, 0) != 0)
         {
@@ -2967,7 +2967,7 @@ void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32
     else
         pick = targetIdx;
     *targetIdxp = pick;
-    target = (struct CompanionObj *)((u32 *)owner)[targetIdx + 10];
+    target = *(owner->entries + targetIdx);
     dx = target->x - obj->x;
     dy = target->y - obj->y;
     if ((dx | dy) != 0)
@@ -3161,7 +3161,7 @@ void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj
         pick = targetIdx;
     *targetIdxp = pick;
     /* owner->entries[targetIdx] */
-    target = (struct CompanionObj *)((u32 *)owner)[targetIdx + 10];
+    target = *(owner->entries + targetIdx);
     obj->state.bits.low3 = 1;
     vxp = &obj->vx;
     vyp = &obj->vy;
@@ -3431,7 +3431,7 @@ void entry_switch_handler(struct CompanionObj *owner, struct CompanionObj *obj, 
     idxp = &broIdx;
     if (find_active_entry((u8 *)owner, idxp) != 0)
     {
-        bro = (struct CompanionObj *)((u32 *)owner)[*idxp + 10]; /* owner->entries[broIdx] */
+        bro = *(owner->entries + *idxp);
         if ((u8)entry_within_reach(obj, bro) != 0)
         {
             *slot = (u32)obj_load_kind_record;
@@ -3439,7 +3439,7 @@ void entry_switch_handler(struct CompanionObj *owner, struct CompanionObj *obj, 
         }
         /* the other brother */
         *idxp = !*idxp;
-        bro = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+        bro = *(owner->entries + *idxp);
         if ((((u32)bro->flags20C.byte << 31) >> 31) & (((u32)bro->flags352 << 28) >> 31))
         {
             if ((u8)entry_within_reach(obj, bro) != 0)
@@ -3502,14 +3502,14 @@ void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32
         *handler = (u32)entry_switch_handler;
         return;
     }
-    partner = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+    partner = *(owner->entries + *idxp);
     switch (obj->variant)
     {
     case 0:
         if ((u8)entry_within_reach(obj, partner) == 0)
         {
             *idxp = !*idxp;
-            partner = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+            partner = *(owner->entries + *idxp);
             if (!((((u32)partner->flags20C.byte << 31) >> 31) & (((u32)partner->flags352 << 28) >> 31)))
             {
                 *handler = (u32)entry_switch_handler;
@@ -3526,7 +3526,7 @@ void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32
         if ((u8)entry_within_reach(obj, partner) == 0)
         {
             *idxp = !*idxp;
-            partner = (struct CompanionObj *)((u32 *)owner)[*idxp + 10];
+            partner = *(owner->entries + *idxp);
             if (!((((u32)partner->flags20C.byte << 31) >> 31) & (((u32)partner->flags352 << 28) >> 31)))
             {
                 *handler = (u32)entry_switch_handler;

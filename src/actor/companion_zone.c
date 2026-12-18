@@ -562,7 +562,7 @@ void obj_seek_entry(struct Room *owner, struct Obj *obj, void **slot)
     if (find_active_entry((u8 *)owner, &idx) != 0)
     {
         /* owner->entries[idx] */
-        target = *(struct Obj **)((idx << 2) + (u8 *)owner + 0x28);
+        target = *(owner->entries + idx);
         if ((u8)obj_near(obj, target) != 0)
         {
             roll = rand_below(100, mt19937_next());
