@@ -1,8 +1,10 @@
-/* agbcc: -funroll-loops -fno-builtin */
+/* agbcc: -fno-builtin */
 #include "global.h"
 #include "structs.h"
-#include "ram_routines.h"
 #include "struct/text_printer.h"
+
+/* The text printer: draws strings glyph by glyph into tile buffers through the ARM routines of the
+   IWRAM overlay (iwram_overlay), runs the text control codes and measures strings for alignment. */
 
 extern void *gUnk_03001074;
 extern u32 *gUnk_03001070;
@@ -49,65 +51,6 @@ struct TextWidth
 void *memcpy(void *dst, const void *src, unsigned long n);
 u32 track_scan(struct TextPrinter printer);
 u32 load_table_03001070(u32 *p, u32 i);
-
-/* Copies the RAM routine block (iwram_fill up to iwram_sqrt) into the heap block at buf, 4-byte aligned, and
- * points gMemRoutines at the copy. Returns the first byte after the copy. Without a block, gMemRoutines is
- * set to the original iwram_fill and it returns 0. */
-u8 *mem_routines_init(u8 *buf)
-{
-    u8 *copy;
-    u32 routineSize;
-    u32 routineStart;
-
-    if (buf == 0)
-    {
-        gMemRoutines = iwram_fill;
-        return 0;
-    }
-    copy = (u8 *)(((u32)buf + 3) & -4);
-    routineStart = (u32)iwram_fill;
-    routineSize = (u32)iwram_sqrt - routineStart;
-    cpu_set(iwram_fill, copy, (routineSize << 10) >> 11);
-    gMemRoutines = copy;
-    copy += routineSize;
-    return copy;
-}
-
-/* Reads the current scanline (REG_VCOUNT, 0-159 are drawn lines) into *scanline and returns it. */
-u8 vcount_store(u8 *scanline)
-{
-    *scanline = REG_VCOUNT;
-    return *scanline;
-}
-
-/* Angle from (dx, dy) as one byte: 0-255 is a full turn, from arc_tan2 shifted down to its top 8 bits. */
-u32 atan2_angle(s16 dx, s16 dy)
-{
-    return (arc_tan2(dx, dy) << 16) >> 24;
-}
-
-/* Copies the math routines (sqrt through the sine tables) from ROM into IWRAM at buf, 4-byte aligned,
- * and points gMathRoutines at the copy. Returns the first byte after the copy, or 0 when buf is NULL
- * (then the routines stay in ROM). */
-u8 *math_routines_init(u8 *buf)
-{
-    u8 *dst;
-    u32 blockSize;
-    u32 sqrtStart;
-
-    if (buf == 0)
-    {
-        gMathRoutines = iwram_sqrt;
-        return 0;
-    }
-    dst = (u8 *)(((u32)buf + 3) & -4);
-    sqrtStart = (u32)iwram_sqrt;
-    blockSize = (u32)gSineTable - sqrtStart;
-    cpu_set(iwram_sqrt, dst, ((blockSize << 9) >> 11) | 0x04000000);
-    gMathRoutines = dst;
-    dst += blockSize;
-    return dst;
-}
 
 extern u8 iwram_overlay[];
 extern u32 gUnk_03001040[];
@@ -626,135 +569,4 @@ void psg_wave_setup(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 col
 void set_03001074(void *fn)
 {
     gUnk_03001074 = fn;
-}
-
-#define MT_N 624
-#define MT_M 397
-#define MT_MATRIX_A 0x9908B0DF
-#define MT_UPPER_MASK 0x80000000
-#define MT_LOWER_MASK 0x7FFFFFFF
-#define MT_MIXBITS(u, v) (((u) & MT_UPPER_MASK) | ((v) & MT_LOWER_MASK))
-#define MT_TWIST(u, v) ((MT_MIXBITS(u, v) >> 1) ^ ((v) & 1 ? MT_MATRIX_A : 0))
-#define MT_TEMPERING_MASK_B 0x9D2C5680
-#define MT_TEMPERING_MASK_C 0xEFC60000
-
-/* Mersenne Twister (MT19937) generator state. */
-struct Mt19937
-{
-    u32 state[MT_N];
-    s32 left;               /* words left before the state is regenerated */
-    u32 *next;              /* next state word to temper and return */
-};
-
-/* The game's random number generator. */
-extern struct Mt19937 *gUnk_03001078;
-
-/*
- * Returns the next 32-bit random number of the Mersenne Twister (MT19937),
- * regenerating all MT_N state words first once they are used up.
- * (The dead "= 0" initializers keep each mask inside its loop.)
- */
-u32 mt19937_next(void)
-{
-    u32 y;
-    u32 *word = gUnk_03001078->state;
-
-    if (--gUnk_03001078->left == 0)
-    {
-        s32 count;
-        u32 upperBits;
-
-        gUnk_03001078->left = MT_N;
-        gUnk_03001078->next = gUnk_03001078->state;
-
-        /* words 0 .. N-M-1 twist with the word M ahead */
-        for (count = MT_N - MT_M + 1; --count; word++)
-        {
-            u32 upper = 0;
-            u32 lower = 0;
-            s32 offset = 0;
-            u32 bit = 0;
-            u32 mixed;
-            register u32 nextWord asm("r2");
-            u32 partner;
-            register u32 result asm("r2");
-
-            upperBits = word[0];
-            upper = MT_UPPER_MASK;
-            upperBits &= upper;
-            nextWord = word[1];
-            lower = MT_LOWER_MASK;
-            mixed = (upperBits | (nextWord & lower)) >> 1;
-            offset = MT_M * 4;
-            partner = *(u32 *)((u8 *)word + offset);
-            bit = 1;
-            nextWord &= bit;
-            if (nextWord)
-            {
-                result = MT_MATRIX_A;
-                result ^= partner;
-            }
-            else
-                result = partner;
-            result ^= mixed;
-            *word = result;
-        }
-
-        /* words N-M .. N-2 wrap around to the start of the state */
-        for (count = MT_M; --count; word++)
-        {
-            u32 upper = 0;
-            u32 lower = 0;
-            s32 offset = 0;
-            u32 bit = 0;
-            u32 mixed;
-            register u32 nextWord asm("r2");
-            u32 partner;
-            register u32 result asm("r0");
-
-            upperBits = word[0];
-            upper = MT_UPPER_MASK;
-            upperBits &= upper;
-            nextWord = word[1];
-            lower = MT_LOWER_MASK;
-            mixed = (upperBits | (nextWord & lower)) >> 1;
-            offset = (MT_M - MT_N) * 4;
-            partner = *(u32 *)((u8 *)word + offset);
-            bit = 1;
-            nextWord &= bit;
-            if (nextWord)
-            {
-                result = MT_MATRIX_A;
-                result ^= partner;
-            }
-            else
-                result = partner;
-            result ^= mixed;
-            *word = result;
-        }
-
-        /* the last word twists with state[0] */
-        *word = word[MT_M - MT_N] ^ MT_TWIST(word[0], gUnk_03001078->state[0]);
-    }
-
-    /* tempering */
-    y = *gUnk_03001078->next++;
-    y ^= y >> 11;
-    y ^= (y << 7) & MT_TEMPERING_MASK_B;
-    y ^= (y << 15) & MT_TEMPERING_MASK_C;
-    y ^= y >> 18;
-    return y;
-}
-
-/* Seeds the Mersenne Twister state mt from seed (Knuth's initialisation, multiplier 0x6C078965) and makes
-   it the game's generator. */
-void mt19937_seed(struct Mt19937 *mt, u32 seed)
-{
-    s32 i;
-
-    gUnk_03001078 = mt;
-    mt->state[0] = seed;
-    for (i = 1; i < MT_N; i++)
-        gUnk_03001078->state[i] = 0x6C078965 * (gUnk_03001078->state[i - 1] ^ (gUnk_03001078->state[i - 1] >> 30)) + i;
-    gUnk_03001078->left = 1;
 }

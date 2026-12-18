@@ -1,4 +1,5 @@
-@ ARM helper in front of the sound driver (hand-written assembly in the original).
+@ The last ARM routine of the IWRAM overlay block (iwram_overlay, still ROM data in front of it;
+@ text_printer.c copies the block into IWRAM): hand-written assembly in the original.
 
 	.include "asm/macros.inc"
 	.syntax unified

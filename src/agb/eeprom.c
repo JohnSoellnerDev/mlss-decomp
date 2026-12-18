@@ -2,8 +2,8 @@
 #include "global.h"
 #include "struct/eeprom_type.h"
 
-/* Nintendo's EEPROM save library: type select, DMA3 bit-stream transfer, block read, write,
-   verify. */
+/* Nintendo's EEPROM save library (EEPROM_V124): type select, DMA3 bit-stream transfer, block
+   read, write, verify. */
 
 // One EEPROM type: block count, WAITCNT bits for the save chip, address width.
 #define EEPROM_ADDR ((u16 *)0x0D000000)

@@ -431,7 +431,7 @@ struct AnimWinFlags
     u8 rest : 7;
 };
 
-/* The text printer (struct TextPrinter in sound_0819A4F0.c; voice_setup_params sets it up,
+/* The text printer (struct TextPrinter in text/text_printer.c; voice_setup_params sets it up,
    voice_set_data_ptr starts a string, track_run draws its next glyph). */
 struct TextPrinter
 {

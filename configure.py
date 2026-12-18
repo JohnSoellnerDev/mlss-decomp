@@ -34,18 +34,21 @@ AGBCC_FLAGS = "-mthumb-interwork -Wimplicit -Wparentheses -Werror -O2 -fhex-asm"
 # Data sections of units built from library sources, at their original addresses (NOLOAD: the
 # bytes, where there are any, come with the ROM data around them)
 FIXED_SECTIONS = {
-    "lib_081DB7B8": [(".rodata", 0x0821ECA4)],  # EEPROM library (-O1): its unused constant words
-    "lib_081DBE20": [(".bss", 0x03001A20)],     # dp-bit.c: static NaN
-    "lib_081DCBBC": [(".bss", 0x03001A38)],     # fp-bit.c: static NaN
-    "lib_081DD8F0": [(".data", 0x08CDD004)],    # mallocr.c: __malloc_av_ and the malloc state
-    "lib_081DDEC8": [("COMMON", 0x03001BD4)],   # sbrkr.c: errno
-    "lib_081DDF50": [(".bss", 0x03001A68), (".rodata", 0x0821ECC0)],  # syscalls.c
+    "agb/eeprom": [(".rodata", 0x0821ECA4)],      # EEPROM library (-O1): its unused constant words
+    "libgcc/dp-bit": [(".bss", 0x03001A20)],     # dp-bit.c: static NaN
+    "libgcc/fp-bit": [(".bss", 0x03001A38)],     # fp-bit.c: static NaN
+    "libc/mallocr": [(".data", 0x08CDD004)],      # mallocr.c: __malloc_av_ and the malloc state
+    "libc/sbrkr": [("COMMON", 0x03001BD4)],        # sbrkr.c: errno
+    "libc/syscalls": [(".bss", 0x03001A68), (".rodata", 0x0821ECC0)],  # syscalls.c
 }
 CATEGORIES = [("game", "Game"), ("sound", "Sound engine"), ("lib", "Library")]
 
 
+LIBRARY_CATEGORIES = {"sound": "sound", "agb": "lib", "libgcc": "lib", "libc": "lib"}
+
+
 def category(unit):
-    return unit.split("/")[0].split("_")[0] if unit.split("_")[0] in ("sound", "lib") else "game"
+    return LIBRARY_CATEGORIES.get(unit.split("/")[0], "game")
 
 
 def main():
@@ -88,15 +91,15 @@ def main():
     def link_script(objs):
         out = ["OUTPUT_ARCH(arm)", "SECTIONS", "{", f"\t. = 0x{ROM_START:08X};", "\t.rom :", "\t{"]
         for o in objs:
-            unit = os.path.basename(o)[:-2]
+            unit = o.split("/", 2)[2][:-2]  # build/{src,expected,data}/UNIT.o
             fixed = {s for s, _ in FIXED_SECTIONS.get(unit, [])}
             out.append(f"\t\t{o}(" + " ".join(s for s in (".text", ".text.*", ".rodata", ".rodata.*", ".data")
                                             if s not in fixed) + ")")
         out.append("\t}")
         for o in objs:  # static variables of library sources, at their original addresses
-            unit = os.path.basename(o)[:-2]
+            unit = o.split("/", 2)[2][:-2]
             for sec, addr in FIXED_SECTIONS.get(unit, []):
-                out.append(f"\t{sec.lower()}.{unit} 0x{addr:08X} (NOLOAD) : {{ {o}({sec}) }}")
+                out.append(f"\t{sec.lower()}.{unit.replace('/', '_')} 0x{addr:08X} (NOLOAD) : {{ {o}({sec}) }}")
         out += ["\t/DISCARD/ : { *(.comment) *(.note.*) }", "}", ""]
         for a, s in sorted(syms.items()):
             if s.is_func and in_code(a):

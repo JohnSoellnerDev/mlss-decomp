@@ -4,4 +4,4 @@
 #define FLOAT_BIT_ORDER_MISMATCH
 #define FLOAT_WORD_ORDER_MISMATCH
 #define _fpadd_parts _fpadd_parts_d
-#include "libgcc/fp-bit.c"
+#include "config/fp-bit.c"

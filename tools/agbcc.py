@@ -27,10 +27,17 @@ def run(cmd, **kw):
     return r
 
 
+# Folders under src/ whose units were not built with the game's -funroll-loops: the sound driver
+# and the libraries (Nintendo's AGB libraries, libgcc, newlib's libc).
+LIBRARY_DIRS = ("sound", "agb", "libgcc", "libc")
+
+
 def game_flags(src):
     """The game's own source files were built with -funroll-loops; the sound driver and the
-    libraries (sound_*, lib_* units) were not."""
-    return [] if os.path.basename(src).startswith(("sound_", "lib_")) else ["-funroll-loops"]
+    libraries (units in LIBRARY_DIRS) were not."""
+    parts = os.path.normpath(src).split(os.sep)
+    top = parts[parts.index("src") + 1] if "src" in parts[:-1] else ""
+    return [] if top in LIBRARY_DIRS else ["-funroll-loops"]
 
 
 def unit_flags(path):

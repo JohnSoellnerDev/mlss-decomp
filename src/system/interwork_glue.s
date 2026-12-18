@@ -1,6 +1,6 @@
-@ Thumb-to-ARM call veneers (hand-written assembly, not compiled code): Thumb code calls the
-@ Thumb half with `bl`, `bx pc` continues in ARM state at the next word, and the ARM half
-@ branches on to the ARM routine, which returns straight to the caller.
+@ Thumb-to-ARM interworking glue, as GNU ld generates it (section .glue_7t, after all code): Thumb
+@ code calls the Thumb half with `bl`, `bx pc` continues in ARM state at the next word, and the
+@ ARM half branches on to the ARM routine, which returns straight to the caller.
 
 	.include "asm/macros.inc"
 	.syntax unified
