@@ -2,6 +2,7 @@
  * release, and OAM output of active parts. */
 
 #include "global.h"
+#include "struct/level_exp.h"
 #include "struct/slot_sprite.h"
 #include "struct/frame_rec.h"
 #include "struct/sys.h"
@@ -149,7 +150,6 @@ struct FrameRecTable
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
 
-extern u16 gGlyphIndexTable[];
 
 void sprite_frame_update(void)
 {
@@ -839,15 +839,6 @@ struct Party
 
 extern u8 *gParty;
 extern u8 gPartTemplates[];
-extern u8 gLevelExpTable[];
-
-/* One 12-byte row of gLevelExpTable. */
-struct LevelExpRow
-{
-    u8 unk0[4];
-    u8 exp;
-    u8 unk5[7];
-};
 
 struct PartSlotBits7E
 {
@@ -1137,7 +1128,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
 
         sum = 0;
         for (i = (s8)h->unkF5 - 1; i >= 0; i--)
-            sum += ((struct LevelExpRow *)gLevelExpTable)[i].exp + gLevelExpTable[0x4A8 + 12 * i];
+            sum += gLevelExpTable[0][i].inc[4] + gLevelExpTable[1][i].inc[4];
         h->unk108 = sum / 2;
         if (entrySp[7] != 0)
             h->unk80.top = entrySp[7] - 1;

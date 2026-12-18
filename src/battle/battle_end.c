@@ -180,7 +180,6 @@ struct WorkResults
     u16 rewards[4];    /* kind << 7 | index; gWorld flags2BE bits 3-5 of them */
 };
 extern u8 *gParty;
-extern u16 gGlyphIndexTable[];
 
 /* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
  * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the

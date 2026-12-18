@@ -934,7 +934,6 @@ struct CmdRec
 /* CmdRec.flagsA0 bit: the script is waiting for a slot it started; its command returns 0. */
 #define CMD_FLAG_WAITING 4
 
-extern u8 gTextWidthTable[];
 
 struct ScreenView;
 
@@ -1272,7 +1271,7 @@ u32 cmd_place_sprite(struct Owner *owner, u32 unused1, u32 unused2, u32 *args)
     y = owner->list->slots[args[1]].yFix / 0x100;
     slotOfs = owner->list->slots[args[1]].unk3D;
     boxX = x;
-    tileH = gTextWidthTable[(u8)args[2] << 1];
+    tileH = gTextWidthTable[(u8)args[2]];
     attr = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
     mode = attr & 3;
     packedSize = args[2];

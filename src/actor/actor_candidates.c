@@ -70,7 +70,6 @@ struct FlagBits81
     u8 rest : 5;
 };
 
-extern const u16 gActionCodes[];
 
 struct ObjFlags77
 {
@@ -544,11 +543,11 @@ void effect_follow(struct Actor *obj)
 }
 
 /* Starts a hero's hop to its placement target (data->targetX/Y) in three jumps: plays action
-   gActionCodes[5] (the next code for the slot -2 hero), aims the first jump a third of the way from
+   gActionCodes[0][1][2] (the next code for the slot -2 hero), aims the first jump a third of the way from
    base to target at speed 0x700 and 24 px above baseH, and leaves the other two to obj_place_step. */
 void obj_place_start(struct Actor *obj)
 {
-    s32 action = gActionCodes[5];
+    s32 action = gActionCodes[0][1][2];
     s32 x;
     s32 y;
 
@@ -970,7 +969,7 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
 
 /* Starts the placement jump of an actor that has come on to the field: it is placed 0x40 columns
    left of its base position and jumps with step 0x700, landing at its base height plus 0x18.
-   It plays the action gActionCodes[0] + ~slot, sets bit 0x10 of the pose's flags12 and hands
+   It plays the action gActionCodes[0][0][0] + ~slot, sets bit 0x10 of the pose's flags12 and hands
    over to finish_step_and_place. */
 void start_placement(struct Actor *obj)
 {
@@ -978,7 +977,7 @@ void start_placement(struct Actor *obj)
 
     place_targets(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
     set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
-    sprite_set_action((struct SpriteObj *)obj, 0, gActionCodes[0] + ~((struct Rec *)obj->part)->slot, 0);
+    sprite_set_action((struct SpriteObj *)obj, 0, gActionCodes[0][0][0] + ~((struct Rec *)obj->part)->slot, 0);
     flags = obj->sprite->flags.byte;
     obj->sprite->flags.byte = flags | 0x10;
     obj->state = finish_step_and_place;

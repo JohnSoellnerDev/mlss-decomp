@@ -60,8 +60,6 @@ extern u16 gObjTileBumpPtr;
 
 extern u16 **gBankRecordTablePtrs[];
 extern u8 *gPartCounts[];
-extern s32 *gPartListsA[];
-extern s32 *gPartListsB[];
 
 
 /* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
@@ -184,9 +182,9 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
             struct Sys *sys = &gSys;
 
             if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-                part = gPartListsB[bank2][index2];
+                part = (s32)gPartListsB[bank2][index2];
             else
-                part = gPartListsA[bank2][index2];
+                part = (s32)gPartListsA[bank2][index2];
         }
         if (tiles == -1)
         {
@@ -337,9 +335,9 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
         struct Sys *sys = &gSys;
 
         if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-            partList = gPartListsB[bank2][index2];
+            partList = (s32)gPartListsB[bank2][index2];
         else
-            partList = gPartListsA[bank2][index2];
+            partList = (s32)gPartListsA[bank2][index2];
     }
     if (tiles == -1)
     {

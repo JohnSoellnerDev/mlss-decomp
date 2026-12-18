@@ -4398,14 +4398,6 @@ struct Flags79
 };
 
 
-struct GlyphIndexTable
-{
-    u8 filler0[0xE];
-    u16 index;
-    u16 index10;
-};
-
-extern struct GlyphIndexTable gGlyphIndexTable;
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
 void release_slot_objects(void)
@@ -4554,11 +4546,11 @@ void set_mark_state(u32 index, u32 state)
     }
 }
 
-/* Queues the tiles of the mark glyph: the archive entry at gGlyphIndexTable.index in gMapTable is
+/* Queues the tiles of the mark glyph: the archive entry at gGlyphIndexTable[7] in gMapTable is
  * copied to the world's tile bank at +0x1880 (0x900 bytes). */
 void queue_mark_display(void)
 {
-    u16 idx = gGlyphIndexTable.index;
+    u16 idx = gGlyphIndexTable[7];
     u32 *entry = gMapTable + idx;
     u8 *text = (u8 *)gMapTable + *entry;
 
@@ -4856,7 +4848,7 @@ void upload_obj_tiles(u32 block)
  * clears the world's upload state. */
 void queue_obj_upload_entry(void)
 {
-    u16 idx = gGlyphIndexTable.index10;
+    u16 idx = gGlyphIndexTable[8];
     u32 *entry = gMapTable + idx;
     u8 *text = (u8 *)gMapTable + *entry;
 

@@ -52,7 +52,6 @@ struct ObjList
     void *table304;
 };
 
-extern u8 gTextWidthTable[];
 struct TextHolder;
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
@@ -80,7 +79,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     speaker = owner->list->entries[args[1]];
     entity_camera_offset((struct SceneObj *)owner->list, args[1], &boxX, &boxY);
     tailX = boxX;
-    boxH = gTextWidthTable[(u8)args[2] << 1];
+    boxH = gTextWidthTable[(u8)args[2]];
     flags = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
     if ((flags & 3) == 2)
     {
@@ -1021,7 +1020,7 @@ void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr,
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
-    u16 lines = *(u16 *)gTextWidthTable;
+    u16 lines = gTextWidthTable[0];
     s32 x;
     const u8 *pal;
 

@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/party_sprite_rec.h"
 #include "struct/party.h"
 #include "struct/sys.h"
 #include "struct/bro_stats.h"
@@ -14,13 +15,12 @@
 
 
 extern struct Party *gParty;
-extern u8 *gPartySpriteRecs;
 
 /* Party overview screen: the play time (hours:minutes:seconds from the frame counter, or 99:59 once it is too big), the three party members' HP, BP and portraits, and the list of stored items, all as OAM sprites. Returns the next free OAM index. */
 u32 draw_party_overview(u8 *screen, u32 oam)
 {
-    u16 tiles[2] = { gPartySpriteRecs[4] ? 0x270 : 0x110, gPartySpriteRecs[0xC] ? 0x270 : 0x110 };
-    u8 pals[2] = { gPartySpriteRecs[4] ? 7 : 6, gPartySpriteRecs[0xC] ? 7 : 6 };
+    u16 tiles[2] = { gPartySpriteRecs[0].hud ? 0x270 : 0x110, gPartySpriteRecs[1].hud ? 0x270 : 0x110 };
+    u8 pals[2] = { gPartySpriteRecs[0].hud ? 7 : 6, gPartySpriteRecs[1].hud ? 7 : 6 };
     u32 frames;
     s32 time;
     s32 value;
@@ -118,14 +118,14 @@ struct ListWindow
  * stat it raises with its new value, and the bro's two portrait sprites. */
 u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
 {
-    u16 tileBases[2] = { gPartySpriteRecs[4] != 0 ? 0x270 : 0x110, gPartySpriteRecs[0xC] != 0 ? 0x270 : 0x110 };
+    u16 tileBases[2] = { gPartySpriteRecs[0].hud != 0 ? 0x270 : 0x110, gPartySpriteRecs[1].hud != 0 ? 0x270 : 0x110 };
     s32 slot;
     s32 idx;
     s32 i;
     s32 member;
 
     {
-        u8 palettes[2] = { gPartySpriteRecs[4] != 0 ? 7 : 6, gPartySpriteRecs[0xC] != 0 ? 7 : 6 };
+        u8 palettes[2] = { gPartySpriteRecs[0].hud != 0 ? 7 : 6, gPartySpriteRecs[1].hud != 0 ? 7 : 6 };
 
         if (obj->slotCount[obj->cursor] > 6)
         {

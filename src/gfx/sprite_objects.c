@@ -163,7 +163,6 @@ struct RasterNode
 };
 
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
-extern u8 gGlyphIndexTable[];
 
 /* OBJ palettes of the number popups (number_popup's kind) */
 #define POPUP_PAL_NUMBER 11
@@ -400,15 +399,15 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct World *state;
     u32 glyphIndex;
     u32 glyphTile;
-    u8 *table;
+    const u8 *table;
     u32 fn;
     u32 zero;
     void (*copy)(u8 *, u8 *, u32);
 
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    table = gGlyphIndexTable;
+    table = (const u8 *)gGlyphIndexTable;
     glyphIndex = (gSys.linkMode != 0) ? 0x1C : 0x1A;
-    glyphTile = *(u16 *)(table + glyphIndex);
+    glyphTile = *(const u16 *)(table + glyphIndex);
     copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gObjPalette14Shadow, 0x20);
     gSys.objPalDirty |= 0x4000;
     zero = 0;
@@ -756,7 +755,7 @@ void raster_irq_vcount(void)
 void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 {
     void (*copy)(u8 *, u8 *, u32);
-    u8 *table;
+    const u8 *table;
     u32 paletteEntry;
 
     if (value < 0)
@@ -781,9 +780,9 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, &obj->popupShown);
                   copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-        table = gGlyphIndexTable;
+        table = (const u8 *)gGlyphIndexTable;
         paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
-        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(table + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
+        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(table + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
@@ -809,7 +808,7 @@ void draw_obj_pose(struct SpriteObj *obj)
     struct SpriteRing *ring;
     struct ObjDrawBits *drawFlags;
     void (*copyFn)(u8 *, u8 *, u32);
-    u8 *glyphTable;
+    const u8 *glyphTable;
     u32 paletteEntry;
     u8 busy;
     s8 action;
@@ -842,9 +841,9 @@ void draw_obj_pose(struct SpriteObj *obj)
             else
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, popupPos);
             copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-            glyphTable = gGlyphIndexTable;
+            glyphTable = (const u8 *)gGlyphIndexTable;
             paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
-            copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(glyphTable + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
+            copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(const u16 *)(glyphTable + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
             gSys.objPalDirty |= 0x4000;
             break;
         case 3:
@@ -3599,7 +3598,6 @@ void task_spawn_objects(struct TaskNode *task)
 
 /* Per hero (0/1), six rows of three action codes; ensure_code_entry loads each (code + 1 is its
    follow-up). */
-extern const u16 gActionCodes[2][6][3];
 /*
  * Loads the code entries (sprite and sound codes) the current stage needs, once the game state is
  * idle: the sequences of active parts, the common codes, the action codes for the first group

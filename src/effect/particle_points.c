@@ -2042,8 +2042,6 @@ void start_obj_frame(struct FrameObj *obj)
 
 extern s32 (*gNodeSpawnFns[])(struct FxNode *node, u16 *data, struct NodeFxObj *obj);
 extern void (*gNodeUpdateFns[])(struct FxNode *node, u16 *data, struct NodeFxObj *obj);
-extern u8 **gPartListsA[];
-extern u8 **gPartListsB[];
 struct SpriteNode;
 void effect_obj_frame(struct NodeFxObj *obj)
 {
@@ -2081,9 +2079,9 @@ void effect_obj_frame(struct NodeFxObj *obj)
             u8 *pal;
 
             if (gSys.linkMode == 1 && gPartListsA[7] != NULL)
-                pal = gPartListsB[7][1];
+                pal = (u8 *)gPartListsB[7][1];
             else
-                pal = gPartListsA[7][1];
+                pal = (u8 *)gPartListsA[7][1];
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gObjPalette15Shadow, 0x20);
             gSys.objPalDirty |= 1 << 15;
             if ((u8)display_fade_running((void *)gWorld->menu248))
@@ -2192,9 +2190,9 @@ void effect_obj_frame(struct NodeFxObj *obj)
         u8 *pal;
 
         if (gSys.linkMode == 1 && gPartListsA[7] != NULL)
-            pal = gPartListsB[7][1];
+            pal = (u8 *)gPartListsB[7][1];
         else
-            pal = gPartListsA[7][1];
+            pal = (u8 *)gPartListsA[7][1];
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 1 << 15;
         if ((u8)display_fade_running((void *)gWorld->menu248))

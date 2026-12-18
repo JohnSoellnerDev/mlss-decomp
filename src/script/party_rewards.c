@@ -16,7 +16,6 @@
 #define PARTY ((struct PartyState *)gParty)
 
 extern u8 *gParty;
-extern u32 gPartySpriteRecs;
 extern const struct PartyMember gPartyDefaultRecords[];
 extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
@@ -61,7 +60,7 @@ void init_party_state(void)
     /* fill mode (bit 24), 8 halfwords */
     zero = 0;
     cpu_set((void *)&zero, PARTY->unk78, 0x1000008);
-    gPartySpriteRecs = (u32)PARTY->unk78;
+    gPartySpriteRecs = (struct PartySpriteRec *)PARTY->unk78;
     PARTY->unk88 = 0;
 
     /* every table entry starts empty */

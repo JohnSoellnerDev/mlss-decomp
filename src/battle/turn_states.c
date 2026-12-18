@@ -485,7 +485,6 @@ struct FigObj
     u16 unk10;
 };
 
-extern u16 gGlyphIndexTable[];
 struct SpriteObj;
 
 /* Starts the active bro's turn: the turn goes on to state_ready_check when owner->unk18 is set, else to

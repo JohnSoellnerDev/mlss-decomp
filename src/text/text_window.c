@@ -1016,7 +1016,6 @@ void text_mode_update(u32 unused, u32 sound, u32 mode)
 
 struct TextHolder;
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
-extern u16 gTextWidthTable[];
 
 /* Fills a rectangle of the text object's tile map (32 tiles a row) with consecutive tile
  * numbers. The first tile takes the palette of the text's slot and the column of the record

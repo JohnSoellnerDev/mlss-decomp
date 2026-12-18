@@ -3,6 +3,7 @@
  * transitions and page redraws. */
 
 #include "global.h"
+#include "struct/level_exp.h"
 #include "struct/symbol_entry.h"
 #include "struct/gear_row.h"
 #include "struct/gear8_row.h"
@@ -28,14 +29,6 @@ u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width,
 
 extern struct Party *gParty;
 
-/* One level of gLevelExpTable (99 per bro): the experience the next level needs (24 bits) at +6. */
-struct LevelExp
-{
-    u8 filler0[6];
-    u32 exp : 24;
-    u8 filler9[3];
-} __attribute__((packed, aligned(2)));
-extern struct LevelExp gLevelExpTable[2][99];
 
 extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];

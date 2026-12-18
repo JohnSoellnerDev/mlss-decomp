@@ -1470,7 +1470,6 @@ u32 branch_if_state_bit(void *ctx, struct ScriptObj *obj, struct BranchState *st
     return 1;
 }
 
-extern u8 gTextWidthTable[];
 
 /* Draws one text item from its record: the size word gives the box width (high byte) and the glyph height (low byte, looked up in gTextWidthTable), and the style word is repacked into the draw flags. */
 u32 draw_text_item_raw(void *ctx, void *obj, void *unused, struct TextItemRec *rec)
@@ -1478,7 +1477,7 @@ u32 draw_text_item_raw(void *ctx, void *obj, void *unused, struct TextItemRec *r
     u32 size = rec->wordC;
     u32 style = *(u32 *)((u8 *)rec + 0x14);
     u32 width = (u8)((s32)size >> 8);
-    u32 height = gTextWidthTable[(size & 0xFF) << 1];
+    u32 height = (u8)gTextWidthTable[size & 0xFF];
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);

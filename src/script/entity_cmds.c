@@ -1,6 +1,7 @@
 /* Script commands that set entity boxes, modes, fields, camera tracks and motion slots. */
 
 #include "global.h"
+#include "struct/party_sprite_rec.h"
 #include "struct/flag_bit0.h"
 #include "struct/script_thread.h"
 #include "struct/flags8.h"
@@ -896,19 +897,6 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, *(u8 *)&args->wait, args->flip);
 }
 
-/* One of the two 8-byte sprite records gPartySpriteRecs points at (the party block's unk78). */
-struct PartySpriteRec
-{
-    u16 spriteId;    /* bits 12-15: bank + 1, bits 0-11: index in that bank (decode_coord_mode) */
-    u8 record;       /* the sprite record to show, decoded from a frame number */
-    u8 unk3;
-    u8 unk4;         /* nonzero: the HUD draws this one with tile 0x270 and palette 7 */
-    u8 flipped : 1;  /* the sprite faces the other way */
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
-
-extern u32 gPartySpriteRecs; /* -> struct PartySpriteRec[2] */
 
 /* gEffectState's key filters (+0x554) and the flag byte after them (+0x55A). */
 struct EffectKeyState
@@ -936,9 +924,9 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
 {
     u8 record;
     u8 flipped;
-    u32 *recordsPtr = &gPartySpriteRecs;
+    struct PartySpriteRec **recordsPtr = &gPartySpriteRecs;
     u32 slot = *args++;
-    struct PartySpriteRec *rec = (struct PartySpriteRec *)(*recordsPtr + (slot << 3));
+    struct PartySpriteRec *rec = &(*recordsPtr)[slot];
     u16 recordSet = *(u16 *)((u8 *)owner->list + 0x126);
     u8 *block = (u8 *)*(u32 *)((u8 *)gRecordPtrTable + (recordSet << 2));
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
@@ -948,8 +936,8 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     record = *args++;
     decode_coord_mode(((u32)rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
     rec->record = record;
-    rec->unk3 = *args++;
-    rec->unk4 = *args++;
+    rec->frame = *args++;
+    rec->hud = *args++;
     rec->flipped = (*args ^ flipped) & 1;
     rec->bit1 = 0;
     return 1;

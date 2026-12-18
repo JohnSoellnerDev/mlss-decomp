@@ -1,6 +1,7 @@
 /* Reads and writes slot values and positions for scripts, plus world flags and item rewards. */
 
 #include "global.h"
+#include "struct/level_exp.h"
 #include "struct/owner.h"
 #include "struct/party_member.h"
 #include "struct/task_obj.h"
@@ -64,15 +65,6 @@ struct HitRec
     u16 h26;
 };
 
-/* gLevelExpTable: per party member 99 records of 12 bytes; experience is 24 bits at byte 6. */
-struct LevelExp
-{
-    u8 filler0[6];
-    u32 exp : 24;
-    u8 filler9[3];
-} __attribute__((packed, aligned(2)));
-
-extern const struct LevelExp gLevelExpTable[][99];
 
 // Slot.flags7E bits 1-2: the lock bits
 struct SlotFlags7E

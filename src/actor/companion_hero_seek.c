@@ -60,7 +60,6 @@ struct LinkBits11
 
 typedef void (*BodyFunc)(struct Actor *);
 
-extern const u16 gActionCodes[];
 extern u32 gPoseTable[];
 
 
@@ -345,7 +344,7 @@ void place_at_focus_y(struct Actor *body)
     if ((body->owner)->child == NULL)
     {
         gBldAlphaShadow = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[(world->flagsC.byte >> 7) * 18] + ~(body->part)->slot, 0);
+        sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[world->flagsC.byte >> 7][0][0] + ~(body->part)->slot, 0);
         spriteFlags = body->sprite->flags.byte;
         body->sprite->flags.byte = spriteFlags | 0x10;
         body->baseZ = body->posZ = ((s32)(obj_last_y((*pworld)->focus24C) << 16) >> 8) + (body->part)->targetY;

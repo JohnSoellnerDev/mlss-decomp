@@ -786,7 +786,6 @@ struct ActionHero
     u32 unk34;
 };
 
-extern const u16 gActionCodes[][18];
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
@@ -825,7 +824,7 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
         part->hp -= damage;
     }
     codes = obj->codes;
-    marker->actionCode = codes != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][**codes * 3 + column] : 0;
+    marker->actionCode = codes != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][**codes][column] : 0;
     if (codes != NULL && **codes != 0)
     {
         if (kind == -1)

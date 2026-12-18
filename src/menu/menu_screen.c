@@ -976,8 +976,6 @@ extern const u16 gStatusBgSetupTable[];
 extern const u16 gStatusVramDstTable[];
 extern const u16 gStatusPaletteA[];
 extern const u16 gStatusPaletteB[];
-extern u16 **gPartListsA[];
-extern u16 **gPartListsB[];
 extern u16 *gItemPalettePtrs[];
 extern u16 *gItemPalettePtrsAlt[];
 extern u8 *gTrackDataPtrs[];

@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/level_exp.h"
 #include "struct/sprite_flags12.h"
 #include "struct/state_owner.h"
 #include "struct/world_obj.h"
@@ -155,7 +156,6 @@ struct WorldView
     u8 unk3A6;
     u8 filler3A7;
 };
-extern u16 gGlyphIndexTable[];
 
 static inline void fig_sprite_action_0(struct WorldObj *fig, u32 action)
 {
@@ -304,7 +304,6 @@ struct ListNode
  * cursor of the OAM queue (a u8 * to the next free entry). */
 #define SYS_OAM_BUFFER 0x80
 extern u8 *gParty;
-extern const u8 gLevelExpTable[];
 
 /* Table records that start with (or hold) a per-language list of text pointers. */
 extern const struct RowEntry gRowTable[];
@@ -661,14 +660,6 @@ void obj_apply_world_mode(struct Figure *fig)
     fig->link->flags.bits.mode = 1;
 }
 
-/* gLevelExpTable: per party member 99 records of 12 bytes; experience is 24 bits at byte 6. */
-struct LevelExp
-{
-    u8 filler0[6];
-    u32 exp : 24;
-    u8 filler9[3];
-} __attribute__((packed, aligned(2)));
-
 static inline void party_add_score(struct Figure *fig)
 {
     struct PartyMember *m;
@@ -827,7 +818,7 @@ void state_assign_figure(struct Owner *owner)
         level = member->level;
         if (level >= 99)
             continue;
-        levelRec = (const struct LevelExp *)(gLevelExpTable + partyIdx * 0x4A4) + level;
+        levelRec = &gLevelExpTable[partyIdx][level];
         prevRec = levelRec - 1;
         if (member->exp < (u32)prevRec->exp)
             continue;
@@ -992,12 +983,12 @@ void state_figure_jump_start(struct Owner *owner)
     bpGain = 0;
     for (i = 0; i < levelCount; i++)
     {
-        hpGain += gLevelExpTable[partyIdx * 0x4A4 + i * 12 + 0];
-        bpGain += gLevelExpTable[partyIdx * 0x4A4 + i * 12 + 1];
-        powGain += gLevelExpTable[partyIdx * 0x4A4 + i * 12 + 2];
-        defGain += gLevelExpTable[partyIdx * 0x4A4 + i * 12 + 5];
-        speedGain += gLevelExpTable[partyIdx * 0x4A4 + i * 12 + 3];
-        stacheGain += gLevelExpTable[partyIdx * 0x4A4 + i * 12 + 4];
+        hpGain += gLevelExpTable[partyIdx][i].inc[0];
+        bpGain += gLevelExpTable[partyIdx][i].inc[1];
+        powGain += gLevelExpTable[partyIdx][i].inc[2];
+        defGain += gLevelExpTable[partyIdx][i].inc[5];
+        speedGain += gLevelExpTable[partyIdx][i].inc[3];
+        stacheGain += gLevelExpTable[partyIdx][i].inc[4];
     }
     work = (struct LevelUpBuf *)gWorkBuf;
     work->hpGain = hpGain;
@@ -1164,14 +1155,6 @@ struct PartyHero
     u8 level;
 };
 
-struct LevelRec
-{
-    u8 inc[6];
-    u16 lo6;
-    u8 hi8;
-    u8 filler9[3];
-};
-
 struct Widget
 {
     u16 unk0;
@@ -1307,8 +1290,8 @@ void state_tally_hero_stats(struct Owner *owner)
         s32 partyIdx = owner->posX;
         struct PartyHero *hero = (struct PartyHero *)(gParty + partyIdx * PARTY_HERO_SIZE);
         u8 level = hero->level;
-        const struct LevelRec *levelRec = (const struct LevelRec *)(gLevelExpTable + partyIdx * 0x4A4) + level;
-        const struct LevelRec *prevRec = levelRec - 1;
+        const struct LevelExp *levelRec = &gLevelExpTable[partyIdx][level];
+        const struct LevelExp *prevRec = levelRec - 1;
         s32 newLevel = level;
         s32 hp = *(u16 *)(gWorkBuf + 0x8E10);
         s32 bp = *(u16 *)(gWorkBuf + 0x8E12);
@@ -1316,11 +1299,11 @@ void state_tally_hero_stats(struct Owner *owner)
         s32 def = *(u16 *)(gWorkBuf + 0x8E16);
         s32 speed = *(u16 *)(gWorkBuf + 0x8E18);
         s32 stache = *(u16 *)(gWorkBuf + 0x8E1A);
-        u32 threshold = ((const struct LevelExp *)prevRec)->exp;
+        u32 threshold = prevRec->exp;
         struct Owner *task;
         u8 *wb;
 
-        if (threshold <= hero->exp && (newLevel == 1 || ((const struct LevelExp *)(levelRec - 2))->exp <= threshold))
+        if (threshold <= hero->exp && (newLevel == 1 || (levelRec - 2)->exp <= threshold))
         {
             prevRec = levelRec;
             newLevel++;

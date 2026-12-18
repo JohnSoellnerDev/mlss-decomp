@@ -3,6 +3,7 @@
  * sprites. */
 
 #include "global.h"
+#include "struct/party_sprite_rec.h"
 #include "struct/sprite_rec.h"
 #include "struct/menu_keys.h"
 #include "struct/menu_parent.h"
@@ -1271,7 +1272,6 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
     }
     return 0;
 }
-extern u8 *gPartySpriteRecs;
 
 /* The object's second group of sprite slot lists (at +0x68: two words, then five lists). */
 struct SlotGroup
@@ -1567,15 +1567,6 @@ struct PartyBits208
     u8 rest : 5;
 } __attribute__((packed));
 
-/* The bros' sprites in gPartySpriteRecs (as in system/save_game.c). */
-struct BroSprite
-{
-    u16 kind;
-    u8 record;
-    u8 frame;
-    u8 filler4[4];
-};
-
 /* The window object whose sprites window_obj_create_sprites makes. */
 struct SpriteWindow
 {
@@ -1863,7 +1854,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
     for (k = 0; k < 2; k++)
     {
-        if (((struct BroSprite *)gPartySpriteRecs)[k].kind == 0
+        if (gPartySpriteRecs[k].spriteId == 0
             || ((party[0x208] & 0x50) == 0 && ((struct PartyBits208 *)&party[0x208])->row != k))
         {
             find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, obj->slots, -1);
@@ -1883,10 +1874,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
         else
         {
-            find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, ((struct BroSprite *)gPartySpriteRecs)[k].kind))->tiles, 0, 0, 0, obj->slots, -1);
-            obj->bros[k] = (struct SpriteObj *)create_obj_de4(0, ((struct BroSprite *)gPartySpriteRecs)[k].kind, 1, -1, -1, -1, -1);
-            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gPartySpriteRecs)[k].record, -1, (void (*)(void *, s32))0, 0);
-            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gPartySpriteRecs)[k].record, ((struct BroSprite *)gPartySpriteRecs)[k].frame, (void (*)(void *, s32))0, 0);
+            find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0, 0, obj->slots, -1);
+            obj->bros[k] = (struct SpriteObj *)create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
+            obj_load_record((struct RecObj *)obj->bros[k], gPartySpriteRecs[k].record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct RecObj *)obj->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, (void (*)(void *, s32))0, 0);
             sprite_update_cd0((struct ObjNode *)obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;

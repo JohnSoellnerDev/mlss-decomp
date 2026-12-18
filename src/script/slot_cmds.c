@@ -2139,7 +2139,6 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
 }
 
 struct TextHolder;
-extern u8 gTextWidthTable[];
 /* Draws one list entry, data[0..5]: data[0] the text, data[1] the slot it sits by, data[2] its width
    index and column count, data[3] its attribute bits, data[4] and data[5] the language text. The box
    goes beside its slot, or above/below it when there is no room, and is kept on screen. */
@@ -2166,7 +2165,7 @@ u32 draw_list_item(u8 *owner, u32 unused1, u32 unused2, u32 *data)
     slot_pos_offset(owner, *(s16 *)&data[1], &left, &top, 0);
     slotOfs = (s8)slot_entity(data[1])[0xC5];
     boxX = left;
-    tileW = gTextWidthTable[(u8)data[2] << 1];
+    tileW = gTextWidthTable[(u8)data[2]];
     flags = (u16)((data[3] & 0x1F) | ((data[3] << 1) & 0x3C0) | ((data[3] << 2) & 0x800));
     align = flags & 3;
     info = data[2];

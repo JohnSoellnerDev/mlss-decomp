@@ -70,7 +70,6 @@ static inline u32 save_checksum(u8 *data, s32 size)
 
 extern u8 *gParty;
 extern u32 gSaveSlotCtl;
-extern struct PartySpriteRec *gPartySpriteRecs;
 extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
 
