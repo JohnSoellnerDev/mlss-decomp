@@ -309,7 +309,8 @@ struct EffectWatch
     u8 kind;
     u8 mode;
     u8 expect : 1;
-    u8 rest : 7;
+    u8 idBit : 1; /* setup_effect_record: low bit of an out-of-range entry id */
+    u8 rest : 6;
     u8 fillerC[0x2C - 0xC];
 };
 
@@ -564,6 +565,7 @@ u32 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
 }
 
 struct FlagBits7 { u8 lo7 : 7; u8 b7 : 1; };
+struct FlagBits6 { u16 lo6 : 6; u16 bit6 : 1; };
 static inline void set_flag_bit5(u8 *p, u32 v)
 {
     ((struct FlagBits5 *)p)->bit5 = v;
@@ -604,15 +606,7 @@ u32 entity_setup_set_flag_bit(u8 *owner, void *unused, u32 *cmds)
     case 1:
     {
         u32 value = *cmds;
-        u8 *flagByte = scene + 0x209;
-        register u8 mask asm("r0") = 1;
-        u32 bit = (mask & value) << 6;
-        u32 flags = *flagByte;
-        s32 cleared = ~0x40;
-
-        cleared &= flags;
-        cleared |= bit;
-        *flagByte = cleared;
+        ((struct FlagBits6 *)(scene + 0x209))->bit6 = value;
         break;
     }
     case 2:
@@ -622,18 +616,8 @@ u32 entity_setup_set_flag_bit(u8 *owner, void *unused, u32 *cmds)
         break;
     }
     case 3:
-    {
-        u8 *flagByte = scene + 0x26A;
-        register u8 mask asm("r0") = 1;
-        u32 bit = (mask & *(u8 *)cmds) << 6;
-        u32 flags = *flagByte;
-        s32 cleared = ~0x40;
-
-        cleared &= flags;
-        cleared |= bit;
-        *flagByte = cleared;
+        ((struct FlagBits6 *)(scene + 0x26A))->bit6 = *(u8 *)cmds;
         break;
-    }
     }
     return 1;
 }
@@ -861,31 +845,27 @@ void step_object_effects(u8 **obj)
   u8 *curThread = gEffectState + EFFECT_CUR_THREAD;
   u8 *thread;
   u8 *owner;
-  u32 flags;
   u32 cmd[13];
   u32 done;
+  u8 idle;
   step_status_1f8((struct OwnerObj **)obj);
   *curThread = 3;
   thread = gEffectState + SCRIPT_THREAD_3_OFFSET;
-  flags = *((u16 *) (gEffectState + SCRIPT_THREAD_3_OFFSET + 0xA0));
-  if ((flags & SCRIPT_THREAD_WAIT_OWNER) != 0)
+  if ((*(u16 *)(thread + 0xA0) & SCRIPT_THREAD_WAIT_OWNER) != 0)
   {
     sprites_obj_step_move((struct SceneObj *)(*((u8 **) ((*obj) + 0x14))));
     return;
   }
-  if ((flags & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) != 0)
+  if ((*(u16 *)(thread + 0xA0) & (SCRIPT_THREAD_WAIT_TIMER | 0x4)) != 0)
   {
     return;
   }
   owner = *obj;
+  /* not running? */
+  idle = (*(u16 *)(thread + 0xA0) ^ SCRIPT_THREAD_RUNNING) & SCRIPT_THREAD_RUNNING;
+  if (idle)
   {
-    /* not running? */
-    register u16 one asm("r1") = SCRIPT_THREAD_RUNNING;
-    register u16 stopped asm("r0") = one ^ (u16)flags;
-    if ((stopped & one) != 0)
-    {
-      return;
-    }
+    return;
   }
   done = (u8) step_effect_slot(owner, 0, thread);
   while (done == 0)
@@ -1833,42 +1813,30 @@ u32 clear_effect_bit_54a(void *owner, void *ent, void *thread, u32 *args)
  * record's byte 11 (bit 1). Without bit 1 the record points straight at list entry `index`. */
 u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
 {
-    struct OwnerObj *self = owner;
-    register s32 *cursor asm("r3") = args;
     u8 **state = &gEffectState;
-    s32 offset = *cursor++ * 44 + 800;
-    u8 *baseState = *state;
-    u8 *record = baseState + offset;
-    u32 flags = *cursor++;
+    s32 recordNum = *args++;
+    struct EffectWatch *record = (struct EffectWatch *)(*state + (recordNum * 44 + 800));
+    u32 flags = *args++;
     u32 one = 1;
-    u8 *slot = record + ((flags & one) * 16 + 12);
+    u8 *slot = (u8 *)record + ((flags & one) * 16 + 12);
 
     if (flags & 2)
     {
-        u8 *listBytes = (u8 *)self->list;
-        u32 countOffset = 0x10B;
-        u8 *countByte = listBytes + countOffset;
-        register s32 entryId asm("r0") = *cursor;
-        if (entryId >= *countByte)
+        u8 *count = (u8 *)owner->list + 0x10B;
+        s32 entryId = *args;
+
+        if (entryId >= *count)
         {
-            u32 newBits;
-            u32 oldBits;
-            register u32 updated asm("r0");
-            entryId &= one;
-            newBits = entryId << 1;
-            oldBits = record[11];
-            updated = -3;
-            updated &= oldBits;
-            updated |= newBits;
-            record[11] = updated;
+            record->idBit = entryId & one;
             entryId = 255;
         }
         slot[12] = entryId;
     }
     else
     {
-        s32 index = *cursor;
-        *(void **)record = ((struct ObjList *)((u8 *)self->list + index * 4))->entries[0];
+        s32 index = *args;
+
+        record->obj = (u8 *)*(owner->list->entries + index);
     }
     return 1;
 }
@@ -2581,8 +2549,7 @@ struct ScaledPair
 u32 store_scaled_pair(void *unused0, u8 *ent, void *unused2, u32 *block)
 {
     u32 flags = block[0];
-    u32 scale;
-    register u32 mult asm("r1");
+    s16 scale;
     struct ScaledPair *pair;
 
     if ((flags & 2) != 0)
@@ -2593,9 +2560,8 @@ u32 store_scaled_pair(void *unused0, u8 *ent, void *unused2, u32 *block)
     if (flags != 0)
         scale = 0x10;
     pair = (struct ScaledPair *)(ent + 0x100);
-    mult = scale;
-    pair->unk30 = *block++ * mult;
-    pair->unk32 = *block * mult;
+    pair->unk30 = *block++ * scale;
+    pair->unk32 = *block * scale;
     return 1;
 }
 
