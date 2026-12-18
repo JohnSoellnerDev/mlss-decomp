@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/oam_node.h"
 #include "struct/bro_attack_flags.h"
 #include "struct/flags76_bits.h"
 #include "struct/sprite_record.h"
@@ -21,7 +22,7 @@
 #include "struct/sprite_state.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
-#include "struct/model_ctx.h"
+#include "struct/obj_list_head.h"
 #include "struct/part_template.h"
 #include "struct/task_node.h"
 #include "struct/rec_bits.h"
@@ -1442,16 +1443,6 @@ s32 oam_write_box(struct SpriteObj *obj, s32 slot)
 
 struct SpriteNode;
 
-struct OamRow
-{
-    u16 hw0;
-    u16 hw2;
-    u16 hw4;
-    u16 hw6;
-    u8 filler8[8];
-    struct OamRow *next;
-};
-
 /* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: the s16 hero index at
    ring + 0xEC (-1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) (*(s16 *)((u8 *)(obj)->ring + 0xEC) + 2)
@@ -1596,13 +1587,13 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
             if (side_part == NULL)
             {
                 side_part = (struct SpriteObj *)spawn_obj_by_id(0x20B1, side, 0, 1);
-                sprite_entry_update((struct SpriteEnt *)side_part);
+                sprite_entry_update((struct ObjNode *)side_part);
                 part_copy_flags(body, side_part);
             }
             else if (side_part->unk21 != side)
             {
                 obj_load_record((struct RecObj *)side_part, side, -1, (void (*)(void *, s32))0, 0);
-                sprite_entry_update((struct SpriteEnt *)side_part);
+                sprite_entry_update((struct ObjNode *)side_part);
             }
         }
     }
@@ -1635,7 +1626,7 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         if (pose_part == NULL)
         {
             pose_part = (struct SpriteObj *)spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
-            sprite_entry_update((struct SpriteEnt *)pose_part);
+            sprite_entry_update((struct ObjNode *)pose_part);
             pose_part->unkE = 0;
         }
         else if (part_key(pose_part) != 0x20B2)
@@ -1647,14 +1638,14 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
             ((struct Bits13 *)&pose_part->flags13)->bit2 = 1;
             ((struct Bits13 *)&pose_part->flags13)->bit3 = 1;
             obj_load_record((struct RecObj *)pose_part, 0, kind, (void (*)(void *, s32))0, 0);
-            list_remove_active((struct PartObj *)pose_part);
+            list_remove_active((struct ObjNode *)pose_part);
             obj_load_record((struct RecObj *)pose_part, aim_dir, kind, (void (*)(void *, s32))0, 0);
-            sprite_entry_update((struct SpriteEnt *)pose_part);
+            sprite_entry_update((struct ObjNode *)pose_part);
         }
         else if (pose_part->unk21 != aim_dir)
         {
             obj_load_record((struct RecObj *)pose_part, aim_dir, kind, (void (*)(void *, s32))0, 0);
-            sprite_entry_update((struct SpriteEnt *)pose_part);
+            sprite_entry_update((struct ObjNode *)pose_part);
         }
     }
     else
@@ -1724,13 +1715,13 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         if (pose_part == NULL)
         {
             pose_part = (struct SpriteObj *)spawn_obj_by_id(0x2083, pose_index, 0, 1);
-            sprite_entry_update((struct SpriteEnt *)pose_part);
+            sprite_entry_update((struct ObjNode *)pose_part);
             pose_part->unkE = 0;
         }
         else if (pose_part->unk21 != pose_index)
         {
             obj_load_record((struct RecObj *)pose_part, pose_index, -1, (void (*)(void *, s32))0, 0);
-            sprite_entry_update((struct SpriteEnt *)pose_part);
+            sprite_entry_update((struct ObjNode *)pose_part);
         }
     }
     pose_part->x = ((struct SpriteRecord *)body->entry)->x + dx;
@@ -1751,7 +1742,7 @@ void obj_free_parts(struct SpriteObj *obj)
         obj_bind_slots((struct PoolRecord *)part);
         ((struct Bits13 *)&part->flags13)->bit2 = 0;
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        list_push_active((struct PartObj *)part);
+        list_push_active((struct ObjNode *)part);
         release_obj_131c((struct ObjNode *)part);
         gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
     }
@@ -1761,7 +1752,7 @@ void obj_free_parts(struct SpriteObj *obj)
         obj_bind_slots((struct PoolRecord *)part);
         ((struct Bits13 *)&part->flags13)->bit2 = 0;
         ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        list_push_active((struct PartObj *)part);
+        list_push_active((struct ObjNode *)part);
         release_obj_131c((struct ObjNode *)part);
         gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
     }
@@ -1815,10 +1806,10 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         ((struct Bits13 *)&part->flags13)->bit2 = 1;
         ((struct Bits13 *)&part->flags13)->bit3 = 1;
         obj_load_record((struct RecObj *)part, 0, -1, (void (*)(void *, s32))0, 0);
-        list_remove_active((struct PartObj *)part);
+        list_remove_active((struct ObjNode *)part);
     }
     obj_load_record((struct RecObj *)part, unitByArt[art], -1, (void (*)(void *, s32))0, 0);
-    sprite_entry_update((struct SpriteEnt *)part);
+    sprite_entry_update((struct ObjNode *)part);
     part->x = x;
     part->attr1 = y;
     part->unkE = z;
@@ -2356,8 +2347,8 @@ void task_draw_step_b(struct Task *task)
 
 /* Walks a list of OAM rows and writes each one's sprite point into the point buffer at
  * gWorkBuf + 0x37E8: five halfwords per row (y, attr0, x, attr1 with the layer bits, tile).
- * Sets row->hw6 to 1 so the row counts as emitted. count is the number of rows. */
-void oam_list_rows_a(struct OamRow *row, u32 count, u32 layer)
+ * Sets row->attr3 to 1 so the row counts as emitted. count is the number of rows. */
+void oam_list_rows_a(struct OamNode *row, u32 count, u32 layer)
 {
     u16 *out;
     u32 layerBits;
@@ -2368,22 +2359,22 @@ void oam_list_rows_a(struct OamRow *row, u32 count, u32 layer)
     layerBits = layer << 9;
     while (--count != -1)
     {
-        yAttr = row->hw0;
+        yAttr = row->attr0;
         *out++ = *(u8 *)row - 0x50;
         *out++ = (yAttr & 0xFF00) | 0x100;
-        xAttr = row->hw2;
+        xAttr = row->attr1;
         *out++ = (xAttr & 0x1FF) - 0x78;
         *out++ = (xAttr & 0xC000) | layerBits;
-        *out++ = row->hw4;
-        row->hw6 = 1;
+        *out++ = row->attr2;
+        row->attr3 = 1;
         row = row->next;
     }
 }
 
 /* Copies a list of sprite rows into the OAM shadow buffer (gWorkBuf + 0x37E8) as five halfwords per row:
-   y and its shape bits, x and its flip/size bits, and the tile. Each row's hw6 is set to 1 once emitted.
+   y and its shape bits, x and its flip/size bits, and the tile. Each row's attr3 is set to 1 once emitted.
    count is the number of rows. */
-void oam_list_rows_b(struct OamRow *row, u32 count)
+void oam_list_rows_b(struct OamNode *row, u32 count)
 {
     u16 *dst;
     u16 attr;
@@ -2391,14 +2382,14 @@ void oam_list_rows_b(struct OamRow *row, u32 count)
     dst = (u16 *)(gWorkBuf + 0x37E8);
     while (--count != -1)
     {
-        attr = row->hw0;
+        attr = row->attr0;
         *dst++ = (u8)attr - 0x50;
         *dst++ = attr & 0xFF00;
-        attr = row->hw2;
+        attr = row->attr1;
         *dst++ = (attr & 0x1FF) - 0x78;
         *dst++ = attr & 0xFE00;
-        *dst++ = row->hw4;
-        row->hw6 = 1;
+        *dst++ = row->attr2;
+        row->attr3 = 1;
         row = row->next;
     }
 }
@@ -2490,7 +2481,7 @@ void obj_release_node(struct SpriteObj *obj)
         obj_bind_slots((struct PoolRecord *)obj);
         ((struct Bits13 *)&obj->flags13)->bit2 = 0;
         ((struct Bits13 *)&obj->flags13)->bit3 = 0;
-        list_push_active((struct PartObj *)obj);
+        list_push_active((struct ObjNode *)obj);
         release_obj_131c((struct ObjNode *)obj);
     }
 }
@@ -2513,7 +2504,7 @@ void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
     ((struct Bits13 *)&obj->flags13)->bit2 = 1;
     ((struct Bits13 *)&obj->flags13)->bit3 = 1;
     obj_load_record((struct RecObj *)obj, 0, -1, (void (*)(void *, s32))0, 0);
-    list_remove_active((struct PartObj *)obj);
+    list_remove_active((struct ObjNode *)obj);
 }
 
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
@@ -2684,7 +2675,6 @@ struct SpriteTask;
 struct MapObj;
 struct PartObj;
 extern const u8 gMapObjTag[];
-extern struct ModelCtx *gModelCtx;
 struct ObjBit2
 {
     u8 lo2 : 2;
@@ -3500,7 +3490,7 @@ void task_spawn_objects(struct TaskNode *task)
             *(u16 *)obj = 0x78;
             *(u16 *)(obj + 2) = 0x50;
             frameCount = 0;
-            obj_gfx_step((struct GfxSprite *)obj, (u32)gModelCtx->list3C, (u32)(&frameCount));
+            obj_gfx_step((struct GfxSprite *)obj, (u32)gModelCtx->buf3C, (u32)(&frameCount));
             span = *(u16 *)(obj + 0x30);
             ((struct ObjBit2 *)(obj + 0x13))->b2 = 0;
             release_obj_131c((struct ObjNode *)obj);
@@ -3508,7 +3498,7 @@ void task_spawn_objects(struct TaskNode *task)
             *out = frameCount;
             out++;
             {
-                u8 *frameRec = gModelCtx->list3C;
+                u8 *frameRec = gModelCtx->buf3C;
 
                 frameCount--;
                 if (frameCount != 0xFF)
@@ -3536,7 +3526,7 @@ void task_spawn_objects(struct TaskNode *task)
                 }
             }
         }
-        gModelCtx->unk8 += span;
+        gModelCtx->rangeEnd += span;
         release_block((struct SubState *)gWorld->scene);
         for (i = 0; i < 8; i += 2)
         {
@@ -4792,21 +4782,21 @@ void init_sprite_pools(void)
         sprite[0x29] |= 0x10;
         *(u8 **)(partPool + i * 0x130) = sprite;
         *(u8 **)(partPool + i * 0x130 + 0xC) = sprite;
-        list_remove_active((struct PartObj *)sprite);
+        list_remove_active((struct ObjNode *)sprite);
     }
     slotPool = gWorkBuf + 0x980;
     for (i = 0; i < 8; i++)
     {
         u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
-        list_remove_active((struct PartObj *)sprite);
+        list_remove_active((struct ObjNode *)sprite);
     }
     slotPool = gWorkBuf + 0x1000;
     for (i = 0; i < 16; i++)
     {
         u8 *sprite = (u8 *)create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         *(u8 **)(slotPool + i * 0xD0 + 8) = sprite;
-        list_remove_active((struct PartObj *)sprite);
+        list_remove_active((struct ObjNode *)sprite);
     }
 }
 
@@ -5475,7 +5465,7 @@ static inline void sprite_update_part(struct SpriteRec *p, s32 mode, u32 flags, 
     p->partImage = img;
     ((struct PoseBits12 *)&p->bits12)->b3 = 0;
     ((struct PoseBits11 *)&p->flags11)->bit6 = flip;
-    sprite_entry_update((struct SpriteEnt *)p);
+    sprite_entry_update((struct ObjNode *)p);
     p->anim20 = anim;
     ((struct PoseBits12 *)&p->bits12)->b4 = bit4;
 }

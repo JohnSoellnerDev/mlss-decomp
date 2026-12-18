@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct OamNode;
+
 /* PartObj.flags33C as bits */
 struct PartObjFlags33CBits
 {
@@ -39,7 +41,7 @@ struct PartObj
     u8 filler1C[0x1F - 0x1C];
     u8 unk1F;
     u8 filler20[0x34 - 0x20];
-    u32 model; /* first OAM node of the sprite's parts */
+    struct OamNode *model; /* first OAM node of the sprite's parts */
     u8 filler38[0x40 - 0x38];
     u8 *block;
     u8 filler44[0x4C - 0x44];

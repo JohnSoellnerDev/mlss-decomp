@@ -241,7 +241,7 @@ void seek_hero(struct Actor *body)
         if ((BodyFunc)(void (*)(struct Actor *))heroBody->state == 0 || (s16)heroBody->dh > 0)
             heroBody->dh = 0;
         link = (struct Sprite *)spawn_obj_by_id(0x40C1, 0, 2, 1);
-        sprite_entry_update((struct SpriteEnt *)link);
+        sprite_entry_update((struct ObjNode *)link);
         frame = ((u8 *)body->sprite)[0x23] + 1;
         if (frame == ((u8 *)body->sprite)[0x25])
             frame = 0;

@@ -11,7 +11,7 @@
 #include "struct/block_rec.h"
 #include "struct/record_source.h"
 
-/* ObjListHead.slots0C: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
+/* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
 
@@ -40,7 +40,6 @@ struct NodeCopy
 };
 
 extern struct BlockRec gSpriteBlockRecs;
-extern u8 *gModelCtx;
 extern const u8 gHeapTagSpriteNodes[];
 
 /* ObjNode.unk10 read as a halfword: bits 1-5 a palette slot, bits 6-9 the count of slots used. */
@@ -219,7 +218,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     struct BlockRec *aux = &gSpriteBlockRecs;
     s32 i;
 
-    gModelCtx = (u8 *)obj;
+    gModelCtx = obj;
     aux->next = NULL;
     aux->prev = NULL;
     aux->size = 0x0003FFB8;
@@ -230,7 +229,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     SET_BYTE_PAIR(obj->unk06, obj->unk05, a2);
     obj->firstBlock = aux;
     for (i = 0; i < 16; i++)
-        obj->slots0C[i] |= OBJ_SLOT_FREE;
+        obj->palSlots[i] |= OBJ_SLOT_FREE;
     obj->buf3C = heap_alloc(0xA28, ((u32)a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     setup_sprite_buffers(a3);
     init_node_list(obj->buf3C, 0x82);
@@ -250,7 +249,7 @@ void obj_list_pass_0a8c(void)
     s32 palShared;
     s32 rangeShared;
 
-    list->unk02 = 0;
+    list->oamUsed = 0;
     gSpriteThirdRoutine(list->buf3C, 0x82);
     if (obj != NULL)
     {
@@ -338,7 +337,7 @@ void obj_list_pass_0a8c(void)
                         ((struct Flags29Bits *)&obj->flags29)->sharesRange = 0;
                     }
                 }
-                oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->unk02));
+                oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->oamUsed));
                 palNext += ((u32)*(u16 *)&obj->unk10 << 22) >> 28;
                 if (obj->block44 != 0 && !rangeShared)
                     rangeNext += obj->rangeLen;

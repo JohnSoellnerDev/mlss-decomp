@@ -20,6 +20,7 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "struct/obj_list_head.h"
+#include "struct/oam_node.h"
 #include "globals.h"
 #include "struct/world_unk7_c.h"
 #include "struct/world_unk2_d8.h"
@@ -239,7 +240,6 @@ void world_init(void)
     gObjLists.mode |= 2;
 }
 
-extern u8 *gModelCtx;
 void sync_obj_impulse(void *mapObj);
 void update_active_objs(void);
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
@@ -249,7 +249,7 @@ void update_active_objs(void);
 void world_main_frame(void)
 {
     u8 vcount;
-    u8 *node;
+    struct OamNode *node;
 
     vcount_store(&vcount);
     poll_keys();
@@ -278,17 +278,17 @@ void world_main_frame(void)
     run_task_list(&WORLD->taskLists[1]);
     run_task_list(&gWorld->taskList);
     draw_sprite_nodes();
-    if (gModelCtx[2] != 0)
-        gSpriteSortRoutine(*(u32 *)(gModelCtx + 0x3C), *(u32 *)(gModelCtx + 0x38));
+    if (gModelCtx->oamUsed != 0)
+        gSpriteSortRoutine(gModelCtx->buf3C, gModelCtx->oamCur);
     oam_link_slot_entries();
     update_world_objects();
-    if (gModelCtx[2] != 0)
+    if (gModelCtx->oamUsed != 0)
     {
         // Unlink the model while its parts are emitted, then link it back.
-        node = *(u8 **)(*(u8 **)(gModelCtx + 0x38) + 0xC);
-        *(u32 *)(node + 0x10) = 0;
+        node = gModelCtx->oamCur->prev;
+        node->next = NULL;
         WORLD_SYS->oamCur = gSpriteEmitRoutine(gObjLists.buf3C, WORLD_SYS->oamCur);
-        *(u32 *)(node + 0x10) = *(u32 *)(gModelCtx + 0x38);
+        node->next = gModelCtx->oamCur;
     }
     WORLD_SYS->oamCur = emit_active_parts_oam(WORLD_SYS->oamCur);
     update_obj_list();

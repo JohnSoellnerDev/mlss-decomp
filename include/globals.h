@@ -62,6 +62,7 @@ extern u8 gObjPaletteShadow[]; /* OBJ palette shadow: 16 palettes of 0x20 bytes 
 extern u8 gObjPalette14Shadow[];
 extern u8 gObjPalette15Shadow[];
 extern struct ObjListHead gObjLists;
+extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once init_obj_09a8 set it up */
 extern u16 gObjSlotTable[];
 extern u8 gResetInfo[];
 

@@ -1288,7 +1288,7 @@ void obj_owner_release_motion(struct Actor *obj)
 
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
-        sprite_entry_update((struct SpriteEnt *)(obj->owner)->sprite);
+        sprite_entry_update((struct ObjNode *)(obj->owner)->sprite);
         (obj->owner)->state = 0;
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
         if (obj->param9C == 0)
@@ -1512,7 +1512,7 @@ void obj_arc_land(struct Actor *obj)
             obj->param9C = obj->targetZ;
             (obj->owner)->state = 0;
             partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
-            sprite_entry_update((struct SpriteEnt *)(obj->child)->sprite);
+            sprite_entry_update((struct ObjNode *)(obj->child)->sprite);
             if (obj->param9C == 0)
             {
                 sprite_set_action((struct SpriteObj *)obj, 0, 0x4112, 0);
@@ -1605,7 +1605,7 @@ void obj_arc_start(struct Actor *obj)
     s32 spanY;
 
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
-    sprite_entry_update((struct SpriteEnt *)(obj->child)->sprite);
+    sprite_entry_update((struct ObjNode *)(obj->child)->sprite);
     companionFlags = &(obj->child)->flags;
     *companionFlags |= 8;
     if (obj->param9C == 0)

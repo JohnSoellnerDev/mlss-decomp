@@ -3,9 +3,10 @@
 
 #include "global.h"
 
+struct OamNode;
 struct PoolObj;
 struct PoolRecord;
-struct SpriteEnt;
+struct ObjNode;
 struct SpriteEntry;
 struct SpriteNode;
 
@@ -19,15 +20,15 @@ void release_object(struct SpriteEntry *obj);
 u32 place_from_table(s32 slot, s32 mode, s32 flag);
 void alloc_slot_for_node(struct SpriteNode *task);
 void alloc_slot_refresh_for_node(struct SpriteNode *task);
-void refresh_slots_for_mask(struct SpriteEnt *ent, s32 mode);
-void sprite_entry_update(struct SpriteEnt *ent);
+void refresh_slots_for_mask(struct ObjNode *ent, s32 mode);
+void sprite_entry_update(struct ObjNode *ent);
 void obj_bind_slots(struct PoolRecord *rec);
 struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra);
 struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
 struct PoolObj *pool_slot_init(s32 slot, u32 height);
 void obj_release(struct PoolObj *obj);
 void draw_sprite_nodes(void);
-void oam_place_points(u32 *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
+void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
 u32 emit_active_parts_oam(u32 oam);
 
 #endif /* GUARD_GFX_SPRITE_LIST_H */

@@ -7,7 +7,7 @@
 #include "struct/flags76_bits.h"
 #include "struct/sprite_node.h"
 #include "struct/sys.h"
-#include "struct/model_ctx.h"
+#include "struct/obj_list_head.h"
 #include "struct/part_obj.h"
 #include "actor/actor_motion.h"
 #include "actor/part_flight.h"
@@ -489,7 +489,6 @@ struct PartTileTask
     struct Part *part;
 };
 
-extern struct ModelCtx *gModelCtx;
 
 
 
@@ -800,13 +799,13 @@ void part_refresh_tiles(struct PartTileTask *task)
     {
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
-        gModelCtx->cells[15] = gModelCtx->cells[14];
-        gModelCtx->cells[14] = gModelCtx->cells[13];
+        gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
+        gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
         for (i = 0; i < 15; i++)
         {
-            if (gModelCtx->cells[i] == 0x1FFF)
+            if (gModelCtx->palSlots[i] == 0x1FFF)
             {
-                gModelCtx->cells[i] = 0xFFFF;
+                gModelCtx->palSlots[i] = 0xFFFF;
             }
         }
         task->active = 0;
@@ -958,8 +957,8 @@ void enter_wait_index_state(struct AppearObj *obj)
 void part_setup_render(struct AppearObj *obj)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow, gWorkBuf + 0x3CD0, 0x20);
-    gModelCtx->cells[14] = gModelCtx->cells[15];
-    gModelCtx->cells[15] |= 0xFFFF;
+    gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
+    gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);
     obj->unk4C = (void (*)(struct AppearObj *))part_spawn_timed;
 }

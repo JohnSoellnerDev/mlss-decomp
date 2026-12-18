@@ -224,7 +224,7 @@ void hero_a_node_step_with_input(struct Actor *body)
     progress_start = 0;
     state_stack_advance_progress(body_a);
     node = body_a->heroNode;
-    sprite_entry_update((struct SpriteEnt *)node);
+    sprite_entry_update((struct ObjNode *)node);
     node->x = body_a->sprite->x + 0x14;
     node->y = body_a->sprite->y - 0xE;
     node->z = body_a->sprite->unkE - 1;
@@ -298,7 +298,7 @@ void hero_a_node_step_with_input_b(struct Actor *body)
     windowStart = 0;
     state_stack_advance_progress(heroBody);
     node = heroBody->heroNode;
-    sprite_entry_update((struct SpriteEnt *)node);
+    sprite_entry_update((struct ObjNode *)node);
     node->x = heroBody->sprite->x + 0x14;
     node->y = heroBody->sprite->y - 0xE;
     node->z = heroBody->sprite->unkE - 1;
@@ -911,7 +911,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     progressStart = 0;
     state_stack_advance_progress(heroBody);
     node = heroBody->heroNode;
-    sprite_entry_update((struct SpriteEnt *)node);
+    sprite_entry_update((struct ObjNode *)node);
     node->x = heroBody->sprite->x + 0x14;
     node->y = heroBody->sprite->y - 0xE;
     node->z = heroBody->sprite->unkE - 1;
@@ -989,7 +989,7 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
     progressStart = 0;
     state_stack_advance_progress(heroBody);
     node = heroBody->heroNode;
-    sprite_entry_update((struct SpriteEnt *)node);
+    sprite_entry_update((struct ObjNode *)node);
     node->x = heroBody->sprite->x + 0x14;
     node->y = heroBody->sprite->y - 0xE;
     node->z = heroBody->sprite->unkE - 1;

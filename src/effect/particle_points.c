@@ -49,6 +49,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/oam_node.h"
+#include "struct/obj_list_head.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
@@ -1609,7 +1610,7 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         }
         case FX_OP_SLOTS_REFRESH:
-            refresh_slots_for_mask((struct SpriteEnt *)fx->owner->sprite, (s16)args[0]);
+            refresh_slots_for_mask((struct ObjNode *)fx->owner->sprite, (s16)args[0]);
             args++;
             break;
         case FX_OP_OWNER_ACTION:
@@ -2221,13 +2222,6 @@ struct StripRec
 };
 extern u16 gBgPalette14Color14Shadow;
 
-struct SprPool
-{
-    u8 filler0[0x38];
-    struct OamNode *freeSpr;
-};
-
-extern u8 *gModelCtx;
 
 void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 {
@@ -2249,7 +2243,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
         }
     }
     chain_links_step((struct ChainLink *)nodes, count);
-    spr = ((struct SprPool *)gModelCtx)->freeSpr;
+    spr = gModelCtx->oamCur;
     flags = 0;
     for (i = 0; i < count; i++)
     {
@@ -2277,7 +2271,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
             spr = spr->next;
         }
     }
-    ((struct SprPool *)gModelCtx)->freeSpr = spr;
+    gModelCtx->oamCur = spr;
 }
 
 /*
@@ -3268,7 +3262,7 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
 void start_obj_from_stream(struct StreamObj *obj)
 {
     u32 handle = (u32)spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
-    sprite_entry_update((struct SpriteEnt *)handle);
+    sprite_entry_update((struct ObjNode *)handle);
     obj->rec = (struct Rec *)handle;
     obj->state = release_or_update_rec;
     release_or_update_rec(obj);
@@ -3643,7 +3637,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     s32 pos[3];
 
     paletteBuf = (u16 *)gObjPaletteShadow;
-    oam = *(struct OamNode **)(gModelCtx + 0x38);
+    oam = gModelCtx->oamCur;
     for (i = 0; i < model->countA; i++)
     {
         entry = &model->tableA[i];
@@ -3790,7 +3784,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     }
     *slotCounter = slot;
     gSys.objPalDirty |= 1 << model->unkE;
-    *(struct OamNode **)(gModelCtx + 0x38) = oam;
+    gModelCtx->oamCur = oam;
 }
 
 void owner_obj_free_bufs_4_8(struct OwnerObj *obj, u32 flags)
@@ -3883,7 +3877,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     u8 *mats = gModelOamMatrices;
     s32 pos[3];
 
-    out = *(struct OamNode **)(gModelCtx + 0x38);
+    out = gModelCtx->oamCur;
     for (i = 0; i < arg->countA; i++)
     {
         ea = &arg->tableA[i];
@@ -3992,7 +3986,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     }
     *arg1 = base;
     gSys.objPalDirty |= 1 << arg->b8;
-    *(struct OamNode **)(gModelCtx + 0x38) = out;
+    gModelCtx->oamCur = out;
 }
 
 /* Frees the buffers at unk4 and unkC; flags bit 0 also frees obj itself. */
@@ -4223,16 +4217,6 @@ struct WorldRef
     void *unk260; // VBlank callback saved while the HBlank scroll effect runs
     u8 filler264[0x2D8 - 0x264];
     struct ObjA *obj2D8;
-};
-
-struct PendingCtx
-{
-    u8 filler0[2];
-    u8 count2;       /* OAM records used, two per place_layer_tile */
-    u8 filler3[0xC - 0x3];
-    u16 pending[16]; /* owner of each OBJ palette: 0xFFFF free, 0x1FFF lent to place_layer_tile */
-    u8 filler2C[0x38 - 0x2C];
-    struct OamNode *cursor; /* next free OAM record */
 };
 
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */
@@ -4607,7 +4591,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     u16 tile1;
     u32 pal;
     s32 i;
-    struct PendingCtx *ctx;
+    struct ObjListHead *ctx;
     struct OamNode *oam;
 
     offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
@@ -4656,7 +4640,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
 
         for (i = 15; ((s8 *)gObjPaletteOwners)[i] != -1; i--)
             ;
-        ((struct PendingCtx *)gModelCtx)->pending[i] = 0x1FFF;
+        gModelCtx->palSlots[i] = 0x1FFF;
         dofs = i << 5;
         add = 0x04430443;
         /* The base is set before fix and the row offset added afterwards. */
@@ -4679,15 +4663,15 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         gObjPaletteOwners[i] = pal;
     }
 found:
-    ctx = (struct PendingCtx *)gModelCtx;
-    oam = ctx->cursor;
+    ctx = gModelCtx;
+    oam = ctx->oamCur;
     oam->attr0 = (y & 0xFF) | 0x4000;
     oam->attr1 = (x & 0x1FF) | ((tile0 & 0xC00) << 2);
     oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
     oam->key = 0x8FFFFFFF;
     oam->attr3 = 0;
-    ctx->count2 += 2;
-    ((struct PendingCtx *)gModelCtx)->cursor = oam->next;
+    ctx->oamUsed += 2;
+    gModelCtx->oamCur = oam->next;
 }
 
 /* Marks each of the 16 OBJ palettes in gObjPaletteOwners: 0xFF (-1) if its owner is 0xFFFF (free) or
@@ -4701,7 +4685,7 @@ void refresh_slot_flags(void)
     for (; palette < 16; palette++)
     {
         u8 *mark = gObjPaletteOwners + palette;
-        u16 owner = ((struct PendingCtx *)gModelCtx)->pending[palette];
+        u16 owner = gModelCtx->palSlots[palette];
         register s32 value asm("r1");
         register s32 out asm("r0");
 

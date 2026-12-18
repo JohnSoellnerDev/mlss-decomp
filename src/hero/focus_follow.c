@@ -9,7 +9,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
-#include "struct/model_ctx.h"
+#include "struct/obj_list_head.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/trail_node.h"
 #include "system/ram_routines.h"
@@ -79,7 +79,6 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-extern struct ModelCtx *gModelCtx;
 
 static inline void push_sprite_node(struct Actor *child)
 {
@@ -907,13 +906,13 @@ void update_layer_tiles(struct LayerTileTask *task)
     {
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
-        gModelCtx->cells[15] = gModelCtx->cells[14];
-        gModelCtx->cells[14] = gModelCtx->cells[13];
+        gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
+        gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
         for (i = 0; i < 15; i++)
         {
-            if (gModelCtx->cells[i] == 0x1FFF)
+            if (gModelCtx->palSlots[i] == 0x1FFF)
             {
-                gModelCtx->cells[i] = 0xFFFF;
+                gModelCtx->palSlots[i] = 0xFFFF;
             }
         }
         task->active = 0;
@@ -1044,8 +1043,8 @@ void trail_follow_partner(struct Actor *body)
 void begin_tile_update(struct Actor *body)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow, gWorkBuf + 0x3CD0, 0x20);
-    gModelCtx->cells[14] = gModelCtx->cells[15];
-    gModelCtx->cells[15] |= 0xFFFF;
+    gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
+    gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(update_layer_tiles, body);
     body->state = (void (*)(struct Actor *))update_pose_if_shown;
 }

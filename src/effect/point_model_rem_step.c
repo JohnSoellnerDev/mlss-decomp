@@ -1,12 +1,16 @@
 /* Points and zoom models that shrink by a stepped remainder. */
 
 #include "global.h"
+#include "struct/obj_list_head.h"
+#include "struct/model_point.h"
+#include "struct/oam_node.h"
 #include "point1_obj.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
 #include "effect/point_model_rem_step.h"
+#include "globals.h"
 
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
@@ -14,7 +18,7 @@
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
@@ -25,7 +29,7 @@ void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
     s32 piece;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     u32 *state;
     s16 *sinTable;
     s16 *cosp;
@@ -45,13 +49,13 @@ void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
     spin = *state++;
     spriteScale = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, attr);
+    oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
     for (piece = 0; piece < 4; piece++) {
         srcX = *state++;
@@ -103,12 +107,12 @@ void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 6) / 7;
@@ -132,7 +136,7 @@ void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
  */
 void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
@@ -143,7 +147,7 @@ void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
     s32 i;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     u32 *state;
     s16 *sineTable;
     s16 *cosYaw;
@@ -163,13 +167,13 @@ void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
     yaw = *state++;
     size = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
+    oam_list_rows_b(pt.oam, rowCount);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     for (i = 0; i < 4; i++) {
         offX = *state++;
         pt.x = offX;
@@ -223,12 +227,12 @@ void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomVel;
     zoomVel = (zoomVel * 6) / 7;
@@ -255,7 +259,7 @@ void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
     s16 *yawSin;
     s16 *pitchCos;
     s16 *pitchSin;
-    struct Point1Local pt;
+    struct ModelPoint pt;
     struct PartObj *rec;
     s32 zoom;
     s32 zoomStep;
@@ -265,7 +269,7 @@ void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
     s32 i;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     s32 offX;
     s32 scaledX;
     s32 scaledZ;
@@ -280,13 +284,13 @@ void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
     zoom = *state++;
     zoomStep = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
+    oam_list_rows_b(pt.oam, rowCount);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     for (i = 0; i < 6; i++) {
         offX = *state++;
         pt.x = offX;
@@ -342,12 +346,12 @@ void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomStep;
     zoomStep = (zoomStep * 2) / 3;
@@ -362,7 +366,7 @@ void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
    the sprite's offset (x, y, z). */
 void obj_point1_rem_step31_1618(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     u32 *state;
     struct PartObj *rec;
     u32 attr;
@@ -370,7 +374,7 @@ void obj_point1_rem_step31_1618(struct Point1Obj *obj)
     s32 piece;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     s32 srcX;
     s32 pos;
     s32 t;
@@ -381,13 +385,13 @@ void obj_point1_rem_step31_1618(struct Point1Obj *obj)
     spriteScale = *state++;
     shrinkSpeed = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, attr);
+    oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     for (piece = 0; piece < 1; piece++) {
         srcX = *state++;
         pt.x = srcX;
@@ -428,12 +432,12 @@ void obj_point1_rem_step31_1618(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 31) / 32;
@@ -449,7 +453,7 @@ void obj_point1_rem_step31_1618(struct Point1Obj *obj)
 // State in obj->data: scale, step, then the piece's x, y, z.
 void obj_point1_rem_step15_1738(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     u32 *state;
     struct PartObj *rec;
     u32 partCount;
@@ -457,7 +461,7 @@ void obj_point1_rem_step15_1738(struct Point1Obj *obj)
     s32 piece;
     s32 *py;
     s32 *pz;
-    u32 *pcursor;
+    struct OamNode **pcursor;
     s32 offsetX;
     s32 base;
     s32 offset;
@@ -468,13 +472,13 @@ void obj_point1_rem_step15_1738(struct Point1Obj *obj)
     scale = *state++;
     step = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     partCount = block_flag_byte(rec);
     cursorSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, partCount);
+    oam_list_rows_b(pt.oam, partCount);
     py = &pt.y;
     pz = &pt.z;
-    pcursor = &pt.model;
+    pcursor = &pt.oam;
     for (piece = 0; piece < 1; piece++) {
         offsetX = *state++;
         pt.x = offsetX;
@@ -514,12 +518,12 @@ void obj_point1_rem_step15_1738(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pcursor, partCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!cursorSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             cursorSaved = 1;
         }
     }
     if (cursorSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     scale -= step;
     step = (step * 15) / 16;
@@ -536,7 +540,7 @@ void obj_point1_rem_step15_1738(struct Point1Obj *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
@@ -547,7 +551,7 @@ void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
     s32 piece;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     u32 *state;
     s16 *sines;
     s16 *cosp;
@@ -567,13 +571,13 @@ void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
     spin = *state++;
     spriteScale = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, attr);
+    oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
     for (piece = 0; piece < 4; piece++) {
         srcX = *state++;
@@ -625,12 +629,12 @@ void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 6) / 7;
@@ -651,7 +655,7 @@ void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
@@ -662,7 +666,7 @@ void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
     s32 piece;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     u32 *state;
     s16 *sinTable;
     s16 *cosp;
@@ -682,13 +686,13 @@ void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
     spin = *state++;
     spriteScale = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, attr);
+    oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     /* each piece: its offset (x, y, z) follows the state words */
     for (piece = 0; piece < 4; piece++) {
         srcX = *state++;
@@ -740,12 +744,12 @@ void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 6) / 7;
@@ -772,7 +776,7 @@ void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
     s16 *sinYaw;
     s16 *cosPitch;
     s16 *sinPitch;
-    struct Point1Local pt;
+    struct ModelPoint pt;
     struct PartObj *rec;
     s32 zoom;
     s32 zoomVel;
@@ -782,7 +786,7 @@ void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
     s32 i;
     s32 *py;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     s32 offX;
     s32 scaledX;
     s32 scaledZ;
@@ -796,13 +800,13 @@ void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
     zoom = *state++;
     zoomVel = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     rowCount = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, rowCount);
+    oam_list_rows_b(pt.oam, rowCount);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     for (i = 0; i < 8; i++) {
         offX = *state++;
         pt.x = offX;
@@ -857,12 +861,12 @@ void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     zoom += zoomVel;
     zoomVel = (zoomVel * 2) / 3;
@@ -876,14 +880,14 @@ void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
    obj->data (sprite scale, shrink speed), followed by the piece's offset (x, y, z). */
 void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     u32 *state;
     struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     s32 *py;
     s32 srcX;
     s32 pos;
@@ -895,13 +899,13 @@ void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
     spriteScale = *state++;
     shrinkSpeed = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, attr);
+    oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     for (piece = 0; piece < 1; piece++) {
         srcX = *state++;
         pt.x = srcX;
@@ -942,12 +946,12 @@ void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 27) / 28;
@@ -963,14 +967,14 @@ void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
    obj->data (sprite scale, shrink speed), followed by the piece's offset (x, y, z). */
 void obj_point1_rem_step21_2058(struct Point1Obj *obj)
 {
-    struct Point1Local pt;
+    struct ModelPoint pt;
     u32 *state;
     struct PartObj *rec;
     u32 attr;
     u32 modelSaved;
     s32 piece;
     s32 *pz;
-    u32 *pmodel;
+    struct OamNode **pmodel;
     s32 *py;
     s32 srcX;
     s32 pos;
@@ -982,13 +986,13 @@ void obj_point1_rem_step21_2058(struct Point1Obj *obj)
     spriteScale = *state++;
     shrinkSpeed = *state++;
     rec = obj->rec;
-    pt.model = rec->model;
+    pt.oam = rec->model;
     attr = block_flag_byte(rec);
     modelSaved = 0;
-    oam_list_rows_b((struct OamRow *)pt.model, attr);
+    oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
     pz = &pt.z;
-    pmodel = &pt.model;
+    pmodel = &pt.oam;
     for (piece = 0; piece < 1; piece++) {
         srcX = *state++;
         pt.x = srcX;
@@ -1029,12 +1033,12 @@ void obj_point1_rem_step21_2058(struct Point1Obj *obj)
         offset_words_camera(&pt.x, py, pz, 0);
         oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
         if (!modelSaved) {
-            pt.model = gModelCtx->model;
+            pt.oam = gModelCtx->oamCur;
             modelSaved = 1;
         }
     }
     if (modelSaved) {
-        gModelCtx->model = pt.model;
+        gModelCtx->oamCur = pt.oam;
     }
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 21) / 22;

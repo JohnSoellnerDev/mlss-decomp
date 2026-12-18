@@ -34,8 +34,8 @@ struct SpriteWorld
     u8 unk7C[324];
     u32 frames[8];
     u8 unk1E0[64];
-    struct SpriteEnt *slot220;
-    struct SpriteEnt *slot224;
+    struct ObjNode *slot220;
+    struct ObjNode *slot224;
     u8 unk228[16];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;

@@ -125,7 +125,7 @@ void spawn_slot_sprite(struct WaveObj *obj)
         effect_spawn_at(0x21C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         shooter = (struct WaveObj *)gWorld->slots[0];
         shot = (struct WaveObj *)((u8 *)shooter + 8);
-        sprite_entry_update((struct SpriteEnt *)shot->pose);
+        sprite_entry_update((struct ObjNode *)shot->pose);
         sprite_set_action((struct SpriteObj *)shot, 2, 0x40AE, 0);
         shot->x = obj->x - 0x2000;
         shot->y = obj->y;
@@ -520,7 +520,7 @@ void anim_track_slot(struct Actor *obj)
         if ((s16)obj->timer <= 0)
         {
             partner = (struct Actor *)((u8 *)gWorld->slots[0] + 8);
-            sprite_entry_update((struct SpriteEnt *)partner->sprite);
+            sprite_entry_update((struct ObjNode *)partner->sprite);
             partner->posX = obj->posX;
             partner->posY = obj->posY;
             partner->posZ = obj->posZ;

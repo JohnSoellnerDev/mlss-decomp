@@ -1522,7 +1522,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         place_part_in_slot(args[0], home->partId, home->homeX / 0x100, home->homeY / 0x100,
                            home->homeZ / 0x100, home->placeFlag, 0);
         run_slot_script(args[0]);
-        sprite_entry_update((struct SpriteEnt *)home->sprite);
+        sprite_entry_update((struct ObjNode *)home->sprite);
         break;
     case 1:
         slot = (struct SlotObj *)gWorld->slots[args[0]];

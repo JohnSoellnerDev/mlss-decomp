@@ -2,6 +2,7 @@
  * states, pair ring movement and the test-level check. */
 
 #include "global.h"
+#include "struct/obj_list_head.h"
 #include "struct/follow_obj.h"
 #include "struct/bits35_b.h"
 #include "struct/bits20_a.h"
@@ -2320,7 +2321,6 @@ void start_sub_pair_step(struct SceneObj *obj, s32 mode)
         obj->action12A = 0x11;
     }
 }
-extern u8 *gModelCtx;
 extern u16 gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 (palette shadow) */
 extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
@@ -2920,7 +2920,7 @@ static inline u32 test_flag_level(void)
 }
 
 /* Reads the level set by story flags 0x203-0x205 (1-3, 0 if none). For a level, when the entry at
- * gModelCtx + 0xC is kind 1 (and + 0xE kind 2) with sub-value 0, sets colour 1 of OBJ palette 0
+ * gModelCtx->palSlots[0] is kind 1 (and palSlots[1] kind 2) with sub-value 0, sets colour 1 of OBJ palette 0
  * (palette 1) in the palette shadow from gRomLevelTable[link mode * 3 + level - 1] and marks that
  * OBJ palette for upload (bit 0 / bit 1 of the first halfword of gSys). The link mode is bits 1-2
  * of gSys + 0x888. */
@@ -2929,7 +2929,7 @@ void apply_test_level(struct SceneObj *obj)
     u32 level;
     s32 index;
     u16 entry;
-    u8 *ctx;
+    struct ObjListHead *ctx;
     s32 pal0Bit;
     s32 pal1Bit;
 
@@ -2941,14 +2941,14 @@ void apply_test_level(struct SceneObj *obj)
     {
         index = index - 1;
         ctx = gModelCtx;
-        entry = *(u16 *)(ctx + 0xC);
+        entry = ctx->palSlots[0];
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
             u16 *color = &gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 */
             *color = gRomLevelTable[(gSys.linkMode * 3) + index];
             gSys.objPalDirty = pal0Bit | gSys.objPalDirty;
         }
-        entry = *(u16 *)(ctx + 0xE);
+        entry = ctx->palSlots[1];
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
             u16 *color = &gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 */

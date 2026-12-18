@@ -664,8 +664,8 @@ void obj_child_lost_recover(struct Actor *obj)
     {
         sound_stop_song(0x83);
         obj->owner->state = 0;
-        sprite_entry_update((struct SpriteEnt *)obj->sprite);
-        sprite_entry_update((struct SpriteEnt *)obj->owner->sprite);
+        sprite_entry_update((struct ObjNode *)obj->sprite);
+        sprite_entry_update((struct ObjNode *)obj->owner->sprite);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->timer--;
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);

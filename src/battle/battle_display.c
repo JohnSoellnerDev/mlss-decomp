@@ -32,6 +32,7 @@
 #include "system/interwork_glue.h"
 #include "struct/item_entry.h"
 #include "globals.h"
+#include "struct/obj_list_head.h"
 
 struct AnimObj
 {
@@ -1570,14 +1571,6 @@ struct Owner
     u16 flag18;
 };
 
-struct OamList
-{
-    u8 filler0[0x2];
-    u8 count;
-    u8 filler3[0x38 - 0x3];
-    struct OamNode *head;
-};
-
 struct Pic
 {
     s16 posX;
@@ -1638,7 +1631,6 @@ struct WorldEffect
     s16 unk14;
 };
 
-extern struct OamList *gModelCtx;
 extern u8 gOamTileTable[];
 /* Per list-window kind (WorldEffect.kind & 0xF): the box's tile column, tile row, width and
    height in tiles. */
@@ -1976,7 +1968,7 @@ void oam_link_slot_entries(void)
     s32 attrX;
     s32 tile;
 
-    entry = gModelCtx->head;
+    entry = gModelCtx->oamCur;
     for (i = 0; i < 5; i++)
     {
         slot = gWorld->table2FC[i];
@@ -2020,11 +2012,11 @@ void oam_link_slot_entries(void)
             entry->next = anchor;
             anchorPrev->next = entry;
             anchor->prev = entry;
-            gModelCtx->count++;
+            gModelCtx->oamUsed++;
             entry = next;
         }
     }
-    gModelCtx->head = entry;
+    gModelCtx->oamCur = entry;
 }
 
 /* Starts an object's motion: creates its motion task if it has none, clamps the offsets for this height
@@ -2526,7 +2518,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     {
         if ((*((u8 *)obj->pic + 0x12) & 0x20) != 0)
         {
-            sprite_entry_update((struct SpriteEnt *)obj->pic);
+            sprite_entry_update((struct ObjNode *)obj->pic);
         }
         picBits = (struct PicBits1F *)obj->pic;
         picBits->hi2 = 2;
@@ -3989,7 +3981,7 @@ void update_slot_display(u32 index)
     {
         if ((s16)rec->unk4 == 0x100)
         {
-            sprite_entry_update((struct SpriteEnt *)rec);
+            sprite_entry_update((struct ObjNode *)rec);
             obj->unk4 = clear_slot_entry;
         }
         else
@@ -4097,7 +4089,7 @@ void step_slot_object(struct Obj *obj)
             ((struct Bits12 *)&child->unk12)->b4 = 0;
             obj->unk4 = clear_slot_entry;
         }
-        sprite_entry_update((struct SpriteEnt *)child);
+        sprite_entry_update((struct ObjNode *)child);
     }
 }
 

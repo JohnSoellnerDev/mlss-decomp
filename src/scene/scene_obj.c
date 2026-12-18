@@ -75,7 +75,6 @@ struct Room
     void *taskSlot;             /* task slot (gTagTask) */
 };
 
-extern u8 *gModelCtx;
 extern const u8 gSceneObjClass[];
 struct MapObj;
 extern const u8 gTagTask[];

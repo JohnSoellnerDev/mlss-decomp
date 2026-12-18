@@ -1193,7 +1193,7 @@ void state_figure_land(struct Owner *owner)
         fig->link->flags.bits.mode = 1;
         widget = (struct Sprite *)spawn_obj_by_id(0x7003, fig->anim != -1, 0, 1);
         ((struct WorldView *)gWorld)->menuObj = (struct Widget *)widget;
-        sprite_entry_update((struct SpriteEnt *)widget);
+        sprite_entry_update((struct ObjNode *)widget);
         widget->x = 0x78;
         widget->y = 0x1C;
         language = ((u8 *)&gSys)[langOffset];
@@ -1220,7 +1220,7 @@ void state_figure_land(struct Owner *owner)
         }
         widget = (struct Sprite *)spawn_obj_by_id((u16)labelId, 0, 0, 1);
         gWorld->obj36C = (struct Widget *)widget;
-        sprite_entry_update((struct SpriteEnt *)widget);
+        sprite_entry_update((struct ObjNode *)widget);
         widget->x = 0x78;
         widget->y = 0x40;
         widget->flags.bits.bit4 = 1;
@@ -1936,7 +1936,7 @@ void state_draw_value_step(struct Owner *owner)
     if (owner->timer > 9)
     {
         sprite = (struct Sprite *)spawn_obj_by_id(0x7003, 8, 0, 1);
-        sprite_entry_update((struct SpriteEnt *)sprite);
+        sprite_entry_update((struct ObjNode *)sprite);
         sprite->x = 0xB8;
         sprite->y = rowY + 0xA;
         sprite->unkE = 0;
@@ -2710,7 +2710,7 @@ void state_marker_show(struct Owner *owner)
         sprite_set_action((struct SpriteObj *)((u8 *)hero + 8), 0, gWorld->hero33F ? 0x2067 : 0x2038, 0);
         marker = (struct Sprite *)spawn_obj_by_id(0x8004, 3, 2, 0);
         owner->sprite = marker;
-        sprite_entry_update((struct SpriteEnt *)marker);
+        sprite_entry_update((struct ObjNode *)marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->x;
         if (x < 0)
@@ -2784,7 +2784,7 @@ void state_marker_place_hero(struct Owner *owner)
 
         /* signedTimer is 0 here */
         obj_load_record((struct RecObj *)marker, 1, -1, (void (*)(void *, s32))0, signedTimer);
-        sprite_entry_update((struct SpriteEnt *)marker);
+        sprite_entry_update((struct ObjNode *)marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->x;
         if (x < 0)
@@ -2855,7 +2855,7 @@ void state_marker_text_place(struct Owner *owner)
         }
         keep = -1;
         obj_load_record((struct RecObj *)marker, 6, keep, (void (*)(void *, s32))0, 0);
-        sprite_entry_update((struct SpriteEnt *)marker);
+        sprite_entry_update((struct ObjNode *)marker);
         x = ((struct Pos38 *)body)->x;
         if (x < 0)
         {
@@ -2903,7 +2903,7 @@ void state_marker_gfx_place(struct Owner *owner)
         obj_setup_load((struct SpriteObj *)marker, 0x8004);
         /* signedTimer is 0 here */
         obj_load_record((struct RecObj *)marker, 0, -1, (void (*)(void *, s32))0, signedTimer);
-        sprite_entry_update((struct SpriteEnt *)marker);
+        sprite_entry_update((struct ObjNode *)marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->x;
         if (x < 0)
@@ -3056,7 +3056,7 @@ void state_menu_build(struct Owner *owner)
 
         menu = (struct Sprite *)spawn_obj_by_id(0x7009, gSys.lang, 0, 1);
         ((struct WorldView *)gWorld)->menuObj = (struct Widget *)menu;
-        sprite_entry_update((struct SpriteEnt *)menu);
+        sprite_entry_update((struct ObjNode *)menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
         menu->unkE = 0;

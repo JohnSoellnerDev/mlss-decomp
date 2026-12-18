@@ -17,7 +17,7 @@
 #include "struct/record_source.h"
 
 
-/* ObjListHead.slots0C: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
+/* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
@@ -627,7 +627,7 @@ static inline u16 free_slots_matching(struct ObjListHead *list, u32 group, u32 i
     u32 kindField;
     u32 idField;
 
-    slots = list->slots0C;
+    slots = list->palSlots;
     mask = 0;
     for (i = list->unk04; i < 16; i++)
     {
@@ -657,7 +657,7 @@ u16 free_matching_slots_1930(u32 slotIndex)
     u16 freedMask;
 
     list = &gObjLists;
-    slots = list->slots0C;
+    slots = list->palSlots;
     freedMask = 0;
     if (slots[slotIndex] != OBJ_SLOT_FREE)
     {
