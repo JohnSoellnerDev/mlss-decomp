@@ -43,16 +43,6 @@ struct TweenObj
     s32 unk2C; /* frames done */
 };
 
-static inline s32 tween_term2(s32 from, s32 to, s32 n, s32 t)
-{
-    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((from * -3 + to * 3) * t, n) * t, n);
-}
-
-static inline s32 tween_term3(s32 from, s32 to, s32 n, s32 t)
-{
-    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((from - to) * 2 * t, n) * t, n) * t, n);
-}
-
 /* Linear from `from` to `to` over n frames, at frame t. */
 static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
 {
@@ -912,8 +902,6 @@ void obj_init_children_classes(struct BigObj **children, u8 flagged)
 
 u32 obj_tween_step(struct TweenObj *obj)
 {
-    s32 a[2];
-
     switch (obj->unk24)
     {
     case 0:
@@ -924,36 +912,8 @@ u32 obj_tween_step(struct TweenObj *obj)
             obj->unk24 = 0;
             return 1;
         }
-        {
-            s32 from = obj->unk10;
-            s32 to = obj->unk8;
-            s32 n = obj->unk28;
-            s32 t = obj->unk2C;
-
-            if (n <= 0)
-                n = 1;
-            if (t < 0)
-                t = 0;
-            if (t > n)
-                t = n;
-            a[0] = tween_term2(from, to, n, t);
-            obj->unk0 = a[0] + tween_term3(from, to, n, t) + from;
-        }
-        {
-            s32 from = obj->unk14;
-            s32 to = obj->unkC;
-            s32 n = obj->unk28;
-            s32 t = obj->unk2C;
-
-            if (n <= 0)
-                n = 1;
-            if (t < 0)
-                t = 0;
-            if (t > n)
-                t = n;
-            a[1] = tween_term2(from, to, n, t);
-            obj->unk4 = a[1] + tween_term3(from, to, n, t) + from;
-        }
+        obj->unk0 = tween_ease(obj->unk10, obj->unk8, obj->unk28, obj->unk2C);
+        obj->unk4 = tween_ease(obj->unk14, obj->unkC, obj->unk28, obj->unk2C);
         break;
     case 2:
         if (++obj->unk2C > obj->unk28)
@@ -965,11 +925,8 @@ u32 obj_tween_step(struct TweenObj *obj)
         obj->unk4 = tween_lerp(obj->unk14, obj->unkC, obj->unk28, obj->unk2C);
         break;
     }
-    do
-    {
-        obj->unk18 = obj->unk0 >> 8;
-        obj->unk1C = obj->unk4 >> 8;
-    } while (0);
+    obj->unk18 = obj->unk0 >> 8;
+    obj->unk1C = obj->unk4 >> 8;
     return 0;
 }
 

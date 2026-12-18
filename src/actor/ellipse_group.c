@@ -587,7 +587,6 @@ void start_script_step(struct Actor *body)
     s32 root;
     u8 angle;
     s32 signedAngle;
-    register s16 stepEnd asm("r1");
 
     pos = 0;
     scriptsToSkip = body->param9C;
@@ -621,18 +620,12 @@ void start_script_step(struct Actor *body)
     if ((s16)body->dy < 0)
     {
         angle = body->targetX / 0x100;
-        stepEnd = 0x80;
-        if (angle <= 0x80)
-            stepEnd = -0x80;
-        body->dx = stepEnd;
+        body->dx = angle <= 0x80 ? -0x80 : 0x80;
     }
     else
     {
         signedAngle = (s8)(body->targetX / 0x100);
-        stepEnd = 0x80;
-        if (signedAngle < 0)
-            stepEnd = 0x180;
-        body->dx = stepEnd;
+        body->dx = signedAngle < 0 ? 0x180 : 0x80;
     }
     body->targetY = (s16)body->dy << 3;
     body->state = (void (*))(u32)move_base_toward_target;

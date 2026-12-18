@@ -8,6 +8,7 @@
 #include "struct/half_bit0.h"
 #include "struct/cand_mgr.h"
 #include "struct/pose_bits11.h"
+#include "struct/pose_flip_bits.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
@@ -476,10 +477,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->child = obj;
     follower->motionStart = row;
     followerPose = follower->sprite;
-    {
-        register u32 flags asm("r0") = obj->sprite->mirror;
-        ((struct PoseBits11 *)&followerPose->mirror)->bit6 = (flags << 25) >> 31;
-    }
+    ((struct PoseFlipBits *)&followerPose->mirror)->flipX = ((struct PoseFlipBits *)&obj->sprite->mirror)->flipX;
     ((struct HalfBit0 *)&follower->flags)->bit0 = 1;
     follower->anim = obj->anim;
     follow = effect_follow;
