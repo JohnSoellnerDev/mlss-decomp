@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "struct/flag_bits56.h"
 #include "struct/actor.h"
+#include "struct/world_part.h"
 
 
 
@@ -149,13 +150,6 @@ struct PartyHero
     u16 unk14; /* gets the battle object's unkFC */
     u8 filler16[0x3C - 0x16];
 };
-
-struct WorldPart
-{
-    u8 filler0[0xFC];
-    s16 fc;
-};
-
 
 
 /* gWorkBuf at the end of a battle */
@@ -284,12 +278,12 @@ void world_mode_step(struct StateOwner *owner)
         steps = (u8)((world->heroSel & 0x7F) / 3) + 1;
         world->phase8 = steps | (steps << 2);
         part = *(struct WorldPart **)(actor + 0x28);
-        fc = part->fc;
+        fc = part->unkFC;
         if ((gWorld->flags2BF.byte >> 6) <= 1)
             step = ((struct WorldView *)gWorld)->table1B8[gWorld->heroSel * 24 + 0x10];
         else
             step = ((struct WorldView *)gWorld)->table1B8[gWorld->heroSel * 24 + 0x11];
-        part->fc = fc - step;
+        part->unkFC = fc - step;
     }
     else
     {

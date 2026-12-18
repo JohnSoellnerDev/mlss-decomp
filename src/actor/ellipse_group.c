@@ -467,9 +467,9 @@ void place_chain_nodes(struct Actor *body)
     step = 4;
     do
     {
-        node->unk4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
+        node->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
         node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->unkC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
+        node->height = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
         node = node->next;
         step--;
     } while (--i >= 0);
@@ -491,9 +491,9 @@ void place_chain_nodes(struct Actor *body)
     step = 3;
     do
     {
-        node->unk4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
+        node->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
         node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->unkC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
+        node->height = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
         node = node->next;
         step--;
     } while (--i >= 0);
@@ -851,17 +851,17 @@ void place_members_on_orbit(struct Actor *body)
         }
         if (n == 9)
         {
-            node->unk4 = leader->baseX;
+            node->x = leader->baseX;
             node->y = leader->baseY;
         }
         else if (n == 19)
         {
-            node->unk4 = body->baseX;
+            node->x = body->baseX;
             node->y = body->baseY;
         }
         else
         {
-            node->unk4 = node->next->unk4;
+            node->x = node->next->x;
             node->y = node->next->y;
         }
         node = node->next;

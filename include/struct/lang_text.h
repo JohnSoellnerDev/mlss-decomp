@@ -7,7 +7,7 @@
  * ARRAY_REF, which loads the table's address before the language. */
 struct LangText
 {
-    u32 text[5];
+    u8 *text[5];
 };
 
 #endif // GUARD_STRUCT_LANG_TEXT_H

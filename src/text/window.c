@@ -2003,7 +2003,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     void *tiles;
     struct Sys *sys;
     u32 lang_idx;
-    u32 text_ptr;
+    u8 *text_ptr;
     const u8 *box_sizes;
     s32 margin;
     u16 box_w;
@@ -2055,7 +2055,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     box_sizes = gLangBoxSizes;
     box_w = *(const u16 *)(box_sizes + (sys->lang << 2));
     text_printer_setup(obj->unk30, obj->unk24, box_w, 0, 0, 0, 1, 2, 5, 0);
-    text_set_string(obj->unk30, 0, 0x48, (void *)(text_ptr + 2));
+    text_set_string(obj->unk30, 0, 0x48, text_ptr + 2);
     do
     {
         struct VoiceTrack *track = obj->unk30;

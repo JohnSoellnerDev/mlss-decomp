@@ -14,17 +14,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/save_ctl.h"
-
-
-struct AnimTask
-{
-    u8 filler0[0x18];
-    const u8 *unk18;
-    void *unk1C;
-    u16 unk20;
-    u8 filler22[6];
-    u8 unk28;
-};
+#include "struct/anim_task.h"
 
 struct Flag1
 {
@@ -776,10 +766,10 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
     task->unk1C = glyphs;
     gRamDecompressRoutine(gFontGlyphParts, glyphs);
     task->unk20 = 0;
-    task->filler22[0] = 0;
-    task->filler22[1] = 0;
-    task->filler22[2] = 0;
-    task->filler22[3] = 0;
+    task->unk22[0] = 0;
+    task->unk22[1] = 0;
+    task->unk22[2] = 0;
+    task->unk22[3] = 0;
     ((struct Flag0 *)&task->unk28)->b0 = 0;
     return task;
 }

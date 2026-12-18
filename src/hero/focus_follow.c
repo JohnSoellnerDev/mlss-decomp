@@ -190,7 +190,7 @@ void orbit_nodes_a(struct Actor *body)
     {
         angle = orbit_node_angle(i, 5);
         cosT = gCosineTable[angle & 0xFF];
-        node->unk4 = body->targetX + radius * (cosT / 0x40);
+        node->x = body->targetX + radius * (cosT / 0x40);
         sinT = gSineTable[angle & 0xFF];
         prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
@@ -354,7 +354,7 @@ void orbit_nodes_b(struct Actor *body)
         angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
         base = &body->targetX;
-        node->unk4 = *base + radius * (cosT / 0x40);
+        node->x = *base + radius * (cosT / 0x40);
         sinT = gSineTable[angle & 0xFF];
         prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;
@@ -514,7 +514,7 @@ void orbit_nodes_c(struct Actor *body)
         angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
         base = &body->targetX;
-        node->unk4 = *base + radius * (cosT / 0x40);
+        node->x = *base + radius * (cosT / 0x40);
         sinT = gSineTable[angle & 0xFF];
         prod = radius * (sinT / 0x40);
         node->y = *cy + prod / 2;

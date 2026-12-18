@@ -31,6 +31,7 @@
 #include "globals.h"
 #include "struct/obj_bit5.h"
 #include "struct/point_xy.h"
+#include "struct/lang_text.h"
 
 
 /* A sprite that slides in from the left, holds, then slides out to the right (obj_anim_fall_step). */
@@ -357,11 +358,6 @@ struct TransWindow
     u16 unkA2;
 };
 
-/* gText + 0x11C518: a text per language (gSys[0x8C0]) */
-struct LangText
-{
-    const void *text[1];
-};
 
 /* the game's flag word as a struct field: `*(u16 *)(game + GAME_FLAGS) |= 4` swaps the registers */
 struct GameFlagsView
@@ -472,7 +468,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
 
             ((struct TransWindow *)*win)->unkA2 = valA2;
         }
-        win_set_layout(*win, (u8 *)((const struct LangText *)(gText + 0x11C518))->text[gSys.lang], 0x35, 0x3D);
+        win_set_layout(*win, ((const struct LangText *)(gText + 0x11C518))->text[gSys.lang], 0x35, 0x3D);
         obj->state++;
         break;
 

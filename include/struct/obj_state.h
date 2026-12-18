@@ -26,7 +26,7 @@ struct ObjState
     s16 boxY0;
     s16 boxX1;
     s16 boxY1;
-    u8 filler1B0[0x1B2 - 0x1B0];
+    u16 blankTile;
     u8 slotMask;
     u8 unk1B3;
     u8 unk1B4;

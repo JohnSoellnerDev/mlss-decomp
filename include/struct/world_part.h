@@ -22,7 +22,9 @@ struct WorldPart
     s32 homeZ;
     u8 fillerE4[0xF6 - 0xE4];
     s16 unkF6; /* nonzero: put back at home by world_begin_scene */
-    u8 fillerF8[0x10E - 0xF8];
+    u8 fillerF8[0xFC - 0xF8];
+    s16 unkFC;
+    u8 fillerFE[0x10E - 0xFE];
     u16 unk10E;
 };
 

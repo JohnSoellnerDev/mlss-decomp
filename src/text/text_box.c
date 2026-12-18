@@ -18,6 +18,7 @@
 #include "struct/slot_rect_u.h"
 #include "struct/slot_rec_flags12.h"
 #include "struct/slot_rec.h"
+#include "struct/obj_state.h"
 
 extern const u8 gTextObjTag[];
 extern const u8 gTextTableTag[];
@@ -824,36 +825,6 @@ u16 text_layer_step(struct TextHolder *holder)
     return drawn;
 }
 
-struct ObjState
-{
-    u8 filler0[0x34];
-    struct SlotRect slots[4];
-    u8 filler164[0x184 - 0x164];
-    u8 *map;
-    u16 *header;
-    u16 *hofs;
-    u16 *vofs;
-    u32 unk194;
-    u16 prevX;
-    u16 prevY;
-    u16 wallX;
-    u16 wallY;
-    u16 velX;
-    u16 velY;
-    u16 posX;
-    u16 posY;
-    s16 boxX0;
-    s16 boxY0;
-    s16 boxX1;
-    s16 boxY1;
-    u16 fillValue;
-    u8 slotMask;
-    u8 unk1B3;
-    u8 unk1B4;
-    u8 filler1B5[0x1B8 - 0x1B5];
-    u8 flags;
-};
-
 struct FlagBits8
 {
     u8 lo2 : 2;
@@ -882,7 +853,7 @@ struct BoxEnt
 static inline void fill_map_row(struct ObjWithState *obj, u16 y, u16 x, u8 xEnd)
 {
     for (; x < xEnd; x++)
-        ((u16 *)obj->state->map)[(y << 5) + x] = obj->state->fillValue;
+        ((u16 *)obj->state->map)[(y << 5) + x] = obj->state->blankTile;
 }
 
 void clear_active_slot_rects(struct ObjWithState *obj)

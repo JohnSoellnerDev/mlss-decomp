@@ -53,6 +53,8 @@
 #include "globals.h"
 #include "struct/actor.h"
 #include "struct/level_exp.h"
+#include "struct/mode_block.h"
+#include "struct/orbit_node.h"
 
 
 /* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
@@ -2111,13 +2113,6 @@ struct Pos38
     s32 z;
 };
 
-struct OrbitNode
-{
-    struct OrbitNode *next;
-    s32 x;
-    u8 filler8[0x4];
-    s32 y;
-};
 
 /* what sprite_node_take hands out: draws the root's sprite at each node of its chain */
 struct OrbitLink
@@ -2133,7 +2128,7 @@ struct OrbitRoot
     struct OrbitLink *link;
     struct Sprite *sprite;
     struct OrbitNode head;
-    u8 filler1C[0x38 - 0x1C];
+    u8 filler28[0x38 - 0x28];
     s32 posX;
     s32 posY;
     s32 posH;
@@ -2353,7 +2348,7 @@ void state_build_hero_sprites(struct Owner *owner)
     orbit->sprite->unk1F &= 0x3F;
     orbit->scale = 0x30;
     orbit->head.x += (gCosineTable[0] / 0x40) * orbit->scale;
-    orbit->head.y += (gSineTable[0] / 0x40) * orbit->scale;
+    orbit->head.height += (gSineTable[0] / 0x40) * orbit->scale;
     orbitLink = (struct OrbitLink *)sprite_node_take();
     orbit->link = orbitLink;
     orbitLink->sprite = orbit->sprite;
@@ -2391,7 +2386,7 @@ void state_orbit_sprites(struct Owner *owner)
         scale = &chain->scale;
         centerX = ((s32)(obj_last_x((struct MapObj *)gWorld->focus24C) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
-        node->y = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
+        node->height = (gSineTable[angle & 0xFF] / 0x40) * *scale + 0x5000;
         node = node->next;
     }
     if (chain->scale > 159)
@@ -3199,12 +3194,6 @@ void state_menu_alloc_scene(struct Owner *owner)
         owner->state = state_menu_clear_vram;
     }
 }
-
-struct ModeBlock
-{
-    u8 filler0[0xA];
-    u8 mode;
-};
 
 struct SavedList
 {

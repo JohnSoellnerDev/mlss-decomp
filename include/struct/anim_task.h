@@ -14,7 +14,7 @@ struct AnimTask
     const u8 *unk18;
     void *unk1C;
     u16 unk20;
-    u8 filler22[0x28 - 0x22];
+    u8 unk22[6];
     u8 unk28;
     u8 filler29[0x2C - 0x29];
 };
