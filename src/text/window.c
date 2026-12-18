@@ -340,8 +340,6 @@ extern const u8 gTextboxObjPaletteA[];
 extern const u8 gTextboxObjPaletteB[];
 extern const u8 gPaletteRomA[];
 extern const u8 gPaletteRomB[];
-extern u16 gBg0HOfsShadow;
-extern u16 gBldCntShadow;
 extern u16 gBgPaletteShadow;
 
 struct BoxFlags
@@ -1607,7 +1605,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   u16 *map;
   u8 *row8;
   vu16 *p;
-  u16 *q;
+  vu16 *q;
   s32 i;
   s32 channel;
   u32 lang;
@@ -2028,7 +2026,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     u16 box_w;
     u16 *tilemap;
     vu16 *p;
-    u16 *q;
+    vu16 *q;
     void *aligned_gfx;
     u16 tile_num;
     s32 x;

@@ -10,7 +10,6 @@
 #include "globals.h"
 
 
-extern u16 gBldCntShadow[];
 extern const u8 gFadeClass[];
 extern const u8 gTaskRemoveClass[];
 extern const u8 gHeapTagHdrw[];
@@ -103,7 +102,7 @@ void fade_end(struct Fade *fade)
 {
     register vu16 *shadow asm("r1");
 
-    shadow = gBldCntShadow;
+    shadow = &gBldCntShadow;
     *shadow = fade->unk2C;
     shadow += 2;
     *shadow = fade->unk2A;
@@ -143,7 +142,7 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
     task->owner14 = obj;
     obj->unk28 = 0;
     obj->unk2E = 0x1000;
-    shadow = gBldCntShadow;
+    shadow = &gBldCntShadow;
     obj->unk2C = *shadow;
     *shadow = 0xFF;
     shadow += 2;

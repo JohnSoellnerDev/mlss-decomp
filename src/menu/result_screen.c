@@ -1376,7 +1376,6 @@ void state_slide_back(struct Owner *owner)
     }
 }
 
-extern u16 gBg3HOfsShadow[]; /* BG3 scroll shadow (x, y) */
 /* Level-up results, the step that builds the stat list: slides the panel and its digits in while the timer runs,
  * then, once it's done, draws the result map and creates one display entry per stat (new value, gain since
  * before the level-up), and moves on to state_map_copy_and_list. */
@@ -1397,7 +1396,7 @@ void state_create_result_entries(struct Owner *owner)
     world->menuObj->unk0 -= 3;
     world->digitObj->unk12 -= 3;
     world->obj36C->unk0 -= 3;
-    gBg3HOfsShadow[0] += 3;
+    gBg3HOfsShadow += 3;
     owner->timer -= 3;
     overshoot = owner->timer - 0x18;
     if (overshoot > 0)
@@ -1408,11 +1407,11 @@ void state_create_result_entries(struct Owner *owner)
         world->menuObj->unk0 -= overshoot;
         world->digitObj->unk12 -= overshoot;
         world->obj36C->unk0 -= overshoot;
-        gBg3HOfsShadow[0] += overshoot;
+        gBg3HOfsShadow += overshoot;
         owner->timer -= overshoot;
     }
     owner->timer = 0;
-    gBg3HOfsShadow[0] = 0;
+    gBg3HOfsShadow = 0;
     clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
     if (fig->anim == -1)
         copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
@@ -3370,12 +3369,12 @@ void state_menu_scroll_begin(struct Owner *owner)
    frames in state_menu_scroll_wait with the scroll step reset. */
 void state_menu_clear_vram(struct Owner *owner)
 {
-    vu16 *bg = (vu16 *)&gBg2CntShadow;
+    vu16 *bg = &gBg2CntShadow;
 
     *bg |= 1;
     bg += 8;
-    *(vu16 *)&gBg3VOfsShadow = 0;
-    *bg = *(vu16 *)&gBg3VOfsShadow;
+    gBg3VOfsShadow = 0;
+    *bg = gBg3VOfsShadow;
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x11111111, (void *)0x06008000, 0x20);
     owner->timer = 0x40;
     owner->scrollStep = 0;
@@ -3677,7 +3676,7 @@ void state_map_copy_and_list(struct Owner *owner)
 {
     void *mapSrc;
 
-    gBg3HOfsShadow[0] = 0;
+    gBg3HOfsShadow = 0;
     mapSrc = gWorld->slot4;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
                       (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9200);

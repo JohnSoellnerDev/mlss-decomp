@@ -482,10 +482,6 @@ extern const struct ItemEntry gItemTable[];
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
 
 /* Shadows of the display registers, copied to the hardware each frame. */
-extern u16 gBg0HOfsShadow; /* BG0HOFS, followed by the other scroll registers */
-extern u16 gBg1HOfsShadow; /* BG1HOFS */
-extern u16 gWin0HShadow; /* WIN0H, followed by WIN1H, WIN0V, WIN1V, WININ, WINOUT */
-extern u16 gWin0VShadow; /* WIN0V */
 extern u8 window_irq_callback[];
 
 
@@ -655,7 +651,7 @@ void menu_transition_step(struct MenuScreen *obj)
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0x60;
     {
-        vu16 *cnt = (vu16 *)&gBg3CntShadow;
+        vu16 *cnt = &gBg3CntShadow;
 
         *cnt = ((obj->bg3Base >> 11) << 8) | 3;
         cnt--;
@@ -706,7 +702,7 @@ void menu_transition_step(struct MenuScreen *obj)
         {
         case 1:
             obj->transState = 2;
-            win = (vu16 *)&gWin0HShadow;
+            win = &gWin0HShadow;
             *win = 0x849;
             win += 2;
             *win = 0x1051;
@@ -742,7 +738,7 @@ void menu_transition_step(struct MenuScreen *obj)
         {
         case 1:
             obj->transState = 3;
-            win = (vu16 *)&gWin0HShadow;
+            win = &gWin0HShadow;
             *win = 0x849;
             win += 2;
             *win = 0x1051;
@@ -817,8 +813,8 @@ void menu_transition_step(struct MenuScreen *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        *(vu16 *)&gBg3CntShadow = ((obj->bg3Base >> 11) << 8) | 3;
-        cnt = (vu16 *)&gBg2CntShadow;
+        gBg3CntShadow = ((obj->bg3Base >> 11) << 8) | 3;
+        cnt = &gBg2CntShadow;
         *cnt = ((obj->layers[1].charBase >> 11) << 8) | 0xA;
         cnt--;
         *cnt = (((obj->layers[2].charBase >> 11) & 0x1F) << 8) | 0xA;
@@ -838,12 +834,12 @@ void menu_transition_step(struct MenuScreen *obj)
 
     if (test_flag(gSaveData + 0x38C, 0, 0x226))
     {
-        ofs = (vu16 *)&gBg0HOfsShadow;
+        ofs = &gBg0HOfsShadow;
         *ofs = (u8)(u16)obj->layers[3].x;
         ofs++;
         *ofs = (u8)(u16)obj->layers[3].pos;
     }
-    ofs = (vu16 *)&gBg1HOfsShadow;
+    ofs = &gBg1HOfsShadow;
     *ofs = (u8)(u16)obj->layers[2].x;
     ofs++;
     *ofs = (u8)(u16)obj->layers[2].pos;

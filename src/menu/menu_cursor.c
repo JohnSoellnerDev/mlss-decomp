@@ -541,7 +541,6 @@ struct Party
 extern struct Party *gParty;
 extern const struct ItemEntry gItemTable[];
 extern const struct IconPair gIconPtrs;
-extern u16 gBg1CntShadow;  /* BG1CNT shadow */
 
 struct ObjNode;
 
@@ -1279,7 +1278,6 @@ struct SlotGroup
     u8 filler0[8];
     void *lists[5];
 };
-extern u16 gWin0HShadow[];
 
 u32 obj_sprite_state_step(u8 *obj)
 {
@@ -1304,7 +1302,7 @@ u32 obj_sprite_state_step(u8 *obj)
         u16 blend[1];
       } *) obj)->blend[0] = 0x3E40;
       {
-        vu16 *win = (vu16 *) gWin0HShadow;
+        vu16 *win = &gWin0HShadow;
         register u32 v asm("r0");
         v = 0xF0;
         *win = v;
@@ -1354,7 +1352,7 @@ u32 obj_sprite_state_step(u8 *obj)
         obj_load_record(*((void **) (obj + 0x3C)), (*form) + 1, -1, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
         {
-          register u16 *reg asm("r3") = &gBg2CntShadow;
+          register vu16 *reg asm("r3") = &gBg2CntShadow;
           *reg = ((((struct 
           {
             u8 filler0[0x1C8];

@@ -1386,7 +1386,6 @@ void decompress_routine_tail(void);
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
 
-extern u16 gBg2HOfsShadow;
 void save_screen_task(struct ScreenObj *obj)
 {
     s32 i;
@@ -1453,7 +1452,7 @@ void save_screen_task(struct ScreenObj *obj)
         *ofs = 0;
         ofs += 1;
         *ofs = 0;
-        *(vu16 *)&gBg2HOfsShadow = *(ofs += 2) = 0;
+        gBg2HOfsShadow = *(ofs += 2) = 0;
         ofs = &gBg3VOfsShadow;
         *ofs = 0;
         ofs -= 1;
@@ -2869,8 +2868,6 @@ struct MenuVtbl
     u8 filler0[8];
     struct MenuVtSlot step8;
 };
-extern u16 gWin0HShadow; /* WIN0H shadow */
-extern u16 gWin0VShadow; /* WIN0V shadow */
 
 /* The area entry the selected save slot was written in. */
 static inline u16 save_area_entry(u8 *image)
@@ -3732,7 +3729,7 @@ u32 save_menu_update(struct SaveMenu *menu)
             REG_WIN0H = (0x20 << 8) | (menu->width2 + 0x20);
             REG_WIN0V = 0x8090;
           }
-          win = (vu16 *) (&gWinInShadow);
+          win = &gWinInShadow;
           *win = 0x1E;
           win++;
           *win = 0x1F;
@@ -3743,7 +3740,7 @@ u32 save_menu_update(struct SaveMenu *menu)
           if (menu->unkB0 & 6)
         {
           gWin0HShadow = ((menu->unkB4 + 0x20) << 8) | (menu->unkB4 + 0x20);
-          win = (vu16 *) (&gWin0VShadow);
+          win = &gWin0VShadow;
           *win = 0x8090;
           win += 2;
           *win = 0x1E;

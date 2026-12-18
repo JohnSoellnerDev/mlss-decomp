@@ -857,7 +857,6 @@ struct BigObj;
 
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
-extern u16 gBldCntShadow[];
 struct Timer;
 
 struct HudSprite
@@ -1856,7 +1855,7 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
 {
     struct SlotLink *link;
     struct Sys *sys;
-    u16 *blend;
+    vu16 *blend;
 
     rand_scaled(0, 2);
     switch (obj->state)
@@ -1890,7 +1889,7 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
     case 7:
         palette_fill(0);
         slot_reset(0);
-        blend = gBldCntShadow; /* BLDCNT shadow, then BLDY */
+        blend = &gBldCntShadow; /* BLDCNT shadow, then BLDY */
         *blend = 0;
         blend += 2;
         *blend = 0;

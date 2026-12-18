@@ -3475,7 +3475,7 @@ void create_status_objects(void)
             gWorld->timerObj->unkC = windowLine;
             windowLine->unk16 = gBg2VOfsShadow;
             {
-                register vu16 *win asm("r1") = (vu16 *)&gWinInShadow;
+                register vu16 *win asm("r1") = &gWinInShadow;
                 *win = 0x3F3F;
                 win++;
                 *win = 0x3F3B;
@@ -4613,7 +4613,7 @@ void bg_slide_out(struct Obj *obj)
     else
     {
         REG_BG2VOFS = gBg2VOfsShadow + offset;
-        REG_BG3VOFS = *(vu16 *)&gBg3VOfsShadow + obj->unk14;
+        REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
     }
 }
 
@@ -4721,8 +4721,8 @@ void timer_window_setup(struct Obj *obj)
     *hofs = left | (((s32)(s16)obj->unk16 - 6) << 16);
     *(vu32 *)REG_ADDR_WININ = 0x3F3B3F3F;
     *(vu32 *)REG_ADDR_WIN0H = 0x7FF07FF0;
-    *(vu32 *)REG_ADDR_WIN0V = (*(vu16 *)&gBg2VOfsShadow + 0x99) | ((*(vu16 *)&gBg2VOfsShadow + 0x8E) << 8)
-        | (((*(vu16 *)&gBg2VOfsShadow + 0x99) | ((*(vu16 *)&gBg2VOfsShadow + 0x8E) << 8)) << 16);
+    *(vu32 *)REG_ADDR_WIN0V = (gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8)
+        | (((gBg2VOfsShadow + 0x99) | ((gBg2VOfsShadow + 0x8E) << 8)) << 16);
 }
 
 /* Slides the voice-message panel up 3 units a frame until it reaches the BG2 scroll (gBg2VOfsShadow,
@@ -4732,9 +4732,9 @@ void voice_message_step(struct Obj *obj)
     struct Obj *child = obj->unkC;
 
     child->unk16 -= 3;
-    if (*(vu16 *)&gBg2VOfsShadow - 0xF > (s16)child->unk16)
+    if (gBg2VOfsShadow - 0xF > (s16)child->unk16)
     {
-        child->unk16 = *(vu16 *)&gBg2VOfsShadow - 0xF;
+        child->unk16 = gBg2VOfsShadow - 0xF;
         start_voice_message((struct Owner *)obj);
         obj->unk4 = child_slide_to_bg2;
     }
@@ -4780,7 +4780,7 @@ void start_timer_display(void)
         gWorld->timerObj->unkC = windowLine;
         windowLine->unk16 = gBg2VOfsShadow;
         {
-            register vu16 *win asm("r1") = (vu16 *)&gWinInShadow;
+            register vu16 *win asm("r1") = &gWinInShadow;
             *win = 0x3F3F;
             win++;
             *win = 0x3F3B;
@@ -5170,8 +5170,8 @@ void bg_slide_in(struct Obj *obj)
         release_slot4_pair();
         obj->unkC = (struct Obj *)bg_slide_offset_callback;
     }
-    REG_BG2VOFS = *(vu16 *)&gBg2VOfsShadow + obj->unk14;
-    REG_BG3VOFS = *(vu16 *)&gBg3VOfsShadow + obj->unk14;
+    REG_BG2VOFS = gBg2VOfsShadow + obj->unk14;
+    REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
 }
 
 /* Slides the voice-message panel's child 3 units a frame toward the BG2 scroll (gBg2VOfsShadow, the RAM
@@ -5181,9 +5181,9 @@ void child_slide_to_bg2(struct Obj *obj)
     struct Obj *child = obj->unkC;
 
     child->unk16 += 3;
-    if ((s16)child->unk16 > *(vu16 *)&gBg2VOfsShadow)
+    if ((s16)child->unk16 > gBg2VOfsShadow)
     {
-        child->unk16 = *(vu16 *)&gBg2VOfsShadow;
+        child->unk16 = gBg2VOfsShadow;
         obj->unk4 = scroll_text_step;
     }
 }
@@ -5209,7 +5209,7 @@ void countdown_world_counter(struct Obj *obj)
 /* Scrolls BG2 and BG3 vertically: each RAM scroll copy plus the object's slide (unk14). Then clears the object's handler (unk4). */
 void bg_slide_offset_callback(struct Obj *obj)
 {
-    REG_BG2VOFS = *(vu16 *)&gBg2VOfsShadow + obj->unk14;
-    REG_BG3VOFS = *(vu16 *)&gBg3VOfsShadow + obj->unk14;
+    REG_BG2VOFS = gBg2VOfsShadow + obj->unk14;
+    REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
     obj->unk4 = 0;
 }

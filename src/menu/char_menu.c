@@ -448,8 +448,6 @@ extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
-extern u16 gWin0HShadow;   /* WIN0H shadow */
-
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
  * menu object and animation record. screen_obj_destroy is its destructor. */

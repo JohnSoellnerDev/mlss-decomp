@@ -748,8 +748,6 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
 
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
-extern u16 gBldCntShadow;
-extern u16 gBg1CntShadow;
 extern u16 gBgPaletteShadow;
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -826,7 +824,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         vu16 *reg;
         register vu16 *shadow asm("r2");
 
-        shadow = (vu16 *)&gBldCntShadow;
+        shadow = &gBldCntShadow;
         *shadow = 0xDF;
         reg = (vu16 *)0x04000050;
         *reg = *shadow;
@@ -1813,9 +1811,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
 }
 
 extern u8 gObjLists[];
-extern u16 gBg0HOfsShadow;
-extern u16 gBg1HOfsShadow;
-extern u16 gBg2HOfsShadow;
 /* the heat-wave view of the scanline buffer */
 #define WAVE_ROWS ((struct WaveRows *)gIrisHblankBuf)
 /* Per-frame screen update of the scene: refreshes the object lists and the OAM, scrolls the background

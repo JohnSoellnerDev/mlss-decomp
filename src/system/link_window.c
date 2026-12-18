@@ -97,7 +97,6 @@ struct AnimFrameRec
 };
 
 
-extern u16 gBldCntShadow;
 extern u8 gSaveSlotCtl;
 extern const u8 gAnimDescA[];
 extern const u8 gClassD758[];

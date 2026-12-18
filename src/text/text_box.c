@@ -1080,7 +1080,7 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 spee
         *(u16 *)0x02000040 = (state->boxX0 << 8) | state->boxX1;
         *(u16 *)0x02000044 = (state->boxY0 << 8) | state->boxY1;
         {
-            register vu16 *win asm("r1") = (vu16 *)&gWinInShadow;
+            register vu16 *win asm("r1") = &gWinInShadow;
             *win = 0x3F;
             win++;
             *win = 0x3E;
@@ -1088,8 +1088,6 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 spee
     }
 }
 
-extern u16 gBg0HOfsShadow;
-extern u16 gWin0HShadow[];
 /* While the box is moving (flag 4): advances its position and velocity, stops each axis at its wall,
    keeps the box edges on screen (240x160), and sets the scroll registers and the box window registers
    to follow the box. */
@@ -1167,7 +1165,7 @@ void update_box_and_scroll(struct ObjWithState *obj)
         obj->state->prevY = scrollY;
         scrollY = -scrollY;
         gBg0VOfsShadow = scrollY;
-        boxWin = gWin0HShadow;
+        boxWin = &gWin0HShadow;
         *boxWin = (obj->state->boxX0 << 8) | obj->state->boxX1;
         boxWin += 2;
         *boxWin = (obj->state->boxY0 << 8) | obj->state->boxY1;

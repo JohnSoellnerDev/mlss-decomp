@@ -40,7 +40,6 @@
 
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-extern u16 gBldCntShadow[];
 extern u16 gBgPaletteShadow;
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
@@ -113,8 +112,6 @@ extern const u8 gTagBbww[];
 extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
 extern u16 gObjPalette12Shadow[];
-extern vu16 gBg2HOfsShadow;
-extern vu16 gBg3HOfsShadow;
 void decompress_routine_tail(void);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
@@ -146,7 +143,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = (void *)gOverlayVtable;
     {
-        register vu16 *p asm("r1") = gBldCntShadow;
+        register vu16 *p asm("r1") = &gBldCntShadow;
 
         *p = 0xFF;
         p += 2;
@@ -388,7 +385,7 @@ done:
     gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
     {
-        register vu16 *q asm("r1") = gBldCntShadow;
+        register vu16 *q asm("r1") = &gBldCntShadow;
 
         *q = 0xFF;
         q += 2;
@@ -406,7 +403,6 @@ done:
     *(u16 *)0x02000000 = 0x1C40;
     return obj;
 }
-extern u16 gBg0HOfsShadow[];
 extern void *gMapScrollBuf; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
 extern const u8 gScrollGroupEnd[]; /* last scanline of each scroll group */
 
@@ -780,7 +776,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     u8 *save;
     struct SaveFlags7 *flags;
     struct CfgFlags8 *cfg;
-    u16 *reg;
+    vu16 *reg;
     u32 fill;
 
     task_insert((struct ListNode *)obj, prio, (u8 *)tag);
@@ -839,11 +835,11 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     flags->b7 = gSys.linkMode;
     reg = &gBg0CntShadow;
     *reg = 0x1C08;
-    gBg0HOfsShadow[0] = 0;
+    gBg0HOfsShadow = 0;
     reg += 5;
     *reg = 99;
     obj->unk20 = 0x6300;
-    cpu_fast_set(gScenePalette, reg + 0x37, 8);
+    cpu_fast_set(gScenePalette, (void *)(reg + 0x37), 8);
     *(u16 *)0x02000080 = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     sprite_update_cd0((struct ObjNode *)obj->sprite40);
@@ -899,7 +895,7 @@ void scene_step(struct SceneObj *obj)
         if (--obj->unk1C == 0)
         {
             obj->unk1C = 0x10;
-            gBldCntShadow[0] = 0xBF;
+            gBldCntShadow = 0xBF;
             gBldYShadow = 0;
             obj->flags0 = 3;
         }
@@ -1122,7 +1118,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   }
   gUnpackTailRoutine = decompress_routine_tail;
   {
-    register vu16 *bg asm("r1") = gBldCntShadow;
+    register vu16 *bg asm("r1") = &gBldCntShadow;
     *bg = 0xBF;
     bg += 2;
     *bg = 0x10;
@@ -1134,7 +1130,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
     *bg = 0x5984;
   }
   {
-    vu16 *ofs = gBg0HOfsShadow;
+    vu16 *ofs = &gBg0HOfsShadow;
     *ofs = 0;
     ofs++;
     *ofs = 0;
@@ -1566,14 +1562,14 @@ void map_scene_update(struct MapScene *obj)
                 case 5:
                     if (obj->sprites[5]->unk12 & 8)
                     {
-                        u16 *bg;
+                        vu16 *bg;
 
                         obj_load_record((struct RecObj *)obj->sprites[5], 2, 0, (void (*)(void *, s32))0, 0);
                         ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->bit4 = 1;
                         obj_release_slots((struct ObjNode *)obj->sprites[6]);
                         obj->parts[0] = -1;
                         gBg0CntShadow = 0x1802;
-                        bg = gBg0HOfsShadow;
+                        bg = &gBg0HOfsShadow;
                         *bg = 0;
                         bg++;
                         *bg = 0;
@@ -1949,12 +1945,12 @@ void map_scene_update(struct MapScene *obj)
         case 0:
             sio_reset_and_ack();
             serial_alloc_buffers(0);
-            gBldCntShadow[0] = 0;
+            gBldCntShadow = 0;
             open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag, 0xFFFF);
             break;
         case 1:
             ((struct SaveHeader *)gResetInfo)->flags7.lo2 = 1;
-            gBldCntShadow[0] = 0;
+            gBldCntShadow = 0;
             soft_reset(0x40);
             break;
         case 2:

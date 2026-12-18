@@ -118,8 +118,8 @@ struct TilemapObj
     u8 *code;         // codeBlock aligned to 4 bytes: the RAM copy of the drawing routines
     s32 unk24;
     s32 unk28;
-    u16 *hofs;        // the layer's scroll shadows
-    u16 *vofs;
+    vu16 *hofs;       // the layer's scroll shadows
+    vu16 *vofs;
     u8 hasExtra;
 };
 
@@ -127,11 +127,6 @@ extern const u8 gHeapTagTilemapBuf[];
 extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
 extern const u32 gJumpRopeFillTile[];
-extern u16 gBg1CntShadow;
-extern u16 gBg0HOfsShadow;
-extern u16 gBg1HOfsShadow;
-extern u16 gBg2HOfsShadow;
-extern u16 gBg3HOfsShadow;
 extern u8 fill_rect_4bpp_clip[];
 extern void frame_9slice_tiles(void);
 
@@ -936,7 +931,6 @@ extern u8 line_3px_4bpp[];
 extern u8 line_1px_4bpp[];
 struct Obj;
 extern const u8 gClassEaf8[];
-extern u16 gBldCntShadow[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
 struct Timer;
 struct TweenObj;
 struct BigObj;
@@ -1549,7 +1543,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     s32 bz;
     u32 slots;
     struct GridObj *task;
-    u16 *reg;
+    vu16 *reg;
     s32 ax;
     s32 az;
     s32 *p;
@@ -1790,7 +1784,7 @@ void obj_state_machine(struct Phase4Obj *obj)
     u32 phase;
     u32 palMaskOffset;
     struct GridSprite *spriteB;
-    u16 *blend;
+    vu16 *blend;
 
     palMaskOffset = 0x884; // gSys: mask of the palettes to reload
     phase = obj->unk54;
@@ -1826,7 +1820,7 @@ void obj_state_machine(struct Phase4Obj *obj)
     case ROPE_JUMP_PHASE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = gBldCntShadow;
+        blend = &gBldCntShadow;
         *blend = 0; // BLDCNT
         blend += 2;
         *blend = 0; // BLDY
@@ -4550,7 +4544,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
 {
     u32 slots;
     struct ObjB *task;
-    u16 *reg;
+    vu16 *reg;
     struct Sys *sys;
     u16 winPrio;
     s32 i;
@@ -4760,7 +4754,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         slot_reset(0);
         write_var(0x1CE1, screen->result);
         {
-            u16 *blend = gBldCntShadow; /* shadow of REG_BLDCNT */
+            vu16 *blend = &gBldCntShadow; /* shadow of REG_BLDCNT */
             *blend = 0;
             blend += 2;                 /* shadow of REG_BLDY */
             *blend = 0;

@@ -2032,8 +2032,6 @@ struct GaugeCtx
     u8 filler0[0x14];
     u8 *view;
 };
-extern u16 gBg1HOfsShadow;
-extern u16 gBg2HOfsShadow;
 extern u8 gMenuGaugeBandTable[];
 
 /* Turns the gauge bars into sprites for this frame: every gauge slot with frames left gets one

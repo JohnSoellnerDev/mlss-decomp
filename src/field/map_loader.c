@@ -43,7 +43,6 @@ extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
 extern const u8 gHeapTagObjBgLayers[];
-extern u8 gBg1CntShadow[];
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const u32 gLayer3Sets[];
@@ -288,7 +287,7 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
       break;
   }
   {
-    register vu16 *bgCnt asm("r1") = (vu16 *) gBg1CntShadow;
+    register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
     *(bgCnt++) = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
     *(bgCnt++) = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
     *bgCnt = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
@@ -385,7 +384,7 @@ void init_obj_bg_layers(u8 *obj)
         break;
     }
     {
-        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
+        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
 
         *bgCnt++ = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
         *bgCnt++ = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
@@ -1162,7 +1161,6 @@ extern const struct SelRecord gSelTable[];
 extern const u8 gObjectPalettesA[];
 extern const u8 gObjectPalettesB[];
 extern const u8 gPalIndexTable[];
-extern u16 gBg0HOfsShadow[];
 
 /* Redraws the part of one metatile layer's row that is on screen into the BG buffer: the 16-tile
  * block for column col (left or right half of the 32-tile map), two tile rows at row. Sets
@@ -1426,9 +1424,6 @@ void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
     }
 }
 
-extern u16 gBg1HOfsShadow[];
-extern u16 gBg3HOfsShadow[];
-
 /* Sets the scroll target (x, y). The main layer (2) follows the target exactly; the other two
  * layers scroll at their own rate from their base position, clamped to their map size. Then the
  * scroll values are written to the BG offset shadow registers, and the map columns are redrawn. */
@@ -1467,12 +1462,12 @@ void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y)
         obj->unk66[layer] = 0;
         obj->unk6C[layer] = 0;
     }
-    p = gBg1HOfsShadow;
+    p = &gBg1HOfsShadow;
     *p = 0x1FF & obj->scrollX[0];
     p += 2;
     *p = 0x1FF & obj->scrollX[1];
     {
-        register vu16 *bg3 asm("r2") = gBg3HOfsShadow;
+        register vu16 *bg3 asm("r2") = &gBg3HOfsShadow;
         *bg3 = 0x1FF & obj->scrollX[2];
     }
     q = &gBg1VOfsShadow;
@@ -1924,11 +1919,11 @@ void write_scroll_shadows(u8 *obj)
     vu16 *hofs;
     register vu16 *vofs asm("r1");
 
-    hofs = gBg1HOfsShadow;
+    hofs = &gBg1HOfsShadow;
     *hofs = 0x1FF & *(u16 *)(obj + 0x5A);
     hofs += 2;
     *hofs = 0x1FF & *(u16 *)(obj + 0x5C);
-    *(vu16 *)gBg3HOfsShadow = 0x1FF & *(u16 *)(obj + 0x5E);
+    gBg3HOfsShadow = 0x1FF & *(u16 *)(obj + 0x5E);
     vofs = &gBg1VOfsShadow;
     *vofs = obj[0x60];
     vofs += 2;
@@ -2293,12 +2288,12 @@ void map_obj_draw(u8 *obj)
     register const u8 *palettes asm("r5");
     vu16 *bg0Scroll;
 
-    bg0Scroll = gBg0HOfsShadow;
+    bg0Scroll = &gBg0HOfsShadow;
     *bg0Scroll = 0x1FF & *(u16 *)(obj + 0x30);
-    *(vu16 *)gBg1HOfsShadow = 0x1FF & *(u16 *)(obj + 0x32);
+    gBg1HOfsShadow = 0x1FF & *(u16 *)(obj + 0x32);
     bg0Scroll += 1;
     *bg0Scroll = 0xFF & *(u16 *)(obj + 0x34);
-    *(vu16 *)&gBg1VOfsShadow = 0xFF & *(u16 *)(obj + 0x36);
+    gBg1VOfsShadow = 0xFF & *(u16 *)(obj + 0x36);
     map_load_chunks((struct MapLoaderObj *)obj);
     map_load_metatiles((struct MapLoaderObj *)obj);
     map_blit_chunks((struct MapLoaderObj *)obj);
@@ -2321,7 +2316,6 @@ struct MapLayerStrides
     u8 filler0[0x2A];
     u16 stride[3];
 };
-extern u16 gBldCntShadow;
 extern const u32 gObjectTilesets[];
 extern const u32 gMetatileSets[];
 extern const u32 gSpriteTable[];
@@ -2337,7 +2331,6 @@ struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern const u16 gMetatileIndexTable[][2];
 extern const u16 gChunkSetTable[][2];
-extern u8 *gSaveData;
 
 /* A change to the map (gLayer3Table[gAreaLayerCfg[0xA]] lists the map's): tile rectangles put on BG
    layers 0-2 and on layer 3, kept once made by the event flag in the low 15 bits of flags. */
@@ -2584,10 +2577,10 @@ void map_obj_set_impulse(struct MapLoaderObj *obj, s32 x, s32 y)
  * 0-255), BG1 x and y from accX and accY. */
 void map_obj_write_scroll(struct MapLoaderObj *obj)
 {
-    vu16 *p = gBg0HOfsShadow;
+    vu16 *p = &gBg0HOfsShadow;
 
     *p = obj->posX & 0x1FF;
-    gBg1HOfsShadow[0] = obj->accX & 0x1FF;
+    gBg1HOfsShadow = obj->accX & 0x1FF;
     p++;
     *p = obj->posY & 0xFF;
     gBg1VOfsShadow = obj->accY & 0xFF;
@@ -3896,7 +3889,7 @@ u32 init_bg_view(u8 *obj, u8 mode)
 {
     u32 fillValue;
     const u8 *pattern;
-    u16 *scroll;
+    vu16 *scroll;
     u16 x;
     u16 y;
     u16 zero;
@@ -3924,7 +3917,7 @@ u32 init_bg_view(u8 *obj, u8 mode)
     }
     dma_copy_or_queue(*(void **)obj, (void *)0x06003000, 0x500, 0x20, 2);
     gBg0CntShadow = 0x600;
-    scroll = gBg0HOfsShadow;
+    scroll = &gBg0HOfsShadow;
     *scroll = 0;
     scroll++;
     *scroll = 0;
@@ -4108,7 +4101,7 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
         break;
     }
     {
-        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
+        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
 
         *bgCnt++ = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
         *bgCnt++ = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));

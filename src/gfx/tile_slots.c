@@ -89,7 +89,6 @@ void load_vram_tiles(void *p)
 #define DISPCNT_SHADOW 0x02000000
 
 extern u32 gSavedDispcnt;
-extern u16 gBg2HOfsShadow;
 
 
 static inline struct TileSlot *slot_at(u8 *obj, u32 idx)
@@ -677,7 +676,7 @@ void reset_display(u32 a)
     REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(30);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
-    reg = (vu16 *)&gBg2HOfsShadow;
+    reg = &gBg2HOfsShadow;
     *reg = 0; // BG2HOFS
     reg++;
     *reg = 0; // BG2VOFS

@@ -51,7 +51,6 @@ void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
 struct MapObj;
 void destroy_map_obj(struct MapObj *obj, u32 kind);
-extern u16 gBg0HOfsShadow[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
 struct FlagBit6
 {
     u8 lo6 : 6;
@@ -151,7 +150,7 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 
 void owner_release(u8 *owner, u32 mode)
 {
     u8 *sys;
-    u16 *scroll;
+    vu16 *scroll;
     u8 *obj;
     struct WorldState *world;
 
@@ -183,7 +182,7 @@ void owner_release(u8 *owner, u32 mode)
             restore_display(gWorld->slot4, 3);
         if (WORLD->objHook != NULL)
             reset_obj_hook(WORLD->objHook, 3);
-        scroll = gBg0HOfsShadow;
+        scroll = &gBg0HOfsShadow;
         *scroll++ = 0;
         *scroll++ = 0;
         *scroll++ = 0;

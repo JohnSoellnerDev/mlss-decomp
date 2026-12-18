@@ -2220,9 +2220,6 @@ struct StripRec
     s16 first;
     s16 second;
 };
-extern u16 gBg2HOfsShadow;
-extern u16 gBldCntShadow;
-extern u16 gWin0HShadow;
 extern u16 gBgPalette14Color14Shadow;
 
 struct ChainSpr
@@ -2349,7 +2346,7 @@ void leave_special_mode(void)
 {
     struct World *world = gWorld;
     u32 savedIrq = world->saved260;
-    register u16 *ram asm("r1");
+    register vu16 *ram asm("r1");
     struct DmaCtl0 *dma;
     if (savedIrq != 0) {
         ram = &gBldCntShadow;
@@ -2787,7 +2784,7 @@ void frame_copy_fade_clear(void)
     u32 *palOfs;
     u8 *bgPal;
     struct ScrollBlock *scroll;
-    u16 *scrollOfs;
+    vu16 *scrollOfs;
     struct Sys *sys;
 
     index = gWorld->tile26C;
@@ -4306,9 +4303,6 @@ struct OamHalf
 
 extern u8 gShadowShapes083a16c8[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
-extern u16 gBg0HOfsShadow;
-extern u16 gBg1HOfsShadow;
-extern u16 gBg3HOfsShadow;
 extern u8 rect_fill_routine[];
 extern u8 gBgPaletteShadow[];
 /* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */
@@ -5482,7 +5476,6 @@ extern void *gPrevVBlankCallback;     /* the VBlank callback start_dma_window re
 extern void *gWindowLineTable;     /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 extern s32 gLineScrollDmaChannel;       /* DMA channel (0-3) that streams the line table to the window registers */
 extern const u8 gWindowBufTag[];
-extern u8 gWin0VShadow[];      /* shadow WIN0V, then WIN1V (copied to 0x04000044) */
 extern u32 gWindowLineBank;       /* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
 extern const u8 gEngineBlockTag[];
 extern s32 gLineScrollFirstCol;
@@ -5897,11 +5890,11 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     else
     {
         *(vu16 *)0x02000000 |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-        winIn = (vu16 *)&gWinInShadow;
+        winIn = &gWinInShadow;
         *winIn = (layers << 8) | layers;
         winIn++;
         *winIn = layers ^ 0x3F;
-        winV = (vu16 *)gWin0VShadow;
+        winV = &gWin0VShadow;
         *winV = 0xA0;
         winV++;
         *winV = 0xA0;

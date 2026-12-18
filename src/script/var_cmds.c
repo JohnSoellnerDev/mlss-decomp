@@ -1948,7 +1948,6 @@ struct SceneObjList {
     u8 *objs[4];
 };
 struct FieldObj;
-extern u16 gBldCntShadow;
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 u32 unpack_and_set_flags();
 u32 probe_object_entry_plain();

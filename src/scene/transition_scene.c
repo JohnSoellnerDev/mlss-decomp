@@ -115,7 +115,6 @@ struct HblankTable
 extern u16 *gHblankTablePtr;
 extern u8 *gHblankFxState;
 extern const u8 gClassE420[];
-extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
 
 /* gGameMode's bits 7-9 and 10-14, read as signed */
 struct GameModeFade
@@ -856,10 +855,6 @@ struct TransScene
 extern const u8 gClassE7a0[];
 extern const u8 gClassE7e0[];
 extern u8 gObjLists[];
-extern u16 gBg0HOfsShadow;
-extern u16 gBg1HOfsShadow;
-extern u16 gBg3HOfsShadow;
-extern u16 gBldCntShadow;
 struct TileRing;
 extern const u8 gSlotTable[];
 struct TileObj;
@@ -3346,7 +3341,6 @@ struct TransIrisStep
     s32 bg2Priority;    /* BG2CNT priority before the iris */
 };
 
-#define BG2CNT_SHADOW (*(vu16 *)&gBg2CntShadow)
 #define DISPCNT_SHADOW (*(u16 *)EWRAM_START)
 
 
@@ -3760,9 +3754,9 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         trans_char_start(scene->heroB);
         if (((struct GameModeFlags *)gGameMode)->bit5)
             DISPCNT_SHADOW |= DISPCNT_BG2_ON;
-        step->bg2Priority = BG2CNT_SHADOW & BGCNT_PRIORITY_MASK;
+        step->bg2Priority = gBg2CntShadow & BGCNT_PRIORITY_MASK;
         if (((struct GameModeFlags *)gGameMode)->sub7 == 3)
-            BG2CNT_SHADOW &= ~BGCNT_PRIORITY_MASK;
+            gBg2CntShadow &= ~BGCNT_PRIORITY_MASK;
         step->stepX = (((struct TransScene *)gHblankFxState)->heroB->posX - 0x7800) / 30;
         step->stepY = (((struct TransScene *)gHblankFxState)->heroB->posY - 0x5000) / 30;
         step->radius = 0x7E00;

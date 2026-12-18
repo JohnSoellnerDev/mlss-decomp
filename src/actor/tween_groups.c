@@ -77,10 +77,6 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
 extern const u8 gClassEac8[];
 extern u8 gBigObjTag[];
 
-extern u16 gBg0HOfsShadow[];
-extern u16 gBg1HOfsShadow[];
-extern u16 gBg2HOfsShadow[];
-extern u16 gBg3HOfsShadow[];
 extern u32 gObjGroup500bClasses[];
 extern u32 gObjGroup5001Classes[];
 extern u8 gTweenGroup5005Tag[];
@@ -1017,25 +1013,25 @@ void obj_copy_pos_to_shadow(struct TweenObj *obj)
 
     if (obj->unk20 & 1)
     {
-        shadow = gBg0HOfsShadow;
+        shadow = &gBg0HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
     if (obj->unk20 & 2)
     {
-        shadow = gBg1HOfsShadow;
+        shadow = &gBg1HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
     if (obj->unk20 & 4)
     {
-        shadow = gBg2HOfsShadow;
+        shadow = &gBg2HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
     if (obj->unk20 & 8)
     {
-        shadow = gBg3HOfsShadow;
+        shadow = &gBg3HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }

@@ -340,8 +340,6 @@ enum StackGameStage
 /* the minigame's music track, played on song slot 0 */
 #define STACK_GAME_SONG 5
 
-extern u16 gBldCntShadow[]; /* REG_BLDCNT shadow; [2] is the REG_BLDY shadow */
-
 struct PlacedObj
 {
     u8 filler0[0x18];
@@ -1078,7 +1076,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
  */
 void obj_step_stages(struct StageObj *game)
 {
-    u16 *blend;
+    vu16 *blend;
 
     rand_scaled(0, 2); /* only advances the RNG */
     switch (game->stage)
@@ -1114,7 +1112,7 @@ void obj_step_stages(struct StageObj *game)
     case STACK_STAGE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = (u16 *)gBldCntShadow;
+        blend = &gBldCntShadow;
         *blend = 0;     /* BLDCNT */
         blend += 2;
         *blend = 0;     /* BLDY */

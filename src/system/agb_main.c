@@ -2346,7 +2346,6 @@ extern const u8 gObjHandler[];
 extern const u8 gObjInitBgPalette[];
 extern const u8 gObjInitBgTiles[];
 extern const u8 gScreenMapObjInit[];
-extern u16 gBldCntShadow[];
 
 /* Sets up a full-screen picture object: links it into the task list, resets its
  * graphics fields, copies the background palette, tiles and screen map into VRAM,
@@ -2380,7 +2379,7 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   frame_update();
   {
     register u16 *shadow asm("r1");
-    gBldCntShadow[0] = 0xBF;
+    gBldCntShadow = 0xBF;
     gBldYShadow = 0x10;
     shadow = (u16 *) (((u8 *) shadow) - 0x48);
     *shadow = 0x88;

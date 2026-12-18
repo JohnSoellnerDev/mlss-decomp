@@ -304,7 +304,6 @@ extern u32 gFrameUpdateClass[];
 extern u32 gHeapTagListB[];
 extern u32 gHeapTagOtkdB[];
 extern u32 gHeapTagMt7p[];
-extern u16 gBldCntShadow[];
 extern u32 gClassE980[];
 extern struct EffectWorld *gEffectWorld;
 void init_bg_gfx();
@@ -312,7 +311,6 @@ struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, 
 void effect_dma_callback(void);
 extern const u8 gBgDecompBufferTag[];
 extern u8 gBgPaletteShadow[];
-extern u8 gBg1CntShadow[];
 extern u32 gClassE9a0[];
 
 struct ChildVt4
@@ -360,7 +358,6 @@ extern u32 gEffectTilesATag[];
 extern u32 gEffectTilesBTag[];
 extern u32 gEffectChildTag[];
 extern u32 gEffectChildInit[];
-extern u16 gBg1HOfsShadow[];
 
 /* Classifies the surface of a tile in map row `row`: solid for the solid tile codes, a slope (mirrored
    when the tile is flipped horizontally) for the slope codes. Any other tile is solid too, but with
@@ -859,7 +856,7 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
     obj->unk40 = 0;
     obj->unk44 = 0;
     {
-        register vu16 *p asm("r1") = (vu16 *)gBldCntShadow;
+        register vu16 *p asm("r1") = &gBldCntShadow;
 
         *p = 0xdf;
         p += 2;
@@ -887,7 +884,7 @@ void init_bg_gfx()
     *(u16 *)gBgPaletteShadow = 0x190; /* backdrop colour */
     {
         /* gBg1CntShadow: the BG1CNT shadow, followed by BG2CNT and BG3CNT */
-        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
+        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
 
         *bgCnt = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
         bgCnt += 2;
@@ -1130,7 +1127,7 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         table = scene->child->table;
         table->fn2C((u8 *)scene->child + table->ofs28, 1);
         // BLDCNT and BLDY shadows: no fade
-        reg = gBldCntShadow;
+        reg = &gBldCntShadow;
         *reg = state;
         reg += 2;
         *reg = state;
@@ -1151,7 +1148,7 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         obj_scroll_tile_ring((struct TileRing *)scene->tilesA, scrollX, scrollY);
         obj_scroll_tile_ring((struct TileRing *)scene->tilesB, scrollX, scrollY);
         // BG1HOFS/BG1VOFS, then BG3HOFS/BG3VOFS shadows
-        reg = gBg1HOfsShadow;
+        reg = &gBg1HOfsShadow;
         *reg = scrollX;
         reg++;
         *reg = scrollY;

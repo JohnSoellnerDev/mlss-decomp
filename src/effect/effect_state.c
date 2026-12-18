@@ -323,7 +323,6 @@ void copy_map_rects(u8 *rects, u32 n);
 void release_obj_parts(u8 *p, u32 n);
 extern const u8 gBgLayerTag[];
 extern const u8 gBgBufferTag[];
-extern u16 gBg0HOfsShadow[];
 struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount);
 void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
 u16 text_layer_step(struct TextHolder *holder);
@@ -1203,7 +1202,7 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     u8 *state = gEffectState;
     u32 screen = screenOfs;
     u32 chars = charOfs;
-    u16 *reg = gBg0HOfsShadow; /* BG0HOFS shadow */
+    vu16 *reg = &gBg0HOfsShadow; /* BG0HOFS shadow */
     u8 *mapBuf;
     u32 zero = 0;
 

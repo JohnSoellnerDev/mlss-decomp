@@ -198,10 +198,6 @@ extern const struct GearRow gRowTableC[];
 void decompress_routine_tail(void);
 
 extern u16 gBgPaletteShadow;
-extern u16 gBg1CntShadow;
-extern vu16 gBg1HOfsShadow;
-extern vu16 gBg2HOfsShadow;
-extern vu16 gBg3HOfsShadow;
 void menu_screen_state_step(struct MenuObj *obj)
 {
     switch (obj->state0)

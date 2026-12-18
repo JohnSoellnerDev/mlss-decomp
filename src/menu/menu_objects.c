@@ -1035,7 +1035,6 @@ extern const u8 gScreenMenuTag[];
 extern const u8 gScreenBgTilesBlock0[];
 extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
-extern u8 gBg1CntShadow[];
 
 /* A palette test screen (a task; screen_obj_setup, screen_obj_update). */
 struct ScreenObj
@@ -1296,7 +1295,7 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
     cpu_set(gScreenBgPalette, gBgPaletteShadow, 0x04000008);
     gSys.bgPalDirty = 0xFF;
     {
-        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
+        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
 
         *bgCnt = 0x201;
         bgCnt -= 5;

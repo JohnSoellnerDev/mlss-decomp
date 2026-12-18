@@ -208,7 +208,6 @@ struct DigitTileBases
 extern const struct DigitTileBases gDigitTileBases;
 
 extern u8 *gParty;
-extern u16 gWin0VShadow[];
 extern const u16 gScreenLangTileTable[];
 struct ObjListRootX
 {
@@ -244,7 +243,6 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
 }
 
 extern const u8 gWindowWaveTable[];
-extern u16 gBldCntShadow[];
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
    0x02000000 get: WIN0V (gWin0VShadow) top = gWindowWaveTable[frame of waveSrc] down to line 160;
    every 5th frame BLDALPHA (gBldAlphaShadow) one more step of EVB (blendHi, up to 8); and BG0VOFS
@@ -257,7 +255,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
     s32 scroll_y;
     u8 *frame;
     u8 *counter;
-    u16 *blend;
+    vu16 *blend;
     u16 win0v;
     u32 step;
     register u32 phase asm("r0");
@@ -266,7 +264,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
     scroll_y = 0xE0;
     frame = screen->waveSrc + 0x23;
     win0v = (wave[*frame] << 8) | 0xA0;
-    *gWin0VShadow = win0v;
+    gWin0VShadow = win0v;
     step = *frame;
     step %= 5;
     phase = step;
@@ -286,7 +284,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
             screen->waveActive = 0;
             gBg0CntShadow = 0x1A08;
             scroll_y = 0;
-            blend = gBldCntShadow;
+            blend = &gBldCntShadow;
             *blend++ = 0;
             *blend = 0;
         }
@@ -822,7 +820,7 @@ void start_sub_obj_display(struct StatsCtx *ctx)
     ctx->flag156 = 1;
 }
 
-/* Sets one entry of the window-V shadow (gWin0VShadow, 16-bit per scanline index) from a signed value.
+/* Sets the WIN0V or WIN1V shadow (index 0 or 1; WIN1V follows gWin0VShadow) from a signed value.
  * Zero or negative stores the magnitude alone; positive packs the window edges as (0xA0 - magnitude) on top
  * and 0xA0 (the bottom of the 160-line screen) below. */
 void window_v_shadow_set(void *unused, s16 value, u8 index)
@@ -837,12 +835,12 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
     magnitude = absValue;
     if (value <= 0)
     {
-        ((u16 *)gWin0VShadow)[index] = magnitude;
+        (&gWin0VShadow)[index] = magnitude;
     }
     else
     {
         u32 off = index << 1;
-        register u32 base asm("r1") = (u32)gWin0VShadow;
+        register u32 base asm("r1") = (u32)&gWin0VShadow;
         u16 *p = (u16 *)(off + base);
         u32 w;
 
