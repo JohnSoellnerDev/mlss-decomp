@@ -115,6 +115,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj);
 void upload_map_palettes(u8 *obj);
 void load_layer_columns(u8 *obj);
 void draw_layer_metatiles(u8 *obj);
+void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, u32 tileArg);
 void map_anim_slots_update(u8 *obj);
 void anim_slots_clear(struct MapLoaderObj *obj);
 void anim_slots_load(struct MapLoaderObj *obj);

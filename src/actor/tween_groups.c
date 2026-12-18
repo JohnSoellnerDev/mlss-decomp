@@ -253,7 +253,6 @@ static inline void triple_add(struct Triple *a, struct Triple *b)
 
 
 extern s16 gGateFlags;
-void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag);
 
 /* Eased (cubic) from `from` to `to` over n frames, at frame t: from + (to - from) * (3s^2 - 2s^3)
  * with s = t / n. Each of the two terms fetches the divide routine into its own pointer. */

@@ -3500,8 +3500,6 @@ void map_obj_init_display(struct MapLoaderObj *obj)
         set_0d80_slot(bg3_line_scroll_frame, 0);
     }
 }
-typedef u32 MetatileId;
-void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg);
 struct BgViewEntry
 {
     u32 unk0;
@@ -4371,7 +4369,7 @@ void draw_layer_metatiles(u8 *obj)
  * two 32 x 32 screen blocks side by side, so bit 4 of col picks the right one (+0x400) and the low
  * 4 bits of col and row the place in it.
  */
-void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg)
+void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, u32 tileArg)
 {
     register u32 y asm("r5") = row;
     u16 tile = tileArg;

@@ -527,14 +527,6 @@ static inline s32 hit_box_edge(s32 v, s16 *entry)
     return edge;
 }
 
-void setup_pick_next_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void setup_owner_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void move_handler_random_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
-void start_random_move_wait(void *ctx, struct Enemy *obj, EnemyFn *out);
-void obj_callback_apply_and_run(void *ctx, struct Enemy *obj, EnemyFn *slot);
-void setup_random_offset_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
-void setup_offset_target_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void setup_random_offset_short(void *ctx, struct Enemy *obj, EnemyFn *out);
 
 struct Nibble33D
 {
@@ -4434,17 +4426,7 @@ struct EnemyMoveTable
     u8 chanceX; /* +0x40: percent chance of stepping along X (collide_boxes takes it as s8) */
     u8 chanceY; /* +0x41: same for Y */
 };
-void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *out);
-void face_partner(void *ctx, struct Enemy *obj, EnemyFn *out);
-void bounce_and_check(void *ctx, struct Enemy *obj, EnemyFn *out);
-void load_record_state(u8 *owner, struct Enemy *ent, EnemyFn *out);
-void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
-void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void finish_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void partner_seek_countdown_then_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 
-void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out);
 
 /* Enemy state set by timer_overlap_state_c after a party member touched its hit box: if tiles block
  * the enemy's body where it stands, it drops the body's sprite, resets its cell and goes back to
@@ -5494,7 +5476,6 @@ void enemy_hop_state_runner(u8 *owner, struct Enemy *ent)
             *hoverZ = ent->posZ + targetHeight;
     }
 }
-void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out);
 /* Hop state: starts a random step near the active partner (or the default one). Picks a
  * random animation speed, sets the sprite cell for the enemy's facing sector, then has
  * collide_react step it a random distance at a random speed along an axis the partner's
@@ -5696,7 +5677,6 @@ struct Enemy58
     s32 hopStartZ;  /* Enemy+0xE4 */
     s32 hopStartDz; /* Enemy+0xE8 */
 };
-void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 
 /* The party member an enemy goes for: the active one, or the one flags208 bit 1 selects. */
 static inline struct Enemy *enemy_target_partner(struct Owner *owner)
@@ -6510,7 +6490,6 @@ void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out
 
 
 
-void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 /* Runs an enemy forward until it reaches its next move: it bounces off a sensor box it
  * would enter, starts its approach when the partner is in reach, or otherwise counts down
  * its wait timer and picks a random kick timing when its step is blocked. Sets the next
