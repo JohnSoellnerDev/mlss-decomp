@@ -1656,17 +1656,6 @@ u32 partner_scan_flags(struct Actor *body)
 }
 
 /* Party flag bytes read as bits 0-5 and as bits 2-7 (see hero/pair_child.c PoseByte47/49) */
-struct PartyFlagsLow6
-{
-    u8 low6 : 6;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
-struct PartyFlagsHigh6
-{
-    u32 low2 : 2;
-    u32 high6 : 6;
-} __attribute__((packed));
 
 
 
@@ -2276,8 +2265,7 @@ void hero_pair_pose_b_mode(struct Actor *body)
 
     gWorld->unk0E = 3;
     gWorld->mode.bits.hi2 =
-        (((struct PartyFlagsLow6 *)((u8 *)gParty + 0xB))->low6 & 1)
-        + (((struct PartyFlagsHigh6 *)((u8 *)gParty + 0xD))->high6 & 1) * 2;
+        (gParty->bros[0].flags4 & 1) + (gParty->bros[0].flags7 & 1) * 2;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;

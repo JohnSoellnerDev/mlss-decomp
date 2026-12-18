@@ -816,12 +816,6 @@ struct PartSprite
     s16 unk2C;
 };
 
-struct PartyByteA
-{
-    u8 low2 : 2;
-    u8 high6 : 6;
-} __attribute__((packed));
-
 /* a position along a shot's path (the list at SpriteObj + 0xC) */
 struct PathNode
 {

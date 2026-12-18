@@ -69,18 +69,6 @@ u32 hero_pair_start_with_pose(struct Actor *body)
     return 1;
 }
 
-struct PoseByte47
-{
-    u8 low6 : 6;
-    u8 hi2 : 2;
-} __attribute__((packed));
-
-struct PoseByte49
-{
-    u32 low2 : 2;
-    u32 high6 : 6;
-} __attribute__((packed));
-
 /*
  * Cutscene step: copies bit 0 of party flags 0x47 and 0x49 into world mode
  * bits 6-7, then sends hero A to (+0x40, +0x6E) and hero B to (+0x1E, +0x6E)
@@ -98,10 +86,9 @@ void hero_pair_place_both_tracked(struct Actor *body)
     struct HeroSpan *span;
 
     world->unk0E = 7;
-    /* world mode bits 6-7 from the low bits of the party flags at 0x47 and 0x49 */
+    /* world mode bits 6-7 from bit 0 of Luigi's flag sets 4 and 7 */
     gWorld->mode.bits.hi2 =
-        (((struct PoseByte47 *)((u8 *)gParty + 0x47))->low6 & 1)
-        + (((struct PoseByte49 *)((u8 *)gParty + 0x49))->high6 & 1) * 2;
+        (gParty->bros[1].flags4 & 1) + (gParty->bros[1].flags7 & 1) * 2;
     set_slot_value(0x53, -1);
 
     /* hero A */

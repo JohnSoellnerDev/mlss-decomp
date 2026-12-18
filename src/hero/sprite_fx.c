@@ -3710,10 +3710,9 @@ void hero_pair_place_finish_ab(struct Actor *body)
     s32 z;
 
     gWorld->unk0E = 5;
-    /* world mode bits 6-7 from a party flag bit at 0x46 and one at 0x48 */
+    /* world mode bits 6-7 from bit 0 of Luigi's flag sets 3 and 6 */
     gWorld->mode.bits.hi2 =
-        (((struct PartyByteA *)((u8 *)gParty + 0x46))->high6 & 1)
-        + ((((u32)*(u16 *)((u8 *)gParty + 0x48) << 22) >> 26) & 1) * 2;
+        (gParty->bros[1].flags3 & 1) + (gParty->bros[1].flags6 & 1) * 2;
     heroA = gWorld->slots[HERO_SLOT_A];
     bodyA = &heroA->body;
     heroB = gWorld->slots[HERO_SLOT_B];

@@ -88,10 +88,9 @@ void hero_pair_place_mirror(struct Actor *body)
     s16 *span;
 
     gWorld->unk0E = 2;
-    /* world mode bits 6-7 from a party flag bit at 0xA and one at 0xC */
+    /* world mode bits 6-7 from bit 0 of Mario's flag sets 3 and 6 */
     gWorld->mode.bits.hi2 =
-        (((struct PartyByteA *)((u8 *)gParty + 0xA))->high6 & 1)
-        + ((((u32)*(u16 *)((u8 *)gParty + 0xC) << 22) >> 26) & 1) * 2;
+        (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);

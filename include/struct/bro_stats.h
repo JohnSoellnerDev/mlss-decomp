@@ -11,7 +11,17 @@ struct BroStats
     u8 filler0[0x4 - 0x0];
     u32 exp : 24;
     u32 unk7 : 8;
-    u8 filler8[0xE - 0x8];
+    /* eight 6-bit flag sets at +8..+0xD; the pair moves copy bit 0 or 1 of a set and of the set three
+     * further on into World.mode bits 6-7 */
+    u32 flags0 : 6;
+    u32 flags1 : 6;
+    u32 flags2 : 6;
+    u32 flags3 : 6;
+    u32 flags4 : 6;
+    u32 flags5Lo : 2; /* flag set 5 does not fit in the word: its low 2 bits here, */
+    u32 flags5Hi : 4; /* its high 4 bits here */
+    u32 flags6 : 6;
+    u32 flags7 : 6;
     u16 hp; /* never above maxHp */
     u16 maxHpBase;
     u16 maxHp;
