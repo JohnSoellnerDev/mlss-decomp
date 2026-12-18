@@ -20,6 +20,21 @@ union SpriteFlagsByte
     struct SpriteFlagsBits bits;
 } __attribute__((packed));
 
+/* Sprite.unk10 as bits (obj_list_pass_0a8c also reads it with the next byte as a halfword: bits 6-9
+ * the count of palette slots used) */
+struct SpriteUnk10Bits
+{
+    u8 b0 : 1;
+    u8 pal : 5; /* OBJ palette slot */
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union SpriteUnk10Byte
+{
+    u8 byte;
+    struct SpriteUnk10Bits bits;
+} __attribute__((packed));
+
 /* A sprite: one 0x6C-byte entry of the object list (gObjLists), made by create_obj_de4: its screen
  * position and affine values, tiles and palette slots, animation, OAM nodes and list links. */
 struct Sprite
@@ -32,7 +47,7 @@ struct Sprite
     u16 unk0A;
     s16 rotation;
     u16 unkE;
-    u8 unk10;
+    union SpriteUnk10Byte unk10;
     u8 mirror; /* bit 6: flipped horizontally */
     union SpriteFlagsByte flags; /* bit 5: queued for a sprite refresh (OBJ_FLAG_REFRESH) */
     u8 flags13; /* bits 2-3: the sprite allocated block48 / block44 itself (OBJ_OWNS_BLOCK48/44) */

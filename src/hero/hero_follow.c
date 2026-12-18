@@ -7,7 +7,6 @@
 #include "struct/bits35_b.h"
 #include "struct/bits20_a.h"
 #include "struct/bits20_d.h"
-#include "struct/sprite_mode12.h"
 #include "struct/bits33_c.h"
 #include "struct/bits246.h"
 #include "struct/bits24.h"
@@ -63,6 +62,7 @@
 #include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
 #include "struct/pair_mode_bits.h"
+#include "struct/sprite.h"
 
 extern const u8 gDirMask[];
 
@@ -313,18 +313,6 @@ struct AnchorPos
     s32 y;
 };
 
-/* A part's sprite record (FollowObj.ptr294 / aux36C) */
-struct FollowSprite
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-    u8 unk21;
-    u8 filler22;
-    u8 unk23;
-};
-
 struct FollowVtSlot
 {
     s16 offset;
@@ -479,7 +467,7 @@ u32 obj_follow_step(struct FollowObj *obj)
               sub = obj->partB;
               sub->unk260 = obj->unk100;
               sub->speed = obj->unk100;
-              obj->partB->ptr294->unk20 = (obj->partB->unk239 = obj->flagsFB >> 3);
+              obj->partB->ptr294->animSpeed = (obj->partB->unk239 = obj->flagsFB >> 3);
               obj->partB->offX = (obj->partB->offY = 0);
               lead = obj->partA;
               partner = obj->partB;
@@ -820,12 +808,12 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         moveMode = obj->flags246 & 0x1C;
         if ((moveMode == 0 || moveMode == 8) && (obj->flagsFB & 4))
         {
-            sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
+            sub->unk239 = sub->ptr294->animSpeed = obj->flagsFB >> 3;
             obj_enter_stage4((struct UnitObj *)sub);
         }
         else
         {
-            sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
+            sub->unk239 = sub->ptr294->animSpeed = obj->flagsFB >> 3;
             obj_init_motion((struct FieldObj *)sub, sub->unk264, sub->unk266, -1);
             sub->rate4 = 2;
             if (sub->bank54 == 0)
@@ -836,22 +824,22 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
         }
         break;
     case 1:
-        sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
+        sub->unk239 = sub->ptr294->animSpeed = obj->flagsFB >> 3;
         obj_enter_stage4_slot((struct UnitObj *)sub, (obj->flagsFB >> 2) & 1);
         break;
     case 2:
-        sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
+        sub->unk239 = sub->ptr294->animSpeed = obj->flagsFB >> 3;
         obj_enter_stage4_aux((struct UnitObj *)sub);
         break;
     case 8:
-        sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
+        sub->unk239 = sub->ptr294->animSpeed = obj->flagsFB >> 3;
         if (sub->unk33E != -1 && (obj->subs[sub->unk33E]->unk20E & 0x38) == 0x20)
             pair_switch_active_part((struct Room *)obj, (struct PairSub *)sub);
         else
             pair_sub_jump_state_3e((struct Room *)obj, (struct PairSub *)sub);
         break;
     case 10:
-        sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
+        sub->unk239 = sub->ptr294->animSpeed = obj->flagsFB >> 3;
         pair_part_start_move((struct Room *)obj, (struct PairSub *)sub);
         break;
     case 13:
@@ -904,7 +892,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         struct FollowObj *entry;
         u32 kind;
         u32 record;
-        struct FollowSprite *sprite;
+        struct Sprite *sprite;
 
         contact = 0;
         if (!(sub->flags353 & 4))
@@ -915,7 +903,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             {
                 if (sub->flags353 & 4)
                 {
-                    if (sub->ptr294->unk23 == 4)
+                    if (sub->ptr294->frame == 4)
                         sub->rate4 = 9;
                 }
                 else if (contact != 0)
@@ -932,16 +920,16 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
                         }
                     }
                     else
-                        sub->rate4 = (sub->ptr294->unk23 == 3) ? 8 : 9;
+                        sub->rate4 = (sub->ptr294->frame == 3) ? 8 : 9;
                 }
                 else
-                    sub->rate4 = (sub->ptr294->unk23 == 3) ? 6 : 7;
+                    sub->rate4 = (sub->ptr294->frame == 3) ? 6 : 7;
             }
             else
             {
                 if (sub->flags353 & 4)
                 {
-                    if (sub->ptr294->unk23 == 4)
+                    if (sub->ptr294->frame == 4)
                         sub->rate4 = 9;
                 }
                 else if (contact != 0)
@@ -958,28 +946,28 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
                         }
                     }
                     else
-                        sub->rate4 = (sub->ptr294->unk23 == 3) ? 8 : 9;
+                        sub->rate4 = (sub->ptr294->frame == 3) ? 8 : 9;
                 }
                 else
-                    sub->rate4 = (sub->ptr294->unk23 == 3) ? 6 : 7;
+                    sub->rate4 = (sub->ptr294->frame == 3) ? 6 : 7;
             }
         }
-        if (sub->ptr294->flags12 & 8)
+        if (sub->ptr294->flags.byte & 8)
             sub->rate4 = 7;
         if (sub->rate4 == 5)
             break;
         sprite = sub->ptr294;
-        record = sprite->unk21;
+        record = sprite->anim;
         if (sub->flags35B & 8)
         {
-            if (sprite->unk23 == 3)
+            if (sprite->frame == 3)
                 record += 10;
             else
                 record += 5;
         }
         else
         {
-            if (sprite->unk23 == 3)
+            if (sprite->frame == 3)
                 record += 10;
             else
                 record += 5;
@@ -1033,11 +1021,11 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         sound_stop_song(sub->bank54 == 0 ? 0x158 : 0x156);
         sub->rate4 = 0xB;
         sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.offset, 1);
-        ((struct SpriteMode12 *)sub->ptr294)->mode_2 = 1;
+        sub->ptr294->flags.bits.mode = 1;
         set_slot_value(sub->bank54 == 0 ? 0x9C : 0x9A, -1);
         break;
     case 11:
-        if (!(sub->ptr294->flags12 & 8))
+        if (!(sub->ptr294->flags.byte & 8))
             break;
         if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->subs, obj->range10B) || probe_obj_cells((struct TileObj *)sub, 1))
             sub->count355 = 5;
@@ -1046,10 +1034,10 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((struct Bits214 *)sub)->low3 = 0;
         sub->rate4 = 0xC;
         obj_load_record((struct RecObj *)sub->aux36C, 5, 0, (void (*)(void *, s32))0, 0);
-        ((struct SpriteMode12 *)sub->aux36C)->mode_2 = 1;
+        sub->aux36C->flags.bits.mode = 1;
         break;
     case 12:
-        if (sub->aux36C->unk21 == 5 && (sub->aux36C->flags12 & 8))
+        if (sub->aux36C->anim == 5 && (sub->aux36C->flags.byte & 8))
             obj_load_record((struct RecObj *)sub->aux36C, 6, 0, (void (*)(void *, s32))0, 0);
         if (sub->count355 != 0 && --sub->count355 == 0)
         {
@@ -1058,7 +1046,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         }
         break;
     case 0x3E:
-        if (!(sub->ptr294->flags12 & 8))
+        if (!(sub->ptr294->flags.byte & 8))
             break;
         ((struct Bits214 *)sub)->low3 = 2;
         ((struct Bits24 *)sub)->low3 = 5;
@@ -1176,7 +1164,7 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
 {
     u16 baseSpeed;
 
-    unlink_d54((struct Sprite *)sub->aux36C);
+    unlink_d54(sub->aux36C);
     ((u8 *)obj)[0x20B] &= 0x7F; /* unk20A bit 15 */
     ((u8 *)obj)[0x208] |= 1;
     ((struct Bits246 *)obj)->mid3_2 = 0;

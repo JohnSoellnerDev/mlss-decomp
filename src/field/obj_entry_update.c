@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/pair_sprite.h"
-#include "struct/sprite_mode12.h"
+#include "struct/sprite.h"
 #include "struct/oam_shadow.h"
 #include "struct/sys.h"
 #include "struct/task_obj.h"
@@ -663,7 +663,7 @@ void obj_update_entry(u8 *task)
                     break;
                 ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
                 obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
-                ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 2;
+                (*(struct Sprite **)(ent + 0x294))->flags.bits.mode = 2;
                 obj_set_active((struct FieldObj *)ent, 0);
                 set_flag(gSaveData + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
                 break;
@@ -672,7 +672,7 @@ void obj_update_entry(u8 *task)
                     break;
                 ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
                 obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
-                ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 1;
+                (*(struct Sprite **)(ent + 0x294))->flags.bits.mode = 1;
                 obj_set_active((struct FieldObj *)ent, 0);
                 break;
             }

@@ -208,7 +208,8 @@ void obj_set_anim_from_offset(struct BigObj *obj)
     }
 }
 
-/* byte 0x12 of a sprite, with its bits 1-2 */
+/* Sprite.flags with word bitfields: storing a halfword into mode or bit4 this way keeps the whole
+ * halfword load (the byte view loads only its low byte) */
 struct SpriteMode12
 {
     u32 bit0 : 1;
@@ -436,16 +437,16 @@ u32 obj_script_step(struct BigObj *obj)
                     obj_release_slots((void *)obj->unk10);
                 break;
             case 16:
-                ((struct SpriteMode12 *)((u8 *)obj->unk10 + 0x12))->mode = ((s16 *)obj->unk44)[obj->unk48++];
+                ((struct SpriteMode12 *)&((struct Sprite *)obj->unk10)->flags)->mode = ((s16 *)obj->unk44)[obj->unk48++];
                 break;
             case 17:
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48++];
-                ((struct SpriteMode12 *)((u8 *)obj->unk10 + 0x12))->mode = 1;
-                ((struct SpriteMode12 *)((u8 *)obj->unk10 + 0x12))->bit4 = 0;
+                ((struct Sprite *)obj->unk10)->flags.bits.mode = 1;
+                ((struct Sprite *)obj->unk10)->flags.bits.bit4 = 0;
                 next = 8;
                 goto set_state;
             case 18:
-                ((struct SpriteMode12 *)((u8 *)obj->unk10 + 0x12))->bit4 = ((s16 *)obj->unk44)[obj->unk48++];
+                ((struct SpriteMode12 *)&((struct Sprite *)obj->unk10)->flags)->bit4 = ((s16 *)obj->unk44)[obj->unk48++];
                 break;
             case 0x16:
                 ((struct SpriteFlags11 *)((u8 *)obj->unk10 + 0x11))->bit6 = ((s16 *)obj->unk44)[obj->unk48++];
@@ -530,7 +531,7 @@ u32 obj_script_step(struct BigObj *obj)
                 }
                 obj_load_record((void *)obj->unk10, *((u8 *)obj->unk10 + 0x21), -1, 0, 0);
                 sprite_update_cd0((void *)obj->unk10);
-                ((struct SpriteMode12 *)((u8 *)obj->unk10 + 0x12))->mode = 1;
+                ((struct Sprite *)obj->unk10)->flags.bits.mode = 1;
             }
             return 0;
         default:

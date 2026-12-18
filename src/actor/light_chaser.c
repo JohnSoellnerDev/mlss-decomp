@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/sub_obj.h"
 #include "struct/sprite.h"
-#include "struct/sprite_mode12.h"
 #include "struct/game_state.h"
 #include "structs.h"
 #include "system/ram_routines.h"

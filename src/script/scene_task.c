@@ -1,7 +1,7 @@
 /* Scene task: its setup, per-frame update, object ticking and move-node commands. */
 
 #include "global.h"
-#include "struct/obj_flags12.h"
+#include "struct/sprite.h"
 #include "struct/world.h"
 #include "struct/entry.h"
 #include "struct/slot.h"
@@ -376,33 +376,31 @@ void task_tick_objects(u8 *task)
 }
 
 /* Per-frame update of the sub-state of the object in slot `kind` (world slots 0-7, then the fixed
- * slots of gWorkBuf): its sprite is put in mode 1, and while the sprite's bit 3 is set the
- * object's countdown (arg's word at 0x9C) runs. When it ends, slot_apply_anim runs for the slot
+ * slots of gWorkBuf): its sprite is put in mode 1, and while the sprite's animation has played out
+ * (animDone) the object's countdown (arg's word at 0x9C) runs. When it ends, slot_apply_anim runs for the slot
  * and the 0x20 bit of arg's flags toggles; the sprite is then held in mode 0. */
 void cmd_update_kind(u8 *owner, u8 *arg, u8 kind)
 {
     u8 *entry;
-    u8 *obj;
+    struct Sprite *obj;
 
     if (kind <= 7)
         entry = (u8 *)gWorld->slots[kind] + 8;
     else
         entry = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + kind - 8);
-    obj = *(u8 **)(entry + 8);
+    obj = *(struct Sprite **)(entry + 8);
     if (obj != 0)
     {
-        struct ObjFlags12 *flags = (struct ObjFlags12 *)(obj + 0x12);
-
-        if (flags->mode != 1)
-            flags->mode = 1;
-        if (flags->bit3)
+        if (obj->flags.bits.mode != 1)
+            obj->flags.bits.mode = 1;
+        if (obj->flags.bits.animDone)
         {
             if (--*(s32 *)(arg + 0x9C) == 0)
             {
                 slot_apply_anim(owner, kind);
                 *(u16 *)(arg + 0xA0) ^= 0x20;
             }
-            flags->mode = 0;
+            obj->flags.bits.mode = 0;
         }
     }
 }

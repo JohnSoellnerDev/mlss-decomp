@@ -1,7 +1,6 @@
 /* Object list slots and data blocks: allocation, lookup, release and the per-frame object update. */
 
 #include "global.h"
-#include "struct/obj_flags12.h"
 #include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
@@ -63,8 +62,8 @@ void sprite_update_cd0(struct Sprite *obj)
 
     if (obj->flags.byte & 0x20)
     {
-        ((struct ObjFlags12 *)&obj->flags.byte)->bit5 = 0;
-        ((struct ObjFlags12 *)&obj->flags.byte)->mode = 0;
+        obj->flags.bits.bit5 = 0;
+        obj->flags.bits.mode = 0;
         if (obj->unk54 != 0)
         {
             result = find_or_alloc_obj_slots(obj->b1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
@@ -209,14 +208,14 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         }
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
-        ((struct ObjFlags12 *)&obj->unk10)->b0 = 1;
+        obj->unk10.bits.b0 = 1;
         obj->x = 0x78;
         obj->y = 0x50;
         obj->unk04 = 0x100;
         obj->scale = 0x100;
         obj->unk08 = 0x100;
         obj->unk0A = 0x100;
-        ((struct ObjFlags12 *)&obj->flags.byte)->bit5 = 1;
+        obj->flags.bits.bit5 = 1;
         ((struct Flags13Bits *)&obj->flags13)->rest = palette;
         obj->key16 = index;
         obj->unk1A = recIndex;
@@ -231,14 +230,14 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
     {
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
-        ((struct ObjFlags12 *)&obj->unk10)->b0 = 1;
+        obj->unk10.bits.b0 = 1;
         obj->x = 0x78;
         obj->y = 0x50;
         obj->unk04 = 0x100;
         obj->scale = 0x100;
         obj->unk08 = 0x100;
         obj->unk0A = 0x100;
-        ((struct ObjFlags12 *)&obj->flags.byte)->bit5 = 1;
+        obj->flags.bits.bit5 = 1;
         obj->key16 = 0xFFFF;
     }
     list = &gObjLists;
@@ -351,7 +350,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
             size = groups * perGroup + 1;
         size = (size + 3) & ~3;
     }
-    ((struct ObjFlags12 *)&obj->flags.byte)->mode = 0;
+    obj->flags.bits.mode = 0;
     ((struct Flags13Bits *)&obj->flags13)->rest = palette;
     obj->key16 = index;
     obj->unk1A = recIndex;

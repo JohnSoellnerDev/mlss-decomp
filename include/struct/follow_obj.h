@@ -68,7 +68,7 @@ struct FollowObj
     u8 filler26D[0x291 - 0x26D];
     u8 flags291;
     u8 filler292[0x294 - 0x292];
-    struct FollowSprite *ptr294;
+    struct Sprite *ptr294;
     u8 filler298[0x2B5 - 0x298];
     u8 flags2B5;
     u8 filler2B6[0x2B8 - 0x2B6];
@@ -93,7 +93,7 @@ struct FollowObj
     u16 unk364;
     u8 filler366[0x368 - 0x366];
     struct FollowFrame *frame;
-    struct FollowSprite *aux36C;
+    struct Sprite *aux36C;
     u8 filler370[0x388 - 0x370];
     struct FollowObj *ptr388;
 };
