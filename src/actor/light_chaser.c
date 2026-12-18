@@ -24,13 +24,6 @@ struct TileObj;
 
 struct SubObj *obj_get_sprite(void *obj);
 
-struct SubFlagBits {
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-};
-
 void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
@@ -104,10 +97,10 @@ struct LightChaser *obj_init_e380(struct LightChaser *obj, u32 initArg, u16 kind
     obj->poof = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->poof, 0x27, -1, (void (*)(void *, s32))0, 0);
     obj->poof->unkE = obj->unk2C;
-    ((struct SubFlagBits *)&obj->poof->unk1F)->f0 = obj->unk2D;
-    ((struct SubFlagBits *)&obj->poof->unk1F)->f2 = obj->unk2D;
-    ((struct SubFlagBits *)&obj->poof->unk1F)->f4 = obj->unk2D;
-    ((struct SubFlagBits *)&obj->poof->unk1F)->f6 = obj->unk2D;
+    obj->poof->unk1F.bits.f0 = obj->unk2D;
+    obj->poof->unk1F.bits.f2 = obj->unk2D;
+    obj->poof->unk1F.bits.f4 = obj->unk2D;
+    obj->poof->unk1F.bits.f6 = obj->unk2D;
     return obj;
 }
 
@@ -132,13 +125,13 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
 
     switch (obj->state) {
     case LIGHT_CHASER_POOF:
-        if ((obj->poof->unk12 & 8) == 0) {
+        if ((obj->poof->unk12.byte & 8) == 0) {
             obj->poof->unk00 = obj->sprite->unk00;
             obj->poof->unk02 = obj->sprite->unk02;
-            ((struct FlagBit5 *)&obj->sprite->unk12)->bit5 = 1;
+            obj->sprite->unk12.bits.bit5 = 1;
             return 0;
         }
-        ((struct FlagBit5 *)&obj->poof->unk12)->bit5 = 1;
+        obj->poof->unk12.bits.bit5 = 1;
         obj->state = LIGHT_CHASER_GONE;
         return 1;
     case LIGHT_CHASER_FALL: {
@@ -216,9 +209,9 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             obj->sprite->unk06 += 4;
         }
         if ((s16)obj->velX > 0) {
-            ((struct Bits8 *)&obj->sprite->unk11)->b6 = 1;
+            obj->sprite->unk11.bits.bit6 = 1;
         } else {
-            ((struct Bits8 *)&obj->sprite->unk11)->b6 = 0;
+            obj->sprite->unk11.bits.bit6 = 0;
         }
         return 0;
     }
@@ -267,7 +260,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
         obj_load_record((struct RecObj *)obj->overlay, 0x30, -1, (void (*)(void *, s32))0, 0);
     }
     sprite_update_cd0((struct ObjNode *)obj->overlay);
-    ((struct FlagBit5 *)&obj->overlay->unk12)->bit5 = 1; /* hidden */
+    obj->overlay->unk12.bits.bit5 = 1; /* hidden */
 
     /* the overlay sits on the sprite, with its 2-bit fields at +0x1F */
     sprite = obj_get_sprite(obj);
@@ -277,13 +270,13 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     obj->overlay->unkE = 0x13;
 
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f0 = (u32)(sprite->unk1F << 30) >> 30;
+    obj->overlay->unk1F.bits.f0 = (u32)(sprite->unk1F.byte << 30) >> 30;
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f2 = (sprite->unk1F & 0xC) >> 2;
+    obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f4 = (sprite->unk1F & 0x30) >> 4;
+    obj->overlay->unk1F.bits.f4 = (sprite->unk1F.byte & 0x30) >> 4;
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f6 = sprite->unk1F >> 6;
+    obj->overlay->unk1F.bits.f6 = sprite->unk1F.byte >> 6;
     return obj;
 }
 
@@ -313,7 +306,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
         obj->unk30->unk34((u8 *)obj + obj->unk30->unk30);
         sprite = obj->unk34;
         if (sprite != 0)
-            ((struct FlagBit5 *)&sprite->unk12)->bit5 = 0;
+            sprite->unk12.bits.bit5 = 0;
         obj->unk24 = E0E0_WATCH_HEROES;
         return OBJ_KEEP;
     case OBJ_MSG_FREE:
@@ -355,7 +348,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
             obj_set_sprite_kind(obj, 0x2F);
         else
             obj_set_sprite_kind(obj, 0x3C);
-        ((struct SpriteMode12 *)&obj_get_sprite(obj)->unk12)->mode = 1;
+        obj_get_sprite(obj)->unk12.bits.mode = 1;
         return OBJ_KEEP;
     }
     return OBJ_KEEP;

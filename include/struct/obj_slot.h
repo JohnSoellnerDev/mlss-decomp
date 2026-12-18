@@ -3,6 +3,20 @@
 
 #include "global.h"
 
+/* ObjSlot.flags7E as bits */
+struct ObjSlotFlags7EBits
+{
+    u8 unused0 : 1;
+    u8 mode : 2;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union ObjSlotFlags7EByte
+{
+    u8 byte;
+    struct ObjSlotFlags7EBits bits;
+} __attribute__((packed));
+
 /* World.slotA / slotB: a part at +8 (OBJ_SLOT_PART), and the object linked to it. */
 struct ObjSlot
 {
@@ -20,7 +34,7 @@ struct ObjSlot
     u8 filler17[0x38 - 0x17];
     struct SpriteObj *link;
     u8 filler3C[0x7E - 0x3C];
-    u8 flags7E; /* the part's flags76: ModeBits.mode 1 while it is in play */
+    union ObjSlotFlags7EByte flags7E; /* the part's flags76: ModeBits.mode 1 while it is in play */
     u8 filler7F;
 };
 

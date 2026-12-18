@@ -171,14 +171,6 @@ struct Type26Bits
     u8 rest : 6;
 };
 
-/* bits 1-2 */
-struct ModeBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 /* bits 15-17 of the word at +0x20C of a sub object: its move mode */
 struct Sub20CBits
 {
@@ -746,7 +738,7 @@ void pair_start_state_3b(struct PairObj *obj)
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
     obj_set_id((struct UnitObj *)obj->subB, 0x1025);
     motion_obj_set_move_target((struct FieldObj *)obj->subB, 0x10, 0xEE >> (((u32)obj->flagFB << 29) >> 31), obj->move100);
-    ((struct ModeBits *)&obj->subB->sprite->flags12)->mode = 1;
+    obj->subB->sprite->flags12.bits.mode = 1;
     obj->subA->frames[0x12] = obj->subA->frames[0x10];
     obj->subA->frames[0x10] = 0;
     ((struct Mid3Bits *)&obj->state246)->mid3 = 3;

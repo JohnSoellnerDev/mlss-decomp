@@ -18,12 +18,6 @@ struct InitRecord;
 
 struct SubObj *obj_get_sprite(void *obj);
 
-struct SubFlagBits {
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
-};
 void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
@@ -71,23 +65,23 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
     obj->klass = gTransitionClassE080;
     obj->kind = kind;
     obj_create_sprite(obj, 0);
-    ((struct SpriteMode11 *)&obj->sprite->unk11)->mode = 1;
+    obj->sprite->unk11.bits.mode = 1;
     obj->overlay = (struct SubObj *)create_obj_de4(4, 0x500A, 0, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->overlay, 2, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->overlay);
-    ((struct FlagBit5 *)&obj->overlay->unk12)->bit5 = 1; /* hidden */
+    obj->overlay->unk12.bits.bit5 = 1; /* hidden */
     obj->overlay->unk00 = 0x78;
     obj->overlay->unk02 = 0x50;
     obj->overlay->unkE = 0x13;
 
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f0 = (u32)(sprite->unk1F << 30) >> 30;
+    obj->overlay->unk1F.bits.f0 = (u32)(sprite->unk1F.byte << 30) >> 30;
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f2 = (sprite->unk1F & 0xC) >> 2;
+    obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f4 = (sprite->unk1F & 0x30) >> 4;
+    obj->overlay->unk1F.bits.f4 = (sprite->unk1F.byte & 0x30) >> 4;
     sprite = obj_get_sprite(obj);
-    ((struct SubFlagBits *)&obj->overlay->unk1F)->f6 = sprite->unk1F >> 6;
+    obj->overlay->unk1F.bits.f6 = sprite->unk1F.byte >> 6;
     return obj;
 }
 
@@ -142,7 +136,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         break;
     case OBJ_MSG_FREE:
         obj->klass->unk3C((u8 *)obj + obj->klass->unk38);
-        ((struct FlagBit5 *)&obj->splash->unk12)->bit5 = 1;
+        obj->splash->unk12.bits.bit5 = 1;
         break;
     default:
         switch (obj->state) {
@@ -154,9 +148,9 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             obj->velX = gCosineTable[(u8)phase] / 64 * 2 / 3;
             obj->phase = (phase + 1) & 0xFF;
             if ((s16)obj->velX > 0)
-                ((struct Bits8 *)&obj_get_sprite(obj)->unk11)->b6 = 1;
+                obj_get_sprite(obj)->unk11.bits.bit6 = 1;
             else
-                ((struct Bits8 *)&obj_get_sprite(obj)->unk11)->b6 = 0;
+                obj_get_sprite(obj)->unk11.bits.bit6 = 0;
             if (((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX > -LEAPER_TRIGGER_DIST) {
                 obj_set_sprite_kind(obj, 0x35);
                 obj->phase = 0;
@@ -173,24 +167,24 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             obj->posX += (s16)obj->velX;
             obj->posY += (s16)obj->velY;
             if ((s16)obj->velY > 0) {
-                ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f0 = 2;
-                ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f2 = 2;
-                ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f4 = 2;
-                ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f6 = 2;
+                obj_get_sprite(obj)->unk1F.bits.f0 = 2;
+                obj_get_sprite(obj)->unk1F.bits.f2 = 2;
+                obj_get_sprite(obj)->unk1F.bits.f4 = 2;
+                obj_get_sprite(obj)->unk1F.bits.f6 = 2;
             } else if ((s32)(obj->posY >> 8) < *(s16 *)gIrisHblankBuf) {
                 if ((((u8)obj->flags ^ 1) & 1) != 0) {
                     /* first time above the surface: show the splash */
-                    ((struct FlagBit5 *)&obj->splash->unk12)->bit5 = 0;
-                    ((struct SubFlagBits *)&obj->sprite->unk11)->f2 = 0;
+                    obj->splash->unk12.bits.bit5 = 0;
+                    obj->sprite->unk11.bits.mode = 0;
                     obj->flags |= 1;
-                } else if (obj->splash->unk12 & 8) {
-                    obj->splash->unk12 |= 0x20;
+                } else if (obj->splash->unk12.byte & 8) {
+                    obj->splash->unk12.byte |= 0x20;
                 }
             }
             if (((struct E0E0Char *)gGamePtr->charA)->unk04 - obj->posX > 0)
-                ((struct Bits8 *)&obj_get_sprite(obj)->unk11)->b6 = 1;
+                obj_get_sprite(obj)->unk11.bits.bit6 = 1;
             else
-                ((struct Bits8 *)&obj_get_sprite(obj)->unk11)->b6 = 0;
+                obj_get_sprite(obj)->unk11.bits.bit6 = 0;
             break;
         }
         break;

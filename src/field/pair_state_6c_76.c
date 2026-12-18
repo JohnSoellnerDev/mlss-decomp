@@ -479,7 +479,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
                 b->state4 = 0x6D;
             }
             (*slotB)->vt338->step38.fn((u8 *)*slotB + (*slotB)->vt338->step38.offset, 1);
-            ((struct ModeBits12 *)&(*slotB)->sprite->flags12)->mode = 1;
+            (*slotB)->sprite->flags12.bits.mode = 1;
             set_slot_value(0x9C, -1);
         }
         break;
@@ -489,7 +489,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
         struct PairSub **slotB = &obj->subB;
         struct PairSub *b = *slotB;
 
-        if (!(b->sprite->flags12 & 8))
+        if (!(b->sprite->flags12.byte & 8))
             break;
         ((struct StateLo3 *)&b->stateBits214)->lo3 = 0;
         {

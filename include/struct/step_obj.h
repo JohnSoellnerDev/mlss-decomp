@@ -5,6 +5,33 @@
 
 /* A field object moved against the map by obj_step_tile_collide. Positions are fixed point,
  * 0x1000 is one map cell. */
+/* StepObj.flags20D as bits */
+struct StepObjFlags20DBits
+{
+    u8 unused0 : 5;
+    u8 b5 : 1;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union StepObjFlags20DByte
+{
+    u8 byte;
+    struct StepObjFlags20DBits bits;
+} __attribute__((packed));
+
+/* StepObj.flags210 as bits */
+struct StepObjFlags210Bits
+{
+    u8 b0 : 1;
+    u8 unused1 : 7;
+} __attribute__((packed));
+
+union StepObjFlags210Byte
+{
+    u8 byte;
+    struct StepObjFlags210Bits bits;
+} __attribute__((packed));
+
 struct StepObj
 {
     u8 filler0;
@@ -32,9 +59,9 @@ struct StepObj
     s32 tgtZB;
     u8 filler44[0x20C - 0x44];
     u8 flags20C;
-    u8 flags20D;
+    union StepObjFlags20DByte flags20D;
     u8 filler20E[0x210 - 0x20E];
-    u8 flags210;
+    union StepObjFlags210Byte flags210;
     u8 filler211[0x216 - 0x211];
     u8 flags216;
     u8 filler217[0x230 - 0x217];

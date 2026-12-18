@@ -730,7 +730,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         {
             struct SubObj *sub = ent->sub294;
             s32 value = args[0];
-            ((struct Sub11Bits *)&sub->unk11)->mid2 = value & 3;
+            sub->unk11.bits.mode = value & 3;
         }
         break;
     case 2:
@@ -824,11 +824,11 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
     obj_load_record((struct RecObj *)entry->sub294, entry->sub294->unk21, args[1], (void (*)(void *, s32))0, 0);
     ((struct Flags8 *)&entry->unk214)->bit7 = 0;
     ((struct Flags8 *)&entry->unk215)->bit1 = 0;
-    ((struct SubFlags *)&entry->sub294->unk12)->mid = 0;
+    entry->sub294->unk12.bits.mode = 0;
     {
-        u32 bit = ((struct SubBits11 *)entry->sub294)->bit6;
+        u32 bit = entry->sub294->unk11.bits.bit6;
         bit = bit ^ args[2];
-        ((struct SubBits11 *)entry->sub294)->bit6 = bit;
+        entry->sub294->unk11.bits.bit6 = bit;
     }
     return 1;
 }
@@ -1546,8 +1546,8 @@ u32 set_entity_mode(void *unused0, struct Entity *entity, void *unused2, u32 *cm
     {
         rec->unk140 = gEntityModeDataTable[cmds[0]];
         rec->unkA0 = rec->unkA0 | REC_MODE_SET;
-        ((struct Bits1 *)&rec->unk17E)->b1 = 0;
-        ((struct Bits1 *)&rec->unk17E)->bit0 = 0;
+        rec->unk17E.bits.b1 = 0;
+        rec->unk17E.bits.bit0 = 0;
     }
     else
     {
@@ -1579,8 +1579,8 @@ u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2
     {
         rec->unk140 = gEntityModeDataTable[args[0]];
         rec->unkA0 = rec->unkA0 | REC_MODE_SET;
-        ((struct Bits1 *)&rec->unk17E)->b1 = 0;
-        ((struct Bits1 *)&rec->unk17E)->bit0 = 0;
+        rec->unk17E.bits.b1 = 0;
+        rec->unk17E.bits.bit0 = 0;
     }
     else
     {

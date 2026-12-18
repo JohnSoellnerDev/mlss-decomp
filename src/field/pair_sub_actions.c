@@ -858,7 +858,7 @@ void step_sub_pair(struct PairObj *pair)
         }
         else
         {
-            ((struct SpriteBit4 *)&pair->subA->sprite->flags12)->bit4 = 1;
+            pair->subA->sprite->flags12.bits.bit4 = 1;
             child_forward_obj_step_motion((struct Obj *)pair->subA, (struct CtObj **)pair->entries);
         }
         if (is_member_step_state((s16)pair->subB->state))
@@ -867,7 +867,7 @@ void step_sub_pair(struct PairObj *pair)
         }
         else
         {
-            ((struct SpriteBit4 *)&pair->subB->sprite->flags12)->bit4 = 1;
+            pair->subB->sprite->flags12.bits.bit4 = 1;
             child_forward_obj_step_motion((struct Obj *)pair->subB, (struct CtObj **)pair->entries);
         }
     }
@@ -923,10 +923,10 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
         }
         sub->state = 0xB;
         sub->vt338->step38.fn((u8 *)sub + sub->vt338->step38.thisOffset, 1);
-        ((struct CtlBits12 *)&sub->sprite->flags12)->mode = 1;
+        sub->sprite->flags12.bits.mode = 1;
         break;
     case 11:
-        if (!(sub->sprite->flags12 & 8))
+        if (!(sub->sprite->flags12.byte & 8))
             break;
         if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->entries, obj->field10B) || probe_obj_cells((struct TileObj *)sub, 1))
             sub->field355 = 5;
@@ -956,7 +956,7 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
         }
         break;
     case 0x3E:
-        if (!(sub->sprite->flags12 & 8))
+        if (!(sub->sprite->flags12.byte & 8))
             break;
         ((struct StateLo3 *)&sub->stateWord214)->lo3 = 2;
         sub->lo3_24 = 5;
@@ -1140,7 +1140,7 @@ void update_sub_pair_d6ec(struct PairObj *pair)
         }
         break;
     case 0xF:
-        ((struct SpriteBit4 *)&pair->subB->sprite->flags12)->bit4 = 1;
+        pair->subB->sprite->flags12.bits.bit4 = 1;
         if (pair->subA->field2B4 == -1)
         {
             pair->subB->b3_20D = 1;

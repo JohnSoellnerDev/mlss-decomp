@@ -3,6 +3,53 @@
 
 #include "global.h"
 
+/* SubObj.unk12 as bits */
+struct SubObjUnk12Bits
+{
+    u8 unused0 : 1;
+    u8 mode : 2;
+    u8 unused3 : 2;
+    u8 bit5 : 1;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union SubObjUnk12Byte
+{
+    u8 byte;
+    struct SubObjUnk12Bits bits;
+} __attribute__((packed));
+
+/* SubObj.unk11 as bits */
+struct SubObjUnk11Bits
+{
+    u8 unused0 : 2;
+    u8 mode : 2;
+    u8 unused4 : 2;
+    u8 bit6 : 1;
+    u8 unused7 : 1;
+} __attribute__((packed));
+
+union SubObjUnk11Byte
+{
+    u8 byte;
+    struct SubObjUnk11Bits bits;
+} __attribute__((packed));
+
+/* SubObj.unk1F as bits */
+struct SubObjUnk1FBits
+{
+    u8 f0 : 2;
+    u8 f2 : 2;
+    u8 f4 : 2;
+    u8 f6 : 2;
+} __attribute__((packed));
+
+union SubObjUnk1FByte
+{
+    u8 byte;
+    struct SubObjUnk1FBits bits;
+} __attribute__((packed));
+
 struct SubObj
 {
     u16 unk00;
@@ -13,13 +60,13 @@ struct SubObj
     u16 unkC;
     u16 unkE;
     u8 filler10;
-    u8 unk11;
-    u8 unk12;
+    union SubObjUnk11Byte unk11;
+    union SubObjUnk12Byte unk12;
     u8 filler13;
     void *owner14;
     s32 h;
     u8 filler1C[0x1F - 0x1C];
-    u8 unk1F;
+    union SubObjUnk1FByte unk1F;
     u8 filler20;
     u8 unk21;
     u8 filler22[0x24 - 0x22];

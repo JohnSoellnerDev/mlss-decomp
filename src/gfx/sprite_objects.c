@@ -111,13 +111,6 @@ struct RingFlags111
     u8 hi4 : 4;
 };
 
-struct ModeBits
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
-    u8 hi5 : 5;
-};
-
 #define OBJ_SLOT_PART(slot) ((struct SpritePart *)((u8 *)(slot) + 8))
 
 struct SpriteObj;
@@ -882,7 +875,7 @@ void draw_obj_pose(struct SpriteObj *obj)
             shift = ring->kind + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
             ((struct RecordStateBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mid2 = 1;
-            ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
+            obj->flags76.bits.mid3 = 1;
         }
         else
         {
@@ -916,7 +909,7 @@ void draw_obj_pose(struct SpriteObj *obj)
                 if (action != -1)
                     sprite_set_action(obj, action, 0, 0);
                 ((struct RingFlags111 *)&ring->flags111)->timed = 0;
-                ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
+                obj->flags76.bits.mid3 = 1;
             }
         }
     }
@@ -1005,7 +998,7 @@ void sprite_objects_obj_set_mode(struct SpriteObj *obj, s32 mode)
         return;
     }
     ((struct RecordStateBits *)&((struct SpriteRecord *)obj->entry)->unk12)->mid2 = 0;
-    ((struct Flags76Bits *)&obj->flags76)->mid3 = 1;
+    obj->flags76.bits.mid3 = 1;
     obj->b8 = 0;
     taskFn = (u32)obj_step_task;
     worldSlot = &gWorld;
@@ -1034,7 +1027,7 @@ void task_begin_obj(struct Task *task)
 {
     struct SpriteObj *obj = (struct SpriteObj *)task->data;
 
-    ((struct Flags76Bits *)&obj->flags76)->mid3 = 0;
+    obj->flags76.bits.mid3 = 0;
     if (((struct SpriteRing *)obj->ring)->f6 == 0)
     {
         ((struct RingFlagsBits *)&((struct SpriteRing *)obj->ring)->flags111)->bit0 = 1;
@@ -1303,19 +1296,19 @@ void update_active_objs(void)
     {
         next = obj->activeNext; /* obj_try_run_part may unlink obj */
         slot = (struct ObjSlot *)gWorld->fig[0];
-        if (slot != NULL && ((struct ModeBits *)&slot->flags7E)->mode == 1)
+        if (slot != NULL && slot->flags7E.bits.mode == 1)
         {
             link = slot->link;
-            if (link == NULL || ((struct ModeBits *)&link->flags76)->mode != 1)
+            if (link == NULL || link->flags76.bits.mode != 1)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
             else if (obj_try_run_part(obj, (struct SpritePart *)link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
         }
         slot = (struct ObjSlot *)gWorld->fig[1];
-        if (slot != NULL && ((struct ModeBits *)&slot->flags7E)->mode == 1)
+        if (slot != NULL && slot->flags7E.bits.mode == 1)
         {
             link = slot->link;
-            if (link == NULL || ((struct ModeBits *)&link->flags76)->mode != 1)
+            if (link == NULL || link->flags76.bits.mode != 1)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
             else if (obj_try_run_part(obj, (struct SpritePart *)link) == 0)
                 obj_run_part(obj, OBJ_SLOT_PART(slot));
@@ -1563,10 +1556,10 @@ static inline u32 part_key(struct SpriteObj *part)
 
 static inline void part_copy_flags(struct SpriteObj *body, struct SpriteObj *part)
 {
-    ((struct Bits1F *)&part->flags1F)->b01 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f0;
-    ((struct Bits1F *)&part->flags1F)->b23 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f2;
-    ((struct Bits1F *)&part->flags1F)->bits45 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f4;
-    ((struct Bits1F *)&part->flags1F)->top = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f6;
+    part->flags1F.bits.lo2 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f0;
+    part->flags1F.bits.b23 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f2;
+    part->flags1F.bits.b45 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f4;
+    part->flags1F.bits.b67 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f6;
     part->unkE = ((struct SpriteRecord *)body->entry)->unkE + 0xFF;
 }
 
@@ -5530,7 +5523,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     s32 state;
     struct PosePart *ring;
 
-    if (obj->flags76 & 0x38) {
+    if (obj->flags76.byte & 0x38) {
         if (((struct PosePart *)obj->ring)->anim < 0) {
             return;
         }
@@ -5566,7 +5559,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     }
 
     if (obj == (struct SpriteObj *)((u8 *)obj->ring + 8)) {
-        state = obj->flags76 & 6;
+        state = obj->flags76.byte & 6;
         if (state == 2) {
             s16 anim;
 
@@ -5687,7 +5680,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
                     }
                     bit4 = 1;
                 }
-                ((struct ModeBits76 *)&obj->flags76)->hold = 0;
+                obj->flags76.bits.mid3 = 0;
             }
         }
     }

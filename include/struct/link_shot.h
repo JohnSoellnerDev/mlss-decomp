@@ -10,6 +10,21 @@ struct SpriteEntry;
 
 /* A pool object of the bros link attacks (link_anim): shots, hit checks and their children.
  * Its callbacks are the link_anim step functions; mainObj is the hero part that fired it. */
+/* LinkShot.flags79 as bits */
+struct LinkShotFlags79Bits
+{
+    u8 bit0 : 1;
+    u8 unused1 : 4;
+    u8 bit5 : 1;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union LinkShotFlags79Byte
+{
+    u8 byte;
+    struct LinkShotFlags79Bits bits;
+} __attribute__((packed));
+
 struct LinkShot
 {
     u8 filler0[0x4];
@@ -44,7 +59,7 @@ struct LinkShot
     u8 flags76;
     u8 flags77;
     u8 flags78;
-    u8 flags79;
+    union LinkShotFlags79Byte flags79;
     u16 unk7A;
     u16 unk7C;
     u8 flags7E;

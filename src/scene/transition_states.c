@@ -3019,9 +3019,9 @@ struct SceneObj *obj_create_e280(struct SceneObj *obj, void *record, u16 kind)
     obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->unk40);
     sub = obj->unk40;
-    flags = sub->unk12;
+    flags = sub->unk12.byte;
     flags = flags | 0x20;
-    sub->unk12 = flags;
+    sub->unk12.byte = flags;
     return obj;
 }
 
@@ -3088,9 +3088,9 @@ struct SceneObj *obj_create_e2c0(struct SceneObj *obj, void *record, u16 kind)
     obj_load_record((struct RecObj *)obj->unk40, 0x1B, -1, (void (*)(void *, s32))0, 0);
     sprite_update_cd0((struct ObjNode *)obj->unk40);
     sprite = obj->unk40;
-    spriteFlags = sprite->unk12;
+    spriteFlags = sprite->unk12.byte;
     spriteFlags = spriteFlags | 0x20;
-    sprite->unk12 = spriteFlags;
+    sprite->unk12.byte = spriteFlags;
     return obj;
 }
 

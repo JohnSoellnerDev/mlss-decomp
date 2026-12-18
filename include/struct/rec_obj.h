@@ -5,6 +5,21 @@
 
 /* A sprite animation object as obj_load_record sets it up from its record table (tab38: a header,
  *    then the offset of each record). */
+/* RecObj.priority as bits */
+struct RecObjPriorityBits
+{
+    u8 p0 : 2;
+    u8 p1 : 2;
+    u8 p2 : 2;
+    u8 p3 : 2;
+} __attribute__((packed));
+
+union RecObjPriorityByte
+{
+    u8 byte;
+    struct RecObjPriorityBits bits;
+} __attribute__((packed));
+
 struct RecObj
 {
     s16 x;
@@ -21,7 +36,7 @@ struct RecObj
     u8 flags13;
     u16 palMask;
     u8 filler16[0x1F - 0x16];
-    u8 priority;
+    union RecObjPriorityByte priority;
     s8 step20;
     u8 id21;
     u8 frame22;

@@ -4,6 +4,21 @@
 #include "global.h"
 #include "struct/hit_entry.h"
 
+/* PairObj.state246 as bits */
+struct PairObjState246Bits
+{
+    u8 unused0 : 1;
+    u8 bit1 : 1;
+    u8 mode : 3;
+    u8 hi3 : 3;
+} __attribute__((packed));
+
+union PairObjState246Byte
+{
+    u8 byte;
+    struct PairObjState246Bits bits;
+} __attribute__((packed));
+
 struct PairObj
 {
     u8 filler0[0x1C - 0x0];
@@ -48,7 +63,7 @@ struct PairObj
     u8 flags20A;
     u8 select20B;
     u8 filler20C[0x246 - 0x20C];
-    u8 state246; /* bits 2-4: the pair's current action (0-6, see pair_kind8_step) */
+    union PairObjState246Byte state246; /* bits 2-4: the pair's current action (0-6, see pair_kind8_step) */
     u8 filler247;
     s16 pixX;
     s16 pixY;

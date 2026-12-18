@@ -3,6 +3,60 @@
 
 #include "global.h"
 
+/* TileObj.unk20C as bits */
+struct TileObjUnk20CBits
+{
+    u8 unused0 : 5;
+    u8 b5 : 1;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union TileObjUnk20CByte
+{
+    u8 byte;
+    struct TileObjUnk20CBits bits;
+} __attribute__((packed));
+
+/* TileObj.unk20D as bits */
+struct TileObjUnk20DBits
+{
+    u8 b0 : 1;
+    u8 unused1 : 7;
+} __attribute__((packed));
+
+union TileObjUnk20DByte
+{
+    u8 byte;
+    struct TileObjUnk20DBits bits;
+} __attribute__((packed));
+
+/* TileObj.unk210 as bits */
+struct TileObjUnk210Bits
+{
+    u8 unused0 : 4;
+    u8 b4 : 1;
+    u8 unused5 : 3;
+} __attribute__((packed));
+
+union TileObjUnk210Byte
+{
+    u8 byte;
+    struct TileObjUnk210Bits bits;
+} __attribute__((packed));
+
+/* TileObj.unk33C as bits */
+struct TileObjUnk33CBits
+{
+    u8 id : 7;
+    u8 linked : 1;
+} __attribute__((packed));
+
+union TileObjUnk33CByte
+{
+    u8 byte;
+    struct TileObjUnk33CBits bits;
+} __attribute__((packed));
+
 struct TileObj
 {
     u8 unk0;
@@ -37,11 +91,11 @@ struct TileObj
     u8 filler4D[0x54 - 0x4D];
     u8 unk54;
     u8 filler55[0x20C - 0x55];
-    u8 unk20C;
-    u8 unk20D;
+    union TileObjUnk20CByte unk20C;
+    union TileObjUnk20DByte unk20D;
     u8 unk20E;
     u8 unk20F;
-    u8 unk210;
+    union TileObjUnk210Byte unk210;
     u8 filler211[0x216 - 0x211];
     u8 unk216;
     u8 filler217[0x242 - 0x217];
@@ -59,7 +113,7 @@ struct TileObj
     u8 *layer290; /* the map its tiles are read from (tile_ptr_at / tile_query) */
     u8 *unk294;
     u8 filler298[0x33C - 0x298];
-    u8 unk33C;
+    union TileObjUnk33CByte unk33C;
     u8 filler33D;
     u8 unk33E;
     u8 filler33F[0x342 - 0x33F];

@@ -192,7 +192,7 @@ void setup_sub_unit(struct PairObj *obj, struct PairSub *brother)
     ((struct Bits352 *)&brother->mode352)->bit6 = 0;
     ((struct StateLo3 *)&brother->stateWord214)->lo3 = 4;
     obj_set_id((struct UnitObj *)brother, 0x1044);
-    ((struct ModeBits12 *)&brother->sprite->flags12)->mode = 1;
+    brother->sprite->flags12.bits.mode = 1;
     set_slot_value(0x38, -1);
 }
 

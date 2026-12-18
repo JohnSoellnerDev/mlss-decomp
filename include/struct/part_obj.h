@@ -3,6 +3,22 @@
 
 #include "global.h"
 
+/* PartObj.flags33C as bits */
+struct PartObjFlags33CBits
+{
+    u8 bit0 : 1;
+    u8 bit1 : 1;
+    u8 field2 : 3;
+    u8 unused5 : 2;
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+union PartObjFlags33CByte
+{
+    u8 byte;
+    struct PartObjFlags33CBits bits;
+} __attribute__((packed));
+
 /* a member of the party (bro) and its body, as obj_reset_sprites_and_state sees them */
 struct PartObj
 {
@@ -44,7 +60,7 @@ struct PartObj
     u8 filler215[0x22C - 0x215];
     u32 unk22C;
     u8 filler230[0x33C - 0x230];
-    u8 flags33C;
+    union PartObjFlags33CByte flags33C;
     u8 flags33D;
     u8 filler33E[0x344 - 0x33E];
     struct PartObj *body;

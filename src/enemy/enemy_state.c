@@ -471,7 +471,7 @@ static inline u32 obj_try_link_anchor(struct Enemy *anchor, struct Enemy *obj)
     {
         return 0;
     }
-    lock = anchor->unk33C & 6;
+    lock = anchor->unk33C.byte & 6;
     if (lock != 0)
     {
         return 0;

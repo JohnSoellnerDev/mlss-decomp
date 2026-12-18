@@ -127,13 +127,6 @@ struct PairObj
     void *layer304;
 };
 
-struct ModeBits
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 
 /* Per tick of timer26E: A's sprite scale (half4 = entry << 4, half6 = (entry << 8) / divisor). */
 struct RampEntry
@@ -223,7 +216,7 @@ void pair_state_80_start(struct PairObj *obj)
     obj_set_id((struct UnitObj *)(*pb), (*pb)->broIndex == 0 ? 0x1025 : 0x103F);
     motion_obj_set_move_target((struct FieldObj *)(*pb), ((*pa)->posZ + (*pa)->posZB - ((*pb)->posZ + (*pb)->posZB)) / 0x100 + 0x10,
         0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-    ((struct ModeBits *)&(*pb)->sprite->flags12)->mode = 1;
+    (*pb)->sprite->flags12.bits.mode = 1;
     obj->timer26E = 0;
     obj->delay272 = 0x1E;
     set_slot_value(0x3C, -1);
@@ -284,13 +277,13 @@ void pair_b_state_80_8f(struct PairObj *obj)
         {
             struct PairPart **slot = &obj->subB;
 
-            if (!((*slot)->sprite->flags12 & 8))
+            if (!((*slot)->sprite->flags12.byte & 8))
                 break;
             obj->subA->state4++;
             (*slot)->state4++;
             obj->counter270 = 0x10;
             ((struct Lo3Bits *)&(*slot)->state214)->lo3 = 0;
-            ((struct ModeBits *)&(*slot)->sprite->flags12)->mode = 1;
+            (*slot)->sprite->flags12.bits.mode = 1;
         }
         break;
     }

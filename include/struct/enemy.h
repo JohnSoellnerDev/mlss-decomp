@@ -4,6 +4,82 @@
 #include "global.h"
 #include "struct/enemy_fn.h"
 
+/* Enemy.unk33C as bits */
+struct EnemyUnk33CBits
+{
+    u8 bit0 : 1;
+    u8 field1 : 2;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union EnemyUnk33CByte
+{
+    u8 byte;
+    struct EnemyUnk33CBits bits;
+} __attribute__((packed));
+
+/* Enemy.unk214 as bits */
+struct EnemyUnk214Bits
+{
+    u8 mode : 3;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union EnemyUnk214Byte
+{
+    u8 byte;
+    struct EnemyUnk214Bits bits;
+} __attribute__((packed));
+
+/* Enemy.unk20D as bits */
+struct EnemyUnk20DBits
+{
+    u8 unused0 : 2;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 unused4 : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 unused7 : 1;
+} __attribute__((packed));
+
+union EnemyUnk20DByte
+{
+    u8 byte;
+    struct EnemyUnk20DBits bits;
+} __attribute__((packed));
+
+/* Enemy.unk20E as bits */
+struct EnemyUnk20EBits
+{
+    u8 unused0 : 2;
+    u8 bit2 : 1;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union EnemyUnk20EByte
+{
+    u8 byte;
+    struct EnemyUnk20EBits bits;
+} __attribute__((packed));
+
+/* Enemy.unk210 as bits */
+struct EnemyUnk210Bits
+{
+    u8 unused0 : 3;
+    u8 bit3 : 1;
+    u8 bit4 : 1;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 unused7 : 1;
+} __attribute__((packed));
+
+union EnemyUnk210Byte
+{
+    u8 byte;
+    struct EnemyUnk210Bits bits;
+} __attribute__((packed));
+
 struct Enemy
 {
     u8 filler0[0x2 - 0x0];
@@ -78,14 +154,14 @@ struct Enemy
     u8 unk208;
     u8 filler209[0x20C - 0x209];
     u8 unk20C;
-    u8 unk20D;
-    u8 unk20E;
+    union EnemyUnk20DByte unk20D;
+    union EnemyUnk20EByte unk20E;
     u8 unk20F;
-    u8 unk210;
+    union EnemyUnk210Byte unk210;
     u8 filler211;
     u8 unk212;
     u8 unk213;
-    u8 unk214;
+    union EnemyUnk214Byte unk214;
     u8 unk215;
     u8 unk216;
     u8 filler217[0x239 - 0x217];
@@ -148,7 +224,7 @@ struct Enemy
     u32 unk32C;
     u8 filler330[0x338 - 0x330];
     u8 *methods;
-    u8 unk33C;
+    union EnemyUnk33CByte unk33C;
     u8 unk33D;
     u8 unk33E;
     u8 filler33F[0x344 - 0x33F];

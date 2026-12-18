@@ -71,16 +71,6 @@ struct SceneFlagBits2A8
     u8 bit7_2A9 : 1;
 };
 
-struct Bits33C
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 field2 : 3;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct BitsFC16
 {
     u16 low3 : 3;
@@ -862,24 +852,24 @@ void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj 
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;
     ((struct Bits2A9 *)&obj->flags2A9)->field2 = mode;
     ((struct SceneFlagBits2A8 *)obj)->idx = other->unk54;
-    ((struct SceneFlagBits2A8 *)obj)->bit5 = (lead->flags33C & 0x80) != 0;
+    ((struct SceneFlagBits2A8 *)obj)->bit5 = (lead->flags33C.byte & 0x80) != 0;
     bit5 = lead->unk54;
     ((struct Bits2A9 *)&obj->flags2A9)->bit5 = bit5;
-    if (!(other->flags33C & 0x80))
+    if (!(other->flags33C.byte & 0x80))
     {
         u32 saved = ((u32)other->flags214 << 29) >> 29;
 
         ((struct Lo3Bits33 *)&other->flags33D)->lo3 = saved;
-        ((struct Bits33C *)&other->flags33C)->bit7 = 1;
+        other->flags33C.bits.bit7 = 1;
     }
     ((struct Lo3Bits33 *)&other->flags214)->lo3 = 0;
-    ((struct Bits33C *)&other->flags33C)->bit0 = 0;
+    other->flags33C.bits.bit0 = 0;
     if (other->body != NULL && (other->body->flags20C & 1))
     {
-        if (!(other->body->flags33C & 2))
+        if (!(other->body->flags33C.byte & 2))
         {
-            ((struct Bits33C *)&other->body->flags33C)->field2 = ((u32)other->body->flags214 << 29) >> 29;
-            ((struct Bits33C *)&other->body->flags33C)->bit1 = 1;
+            other->body->flags33C.bits.field2 = ((u32)other->body->flags214 << 29) >> 29;
+            other->body->flags33C.bits.bit1 = 1;
         }
         ((struct Lo3Bits33 *)&other->body->flags214)->lo3 = 0;
     }

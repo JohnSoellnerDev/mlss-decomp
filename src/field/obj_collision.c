@@ -170,19 +170,6 @@ struct HitBits350W
     u32 hi4 : 4;
 } __attribute__((packed));
 
-/* A flag byte read bit by bit. */
-struct ByteBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 /* find_obj_contact: per mode two boxes (rows mode * 2 and mode * 2 + 1), per direction
    (dir * 4) the x0, x1, y0, y1 offsets from the object's position. */
 extern const s16 gBoxOffsetTable[][32];
@@ -276,8 +263,8 @@ u8 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 co
         depth = 0;
         for (;;)
         {
-            if (cur->unk54 == obj->unk54 || !(cur->unk20C & 1) || (cur->unk216 & 0x20)
-                || (cur->unk20E & 0x38) == 0x30 || !(cur->unk20C & 0xA0))
+            if (cur->unk54 == obj->unk54 || !(cur->unk20C.byte & 1) || (cur->unk216 & 0x20)
+                || (cur->unk20E & 0x38) == 0x30 || !(cur->unk20C.byte & 0xA0))
                 goto skip;
             if ((cur->unk20E & 0x38) == 0x18)
             {
@@ -307,21 +294,21 @@ u8 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 co
             if (zMin >= curZ + cur->unk274 || zMax <= curZ)
                 goto skip;
 
-            if (((struct ByteBits *)&obj->unk20D)->b0
-                & (mode == 0 ? ((struct ByteBits *)&cur->unk210)->b4 : ((struct ByteBits *)&cur->unk20C)->b5))
+            if (obj->unk20D.bits.b0
+                & (mode == 0 ? cur->unk210.bits.b4 : cur->unk20C.bits.b5))
                 ((struct PushBits24 *)&obj->unk24)->push |= gDirBits23b8[((struct PushBits24 *)&obj->unk24)->lo3];
-            if (((u32)cur->unk20C << 25 >> 31) & ((u32)obj->unk20D << 30 >> 31))
+            if (((u32)cur->unk20C.byte << 25 >> 31) & ((u32)obj->unk20D.byte << 30 >> 31))
                 ((struct PushBits24 *)&(*list)->unk24)->push |= gDirBits23c0[((struct PushBits24 *)&obj->unk24)->lo3];
             if ((obj->unk20F & 1)
-                && (((u32)obj->unk20D << 31 >> 31) & ((u32)cur->unk20C >> 7))
+                && (((u32)obj->unk20D.byte << 31 >> 31) & ((u32)cur->unk20C.byte >> 7))
                 && (obj->unk350 & 0xF) == 0)
             {
-                ((struct ContactBits *)&obj->unk33C)->id = cur->unk54;
-                ((struct ContactBits *)&obj->unk33C)->linked = depth;
+                obj->unk33C.bits.id = cur->unk54;
+                obj->unk33C.bits.linked = depth;
                 ((struct HitBits350W *)&obj->unk350)->hit = gDirBits23b8[((struct PushBits24 *)&obj->unk24)->lo3];
                 obj->unk342 = mode;
             }
-            if (mode == 0 ? (cur->unk210 & 0x10) : (cur->unk20C & 0x20))
+            if (mode == 0 ? (cur->unk210.byte & 0x10) : (cur->unk20C.byte & 0x20))
                 return 1;
         skip:
             if ((cur->unk20E & 0x38) != 0x18)
@@ -329,7 +316,7 @@ u8 find_obj_contact(struct TileObj *obj, u32 mode, struct TileObj **list, u32 co
             child = cur->unk344;
             if (child == NULL)
                 goto next;
-            if (!(child->unk20C & 1))
+            if (!(child->unk20C.byte & 1))
                 goto next;
             cur = child;
             if (++depth > 1)
@@ -408,7 +395,7 @@ u8 probe_obj_cells(struct TileObj *obj, u32 mode)
         x = obj->unkC + rows[gProbeOffsets083a2488[i * 2]];
         y = obj->unk10 + rows[gProbeOffsets083a2488[i * 2 + 1]];
         tile = (struct ProbeTile *)tile_query(obj->layer290, x, y,
-                                              &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D >> 3) & 1));
+                                              &outA, &outB, &outC, (u8)1, (u8)((obj->unk20D.byte >> 3) & 1));
         if (zLo <= outA)
         {
             /* Byte-wide "flip then mask" test of unk29 bit 0: its 1 shares one hoisted register with
@@ -419,7 +406,7 @@ u8 probe_obj_cells(struct TileObj *obj, u32 mode)
         else
         {
             if (outB >= 0 && zLo <= outC && zHi > outB
-                && (!(tile->high & (((u32)obj->unk20D << 28) >> 31)) || tile->floor + tile->height + tile->top != 0)
+                && (!(tile->high & (((u32)obj->unk20D.byte << 28) >> 31)) || tile->floor + tile->height + tile->top != 0)
                 && (mode != 0 || (*(u32 *)tile & 0x40000078) != 0x40000040))
                 return 1;
         }
@@ -454,7 +441,7 @@ void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count)
         depth = 0;
         while (1)
         {
-            if ((other->unk20C & 0x81) == 0x81)
+            if ((other->unk20C.byte & 0x81) == 0x81)
             {
                 w = other->unk272;
                 d = other->unk276;
@@ -481,14 +468,14 @@ void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count)
                     if (dy > 0)
                     {
                         dz = (other->unk14 + other->unk18) - obj->unk14;
-                        if ((other->unk20C & 0x20) ? (dz <= 0x2800) : (dz <= 0))
+                        if ((other->unk20C.byte & 0x20) ? (dz <= 0x2800) : (dz <= 0))
                         {
                             obj->unk33E = other->unk54;
                             found = other;
-                            if (((((u32)other->unk20C) << 28) >> 29) > 1)
+                            if (((((u32)other->unk20C.byte) << 28) >> 29) > 1)
                             {
-                                ((struct ContactBits *)(&obj->unk33C))->id = other->unk54;
-                                ((struct ContactBits *)(&obj->unk33C))->linked = depth;
+                                obj->unk33C.bits.id = other->unk54;
+                                obj->unk33C.bits.linked = depth;
                             }
                             break;
                         }
@@ -500,14 +487,14 @@ void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count)
             other = other->unk344;
             if (other == NULL)
                 break;
-            if ((other->unk20C & 1) == 0U)
+            if ((other->unk20C.byte & 1) == 0U)
                 break;
             if ((++depth) > 1)
                 break;
         }
     }
     tile_obj_shift_slots(obj);
-    if (found != NULL && !(found->unk20D & 4))
+    if (found != NULL && !(found->unk20D.byte & 4))
         ((struct ContactSprite *)obj->unk368)->lo7_16 |= 1;
 }
 
@@ -849,7 +836,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
     other = *list;
     depth = 0;
   again:
-    if (((((struct TileObj *) obj->unk48)->unk54 != other->unk54) && (other->unk20C & 1)) && (!(other->unk216 & 0x20)))
+    if (((((struct TileObj *) obj->unk48)->unk54 != other->unk54) && (other->unk20C.byte & 1)) && (!(other->unk216 & 0x20)))
     {
       w = other->unk272;
       d = other->unk276;
@@ -936,7 +923,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
                 {
                   hit = 2;
                   push = 8;
-                  if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                  if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                   {
                     obj->unk8 = other->unkC - ((((struct AttachedObjBox *) obj)->unk38 + other->unk272) >> 1);
                   }
@@ -945,7 +932,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
                 {
                   hit = 8;
                   push = 2;
-                  if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                  if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                   {
                     obj->unk8 = other->unkC + ((((struct AttachedObjBox *) obj)->unk38 + other->unk272) >> 1);
                   }
@@ -955,7 +942,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
               {
                 hit = 1;
                 push = 4;
-                if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                 {
                   obj->unkC = oy + ((struct AttachedObjBox *) obj)->unk3C;
                 }
@@ -964,13 +951,13 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
               {
                 hit = 4;
                 push = 1;
-                if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+                if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *) obj)->solid)
                 {
                   obj->unkC = oy - other->unk276;
                 }
               }
             }
-            if ((other->unk20C & 0x20) && ((struct ObjFlags1 *) obj)->solid)
+            if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *) obj)->solid)
             {
               ((struct HitBits2 *) obj)->hit |= hit;
               ((struct PushBits24 *) (&other->unk24))->push |= push;
@@ -990,7 +977,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
     if ((other->unk20E & 0x38) == 0x18)
     {
       next = other->unk344;
-      if ((next != NULL) && (next->unk20C & 1))
+      if ((next != NULL) && (next->unk20C.byte & 1))
       {
         other = next;
         if ((++depth) <= 1)

@@ -14,6 +14,36 @@ struct Attr1F
     u8 f6 : 2;
 } __attribute__((packed));
 
+/* SpriteObj.flags1F as bits */
+struct SpriteObjFlags1FBits
+{
+    u8 lo2 : 2;
+    u8 b23 : 2;
+    u8 b45 : 2;
+    u8 b67 : 2;
+} __attribute__((packed));
+
+union SpriteObjFlags1FByte
+{
+    u8 byte;
+    struct SpriteObjFlags1FBits bits;
+} __attribute__((packed));
+
+/* SpriteObj.flags76 as bits */
+struct SpriteObjFlags76Bits
+{
+    u8 unused0 : 1;
+    u8 mode : 2;
+    u8 mid3 : 3;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union SpriteObjFlags76Byte
+{
+    u8 byte;
+    struct SpriteObjFlags76Bits bits;
+} __attribute__((packed));
+
 struct SpriteObj
 {
     u16 x;
@@ -31,7 +61,7 @@ struct SpriteObj
     s32 unk18;
     u16 unk1C;
     u8 unk1E;
-    u8 flags1F;
+    union SpriteObjFlags1FByte flags1F;
     u8 unk20;
     u8 unk21;
     u8 filler22[0x24 - 0x22];
@@ -61,7 +91,7 @@ struct SpriteObj
     u8 filler70[0x74 - 0x70];
     u8 unk74;
     u8 unk75;
-    u8 flags76;
+    union SpriteObjFlags76Byte flags76;
     u8 flags77;
     u8 flags78;
     u8 flags79;

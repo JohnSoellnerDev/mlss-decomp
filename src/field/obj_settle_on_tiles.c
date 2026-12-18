@@ -818,7 +818,7 @@ void obj_step_sequence(struct LedgeObj *obj)
                 link = 1;
             obj_set_sprite_link((struct FieldObj *)obj, link);
             ((struct SeqBits *)&obj->seqLo212)->dir = 0;
-            ((struct SubBits12 *)&obj->sub->unk12)->mode = obj->change213 >> 6;
+            obj->sub->unk12.bits.mode = obj->change213 >> 6;
         }
     }
 }

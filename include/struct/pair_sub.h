@@ -20,6 +20,49 @@ union PairSubType26
     struct PairSubType26Bits bits;
 } __attribute__((packed));
 
+/* PairSub.flags35A as bits */
+struct PairSubFlags35ABits
+{
+    u8 unused0 : 1;
+    u8 b1 : 1;
+    u8 unused2 : 6;
+} __attribute__((packed));
+
+union PairSubFlags35AByte
+{
+    u8 byte;
+    struct PairSubFlags35ABits bits;
+} __attribute__((packed));
+
+/* PairSub.flags20F as bits */
+struct PairSubFlags20FBits
+{
+    u8 unused0 : 2;
+    u8 b2 : 1;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union PairSubFlags20FByte
+{
+    u8 byte;
+    struct PairSubFlags20FBits bits;
+} __attribute__((packed));
+
+/* PairSub.flags210 as bits */
+struct PairSubFlags210Bits
+{
+    u8 unused0 : 1;
+    u8 bit1 : 1;
+    u8 bit2 : 1;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union PairSubFlags210Byte
+{
+    u8 byte;
+    struct PairSubFlags210Bits bits;
+} __attribute__((packed));
+
 struct PairSub
 {
     u8 filler0;
@@ -51,8 +94,8 @@ struct PairSub
     u8 flags20C;
     u8 flags20D;
     u8 state20E;
-    u8 flags20F;
-    u8 flags210;
+    union PairSubFlags20FByte flags20F;
+    union PairSubFlags210Byte flags210;
     u8 filler211;
     u8 flags212;
     u8 filler213;
@@ -102,7 +145,7 @@ struct PairSub
     u8 filler356[0x358 - 0x356];
     u8 flags358;
     u8 filler359;
-    u8 flags35A;
+    union PairSubFlags35AByte flags35A;
     u8 flags35B;
     u8 filler35C[0x368 - 0x35C];
     u8 *frames;

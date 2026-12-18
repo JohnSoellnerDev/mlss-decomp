@@ -3,6 +3,20 @@
 
 #include "global.h"
 
+/* Record.unk17E as bits */
+struct RecordUnk17EBits
+{
+    u8 bit0 : 1;
+    u8 b1 : 1;
+    u8 unused2 : 6;
+} __attribute__((packed));
+
+union RecordUnk17EByte
+{
+    u8 byte;
+    struct RecordUnk17EBits bits;
+} __attribute__((packed));
+
 struct Record
 {
     u8 filler0[0x14 - 0x0];
@@ -32,7 +46,7 @@ struct Record
     u32 unk158;
     u32 unk15C;
     u8 filler160[0x17E - 0x160];
-    u8 unk17E;
+    union RecordUnk17EByte unk17E;
     u8 filler17F;
 };
 

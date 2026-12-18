@@ -704,13 +704,6 @@ void obj_launch_to_target(struct Actor *obj)
     obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_move_by_path;
 }
 
-struct ModeBits
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 rest : 2;
-};
-
 /*
  * One frame of the jump set up by obj_launch_to_target: x and y move in a straight line from the
  * start (dx, dy) by (paramA4, paramA8) over paramA0 frames, and the height follows a parabola

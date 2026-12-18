@@ -16,6 +16,20 @@ struct OverlayChoice
     u8 **text;                      /* 0x0C: one per language */
 };
 
+/* OverlaySprite.flags12 as bits */
+struct OverlaySpriteFlags12Bits
+{
+    u8 unused0 : 4;
+    u8 b4 : 1;
+    u8 unused5 : 3;
+} __attribute__((packed));
+
+union OverlaySpriteFlags12Byte
+{
+    u8 byte;
+    struct OverlaySpriteFlags12Bits bits;
+} __attribute__((packed));
+
 /* A sprite of the Game Over screen (create_obj_de4). */
 struct OverlaySprite
 {
@@ -25,7 +39,7 @@ struct OverlaySprite
     u8 lo11 : 6;                    /* 0x11 */
     u8 flipH : 1;
     u8 flipV : 1;
-    u8 flags12;                     /* 0x12 */
+    union OverlaySpriteFlags12Byte flags12;                     /* 0x12 */
     u8 filler13[0x1F - 0x13];
     u8 q0 : 2;                      /* 0x1F */
     u8 q1 : 2;

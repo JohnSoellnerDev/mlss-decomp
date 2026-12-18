@@ -143,13 +143,6 @@ struct Lo4BitsP
     u8 rest : 4;
 } __attribute__((packed));
 
-struct ModeBits
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 /* A key tick of timer26E and the record B loads at that tick. */
 struct TimerEntry
 {
@@ -507,7 +500,7 @@ void pair_state_7a_7f(struct PairObj *obj)
                     struct PairPart *b = *slotB;
                     b->vtbl->fn3C((u8 *)b + b->vtbl->thisOff38, 1);
                 }
-                ((struct ModeBits *)&(*slotB)->sprite->flags12)->mode = 1;
+                (*slotB)->sprite->flags12.bits.mode = 1;
                 set_slot_value(0xDA, -1);
             }
             break;
@@ -516,7 +509,7 @@ void pair_state_7a_7f(struct PairObj *obj)
             struct PairPart **slotB = &obj->subB;
             struct PairPart *b = *slotB;
 
-            if (!(b->sprite->flags12 & 8))
+            if (!(b->sprite->flags12.byte & 8))
                 break;
             ((struct Lo3Bits *)&b->state214)->lo3 = 0;
             {
@@ -525,7 +518,7 @@ void pair_state_7a_7f(struct PairObj *obj)
                 b2->state4 = 0x79;
             }
             obj_load_record((struct RecObj *)(*slotB)->rec, 5, 0, (void (*)(void *, s32))0, 0);
-            ((struct ModeBits *)&(*slotB)->rec->flags12)->mode = 1;
+            (*slotB)->rec->flags12.bits.mode = 1;
             break;
         }
         case 0x79:
@@ -539,7 +532,7 @@ void pair_state_7a_7f(struct PairObj *obj)
 
             if (rec->byte21 != 5)
                 break;
-            if (!(rec->flags12 & 8))
+            if (!(rec->flags12.byte & 8))
                 break;
             slotA = &obj->subA;
             ((struct Bits8 *)&(*slotA)->flags351)->b6 = 0;

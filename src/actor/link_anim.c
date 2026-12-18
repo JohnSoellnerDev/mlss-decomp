@@ -466,9 +466,9 @@ void spawn_child_4025_adopt(struct LinkShot *obj)
     sprite_set_action((struct SpriteObj *)hitCheck, 1, 0, 0);
     hitCheck->unk74 = 0xFF;
     {
-        u32 flags = hitCheck->flags79;
+        u32 flags = hitCheck->flags79.byte;
 
-        hitCheck->flags79 = flags | 1;
+        hitCheck->flags79.byte = flags | 1;
     }
     {
         u32 flags = hitCheck->flags76;
@@ -717,7 +717,7 @@ void set_anim_14_spawn_child(struct LinkShot *obj)
         child->unk84 = obj->owner->mainObj->targetX;
         child->unk88 = obj->owner->mainObj->targetY;
         child->unk8C = 0xC000;
-        ((struct Flags79Bits *)&child->flags79)->bit5 = 1;
+        child->flags79.bits.bit5 = 1;
         child->unk7C = 0x200;
         child->unk7A = 0;
         start_motion((struct MotionObj *)child);
@@ -933,7 +933,7 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
         sprite_set_action((struct SpriteObj *)child, obj->phase, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        ((struct Flags79Bit0 *)&child->flags79)->bit0 = 1;
+        child->flags79.bits.bit0 = 1;
         child->unk74 = obj->unk74;
         child->callback = scroll_queue_and_cull;
         child->unkB2 = 0x2222;
@@ -991,7 +991,7 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
     posX = &obj->unk84;
     posY = &obj->unk88;
     posH = &obj->unk8C;
-    flags79 = &obj->flags79;
+    flags79 = &obj->flags79.byte;
     velX = &obj->unk7C;
     velY = &obj->unk7A;
     wait = &obj->timer;
@@ -1085,7 +1085,7 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
                           obj->unk40 / 0x100 + 64, ((struct PoseBits6 *)&obj->entry->unk11)->bit6, 1);
         child->child = obj->child;
         obj->child = child;
-        ((struct Flags79Bit0 *)&child->flags79)->bit0 = 1;
+        child->flags79.bits.bit0 = 1;
         child->unk74 = obj->unk74;
         child->callback = finish_when_no_target;
         ((struct ObjFlags77 *)child)->bit6 = 0;
@@ -1107,7 +1107,7 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
             child->unk88 = 0x6000;
             child->unk8C = 0x2800;
         }
-        ((struct Flags79Bits *)&child->flags79)->bit5 = 1;
+        child->flags79.bits.bit5 = 1;
         child->unk7C = 0x300;
         child->unk7A = 0;
         start_motion((struct MotionObj *)child);
@@ -1127,7 +1127,7 @@ void finish_when_no_target(struct LinkShot *obj)
     {
         effect_spawn_at(0x2A9D, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
         sprite_set_action((struct SpriteObj *)obj, 0, 0x4029, 0);
-        ((struct Flags79Bit0 *)&obj->flags79)->bit0 = 0;
+        obj->flags79.bits.bit0 = 0;
         obj->flags78 = (obj->flags78 & 0x1F) | 0x20;
         if (gSpotSide == 0)
             obj->unk18 = 0x1800;
@@ -1168,7 +1168,7 @@ void toggle_mode_until_timer_done(struct LinkShot *obj)
                 obj->unk8C = 0x1800;
             }
             /* unk84/88/8C are an absolute point, not an offset */
-            ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+            obj->flags79.bits.bit5 = 1;
             obj->unk7C = 0x300; /* speed */
             obj->unk7A = 0;
             start_motion((struct MotionObj *)obj);
@@ -1216,7 +1216,7 @@ void spawn_child_4059_moving(struct LinkShot *obj)
     child->unk84 = destX;
     child->unk88 = destY;
     child->unk8C = 0;
-    ((struct Flags79Bits *)&child->flags79)->bit5 = 1;
+    child->flags79.bits.bit5 = 1;
     child->unk7C = 0x400;
     child->unk7A = 0;
     start_motion((struct MotionObj *)child);
@@ -1254,9 +1254,9 @@ void start_child_at_main(struct LinkShot *obj)
             child->unk88 = mainObj->targetY;
             child->unk8C = 0;
             {
-                u32 flags = child->flags79;
+                u32 flags = child->flags79.byte;
 
-                child->flags79 = flags | 0x20;
+                child->flags79.byte = flags | 0x20;
             }
             child->unk7C = 0x300;
             child->unk7A = 0;
@@ -1295,7 +1295,7 @@ void timer_reset_pos_and_cb(struct LinkShot *obj)
                 obj->unk8C = 0x1800;
             }
             /* unk84/88/8C are an absolute point, not an offset */
-            ((struct Flags79Bits *)&obj->flags79)->bit5 = 1;
+            obj->flags79.bits.bit5 = 1;
             obj->unk7C = 0x300; /* speed */
             obj->unk7A = 0;
             start_motion((struct MotionObj *)obj);

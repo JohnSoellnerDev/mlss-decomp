@@ -3798,7 +3798,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
             shot->unk80 = 120;
             obj_load_record((struct RecObj *)shot->unk10, 8, 0, (void (*)(void *, s32))0, 0);
             obj_load_record((struct RecObj *)((struct SubObj *)pair->unk8->unk10), 0, 0, (void (*)(void *, s32))0, 0);
-            ((struct NodeAttr *)&((struct SubObj *)pair->unk8->unk10)->unk12)->mode = 1;
+            ((struct SubObj *)pair->unk8->unk10)->unk12.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
             proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,

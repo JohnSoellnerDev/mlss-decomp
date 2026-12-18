@@ -171,11 +171,11 @@ u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     obj_set_cell_coord((struct FieldObj *)obj, args[1], args[2]);
     ((struct Flags8 *)&obj->unk214)->bit7 = 0;
-    ((struct SpriteBits12 *)&obj->sub294->unk12)->field1 = 0;
+    obj->sub294->unk12.bits.mode = 0;
     {
-        u32 bit = ((struct SubBits11 *)obj->sub294)->bit6;
+        u32 bit = obj->sub294->unk11.bits.bit6;
         bit ^= args[3];
-        ((struct SubBits11 *)obj->sub294)->bit6 = bit;
+        obj->sub294->unk11.bits.bit6 = bit;
     }
     return 1;
 }
@@ -212,11 +212,11 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
     method = (struct MethodEntry *)(entity->unk338 + 0x90);
     ((ObjMethod)method->fn)((u8 *)entity + method->offset, (u8)args[1]);
     obj_set_cell_coord((struct FieldObj *)entity, args[2], args[3]);
-    ((struct SpriteBits12 *)&entity->sub294->unk12)->field1 = 0;
+    entity->sub294->unk12.bits.mode = 0;
     {
-        u32 bit6 = ((struct SubBits11 *)entity->sub294)->bit6;
+        u32 bit6 = entity->sub294->unk11.bits.bit6;
         bit6 ^= args[4];
-        ((struct SubBits11 *)entity->sub294)->bit6 = bit6;
+        entity->sub294->unk11.bits.bit6 = bit6;
     }
     return 1;
 }
@@ -320,9 +320,9 @@ u32 obj_state_read_command(void *unused0, struct Entity *obj, void *unused2, u32
     obj_set_cell_coord((struct FieldObj *)obj, block[0], block[1]);
     ((struct Flags8 *)&obj->unk214)->bit7 = 0;
     {
-        u32 bit = ((struct SubBits11 *)obj->sub294)->bit6;
+        u32 bit = obj->sub294->unk11.bits.bit6;
         bit ^= block[2];
-        ((struct SubBits11 *)obj->sub294)->bit6 = bit;
+        obj->sub294->unk11.bits.bit6 = bit;
     }
     return 1;
 }
@@ -354,9 +354,9 @@ u32 cmd_place_object_toggle(struct OwnerObj *owner, struct Entity *obj, u8 *dst,
     ((ObjMethod)method->fn)((u8 *)obj + method->offset, *(u8 *)args);
     obj_set_cell_coord((struct FieldObj *)obj, args[1], args[2]);
     {
-        u32 flip = ((struct SubBits11 *)obj->sub294)->bit6;
+        u32 flip = obj->sub294->unk11.bits.bit6;
         flip ^= args[3];
-        ((struct SubBits11 *)obj->sub294)->bit6 = flip;
+        obj->sub294->unk11.bits.bit6 = flip;
     }
     return 1;
 }
@@ -412,9 +412,9 @@ u32 cmd_toggle_flag(struct OwnerObj *owner, struct Entity *obj, void *unused, vo
         obj = ((struct Entity **)((u8 *)owner->list + 0x28))[index];
     ++block;
     {
-        u32 flip = ((struct SubBits11 *)obj->sub294)->bit6;
+        u32 flip = obj->sub294->unk11.bits.bit6;
         flip ^= *block;
-        ((struct SubBits11 *)obj->sub294)->bit6 = flip;
+        obj->sub294->unk11.bits.bit6 = flip;
     }
     return 1;
 }

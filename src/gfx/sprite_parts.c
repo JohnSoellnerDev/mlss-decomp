@@ -812,10 +812,10 @@ u32 draw_parts_rec6(struct OamNode *node, struct RecObj *obj,
         }
     }
 
-    prios[0] = ((struct Prio4 *)&obj->priority)->p0;
-    prios[1] = ((struct Prio4 *)&obj->priority)->p1;
-    prios[2] = ((struct Prio4 *)&obj->priority)->p2;
-    prios[3] = ((struct Prio4 *)&obj->priority)->p3;
+    prios[0] = obj->priority.bits.p0;
+    prios[1] = obj->priority.bits.p1;
+    prios[2] = obj->priority.bits.p2;
+    prios[3] = obj->priority.bits.p3;
 
     part = (struct OamPart6 *)*stream;
     index = 0;
@@ -1118,9 +1118,9 @@ u32 draw_parts_rec5(struct OamNode *node, struct RecObj *obj,
                 struct OamNode *oam;
                 s32 key;
                 if ((part->flags >> 1) & 1) {
-                    prio = (((u32)obj->priority << 28) >> 30) << 10;
+                    prio = (((u32)obj->priority.byte << 28) >> 30) << 10;
                 } else {
-                    prio = ((u32)obj->priority << 30) >> 20;
+                    prio = ((u32)obj->priority.byte << 30) >> 20;
                 }
                 key = (prio << 20) | (obj->group << 14);
                 key = key | (*keyCounter << 7);
@@ -1236,7 +1236,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct RecObj *obj,
         }
     }
 
-    prio = ((u32)obj->priority << 30) >> 20;
+    prio = ((u32)obj->priority.byte << 30) >> 20;
     part = (struct OamPart *)*stream;
     partIndex = 0;
 
@@ -1482,9 +1482,9 @@ u32 draw_parts_one_pal(struct OamNode *node, struct RecObj *obj, u32 **stream, s
                 s32 key;
 
                 if (((u32)flags >> 1) & 1) {
-                    prio = ((struct Prio4 *)&obj->priority)->p1 << 10;
+                    prio = obj->priority.bits.p1 << 10;
                 } else {
-                    prio = ((struct Prio4 *)&obj->priority)->p0 << 10;
+                    prio = obj->priority.bits.p0 << 10;
                 }
                 key = (prio << 20) | (obj->group << 14);
                 key = key | (*ctr << 7);
@@ -1593,7 +1593,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct RecObj *obj, u32 **stre
       mode = (*((u32 *) (&obj->pa))) != (*((u32 *) (&obj->scaleX)));
     }
   }
-  prio = (((u32) obj->priority) << 30) >> 20;
+  prio = (((u32) obj->priority.byte) << 30) >> 20;
   part = (struct OamPart3 *) (*streamIn);
   offMask = 0x3F;
   offSign = 0x20;
@@ -1777,7 +1777,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct RecObj *obj, u3
       mode = (*((u32 *) (&obj->pa))) != (*((u32 *) (&obj->scaleX)));
     }
   }
-  prio = (((u32) obj->priority) << 30) >> 20;
+  prio = (((u32) obj->priority.byte) << 30) >> 20;
   part = (struct OamPart3 *) (*stream);
   offMask = 0x3F;
   offSign = 0x20;

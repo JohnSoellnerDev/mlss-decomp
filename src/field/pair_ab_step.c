@@ -275,7 +275,7 @@ void pair_ab_jump_start(struct PairObj *obj)
         mover->dir24.dir += 4;
     obj_set_id((struct UnitObj *)mover, 0x103F);
     motion_obj_set_move_target((struct FieldObj *)mover, 16, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-    ((struct ModeBits12 *)&mover->sprite->flags12)->mode = 1;
+    mover->sprite->flags12.bits.mode = 1;
     mover->sprite->value20 = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
     ((struct Action246 *)&obj->state246)->action = 2;
     set_slot_value(0x3C, -1);
@@ -673,7 +673,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
             subA = *slotA;
             if (subA->sprite->unk6 <= 0xFF)
                 subA->unk23B = 0xFF;
-            if (!((*slotB)->sprite->flags12 & 8))
+            if (!((*slotB)->sprite->flags12.byte & 8))
                 break;
             obj->timer26E = 0x14;
             obj_load_record((struct RecObj *)(*slotB)->sprite, (*slotB)->sprite->unk21 + 5, 0, (void (*)(void *, s32))0, 0);
@@ -785,13 +785,13 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 partner->sprite->unk6 = gScaleTable132c[obj->subB->sprite->unk23];
             if (partner->sprite->unk6 <= 0xFF)
                 partner->unk23B = 0xFF;
-            if (!(mover->sprite->flags12 & 8))
+            if (!(mover->sprite->flags12.byte & 8))
                 break;
             partner->state4 = 0x5D;
             mover->state4 = 0x5D;
             ((struct StateLo3 *)&mover->stateBits214)->lo3 = 0;
-            ((struct ModeBits12 *)&mover->sprite->flags12)->mode = 1;
-            ((struct ModeBits12 *)&partner->sprite->flags12)->mode = 1;
+            mover->sprite->flags12.bits.mode = 1;
+            partner->sprite->flags12.bits.mode = 1;
             ((struct StateLo3 *)&partner->stateBits214)->lo3 = 3;
             obj_set_id((struct UnitObj *)partner, 0x1001);
             partner->sprite->unk6 = gSprite06Offsets[0] << 4;

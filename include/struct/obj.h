@@ -3,6 +3,50 @@
 
 #include "global.h"
 
+/* Obj.flags24 as bits */
+struct ObjFlags24Bits
+{
+    u8 lo3 : 3;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union ObjFlags24Byte
+{
+    u8 byte;
+    struct ObjFlags24Bits bits;
+} __attribute__((packed));
+
+/* Obj.mode as bits */
+struct ObjModeBits
+{
+    u8 field0 : 3;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union ObjModeByte
+{
+    u8 byte;
+    struct ObjModeBits bits;
+} __attribute__((packed));
+
+/* Obj.flags20D as bits */
+struct ObjFlags20DBits
+{
+    u8 unused0 : 2;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 unused4 : 1;
+    u8 b5 : 1;
+    u8 b6 : 1;
+    u8 unused7 : 1;
+} __attribute__((packed));
+
+union ObjFlags20DByte
+{
+    u8 byte;
+    struct ObjFlags20DBits bits;
+} __attribute__((packed));
+
 struct Obj
 {
     u8 flags0;
@@ -19,7 +63,7 @@ struct Obj
     s16 pixY;
     s16 pixZ;
     u8 filler22[0x24 - 0x22];
-    u8 flags24;
+    union ObjFlags24Byte flags24;
     u8 filler25[0x28 - 0x25];
     struct Scene *scene;
     struct Owner *owner;
@@ -130,13 +174,13 @@ struct Obj
     u32 bit208_7 : 1;
     u8 filler209[0x20C - 0x209];
     u8 flags20C;
-    u8 flags20D;
+    union ObjFlags20DByte flags20D;
     u8 flags20E;
     u8 flags20F;
     u8 unk210;
     u8 filler211;
     u16 seq;
-    u8 mode;
+    union ObjModeByte mode;
     u8 filler215;
     u8 flags216;
     u8 filler217[0x22C - 0x217];

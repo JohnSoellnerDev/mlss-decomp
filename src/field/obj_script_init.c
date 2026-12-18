@@ -66,8 +66,8 @@ void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *anim
 
     obj_create_sub((struct FieldObj *)obj, spriteIds, animIds, codes);
     sprite = ((struct MainObj *)obj)->sprite;
-    ((struct Lo4Bits *)&sprite->flags1F)->b23 = 0;
-    ((struct Lo4Bits *)&sprite->flags1F)->lo2 = 0;
+    sprite->flags1F.bits.b23 = 0;
+    sprite->flags1F.bits.lo2 = 0;
 }
 
 /* Empty callback: does nothing. Fills a function slot that needs a no-op. */

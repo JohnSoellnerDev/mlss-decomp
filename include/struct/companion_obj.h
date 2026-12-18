@@ -3,6 +3,134 @@
 
 #include "global.h"
 
+/* CompanionObj.facing as bits */
+struct CompanionObjFacingBits
+{
+    u8 dir : 3;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union CompanionObjFacingByte
+{
+    u8 byte;
+    struct CompanionObjFacingBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags1D6 as bits */
+struct CompanionObjFlags1D6Bits
+{
+    u8 unused0 : 2;
+    u8 bit2 : 1;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union CompanionObjFlags1D6Byte
+{
+    u8 byte;
+    struct CompanionObjFlags1D6Bits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags20C as bits */
+struct CompanionObjFlags20CBits
+{
+    u8 unused0 : 5;
+    u8 bit5 : 1;
+    u8 bit6 : 1;
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+union CompanionObjFlags20CByte
+{
+    u8 byte;
+    struct CompanionObjFlags20CBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags20D as bits */
+struct CompanionObjFlags20DBits
+{
+    u8 unused0 : 2;
+    u8 bit2 : 1;
+    u8 bit3 : 1;
+    u8 unused4 : 1;
+    u8 bit5 : 1;
+    u8 unused6 : 2;
+} __attribute__((packed));
+
+union CompanionObjFlags20DByte
+{
+    u8 byte;
+    struct CompanionObjFlags20DBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags20E as bits */
+struct CompanionObjFlags20EBits
+{
+    u8 unused0 : 2;
+    u8 bit2 : 1;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union CompanionObjFlags20EByte
+{
+    u8 byte;
+    struct CompanionObjFlags20EBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags20F as bits */
+struct CompanionObjFlags20FBits
+{
+    u8 unused0 : 2;
+    u8 bit2 : 1;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union CompanionObjFlags20FByte
+{
+    u8 byte;
+    struct CompanionObjFlags20FBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags33D as bits */
+struct CompanionObjFlags33DBits
+{
+    u8 unused0 : 3;
+    u8 bit3 : 1;
+    u8 unused4 : 4;
+} __attribute__((packed));
+
+union CompanionObjFlags33DByte
+{
+    u8 byte;
+    struct CompanionObjFlags33DBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.flags33E as bits */
+struct CompanionObjFlags33EBits
+{
+    u8 unused0 : 4;
+    u8 bit4 : 1;
+    u8 unused5 : 3;
+} __attribute__((packed));
+
+union CompanionObjFlags33EByte
+{
+    u8 byte;
+    struct CompanionObjFlags33EBits bits;
+} __attribute__((packed));
+
+/* CompanionObj.state as bits */
+struct CompanionObjStateBits
+{
+    u8 low3 : 3;
+    u8 unused3 : 5;
+} __attribute__((packed));
+
+union CompanionObjStateByte
+{
+    u8 byte;
+    struct CompanionObjStateBits bits;
+} __attribute__((packed));
+
 struct CompanionObj
 {
     u8 filler0[0x2 - 0x0];
@@ -13,7 +141,7 @@ struct CompanionObj
     s32 z;
     s32 dz;
     u8 filler1C[0x24 - 0x1C];
-    u8 facing;
+    union CompanionObjFacingByte facing;
     u8 filler25[0x28 - 0x25];
     struct CompanionObj *entries[2];
     u8 filler30[0x100 - 0x30];
@@ -33,19 +161,19 @@ struct CompanionObj
     u16 index1D0;
     u16 timer;
     u8 filler1D4[0x1D6 - 0x1D4];
-    u8 flags1D6;
+    union CompanionObjFlags1D6Byte flags1D6;
     u8 filler1D7[0x1DC - 0x1D7];
     s32 homeX;
     s32 homeY;
     u8 filler1E4[0x208 - 0x1E4];
     u8 flags208;
     u8 filler209[0x20C - 0x209];
-    u8 flags20C;
-    u8 flags20D;
-    u8 flags20E;
-    u8 flags20F;
+    union CompanionObjFlags20CByte flags20C;
+    union CompanionObjFlags20DByte flags20D;
+    union CompanionObjFlags20EByte flags20E;
+    union CompanionObjFlags20FByte flags20F;
     u8 filler210[0x214 - 0x210];
-    u8 state;
+    union CompanionObjStateByte state;
     u8 filler215;
     u8 flags216;
     u8 filler217[0x23E - 0x217];
@@ -71,8 +199,8 @@ struct CompanionObj
     u8 filler2FA[0x338 - 0x2FA];
     u8 *methods;
     u8 filler33C;
-    u8 flags33D;
-    u8 flags33E;
+    union CompanionObjFlags33DByte flags33D;
+    union CompanionObjFlags33EByte flags33E;
     u8 filler33F[0x344 - 0x33F];
     struct CompanionObj *child;
     u8 filler348[0x352 - 0x348];
