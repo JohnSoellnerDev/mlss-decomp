@@ -871,26 +871,31 @@ void update_key_state(u32 keys, u32 slot)
  * DMAxCNT_H), sets bit 0 of sysFlags while doing it, then calls soft_reset(0xFC). */
 void dma_stop_and_reset(void)
 {
-    register vu16 *dma asm("r1");
-    vu16 *dma3;
-
     gSys.unk888_0 = 1;
-    dma = (vu16 *)REG_ADDR_DMA0SAD;
-    dma[5] = dma[5] & 0xC5FF;
-    dma[5] = dma[5] & 0x7FFF;
-    (void)dma[5];
-    dma = (vu16 *)REG_ADDR_DMA1SAD;
-    dma[5] = dma[5] & 0xC5FF;
-    dma[5] = dma[5] & 0x7FFF;
-    (void)dma[5];
-    dma = (vu16 *)REG_ADDR_DMA2SAD;
-    dma[5] = dma[5] & 0xC5FF;
-    dma[5] = dma[5] & 0x7FFF;
-    (void)dma[5];
-    dma3 = (vu16 *)REG_ADDR_DMA3SAD;
-    dma3[5] = dma3[5] & 0xC5FF;
-    dma3[5] = dma3[5] & 0x7FFF;
-    (void)dma3[5];
+    {
+        vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
+        dma[5] &= 0xC5FF;
+        dma[5] &= 0x7FFF;
+        (void)dma[5];
+    }
+    {
+        vu16 *dma = (vu16 *)REG_ADDR_DMA1SAD;
+        dma[5] &= 0xC5FF;
+        dma[5] &= 0x7FFF;
+        (void)dma[5];
+    }
+    {
+        vu16 *dma = (vu16 *)REG_ADDR_DMA2SAD;
+        dma[5] &= 0xC5FF;
+        dma[5] &= 0x7FFF;
+        (void)dma[5];
+    }
+    {
+        vu16 *dma = (vu16 *)REG_ADDR_DMA3SAD;
+        dma[5] &= 0xC5FF;
+        dma[5] &= 0x7FFF;
+        (void)dma[5];
+    }
     soft_reset(0xFC);
 }
 
@@ -1515,8 +1520,7 @@ void set_slot_target(u32 slot, u32 song, s32 volume)
    update_meter_ramps steps (target, period, count reset, per-frame step and its RAMP_SLOTn_VOL flag). */
 void set_slot_fields(u32 slot, u8 level, u8 frames)
 {
-    register u8 period asm("r6") = frames;
-    if (period == 0)
+    if (frames == 0)
     {
         gSys.slotVol[slot] = gSys.slotSavedVol[slot] = level << 8;
         queue_player_volume(slot + 1, level);
@@ -1524,31 +1528,15 @@ void set_slot_fields(u32 slot, u8 level, u8 frames)
     else
     {
         u16 target = level << 8;
-        register u32 offset asm("r4");
-        register u8 zero asm("r3");
-        register u32 sys asm("r5") = (u32)((u8 *)&gSys);
-        u32 index = slot * 2;
-        u32 base = sys + 0x8AC;
-        u16 *fadeTarget = (u16 *)(index + base); /* &SYS_AREA->target8AC[slot] */
-        zero = 0;
-        *fadeTarget = target;
-        offset = 0x8A8;
-        base = sys + offset;
-        *(u8 *)(slot + base) = period;  /* SYS_AREA->period8A8[slot] */
-        offset += 2;
-        base = sys + offset;
-        *(u8 *)(slot + base) = zero;    /* SYS_AREA->unk8AA[slot], the frames done */
-        SYS_AREA->speed8B0[slot] = (target - gSys.slotVol[slot]) / period;
+
+        gSys.slotVolTarget[slot] = target;
+        gSys.slotVolPeriod[slot] = frames;
+        gSys.slotVolCount[slot] = 0;
+        gSys.slotVolStep[slot] = (target - gSys.slotVol[slot]) / frames;
         if (slot == 0)
-        {
-            u8 flags = SYS_AREA->rampFlags;
-            SYS_AREA->rampFlags = flags | RAMP_SLOT0_VOL;
-        }
+            gSys.slot0VolRamping = 1;
         else
-        {
-            u8 flags = SYS_AREA->rampFlags;
-            SYS_AREA->rampFlags = flags | RAMP_SLOT1_VOL;
-        }
+            gSys.slot1VolRamping = 1;
     }
 }
 
@@ -1566,29 +1554,16 @@ void set_slot_fields_45(u32 slot, u8 level, u8 period)
     else
     {
         u16 target = level << 8;
-        register u8 zero asm("r3");
-        u32 sys = (u32)((u8 *)&gSys);
-        u32 index = slot * 2;
-        u32 base = sys + 0x8B8;
-        u16 *fadeTarget = (u16 *)(index + base); /* &SYS_AREA->target8B8[slot] */
-        zero = 0;
-        *fadeTarget = target;
-        base = sys + 0x8B4;
-        *(u8 *)(slot + base) = period;  /* SYS_AREA->period8B4[slot] */
-        base = sys + 0x8B6;
-        *(u8 *)(slot + base) = zero;    /* SYS_AREA->unk8B6[slot], the frames done */
+
+        gSys.slotWordTarget[slot] = target;
+        gSys.slotWordPeriod[slot] = period;
+        gSys.slotWordCount[slot] = 0;
         /* the current word is shifted up once more here, as for player 0's volume */
-        SYS_AREA->speed8BC[slot] = (target - (gSys.slotWord[slot] << 8)) / period;
+        gSys.slotWordStep[slot] = (target - (gSys.slotWord[slot] << 8)) / period;
         if (slot == 0)
-        {
-            u8 flags = SYS_AREA->rampFlags;
-            SYS_AREA->rampFlags = flags | RAMP_SLOT0_WORD;
-        }
+            gSys.slot0WordRamping = 1;
         else
-        {
-            u8 flags = SYS_AREA->rampFlags;
-            SYS_AREA->rampFlags = flags | RAMP_SLOT1_WORD;
-        }
+            gSys.slot1WordRamping = 1;
     }
 }
 

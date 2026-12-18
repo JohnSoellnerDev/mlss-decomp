@@ -363,44 +363,28 @@ void init_sub_unit_table(struct PairObj *obj, struct PairSub *unit)
  */
 void release_unit(struct PairObj *obj, struct PairSub *unit)
 {
-    u8 *group;
+    s32 i;
     s32 id;
     struct PairSprite *sprite;
-    void **blocks;
 
     unit->state = 0xF;
     if (unit->ringFlags358 & UNIT_HAS_LINKED_PART)
         unit->part388->state = 0xF;
-    blocks = obj->oamBlocks;
-    group = &unit->group54;
-    obj_release_oam(blocks[0]);
-    obj_release_oam(obj->oamBlocks[1]);
-    obj_release_oam(obj->oamBlocks[2]);
-    obj_release_oam(obj->oamBlocks[3]);
-    obj_release_oam(obj->oamBlocks[4]);
-    obj_release_oam(obj->oamBlocks[5]);
-    obj_release_oam(obj->oamBlocks[6]);
-    obj_release_oam(obj->oamBlocks[7]);
+    for (i = 0; i < 8; i++)
+        obj_release_oam(obj->oamBlocks[i]);
+    if (unit->group54 == 0)
+        id = 0x1001;
+    else
+        id = 0x1002;
+    obj_set_id((struct UnitObj *)unit, id);
+    sprite = unit->sprite;
+    sprite->half6 = 0x100; /* scale 1.0 */
+    sprite->half4 = 0x100;
+    unit->field23B = 0;
     {
-        register s32 noValue asm("r5") = -1;
-
-        do
-        {
-            if (*group == 0)
-                id = 0x1001;
-            else
-                id = 0x1002;
-            obj_set_id((struct UnitObj *)unit, id);
-        } while (0);
-        sprite = unit->sprite;
-        sprite->half6 = 0x100; /* scale 1.0 */
-        sprite->half4 = 0x100;
-        unit->field23B = 0;
-        {
-            struct SubTable80 *method = (struct SubTable80 *)((u8 *)unit->table338 + 0x80);
-            u8 *self = (u8 *)unit + method->off0;
-            method->func4(self, 1);
-        }
-        set_slot_value(0x49, noValue); /* plays sound 0x49 */
+        struct SubTable80 *method = (struct SubTable80 *)((u8 *)unit->table338 + 0x80);
+        u8 *self = (u8 *)unit + method->off0;
+        method->func4(self, 1);
     }
+    set_slot_value(0x49, -1); /* plays sound 0x49 */
 }

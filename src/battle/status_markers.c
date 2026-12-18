@@ -543,10 +543,7 @@ void marker_flag400_update(struct MarkerObj *obj)
     struct MarkerNode *ring;
     struct MarkerNode *ringPrev;
     s32 remaining = obj->timer - 1;
-    s32 bank;
-    register s32 bit asm("r2");
-    s32 t;
-    s32 pos;
+    s16 bank;
     s32 screenY;
     s32 unitX;
     s32 unitY;
@@ -568,16 +565,8 @@ void marker_flag400_update(struct MarkerObj *obj)
     {
         bank = 0;
         mask = link->mask14;
-        if ((mask & 1) == 0)
-        {
-            bit = 1;
-        next_bank:
-            t = (bank << 16) + 0x10000;
-            bank = (u32)t >> 16;
-            pos = t >> 16;
-            if (pos <= 15 && ((mask >> pos) & bit) == 0)
-                goto next_bank;
-        }
+        while (bank < 16 && !((mask >> bank) & 1))
+            bank++;
         pool = (struct MarkerPool *)gModelCtx;
         partA = pool->free;
         unitX = (s16)link->unk0;
@@ -590,7 +579,7 @@ void marker_flag400_update(struct MarkerObj *obj)
         partA->unk6 = 0;
         partA->x = screenY & 0xFF;
         partA->y = ((unitX - 0xC) & 0x1FF) | 0x4000;
-        tileBank = (bank << 16) >> 4;
+        tileBank = bank << 12;
         partA->tile = tileBank | 0x8BA;
         partB->x = (screenY & 0xFF) | 0x8000;
         partB->y = (unitX + 4) & 0x1FF;

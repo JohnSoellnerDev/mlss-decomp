@@ -2326,11 +2326,10 @@ void hero_marker_sync(void)
         do
         {
             struct Fig *fig = *figSlot;
-            register u32 ctrl asm("r2") = fig->unk7E;
 
-            if (((ctrl << 29) >> 30) == side && !(fig->flags110 & FIG_UNTARGETABLE) && (u8 *)fig + 8 != target)
+            if (((struct ObjMode7E *)fig)->mode == side && !(fig->flags110 & FIG_UNTARGETABLE) && (u8 *)fig + 8 != target)
             {
-                if ((ctrl & 6) == 4)
+                if (((struct ObjMode7E *)fig)->mode == 2)
                 {
                     m->x = fig->x40 + (((struct FigSub *)fig->body)->unk4 << 8);
                     m->y = fig->y44 + (((struct FigSub *)fig->body)->unk5 << 8);

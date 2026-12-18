@@ -734,13 +734,8 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   {
     gBgPaletteShadow = 0x7FFF;
   }
-  {
-    u16 *sys16 = (u16 *)&gSys;
-    register u32 v asm("r0") = 0xFFFF;
-    sys16[0] = v;
-    v = -1;
-    ((s16 *) sys16)[1] = v;
-  }
+  gSys.objPalDirty = 0xFFFF;
+  gSys.bgPalDirty = 0xFFFF;
   tb->unk34 = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
   text_printer_init(tb->unk34, gDriverParams);
   tb->unk38 = heap_alloc2(0x14, 0, gTagVoice, 1);

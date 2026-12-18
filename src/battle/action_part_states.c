@@ -1043,43 +1043,29 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
 /* Links the object to its owner's partner, switches it to timed_effect_then_step, and, when a flag in the
  * part's top nibble (0xF000) is found, starts the action numbered by that flag and marks the part's animation
  * flag. Always returns 0. */
-u32 link_and_start_action_from_flags(struct ActionObj *link)
+u32 link_and_start_action_from_flags(struct ActionObj *obj)
 {
-  struct ActionObj *obj = link;
-  struct ActionObj *owner = obj->owner;
-  u16 *partFlags = &owner->part->flags11E;
-  register u32 old asm("r0") = *partFlags;
-  u32 mask = 0xF000;
-  s32 activeBits = (mask & old) ^ 0xFFFF;
-  u32 hit;
-  u16 action;
-  partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
-  obj->state = timed_effect_then_step;
-  mask &= *partFlags;
-  activeBits &= mask;
-  hit = ((u32) activeBits) << 16;
-  if (hit)
-  {
-    activeBits = hit >> 28;
-    action = 0;
-    if (((s16) (1 ^ activeBits)) & 1)
+    struct ActionObj *owner = obj->owner;
+    u16 *partFlags = &owner->part->flags11E;
+    s32 newBits = (*partFlags & 0xF000) ^ 0xFFFF;
+    u32 hit;
+    s16 action;
+
+    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
+    obj->state = timed_effect_then_step;
+    newBits &= *partFlags & 0xF000;
+    hit = (u32)newBits << 16;
+    if (hit != 0)
     {
-      s32 one;
-      s32 shift;
-      do
-      {
-        register s32 incr asm("r0") = 0x10000;
-        shift = action << 16;
-        shift += incr;
-        action = ((u32) shift) >> 16;
-      }
-      while (((s16) (1 ^ (activeBits >> (shift >> 16)))) & ((unsigned long) 1));
+        newBits = hit >> 28;
+        action = 0;
+        while (((s16)(1 ^ (newBits >> action))) & 1)
+            action++;
+        sprite_set_action((struct SpriteObj *)obj, action, 0x4136, 0);
+        obj->part->animFlag113 = 1;
+        set_slot_value(0xA3, -1);
     }
-    sprite_set_action((struct SpriteObj *)obj, (s16) action, 0x4136, 0);
-    obj->part->animFlag113 = 1;
-    set_slot_value(0xA3, -1);
-  }
-  return 0;
+    return 0;
 }
 
 /* Looks up the part for obj. If there is none, sets level 1 on every object down obj's child chain,

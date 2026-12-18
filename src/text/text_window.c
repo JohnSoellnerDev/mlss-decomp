@@ -1261,8 +1261,7 @@ u32 free_list_alloc(struct FreeListState *st, u32 wanted)
 {
     struct FreeDesc *best;
     struct FreeDesc *prev;
-    register struct FreeDesc *cur asm("r2");
-    struct FreeDesc *split;
+    struct FreeDesc *cur;
     u32 blockSize;
 
     if (st->unk8 == 0)
@@ -1293,14 +1292,14 @@ u32 free_list_alloc(struct FreeListState *st, u32 wanted)
     }
     if (best != 0)
     {
-        split = st->unk8;
-        split->size = wanted;
+        cur = st->unk8;
+        cur->size = wanted;
         best->size -= wanted;
-        split->start = best->start + best->size;
-        st->unk8 = split->next;
-        split->next = st->unk0;
-        st->unk0 = split;
-        return split->start;
+        cur->start = best->start + best->size;
+        st->unk8 = cur->next;
+        cur->next = st->unk0;
+        st->unk0 = cur;
+        return cur->start;
     }
     return 0;
 }

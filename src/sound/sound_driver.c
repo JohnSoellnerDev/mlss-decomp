@@ -1289,14 +1289,9 @@ u32 queue_player_enable(u32 player)
 }
 
 /* Queues a volume command (opcode 0x9000) for a sound player: the player number goes in bits 8-15. */
-u32 queue_player_volume(u32 player, u32 volume)
+u32 queue_player_volume(s32 player, s32 volume)
 {
-    u32 cmd;
-    register s16 opcode asm("r2");
-
-    cmd = player << 8;
-    opcode = 0x9000;
-    return cmd_queue_push(cmd | opcode | volume);
+    return cmd_queue_push((player << 8) | 0x9000 | volume);
 }
 
 /* Queues a song-play command (opcode 5 in the top four bits, read by process_cmd_queue) for song id. */
@@ -1318,17 +1313,9 @@ u32 queue_stop_all(void)
 }
 
 /* Queues command 8 (0x8000) for a player: the sound driver stores level (its low byte) as that player's level. */
-u32 queue_player_word(u32 player, u32 level)
+u32 queue_player_word(s32 player, s32 level)
 {
-    u32 cmd = player << 8;
-
-    {
-        register s16 op asm("r2") = 0x8000;
-
-        cmd |= op;
-    }
-    cmd |= level;
-    return cmd_queue_push(cmd);
+    return cmd_queue_push((player << 8) | 0x8000 | level);
 }
 
 /* Bitmask of the players (bit n = player n) that have a playing track: the player's

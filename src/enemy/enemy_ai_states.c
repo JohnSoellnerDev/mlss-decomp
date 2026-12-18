@@ -4763,13 +4763,10 @@ void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
  * counter (enemy+0x1D2) runs out, then it aims and moves. Writes the new state through stateOut. */
 void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {
-    struct Enemy *enemy = ent;
-    register u32 *stateSlot asm("r6") = stateOut;
-    u8 *ai = (u8 *)enemy + 0x58;
+    u8 *ai = (u8 *)ent + 0x58;
     struct Partner *partner;
     struct { s16 box[8]; u8 idx; } probe;
     u32 partnerIdx;
-    u32 nextState;
     register u8 *arg asm("r1");
 
     arg = (u8 *)&probe;
@@ -4783,19 +4780,18 @@ void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
     else
         partnerIdx = (u32)(*(u8 *)&owner->flags208 << 30) >> 31;
     partner = ((struct Partner **)((u8 *)owner + 0x28))[partnerIdx];
-    obj_box_mirror_to_stack(probe.box, enemy, 0x14, 0x26);
-    if ((u8)boxes_overlap(probe.box, (struct SceneObj *)enemy, (struct SceneObj *)partner, 0x7FFF, 0x7FFF) == 0)
-        nextState = (u32)enemy_hop_start;
+    obj_box_mirror_to_stack(probe.box, ent, 0x14, 0x26);
+    if ((u8)boxes_overlap(probe.box, (struct SceneObj *)ent, (struct SceneObj *)partner, 0x7FFF, 0x7FFF) == 0)
+        *stateOut = (u32)enemy_hop_start;
     else
     {
         u16 *counter = (u16 *)(ai + 0x17A);
         int value = *counter - 1;
         *counter = value;
-        if ((u16)value != 0 && step_pos_xy_plain((struct Obj *)enemy) != 0)
+        if ((u16)value != 0 && step_pos_xy_plain((struct Obj *)ent) != 0)
             return;
-        nextState = (u32)enemy_aim_and_move;
+        *stateOut = (u32)enemy_aim_and_move;
     }
-    *stateSlot = nextState;
 }
 
 /* Starts a hop toward the partner the enemy is after (the active entry's, else the one the owner's

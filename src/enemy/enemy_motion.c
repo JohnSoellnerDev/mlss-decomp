@@ -7191,8 +7191,7 @@ void enemy_prepare_move_to_partner(struct Owner *owner, struct Enemy *ent, void 
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
     u8 *sensor = (u8 *)ent->sensor;
     u8 idx;
-    u32 partnerIndex;
-    register struct Enemy *partner asm("r5");
+    struct Enemy *partner;
     s16 box[8];
     s32 dx;
     s32 dy;
@@ -7201,13 +7200,12 @@ void enemy_prepare_move_to_partner(struct Owner *owner, struct Enemy *ent, void 
 
     if (find_active_entry((u8 *)owner, &idx) != 0)
     {
-        partnerIndex = idx;
+        partner = ((struct Enemy **)((u8 *)owner + 0x28))[idx];
     }
     else
     {
-        partnerIndex = ((u32)owner->flags208 << 30) >> 31;
+        partner = ((struct Enemy **)((u8 *)owner + 0x28))[((u32)owner->flags208 << 30) >> 31];
     }
-    partner = ((struct Enemy **)((u8 *)owner + 0x28))[partnerIndex];
     for (idx = 0; idx < sensor[1]; idx++)
     {
         obj_box_to_stack(box, (struct Enemy *)ent, 0x22, idx * 8 + 2);

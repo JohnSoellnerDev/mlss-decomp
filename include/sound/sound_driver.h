@@ -61,11 +61,11 @@ void sound_tick(void);
 u32 queue_player_start(u32 player, u32 song);
 u32 queue_player_key_off(u32 player);
 u32 queue_player_enable(u32 player);
-u32 queue_player_volume(u32 player, u32 volume);
+u32 queue_player_volume(s32 player, s32 volume);
 u32 queue_song_play(u32 id);
 u32 queue_song_stop(u32 song);
 u32 queue_stop_all(void);
-u32 queue_player_word(u32 player, u32 level);
+u32 queue_player_word(s32 player, s32 level);
 u32 active_player_mask(void);
 u32 sound_player0_tracks_on_song(u32 song);
 

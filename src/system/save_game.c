@@ -409,11 +409,7 @@ void save_slot(u32 mode)
             cpu_set(gParty, &save->slots[CUR_SAVE_SLOT].data.fields.party, 0xDE);
         }
         save->valid |= 1 << CUR_SAVE_SLOT;
-        {
-            register u32 bits asm("r2") = gSaveSlotCtl << 0x1C;
-            register u32 slot asm("r1") = bits >> 0x1E;
-            save->slots[slot].index = bits = slot;
-        }
+        save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].sum = save_checksum(save->slots[CUR_SAVE_SLOT].data.bytes, 0x6F0);
         save->slots[CUR_SAVE_SLOT].tag[0] = 'A';
         save->slots[CUR_SAVE_SLOT].tag[1] = 'D';
@@ -3109,10 +3105,7 @@ void save_menu_step(struct SaveMenu *obj)
             fonts = (u32 **)table_085213b8(3);
             {
                 struct SaveFile *file = (struct SaveFile *)obj->saveFile;
-                register u32 raw asm("r0") = gSaveSlotCtl;
-                register u32 bits asm("r3") = raw << 28;
-
-                if (file->slots[bits >> 30].index == 0xFF)
+                if (file->slots[CUR_SAVE_SLOT].index == 0xFF)
                 {
                     tables = gLangTracksB[gSys.lang];
                     obj->unkB0 = 1;
@@ -3123,7 +3116,7 @@ void save_menu_step(struct SaveMenu *obj)
                 else
                 {
                     obj->unkB0 = 0;
-                    save_slot_info(obj->unk70, bits >> 30);
+                    save_slot_info(obj->unk70, CUR_SAVE_SLOT);
                     if (obj->unk82 == 0x113)
                         obj->unkAF |= 1;
                     text = (u8 *)area_table_lookup_081240AC(obj->unk82);
@@ -3569,6 +3562,7 @@ u32 save_menu_update(struct SaveMenu *menu)
   s32 font;
   u8 ca;
   u8 cb;
+  vu16 *win;
   if (menu->row & 0x80)
   {
     if (menu->keys->pressed & 1)
@@ -3587,10 +3581,9 @@ u32 save_menu_update(struct SaveMenu *menu)
         fontTables = (u32 **) table_085213b8(3);
         {
           s32 valid = menu->saveFile[6];
-          register u32 bits asm("r2") = gSaveSlotCtl << 28;
-          if ((valid >> (bits >> 30)) & 1)
+          if ((valid >> CUR_SAVE_SLOT) & 1)
           {
-            menu->unkBA = (((gSaveSlotCtl << 28) >> 30) * 0xDF) + 2;
+            menu->unkBA = (CUR_SAVE_SLOT * 0xDF) + 2;
           }
         }
         obj_fill_sprite_entry(sprite);
@@ -3744,12 +3737,10 @@ u32 save_menu_update(struct SaveMenu *menu)
             REG_WIN0H = (0x20 << 8) | (menu->width2 + 0x20);
             REG_WIN0V = 0x8090;
           }
-          {
-            register vu16 *win asm("r1") = (vu16 *) (&gWinInShadow);
-            *win = 0x1E;
-            win++;
-            *win = 0x1F;
-          }
+          win = (vu16 *) (&gWinInShadow);
+          *win = 0x1E;
+          win++;
+          *win = 0x1F;
           menu->unkB8 = 1;
           menu->unkB2 = 1;
         }
@@ -3757,14 +3748,12 @@ u32 save_menu_update(struct SaveMenu *menu)
           if (menu->unkB0 & 6)
         {
           gWin0HShadow = ((menu->unkB4 + 0x20) << 8) | (menu->unkB4 + 0x20);
-          {
-            register vu16 *win asm("r1") = (vu16 *) (&gWin0VShadow);
-            *win = 0x8090;
-            win += 2;
-            *win = 0x1E;
-            win++;
-            *win = 0x1F;
-          }
+          win = (vu16 *) (&gWin0VShadow);
+          *win = 0x8090;
+          win += 2;
+          *win = 0x1E;
+          win++;
+          *win = 0x1F;
           *menu->unk40 = menu->unkB4 + 0x20;
           menu->unkB8 = 5;
         }
