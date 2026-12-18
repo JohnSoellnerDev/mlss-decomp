@@ -935,8 +935,6 @@ struct CmdRec
 /* CmdRec.flagsA0 bit: the script is waiting for a slot it started; its command returns 0. */
 #define CMD_FLAG_WAITING 4
 
-extern u8 gUnpackQueueCount[];
-extern u8 gClaimKindTable[];
 extern u8 gTextWidthTable[];
 
 struct ScreenView;
@@ -1530,7 +1528,7 @@ u32 cmd_latch_when_free(struct Owner *owner, u32 *rec)
 {
     u32 handles_busy = ((u32)owner->unk24->busy9A2 << 31) >> 31;
 
-    if ((gUnpackQueueCount[0] | handles_busy) != 0)
+    if ((gUnpackQueueCount | handles_busy) != 0)
     {
         rec[0] = rec[5];
         return 0;
@@ -1709,7 +1707,6 @@ struct VarBlockText
     u32 half;       /* gTextHalfPtrs[set] */
 };
 
-extern u8 *gSaveData;
 extern u8 gOwnerTypeCreateDestroy[]; /* handler table of the Owner task (Owner.type) */
 extern u8 gStateTag[];
 

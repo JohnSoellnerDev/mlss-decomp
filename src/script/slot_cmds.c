@@ -1097,7 +1097,6 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
     sprite->depth = 0x7FFF - y;
 }
 extern u8 gBgPaletteShadow[];
-extern u8 gClaimKindTable[];
 s32 cmd_spawn_obj(u8 *table, u32 art, u32 sub, u32 width, s32 a, s32 b, s32 c);
 extern const struct PartTemplate gPartTemplates[];
 
@@ -1108,7 +1107,6 @@ static inline u8 *slot_entity(s32 idx)
     return (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + idx - 8);
 }
 
-extern const struct MotionEntry gRomMotionTable[][6];
 
 /*
  * Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:

@@ -67,7 +67,6 @@ struct WinHead
     u32 class18;
 };
 
-extern u8 gUnpackQueueCount[];
 extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
 struct MenuTable;
@@ -175,7 +174,7 @@ void window_state_step(struct MapWindow *window)
         ((struct WinHead *)window)->state = 1;
         break;
     case 1:
-        if (gUnpackQueueCount[0] != 0)
+        if (gUnpackQueueCount != 0)
         {
             break;
         }
@@ -326,7 +325,6 @@ extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
-extern u8 *gSaveImageBuf;
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gDescTextbox[];
 extern const u8 gDescChild[];
@@ -347,7 +345,6 @@ extern const u8 gPaletteRomB[];
 extern u8 gObjPaletteShadow[];
 extern u16 gBg0HOfsShadow;
 extern u16 gBldCntShadow;
-extern u16 gBldYShadow;
 extern u16 gBgPaletteShadow;
 
 struct BoxFlags

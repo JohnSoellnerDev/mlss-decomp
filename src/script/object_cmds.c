@@ -36,7 +36,6 @@ struct ObjList
     void *table304;
 };
 
-extern u8 *gSaveData;
 
 
 typedef void (*ObjMethod)(void *self, u32 arg);

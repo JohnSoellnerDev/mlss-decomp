@@ -170,10 +170,8 @@ struct Obj
 
 extern u8 gGameMode;
 
-extern u8 *gSaveData;
 struct TileObj;
 extern const u8 gSceneTable08cdde80[];
-extern u16 gDispStatShadow;
 extern const u8 gHeapTagSceneKind0[];
 extern const u8 gHeapTagSceneKind1[];
 extern const u8 gHeapTagSceneKind2[];
@@ -1821,7 +1819,6 @@ extern u32 gSpriteSortRoutine;
 extern u32 gSpriteEmitRoutine;
 extern u8 gObjLists[];
 extern u16 gBg0HOfsShadow;
-extern u16 gBg0VOfsShadow;
 extern u16 gBg1HOfsShadow;
 extern u16 gBg2HOfsShadow;
 /* the heat-wave view of the scanline buffer */

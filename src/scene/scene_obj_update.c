@@ -50,7 +50,6 @@ struct PackObj
     struct AttrBits attrs;
 };
 
-extern u8 *gSaveData;
 
 
 /* a sprite of a scene part (ScenePart.sprite294 / sprite368 / sprite36C) */

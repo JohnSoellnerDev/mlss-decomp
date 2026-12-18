@@ -74,7 +74,6 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
 #define BIGOBJ_JUMP_RISING 4  /* still before the top of the arc */
 #define BIGOBJ_JUMP_ONE_WAY 8 /* only half an arc: a rise that stays up, or a drop to the ground */
 
-extern u8 *gSaveData;
 extern const u8 gClassEac8[];
 extern u8 gBigObjTag[];
 

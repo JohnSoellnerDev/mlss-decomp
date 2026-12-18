@@ -157,7 +157,6 @@ struct ObjSel353
     u8 hi2 : 2;
 } __attribute__((packed));
 
-extern u8 *gSaveData;
 extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern const u8 gFacingTable[];

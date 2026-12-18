@@ -98,9 +98,7 @@ struct AnimFrameRec
 
 
 extern u16 gBldCntShadow;
-extern u16 gBldYShadow;
 extern u8 gSaveSlotCtl;
-extern u32 gTextBoxState;
 extern struct AnimTask *gCurObj;
 extern const u8 gAnimDescA[];
 extern const u8 gClassD758[];

@@ -20,6 +20,7 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_77_7f.h"
+#include "globals.h"
 
 /* The routine table of a part: +0x68 is the per-frame routine and the offset of its argument. */
 struct PairVtbl
@@ -157,7 +158,6 @@ struct TimerEntry
 };
 
 extern u8 gNibbleDirTable[];
-extern u16 gTileCodeOffsets[];
 extern struct TimerEntry gRomTimerTable[];
 
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);

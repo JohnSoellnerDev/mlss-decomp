@@ -444,14 +444,12 @@ struct SelEntry
 
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gKeySettings */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
-extern u8 *gSaveData;
 extern const u8 gWindowObjClass[];
 extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
 extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
-extern u16 gBg0VOfsShadow;   /* BG0VOFS shadow */
 extern u16 gWin0HShadow;   /* WIN0H shadow */
 
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
@@ -548,7 +546,6 @@ extern const struct SelEntry gSelTableA[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern u8 gUnpackQueueCount;
 extern const u8 gWindowRowIds[];
 extern u8 gBgPaletteShadow[];
 extern u8 gBgPalette7Shadow[];

@@ -112,7 +112,6 @@ struct HblankTable
     u16 unk2;               /* height of the black bars at the top and bottom of the screen, scanlines */
     struct HblankLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
 };
-extern u16 gDispStatShadow;
 extern u16 *gHblankTablePtr;
 extern u8 *gHblankFxState;
 extern const u8 gClassE420[];
@@ -863,7 +862,6 @@ extern u8 gObjLists[];
 extern u32 gSpriteSortRoutine;
 extern u32 gSpriteEmitRoutine;
 extern u16 gBg0HOfsShadow;
-extern u16 gBg0VOfsShadow;
 extern u16 gBg1HOfsShadow;
 extern u16 gBg3HOfsShadow;
 extern u16 gBldCntShadow;
@@ -3355,7 +3353,6 @@ struct TransIrisStep
 
 #define BG2CNT_SHADOW (*(vu16 *)&gBg2CntShadow)
 #define DISPCNT_SHADOW (*(u16 *)EWRAM_START)
-extern u16 gBg2CntShadow;
 
 
 static inline void trans_char_start(struct TransChar *obj)
@@ -3680,7 +3677,6 @@ s32 obj_timer_ea04(struct GrowGroup5 *group)
     return 0;
 }
 
-extern vu16 gDispStatShadow;
 /* Sets up a scene transition: places both heroes on the ground of their views, aims the scene's
    iris camera from heroB to heroA's midpoint, turns on the hblank effects, ends the previous step
    (if any) and creates the iris step. */
@@ -3922,7 +3918,6 @@ struct TransFadeStep
     s32 unk14;
     s32 fade;                   /* 8.8 */
 };
-extern vu16 gBldYShadow; /* shadow of REG_BLDY */
 
 static inline void trans_track_view(struct TransChar *obj, void *view)
 {

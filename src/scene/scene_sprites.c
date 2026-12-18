@@ -196,7 +196,6 @@ struct SceneObj
     void *child314;
 };
 
-extern u32 gSaveImageBuf;
 extern u32 gSaveSlotCtl;
 void obj_fill_sprite_entry(struct Obj *obj)
 {

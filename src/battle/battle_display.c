@@ -3000,8 +3000,6 @@ struct EffRow
     u8 filler12[4];
     u16 count;
 };
-extern vu16 gBg2VOfsShadow;
-extern u16 gBg3VOfsShadow;
 extern u16 gWinInShadow;
 
 static inline void *world_slot4(void)
@@ -4400,7 +4398,6 @@ struct Flags79
     u8 high : 3;
 };
 
-extern u16 gBg2VOfsShadow;
 
 struct GlyphIndexTable
 {

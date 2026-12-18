@@ -71,7 +71,6 @@ static inline u32 save_checksum(u8 *data, s32 size)
 extern u8 *gParty;
 extern u32 gSaveSlotCtl;
 extern struct PartySpriteRec *gPartySpriteRecs;
-extern u8 *gSaveImageBuf;
 extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
 extern const struct AreaEntry gAreaEntryTable[];
@@ -1386,7 +1385,6 @@ extern const u8 gSaveUnpackBufTag[];
 extern const u8 gSaveScreenOwnerTag[];
 extern const u8 gSaveFinishSceneTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern u8 gUnpackQueueCount;
 extern u16 gBgPaletteShadow;
 void decompress_routine_tail(void);
 
@@ -1394,10 +1392,7 @@ void decompress_routine_tail(void);
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
 
-extern u16 gBg2CntShadow;
-extern u16 gBg0VOfsShadow;
 extern u16 gBg2HOfsShadow;
-extern u16 gBg3VOfsShadow;
 void save_screen_task(struct ScreenObj *obj)
 {
     s32 i;
@@ -3156,10 +3151,9 @@ void save_menu_step(struct SaveMenu *obj)
                     }
                     if (font == 0 && code == ' ')
                     {
-                        do
                         {
                             obj->unkB4 += 2;
-                        } while (0);
+                        }
                     }
                     else
                     {

@@ -257,11 +257,9 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
 }
 
 
-extern u8 *gSaveData;
 extern u8 *gCurObj;
 extern const u8 gEffectPoolTag[];
 extern u8 gTaskTemplate[];
-extern u8 gClaimKindTable[];
 extern const struct TaskDesc gDefaultTaskDesc;
 
 /* The part of gEffectState that register_effect_entry fills in, per effect thread (1, 2): the

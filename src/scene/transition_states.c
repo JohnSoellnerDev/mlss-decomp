@@ -142,7 +142,6 @@ void obj_create_sprite_record(struct RecObj *obj)
     obj->unk08 = 1;
 }
 
-extern vu16 gDispStatShadow;
 extern u16 gWin0HShadow;
 extern u16 gWinInShadow[];
 extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
@@ -233,7 +232,6 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     return 1;
 }
 
-extern u16 gBg2CntShadow;
 extern const u8 gHeapTagTransitionRec[];
 extern const u8 gTransitionClassDf20[];
 struct GameState;
@@ -346,7 +344,6 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 
 extern u8 gGameMode[];
 extern u8 gText[];
-extern u16 gDispStatShadow;
 extern u16 gBgPaletteShadow;
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
@@ -1491,7 +1488,6 @@ struct SpriteBit12
     u8 bit5 : 1;
     u8 hi2 : 2;
 };
-extern vu16 gBldYShadow; // shadow of REG_BLDY
 extern vu16 gBgPaletteShadow;
 
 #define BLDCNT_DARKEN_ALL   0xDF // darken BG0-3 and sprites

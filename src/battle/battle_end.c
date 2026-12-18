@@ -317,7 +317,6 @@ void world_mode_step(struct StateOwner *owner)
 }
 
 
-extern u8 *gSaveData;
 /* Hero markers: while a hero can be picked (level2BF bit 0, no hero selected yet), A and B pick the figure in
  * their slot (list58[6] for A, list58[7] for B) and set it up or dispatch it. Keys on an empty or blocked slot
  * buzz. Then a frame with no busy mode resets the pick and starts the hero animation or chooses a hero. */

@@ -176,8 +176,6 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     task_remove((struct ListNode *)obj, mode);
 }
 
-extern u8 *gSaveData;
-extern u8 gUnpackQueueCount;
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gMenuListBlockATag[];
 extern const u8 gMenuListBlockBTag[];
@@ -201,12 +199,9 @@ void decompress_routine_tail(void);
 
 extern u16 gBgPaletteShadow;
 extern u16 gBg1CntShadow;
-extern u16 gBg2CntShadow;
-extern vu16 gBg0VOfsShadow;
 extern vu16 gBg1HOfsShadow;
 extern vu16 gBg2HOfsShadow;
 extern vu16 gBg3HOfsShadow;
-extern vu16 gBg3VOfsShadow;
 void menu_screen_state_step(struct MenuObj *obj)
 {
     switch (obj->state0)

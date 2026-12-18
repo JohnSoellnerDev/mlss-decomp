@@ -18,6 +18,7 @@
 #include "struct/ent_class.h"
 #include "struct/word22_c.h"
 #include "struct/scene_item.h"
+#include "globals.h"
 
 struct SubObj
 {
@@ -182,7 +183,6 @@ struct SceneObj
     void *child314;
 };
 
-extern u8 *gSaveData;
 extern const u8 gHeapTagItemKind0[];
 extern const u8 gHeapTagItemKind1[];
 extern const u8 gHeapTagItemKind2[];

@@ -24,7 +24,6 @@
 #include "struct/obj_bits1_f.h"
 #include "struct/work_slot.h"
 
-extern u8 *gSaveData;
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];
 

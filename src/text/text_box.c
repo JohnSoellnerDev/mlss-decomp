@@ -19,8 +19,6 @@
 #include "struct/slot_rec_flags12.h"
 #include "struct/slot_rec.h"
 
-extern u8 *gTextBoxState;
-extern u8 *gTextInsertState;
 extern const u8 gTextObjTag[];
 extern const u8 gTextTableTag[];
 extern const u8 gTextBlockTag[];
@@ -1093,7 +1091,6 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 spee
 }
 
 extern u16 gBg0HOfsShadow;
-extern u16 gBg0VOfsShadow;
 extern u16 gWin0HShadow[];
 /* While the box is moving (flag 4): advances its position and velocity, stops each axis at its wall,
    keeps the box edges on screen (240x160), and sets the scroll registers and the box window registers

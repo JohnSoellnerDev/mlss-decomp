@@ -618,7 +618,6 @@ void update_sub_objects(struct SyncPair *pair)
     }
 }
 
-extern u8 *gSaveData;
 u8 try_engage_pair(struct CtPair *room, struct CtObj *sub, ByteArg engage, u8 zoneFlag, ByteArg flag2);
 void pair_frame_update(struct CtPair *room)
 {

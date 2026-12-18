@@ -26,6 +26,7 @@
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
 #include "struct/window_child.h"
+#include "globals.h"
 
 struct WindowObj;
 
@@ -164,7 +165,6 @@ struct SpriteRecBits
     u8 bit3 : 1;
     u8 rest : 4;
 };
-extern u8 *gSaveData;
 
 extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
 
@@ -544,7 +544,6 @@ extern const struct ItemEntry gItemTable[];
 extern const struct SymbolEntry gSymbolTable[];
 extern const struct IconPair gIconPtrs;
 extern u16 gBg1CntShadow;  /* BG1CNT shadow */
-extern u16 gBg2CntShadow;  /* BG2CNT shadow */
 
 struct ObjNode;
 

@@ -102,7 +102,6 @@ struct OverlayXY
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
 extern struct OverlayChoice *gStyleRecordPtrs[];
-extern u32 gSaveImageBuf;
 extern u32 gSaveSlotCtl;
 extern const u8 gTagGodr[];
 extern const u8 gTagDstw[];
@@ -521,7 +520,6 @@ struct BgReqBlend
 };
 
 extern u8 *gBgRequestPtr;
-extern u8 *gSaveData;
 
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
@@ -861,8 +859,6 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     return obj;
 }
 
-extern u16 gBg0VOfsShadow;
-extern vu16 gBldYShadow; /* shadow of REG_BLDY */
 extern const u8 gTextboxScenePalette[];
 extern const u8 gSceneNextTaskTag[];
 extern const u8 gTextboxOpenTag[];
@@ -1447,7 +1443,6 @@ extern u8 gFadeNextStateTable[];
 extern const s16 gMapZoomTweenTable[];
 extern const s16 gObjTweenSlot2[];
 extern const s16 gObjTweenSlot3[];
-extern u16 gBg2CntShadow;
 extern const u8 gMapFadeOpenScreenTag[];
 void map_scene_update(struct MapScene *obj)
 {

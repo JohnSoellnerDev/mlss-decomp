@@ -20,6 +20,7 @@
 #include "struct/sprite_obj.h"
 #include "struct/obj_vtable.h"
 #include "struct/main_obj.h"
+#include "globals.h"
 
 struct ObjTimer
 {
@@ -134,7 +135,6 @@ struct ObjInitS
 /* the object's pending sprite (ObjInitS.unk34C), built in the background and swapped in later */
 #define OBJ_PENDING_SPRITE(obj) (*(struct SpriteObj **)((obj) + 0x34C))
 
-extern u8 *gSaveData;
 /* the game's flags (test_flag, set_flag) */
 #define GAME_FLAGS (gSaveData + 0x38C)
 /* game flag set once the map's hit block `id` has been hit */

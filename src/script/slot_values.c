@@ -147,7 +147,6 @@ extern u8 gItemTable[];
 #define WORK_SLOT_OBJS 0x300
 #define WORK_SLOT_OBJ_SIZE 0xD0
 
-extern const u8 gRomMotionTable[];
 void run_slot_script(s32 index);
 
 u8 is_state_busy(void);
@@ -1187,7 +1186,7 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
     ((void (*)(struct ActorPart *))record_slot_hit)(slot);
     slotInfo = gWorld->unk1C;
     layout = slotInfo[1];
-    motion = (u8 *)gRomMotionTable + (((layout << 1) + layout) << 3) + (args[0] << 2);
+    motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (args[0] << 2);
     place_part_in_slot(args[0], *(u16 *)((args[0] << 2) + slotInfo + 8),
         ((s32)(*(u16 *)motion << 22)) >> 22,
         ((s32)(*(u32 *)motion << 12)) >> 22,

@@ -1050,7 +1050,6 @@ struct PartyBits
 
 extern struct StatusRow gStatusRowA[];
 extern struct StatusRow gStatusRowB[];
-extern u8 *gSaveData;
 
 /* Fills the target menus for the current battler: the two-entry status list (list0, with the
    hero-only entries), the status rows the party can pick (list1 with the affordable count) and the
@@ -1626,7 +1625,6 @@ void hero_select_step(struct MenuOwner *owner)
     }
     if (slot_marker_step(cursor) == 0)
     {
-        do { } while (0);
         return;
     }
     switch (command)

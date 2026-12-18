@@ -333,7 +333,6 @@ void decompress_routine_tail(void);
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
-extern u8 *gSaveData;
 extern u8 gSaveSlotCtl;
 
 
@@ -1340,10 +1339,9 @@ void camera_track_entity(struct SceneObj *obj, s32 idx, u32 snap)
     }
     else
     {
-      do
       {
         newX = obj->scrollX;
-      } while (0);
+      }
       if ((((s16) oldX) != ((s16) obj->scrollX)) || (((s16) oldY) != ((s16) obj->scrollY)))
       {
         s32 d = ((s16) oldX) - newX;

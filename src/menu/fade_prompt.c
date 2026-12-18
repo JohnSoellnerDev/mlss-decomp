@@ -11,7 +11,6 @@
 
 
 extern u16 gBldCntShadow[];
-extern u16 gBldYShadow;
 extern const u8 gFadeClass[];
 extern const u8 gTaskRemoveClass[];
 extern const u8 gHeapTagHdrw[];

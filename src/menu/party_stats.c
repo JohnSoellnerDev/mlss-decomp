@@ -181,7 +181,6 @@ enum SlideState
     SLIDE_MOVE_RIGHT = 3,
 };
 
-extern u8 gUnpackQueueCount[];
 extern u32 gWinLineTablePtr;
 
 
@@ -213,7 +212,6 @@ extern const struct DigitTileBases gDigitTileBases;
 extern u8 *gParty;
 extern u16 gWin0VShadow[];
 extern const u16 gScreenLangTileTable[];
-extern u8 *gSaveData;
 struct ObjListRootX
 {
     u8 filler0[0x3C];
@@ -251,7 +249,6 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
 
 extern const u8 gWindowWaveTable[];
 extern u16 gBldCntShadow[];
-extern u16 gBg0VOfsShadow;
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
    0x02000000 get: WIN0V (gWin0VShadow) top = gWindowWaveTable[frame of waveSrc] down to line 160;
    every 5th frame BLDALPHA (gBldAlphaShadow) one more step of EVB (blendHi, up to 8); and BG0VOFS
@@ -777,7 +774,7 @@ void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId)
 /* Returns 1 when the unpack queue is empty (gUnpackQueueCount is the number of jobs waiting in it), else 0. */
 u32 unpack_queue_empty(void)
 {
-    if (gUnpackQueueCount[0] == 0)
+    if (gUnpackQueueCount == 0)
     {
         return 1;
     }

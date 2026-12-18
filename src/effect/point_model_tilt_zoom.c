@@ -71,7 +71,6 @@ void obj_tilt_zoom2_oam_c0_baf4(struct Point1Obj *obj)
       {
         pos += 0xFF;
       }
- do { } while (0);
       pos >>= 8;
       l.x = t - pos;
     }

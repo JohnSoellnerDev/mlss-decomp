@@ -24,7 +24,6 @@
 u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
-extern u8 *gSaveData;
 
 extern struct Party *gParty;
 
@@ -493,8 +492,6 @@ extern const struct TileInfo gTileInfoTbl[];
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
 
 /* Shadows of the display registers, copied to the hardware each frame. */
-extern u16 gDispStatShadow; /* DISPSTAT */
-extern u16 gBg2CntShadow; /* BG2CNT */
 extern u16 gBg0HOfsShadow; /* BG0HOFS, followed by the other scroll registers */
 extern u16 gBg1HOfsShadow; /* BG1HOFS */
 extern u16 gWin0HShadow; /* WIN0H, followed by WIN1H, WIN0V, WIN1V, WININ, WINOUT */

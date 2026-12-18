@@ -35,6 +35,7 @@
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
 #include "field/obj_move.h"
+#include "globals.h"
 
 struct ModeBits
 {
@@ -44,7 +45,6 @@ struct ModeBits
 };
 u16 drop_roll(u32 item, u32 kind, u32 group);
 void obj_draw_desc_entries(void *obj, s32 x, s32 y, s32 z, s32 w, u32 amount, ByteArg flag, ByteArg one);
-extern u8 *gSaveData;
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct PairObj *obj, u32 which)

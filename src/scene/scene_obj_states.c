@@ -1762,7 +1762,6 @@ struct ItemFlags110
     u8 mirror : 1;
     u8 bit7 : 1;
 };
-extern const u8 gRomMotionTable[];
 
 
 
@@ -1941,7 +1940,7 @@ u32 obj_query_contact_step(struct Obj *obj, struct Actor *other, u32 kind)
     if (slot > 2)
     {
         table = gWorld->unk1C;
-        motion = &((struct MotionEntry (*)[6])gRomMotionTable)[table[1]][slot];
+        motion = &((struct MotionEntry (*)[6])gRomMotionTable[0])[table[1]][slot];
         part = (struct Obj *)place_part_in_slot(slot, *(u16 *)(table + (slot << 2) + 8),
             motion->x, motion->y, motion->z, motion->flag, contact);
         ((u8 *)part)[0x7E] |= 6;

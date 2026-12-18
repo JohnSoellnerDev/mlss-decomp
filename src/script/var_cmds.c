@@ -185,7 +185,6 @@ struct BinaryOpArgs
     u32 operand;
 };
 
-extern u8 *gTextBoxState;
 extern u8 *gCurObj;
 extern u8 *gParty;
 struct TextHolder;
@@ -1553,7 +1552,6 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj)
     return 1;
 }
 
-extern u8 *gSaveData;
 /* Runs one frame for the objects in the owner's list (list at owner + 0x14, object count at + 0x10B,
    object pointers from + 0x28): first each object's effect stream, dispatching its commands until it
    finishes, then each object's axes and its motion, actor callback or sprite step, by its state flags. */

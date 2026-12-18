@@ -1628,7 +1628,6 @@ void setup_obj_rates(struct SceneObj *obj)
     obj->subB->unk4 = obj->subA->unk4 = SUB_MODE_FOLLOW;
 }
 
-extern u8 *gSaveData;
 /* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and
    keeps its unk14 + unk18 level equal to A's. Once flags209 bit 5 is clear, B's current frame
    entry (1 or 2) and the pair's mode (flags246 bits 2-4) choose the next state; in modes 0 and 8

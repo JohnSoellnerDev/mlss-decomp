@@ -48,7 +48,6 @@ extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
 
-extern u8 *gSaveData;
 
 struct SlotIdxLo4
 {

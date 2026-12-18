@@ -924,8 +924,6 @@ extern const u8 gStageClass[];
 extern const u8 gHeapTagListBlock[];
 extern const u8 gHeapTagWindow08217bbc[];
 extern const u8 gHeapTagTween[];
-extern vu16 gBg2CntShadow;
-extern vu16 gBg2VOfsShadow;
 extern const u8 gScoreLabelsMultilangMarioLuigiFaces[];
 extern const u8 gRingSceneScreenMap6800[];
 extern const u8 gUnidentifiedDitherStrip08219e45[];

@@ -421,9 +421,6 @@ struct PartyHero
 
 extern u8 gItemTable[];
 extern u8 *gParty;
-extern u8 *gTextBoxState;
-extern void *gTextInsertState;
-extern u8 *gSaveData;
 extern void *gVarBitsDecodeFn;
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gTagTextState[];

@@ -36,7 +36,6 @@ extern const u8 gHeapTagBootFree[];
 extern u8 iwram_math_start[];
 extern const u32 gRomBootWords[];
 extern u8 gBgPaletteShadow[];
-extern vu16 gDispStatShadow;
 extern u8 gIrqHandlerCode[];
 extern u8 irq_handler[];
 
@@ -1437,7 +1436,6 @@ extern const u8 gDefaultTaskDesc[];
 void decompress_routine_tail(void);
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);   /* decompress function: the RAM copy of decompress_routine, (src, dst) */
 extern u8 gUnpackQueueHead;    /* unpack queue head: the slot the search for a free one starts at */
-extern u8 gUnpackQueueCount;    /* number of jobs waiting in the unpack queue */
 extern u8 gSerialLinkBits[];
 extern u8 gSerialHandshake[];
 extern struct UnpackJob *gUnpackQueue[UNPACK_QUEUE_SIZE]; /* unpack queue: jobs waiting to decompress */
@@ -2377,7 +2375,6 @@ extern const u8 gObjInitBgPalette[];
 extern const u8 gObjInitBgTiles[];
 extern const u8 gScreenMapObjInit[];
 extern u16 gBldCntShadow[];
-extern u16 gBldYShadow;
 
 /* Sets up a full-screen picture object: links it into the task list, resets its
  * graphics fields, copies the background palette, tiles and screen map into VRAM,

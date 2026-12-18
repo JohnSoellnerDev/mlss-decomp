@@ -787,7 +787,6 @@ struct ActionHero
 };
 
 extern const u16 gActionCodes[][18];
-extern u8 *gSaveData; /* the save block: game flags at +0x38C */
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */

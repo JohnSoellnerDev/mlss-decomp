@@ -977,12 +977,8 @@ struct LinkMode
 };
 
 extern struct IoShadow *gBgRequestPtr;
-extern u8 *gSaveData;
 extern u16 gBandSlideState;
-extern u16 gBg0VOfsShadow;
 extern u16 gBg1VOfsShadow;
-extern u16 gBg2VOfsShadow;
-extern u16 gBg3VOfsShadow;
 extern u16 gBgPalette1Shadow[];
 extern u8 gObjPaletteShadow[];
 extern const u8 gRecordStepTable[];

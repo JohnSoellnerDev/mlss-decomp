@@ -2225,7 +2225,6 @@ struct StripRec
     s16 second;
 };
 extern u16 gBg2HOfsShadow;
-extern u16 gBg2VOfsShadow;
 extern u16 gBldCntShadow;
 extern u16 gWin0HShadow;
 extern u16 gBgPalette14Color14Shadow;
@@ -3230,7 +3229,6 @@ struct CellOamEntry
     u32 affine : 16;
 };
 extern const u8 gCellVtable[];
-extern u16 gBg2CntShadow;
 extern u8 gPaletteGrayPink[];
 extern const u32 gTileBlock5x2Table[];
 struct Actor;
@@ -4313,11 +4311,9 @@ struct OamHalf
 extern u8 gShadowShapes083a16c8[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
 extern u16 gBg0HOfsShadow;
-extern u16 gBg0VOfsShadow;
 extern u16 gBg1HOfsShadow;
 extern u16 gBg1VOfsShadow;
 extern u16 gBg3HOfsShadow;
-extern u16 gBg3VOfsShadow;
 extern u8 rect_fill_routine[];
 extern u8 gBgPaletteShadow[];
 /* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */

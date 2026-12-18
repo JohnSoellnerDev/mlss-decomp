@@ -149,7 +149,6 @@ struct FrameRecTable
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
 
-extern u32 gSaveData;
 extern u16 gGlyphIndexTable[];
 extern u8 gObjPaletteShadow[];
 
@@ -777,7 +776,6 @@ struct SpriteFlags13
     u8 rest : 6;
 };
 
-extern const u8 gRomMotionTable[];
 
 struct MenuTable;
 struct MenuTable;
@@ -1299,7 +1297,7 @@ u32 place_from_table(s32 slot, s32 mode, s32 flag)
         }
         {
             u32 layout = ((struct SpriteInfo *)gWorld->unk1C)->unk1;
-            u8 *motion = (u8 *)gRomMotionTable + (((layout << 1) + layout) << 3) + (slot << 2);
+            u8 *motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (slot << 2);
             result = place_part_in_slot(slot, mode,
                 ((s32)(*(u16 *)motion << 22)) >> 22,
                 ((s32)(*(u32 *)motion << 12)) >> 22,

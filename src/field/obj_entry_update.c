@@ -454,7 +454,6 @@ void apply_anim_state(void *actor, void *obj, void *src);
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 extern u8 *gParty;
-extern u8 *gSaveData;
 void obj_update_entry(u8 *task)
 {
     u8 *obj;

@@ -128,7 +128,6 @@ extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
 extern const u32 gJumpRopeFillTile[];
 extern u16 gBg1CntShadow;
-extern u16 gBg2CntShadow;
 extern u16 gBg0HOfsShadow;
 extern u16 gBg1HOfsShadow;
 extern u16 gBg2HOfsShadow;
@@ -3284,7 +3283,6 @@ struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, 
     triple_set((struct Triple *)(&group->endBX), 0, 0, 0);
     group->unk54 = 0;
     group->unk58 = 0;
-    do
     {
         group->unk5C = 0x10;
         group->objA = grid_ebc8_init(heap_alloc2(0x80, 0, gHeapTagGridObjA, 0), 0, -18, 0);
@@ -3296,7 +3294,6 @@ struct GridGroup *create_obj_group_main(struct GridGroup *group, void *objList, 
         obj_create_sprite_10((struct Obj *)group->objC, 4, 0x5006, 0, 0, 2);
         ((struct SpriteAttrBits *)(&((struct GridSprite *)group->objC->unk10)->attr12))->bit4 = 1;
     }
-    while (0);
     obj_create_sprite_10((struct Obj *)group->objA, 4, 0x5006, 0, 1, 2);
     ((struct SpriteAttrBits *)(&((struct GridSprite *)group->objA->unk10)->attr12))->bit4 = 1;
     do

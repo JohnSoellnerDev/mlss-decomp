@@ -163,7 +163,6 @@ struct RasterNode
 };
 
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
-extern vu16 gDispStatShadow; // shadow of REG_DISPSTAT
 extern u8 gGlyphIndexTable[];
 
 /* OBJ palettes of the number popups (number_popup's kind) */
@@ -1903,7 +1902,6 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
 extern const u8 gHeroCounterTable[];
 extern const u8 gHeroThresholdTable[];
 extern const u8 gHeroIndexTable[];
-extern u8 *gSaveData;
 
 /* The bits of `mask` that are set in a byte-sized flag set. */
 static inline u8 flags_test(u8 flags, u8 mask)

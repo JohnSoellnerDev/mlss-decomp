@@ -2183,7 +2183,6 @@ struct Scene;
     (u8 *)(*(u32 *)(_map + _off) + (u32)(_map + ((s32)(frame) << 2)));      \
 })
 
-extern const u8 gClaimKindTable[];
 extern const u32 gLangTextA[];
 extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
@@ -3281,8 +3280,6 @@ extern const u16 gEffectCodeTable[];
 
 extern u8 gBgPaletteShadow;
 extern u8 gObjPaletteShadow;
-extern u16 gBg2CntShadow;
-extern u16 gBg3VOfsShadow;
 
 /* Menu scroll, middle phase: the scene keeps scrolling, each frame faster (scrollStep grows by 0x19),
  * until the timer runs out; then it plays the scroll sound and moves on to state_menu_scroll_begin. */
