@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct AnimSub;
-struct AppearObj;
+struct Actor;
 struct ObjListNode;
 struct Actor;
 struct ObjCallback8;
@@ -12,14 +12,14 @@ struct ObjList;
 
 /* Appearing objects: follow modes, motion steps, sub-sprite animation, object lists, blend fades and interpolation. */
 
-u32 obj_pick_follow_mode(struct AppearObj *obj);
-void appear_motion_obj_fall_step(struct AppearObj *obj);
-void appear_motion_obj_orbit_step(struct AppearObj *obj);
-void obj_orbit_step_fixed(struct AppearObj *obj);
-s32 obj_step_toward_target_081350A0(struct AppearObj *obj);
+u32 obj_pick_follow_mode(struct Actor *obj);
+void appear_motion_obj_fall_step(struct Actor *obj);
+void appear_motion_obj_orbit_step(struct Actor *obj);
+void obj_orbit_step_fixed(struct Actor *obj);
+s32 obj_step_toward_target_081350A0(struct Actor *obj);
 void obj_integrate_and_speed(struct Actor *m);
-u32 obj_step_accum_clamp(struct AppearObj *obj);
-void appear_motion_obj_track_step(struct AppearObj *obj);
+u32 obj_step_accum_clamp(struct Actor *obj);
+void appear_motion_obj_track_step(struct Actor *obj);
 void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio);
 void anim_update_frame(struct AnimSub *sub);
 void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y);

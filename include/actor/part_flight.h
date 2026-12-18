@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct AppearObj;
+struct Actor;
 struct Part;
 struct PartTileTask;
 
@@ -51,14 +51,14 @@ void part_fly_drop(struct Part *obj);
 void part_refresh_tiles(struct PartTileTask *task);
 void part_spawn_timed(struct Part *obj);
 void part_update_nodes(struct Part *obj);
-void enter_wait_index_state(struct AppearObj *obj);
-void part_setup_render(struct AppearObj *obj);
-void part_fade_2(struct AppearObj *obj);
-void part_fade_3(struct AppearObj *obj);
-void part_drop_wait(struct AppearObj *obj);
-void obj_appear_sprite(struct AppearObj *obj);
-void obj_init_unindexed(struct AppearObj *obj);
-void obj_start_motion_when_idle(struct AppearObj *obj);
-u32 obj_randomize_timer(struct AppearObj *obj);
+void enter_wait_index_state(struct Actor *obj);
+void part_setup_render(struct Actor *obj);
+void part_fade_2(struct Actor *obj);
+void part_fade_3(struct Actor *obj);
+void part_drop_wait(struct Actor *obj);
+void obj_appear_sprite(struct Actor *obj);
+void obj_init_unindexed(struct Actor *obj);
+void obj_start_motion_when_idle(struct Actor *obj);
+u32 obj_randomize_timer(struct Actor *obj);
 
 #endif /* GUARD_ACTOR_PART_FLIGHT_H */

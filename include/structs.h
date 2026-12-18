@@ -549,31 +549,6 @@ struct Hi3Bits
     u8 hi3 : 3;
 } __attribute__((packed));
 
-struct HoldData
-{
-    u8 filler0[0xE0];
-    s32 ground;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0x111 - 0xEE];
-    u8 lock;
-    u8 filler112[0x114 - 0x112];
-    u32 slotValue;
-    u8 filler118[0x12D - 0x118];
-    u8 kind;
-};
-
-struct HoldPose
-{
-    u8 filler0[0x11];
-    u8 turn;
-    u8 flags;
-    u8 filler13[0x20 - 0x13];
-    u8 result;
-    u8 filler21[0x23 - 0x21];
-    u8 count;
-};
-
 /* PairPart.input24 read as a word: two-bit fields at bits 7 and 15 */
 struct Input24Bits
 {

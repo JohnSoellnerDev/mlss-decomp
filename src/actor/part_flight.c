@@ -21,7 +21,7 @@
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
 #include "globals.h"
-#include "struct/appear_obj.h"
+#include "struct/actor.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -942,47 +942,47 @@ void part_update_nodes(struct Part *obj)
     }
 }
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
-void enter_wait_index_state(struct AppearObj *obj)
+void enter_wait_index_state(struct Actor *obj)
 {
-    if (obj->unk08->flags12 & 8)
+    if (((struct PartObj *)obj->sprite)->flags12 & 8)
     {
-        sprite_set_action((struct Actor *)obj, 0x10, 0, 0);
-        obj->unk4C = (void (*)(struct AppearObj *))wait_for_index;
+        sprite_set_action(obj, 0x10, 0, 0);
+        obj->state = wait_for_index;
     }
 }
 
 // Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf + 0x3CD0, saves
 // the model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, then starts
 // part_refresh_tiles and hands the object over to part_spawn_timed.
-void part_setup_render(struct AppearObj *obj)
+void part_setup_render(struct Actor *obj)
 {
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow, gWorkBuf + 0x3CD0, 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);
-    obj->unk4C = (void (*)(struct AppearObj *))part_spawn_timed;
+    obj->state = (void (*)(struct Actor *))part_spawn_timed;
 }
 
 /* Fade step of an appearing part, once its record has flag 8 set (flags12 bit 3): while its counter
  * (unkAC) is below the target (unk9C), the part moves one step up (unk18 += 0x1000), plays action 0xC,
  * queues sound 0xD5 and goes on to part_fade_3. When the counter has reached the target it is
  * reset, plays action 0xE and goes on to part_fly_drop. */
-void part_fade_2(struct AppearObj *obj)
+void part_fade_2(struct Actor *obj)
 {
-    if (obj->unk08->flags12 & 8)
+    if (((struct PartObj *)obj->sprite)->flags12 & 8)
     {
-        if ((s16)obj->unkAC < obj->unk9C)
+        if ((s16)obj->timer < obj->param9C)
         {
-            obj->unk18 = obj->unk18 + 0x1000;
-            sprite_set_action((struct Actor *)obj, 0xC, 0, 0);
+            obj->posZ = obj->posZ + 0x1000;
+            sprite_set_action(obj, 0xC, 0, 0);
             set_slot_value(0xD5, -1);
-            obj->unk4C = part_fade_3;
+            obj->state = part_fade_3;
         }
         else
         {
-            obj->unkAC = 0;
-            sprite_set_action((struct Actor *)obj, 0xE, 0, 0);
-            obj->unk4C = (void (*)(struct AppearObj *))part_fly_drop;
+            obj->timer = 0;
+            sprite_set_action(obj, 0xE, 0, 0);
+            obj->state = (void (*)(struct Actor *))part_fly_drop;
         }
     }
 }
@@ -991,18 +991,18 @@ void part_fade_2(struct AppearObj *obj)
  * grows by 0x1400. After unkA4 frames the part has moved one step (unk18 -= 0x1000), one more step is
  * counted in unkAC, the fade counter and frame count are reset, action 0xD plays, and the part goes back
  * to part_fade_2. */
-void part_fade_3(struct AppearObj *obj)
+void part_fade_3(struct Actor *obj)
 {
-    obj->unk08->unkC = obj->unk08->unkC + 0x1400;
-    obj->unkA8 = obj->unkA8 + 1;
-    if (obj->unkA8 >= obj->unkA4)
+    ((struct PartObj *)obj->sprite)->unkC = ((struct PartObj *)obj->sprite)->unkC + 0x1400;
+    obj->paramA8 = obj->paramA8 + 1;
+    if (obj->paramA8 >= obj->paramA4)
     {
-        obj->unkAC = obj->unkAC + 1;
-        obj->unk08->unkC = 0;
-        obj->unkA8 = 0;
-        obj->unk18 = obj->unk18 + 0xFFFFF000;
-        obj->unk4C = part_fade_2;
-        sprite_set_action((struct Actor *)obj, 0xD, 0, 0);
+        obj->timer = obj->timer + 1;
+        ((struct PartObj *)obj->sprite)->unkC = 0;
+        obj->paramA8 = 0;
+        obj->posZ = obj->posZ + 0xFFFFF000;
+        obj->state = part_fade_2;
+        sprite_set_action(obj, 0xD, 0, 0);
     }
 }
 
@@ -1010,79 +1010,79 @@ void part_fade_3(struct AppearObj *obj)
  * speed drops by unk94 each frame. When the speed runs out, the part lands one 0x1000 step
  * lower, starts its 12-frame fade counter, plays action 0xC and sound 0xD5, and goes on to
  * part_fade_3. */
-void part_drop_wait(struct AppearObj *obj)
+void part_drop_wait(struct Actor *obj)
 {
-    obj->unk18 = obj->unk18 + obj->unk8C;
-    obj->unk8C = obj->unk8C - obj->unk94;
-    if (obj->unk8C <= 0)
+    obj->posZ = obj->posZ + obj->targetZ;
+    obj->targetZ = obj->targetZ - obj->dhStep;
+    if (obj->targetZ <= 0)
     {
-        obj->unk18 = obj->unk18 + 0x1000;
-        obj->unkA4 = 0xC;
-        obj->unkA8 = 0;
-        sprite_set_action((struct Actor *)obj, 0xC, 0, 0);
+        obj->posZ = obj->posZ + 0x1000;
+        obj->paramA4 = 0xC;
+        obj->paramA8 = 0;
+        sprite_set_action(obj, 0xC, 0, 0);
         set_slot_value(0xD5, -1);
-        obj->unk4C = part_fade_3;
+        obj->state = part_fade_3;
     }
 }
 
 /* When the pose's flag 0x08 is set: spawns effect 0x2734 at the object's position in pixels (y + 2), sets its unk8C and unk94 values, plays action 0xB, clears slot value 0x69 and hands over to part_drop_wait. */
-void obj_appear_sprite(struct AppearObj *obj)
+void obj_appear_sprite(struct Actor *obj)
 {
-    if (obj->unk08->flags12 & 8)
+    if (((struct PartObj *)obj->sprite)->flags12 & 8)
     {
-        effect_spawn_at(0x2734, obj->unk38 / 0x100, obj->unk3C / 0x100 + 2, obj->unk40 / 0x100, (struct Actor *)obj);
-        obj->unk8C = 0x800;
-        obj->unk94 = 0x80;
-        sprite_set_action((struct Actor *)obj, 0xB, 0, 0);
+        effect_spawn_at(0x2734, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        obj->targetZ = 0x800;
+        obj->dhStep = 0x80;
+        sprite_set_action(obj, 0xB, 0, 0);
         set_slot_value(0x69, -1);
-        obj->unk4C = part_drop_wait;
+        obj->state = part_drop_wait;
     }
 }
 
 /* Init for an appear object with no pending entry (unk80 == 0): starts sprite action 0xA and sets its callback to obj_appear_sprite. */
-void obj_init_unindexed(struct AppearObj *obj)
+void obj_init_unindexed(struct Actor *obj)
 {
-    if (obj->unk80 == 0)
+    if ((u32)obj->motionLeft == 0)
     {
-        sprite_set_action((struct Actor *)obj, 0xA, 0, 0);
-        obj->unk4C = obj_appear_sprite;
+        sprite_set_action(obj, 0xA, 0, 0);
+        obj->state = obj_appear_sprite;
     }
 }
 
 /* When the game state is idle, starts the object's motion: target X (unkA4 in whole pixels, stored in 1/256
  * units), target Y 0x6A00, target height unk40, speed 0x280, then plays sprite action 9 and hands the object
  * over to obj_init_unindexed. */
-void obj_start_motion_when_idle(struct AppearObj *obj)
+void obj_start_motion_when_idle(struct Actor *obj)
 {
     s32 busy = is_state_busy();
     s32 flags;
     if (busy == 0)
     {
-        obj->unk84 = obj->unkA4 << 8;
-        obj->unk88 = 0x6A00;
-        obj->unk8C = obj->unk40;
-        flags = obj->unk79;
+        obj->targetX = obj->paramA4 << 8;
+        obj->targetY = 0x6A00;
+        obj->targetZ = obj->baseZ;
+        flags = obj->flags;
         flags = flags | 0x20;
-        obj->unk79 = flags;
-        obj->unk7C = 0x280;
-        obj->unk7A = busy;
-        start_motion((struct Actor *)obj);
-        sprite_set_action((struct Actor *)obj, 9, 0, 0);
-        obj->unk4C = obj_init_unindexed;
+        obj->flags = flags;
+        obj->motionSpeed = 0x280;
+        obj->motionStart = busy;
+        start_motion(obj);
+        sprite_set_action(obj, 9, 0, 0);
+        obj->state = obj_init_unindexed;
     }
 }
 
 /* Arms an appearing object: on first use it gets a random timer (1-4, in unk9C) and the values 0x28 and 0x8C in
  * unkA0 and unkA4. Then it clears unkAC and hands the object to obj_start_motion_when_idle. Returns 1. */
-u32 obj_randomize_timer(struct AppearObj *obj)
+u32 obj_randomize_timer(struct Actor *obj)
 {
-    if (obj->unk9C == 0)
+    if (obj->param9C == 0)
     {
-        obj->unk9C = (mt19937_next() & 3) + 1;
-        obj->unkA0 = 0x28;
-        obj->unkA4 = 0x8C;
+        obj->param9C = (mt19937_next() & 3) + 1;
+        obj->paramA0 = 0x28;
+        obj->paramA4 = 0x8C;
     }
-    obj->unkAC = 0;
-    obj->unk4C = obj_start_motion_when_idle;
+    obj->timer = 0;
+    obj->state = obj_start_motion_when_idle;
     return 1;
 }

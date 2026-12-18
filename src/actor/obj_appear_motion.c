@@ -22,7 +22,6 @@
 #include "system/mt19937.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/appear_obj.h"
 #include "struct/actor.h"
 
 
@@ -97,45 +96,45 @@ struct AnimSub
 /* Gives a newly appearing object its follow mode: on first use it picks a random mode (0-3) and direction, then
  * sets its position and motion for that mode: 0 and 1 fall beside a part of the world, 2 orbits the midpoint of
  * two world objects, 3 orbits at a fixed point. Sets slot 0xDB to -1 in each case. */
-u32 obj_pick_follow_mode(struct AppearObj *obj)
+u32 obj_pick_follow_mode(struct Actor *obj)
 {
     s32 followMode;
     s32 *centreX;
 
-    if (obj->unk9C == 0)
+    if (obj->param9C == 0)
     {
-        obj->unk9C = 0x200;
-        obj->unkA0 = mt19937_next() & 3;
-        obj->unkA4 = mt19937_next() & 1;
+        obj->param9C = 0x200;
+        obj->paramA0 = mt19937_next() & 3;
+        obj->paramA4 = mt19937_next() & 1;
     }
-    obj->unkAC = 0;
-    if (obj->unkA4 != 0)
+    obj->timer = 0;
+    if (obj->paramA4 != 0)
     {
-        obj->unk9C = -obj->unk9C;
+        obj->param9C = -obj->param9C;
     }
-    followMode = obj->unkA0;
+    followMode = obj->paramA0;
     switch (followMode)
     {
     case 0:
     case 1:
-        obj->unk2C = (u8 *)gWorld->slots[followMode + 6] + 8;
+        obj->owner = (struct Actor *)((u8 *)gWorld->slots[followMode + 6] + 8);
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default((struct Actor *)obj);
-        obj->unkAC = 8;
-        obj->unkA4 = obj->unk38;
-        obj->unkA8 = obj->unk3C;
-        obj->unk84 = *(s32 *)(*(u8 **)((u8 *)obj->unk2C + 0x28) + 0xD8);
-        obj->unk88 = *(s32 *)(*(u8 **)((u8 *)obj->unk2C + 0x28) + 0xDC);
-        obj->unkAE = obj->unk9C;
-        obj->unk4C = appear_motion_obj_fall_step;
+        obj_list_push_default(obj);
+        obj->timer = 8;
+        obj->paramA4 = obj->baseX;
+        obj->paramA8 = obj->baseY;
+        obj->targetX = *(s32 *)(*(u8 **)((u8 *)obj->owner + 0x28) + 0xD8);
+        obj->targetY = *(s32 *)(*(u8 **)((u8 *)obj->owner + 0x28) + 0xDC);
+        obj->dx = obj->param9C;
+        obj->state = appear_motion_obj_fall_step;
         set_slot_value(0xDB, -1);
         break;
     case 2:
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default((struct Actor *)obj);
-        centreX = &obj->unk84;
+        obj_list_push_default(obj);
+        centreX = &obj->targetX;
         {
             u8 *first;
             u8 *second;
@@ -143,22 +142,22 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
             first = (u8 *)gWorld->slots[HERO_SLOT_A];
             second = (u8 *)gWorld->slots[HERO_SLOT_B];
             *centreX = (*(s32 *)(first + 0x40) + *(s32 *)(second + 0x40)) / 2;
-            obj->unk88 = (*(s32 *)(first + 0x44) + *(s32 *)(second + 0x44)) / 2;
+            obj->targetY = (*(s32 *)(first + 0x44) + *(s32 *)(second + 0x44)) / 2;
         }
-        obj->unk8C = (obj->unk38 - obj->unk84) / 0x100;
-        obj->unkAC = 8;
-        obj->unk98 = 0;
-        obj->unk4C = appear_motion_obj_orbit_step;
+        obj->targetZ = (obj->baseX - obj->targetX) / 0x100;
+        obj->timer = 8;
+        obj->ground = 0;
+        obj->state = appear_motion_obj_orbit_step;
         set_slot_value(0xDB, -1);
         break;
     case 3:
         ((struct ObjFlags77 *)obj)->bit6 = 0;
         ((struct ObjFlags77 *)obj)->bit5 = 0;
-        obj_list_push_default((struct Actor *)obj);
-        obj->unk84 = obj->unk38 / 0x100 - 0x54;
-        obj->unkAC = 8;
-        obj->unk98 = 0;
-        obj->unk4C = obj_orbit_step_fixed;
+        obj_list_push_default(obj);
+        obj->targetX = obj->baseX / 0x100 - 0x54;
+        obj->timer = 8;
+        obj->ground = 0;
+        obj->state = obj_orbit_step_fixed;
         set_slot_value(0xDB, -1);
         break;
     }
@@ -171,45 +170,45 @@ u32 obj_pick_follow_mode(struct AppearObj *obj)
  * Past x = -32 px it turns round and flies back; back at the start it leaves the list, stops and
  * silences its sound (0xDB). Every 8 frames it drops a trail effect.
  */
-void appear_motion_obj_fall_step(struct AppearObj *obj)
+void appear_motion_obj_fall_step(struct Actor *obj)
 {
     s32 lineDx;
     s32 lineDy;
     s32 effectTimer;
 
-    lineDx = obj->unkA4 - obj->unk84;
-    lineDy = obj->unkA8 - obj->unk88;
-    effectTimer = obj->unkAC - 1;
-    obj->unkAC = effectTimer;
+    lineDx = obj->paramA4 - obj->targetX;
+    lineDy = obj->paramA8 - obj->targetY;
+    effectTimer = obj->timer - 1;
+    obj->timer = effectTimer;
     if ((effectTimer << 16) <= 0)
     {
-        if (obj->unk98 > 0x8000)
+        if (obj->ground > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
+            effect_spawn_at(0x27A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
+            effect_spawn_at(0x27B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
-        obj->unkAC = 8;
+        obj->timer = 8;
     }
 
     /* x moves at constant speed, y follows the line */
-    obj->unk10 -= obj->unk9C;
-    obj->unk14 = lineDy * (obj->unk10 - obj->unkA4) / lineDx + obj->unkA8;
+    obj->posX -= obj->param9C;
+    obj->posY = lineDy * (obj->posX - obj->paramA4) / lineDx + obj->paramA8;
 
-    if (obj->unk10 / 0x100 < -0x20)
+    if (obj->posX / 0x100 < -0x20)
     {
         /* off the left edge: turn round */
-        obj_list_remove((struct Actor *)obj);
-        obj->unk9C = -obj->unk9C;
-        obj_list_push_default((struct Actor *)obj);
+        obj_list_remove(obj);
+        obj->param9C = -obj->param9C;
+        obj_list_push_default(obj);
     }
-    else if (obj->unk10 > obj->unkA4)
+    else if (obj->posX > obj->paramA4)
     {
         /* back where it started: done */
-        obj_list_remove((struct Actor *)obj);
-        obj->unk4C = 0;
+        obj_list_remove(obj);
+        obj->state = 0;
         sound_stop_song(0xDB);
     }
 }
@@ -222,38 +221,38 @@ void appear_motion_obj_fall_step(struct AppearObj *obj)
  * sound (0xDB). Every 8 frames it drops a trail effect (0x27A9 once past half
  * a turn, 0x27B2 before).
  */
-void appear_motion_obj_orbit_step(struct AppearObj *obj)
+void appear_motion_obj_orbit_step(struct Actor *obj)
 {
     s32 angle;
     s32 cos;
     s32 sin;
     s32 trailTimer;
 
-    angle = (obj->unk98 / 0x100) & 0xFF;
-    trailTimer = obj->unkAC - 1;
-    obj->unkAC = trailTimer;
+    angle = (obj->ground / 0x100) & 0xFF;
+    trailTimer = obj->timer - 1;
+    obj->timer = trailTimer;
     if ((trailTimer << 16) <= 0)
     {
-        if (obj->unk98 > 0x8000)
+        if (obj->ground > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
+            effect_spawn_at(0x27A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
+            effect_spawn_at(0x27B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
-        obj->unkAC = 8;
+        obj->timer = 8;
     }
     cos = gCosineTable[angle];
-    obj->unk10 = (cos / 0x40) * obj->unk8C + obj->unk84;
+    obj->posX = (cos / 0x40) * obj->targetZ + obj->targetX;
     sin = gSineTable[angle];
-    obj->unk14 = (sin / 0x40) * 0x10 + obj->unk88;
-    obj->unk98 += obj->unk9C;
+    obj->posY = (sin / 0x40) * 0x10 + obj->targetY;
+    obj->ground += obj->param9C;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
-    if ((u32)(obj->unk98 + 0x10000) > 0x20000)
+    if ((u32)(obj->ground + 0x10000) > 0x20000)
     {
-        obj_list_remove((struct Actor *)obj);
-        obj->unk4C = 0;
+        obj_list_remove(obj);
+        obj->state = 0;
         sound_stop_song(0xDB);
     }
 }
@@ -265,38 +264,38 @@ void appear_motion_obj_orbit_step(struct AppearObj *obj)
  * either way it leaves the list, stops and silences its sound (0xDB). Every 8 frames it drops a
  * trail effect (0x27A9 once past half a turn, 0x27B2 before).
  */
-void obj_orbit_step_fixed(struct AppearObj *obj)
+void obj_orbit_step_fixed(struct Actor *obj)
 {
     s32 angle;
     s32 cos;
     s32 sin;
     s32 trailTimer;
 
-    angle = (obj->unk98 / 0x100) & 0xFF;
-    trailTimer = obj->unkAC - 1;
-    obj->unkAC = trailTimer;
+    angle = (obj->ground / 0x100) & 0xFF;
+    trailTimer = obj->timer - 1;
+    obj->timer = trailTimer;
     if ((trailTimer << 16) <= 0)
     {
-        if (obj->unk98 > 0x8000)
+        if (obj->ground > 0x8000)
         {
-            effect_spawn_at(0x27A9, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
+            effect_spawn_at(0x27A9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
         else
         {
-            effect_spawn_at(0x27B2, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
+            effect_spawn_at(0x27B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         }
-        obj->unkAC = 8;
+        obj->timer = 8;
     }
     cos = gCosineTable[angle];
-    obj->unk10 = (cos / 0x40) * obj->unk84 + (84 << 8);
+    obj->posX = (cos / 0x40) * obj->targetX + (84 << 8);
     sin = gSineTable[angle];
-    obj->unk14 = (sin / 0x40) * 0x20 + (108 << 8);
-    obj->unk98 += obj->unk9C;
+    obj->posY = (sin / 0x40) * 0x20 + (108 << 8);
+    obj->ground += obj->param9C;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
-    if ((u32)(obj->unk98 + 0x10000) > 0x20000)
+    if ((u32)(obj->ground + 0x10000) > 0x20000)
     {
-        obj_list_remove((struct Actor *)obj);
-        obj->unk4C = NULL;
+        obj_list_remove(obj);
+        obj->state = NULL;
         sound_stop_song(0xDB);
     }
 }
@@ -305,13 +304,13 @@ void obj_orbit_step_fixed(struct AppearObj *obj)
  * the fraction step / remaining of the way to the target (unk84/88/8C), where remaining (unk80) is
  * the distance still to go and step (unk7E) the distance per frame, then counts remaining down.
  * Returns 1 once there was no distance left at the start of the frame. */
-s32 obj_step_toward_target_081350A0(struct AppearObj *obj)
+s32 obj_step_toward_target_081350A0(struct Actor *obj)
 {
-    s32 remaining = obj->unk80;
-    s32 dx = obj->unk84 - obj->unk10;
-    s32 dy = obj->unk88 - obj->unk14;
-    s32 dh = obj->unk8C - obj->unk18;
-    s32 step = obj->unk7E;
+    s32 remaining = (u32)obj->motionLeft;
+    s32 dx = obj->targetX - obj->posX;
+    s32 dy = obj->targetY - obj->posY;
+    s32 dh = obj->targetZ - obj->posZ;
+    s32 step = obj->progress;
 
     if (remaining < step)
     {
@@ -319,17 +318,17 @@ s32 obj_step_toward_target_081350A0(struct AppearObj *obj)
     }
     if (dx != 0)
     {
-        obj->unk10 += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, remaining);
+        obj->posX += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, remaining);
     }
     if (dy != 0)
     {
-        obj->unk14 += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, remaining);
+        obj->posY += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, remaining);
     }
     if (dh != 0)
     {
-        obj->unk18 += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dh * step, remaining);
+        obj->posZ += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dh * step, remaining);
     }
-    obj->unk80 -= step;
+    obj->motionLeft -= step;
     if (remaining != 0)
     {
         return 0;
@@ -377,32 +376,32 @@ void obj_integrate_and_speed(struct Actor *m)
 /* Advances the object's height by one frame: the accumulator takes the
  * per-frame speed, and the height is base + accumulator, clamped at the
  * limit. Returns 1 once the limit is reached (and stops the speed). */
-u32 obj_step_accum_clamp(struct AppearObj *obj)
+u32 obj_step_accum_clamp(struct Actor *obj)
 {
     s16 accum;
     s32 height;
 
-    obj->unk92 = obj->unk92 + obj->unk94;
-    accum = obj->unk92;
-    height = obj->unk40 + accum;
-    obj->unk18 = height;
-    if (obj->unk98 < height)
+    obj->arcHeight = (u16)obj->arcHeight + obj->dhStep;
+    accum = (u16)obj->arcHeight;
+    height = obj->baseZ + accum;
+    obj->posZ = height;
+    if (obj->ground < height)
     {
         return 0;
     }
-    obj->unk18 = obj->unk98;
-    obj->unk94 = 0;
+    obj->posZ = obj->ground;
+    obj->dhStep = 0;
     return 1;
 }
 
 /* Each frame the appearing object's part tracks its target: if the part's slot (+0xEC) is -1 it
  * walks toward the first target record (+0x138) when that record's flag (+0x226) is set; otherwise
  * it walks toward the record at -0x128 when the flag at -0x3A is set. */
-void appear_motion_obj_track_step(struct AppearObj *obj)
+void appear_motion_obj_track_step(struct Actor *obj)
 {
     u8 *part;
 
-    part = obj->unk28;
+    part = (u8 *)obj->part;
     if (*(s16 *)(part + 0xEC) == -1)
     {
         if (*(s16 *)(part + 0x226) != 0)
