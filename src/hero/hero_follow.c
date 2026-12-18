@@ -2325,7 +2325,6 @@ extern u16 gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 (palette shadow)
 extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
 
-u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
 extern const s8 gRomAmountTable[];
 
 struct PairSub
@@ -2437,8 +2436,8 @@ struct PairObj
     u8 filler20[0x28 - 0x20];
     u32 entries[32];
     u8 filler0A8[0xE0 - 0xA8];
-    u32 e0;
-    u32 e4;
+    struct ZoneEntry *e0; /* zone table find_zone_offset searches */
+    struct ZoneEntry *e4; /* zone the sub was found in */
     u8 filler0E8[0xF9 - 0xE8];
     u8 flagF9;
     u8 filler0FA;
@@ -2482,7 +2481,10 @@ struct PairObj
     u16 mapHeight;
     u8 filler28A[0x2B8 - 0x28A];
     u8 flags2B8;
-    u8 filler2B9[0x304 - 0x2B9];
+    u8 filler2B9[0x2D0 - 0x2B9];
+    s32 zoneOffX; /* the sub's offset inside zone e4 */
+    s32 zoneOffY;
+    u8 filler2D8[0x304 - 0x2D8];
     u8 *world304;       // the map tile_query reads
 };
 
@@ -2496,7 +2498,7 @@ struct PairObj
  */
 u32 try_engage_pair(struct PairObj *obj, struct PairSub *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
-    u32 zone;
+    struct ZoneEntry *zone;
     u8 otherFlags;
     u8 zoneFlag2;
     u8 *flagsB;
@@ -2504,7 +2506,7 @@ u32 try_engage_pair(struct PairObj *obj, struct PairSub *other, u8 engage, u8 zo
 
     if ((u8)(obj->byte12A - 1) <= 1 && (obj->flagF9 & 0x30) == 0 && (other->flags2B5 & 7) == 0)
     {
-        zone = find_zone_offset(other, obj->e0, (u8 *)obj + 0x2D0, (u8 *)obj + 0x2D4, zoneFlag, zoneFlag2);
+        zone = find_zone_offset((struct UnitObj *)other, obj->e0, &obj->zoneOffX, &obj->zoneOffY, zoneFlag, zoneFlag2);
         obj->e4 = zone;
         if (zone != 0)
         {

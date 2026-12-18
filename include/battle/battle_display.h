@@ -15,6 +15,7 @@ struct WorldObj;
 
 /* Status effect rolls, figure jumps, status and slot marker displays, panels and voice messages of battle. */
 
+s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
 void anim_copy_state(struct AnimObj *src, struct AnimObj *dst);
 s32 anim_bit1_chance(struct AnimObj *obj, s32 chance);
 s32 anim_bit2_chance(struct AnimObj *obj, s32 chance);

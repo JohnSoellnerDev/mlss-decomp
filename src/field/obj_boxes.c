@@ -12,6 +12,7 @@
 #include "struct/slot_buf.h"
 #include "struct/flag7_byte.h"
 #include "struct/unit_obj.h"
+#include "field/obj_boxes.h"
 
 struct Bits6Low
 {

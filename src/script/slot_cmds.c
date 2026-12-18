@@ -119,7 +119,6 @@ struct SlotReloadCmd
 #define ARG_FRACTION_MASK 0xF
 
 
-s32 anim_dispatch(struct AnimObj *obj, u32 mask, s32 value, u32 extra);
 
 /* Script command: cmd[0] is a slot, cmd[1] what to set from cmd[2]: 0 the entry's 8.8 value
  * at +0x90, 1 its object's 12.4 value at +0x20, 2 the object's three 2-bit fields at +0x1F
