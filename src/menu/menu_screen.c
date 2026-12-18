@@ -792,7 +792,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
 
     slot = &obj->ptr2C0;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);
-    task_insert((struct ListNode *)child, 8, (u8 *)gTagChild);
+    task_insert((struct ListNode *)child, 8, gTagChild);
     *(const u8 **)(child + 0x18) = gClassStatusChild;
     *slot = child;
     *(struct StatusObj **)(child + 0x14) = obj;

@@ -124,7 +124,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     u16 *pal = (u16 *)gBgPaletteShadow;
     u32 zero;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
+    task_insert((struct ListNode *)obj, kind, tag);
     obj->vtable = (void *)gOverlayVtable;
     {
         register vu16 *p asm("r1") = &gBldCntShadow;
@@ -150,7 +150,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->timer1C = 0x10;
     obj->flags34.bits.notFirst = obj->flags34.bits.hasSave ^ 1;
     child = heap_alloc2(0x1C, 0, gTagGodr, 0);
-    task_insert((struct ListNode *)child, 8, (u8 *)gTagGodr);
+    task_insert((struct ListNode *)child, 8, gTagGodr);
     child->vtable = (void *)gChildVtable;
     obj->task30 = child;
     child->owner14 = (u8 *)obj;
@@ -170,7 +170,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     }
     gSys.bgPalDirty = 0xFFFF;
     gRamDecompressRoutine(gGameOverTextEnEs, gfx);
-    cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1((u8 *)gGameOverTextEnEs) / 4) & 0x1FFFFF);
+    cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1(gGameOverTextEnEs) / 4) & 0x1FFFFF);
     src = (void *)rom_table_entry(6, NULL);
     gRamDecompressRoutine(src, gfx);
     refresh_hud_tiles(gfx);
@@ -739,7 +739,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     vu16 *reg;
     u32 fill;
 
-    task_insert((struct ListNode *)obj, prio, (u8 *)tag);
+    task_insert((struct ListNode *)obj, prio, tag);
     obj->vtable = gSceneStepClass;
     *(u16 *)0x02000080 = 0x7FFF;
     gSys.bgPalDirty = 1;
@@ -774,12 +774,12 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     obj->unk30 = 0xFFFFDD00;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine((void *)gNintendoLogo, block);
-    cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1((u8 *)gNintendoLogo) >> 2) & 0x1FFFFF);
+    cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1(gNintendoLogo) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapA, (void *)0x0600E000, 0x140);
     fill = 0;
     cpu_fast_set(&fill, (void *)0x0600E500, 0x010000C0);
     gRamDecompressRoutine((void *)gDeveloperLogoCorporationMap, block);
-    cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1((u8 *)gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
+    cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1(gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
     gUnpackTailRoutine = decompress_routine_tail;

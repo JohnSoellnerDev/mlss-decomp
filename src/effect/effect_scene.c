@@ -307,9 +307,6 @@ extern u32 gHeapTagOtkdB[];
 extern u32 gHeapTagMt7p[];
 extern u32 gClassE980[];
 extern struct EffectWorld *gEffectWorld;
-void init_bg_gfx();
-struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
-void effect_dma_callback(void);
 extern const u8 gBgDecompBufferTag[];
 extern u32 gClassE9a0[];
 
@@ -344,16 +341,11 @@ struct EffectB
     s32 posY;
 };
 
-s16 view_coord(struct TileObj *obj, s32 pos);
-u32 obj_classify_row(struct TileObj *obj, u32 index);
-u32 classify_tile_code(void *obj, u32 tile, s32 row);
-struct EffectObj *obj_init_class_ea30(struct EffectObj *obj);
 
 static inline void *obj_src_lookup(struct EffectObj *obj)
 {
     return lookup_or_alloc_13b4(0, ((s16 *)obj)[3], -1, 1);
 }
-void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern u32 gEffectTilesATag[];
 extern u32 gEffectTilesBTag[];
 extern u32 gEffectChildTag[];
@@ -867,11 +859,12 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
 /* Sets up the effect scene's backgrounds: decompresses the BG tiles (gSceneBgGfxPack + 0x81F4) to
    VRAM char block 0, loads the BG palettes into the shadow (gBgPaletteShadow) with a new backdrop
    colour, points BG1 at screen block 23 and BG3 at block 29, turns both on in the DISPCNT shadow
-   and marks BG palettes 0-14 dirty. gRamDecompressRoutine is the RAM copy of the decompressor. */
-void init_bg_gfx()
+   and marks BG palettes 0-14 dirty. gRamDecompressRoutine is the RAM copy of the decompressor.
+   scene is not used. */
+void init_bg_gfx(struct EffectWorld *scene)
 {
     const u8 *packed = gSceneBgGfxPack + 0x81F4;
-    u8 *tiles = heap_alloc(read_varlen_plus1((u8 *)packed), 1, gBgDecompBufferTag, 0);
+    u8 *tiles = heap_alloc(read_varlen_plus1(packed), 1, gBgDecompBufferTag, 0);
 
     gRamDecompressRoutine(packed, tiles);
     cpu_fast_set(tiles, (void *)VRAM, 0x8000 / 4);

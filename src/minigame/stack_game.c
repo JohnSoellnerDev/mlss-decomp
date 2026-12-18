@@ -1017,7 +1017,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   lookup_or_alloc_14b8(4, 0x5007, -1, 1);
   find_or_alloc_obj_slots(4, 0x5007, 0, 0, 0, &slots, -1);
   task = heap_alloc2(0x24, 0, gHeapTagTaskPart, 0);
-  task_insert((struct ListNode *)task, 8, (u8 *)gHeapTagTaskPart);
+  task_insert((struct ListNode *)task, 8, gHeapTagTaskPart);
   task[6] = (u32) gPartClass;
   task[8] = 0;
   task[7] = 0;

@@ -1778,7 +1778,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
 
     {
         struct HudTask *task = (struct HudTask *)heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
-        task_insert((struct ListNode *)task, 8, (u8 *)gHeapTagHudTask);
+        task_insert((struct ListNode *)task, 8, gHeapTagHudTask);
         task->classPtr = gClassTask;
         task->unk20 = 0;
         task->unk1C = 0;

@@ -354,7 +354,7 @@ struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     child = (struct WindowChild *)heap_alloc2(0x1C, 0, gMenuChildTag, 1);
-    task_insert((struct ListNode *)child, 8, (u8 *)gMenuChildTag);
+    task_insert((struct ListNode *)child, 8, gMenuChildTag);
     child->cls18 = gWindowChildClass;
     obj->child1C = child;
     obj->menu20 = menu_obj_init(heap_alloc2(0x5C, 0, gMenuObjTag, 1), 8, gMenuObjTag, 8);

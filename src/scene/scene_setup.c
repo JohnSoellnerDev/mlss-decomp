@@ -773,7 +773,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     const u8 *packedGfx;
 
     scene = obj;
-    task_insert((struct ListNode *)scene, kind, (u8 *)table);
+    task_insert((struct ListNode *)scene, kind, table);
     scene->sceneTable = (void *)gSceneTable08cdde80;
     obj_clear_tile_ptrs((struct TileObj *)scene->bg0);
     obj_clear_tile_ptrs((struct TileObj *)scene->bg1);
@@ -814,7 +814,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         void **slot = &scene->gameTask;
         void *task = heap_alloc2(0x1C, 1, gHeapTagSceneTask, 0);
 
-        task_insert(task, 8, (u8 *)gHeapTagSceneTask);
+        task_insert(task, 8, gHeapTagSceneTask);
         *(u32 *)((u8 *)task + 0x18) = (u32)gSceneDisplayClass;
         *slot = task;
         *(void **)((u8 *)task + 0x14) = scene;
@@ -845,7 +845,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
 
     packedGfx = gSceneBgGfxPack + 0x81F4;
-    unpacked = heap_alloc(read_varlen_plus1((u8 *)packedGfx), 1, gHeapTagSceneUnpack, 0);
+    unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
     cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
     if (unpacked != 0)

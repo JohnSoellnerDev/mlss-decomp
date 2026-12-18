@@ -91,7 +91,7 @@ void obj_callback_18_task_remove(struct TaskObj *obj, u32 flags)
  * object's removal runs the cleanup. The tag argument is not used. Returns obj. */
 struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const void *tag)
 {
-    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
+    task_insert((struct ListNode *)obj, kind, tag);
     obj->cb18 = gTaskRemoveClass;
     return obj;
 }

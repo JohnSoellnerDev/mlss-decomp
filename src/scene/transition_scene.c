@@ -698,7 +698,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     *(vu16 *)0x0200000E = 0x1102;
 
     src = gSceneBgGfxPack + 0x81F4;
-    buf = heap_alloc(read_varlen_plus1((u8 *)src), 1, gHeapTagWork, 0);
+    buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
     gRamDecompressRoutine(src, buf);
     cpu_fast_set(buf, (void *)0x06000000, 0x2000);
     if (buf != 0)

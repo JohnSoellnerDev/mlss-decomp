@@ -174,12 +174,12 @@ struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 ki
 {
     struct MenuSpriteObj *sprite;
 
-    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
+    task_insert((struct ListNode *)obj, kind, tag);
     obj->vtable = gMenuVtable;
     obj->cursor1C = 0;
     obj->state1D = 0;
     sprite = heap_alloc2(0x1C, 0, gTagSdrw, 0);
-    task_insert((struct ListNode *)sprite, 8, (u8 *)gTagSdrw);
+    task_insert((struct ListNode *)sprite, 8, gTagSdrw);
     sprite->vtable = gClassDd28;
     obj->child20 = sprite;
     obj->child24 = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
@@ -192,7 +192,7 @@ struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 ki
  * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
 struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8 kind, const void *tag)
 {
-    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
+    task_insert((struct ListNode *)obj, kind, tag);
     obj->vtable = gClassDd28;
     return obj;
 }
@@ -208,7 +208,7 @@ struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u
     u8 count;
 
     count = entryCount;
-    task_insert((struct ListNode *)obj, kind, (u8 *)tag);
+    task_insert((struct ListNode *)obj, kind, tag);
     obj->vtable = gMenuTableVtable;
     obj->buf1C = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
     obj->buf20 = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
@@ -1240,7 +1240,7 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
     obj->unk24 = 0;
     obj->unk22 = 0;
     child = heap_alloc2(0x20, 0, gScreenChildTag, 0);
-    task_insert((struct ListNode *)child, 8, (u8 *)gScreenChildTaskTag);
+    task_insert((struct ListNode *)child, 8, gScreenChildTaskTag);
     child->unk18 = gScreenChildClass;
     child->unk1C = 0;
     obj->unk4C = child;

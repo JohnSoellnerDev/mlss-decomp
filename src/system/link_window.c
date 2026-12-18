@@ -558,7 +558,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
     u8 kind = prio;
     u16 dur = duration;
 
-    task_insert((struct ListNode *)task, kind, (u8 *)anim);
+    task_insert((struct ListNode *)task, kind, anim);
     task->unk18 = gAnimDescA;
     if (dur == 0)
     {
@@ -734,7 +734,7 @@ void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette)
     timer->unk20 = firstTile;
     if (firstTile != 0xFFFF)
     {
-        size = read_varlen_plus1((u8 *)gFontGlyphParts);
+        size = read_varlen_plus1(gFontGlyphParts);
         dma_copy_or_queue(timer->unk1C, (void *)(firstTile + 0x06010000), size, 0x20, 0);
     }
     ((struct GfxBits *)&timer->unk28)->pal = palette;
@@ -759,10 +759,10 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
     void *glyphs;
     struct AnimTask *task;
 
-    task_insert(obj, (u8)prio, (u8 *)data);
+    task_insert(obj, (u8)prio, data);
     task = obj;
     task->unk18 = gTimerDesc;
-    glyphs = heap_alloc(read_varlen_plus1((u8 *)gFontGlyphParts), 1, gHeapTagAnimTask, 0);
+    glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
     task->unk1C = glyphs;
     gRamDecompressRoutine(gFontGlyphParts, glyphs);
     task->unk20 = 0;

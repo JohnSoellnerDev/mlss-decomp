@@ -1540,7 +1540,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     s32 *p;
     s32 level;
 
-    task_insert((struct ListNode *)obj, prio, (u8 *)tag);
+    task_insert((struct ListNode *)obj, prio, tag);
     obj->cls = (const struct RopeJumpClass *)gClassEaf8;
     timer_init_default((struct Timer *)(&obj->wait));
     timer_set((struct Timer *)(&obj->wait), 0x20);
@@ -1596,7 +1596,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     tilemap_write_entry(obj->unk44, 3, 0x1F, 0x1A, 0);
     tilemap_write_entry(obj->unk44, 4, 0, 0, 0x1F);
     task = heap_alloc2(0x24, 0, gTaskData2, 0);
-    task_insert((struct ListNode *)task, 8, (u8 *)gTaskData2);
+    task_insert((struct ListNode *)task, 8, gTaskData2);
     task->unk18 = (void *)gClassEb10;
     task->unk20 = 0;
     task->unk1C = 0;
@@ -4537,7 +4537,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     u16 winPrio;
     s32 i;
 
-    task_insert((struct ListNode *)screen, prio, (u8 *)tag);
+    task_insert((struct ListNode *)screen, prio, tag);
     screen->vtbl = (void *)gClassEb68;
     timer_init_default((struct Timer *)(&screen->timer));
     timer_set((struct Timer *)(&screen->timer), 0x20);
@@ -4576,7 +4576,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
         *(u16 *)((u8 *)window + 0xA2) = winPrio;
     }
     task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
-    task_insert((struct ListNode *)task, 8, (u8 *)gHeapTagScreenTask);
+    task_insert((struct ListNode *)task, 8, gHeapTagScreenTask);
     task->vt = (void *)gClassEb80;
     task->unk20 = 0;
     task->unk1C = 0;

@@ -36,7 +36,7 @@ void obj_task_update(struct EffectObj *obj);
 void update_objects_frame(void);
 void effect_release_cls980(struct EffectObj *obj, u32 kind);
 struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data);
-void init_bg_gfx();
+void init_bg_gfx(struct EffectWorld *scene);
 u32 pos_in_view_box(struct EffectObj *obj, struct EffectObj *other);
 void *obj_add_task(struct EffectObj *obj, u8 kind, void *data);
 void obj_step_clamped(struct EffectObj *obj);

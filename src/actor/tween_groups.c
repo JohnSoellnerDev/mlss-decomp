@@ -2115,7 +2115,7 @@ void palette_fill(u16 color)
    buffer is freed. */
 void vram_load_packed(const u8 *src, void *dst)
 {
-    u32 len = read_varlen_plus1((u8 *)src);
+    u32 len = read_varlen_plus1(src);
     void *buf = heap_alloc_raw(1, len, gPackedGfxBufferTag);
 
     gRamDecompressRoutine(src, buf);

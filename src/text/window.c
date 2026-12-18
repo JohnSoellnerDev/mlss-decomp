@@ -658,7 +658,7 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   ((struct BoxOpts *) (&tb->unk3C))->mode = mode;
   serial_link_enable();
   child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
-  task_insert((struct ListNode *)child, 8, (u8 *) gTagOtdr);
+  task_insert((struct ListNode *)child, 8, gTagOtdr);
   child->desc = gDescChild;
   tb->unk20 = child;
   child->owner = tb;
@@ -671,9 +671,9 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   ((void (*)(u32, u8 *, u32)) gMemRoutines)(0, tb->unk48, 8);
   buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
   gRamDecompressRoutine(gSharedBg083a26d4, buf);
-  cpu_fast_set(buf, (void *) 0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) >> 2) & 0x1FFFFF);
+  cpu_fast_set(buf, (void *) 0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
   gRamDecompressRoutine(gOptionsMenuSheet, buf);
-  cpu_fast_set(buf, (void *) 0x06010000, (read_varlen_plus1((u8 *)gOptionsMenuSheet) >> 2) & 0x1FFFFF);
+  cpu_fast_set(buf, (void *) 0x06010000, (read_varlen_plus1(gOptionsMenuSheet) >> 2) & 0x1FFFFF);
   if (mode == 0)
   {
     u16 *row;
@@ -1393,10 +1393,7 @@ extern const u8 gTextboxTaskClass[];
 extern const u8 gTaskDescrTextbox[];
 extern const u8 gBoxStyleSizes[];
 struct AnimWin;
-void window_anim_step(struct AnimWin *win);
 extern const u8 gLangBoxSizes[];
-void textbox_place_style(struct TextboxObj *obj);
-void textbox_place_rect(struct TextboxObj *obj, s32 w, s32 h);
 extern const u8 gTagBoxTask[];
 extern const u8 gTagMapTmp[];
 extern const u8 gTagTrack[];
@@ -1632,7 +1629,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     base[0x8C0] = 1;
   }
   child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
-  task_insert((struct ListNode *)child, 8, (u8 *)gTagBoxTask);
+  task_insert((struct ListNode *)child, 8, gTagBoxTask);
   child->unk18 = gTaskDescrBox;
   obj->unk34 = child;
   child->unk14 = obj;
@@ -1642,7 +1639,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   obj->unk38 = heap_alloc(0x800, 1, gTagWinMap, 0);
   gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
   gRamDecompressRoutine(gSharedBg083a26d4, gfx);
-  cpu_fast_set(gfx, (void *) 0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) << 9) >> 11);
+  cpu_fast_set(gfx, (void *) 0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
   if (gfx != NULL)
   {
     heap_free_a(gfx);
@@ -2003,7 +2000,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     s32 x;
     s32 y;
 
-    task_insert((struct ListNode *)obj, kind & 0xFF, (u8 *)tag);
+    task_insert((struct ListNode *)obj, kind & 0xFF, tag);
     obj->unk18 = gTextboxTaskClass;
     p = &gBldCntShadow;
     *p = 0xBF;
@@ -2016,7 +2013,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     obj->unk34 = heap_alloc(0x800, 1, gTagWinMap, 0);
     tiles = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, tiles);
-    cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) << 9) >> 11);
+    cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
     if (tiles != NULL)
         heap_free_a(tiles);
     if (gSys.linkMode == 0)

@@ -2960,7 +2960,7 @@ u32 vram_tile_index(u32 addr)
  * unpacked size. */
 s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
 {
-    s32 size = read_varlen_plus1((u8 *)src);
+    s32 size = read_varlen_plus1(src);
     if (direct != 0)
     {
         dst = heap_alloc_raw(1, size, gUnpackTag);
@@ -3025,7 +3025,7 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
     *sysFlags |= 0x20;
     *sysFlags |= 0x40;
     child = heap_alloc2(0x1C, 0, gMenuChildTaskTag, 1);
-    task_insert((struct ListNode *)child, 8, (u8 *)gMenuChildTaskTag);
+    task_insert((struct ListNode *)child, 8, gMenuChildTaskTag);
     child->vtable = (void *)gSaveMenuChildClass;
     obj->child = child;
     menuMem = heap_alloc2(0x5C, 0, gMenuChildObjTag, 1);
@@ -3187,7 +3187,7 @@ void save_menu_step(struct SaveMenu *obj)
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->unk94 = (const u8 *)rom_table_entry(6, 0);
-        obj->unk90 = read_varlen_plus1((u8 *)obj->unk94);
+        obj->unk90 = read_varlen_plus1(obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk90, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->unk94, obj->unk98);
         refresh_hud_tiles(obj->unk98);
@@ -3224,7 +3224,7 @@ void save_menu_step(struct SaveMenu *obj)
     case 6:
         obj->unkA0 = 0;
         obj->unk94 = (const u8 *)rom_table_entry(0x25, 0);
-        obj->unk9C = read_varlen_plus1((u8 *)obj->unk94);
+        obj->unk9C = read_varlen_plus1(obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk9C, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->unk94, obj->unk98);
         obj->unk94 = (const u8 *)rom_table_entry(gSys.lang + 0x26, 0);

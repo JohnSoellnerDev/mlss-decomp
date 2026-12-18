@@ -63,7 +63,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     struct MenuKeys *keys;
     u16 enabledKeys;
 
-    task_insert((struct ListNode *)obj, prio, (u8 *)tag);
+    task_insert((struct ListNode *)obj, prio, tag);
     obj->vtable = gScreenCallbacks;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
@@ -79,7 +79,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     obj->flagsBD = flagsBD;
     obj->flagsBE = flagsBE;
     subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
-    task_insert((struct ListNode *)subTask, 8, (u8 *)gScreenTagTask);
+    task_insert((struct ListNode *)subTask, 8, gScreenTagTask);
     subTask->h = (s32)gSubCallbacks;
     obj->sub1C = subTask;
     menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
@@ -363,7 +363,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->data98 = (const void *)rom_table_entry(0, 0);
-        obj->size94 = read_varlen_plus1((u8 *)obj->data98);
+        obj->size94 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
         gRamDecompressRoutine(obj->data98, obj->buf9C);
         obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, 0);
@@ -396,7 +396,7 @@ void menu_screen_state_step(struct MenuObj *obj)
     case 6:
         obj->vramA4 = 0;
         obj->data98 = (const void *)rom_table_entry(0x31, 0);
-        obj->sizeA0 = read_varlen_plus1((u8 *)obj->data98);
+        obj->sizeA0 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
         gRamDecompressRoutine(obj->data98, obj->buf9C);
         obj->state0 = 7;
