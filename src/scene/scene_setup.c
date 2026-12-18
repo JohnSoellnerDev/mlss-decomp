@@ -821,27 +821,16 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
     gGamePtr = (struct GameState *)scene;
     {
-        vu16 *reg;
-        register vu16 *shadow asm("r2");
-
-        shadow = &gBldCntShadow;
-        *shadow = 0xDF;
-        reg = (vu16 *)0x04000050;
-        *reg = *shadow;
-        shadow += 2;
-        *shadow = 0x1F;
-        reg += 2;
-        *reg = *shadow;
+        *(vu16 *)0x02000050 = 0xDF;
+        REG_BLDCNT = *(vu16 *)0x02000050;
+        *(vu16 *)0x02000054 = 0x1F;
+        REG_BLDY = *(vu16 *)0x02000054;
     }
     *(u16 *)0x04000000 = *(u16 *)0x02000000 & 0xFBFF;
     {
-        register vu16 *p asm("r1") = &gBg1CntShadow;
-
-        *p = 0x1701;
-        p++;
-        *p = 0x5801;
-        p++;
-        *p = 0x1D02;
+        *(vu16 *)0x0200000A = 0x1701;
+        *(vu16 *)0x0200000C = 0x5801;
+        *(vu16 *)0x0200000E = 0x1D02;
     }
 
     packedGfx = gSceneBgGfxPack + 0x81F4;

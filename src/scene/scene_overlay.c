@@ -127,13 +127,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     task_insert((struct ListNode *)obj, kind, tag);
     obj->vtable = (void *)gOverlayVtable;
     {
-        register vu16 *p asm("r1") = &gBldCntShadow;
-
-        *p = 0xFF;
-        p += 2;
-        *p = 0x10;
-        p -= 0x2A;
-        *p = 0;
+        *(vu16 *)0x02000050 = 0xFF;
+        *(vu16 *)0x02000054 = 0x10;
+        *(vu16 *)0x02000000 = 0;
     }
     frame_update();
     choice = gStyleRecordPtrs[style];
@@ -369,19 +365,12 @@ done:
     *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
     {
-        register vu16 *q asm("r1") = &gBldCntShadow;
-
-        *q = 0xFF;
-        q += 2;
-        *q = 0x10;
-        q -= 0x24;
-        *q = 0x1802;
-        q++;
-        *q = 0x1906;
-        q += 6;
-        *q = gBg2HOfsShadow = 0;
-        q += 2;
-        *q = gBg3HOfsShadow = 0;
+        *(vu16 *)0x02000050 = 0xFF;
+        *(vu16 *)0x02000054 = 0x10;
+        *(vu16 *)0x0200000C = 0x1802;
+        *(vu16 *)0x0200000E = 0x1906;
+        *(vu16 *)0x0200001A = gBg2HOfsShadow = 0;
+        *(vu16 *)0x0200001E = gBg3HOfsShadow = 0;
     }
     set_slot_target(1, 0x1E, -1);
     *(u16 *)0x02000000 = 0x1C40;
@@ -1074,26 +1063,17 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   }
   gUnpackTailRoutine = decompress_routine_tail;
   {
-    register vu16 *bg asm("r1") = &gBldCntShadow;
-    *bg = 0xBF;
-    bg += 2;
-    *bg = 0x10;
-    bg -= 38;
-    *bg = 0x1802;
-    bg++;
-    *bg = 0x5A03;
-    bg++;
-    *bg = 0x5984;
+    *(vu16 *)0x02000050 = 0xBF;
+    *(vu16 *)0x02000054 = 0x10;
+    *(vu16 *)0x02000008 = 0x1802;
+    *(vu16 *)0x0200000A = 0x5A03;
+    *(vu16 *)0x0200000C = 0x5984;
   }
   {
-    vu16 *ofs = &gBg0HOfsShadow;
-    *ofs = 0;
-    ofs++;
-    *ofs = 0;
-    ofs++;
-    *ofs = 0;
-    ofs++;
-    *ofs = 0;
+    *(vu16 *)0x02000010 = 0;
+    *(vu16 *)0x02000012 = 0;
+    *(vu16 *)0x02000014 = 0;
+    *(vu16 *)0x02000016 = 0;
   }
   if (gSys.linkMode == 0)
   {

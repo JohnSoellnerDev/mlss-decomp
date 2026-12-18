@@ -4023,7 +4023,6 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
 
 s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
 {
-    vu16 *reg;
     s32 distA;
     s32 distB;
     const struct ClassVt *cls;
@@ -4057,10 +4056,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         distB = scene->heroB->posX - scene->scrollX;
         if (distA <= 0x103FF || distB <= 0x103FF)
             break;
-        reg = &gBldCntShadow;
-        *reg = 0xDF;
-        reg += 2;
-        *reg = 0x1F;
+        *(vu16 *)0x02000050 = 0xDF;
+        *(vu16 *)0x02000054 = 0x1F;
         step->fade = 0;
         ((struct LineScroll *)gHblankTablePtr)->x = 0;
         REG_IME = 0;
@@ -4088,27 +4085,15 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             break;
         if (((struct GameModeFlags *)gGameMode)->bit15)
         {
-            vu16 *blend = &gBldCntShadow;
-
-            *blend = 0;
-            blend += 2;
-            *blend = 0;
+            *(vu16 *)0x02000050 = 0;
+            *(vu16 *)0x02000054 = 0;
         }
         else
         {
-            vu16 *shadow = &gBldCntShadow;
-            vu16 *io;
-
-            *shadow = 0xDF;
-            io = &REG_BLDCNT;
-            *io = *shadow;
-            shadow += 2;
-            *shadow = 0x1F;
-            do
-            {
-                io += 2;
-            } while (0);
-            *io = *shadow;
+            *(vu16 *)0x02000050 = 0xDF;
+            REG_BLDCNT = *(vu16 *)0x02000050;
+            *(vu16 *)0x02000054 = 0x1F;
+            REG_BLDY = *(vu16 *)0x02000054;
         }
         cls = step->klass04;
         cls->fn0C((u8 *)step + cls->thisOffset, 3);
@@ -4117,10 +4102,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         transition_scene_step(scene);
         if (obj_timer_ea04(step->group) == 0)
             break;
-        reg = &gBldCntShadow;
-        *reg = 0xDF;
-        reg += 2;
-        *reg = 0x1F;
+        *(vu16 *)0x02000050 = 0xDF;
+        *(vu16 *)0x02000054 = 0x1F;
         step->fade = 0;
         ((struct LineScroll *)gHblankTablePtr)->x = 0;
         REG_IME = 0;

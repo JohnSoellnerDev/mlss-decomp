@@ -64,3 +64,19 @@
 080E5F10  line_scroll_fill_wave: 0x02000012 written as a number
 080E5F14  line_scroll_fill_wave: 0x02000048 written as a number
 08145028  enemy_move_body: flag mask 0x02000001 written as a number
+08054B54  overlay_init: BLDCNT shadow 0x02000050 written as a number
+080554D0  overlay_init: BLDCNT shadow 0x02000050 written as a number
+080565BC  scene_start_task: BLDCNT shadow 0x02000050 written as a number
+081521FC  scene_init_display: BLDCNT shadow 0x02000050 written as a number
+08152208  scene_init_display: BG1CNT shadow 0x0200000A written as a number
+0815F734  transition_step_e: BLDCNT shadow 0x02000050 written as a number
+08155DF4  transition_setup_scene: WININ shadow 0x02000048 written as a number
+08155F10  transition_step_a: WININ shadow 0x02000048 written as a number
+08159E54  set_win_blend_shadow: WININ shadow 0x02000048 written as a number
+080565CC  scene_start_task: BG0HOFS shadow 0x02000010 written as a number
+0815F684  transition_step_e: BLDCNT shadow 0x02000050 written as a number
+0815F700  transition_step_e: BLDCNT shadow 0x02000050 written as a number
+0815F7CC  transition_step_e: BLDCNT shadow 0x02000050 written as a number
+08155E3C  transition_setup_scene: BLDCNT shadow 0x02000050 written as a number
+08156014  transition_step_a: BLDCNT shadow 0x02000050 written as a number
+08159E7C  set_win_blend_shadow: BLDCNT shadow 0x02000050 written as a number

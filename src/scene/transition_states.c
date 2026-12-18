@@ -188,29 +188,18 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     if (scene->sceneState == 0) {
         mode = scene->flags & 2;
         if (mode != 0) {
-            register vu16 *p asm("r1");
-
             *(vu16 *)0x02000000 |= 0x400;
             *(vu16 *)0x02000000 |= 0x2000;
-            p = &gWinInShadow;
-            *p = 0x3F;
-            p++;
-            *p = 0x1F;
-            p += 3;
-            *p = 0x3F44;
-            p++;
-            *p = 0x1008;
+            *(vu16 *)0x02000048 = 0x3F;
+            *(vu16 *)0x0200004A = 0x1F;
+            *(vu16 *)0x02000050 = 0x3F44;
+            *(vu16 *)0x02000052 = 0x1008;
             gWin0HShadow = 0;
-            p -= 7;
-            *p = 0xA0;
+            *(vu16 *)0x02000044 = 0xA0;
         } else {
-            vu16 *p;
-
             *(vu16 *)0x02000000 &= 0xFBFF;
-            p = &gBldCntShadow;
-            *p = mode;
-            p += 2;
-            *p = mode;
+            *(vu16 *)0x02000050 = mode;
+            *(vu16 *)0x02000054 = mode;
         }
         obj_clear_flag_01((struct Obj *)scene->camTarget);
         scene->unk1CAC = obj_init_find_type13(heap_alloc2(0x50, 1, gHeapTagTransitionSprite, 0));
@@ -244,32 +233,20 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
         skip_flag = *(u16 *)(game + GAME_FLAGS) & 2;
         if (skip_flag != 0)
         {
-            register vu16 *p asm("r1");
-
             *(vu16 *)0x02000000 |= 0x400;
             *(vu16 *)0x02000000 |= 0x2000;
-            p = &gWinInShadow;
-            *p = 0x3F;
-            p++;
-            *p = 0x1F;
-            p += 3;
-            *p = 0x3F44;
-            p++;
-            *p = 0x1008;
-            p -= 9;
-            *p = 0;
-            p += 2;
-            *p = 0xA0;
+            *(vu16 *)0x02000048 = 0x3F;
+            *(vu16 *)0x0200004A = 0x1F;
+            *(vu16 *)0x02000050 = 0x3F44;
+            *(vu16 *)0x02000052 = 0x1008;
+            *(vu16 *)0x02000040 = 0;
+            *(vu16 *)0x02000044 = 0xA0;
         }
         else
         {
-            vu16 *p;
-
             *(vu16 *)0x02000000 &= 0xFBFF;
-            p = &gBldCntShadow;
-            *p = skip_flag;
-            p += 2;
-            *p = skip_flag;
+            *(vu16 *)0x02000050 = skip_flag;
+            *(vu16 *)0x02000054 = skip_flag;
         }
         obj->state++;
     case 1:
@@ -3292,32 +3269,20 @@ void set_win_blend_shadow(void *unused, s32 mode)
        off and writes mode into the BLDCNT and BLDALPHA shadows (gBldCntShadow). */
     if (mode != 0)
     {
-        register vu16 *p asm("r1");
-
         *(vu16 *)0x02000000 |= 0x400;
         *(vu16 *)0x02000000 |= 0x2000;
-        p = &gWinInShadow;
-        *p = 0x3F;
-        p++;
-        *p = 0x1F;
-        p += 3;
-        *p = 0x3F44;
-        p++;
-        *p = 0x1008;
-        p -= 9;
-        *p = 0;
-        p += 2;
-        *p = 0xA0;
+        *(vu16 *)0x02000048 = 0x3F;
+        *(vu16 *)0x0200004A = 0x1F;
+        *(vu16 *)0x02000050 = 0x3F44;
+        *(vu16 *)0x02000052 = 0x1008;
+        *(vu16 *)0x02000040 = 0;
+        *(vu16 *)0x02000044 = 0xA0;
     }
     else
     {
-        vu16 *p;
-
         *(vu16 *)0x02000000 &= 0xFBFF;
-        p = &gBldCntShadow;
-        *p = mode;
-        p += 2;
-        *p = mode;
+        *(vu16 *)0x02000050 = mode;
+        *(vu16 *)0x02000054 = mode;
     }
 }
 
