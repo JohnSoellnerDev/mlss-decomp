@@ -25,6 +25,23 @@ extern u8 iwram_math_08199424[];  // (a, b) -> a % b
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
+/* ARM routines in the block at the start of the ROM. The game copies them to RAM and calls the
+   copies; the names here mark where each routine starts inside its block. */
+
+/* The end of the RAM decompress routine. As the load mode of table_register (gUnpackTailRoutine)
+   it queues the blocks it gets for loading later; 0 decompresses each one at once. */
+void decompress_routine_tail(void);
+
+/* The original code subtracts two names that sit at the same ROM address, so each of these has a
+   second name: path_step_main_routine, fill_rect_4bpp_clip_routine (= fill_rect_4bpp_clip) and
+   frame_9slice_tiles_routine. */
+void path_step_main(void);
+void path_step_main_routine(void);
+void path_step_loop(void);
+void fill_rect_4bpp_clip_routine(void);
+void frame_9slice_tiles(void);
+void frame_9slice_tiles_routine(void);
+
 /* Start-up helpers (system/ram_routines.c). */
 u8 *mem_routines_init(u8 *buf);
 u8 vcount_store(u8 *scanline);

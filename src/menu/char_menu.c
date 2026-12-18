@@ -410,7 +410,6 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     task_remove((struct ListNode *)obj, flags);
 }
 
-void decompress_routine_tail(void);
 extern u16 *gWinLineTableBase;
 extern const u8 gTagMmsb[];
 extern const u8 gTagMrst[];

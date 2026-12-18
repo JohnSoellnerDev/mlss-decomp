@@ -193,7 +193,6 @@ extern const u8 gMenuOwnerTag[];
 extern const struct MenuStageTables gMenuStageTables;
 extern const u8 gMenuRowIds[];
 extern const u8 gMenuListCounts[];
-void decompress_routine_tail(void);
 
 void menu_screen_state_step(struct MenuObj *obj)
 {

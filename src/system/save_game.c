@@ -1379,7 +1379,6 @@ extern const u8 gSaveUnpackBufTag[];
 extern const u8 gSaveScreenOwnerTag[];
 extern const u8 gSaveFinishSceneTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-void decompress_routine_tail(void);
 
 
 /* The tile heap base of the save screen's text owner. */

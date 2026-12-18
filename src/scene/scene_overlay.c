@@ -97,7 +97,6 @@ extern const u8 gTagBbww[];
 extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
 extern u16 gObjPalette12Shadow[];
-void decompress_routine_tail(void);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
     struct OverlayChoice *choice;

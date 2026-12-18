@@ -128,7 +128,6 @@ extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
 extern const u32 gJumpRopeFillTile[];
 extern u8 fill_rect_4bpp_clip[];
-extern void frame_9slice_tiles(void);
 
 struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra)
 {
@@ -437,7 +436,6 @@ void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
     *(s16 *)win[WIN_SCROLL_Y] = -(s16)win[WIN_Y];
     obj_flush_tiles((u8 *)win);
 }
-extern void frame_9slice_tiles_routine(void);
 
 /*
  * Lays a text window out for a text block: src[0] is the text width (the window gets 4 tiles
@@ -1272,10 +1270,6 @@ void rom_offset_call_g(u8 *obj, u32 a, u32 b, u16 c)
     fn(*(void **)(obj + 4), a, b, c);
 }
 
-// The original subtracts two symbol names that sit at the same ROM address; only one exists in
-// config/symbols.txt, so the difference folds to 0 here.
-extern void fill_rect_4bpp_clip_routine(void);
-
 /* Calls fill_rect_4bpp_clip_routine through the object's routine base (obj+0x20), relocated by the
  * offset from fill_rect_4bpp_clip, with the object's context (obj+4) and the arguments a and b. */
 void rom_offset_call_h(u8 *obj, u32 a, u16 b)
@@ -1447,7 +1441,6 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
     obj_set_table_and_init(obj->childD, gObjScript0821659a);
     return (u32)obj;
 }
-extern void path_step_main(void);
 extern const u8 gClassEb10[];
 extern const u8 gClassEb38[];
 extern const u8 gClassEb48[];
@@ -1832,7 +1825,6 @@ void obj_state_machine(struct Phase4Obj *obj)
     spriteB->unk14 = ((struct GridSprite *)obj->unk28->unk10)->unk14 << 1;
     obj_copy_pos_to_shadow(obj->unk3C);
 }
-extern void path_step_loop(void);
 extern const u8 gObjScript08215556[];
 
 // The current language's text of the LangText at gText + off.
@@ -2280,7 +2272,6 @@ extern const s8 gDirTab[];
 extern const u8 gLoadRecordIds[];
 extern const u8 gObjScript08216806[];
 extern const u32 gPhase4ChildETable[];
-extern void path_step_main_routine(void);
 
 
 struct RopePath

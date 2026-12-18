@@ -686,7 +686,6 @@ extern u16 gLangEntryIds[];
 extern u16 gStatusLookupGroups[];
 extern u16 gRomObjSlotIds[];
 extern const u16 gRomObjRecords[];
-void decompress_routine_tail(void);
 extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];

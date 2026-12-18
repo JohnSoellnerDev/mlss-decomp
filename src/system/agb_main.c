@@ -1436,7 +1436,6 @@ extern u32 gUnpackBootWord;
 extern u8 *gLinkTransferBuf;
 extern const u8 decompress_routine[];
 extern const u8 decompress_routine_end[];  /* = decompress_routine_tail, the end of the routine block */
-void decompress_routine_tail(void);
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);   /* decompress function: the RAM copy of decompress_routine, (src, dst) */
 extern u8 gUnpackQueueHead;    /* unpack queue head: the slot the search for a free one starts at */
 extern u8 gSerialLinkBits[];

@@ -75,7 +75,6 @@ void setup_sprite_buffers(u8 mask)
 }
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
-void decompress_routine_tail(void);
 
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
 struct RecObjBits
