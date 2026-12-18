@@ -36,6 +36,7 @@
 #include "struct/work_rec.h"
 #include "struct/level_exp.h"
 #include "struct/owner_state.h"
+#include "script/slot_cmds.h"
 
 struct RingEntry
 {
@@ -1332,25 +1333,7 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
 }
 
 
-void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
-void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
-void refresh_slot_view(void *unused0, s16 idx);
-void slot_reload_record(void *unused0, s32 idx, s32 record);
-void slot_set_flag6(void *unused0, s32 idx, s32 flag);
-void start_timer_display(void);
-void voice_message_step(struct Obj *obj);
-u32 slot_find_max_key(void *unused0, s32 threshold);
-u32 slot_find_min_key(void *unused0, s32 threshold);
-u32 slot_widest_span(void *unused0, s32 threshold);
-s32 slot_get_field(void *unused0, s16 slotIdx, s32 field);
 
-u32 change_item_count(u8 index, s16 amount);
-void set_mark_callbacks(void);
-void spawn_slot_markers(void);
-void set_world_flag0(u8 flag);
-void update_slot_markers(void);
-void release_slot_objects(void);
-void release_timer_tiles(void);
 
 struct Flags110
 {

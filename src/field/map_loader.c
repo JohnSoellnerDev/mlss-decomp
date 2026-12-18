@@ -21,6 +21,7 @@
 #include "text/text_window.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "menu/menu_objects.h"
 
 struct MapStateScroll
 {
@@ -2327,7 +2328,6 @@ extern const struct BgSlotEntry gBgSlotTable[];
 
 extern const void *gAnimListTable[];
 struct MenuTable;
-u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern const u16 gMetatileIndexTable[][2];
 extern const u16 gChunkSetTable[][2];
 
@@ -3500,7 +3500,6 @@ void map_obj_init_display(struct MapLoaderObj *obj)
         set_0d80_slot(bg3_line_scroll_frame, 0);
     }
 }
-u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 typedef u32 MetatileId;
 void blit_metatile(u8 *obj, u16 layer, s16 col, u16 row, MetatileId tileArg);
 struct BgViewEntry

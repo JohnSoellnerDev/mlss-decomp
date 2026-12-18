@@ -1487,7 +1487,6 @@ struct AnimSrc
 /* Sets effect vars 0x2F (index) and 0x31 (facing, or altFacing + 7 when altFacing isn't 0) for
  * the owner's object `index`, turning it to `facing` if `turn` and it allows that, then registers
  * the slot with `arg` and keeps `action`. */
-void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 varArg, u8 stageMask, u16 scriptId);
 
 /* Starts an effect entry for `obj` through register_effect_entry: the entry index is the signed
  * 7-bit field in animC, the one-hot direction in mode's low 4 bits (1, 2, 4, 8) becomes facing 4,

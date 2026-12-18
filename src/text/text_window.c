@@ -28,6 +28,7 @@
 #include "struct/slot_entry.h"
 #include "struct/slot_sprite.h"
 #include "struct/bro_stats.h"
+#include "text/text_box.h"
 
 // SpriteRec.b43: the OAM bits emit_oam_entry takes from it (b42 bit 7 is attr1's vertical flip).
 struct SpriteRecOamBits
@@ -967,7 +968,6 @@ void text_mode_update(u32 unused, u32 sound, u32 mode)
 }
 
 struct TextHolder;
-void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 
 /* Fills a rectangle of the text object's tile map (32 tiles a row) with consecutive tile
  * numbers. The first tile takes the palette of the text's slot and the column of the record

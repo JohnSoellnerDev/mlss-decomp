@@ -45,6 +45,7 @@
 #include "globals.h"
 #include "struct/enemy_rec.h"
 #include "struct/bits4.h"
+#include "field/obj_entry_update.h"
 
 struct Enemy;
 
@@ -3163,14 +3164,9 @@ struct AimSub
     u8 flags1D6;
 };
 struct SceneObj;
-u32 boxes_overlap_oriented(s16 *hitBox, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
-u8 find_active_entry(u8 *pair, u8 *chosen);
-u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
 struct FieldObj;
-void obj_set_stage(struct FieldObj *obj, u8 stage);
 struct MapTile;
-/* The calls below build its byte arguments in their stack slots (SlotFlagArg, see stack_arg.h). */
-struct MapTile *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, ByteArg adjustArg, ByteArg flagArg);
+/* The tile_query calls below build its byte arguments in their stack slots (see stack_arg.h). */
 
 /* Runs one frame of a z move: adds zSpeed to dz while the move has frames left, and counts one frame off. Returns 1 while the move is still running, 0 once it is over. */
 u32 step_z(struct Obj *obj)
@@ -4333,11 +4329,6 @@ void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
         obj->unk1D4 = timer - 1;
     }
 }
-void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
-void set_half_23e(struct FieldObj *obj, s16 speed);
-void obj_set_active(struct FieldObj *obj, u32 on);
-void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
-void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOffset);
 /* Puts ent's child (its aim part) just outside ent, on the side ent's sector faces, and picks one of the
  * child's four modes and speeds at random. Its wait (waitTimes[pick]) runs first: with none the child's
  * next update runs at once, otherwise it moves toward its partner when the wait is over. */
@@ -4455,7 +4446,6 @@ void step_with_box_check(void *ctx, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void timed_step_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void finish_state(void *ctx, struct Enemy *obj, EnemyFn *out);
-void move_toward_partner(void *ctx, struct Enemy *obj, EnemyFn *slot);
 void partner_seek_countdown_then_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 
 void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out);
@@ -5722,11 +5712,8 @@ static inline struct Enemy *enemy_target_partner(struct Owner *owner)
         return *(struct Enemy **)((u8 *)owner + found * 4 + 0x28);
     return *(struct Enemy **)((u8 *)owner + (((u32)owner->flags208 << 30) >> 31) * 4 + 0x28);
 }
-void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 
 
-void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
-void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 /* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
    velocity, lands at the partner's height and turns ent to face the target. If ent is already level
    with or past the partner (by height, or by the side it faces), it falls to the tile instead. */
@@ -5817,7 +5804,6 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     *out = enemy_hop_land_next;
 }
 
-void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 {
     s32 h0;
@@ -6689,7 +6675,6 @@ struct Byte56
     u8 bit6 : 1;
     u8 bit7 : 1;
 };
-u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 
 /* Enemy AI step: turn toward the active hero and walk to it at the variant's speed (or, if its
  * sensor already sees the hero, wait a random time and kick); once the walk ends, wait the

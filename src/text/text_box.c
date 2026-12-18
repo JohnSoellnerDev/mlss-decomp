@@ -352,7 +352,6 @@ void draw_text_prim(holder, slotIndex, left, top, width, height, a6, flags, soun
         dma[2];
     }
 }
-u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
 /*
  * Sets up text box `index` of the holder at (x, y), sized in 8x8 tiles (width, height): fills in the
  * slot's geometry, flags and sound, clears its tile buffer, lays the text out, draws the box frame for
