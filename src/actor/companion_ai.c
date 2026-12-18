@@ -46,7 +46,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *sta
     u8 one = 1;
     u8 idx;
 
-    if (find_active_entry((u8 *)owner, &idx) == 0)
+    if (find_active_entry((struct Room *)owner, &idx) == 0)
     {
         wander_to_edge((struct Obj *)ent, 0x40, wanderDist);
         start_axis_move(ent, height, 0, 1);
@@ -100,7 +100,7 @@ u8 entry_box_check(struct Room *owner, struct Enemy *ent)
     {
         return 0;
     }
-    if (find_active_entry((u8 *)owner, &slot) == 0)
+    if (find_active_entry((struct Room *)owner, &slot) == 0)
     {
         return 0;
     }
@@ -167,7 +167,7 @@ void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     {
         if (ent->sprite->flags.bits.animDone)
         {
-            if (find_active_entry((u8 *)owner, &activeIndex) != 0)
+            if (find_active_entry((struct Room *)owner, &activeIndex) != 0)
             {
                 partyIndex = activeIndex;
             }
@@ -228,7 +228,7 @@ void enemy_aim_at_entry(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     ai = (u8 *)ent + 0x58;
     rec = ent->rec;
     sensor = ent->sensor;
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry((struct Room *)owner, &activeIdx) != 0)
     {
         broIdx = activeIdx;
     }
@@ -274,7 +274,7 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     rec = ent->rec;
     sensor = ent->sensor;
     /* owner->party[...] */
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry((struct Room *)owner, &activeIdx) != 0)
     {
         partner = *(owner->entries + activeIdx);
     }
@@ -407,7 +407,7 @@ void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
     self = parent;
     arg = (u8 *)&probe;
     arg += 16;
-    if (find_active_entry((u8 *)self, arg) != 0)
+    if (find_active_entry((struct Room *)self, arg) != 0)
     {
         u8 *ip = &probe.idx;
         ownerIdx = *ip;
@@ -416,7 +416,7 @@ void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot)
     {
         ownerIdx = ((u32)parent->flags208 << 30) >> 31;
     }
-    partner = *(struct Obj **)((u8 *)parent + ownerIdx * 4 + 0x28);
+    partner = *(parent->entries + ownerIdx);
     obj->zNext = obj->z + obj->dz;
     height = *(u16 *)&sensor->unk8; /* unk8 and kind read as one halfword */
     obj->zNextAdj = partner->z + (height << 8);
@@ -601,7 +601,7 @@ void enemy_approach_target_step(struct Obj *parent, struct Obj *obj)
     u8 zero;
 
     ai = (u8 *)obj + 0x58;
-    if (find_active_entry((u8 *)parent, &activeIdx) == 0 || (s8)zone_point_code(parent, obj, 0) == -1)
+    if (find_active_entry((struct Room *)parent, &activeIdx) == 0 || (s8)zone_point_code(parent, obj, 0) == -1)
     {
         set_state(parent, obj, 0);
         return;
@@ -614,7 +614,7 @@ void enemy_approach_target_step(struct Obj *parent, struct Obj *obj)
             return;
         }
     }
-    bro = *(struct Obj **)((u8 *)parent + activeIdx * 4 + 0x28);
+    bro = *(parent->entries + activeIdx);
     index = *(u16 *)(ai + 0x178);   /* obj->index */
     tab = *(u8 **)(ai + 0x158);     /* obj->boxTab */
     speed = *(u16 *)(tab + index * 2 + 0x28);
@@ -839,7 +839,7 @@ void chase_active_entry(struct Obj *parent, struct Obj *obj)
     u8 zero;
 
     ai = (u8 *)obj + 0x58;
-    if (find_active_entry((u8 *)parent, &heroSlot) != 0)
+    if (find_active_entry((struct Room *)parent, &heroSlot) != 0)
     {
         goto found;
     }
@@ -867,7 +867,7 @@ chase:
             return;
         }
     }
-    hero = *(struct Obj **)((u8 *)parent + heroSlot * 4 + 0x28);
+    hero = *(parent->entries + heroSlot);
     speedIdx = *(u16 *)(ai + 0x178); /* obj->index */
     rec = *(u8 **)(ai + 0x158);      /* obj->boxTab */
     speed = *(u16 *)(rec + speedIdx * 2 + 0x28);
@@ -1548,7 +1548,7 @@ void advance_and_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlo
 }
 
 /* Falling enemy: applies one frame of gravity (dz loses unk2DC), clears the cell's flag bit when the cell has it, and on the way down picks the next state: when a partner or entry box is set, seek it, otherwise wander; once it reaches the ground (unk2D4), go to fall_landing_state. */
-void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
+void fall_landing(struct Room *parent, struct Enemy *obj, u32 *handlerSlot)
 {
     s32 unused[4];
 
@@ -1557,7 +1557,7 @@ void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
     obj->unk18 -= obj->unk2DC;
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
-        if (entry_box_check((struct Room *)parent, obj))
+        if (entry_box_check(parent, obj))
             *handlerSlot = (u32)enemy_seek_partner_axis_alt;
         else
             *handlerSlot = (u32)start_axis_wander;
@@ -1640,7 +1640,7 @@ void advance_and_step_z_alt(struct Enemy *parent, struct Enemy *obj, u32 *handle
  * something (unk24 bits 15-16), it seeks the active partner along an axis when unk1D8 bits 0 and 1
  * are both set and there is one, or else wanders again (start_axis_wander_alt). Otherwise, once it
  * reaches the landing height unk2D4, it lands (fall_landing_active_state). */
-void fall_landing_active(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
+void fall_landing_active(struct Room *parent, struct Enemy *obj, u32 *handlerSlot)
 {
     struct
     {
@@ -1658,7 +1658,7 @@ void fall_landing_active(struct Enemy *parent, struct Enemy *obj, u32 *handlerSl
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
         if ((obj->unk1D8 << 31) != 0 && (s32)(obj->unk1D8 << 30) < 0
-            && (find_active_entry((u8 *)parent, &local.idx) << 24))
+            && (find_active_entry(parent, &local.idx) << 24))
         {
             *handlerSlot = (u32)enemy_seek_partner_axis;
         }
@@ -1751,16 +1751,16 @@ struct CellMode12
 /* If owner has an active entry, builds ent's hit box (size 0x22) and checks whether that entry's
  * partner lies inside it, with the box's vertical band centred on ent's height (in 1/256 px, +-0x20).
  * On a hit, *out is set to enemy_pick_entry_sprite. */
-void hit_active_entry(struct Enemy *owner, struct Enemy *ent, u32 *out)
+void hit_active_entry(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     s16 box[8];
     u8 idx;
     struct Enemy *partner;
     s32 z;
 
-    if ((u8)find_active_entry((u8 *)owner, &idx))
+    if ((u8)find_active_entry(owner, &idx))
     {
-        partner = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
+        partner = *(owner->entries + idx);
         obj_box_to_stack(box, ent, 0x22, 0);
         z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->unk18, 0x100);
         if (point_in_box(box, (struct FieldObj *)partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
@@ -1866,7 +1866,7 @@ void fall_landing_check_1d8(struct Enemy *parent, struct Enemy *obj, u32 *slot)
  * 0x18000 set, or once it is no more than 0x2D pixels above the owner's active hero; it then chases
  * that hero if it is in its sensor box (entry_box_check) or else wanders. With no active hero it
  * clears its hero-in-area flag (unk1D8 bit 0) and keeps falling. */
-void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler)
+void fall_landing_entry(struct Room *owner, struct Enemy *obj, u32 *nextHandler)
 {
     u8 heroIdx;
     struct Enemy *hero;
@@ -1874,7 +1874,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
     obj->unk18 = obj->unk18 - obj->unk2DC;
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
-        if ((u8)entry_box_check((struct Room *)owner, obj))
+        if ((u8)entry_box_check(owner, obj))
         {
             *nextHandler = (u32)enemy_seek_partner_axis_alt;
         }
@@ -1884,17 +1884,17 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
         }
         return;
     }
-    if (!(u8)find_active_entry((u8 *)owner, &heroIdx))
+    if (!(u8)find_active_entry(owner, &heroIdx))
     {
         ((struct Flags8 *)&obj->unk1D8)->bit0 = 0;
         return;
     }
-    hero = *(struct Enemy **)((u8 *)owner + heroIdx * 4 + 0x28); /* owner->unk28[heroIdx] */
+    hero = *(owner->entries + heroIdx); /* owner->unk28[heroIdx] */
     if (obj->posZ + obj->unk18 > hero->posZ + hero->unk18 + 0x2D00)
     {
         return;
     }
-    if ((u8)entry_box_check((struct Room *)owner, obj))
+    if ((u8)entry_box_check(owner, obj))
     {
         *nextHandler = (u32)enemy_seek_partner_axis_alt;
     }
@@ -2003,7 +2003,7 @@ void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot)
    overlaps the enemy's reach box (six s8 values at rec + 0x28, in 16ths), the enemy turns to
    face it (face_entry). Otherwise, once the walk step is done (step_pos_xy_c returns 0), it aims
    at the entry if it is inside a zone, else picks a new random walk. */
-void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
+void entry_overlap_or_zone(struct Room *owner, struct Enemy *obj, u32 *slot)
 {
     s16 box[8];
     u8 idx;
@@ -2012,9 +2012,9 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     u8 *params;
 
     paramsPtr = &obj->rec;
-    if ((u8)find_active_entry((u8 *)owner, &idx))
+    if ((u8)find_active_entry(owner, &idx))
     {
-        target = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
+        target = *(owner->entries + idx);
         params = (u8 *)*paramsPtr;
         {
             s32 v = params[0x28];
@@ -2050,7 +2050,7 @@ void entry_overlap_or_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
  * which the entry is farther away, halfway there. The walk speed comes from the table at
  * motion+0x158, the sprite frame and the direction of travel follow, and the next step is
  * entry_overlap_flags_zone. */
-void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
+void aim_at_entry_move(struct Room *owner, struct Enemy *obj, u32 *slot)
 {
     u8 *motion;
     u8 *params;
@@ -2069,8 +2069,8 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
 
     motion = (u8 *)obj + 0x58;
     params = (u8 *)obj + 0x100;
-    entryIdx = (u8)find_active_entry((u8 *)owner, &entryIdx) ? entryIdx : ((u32)owner->unk208 << 30) >> 31;
-    target = *(struct Enemy **)((u8 *)owner + entryIdx * 4 + 0x28);
+    entryIdx = (u8)find_active_entry(owner, &entryIdx) ? entryIdx : ((u32)owner->flags208 << 30) >> 31;
+    target = *(owner->entries + entryIdx);
     if (*(motion + 0x17E) & 0xC)
     {
         seed = mt19937_next();
@@ -2131,7 +2131,7 @@ void aim_at_entry_move(struct Enemy *owner, struct Enemy *obj, u32 *slot)
    (face_entry). Otherwise the collision bits at byte 0x4D (bits 3-6) are latched into unk1D6
    bits 2/3; either one set picks a new random walk. When the walk step is done
    (step_pos_xy_plain returns 0), it aims at the entry if it is inside a zone, else walks again. */
-void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
+void entry_overlap_flags_zone(struct Room *owner, struct Enemy *obj, u32 *slot)
 {
     s16 box[8];
     u8 idx;
@@ -2140,9 +2140,9 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
     u8 *params;
 
     base = (u8 *)obj + 0x58;
-    if ((u8)find_active_entry((u8 *)owner, &idx))
+    if ((u8)find_active_entry(owner, &idx))
     {
-        target = *(struct Enemy **)((u8 *)owner + idx * 4 + 0x28);
+        target = *(owner->entries + idx);
         params = (u8 *)obj->rec;
         {
             s32 v = params[0x28];
@@ -2191,7 +2191,7 @@ void entry_overlap_flags_zone(struct Enemy *owner, struct Enemy *obj, u32 *slot)
  * is the larger axis of the offset to it (bits 0-2 of unk24), obj is centred on that
  * facing's cell, and its angle is set toward the target. Then the state machine moves to
  * ai_face_target_tick. */
-void face_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler)
+void face_entry(struct Room *owner, struct Enemy *obj, u32 *nextHandler)
 {
     struct Enemy *target;
     u8 *beh;
@@ -2205,8 +2205,8 @@ void face_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler)
     u32 cell;
 
     beh = (u8 *)obj + 0x58;
-    targetIdx = (u8)find_active_entry((u8 *)owner, &targetIdx) ? targetIdx : ((u32)owner->unk208 << 30) >> 31;
-    target = *(struct Enemy **)((u8 *)owner + targetIdx * 4 + 0x28);
+    targetIdx = (u8)find_active_entry(owner, &targetIdx) ? targetIdx : ((u32)owner->flags208 << 30) >> 31;
+    target = *(owner->entries + targetIdx);
     flags_obj_set_mode((struct FieldObj *)obj, 0x28);
     dx = target->posX - obj->posX;
     dy = target->posY - obj->posY;
@@ -2249,12 +2249,12 @@ void face_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler)
 
 /*
  * AI step of an enemy that faces and chases its target. The target is the leader's active child
- * (leader->unk208), found through the leader's slot table. While the enemy is idle it turns to face
+ * (leader->flags208), found through the leader's slot table. While the enemy is idle it turns to face
  * the target (the facing bits sit in its jump field, bit 2 for a vertical facing). When it is
  * ready to act it waits a random number of frames, rolls between a long and a short wait, then
  * either dashes or hops (*nextAi is set to the next AI step).
  */
-void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
+void ai_face_target_tick(struct Room *leader, struct Enemy *obj, u32 *nextAi)
 {
     struct Enemy *target;
     u8 *ai;
@@ -2270,8 +2270,8 @@ void ai_face_target_tick(struct Enemy *leader, struct Enemy *obj, u32 *nextAi)
     s32 wait;
 
     ai = (u8 *)obj + 0x58;
-    targetIdx = (u8)find_active_entry((u8 *)leader, &targetIdx) ? targetIdx : ((u32)leader->unk208 << 30) >> 31;
-    target = *(struct Enemy **)((u8 *)leader + targetIdx * 4 + 0x28);
+    targetIdx = (u8)find_active_entry(leader, &targetIdx) ? targetIdx : ((u32)leader->flags208 << 30) >> 31;
+    target = *(leader->entries + targetIdx);
     if (*(u16 *)(ai + 0x17C) != 0xC)
     {
         dx = target->posX - obj->posX;
@@ -2573,7 +2573,7 @@ void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot)
  * the hero will reach in 24 frames, or the spot 24 frames behind when there's no floor to land on
  * ahead; with no active hero, 0x20 to obj's right. Fall speed and gravity are picked at random
  * from obj's parameter table, then ai_hop_fall runs the fall. */
-void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
+void ai_leap_to_target(struct Room *parent, struct Enemy *obj, u32 *slot)
 {
     struct Enemy *shot;
     struct Enemy *target;
@@ -2595,9 +2595,9 @@ void ai_leap_to_target(struct Enemy *parent, struct Enemy *obj, u32 *slot)
 
     body = (u8 *)obj + 0x58;
     shot = obj->body;
-    if ((u8)find_active_entry((u8 *)parent, &idx))
+    if ((u8)find_active_entry(parent, &idx))
     {
-        target = *(struct Enemy **)((u8 *)parent + idx * 4 + 0x28);
+        target = *(parent->entries + idx);
         vxp = &target->vx;
         aimX = target->posX + (((*vxp << 1) + *vxp) << 3);
         if (aimX < 0)
@@ -2746,7 +2746,7 @@ void obj_enter_ai(void *parent, struct CompanionObj *obj)
 /* Companion AI state: waits until the owner's active partner is inside the companion's box
  * (extent 0x22), then links its sprite and eases both motion axes (A and B) to 0x100 at a speed
  * picked at random from the parameter record's bytes +0x20..+0x23; next state ai_check_flags_c0. */
-void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot)
+void ai_seek_target(struct Room *owner, struct CompanionObj *obj, u32 *slot)
 {
     u8 box[0x10];
     u8 activeIdx;
@@ -2754,7 +2754,7 @@ void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *s
     u8 *speedPtr;
     u16 speed;
 
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
     {
         /* owner's entries start at word 10 (+0x28) */
         partner = *(owner->entries + activeIdx);
@@ -2944,7 +2944,7 @@ void ai_move_or_return(struct Room *owner, struct CompanionObj *obj, u32 *slot)
 /* Aims obj at its target: turns it to face the target, picks a random attack
    animation, moves it onto the cell in that direction, and hands the next
    frame to ai_set_box_for_state. */
-void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *nextHandler)
+void ai_aim_and_strike(struct Room *owner, struct CompanionObj *obj, u32 *nextHandler)
 {
     u16 *animTable;
     u8 targetIdx;
@@ -2962,7 +2962,7 @@ void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32
     ai_set_facing_from_velocity(owner, obj);
     animTable = (u16 *)obj->tbl;
     targetIdxp = &targetIdx;
-    if (find_active_entry((u8 *)owner, targetIdxp) == 0)
+    if (find_active_entry(owner, targetIdxp) == 0)
         pick = ((u32)owner->flags208 << 30) >> 31;
     else
         pick = targetIdx;
@@ -3136,7 +3136,7 @@ void obj_load_anim_table(struct CompanionObj *obj)
    picks the sprite cell for that direction, plays a random one of the animations tbl[20..23] and
    aims obj->angle (256 steps, 0xFF when on top of it) at the owner's active target, or at entry
    (owner->flags208 bit 1) when none is active. */
-void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj *obj)
+void ai_set_facing_from_velocity(struct Room *owner, struct CompanionObj *obj)
 {
     s16 *params;
     s16 *vyp;
@@ -3155,7 +3155,7 @@ void ai_set_facing_from_velocity(struct CompanionObj *owner, struct CompanionObj
 
     params = obj->tbl;
     targetIdxp = &targetIdx;
-    if (find_active_entry((u8 *)owner, targetIdxp) == 0)
+    if (find_active_entry(owner, targetIdxp) == 0)
         pick = ((u32)owner->flags208 << 30) >> 31;
     else
         pick = targetIdx;
@@ -3338,7 +3338,7 @@ static inline void clear_child_handler(struct CompanionObj *c)
  * tables and pose are loaded, it faces the way its sensor says, remembers its current position as
  * home and picks a random index 0-3. It then chases (companion_chase_tick) under
  * entry_switch_handler; under owner kind 0x197 it first waits 15 frames (tick_store). */
-void enter_owner_follow(void *parent, struct CompanionObj *obj)
+void enter_owner_follow(struct Room *parent, struct CompanionObj *obj)
 {
     struct Sprite **sprp;
     struct CompanionObj *child;
@@ -3368,7 +3368,7 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
     clear_child_handler(child);
     obj->altHandler = (u32)companion_chase_tick;
     obj->handler = (u32)entry_switch_handler;
-    if (((struct Room *)parent)->room == 0x197)
+    if ((parent)->room == 0x197)
     {
         obj->timer = 0xF;
         obj->handler = (u32)tick_store;
@@ -3421,7 +3421,7 @@ void companion_chase_tick(void *owner, struct CompanionObj *companion)
  * when it is active and has flags352 bit 3 set, is within reach, goes on to obj_load_kind_record;
  * otherwise, when the companion's child has no handler left, picks a random pose (random_pose).
  * The brothers are owner->entries[0] and [1]. */
-void entry_switch_handler(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot)
+void entry_switch_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
 {
     u8 unused[0x10];
     u8 broIdx;
@@ -3429,7 +3429,7 @@ void entry_switch_handler(struct CompanionObj *owner, struct CompanionObj *obj, 
     struct CompanionObj *bro;
 
     idxp = &broIdx;
-    if (find_active_entry((u8 *)owner, idxp) != 0)
+    if (find_active_entry(owner, idxp) != 0)
     {
         bro = *(owner->entries + *idxp);
         if ((u8)entry_within_reach(obj, bro) != 0)
@@ -3485,7 +3485,7 @@ void random_pose(void *owner, struct CompanionObj *obj, u32 *slot)
  * obj takes the other entry, and hands over to entry_switch_handler when that one cannot be followed
  * either. Variant 0 steps obj in y toward the partner; variant 1 steps it in x while the partner is
  * lower on screen. Each step is the speed at index178 of the speeds table. */
-void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32 *handler)
+void follow_entry_axis(struct Room *owner, struct CompanionObj *obj, u32 *handler)
 {
     u8 unused[0x10];
     u8 partnerIdx;
@@ -3497,7 +3497,7 @@ void follow_entry_axis(struct CompanionObj *owner, struct CompanionObj *obj, u32
     behavior = (struct Behavior *)((u8 *)obj + 0x58);
     speeds = (u16 *)obj->tbl;
     idxp = &partnerIdx;
-    if (find_active_entry((u8 *)owner, idxp) == 0)
+    if (find_active_entry(owner, idxp) == 0)
     {
         *handler = (u32)entry_switch_handler;
         return;

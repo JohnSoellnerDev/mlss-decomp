@@ -216,7 +216,7 @@ void aim_and_start_move(void *ctx, struct Enemy *obj, EnemyFn *out);
 void init_state_from_box(void *ctx, struct Enemy *obj);
 void enemy_hop_state_runner(u8 *owner, struct Enemy *ent);
 void enemy_hop_start_kick(struct Room *owner, struct Enemy *ent, EnemyFn *out);
-void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out);
+void enemy_hop_wait_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out);
 void enemy_hop_jump_to_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out);
 u8 enemy_partner_in_sensor(struct Room *owner, struct Enemy *ent);
 u32 enemy_edge_limit_check(u32 owner, struct Enemy *ent, s32 h0, s32 h1, s32 h2);

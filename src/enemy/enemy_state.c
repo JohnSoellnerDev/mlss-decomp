@@ -357,7 +357,7 @@ void obj_move_to_target(struct Room *owner, struct Enemy *obj, u32 *out)
     if (advance_move_step(owner, obj) == 1)
     {
         obj_step_toward_target_08138FDC(obj);
-        if (find_active_entry((u8 *)owner, &heroSlot) == 0)
+        if (find_active_entry(owner, &heroSlot) == 0)
             heroSlot = ((u32)owner->flags208 << 29) >> 31;
         hero = *(owner->entries + heroSlot);
         switch (gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->unk24 << 29) >> 29) + 8])

@@ -1086,7 +1086,7 @@ struct Partner *owner_entry(struct Room *owner, u16 index)
 
     if (index >= owner->entryCount)
     {
-        if (find_active_entry((u8 *)owner, &activeIdx) == 0)
+        if (find_active_entry(owner, &activeIdx) == 0)
         {
             goto fail;
         }
@@ -1293,7 +1293,7 @@ void link_to_owner_entry(struct Room *owner, struct Enemy *obj, EnemyFn *nextSta
 {
     u8 idx;
 
-    if (find_active_entry((u8 *)owner, &idx) == 0)
+    if (find_active_entry(owner, &idx) == 0)
     {
         idx = (u32)(owner->flags208 << 29) >> 31;
     }
@@ -3550,7 +3550,7 @@ void active_hit_state(struct Room *owner, struct Enemy *ent, void **nextState)
     s8 *rect;
     void *partner;
 
-    if (find_active_entry((u8 *)owner, activeIdx) == 0)
+    if (find_active_entry(owner, activeIdx) == 0)
     {
         *nextState = (void *)setup_random_offset_state;
     }
@@ -3596,7 +3596,7 @@ void pick_active_target(struct Room *owner, struct Enemy *obj, void **out)
     s32 stepX;
     u8 roll;
 
-    if (find_active_entry((u8 *)owner, activeIdx) == 0)
+    if (find_active_entry(owner, activeIdx) == 0)
     {
         *out = (void *)setup_random_offset_state;
         return;
@@ -3877,7 +3877,7 @@ void box_hit_state_d4a5(struct Room *owner, struct Enemy *obj)
     if ((obj->unk1D6 & 1) != 0)
     {
         sensor = (struct SensorBox *)((u8 *)obj + 0x100);
-        if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+        if (find_active_entry(owner, &activeIdx) != 0)
         {
             entry = *(owner->entries + activeIdx);
             bounds[0] = sensor->minX;
@@ -3907,7 +3907,7 @@ void box_hit_state_d4ed(struct Room *owner, struct Enemy *obj)
     ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, obj, handler);
     if ((obj->unk1D6 & 1) != 0)
     {
-        if (find_active_entry((u8 *)owner, &broIdx) != 0)
+        if (find_active_entry(owner, &broIdx) != 0)
         {
             tile = obj->sensor;
             bro = *(owner->entries + broIdx);
@@ -4044,7 +4044,7 @@ void timer_overlap_state(struct Room *owner, struct Enemy *obj)
     timer = obj->unk1D4;
     if (timer == 0)
     {
-        if (find_active_entry((u8 *)owner, activeIdx) != 0)
+        if (find_active_entry(owner, activeIdx) != 0)
         {
             rect = (s8 *)obj->rec;
             /* owner->entries[activeIdx[0]] */
@@ -4086,7 +4086,7 @@ void aim_and_check_overlap(struct Room *owner, struct Enemy *ent)
     void **handler;
 
     sub = (struct AimSub *)((u8 *)ent + 0x58);
-    if (find_active_entry((u8 *)owner, activeIdx) == 0)
+    if (find_active_entry(owner, activeIdx) == 0)
     {
         activeIdx[0] = ((u32)(owner->flags208) << 29) >> 31;
     }
@@ -4160,7 +4160,7 @@ void timer_overlap_state_b(struct Room *owner, struct Enemy *obj)
     timer = obj->unk1D4;
     if (timer == 0)
     {
-        if (find_active_entry((u8 *)owner, activeIdx) != 0)
+        if (find_active_entry(owner, activeIdx) != 0)
         {
             zone = obj->sensor;
             target = *(owner->entries + activeIdx[0]);
@@ -4218,7 +4218,7 @@ void aim_and_box_state(struct Room *owner, struct Enemy *ent)
     void **handler;
 
     sub = (struct AimSub *)((u8 *)ent + 0x58);
-    if (find_active_entry((u8 *)owner, entryIdx) == 0)
+    if (find_active_entry(owner, entryIdx) == 0)
     {
         entryIdx[0] = ((u32)(owner->flags208) << 29) >> 31;
     }
@@ -4292,7 +4292,7 @@ void timer_overlap_state_c(struct Room *owner, struct Enemy *obj)
     timer = obj->unk1D4;
     if (timer == 0)
     {
-        if (find_active_entry((u8 *)owner, activeIdx) != 0)
+        if (find_active_entry(owner, activeIdx) != 0)
         {
             /* owner->entries[activeIdx[0]] */
             target = *(owner->entries + activeIdx[0]);
@@ -4590,7 +4590,7 @@ void probe_contact_move(struct Room *owner, struct Enemy *ent)
     owner_entry(owner, 0xFF);
     if (probe_body_hit((struct Obj *)owner, (struct Obj *)body, body->posX, body->posY, body->posZ + body->unk18, 1, (u16 *)0) == 0)
     {
-        if (find_active_entry((u8 *)owner, &loc.idx) != 0)
+        if (find_active_entry(owner, &loc.idx) != 0)
         {
             partner = *(owner->entries + loc.idx);
             /* the zone: tile coordinates to pixel centres */
@@ -5250,7 +5250,7 @@ void random_collide(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     speed = (moves->words + pick)[MOVE_SPEED];
     distPick = rand_below(2, mt19937_next());
     dist = (moves->words + distPick)[MOVE_DIST];
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
     {
         index = activeIdx;
     }
@@ -5498,7 +5498,7 @@ void enemy_hop_start_kick(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     ent->sprite->flags.bits.mode = 0;
     ent->unk214.bits.mode = 4;
     obj_set_cell_coord((struct FieldObj *)ent, gFrameAttrTable[(((u32)ent->unk216 << 28) >> 30) * 0x10 + (((u32)ent->unk24 << 29) >> 29) + 8], 0);
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
     {
         index = activeIdx;
     }
@@ -5518,7 +5518,7 @@ void enemy_hop_start_kick(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 /* Hop enemy waiting between moves. Counts unk1D4 down, reloading it from Record.unk1A
  * when it reaches zero. Once a partner is in sensor range it turns to the jump; when the
  * wait is over it picks one of four pauses for the next move and starts the kick. */
-void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_wait_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *pauses = ent->wanderDist;
@@ -5529,7 +5529,7 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
 
     if (left == 0)
     {
-        if (enemy_partner_in_sensor((struct Room *)owner, ent))
+        if (enemy_partner_in_sensor(owner, ent))
         {
             out[0] = enemy_hop_jump_to_partner;
             return;
@@ -5579,7 +5579,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct Enemy *ent, EnemyFn *o
     u8 cell;
     u16 speed;
 
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
     {
         partnerIdx = activeIdx;
     }
@@ -5684,7 +5684,7 @@ static inline struct Enemy *enemy_target_partner(struct Room *owner)
 {
     u8 found;
 
-    if (find_active_entry((u8 *)owner, &found) != 0)
+    if (find_active_entry(owner, &found) != 0)
         return ((struct Enemy *)*(owner->entries + found));
     return ((struct Enemy *)*(owner->entries + (((u32)owner->flags208 << 30) >> 31)));
 }
@@ -6228,7 +6228,7 @@ u8 enemy_partner_in_sensor(struct Room *owner, struct Enemy *ent)
     s16 sensorBox[8];
     struct Enemy *partner;
 
-    if (find_active_entry((u8 *)owner, &partnerIndex) == 0)
+    if (find_active_entry(owner, &partnerIndex) == 0)
     {
         return 0;
     }
@@ -6308,7 +6308,7 @@ void enemy_hop_face_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     s32 dir8;
 
     // The party slots are indexed by byte offset, as the original does.
-    if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+    if (find_active_entry(owner, &activeIdx) != 0)
         partner = *(owner->entries + activeIdx);
     else
         partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
@@ -6477,7 +6477,7 @@ void enemy_kick_after_probe(struct Room *owner, struct Enemy *ent, EnemyFn *out)
         return;
     }
     ent->unk214.bits.mode = 4;
-    if (find_active_entry((u8 *)owner, &partyIdx) != 0)
+    if (find_active_entry(owner, &partyIdx) != 0)
         partner = *(owner->entries + partyIdx);
     else
         partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
@@ -6591,7 +6591,7 @@ void enemy_start_approach(struct Room *owner, struct Enemy *ent, EnemyFn *out)
     speed = *(u16 *)(entry + 0x2A);
     z = ent->posZ + ent->unk18 + *(u16 *)(entry + 0x22);
     start_z_move((struct Obj *)ent, z, speed, 0, 0);
-    if (find_active_entry((u8 *)owner, &found) != 0)
+    if (find_active_entry(owner, &found) != 0)
     {
         partnerIdx = found;
     }
@@ -6677,7 +6677,7 @@ void enemy_approach_partner(struct Room *owner, struct Enemy *ent, void **out)
         {
             return;
         }
-        if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+        if (find_active_entry(owner, &activeIdx) != 0)
         {
             index = activeIdx;
         }
@@ -6805,7 +6805,7 @@ void enemy_state_run_move(struct Room *owner, struct Enemy *ent)
     u8 i;
     struct Enemy *sibling;
 
-    find_active_entry((u8 *)owner, &idx);
+    find_active_entry(owner, &idx);
     (*(void (**)(struct Room *, struct Enemy *, void **))(ai + 0x150))(owner, ent, (void **)(ai + 0x148));
     bobAmp = rec->bobAmp;
     landZ = &ent->unk2EC;
@@ -6935,7 +6935,7 @@ static inline u8 facing_offset(struct Enemy *obj, s32 *dx, s32 *dy, s32 stepX, s
 /* Looks up the owner's active entry (find_active_entry); its index goes to *idx. */
 static inline u8 active_entry(struct Room *owner, u8 *idx)
 {
-    return find_active_entry((u8 *)owner, idx);
+    return find_active_entry(owner, idx);
 }
 
 void enemy_switch_to_free_partner(struct Room *owner, struct Enemy *ent, void **out)
@@ -7151,13 +7151,13 @@ void enemy_prepare_move_to_partner(struct Room *owner, struct Enemy *ent, void *
     u32 facing;
     u8 zero;
 
-    if (find_active_entry((u8 *)owner, &idx) != 0)
+    if (find_active_entry(owner, &idx) != 0)
     {
-        partner = ((struct Enemy **)((u8 *)owner + 0x28))[idx];
+        partner = *(owner->entries + idx);
     }
     else
     {
-        partner = ((struct Enemy **)((u8 *)owner + 0x28))[((u32)owner->flags208 << 30) >> 31];
+        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
     }
     for (idx = 0; idx < sensor[1]; idx++)
     {

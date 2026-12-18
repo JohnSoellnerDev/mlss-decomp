@@ -5,6 +5,7 @@
 #include "scene/zone_hits.h"
 #include "text/text_window.h"
 #include "struct/field_obj.h"
+#include "struct/room.h"
 #include "globals.h"
 
 // The facing direction (0-7) in a FieldObj.unk24 byte.
@@ -30,7 +31,7 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(list, &activeIdx) == 0)
+            if (find_active_entry((struct Room *)list, &activeIdx) == 0)
             {
                 return 0;
             }
@@ -71,7 +72,7 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &partIndex) == 0)
+            if (find_active_entry((struct Room *)owner, &partIndex) == 0)
             {
                 return 0;
             }
@@ -106,7 +107,7 @@ u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(list, &activeIdx) == 0)
+            if (find_active_entry((struct Room *)list, &activeIdx) == 0)
             {
                 return 0;
             }
@@ -147,7 +148,7 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &activeIdx) == 0)
+            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
             {
                 return 0;
             }
@@ -193,7 +194,7 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &found) == 0)
+            if (find_active_entry((struct Room *)owner, &found) == 0)
             {
                 return 0;
             }
@@ -352,25 +353,25 @@ u32 boxes_overlap_oriented(hitBox, self, other, zAbove, zBelow)
 /* Picks the active entry of a pair kept at +0x28 and +0x2C of the owner. The one flags bit 2 names is used if
  * it's usable; otherwise the other one, if that is usable. Stores the chosen index in *chosen and returns 1,
  * or returns 0 when neither entry is usable. */
-u8 find_active_entry(u8 *pair, u8 *chosen)
+u8 find_active_entry(struct Room *room, u8 *chosen)
 {
     u32 select;
     u32 sel;
     struct FieldObj *entry;
-    u8 *slot;
+    void **slot;
 
-    select = pair[0x208];
+    select = room->flags208;
     sel = ((u32)select << 29) >> 31;
-    entry = *(struct FieldObj **)(pair + 0x28 + (sel << 2));
+    entry = *(room->entries + sel);
     if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)
          & (((u32)entry->flags20D << 30) >> 31)) == 0)
     {
-        slot = pair + 0x28;
+        slot = room->entries;
         if ((select & 4) == 0)
         {
-            slot += 4;
+            slot++;
         }
-        entry = *(struct FieldObj **)slot;
+        entry = *slot;
         if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)) == 0)
         {
             return 0;
@@ -484,7 +485,7 @@ u8 zone_oriented_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &activeIdx) == 0)
+            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
             {
                 return 0;
             }
@@ -520,7 +521,7 @@ u8 zone_oriented_full(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &found) == 0)
+            if (find_active_entry((struct Room *)owner, &found) == 0)
             {
                 return 0;
             }
@@ -556,7 +557,7 @@ u8 zone_overlap_offsets(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &activeIdx) == 0)
+            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
             {
                 return 0;
             }
@@ -592,7 +593,7 @@ u8 zone_overlap_full(u8 *scene, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(scene, &found) == 0)
+            if (find_active_entry((struct Room *)scene, &found) == 0)
             {
                 return 0;
             }
@@ -627,7 +628,7 @@ u8 zone_point_offsets(u8 *pair, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(pair, &found) == 0)
+            if (find_active_entry((struct Room *)pair, &found) == 0)
             {
                 return 0;
             }
@@ -662,7 +663,7 @@ u8 zone_point_full(u8 *owner, struct SceneSlot *slot)
     {
         if ((slot->flags & 2) == 0)
         {
-            if (find_active_entry(owner, &activeIdx) == 0)
+            if (find_active_entry((struct Room *)owner, &activeIdx) == 0)
             {
                 return 0;
             }

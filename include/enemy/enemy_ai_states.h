@@ -11,7 +11,7 @@ struct StateOut;
 /* Enemy AI states that track, charge at, wait for, chase and bump into the heroes, and send an enemy home. */
 
 void enemy_state_wander_run(struct Room *owner, struct Enemy *ent);
-void enemy_wait_then_wander(u8 *owner, struct Enemy *ent, void **out);
+void enemy_wait_then_wander(struct Room *owner, struct Enemy *ent, void **out);
 void enemy_aim_at_partner(struct Room *owner, struct Enemy *ent, void **out);
 void enemy_move_to_partner_3d(struct Room *owner, struct Enemy *ent, void **out);
 void enemy_collide_random_kick(struct Room *owner, struct Enemy *ent, void **out);
@@ -61,7 +61,7 @@ void enemy_after_step_box_check(void *owner, struct Enemy *ent, void **handlers)
 void enemy_load_frame_wait(void *owner, struct Enemy *ent, void **handlers);
 void enemy_sprite_scale_check(void *owner, struct Enemy *ent, void **handlers);
 void enemy_contact_check_state(struct Room *owner, struct Enemy *ent);
-void enemy_contact_state_handler(void *owner, struct Enemy *ent, void **out);
+void enemy_contact_state_handler(struct Room *owner, struct Enemy *ent, void **out);
 void enemy_run_handler_advance(void *owner, struct Enemy *ent);
 void enemy_enter_next_state(void *owner, struct Enemy *ent);
 void enemy_enter_contact_state(void *owner, struct Enemy *ent);

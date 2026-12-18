@@ -232,7 +232,7 @@ void zone_entry_handler(struct Room *parent, struct Obj *obj)
     zone = zone_point_code((struct Obj *)parent, obj, 0);
     if (zone != -1)
     {
-        if (find_active_entry((u8 *)parent, &idx) != 0)
+        if (find_active_entry(parent, &idx) != 0)
             pick = idx;
         else
             pick = ((u32)parent->flags208 << 30) >> 31;
@@ -559,7 +559,7 @@ void obj_seek_entry(struct Room *owner, struct Obj *obj, void **slot)
 
     base58 = (u8 *)obj + 0x58;
     table = (u16 *)obj->tbl;
-    if (find_active_entry((u8 *)owner, &idx) != 0)
+    if (find_active_entry(owner, &idx) != 0)
     {
         /* owner->entries[idx] */
         target = *(owner->entries + idx);
@@ -974,7 +974,7 @@ void obj_start_walk(struct Room *owner, struct Obj *obj, u16 mode, u8 face_targe
     obj->mode.bits.field0 = 1;
     if (face_target != 0)
     {
-        if (find_active_entry((u8 *)owner, &activeIdx) != 0)
+        if (find_active_entry(owner, &activeIdx) != 0)
             targetIdx = activeIdx;
         else
             targetIdx = ((u32)owner->flags208 << 30) >> 31;
