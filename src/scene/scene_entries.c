@@ -11,6 +11,13 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "scene/scene_entries.h"
+#include "struct/ent_desc.h"
+#include "struct/ent_desc1.h"
+#include "struct/ent_desc3.h"
+#include "struct/ent_desc10.h"
+#include "struct/ent_class.h"
+#include "struct/word22_c.h"
+#include "struct/scene_item.h"
 
 struct SubObj
 {
@@ -131,76 +138,6 @@ struct Obj
 // Writes the mask of the slots used to *slotMask.
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
-
-struct EntDesc
-{
-    s16 viewOff;
-    u16 filler2;
-    EntCb cb;
-};
-
-struct EntDesc1
-{
-    s16 viewOff;
-    u16 filler2;
-    void (*cb)(void *view);
-};
-
-struct EntDesc3
-{
-    s16 viewOff;
-    u16 filler2;
-    void (*cb)(void *view, void *entries, u32 a);
-};
-
-struct EntDesc10
-{
-    s16 viewOff;
-    u16 filler2;
-    void (*cb)(void *view, u32 a, u32 b, void *c);
-};
-
-struct EntClass
-{
-    u8 filler0[0x10];
-    struct EntDesc10 desc10;
-    u8 filler18[0x60 - 0x18];
-    struct EntDesc desc;
-    struct EntDesc1 desc68;
-    struct EntDesc3 desc70;
-};
-
-
-struct Word22C
-{
-    u32 lo : 10;
-    u32 id : 12;
-    u32 hi : 10;
-};
-
-struct SceneItem
-{
-    u8 filler0[0x54];
-    u8 index54;
-    u8 filler55[0x20C - 0x55];
-    struct Bits8 bits20C;
-    u8 filler20D[0x20F - 0x20D];
-    struct Bits8 bits20F;
-    struct Bits8 bits210;
-    u8 filler211[0x22C - 0x211];
-    struct Word22C bits22C;
-    u8 filler230[0x239 - 0x230];
-    u8 mode239;
-    u8 filler23A[0x338 - 0x23A];
-    struct EntClass *info;
-    u8 flags33C;
-    u8 filler33D[0x344 - 0x33D];
-    struct SceneItem *child;
-    u8 filler348[0x352 - 0x348];
-    struct Bits8 bits352;
-    u8 filler353[0x368 - 0x353];
-    u32 ptr368;
-};
 
 struct SceneSlot
 {

@@ -11,6 +11,7 @@
 #include "system/link_window.h"
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
+#include "struct/move_bits.h"
 
 /* flags20D: the object moves on the ground plane only, its height is left alone */
 #define MOVEOBJ_FLAT 0x40
@@ -147,13 +148,6 @@ static inline u32 round_to_pixel(u32 v)
 {
     return (v + ((v & 0x80) << 1)) & 0xFFFFFF00;
 }
-
-struct MoveBits
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
 
 /* axis lock bits and an 8-bit shape index spanning bytes +0x2B7/+0x2B8 */
 struct ObjShape2B7

@@ -20,6 +20,7 @@
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "globals.h"
+#include "struct/part_node.h"
 
 
 static inline void *world_focus(struct World *world)
@@ -367,16 +368,6 @@ void float_parts_spawn_part_child(struct Actor *body)
 
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
-
-struct PartNode
-{
-    struct PartNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler10[0x1B - 0x10];
-    u8 flags1B;
-};
 
 typedef void (*BodyFunc)(struct Actor *body);
 

@@ -43,6 +43,8 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/enemy_rec.h"
+#include "struct/bits4.h"
 
 struct Enemy;
 
@@ -6660,21 +6662,6 @@ struct HalfBits7
     u16 hi : 7;
 };
 
-struct EnemyRec
-{
-    u8 filler0[0x1A];
-    u16 waitTimer;
-    u8 filler1C[0x1E - 0x1C];
-    u8 frames[4];
-    u8 bobAmp;        /* amplitude of the hover bob (times sin / 64) */
-    u8 filler23;
-    u16 hoverHeight;  /* hover height above the ground, in 16 px units */
-    u16 hoverSpeed;   /* how fast the hover height is approached, per frame */
-    u8 aimFrame[4];   /* sprite frame while aiming, per variant */
-    u8 aimTime[4];    /* frames spent aiming before the leap, per variant */
-    u16 leapSpeed[4]; /* speed of the leap at the hero, per variant */
-};
-
 /* The record of a hovering enemy that leads a group (enemy_state_run_move); bobSpeed goes to
  * Actor.hopStep. */
 struct HoverRec
@@ -6683,13 +6670,6 @@ struct HoverRec
     u8 bobSpeed;
     u16 hoverHeight;  /* hover height above the ground, in 16 px units */
     u16 hoverSpeed;   /* how fast the hover height is approached, per frame */
-};
-
-struct Bits4
-{
-    u8 low4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
 };
 
 struct Bits1

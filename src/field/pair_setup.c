@@ -20,19 +20,7 @@
 #include "field/obj_move.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-
-/* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
-struct PairVt
-{
-    u8 filler0[0x38];
-    s16 thisOff38;
-    u16 pad3A;
-          void (*fn3C)(void *self, s32 arg);
-      u8 filler40[0x68 - 0x40];
-      s16 thisOff68;
-      u16 pad6A;
-      u8 (*fn6C)(void *self);
-  };
+#include "struct/pair_vt.h"
 
 struct PairPart
 {

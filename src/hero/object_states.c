@@ -26,6 +26,8 @@
 #include "gfx/sprite_list.h"
 #include "structs.h"
 #include "globals.h"
+#include "struct/unk11_bits.h"
+#include "struct/high_bit_byte.h"
 
 
 // Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
@@ -682,19 +684,6 @@ struct PartBits
     u8 b0 : 1;
     u8 b1 : 1;
     u8 rest : 6;
-};
-
-struct Unk11Bits
-{
-    u8 low6 : 6;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
-struct HighBitByte
-{
-    u8 low7 : 7;
-    u8 high : 1;
 };
 
 struct Unk111Bit3

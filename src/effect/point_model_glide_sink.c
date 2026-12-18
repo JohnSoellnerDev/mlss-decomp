@@ -12,6 +12,8 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
 #include "effect/point_model_glide_sink.h"
+#include "struct/fall_record.h"
+#include "struct/fall_local.h"
 
 // Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
 // back by a fixed angle. The zoom grows each frame while its speed decays.
@@ -469,28 +471,8 @@ void obj_fall_accel_fc78(struct Point1Obj *obj)
     *state = fallSpeed;
 }
 
-struct FallRecord
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[4];
-    u16 unkC;
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
-
 /* FallObj.flags: the object faces left, so x offsets are mirrored. */
 #define FALL_OBJ_MIRRORED 0x80
-
-struct FallLocal
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
-
 
 /*
  * Draws a sprite falling ever faster. obj->data holds a y offset, the fall speed and one x/y/z

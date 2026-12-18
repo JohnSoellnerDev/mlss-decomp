@@ -22,19 +22,8 @@
 #include "structs.h"
 #include "effect/particle_points.h"
 #include "globals.h"
-
-struct Unk11Bits
-{
-    u8 low6 : 6;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
-struct HighBitByte
-{
-    u8 low7 : 7;
-    u8 high : 1;
-};
+#include "struct/unk11_bits.h"
+#include "struct/high_bit_byte.h"
 
 /* ActorObj.flags79 bit set once the current motion (or state-stack progress) has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20

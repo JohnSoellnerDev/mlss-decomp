@@ -17,6 +17,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/e0_e0_char.h"
 
 struct InitRecord;
 struct TileObj;
@@ -48,18 +49,6 @@ enum {
     OBJ_KEEP = 0,
     OBJ_DONE = 1,     // remove it
     OBJ_MISSED = 2,   // left behind by the bros
-};
-
-struct E0E0Char {
-    u8 filler0[4];
-    s32 unk04;
-    s32 unk08;
-    u8 filler0C[0x18];
-    u8 unk24;
-    u8 filler25[0xB];
-    struct E0E0Table *unk30;
-    struct SubObj *unk34;
-    u16 unk38;
 };
 
 /* An enemy (class E380, made by obj_init_e380) that floats towards hero A and vanishes

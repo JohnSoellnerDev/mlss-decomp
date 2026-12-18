@@ -15,6 +15,8 @@
 #include "actor/actor_inline.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
+#include "struct/actor_node.h"
+#include "struct/actor_flags78.h"
 
 // ActorPose.flags: the current animation has finished.
 #define POSE_FLAG_ANIM_DONE 0x08
@@ -646,22 +648,6 @@ void obj_active_motion_14c(struct Actor *obj)
         }
     }
 }
-
-/* The sprite node an object draws with (sprite_node_take). */
-struct ActorNode
-{
-    struct ActorNode *next;
-    struct Sprite *pose;
-    void **link;
-};
-
-/* ActorObj.dir (+0x78) as bits. */
-struct ActorFlags78
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
-
 
 /* Spawns the trailing pair for an object whose pose has flag 8: a child (sprite 0x4092, or 0x4093
  * when param9C is set) that is linked into the owner's chain, and a tail (0x4094) that follows the

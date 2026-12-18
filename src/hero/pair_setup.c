@@ -17,6 +17,9 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/child_node.h"
+#include "struct/child_list.h"
+#include "struct/map_entry.h"
 
 
 
@@ -77,12 +80,6 @@ struct PairTuning
 // whole motion (see state_stack_advance_progress). Evaluates `frames` twice.
 #define MOTION_RATE(frames) \
     ((frames) != 0 ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, (frames)) : 0x4000)
-
-struct MapEntry
-{
-    u8 filler0[0x2];
-    u8 kind;
-};
 
 struct WorldView
 {
@@ -805,18 +802,6 @@ struct HeroData
     u8 filler10A[0x110 - 0x10A];
     u8 unk110 : 5;
     u8 unk110_5 : 3;
-};
-
-struct ChildNode
-{
-    struct ChildNode *next;
-};
-
-struct ChildList
-{
-    u8 filler0[0x04];
-    struct Sprite *sprite;
-    struct ChildNode *head;
 };
 
 static inline void *focus_obj(void)

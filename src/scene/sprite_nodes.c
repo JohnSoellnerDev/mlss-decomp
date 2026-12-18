@@ -6,79 +6,14 @@
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
 #include "globals.h"
-
-struct ObjNode
-{
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
-    s16 unk0C;
-    u16 unk0E;
-    u8 unk10;
-    u8 unk11;
-    u8 flags;
-    u8 flags13;
-    u16 slotMask;
-    u16 unk16;
-    u16 unk18;
-    u16 unk1A;
-    u16 unk1C;
-    u8 unk1E;
-    u8 filler1F[0x22 - 0x1F];
-    u8 unk22;
-    u8 filler23[0x29 - 0x23];
-    u8 flags29;
-    u8 filler2A[0x2E - 0x2A];
-    u16 rangeStart;
-    u16 rangeLen;
-    u8 filler32[0x38 - 0x32];
-    void *unk38;
-    u8 filler3C[0x44 - 0x3C];
-    u32 block44;
-    u32 block48;
-    u32 block4C;
-    u32 block50;
-    s32 unk54;
-    s32 unk58;
-    u8 filler5C[0x64 - 0x5C];
-    struct ObjNode *prev;
-    struct ObjNode *next;
-};
-
-struct ObjListHead
-{
-    u8 mode;
-    u8 count;
-    u8 unk02;
-    u8 unk03;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 filler07;
-    u16 rangeEnd;
-    u16 unk0A;
-    u16 slots0C[(0x2C - 0x0C) / 2];
-    struct BlockRec *firstBlock;
-    struct ObjNode *first;
-    struct ObjNode *last;
-    u32 unk38;
-    void *buf3C;
-};
+#include "struct/obj_node.h"
+#include "struct/obj_list_head.h"
+#include "struct/block_rec.h"
+#include "struct/record_source.h"
 
 /* ObjListHead.slots0C: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
-
-/* Header in front of every block of the heap; the block's payload starts 0x10 bytes in. */
-struct BlockRec
-{
-    struct BlockRec *prev; /* previous block in address order */
-    struct BlockRec *next; /* next block in address order */
-    u32 size;              /* header + payload bytes */
-    u8 kind;               /* 0 when the block is free, 2 for tile data, 3 for a decoded block */
-    u8 sub;                /* bank the block belongs to */
-    u16 id;                /* record index within that bank */
-};
 
 /* One entry of the sprite node buffer (ObjListHead.buf3C, 130 of them): a doubly linked list kept
    sorted by key; iwram_routine_03006c53 copies out the nodes in use (unused == 0), 8 bytes apart. */
@@ -240,14 +175,6 @@ extern u32 gSpriteEmitRoutine;
 
 #define SPRITE_CMD_HANDLER_COUNT 6
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */
-
-struct RecordSource
-{
-    u8 filler0[0x48];
-    u32 *rec;
-    u32 unk4C;
-    u32 unk50;
-};
 
 /* Writes the four-word record at src->rec: a type word of 1, the two source values (unk50, then unk4C) and a zero word. */
 void fill_record_08f4(struct RecordSource *src)

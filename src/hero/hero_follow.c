@@ -50,15 +50,20 @@
 #include "field/obj_tile_collide.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/pair_anim_src.h"
+#include "struct/pair_anim.h"
+#include "struct/ct_link.h"
+#include "struct/ct_mid.h"
+#include "struct/ct_sprite.h"
+#include "struct/ct_anim.h"
+#include "struct/ct_aux.h"
+#include "struct/ct_obj.h"
+#include "struct/ct_list_method.h"
+#include "struct/ct_method.h"
+#include "struct/ct_vtable.h"
+#include "struct/ct_pair.h"
 
 extern const u8 gDirMask[];
-
-// CtObj.link: which of the room's entities the object touches (obj_push_out records it).
-struct CtLink
-{
-    s8 idx : 7;     // the entity's index in CtPair.entries, CT_NO_CONTACT for none
-    u8 contact : 1; // 1: it is that entity's partner that is touched
-} __attribute__((packed));
 
 #define CT_NO_CONTACT -1
 
@@ -93,195 +98,12 @@ struct CtDir
     u8 dir : 3;
 } __attribute__((packed));
 
-struct CtMid
-{
-    u8 lo2 : 2;
-    u8 mid : 3;
-    u8 hi : 3;
-} __attribute__((packed));
-
 struct CtBit4
 {
     u8 lo4 : 4;
     u8 bit4 : 1;
     u8 hi : 3;
 } __attribute__((packed));
-
-struct CtSprite
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 frame20;
-};
-
-struct CtAnim
-{
-    u8 unk0;
-    u8 filler1[0x10 - 1];
-    u8 unk10;
-    u8 filler11[0x14 - 0x11];
-    s8 unk14;
-    u8 filler15;
-    u8 bits16;  // bits 0-6: 0x7F or 0
-};
-
-struct CtAux
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x12 - 8];
-    u8 flags12;
-    u8 filler13[0x16 - 0x13];
-    u16 kind16;
-};
-
-struct CtObj
-{
-    u8 filler0;
-    s8 unk1;
-    u8 unk2;
-    u8 filler3;
-    s16 mode4;
-    u8 filler6[0xC - 6];
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 zStep;
-    u8 filler1C[0x26 - 0x1C];
-    u8 bits26;
-    u8 filler27[0x2C - 0x27];
-    s16 unk2C;
-    u8 filler2E[0x34 - 0x2E];
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    s32 zVel;
-    u8 filler44[0x4E - 0x44];
-    u8 bits4E;
-    u8 filler4F[0x54 - 0x4F];
-    u8 group;
-    u8 filler55[0x20C - 0x55];
-    u8 flags20C;
-    u8 flags20D;
-    u8 type20E;
-    u8 flags20F;
-    u8 filler210[0x214 - 0x210];
-    u16 bits214;
-    u8 flags216;
-    u8 filler217[0x239 - 0x217];
-    u8 unk239;
-    u8 filler23A[0x23E - 0x23A];
-    s16 unk23E;
-    u8 filler240[0x242 - 0x240];
-    u16 unk242;
-    u16 unk244;
-    u8 filler246[0x258 - 0x246];
-    s32 unk258;
-    s32 unk25C;
-    s16 unk260;
-    u8 filler262[0x270 - 0x262];
-    s16 offsetY;
-    u16 width;
-    u8 filler274[2];
-    u16 height;
-    u8 filler278[0x284 - 0x278];
-    s32 boxX;
-    s32 boxY;
-    s32 boxZ;
-    u8 filler290[0x294 - 0x290];
-    struct CtSprite *sprite294;
-    u8 filler298[0x2B5 - 0x298];
-    u8 flags2B5;
-    u8 filler2B6[0x338 - 0x2B6];
-    struct CtVtable *vt338;
-    u8 link;
-    u8 link33D;
-    u8 filler33E[2];
-    u8 state;
-    u8 prevState;
-    s8 unk342;
-    u8 filler343;
-    struct CtObj *partner;
-    u8 filler348[0x350 - 0x348];
-    u8 mask350;
-    u8 filler351;
-    u8 mode352;
-    u8 flags353;
-    u8 filler354;
-    u8 count355;
-    u8 filler356[0x358 - 0x356];
-    u8 flags358;
-    u8 flags359;
-    u8 filler35A;
-    u8 flags35B;
-    s32 unk35C;
-    u8 filler360[0x368 - 0x360];
-    struct CtAnim *anim368;
-    struct CtAux *aux36C;
-    u8 filler370[0x388 - 0x370];
-    struct CtObj *held388;
-};
-
-// A method slot of CtObj.vt338: the adjustment for `this`, then the function.
-struct CtListMethod
-{
-    s16 thisOffset;
-    u8 filler2[2];
-    void (*fn)(void *self, struct CtObj **list, s32 count, s32 flag);
-};
-
-struct CtMethod
-{
-    s16 thisOffset;
-    u8 filler2[2];
-    void (*fn)(void *self);
-};
-
-struct CtVtable
-{
-    u8 filler0[0x60];
-    struct CtListMethod list60;
-    struct CtMethod step68;
-};
-
-struct CtPair
-{
-    u8 filler0[0x28];
-    struct CtObj *entries[42];
-    struct CtObj *followD0;
-    u8 fillerD4[0xF9 - 0xD4];
-    u8 flagsF9;
-    u8 fillerFA;
-    u8 flagsFB;
-    u8 fillerFC[0x10B - 0xFC];
-    u8 count10B;
-    u8 filler10C[2];
-    u8 pStart;
-    u8 pCount;
-    u8 aStart;
-    u8 aCount;
-    u8 cStart;
-    u8 cCount;
-    u8 eStart;
-    u8 eCount;
-    u8 fStart;
-    u8 fCount;
-    u8 filler118[0x11A - 0x118];
-    u8 dStart;
-    u8 dCount;
-    u8 filler11C[0x12A - 0x11C];
-    u8 action;
-    u8 filler12B[0x200 - 0x12B];
-    struct CtObj *subs[2];
-    u8 flags208;
-    u8 flags209;
-    u8 filler20A[0x246 - 0x20A];
-    u8 state246;
-    u8 filler247[0x2B8 - 0x247];
-    u8 flags2B8;
-};
 
 /* One brother's collisions in the room, each frame: sets his collision box, bumps him against
    the other brother, then looks for the first entity he touches in list C (or an entity's
@@ -2610,18 +2432,6 @@ static inline void pair_sub_set_land_id(struct PairSub *sub)
     }
     obj_set_id((struct UnitObj *)sub, id);
 }
-
-struct PairAnimSrc
-{
-    u8 filler0[8];
-    u8 *tiles;
-};
-
-struct PairAnim
-{
-    u8 filler0[0x10];
-    struct PairAnimSrc *src10;
-};
 
 struct PairObj
 {

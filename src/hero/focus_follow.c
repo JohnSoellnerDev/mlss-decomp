@@ -23,6 +23,8 @@
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
 #include "globals.h"
+#include "struct/child_node.h"
+#include "struct/child_list.h"
 
 
 
@@ -49,18 +51,6 @@ struct HeroData
     u8 filler10A[0x110 - 0x10A];
     u8 unk110 : 5;
     u8 unk110_5 : 3;
-};
-
-struct ChildNode
-{
-    struct ChildNode *next;
-};
-
-struct ChildList
-{
-    u8 filler0[0x04];
-    struct Sprite *sprite;
-    struct ChildNode *head;
 };
 
 struct HeroFlag0Bits

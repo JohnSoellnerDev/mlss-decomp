@@ -13,17 +13,7 @@
 #include "system/ram_routines.h"
 #include "structs.h"
 #include "globals.h"
-
-struct ModeTable
-{
-    u8 filler0[0x30];
-    s16 off30;
-    u8 filler32[0x34 - 0x32];
-    void (*fn34)(void *);
-    s16 off38;
-    u8 filler3A[0x3C - 0x3A];
-    void (*fn3C)(void *);
-};
+#include "struct/mode_table.h"
 
 /* An object that bobs in place until hero A comes near, then walks at it (obj_behavior_e220).
    Positions are 24.8 fixed point, the u16 speeds are read as s16. */

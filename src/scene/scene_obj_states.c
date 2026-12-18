@@ -27,6 +27,8 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/world_entry.h"
+#include "struct/kind_bits.h"
 
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
@@ -1686,20 +1688,6 @@ struct Scene
     s16 unkF6;
     u8 fillerF8[0x1B];
     u8 mode;
-};
-
-struct WorldEntry
-{
-    u8 filler0[0x54];
-    void (*cb54)(struct Obj *);
-    u8 filler58[0x25];
-    u8 level7D;
-};
-
-struct KindBits
-{
-    u8 low : 5;
-    u8 kind : 3;
 };
 
 struct Obj

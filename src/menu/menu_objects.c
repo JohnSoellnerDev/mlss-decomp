@@ -20,19 +20,9 @@
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/menu_task.h"
+#include "struct/menu_scene.h"
 
-
-struct MenuTask
-{
-    u8 filler0[0x12];
-    u8 flags12;
-};
-
-struct MenuScene
-{
-    u8 filler0[0x113];
-    u8 mode113;
-};
 
 struct MenuObj
 {

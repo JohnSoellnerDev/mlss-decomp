@@ -37,6 +37,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/key_flag_bits.h"
 
 
 struct Bits2A8
@@ -1397,12 +1398,6 @@ struct PendingBits
     u8 unk2 : 6;
 };
 
-struct KeyFlagBits
-{
-    u8 unk0 : 6;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
-};
 extern const u8 gTagEndd[];
 
 /* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per scene): the view moves only when the entity crosses an edge, and is clamped to the map. */

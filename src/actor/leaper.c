@@ -11,6 +11,7 @@
 #include "actor/leaper.h"
 #include "struct/char_obj.h"
 #include "globals.h"
+#include "struct/e0_e0_char.h"
 
 struct InitRecord;
 
@@ -42,18 +43,6 @@ enum {
     OBJ_MISSED = 2,   // left behind by the bros
 };
 
-
-struct E0E0Char {
-    u8 filler0[4];
-    s32 unk04;
-    s32 unk08;
-    u8 filler0C[0x18];
-    u8 unk24;
-    u8 filler25[0xB];
-    struct E0E0Table *unk30;
-    struct SubObj *unk34;
-    u16 unk38;
-};
 
 struct SpriteMode11 {
     u8 low2 : 2;

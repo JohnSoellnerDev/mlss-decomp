@@ -34,6 +34,11 @@
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "text/text_box.h"
+#include "struct/cmd.h"
+#include "struct/status_bits.h"
+#include "struct/script_slot_nibbles.h"
+#include "struct/obj_bits1_f.h"
+#include "struct/work_slot.h"
 
 
 struct Obj
@@ -48,16 +53,6 @@ struct Obj
     u16 unkA0;
     u8 fillerA2[0xFD - 0xA2];
     u8 unkFD;
-};
-
-struct Cmd
-{
-    u32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-    s32 unk10;
-    s32 unk14;
 };
 
 /* Arguments of cmd_slot_set_flags. */
@@ -94,22 +89,6 @@ struct Words7
     s32 w[7];
 };
 
-struct StatusBits
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 hi3 : 3;
-};
-
-/* Byte 0xFD of a slot's 0x100-byte script record (owner->state + 0x700 + slot * 0x100): the
- * record's own slot in the low nibble, the slot it is linked to in the high one. */
-struct ScriptSlotNibbles
-{
-    u8 filler0[0xFD];
-    u8 ownSlot : 4;
-    u8 linkedSlot : 4;
-};
-
 /* Arguments of cmd_slot_set_cmd_state. */
 struct SlotStateCmd
 {
@@ -130,22 +109,6 @@ struct SlotReloadCmd
     s8 flag6;
 };
 
-struct ObjBits1F
-{
-    u8 filler0[0x1F];
-    u8 c : 2;
-    u8 b : 2;
-    u8 a : 2;
-    u8 hi : 2;
-};
-
-
-/* The Entry of slot idx: slots 0-7 keep it at +8 of gWorld->slots[idx], slots 8-15 in an
- * array of 0xD0-byte records at gWorkBuf + 0x980. */
-struct WorkSlot
-{
-    u8 data[0xD0];
-};
 #define WORLD_SLOT_ENTRY(idx) ((struct Entry *)((u8 *)gWorld->slots[idx] + 8))
 #define WORK_SLOT_ENTRY(idx) ((struct Entry *)((struct WorkSlot *)(gWorkBuf + 0x980) + (idx) - 8))
 

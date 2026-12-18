@@ -25,6 +25,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/pose_mode.h"
 
 
 
@@ -2139,16 +2140,6 @@ void hold_decay_spawn_orbit_child(struct Obj *obj)
     set_slot_value(0x7C, -1);
     hold_decay_hold_step_a((struct Actor *)obj);
 }
-
-struct PoseMode
-{
-    u8 filler0[0x12];
-    u8 unk12_0 : 1;
-    u8 mode : 2;        /* at the animation's end: 0 loop, 1 hold the last frame, 2 stop */
-    u8 unk12_3 : 1;     /* set when the animation has reached its end */
-    u8 hold : 1;        /* freezes the animation on its current frame */
-    u8 unk12_5 : 3;
-};
 
 /*
  * Charge wind-up: while the actor's buttons stay held, step counts up and shows charge frames 0-3

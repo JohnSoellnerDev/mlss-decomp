@@ -13,6 +13,11 @@
 #include "scene/entity_update.h"
 #include "struct/sys.h"
 #include "globals.h"
+#include "struct/ent_desc.h"
+#include "struct/ent_desc1.h"
+#include "struct/ent_desc3.h"
+#include "struct/ent_desc10.h"
+#include "struct/ent_class.h"
 
 
 struct SubObj
@@ -136,44 +141,6 @@ extern const u16 gInputSequenceKeys[];
 // Writes the mask of the slots used to *slotMask.
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
-
-struct EntDesc
-{
-    s16 viewOff;
-    u16 filler2;
-    EntCb cb;
-};
-
-struct EntDesc1
-{
-    s16 viewOff;
-    u16 filler2;
-    void (*cb)(void *view);
-};
-
-struct EntDesc3
-{
-    s16 viewOff;
-    u16 filler2;
-    void (*cb)(void *view, void *entries, u32 a);
-};
-
-struct EntDesc10
-{
-    s16 viewOff;
-    u16 filler2;
-    void (*cb)(void *view, u32 a, u32 b, void *c);
-};
-
-struct EntClass
-{
-    u8 filler0[0x10];
-    struct EntDesc10 desc10;
-    u8 filler18[0x60 - 0x18];
-    struct EntDesc desc;
-    struct EntDesc1 desc68;
-    struct EntDesc3 desc70;
-};
 
 struct EntRecord
 {

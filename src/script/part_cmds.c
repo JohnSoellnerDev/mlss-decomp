@@ -14,6 +14,9 @@
 #include "text/text_window.h"
 #include "struct/world.h"
 #include "globals.h"
+#include "struct/cur_flags28.h"
+#include "struct/world_slot_table.h"
+#include "struct/work_rec.h"
 
 
 struct SlotEntry
@@ -40,30 +43,12 @@ struct HeapOwner
     void *block;
 };
 
-struct WorldSlotTable
-{
-    u8 filler0[0x58];
-    u8 *slots[8];
-};
-
 extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
 
 extern u8 *gSaveData;
-
-struct CurFlags28
-{
-    u8 lo2 : 2;
-    u8 mid4 : 4;
-    u8 hi2 : 2;
-};
-
-struct WorkRec
-{
-    u8 filler0[0xD0];
-};
 
 struct SlotIdxLo4
 {

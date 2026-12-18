@@ -23,24 +23,14 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "globals.h"
+#include "struct/menu_task.h"
+#include "struct/menu_scene.h"
+#include "struct/world_entry.h"
+#include "struct/kind_bits.h"
 
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
 
 struct Obj;
-
-struct WorldEntry
-{
-    u8 filler0[0x54];
-    void (*cb54)(struct Obj *);
-    u8 filler58[0x25];
-    u8 level7D;
-};
-
-struct KindBits
-{
-    u8 low : 5;
-    u8 kind : 3;
-};
 
 struct WorldView
 {
@@ -882,12 +872,6 @@ void obj_wait_then_callback(struct Obj *obj)
     }
 }
 
-struct MenuTask
-{
-    u8 filler0[0x12];
-    u8 flags12;
-};
-
 #define MENU_TASK_ANIM_DONE 0x08 // MenuTask.flags12: the current animation has finished
 
 struct MenuTaskBits
@@ -918,12 +902,6 @@ struct MenuIndex
 {
     u8 filler0[0xEC];
     s16 index;
-};
-
-struct MenuScene
-{
-    u8 filler0[0x113];
-    u8 mode113;
 };
 
 struct MenuLink

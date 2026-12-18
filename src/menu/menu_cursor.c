@@ -25,15 +25,9 @@
 #include "scene/sprite_nodes.h"
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
+#include "struct/window_child.h"
 
 struct WindowObj;
-
-struct WindowChild
-{
-    u8 filler0[0x14];
-    struct WindowObj *unk14;
-    const void *cls18;
-};
 
 struct WindowGfx
 {

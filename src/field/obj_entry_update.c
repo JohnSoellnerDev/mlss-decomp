@@ -31,15 +31,9 @@
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/sub_table338.h"
+#include "struct/gfx_task.h"
 
-
-struct SubTable338
-{
-    u8 filler0[0x38];
-    s16 off38;
-    u8 filler3A[0x3C - 0x3A];
-    void (*func3C)(void *, u32);
-};
 
 struct PairSub
 {
@@ -70,12 +64,6 @@ struct PairSub
     struct PairCtl *ctl36C;
     u8 filler370[0x388 - 0x370];
     struct PairSub *part388;
-};
-
-struct GfxTask
-{
-    u8 filler0[0x18];
-    const u8 *klass;
 };
 
 struct PairObj

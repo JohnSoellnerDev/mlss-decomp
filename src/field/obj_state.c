@@ -7,16 +7,10 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_state.h"
 #include "globals.h"
+#include "struct/move_bits.h"
 
 void obj_update_special_flag(struct FieldObj *obj);
 void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
-
-struct MoveBits
-{
-    u8 lo3 : 3;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
 
 struct Flags11
 {

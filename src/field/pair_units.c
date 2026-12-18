@@ -11,6 +11,8 @@
 #include "field/obj_child_forward.h"
 #include "field/obj_collision.h"
 #include "field/obj_motion.h"
+#include "struct/sub_table338.h"
+#include "struct/gfx_task.h"
 
 struct PairFrames
 {
@@ -201,25 +203,11 @@ struct Flag351Bits
     u8 rest : 1;
 };
 
-struct SubTable338
-{
-    u8 filler0[0x38];
-    s16 off38;
-    u8 filler3A[0x3C - 0x3A];
-    void (*func3C)(void *, u32);
-};
-
 struct SubTable80
 {
     s16 off0;
     u8 filler2[2];
     void (*func4)(void *, u32);
-};
-
-struct GfxTask
-{
-    u8 filler0[0x18];
-    const u8 *klass;
 };
 
 extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in status359 bits 5-7 */

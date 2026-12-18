@@ -30,6 +30,8 @@
 #include "menu/result_screen.h"
 #include "text/text_window.h"
 #include "globals.h"
+#include "struct/world_slot_table.h"
+#include "struct/work_rec.h"
 
 struct OwnerState
 {
@@ -1356,11 +1358,6 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
 }
 
 
-struct WorldSlotTable
-{
-    u8 filler0[0x58];
-    u8 *slots[8];
-};
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ);
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z);
 void refresh_slot_view(void *unused0, s16 idx);
@@ -1563,11 +1560,6 @@ u32 cmd_swap_slots(void *obj, u32 unused, u32 *args)
     ((u8 *)gWorld->slots[args[1]])[0xF4] = args[1];
     return 1;
 }
-
-struct WorkRec
-{
-    u8 filler0[0xD0];
-};
 
 /* World-mode script command: the first word is the sub-op and the word after it the value. Sub-op 0
    spawns the slot markers (or only sets their callbacks when the value is 0), 1 sets the world flag,

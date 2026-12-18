@@ -8,30 +8,11 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "effect/point_model_drift_hop.h"
-
-struct PointObj
-{
-    u8 filler0[8];
-    struct PartObj *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
+#include "struct/point_obj.h"
+#include "struct/point_local.h"
 
 /* PointObj.flags: the object faces left, so x offsets and angles are mirrored. */
 #define POINT_OBJ_MIRRORED 0x80
-
-struct PointLocal
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
 
 extern struct ModelCtx *gModelCtx;
 

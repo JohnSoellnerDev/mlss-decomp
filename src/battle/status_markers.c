@@ -10,13 +10,8 @@
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
 #include "globals.h"
+#include "struct/mode_block.h"
 
-
-struct ModeBlock
-{
-    u8 filler0[0xA];
-    u8 mode;
-};
 
 struct Owner
 {

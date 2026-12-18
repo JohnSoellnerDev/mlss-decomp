@@ -27,6 +27,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/map_entry.h"
 
 struct PartnerObj;
 
@@ -1242,13 +1243,6 @@ void pair_partner_swap(struct Actor *body)
 
 // Actor.flags79: the motion has finished (state_stack_advance_progress went past 0x3FFF).
 #define ACTOR_MOTION_DONE 0x20
-
-struct MapEntry
-{
-    u8 filler0[0x2];
-    u8 kind;
-};
-
 
 static inline void child_place(struct Actor *child, struct Actor *src, struct Actor *partner)
 {

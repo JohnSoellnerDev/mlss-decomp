@@ -24,29 +24,9 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
-
-/* The helper sprite attached to a part (PairSub.attached36C). */
-struct PairAux
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x16 - 0x13];
-    u16 kind16;
-    u8 filler18[0x21 - 0x18];
-    u8 unk21;
-};
-
-/* The map cell under a part (PairSub.attr224). */
-struct CellAttr
-{
-    u8 lo7 : 7;
-    u8 b7 : 1;
-    u32 n8 : 4;
-    u32 n12 : 4;
-    u32 n16 : 4;
-    u32 n20 : 4;
-    u32 hi : 8;
-};
+#include "struct/pair_aux.h"
+#include "struct/cell_attr.h"
+#include "struct/action246.h"
 
 struct PairSub
 {
@@ -203,14 +183,6 @@ struct PartyCounts
     u16 count4A;
     u8 filler4C[0x88 - 0x4C];
     u16 count88;
-};
-
-
-struct Action246
-{
-    u8 lo2 : 2;
-    u8 action : 3;
-    u8 hi3 : 3;
 };
 
 

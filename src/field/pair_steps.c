@@ -33,6 +33,10 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"
+#include "struct/cell24_bits.h"
+#include "struct/pair_mode_bits.h"
+#include "struct/pair_anim_src.h"
+#include "struct/pair_anim.h"
 
 struct FieldObj;
 struct UnitObj;
@@ -43,26 +47,6 @@ struct PairRoutineSlot
     u16 filler2;
     void (*fn)(void *self, void *entry, s32 count, s32 zero);
 };
-
-struct PairModeBits
-{
-    u8 lo2 : 2;
-    u8 mode : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
-struct PairAnimSrc
-{
-    u8 filler0[8];
-    u8 *tiles;
-};
-
-struct PairAnim
-{
-    u8 filler0[0x10];
-    struct PairAnimSrc *src10;
-};
-
 
 /* Per-frame update of the hero pair: the other entries (2 and up) and then the two heroes
  * (entries 0 and 1) get a chance to ride a platform, then the step for hero A's current
@@ -1547,14 +1531,6 @@ void pair_state_2e_3a(struct PairObj *obj)
         break;
     }
 }
-
-/* bits 0-2 of the sub object byte +0x24 */
-struct Cell24Bits
-{
-    u8 filler0[0x24];
-    u8 lo3 : 3;
-    u8 rest : 5;
-};
 
 /* bits 0-1 and 2-3 of the sprite byte +0x1F */
 struct SprLayerBits

@@ -18,90 +18,12 @@
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-
-// One rectangle of a state block: tile column and row (1/8 units, scaled down by 3 later),
-// width and height in tiles. The slots are 0x4C bytes apart.
-struct SlotRect
-{
-    s16 x;
-    s16 y;
-    u8 cols;
-    u8 rows;
-    u8 filler4[0x4C - 6];
-};
-
-struct ObjState
-{
-    u8 filler0[0x34];
-    struct SlotRect slots[4];
-    u8 filler164[0x184 - 0x164];
-    u8 *map;
-    u16 *header;
-    u16 *hofs;
-    u16 *vofs;
-    u32 unk194;
-    u16 prevX;
-    u16 prevY;
-    u16 wallX;
-    u16 wallY;
-    u16 velX;
-    u16 velY;
-    u16 posX;
-    u16 posY;
-    s16 boxX0;
-    s16 boxY0;
-    s16 boxX1;
-    s16 boxY1;
-    u16 fillValue;
-    u8 slotMask;
-    u8 unk1B3;
-    u8 unk1B4;
-    u8 filler1B5[0x1B8 - 0x1B5];
-    u8 flags;
-};
-
-struct ObjWithState
-{
-    void *head;
-    struct ObjState *state;
-};
-
-struct SlotRectU
-{
-    u16 x;
-    u16 y;
-    u8 cols;
-    u8 rows;
-    u8 filler6[0x8 - 0x6];
-    u16 mode; // low 3 bits: how slot_tile_upload_draw_obj_tiles fills the tiles
-    u8 fillerA[0x4C - 0xA];
-};
-
-// SlotRec.flags12
-struct SlotRecFlags12
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2_3 : 2;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6_7 : 2;
-};
-
-// Slot record (0x4C-byte stride): the slot rectangle sits at +0x34, as in the state's slots.
-struct SlotRec
-{
-    u8 filler0[8];
-    u32 unk8;
-    u8 unkC;
-    u8 unkD;
-    u8 fillerE[0x12 - 0xE];
-    u8 flags12; // struct SlotRecFlags12
-    u8 filler13[0x2C - 0x13];
-    u32 unk2C;
-    u8 filler30[0x34 - 0x30];
-    struct SlotRectU rect;
-};
+#include "struct/slot_rect.h"
+#include "struct/obj_state.h"
+#include "struct/obj_with_state.h"
+#include "struct/slot_rect_u.h"
+#include "struct/slot_rec_flags12.h"
+#include "struct/slot_rec.h"
 
 // SpriteRec.b43: the OAM bits emit_oam_entry takes from it (b42 bit 7 is attr1's vertical flip).
 struct SpriteRecOamBits

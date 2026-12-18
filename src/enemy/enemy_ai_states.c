@@ -33,28 +33,8 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-
-struct EnemyRec
-{
-    u8 filler0[0x1A];
-    u16 waitTimer;
-    u8 filler1C[0x1E - 0x1C];
-    u8 frames[4];
-    u8 bobAmp;        /* amplitude of the hover bob (times sin / 64) */
-    u8 filler23;
-    u16 hoverHeight;  /* hover height above the ground, in 16 px units */
-    u16 hoverSpeed;   /* how fast the hover height is approached, per frame */
-    u8 aimFrame[4];   /* sprite frame while aiming, per variant */
-    u8 aimTime[4];    /* frames spent aiming before the leap, per variant */
-    u16 leapSpeed[4]; /* speed of the leap at the hero, per variant */
-};
-
-struct Bits4
-{
-    u8 low4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
+#include "struct/enemy_rec.h"
+#include "struct/bits4.h"
 
 struct Bits1
 {

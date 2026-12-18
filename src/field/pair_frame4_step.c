@@ -27,6 +27,7 @@
 #include "field/pair_frame4_step.h"
 #include "struct/sys.h"
 #include "globals.h"
+#include "struct/cell24_bits.h"
 
 
 /* bits 5-7, read as a byte */
@@ -159,14 +160,6 @@ struct PairState246Bits
     u8 filler0[0x246];
     u8 lo5 : 5;
     u8 hi3 : 3;
-};
-
-/* bits 0-2 of the sub object byte +0x24 */
-struct Cell24Bits
-{
-    u8 filler0[0x24];
-    u8 lo3 : 3;
-    u8 rest : 5;
 };
 
 /* bit 1 of the sub object byte +0x26 */

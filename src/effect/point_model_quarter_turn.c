@@ -9,25 +9,8 @@
 #include "system/ram_routines.h"
 #include "structs.h"
 #include "effect/point_model_quarter_turn.h"
-
-struct FallRecord
-{
-    u8 filler0[4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[4];
-    u16 unkC;
-    u8 filler10[0x34 - 0x10];
-    u32 model;
-};
-
-struct FallLocal
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
+#include "struct/fall_record.h"
+#include "struct/fall_local.h"
 
 extern struct ModelCtx *gModelCtx;
 

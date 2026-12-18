@@ -9,6 +9,7 @@
 #include "menu/item_use.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "struct/bro_stats_block.h"
 
 extern u8 *gParty;
 struct ItemRec
@@ -466,11 +467,6 @@ static inline s32 text_raise(u16 *p, s32 range, s32 step)
     }
     return cur;
 }
-
-struct BroStatsBlock
-{
-    struct BroStats bro[3];
-};
 
 #define BRO(i) (((struct BroStatsBlock *)gParty)->bro[i])
 

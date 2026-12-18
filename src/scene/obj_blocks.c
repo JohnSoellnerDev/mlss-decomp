@@ -11,82 +11,17 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/obj_node.h"
+#include "struct/obj_list_head.h"
+#include "struct/block_rec.h"
+#include "struct/record_source.h"
 
-
-struct ObjNode
-{
-    u32 unk00;
-    u32 unk04;
-    u32 unk08;
-    s16 unk0C;
-    u16 unk0E;
-    u8 unk10;
-    u8 unk11;
-    u8 flags;
-    u8 flags13;
-    u16 slotMask;
-    u16 unk16;
-    u16 unk18;
-    u16 unk1A;
-    u16 unk1C;
-    u8 unk1E;
-    u8 filler1F[0x22 - 0x1F];
-    u8 unk22;
-    u8 filler23[0x29 - 0x23];
-    u8 flags29;
-    u8 filler2A[0x2E - 0x2A];
-    u16 rangeStart;
-    u16 rangeLen;
-    u8 filler32[0x38 - 0x32];
-    void *unk38;
-    u8 filler3C[0x44 - 0x3C];
-    u32 block44;
-    u32 block48;
-    u32 block4C;
-    u32 block50;
-    s32 unk54;
-    s32 unk58;
-    u8 filler5C[0x64 - 0x5C];
-    struct ObjNode *prev;
-    struct ObjNode *next;
-};
-
-struct ObjListHead
-{
-    u8 mode;
-    u8 count;
-    u8 unk02;
-    u8 unk03;
-    u8 unk04;
-    u8 unk05;
-    u8 unk06;
-    u8 filler07;
-    u16 rangeEnd;
-    u16 unk0A;
-    u16 slots0C[(0x2C - 0x0C) / 2];
-    struct BlockRec *firstBlock;
-    struct ObjNode *first;
-    struct ObjNode *last;
-    u32 unk38;
-    void *buf3C;
-};
 
 /* ObjListHead.slots0C: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
 #define OBJ_SLOT_FREE 0xFFFF
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
-
-/* Header in front of every block of the heap; the block's payload starts 0x10 bytes in. */
-struct BlockRec
-{
-    struct BlockRec *prev; /* previous block in address order */
-    struct BlockRec *next; /* next block in address order */
-    u32 size;              /* header + payload bytes */
-    u8 kind;               /* 0 when the block is free, 2 for tile data, 3 for a decoded block */
-    u8 sub;                /* bank the block belongs to */
-    u16 id;                /* record index within that bank */
-};
 
 extern struct ObjListHead gObjLists;
 
@@ -129,14 +64,6 @@ extern u8 *gPartCounts[];
 extern s32 *gPartListsA[];
 extern s32 *gPartListsB[];
 
-
-struct RecordSource
-{
-    u8 filler0[0x48];
-    u32 *rec;
-    u32 unk4C;
-    u32 unk50;
-};
 
 /* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
  * has a unk54 link, claims its object slots again. Its lo2 field (flags13) is then set from the outcome: 0 when

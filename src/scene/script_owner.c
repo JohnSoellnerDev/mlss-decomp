@@ -23,6 +23,7 @@
 #include "menu/party_stats.h"
 #include "text/text_box.h"
 #include "globals.h"
+#include "struct/cur_flags28.h"
 
 struct ScriptObj;
 
@@ -162,14 +163,6 @@ struct NodeFlags1F
     u8 f4 : 2;
     u8 f6 : 2;
 };
-
-struct CurFlags28
-{
-    u8 lo2 : 2;
-    u8 mid4 : 4;
-    u8 hi2 : 2;
-};
-
 
 struct Owner;
 struct ScriptThread;

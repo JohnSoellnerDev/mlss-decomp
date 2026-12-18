@@ -21,6 +21,7 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "globals.h"
+#include "struct/flag_bits56.h"
 
 
 
@@ -158,14 +159,6 @@ struct PartyHero
     u8 filler10[0x14 - 0x10];
     u16 unk14; /* gets the battle object's unkFC */
     u8 filler16[0x3C - 0x16];
-};
-
-struct FlagBits56
-{
-    u8 lo5 : 5;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 rest : 1;
 };
 
 struct WorldPart

@@ -30,6 +30,8 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/bro_stats_block.h"
+#include "struct/window_child.h"
 
 
 extern u8 *gParty;
@@ -37,11 +39,6 @@ extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
 extern struct Gear8Row gRowTable8[];
 
-
-struct BroStatsBlock
-{
-    struct BroStats bro[3];
-};
 
 #define BRO(i) (((struct BroStatsBlock *)gParty)->bro[i])
 
@@ -294,13 +291,6 @@ s32 menu_cursor_pos(s32 points, s32 maxPoints, s32 amount)
     }
     return points;
 }
-
-struct WindowChild
-{
-    u8 filler0[0x14];
-    struct WindowObj *unk14;
-    const void *cls18;
-};
 
 struct WindowGfx
 {

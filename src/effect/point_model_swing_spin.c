@@ -11,6 +11,8 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
 #include "effect/point_model_swing_spin.h"
+#include "struct/point_obj.h"
+#include "struct/point_local.h"
 
 /* Effect update: draws one piece at its offset (x, y, z) plus a hop offset (x mirrored when flags
    bit 7 is set), then moves the hop: x by its speed, y by a speed that drops by 0x18 a frame and,
@@ -856,30 +858,8 @@ void obj_bounce_turn_point(struct Point1Obj *obj)
     *state = angle;
 }
 
-struct PointObj
-{
-    u8 filler0[8];
-    struct PartObj *rec;
-    u32 *data;
-    u8 filler10[2];
-    s16 posX;
-    s16 posY;
-    s16 posZ;
-    u8 filler18[3];
-    u8 flags;
-};
-
 /* PointObj.flags: the object faces left, so x offsets and angles are mirrored. */
 #define POINT_OBJ_MIRRORED 0x80
-
-struct PointLocal
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u32 model;
-};
-
 
 // One point that falls and spins backwards: its x/y offset (8.8) grows by its speed every frame,
 // gravity adds 0x20 to the y speed, and the sprite turns -6/256 of a turn per frame (the other way

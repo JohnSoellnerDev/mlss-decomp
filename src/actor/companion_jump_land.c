@@ -23,19 +23,10 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
 #include "globals.h"
+#include "struct/part_node.h"
 
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
-
-struct PartNode
-{
-    struct PartNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler10[0x1B - 0x10];
-    u8 flags1B;
-};
 
 typedef void (*BodyFunc)(struct Actor *body);
 

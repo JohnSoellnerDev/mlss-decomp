@@ -22,22 +22,9 @@
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "struct/actor_node.h"
+#include "struct/actor_flags78.h"
 
-
-/* The sprite node an object draws with (sprite_node_take). */
-struct ActorNode
-{
-    struct ActorNode *next;
-    struct Sprite *pose;
-    void **link;
-};
-
-/* ActorObj.dir (+0x78) as bits. */
-struct ActorFlags78
-{
-    u8 low5 : 5;
-    u8 kind : 3;
-};
 
 extern s32 gArcSpanX[];
 extern s32 gArcSpanY[];
