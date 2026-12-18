@@ -1,3 +1,6 @@
+/* The sound driver: the players and their tracks, the voices and the CGB (PSG) channels, pitch
+   and volume LFOs, and the command queue the game posts song requests to. */
+
 #include "global.h"
 #include "structs.h"
 #include "sound/sound_driver.h"

@@ -1,10 +1,10 @@
+/* Class runtime helpers: destructors that reset an object's class pointer and free it when
+   asked (flags bit 0), and a doubly linked list of class objects. */
+
 #include "global.h"
 #include "struct/obj_list.h"
 #include "struct/vt_entry.h"
 #include "system/class_list.h"
-
-/* Class runtime helpers: destructors that reset an object's class pointer and free it when
-   asked (flags bit 0), and a doubly linked list of class objects. */
 
 struct ClassObj
 {

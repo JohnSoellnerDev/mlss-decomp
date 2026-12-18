@@ -1,12 +1,11 @@
 /* agbcc: -fno-builtin */
+/* Start-up helpers: copy the IWRAM routine blocks (memory and math routines) into RAM, read the
+   current scanline and turn arc_tan2 into a byte angle. */
+
 #include "global.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-
-/* Start-up helpers: copy the IWRAM routine blocks (memory and math routines) into RAM, read the
-   current scanline and turn arc_tan2 into a byte angle. */
-
 
 /* Copies the RAM routine block (iwram_fill up to iwram_sqrt) into the heap block at buf, 4-byte aligned, and
  * points gMemRoutines at the copy. Returns the first byte after the copy. Without a block, gMemRoutines is

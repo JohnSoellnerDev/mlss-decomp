@@ -1,8 +1,8 @@
 /* agbcc: -fno-builtin */
+/* The game's random number generator, a Mersenne Twister (MT19937). */
+
 #include "global.h"
 #include "system/mt19937.h"
-
-/* The game's random number generator, a Mersenne Twister (MT19937). */
 
 #define MT_N 624
 #define MT_M 397

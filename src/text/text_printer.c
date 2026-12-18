@@ -1,4 +1,7 @@
 /* agbcc: -fno-builtin */
+/* The text printer: draws strings glyph by glyph into tile buffers through the ARM routines of the
+   IWRAM overlay (iwram_overlay), runs the text control codes and measures strings for alignment. */
+
 #include <string.h>
 #include "global.h"
 #include "structs.h"
@@ -6,9 +9,6 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
-
-/* The text printer: draws strings glyph by glyph into tile buffers through the ARM routines of the
-   IWRAM overlay (iwram_overlay), runs the text control codes and measures strings for alignment. */
 
 extern void *gTextControlHandler;
 extern u32 *gTextFonts;
