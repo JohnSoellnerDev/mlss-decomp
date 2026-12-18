@@ -350,10 +350,10 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         ((struct FxRec *)ghost)->unk2 = ((struct FxRec *)obj->sprite)->unk2;
         ((struct FxRec *)ghost)->unkE = ((struct FxRec *)obj->sprite)->unkE;
         ((struct FxBit12 *)ghost)->bit4 = 1;
-        ((struct FxBits1F *)ghost)->a = ((struct FxBits1F *)obj->sprite)->a;
-        ((struct FxBits1F *)ghost)->b = ((struct FxBits1F *)obj->sprite)->b;
-        ((struct FxBits1F *)ghost)->c = ((struct FxBits1F *)obj->sprite)->c;
-        ((struct FxBits1F *)ghost)->d = ((struct FxBits1F *)obj->sprite)->d;
+        ((struct FxBits1F *)ghost)->a = obj->sprite->unk1F.bits.prio0;
+        ((struct FxBits1F *)ghost)->b = obj->sprite->unk1F.bits.prio1;
+        ((struct FxBits1F *)ghost)->c = obj->sprite->unk1F.bits.prio2;
+        ((struct FxBits1F *)ghost)->d = obj->sprite->unk1F.bits.prio3;
         task = (struct FxTask *)task_create_list_4c(fx_task_tick_release, ghost);
         task->counter = zero;
         task->unk18 = zero;
@@ -406,10 +406,10 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
         ((struct FxRec *)ghost)->unk2 = ((struct FxRec *)obj->sprite)->unk2;
         ((struct FxRec *)ghost)->unkE = ((struct FxRec *)obj->sprite)->unkE;
         ((struct FxBit12 *)ghost)->bit4 = 1;
-        ((struct FxBits1F *)ghost)->a = ((struct FxBits1F *)obj->sprite)->a;
-        ((struct FxBits1F *)ghost)->b = ((struct FxBits1F *)obj->sprite)->b;
-        ((struct FxBits1F *)ghost)->c = ((struct FxBits1F *)obj->sprite)->c;
-        ((struct FxBits1F *)ghost)->d = ((struct FxBits1F *)obj->sprite)->d;
+        ((struct FxBits1F *)ghost)->a = obj->sprite->unk1F.bits.prio0;
+        ((struct FxBits1F *)ghost)->b = obj->sprite->unk1F.bits.prio1;
+        ((struct FxBits1F *)ghost)->c = obj->sprite->unk1F.bits.prio2;
+        ((struct FxBits1F *)ghost)->d = obj->sprite->unk1F.bits.prio3;
         // fx_task_tick_release frees it after 10 frames.
         task = (struct FxTask *)task_create_list_4c(fx_task_tick_release, ghost);
         task->counter = 0;

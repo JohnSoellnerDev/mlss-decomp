@@ -200,7 +200,7 @@ void apply_velocity_step(struct Actor *body)
     if (body->targetZ >= body->posZ)
     {
         /* the sprite's kind: unk16, plus the low 4 bits of unk1E as bits 12-15, plus 0x1000 */
-        u32 spriteKind = body->sprite->key16 | ((((u32)body->sprite->b1E << 28) >> 16) + 0x1000);
+        u32 spriteKind = body->sprite->key16 | ((((u32)body->sprite->b1E.byte << 28) >> 16) + 0x1000);
 
         if (spriteKind == 0x40D7)
             set_slot_value(0x6A, -1);

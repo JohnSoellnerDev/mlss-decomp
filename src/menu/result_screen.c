@@ -639,7 +639,7 @@ void obj_apply_world_mode(struct Figure *fig)
             sprite_set_action((struct SpriteObj *)fig->sprite, action, artMember0, 0);
         else
             sprite_set_action((struct SpriteObj *)fig->sprite, action, artMember1, 0);
-        fig->link->flags.bits.bit4 = 0;
+        fig->link->flags.bits.hold = 0;
         fig->link->flags.bits.mode = 0;
     }
     fig->link->flags.bits.mode = 1;
@@ -847,7 +847,7 @@ void state_assign_figure(struct Owner *owner)
                 gWorld->entry380[j] = 0;
             }
         }
-        fig->link->flags.bits.bit4 = 0;
+        fig->link->flags.bits.hold = 0;
         owner->posX = partyIdx;
         owner->fig = fig;
         owner->state = state_show_hero_label;
@@ -953,7 +953,7 @@ void state_figure_jump_start(struct Owner *owner)
             sprite_set_action((struct SpriteObj *)fig->sprite, 0, artMember0, 0);
         else
             sprite_set_action((struct SpriteObj *)fig->sprite, 0, artMember1, 0);
-        fig->link->flags.bits.bit4 = 0;
+        fig->link->flags.bits.hold = 0;
         fig->link->flags.bits.mode = 0;
     }
     owner->state = state_figure_land;
@@ -1187,7 +1187,7 @@ void state_figure_land(struct Owner *owner)
                 fig_sprite_action_4(fig, 0x2003);
             else
                 fig_sprite_action_4(fig, 0x2050);
-            fig->link->flags.bits.bit4 = 0;
+            fig->link->flags.bits.hold = 0;
             fig->link->flags.bits.mode = 0;
         }
         fig->link->flags.bits.mode = 1;
@@ -1223,7 +1223,7 @@ void state_figure_land(struct Owner *owner)
         sprite_entry_update(widget);
         widget->x = 0x78;
         widget->y = 0x40;
-        widget->flags.bits.bit4 = 1;
+        widget->flags.bits.hold = 1;
         {
             s32 raw = (s8)*(volatile u8 *)&fig->level;
             points = raw;
@@ -1535,7 +1535,7 @@ void state_hero_entry_timeline(struct Owner *owner)
                 fig_sprite_action_5(fig, 0x2003);
             else
                 fig_sprite_action_5(fig, 0x2050);
-            fig->link->flags.bits.bit4 = 0;
+            fig->link->flags.bits.hold = 0;
             fig->link->flags.bits.mode = 0;
         }
         owner->state = state_scroll_entry_to_focus;
@@ -2049,7 +2049,7 @@ void state_entry_countdown(struct Owner *owner)
                 fig_sprite_action(fig, 0x2003);
             else
                 fig_sprite_action(fig, 0x2050);
-            fig->link->flags.bits.bit4 = 0;
+            fig->link->flags.bits.hold = 0;
             fig->link->flags.bits.mode = 0;
         }
         fig->link->flags.bits.mode = 1;
@@ -2231,7 +2231,7 @@ void state_move_to_target(struct Owner *owner)
         *flags = (*flags & ~0x0C) | 0x08;
         flags = (s8 *)&obj->link->unk1F;
         *flags = (*flags & ~0x30) | 0x20;
-        ufl = &obj->link->unk1F;
+        ufl = &obj->link->unk1F.byte;
         *ufl = (*ufl & 0x3F) | 0x80;
         obj->x = obj->destX;
         obj->posY = obj->destY;
@@ -2317,7 +2317,7 @@ void state_build_hero_sprites(struct Owner *owner)
     *flags &= ~0x0C;
     flags = (s8 *)&orbit->sprite->unk1F;
     *flags &= ~0x30;
-    orbit->sprite->unk1F &= 0x3F;
+    orbit->sprite->unk1F.byte &= 0x3F;
     orbit->scale = 0x30;
     orbit->head.x += (gCosineTable[0] / 0x40) * orbit->scale;
     orbit->head.height += (gSineTable[0] / 0x40) * orbit->scale;
@@ -3060,7 +3060,7 @@ void state_menu_build(struct Owner *owner)
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
         menu->unkE = 0;
-        menu->flags.bits.bit4 = 1;
+        menu->flags.bits.hold = 1;
         bgMask = 0xFFFF;
         heroMask = gWorld->fig[0]->link->slotMask;
         menuMask = menu->slotMask;
@@ -3101,7 +3101,7 @@ void state_menu_slide_in(struct Owner *owner)
         if ((s16)newY > 0x5F)
         {
             menu->y = 0x60;
-            menu->flags.bits.bit4 = 0;
+            menu->flags.bits.hold = 0;
             menu->flags.bits.mode = 1;
             owner->timer = 0x60;
             owner->state = state_menu_alloc_scene;

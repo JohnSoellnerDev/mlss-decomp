@@ -7082,7 +7082,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
         ((struct Byte56 *)&cand->unk20C)->bit6 = 1;
         cand->unk33C.bits.bit0 = 1;
         cand->unk33C.bits.field1 = 0;
-        cand->sprite->flags.bits.bit4 = 0;
+        cand->sprite->flags.bits.hold = 0;
         cand->unk214.bits.mode = 3;
         obj_load_record((struct RecObj *)cand->sprite, 3, 0, (void (*)(void *, s32))0, 0);
         sprite_step_e6a0(cand->sprite);

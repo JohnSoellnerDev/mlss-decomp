@@ -749,12 +749,6 @@ struct StateBits
     u8 top : 2;
 };
 
-struct SpriteFlags13
-{
-    u8 lo2 : 2;
-    u8 rest : 6;
-};
-
 
 struct MenuTable;
 struct MenuTable;
@@ -1289,7 +1283,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    if (ent->flags13 & 3)
+    if (ent->flags13.byte & 3)
         return;
     if ((((u32)gWorld->mode.byte << 30) >> 30) <= 1)
         return;
@@ -1298,7 +1292,7 @@ void alloc_slot_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->b1E << 28) >> 16) + 0x1000) | ent->key16));
+    entryKey = (u16)find_entry_code((u32)(struct SlotTable *)gWorld->menu248, (u16)(((((u32)ent->b1E.byte << 28) >> 16) + 0x1000) | ent->key16));
     palIndex = 0;
     while (((((u16)(ent->slotMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -1342,7 +1336,7 @@ void alloc_slot_refresh_for_node(struct SpriteNode *task)
         task->callback = NULL;
         return;
     }
-    if (ent->flags13 & 3)
+    if (ent->flags13.byte & 3)
         return;
     if ((((u32)gWorld->mode.byte << 30) >> 30) <= 1)
         return;
@@ -1427,7 +1421,7 @@ void sprite_entry_update(struct Sprite *ent)
     if ((*(u32 *)&ent->unk1C & 0x00F0FFFF) != 0x600000)
     {
         u16 oldMask = ent->slotMask;
-        u32 slotBits = ((u32)ent->flags13 << 30) >> 30;
+        u32 slotBits = ((u32)ent->flags13.byte << 30) >> 30;
         u32 bankBits;
         u16 code;
         u32 found;
@@ -1441,7 +1435,7 @@ void sprite_entry_update(struct Sprite *ent)
         sprite_update_cd0(ent);
         if (slotBits != 0)
         {
-            ((struct SpriteFlags13 *)&ent->flags13)->lo2 = slotBits;
+            ent->flags13.bits.slots = slotBits;
         }
         newMask = ent->slotMask;
         if (oldMask != newMask)
@@ -1450,7 +1444,7 @@ void sprite_entry_update(struct Sprite *ent)
             gWorld->flags12 = dirtyMask | newMask;
         }
         code = ent->unk1C;
-        bankBits = (u32)ent->b1E << 28;
+        bankBits = (u32)ent->b1E.byte << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
             if ((struct Sprite *)gWorld->sprites[8] == NULL)
@@ -1475,7 +1469,7 @@ void sprite_entry_update(struct Sprite *ent)
                 do
                 {
                     if (!(other->flags.byte & 0x20) && other != ent && other->slotMask == ent->slotMask
-                        && ((struct SpriteFlags13 *)&other->flags13)->lo2 != 0)
+                        && other->flags13.bits.slots != 0)
                     {
                         return;
                     }
@@ -1499,10 +1493,10 @@ void sprite_entry_update(struct Sprite *ent)
         {
             return;
         }
-        ((struct SpriteFlags12 *)&ent->flags.byte)->bit5 = 0;
-        ((struct SpriteFlags12 *)&ent->flags.byte)->mode = 0;
+        ent->flags.bits.refresh = 0;
+        ent->flags.bits.mode = 0;
         ent->slotMask = 0x7800;
-        ((struct SpriteFlags13 *)&ent->flags13)->lo2 = 0;
+        ent->flags13.bits.slots = 0;
     }
 }
 

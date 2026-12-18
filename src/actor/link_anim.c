@@ -115,8 +115,8 @@ void link_actor_pair_start(struct Actor *obj)
         ((struct ByteBit7 *)&((struct LinkBlock *)heroB)->flags)->bit7 = 0;
         gBodyACallbackSave = bodyA->state;
         gBodyBCallbackSave = bodyB->state;
-        bodyA->sprite->flags.bits.bit4 = 1;
-        bodyB->sprite->flags.bits.bit4 = 1;
+        bodyA->sprite->flags.bits.hold = 1;
+        bodyB->sprite->flags.bits.hold = 1;
         bodyA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
         bodyB->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
         gChildCallbackCountA = 0;
@@ -127,7 +127,7 @@ void link_actor_pair_start(struct Actor *obj)
         {
             do
             {
-                child->sprite->flags.bits.bit4 = 1;
+                child->sprite->flags.bits.hold = 1;
                 gChildCallbackStackA[gChildCallbackCountA++] = child->state;
                 child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
@@ -139,7 +139,7 @@ void link_actor_pair_start(struct Actor *obj)
         {
             do
             {
-                child->sprite->flags.bits.bit4 = 1;
+                child->sprite->flags.bits.hold = 1;
                 gChildCallbackStackB[gChildCallbackCountB++] = child->state;
                 child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;

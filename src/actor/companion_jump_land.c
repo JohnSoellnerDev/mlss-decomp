@@ -981,7 +981,7 @@ void anim_by_sprite_key(struct Actor *body)
 {
     struct Sprite *sprite = (struct Sprite *)body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
-    u32 type = sprite->key16 | ((((u32)sprite->b1E << 28) >> 16) + 0x1000);
+    u32 type = sprite->key16 | ((((u32)sprite->b1E.byte << 28) >> 16) + 0x1000);
     s32 newFlags;
     s32 oldFlags;
     struct Sprite *spr;

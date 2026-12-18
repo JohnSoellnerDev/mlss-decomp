@@ -23,21 +23,6 @@
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
 
 
-struct Flags13Bits
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1; /* OBJ_OWNS_BLOCK48 */
-    u8 bit3 : 1; /* OBJ_OWNS_BLOCK44 */
-    u8 rest : 4;
-};
-
-/* ObjNode.unk1E: bank of the tile data (lo) and of the parts (hi) */
-struct Nibbles8
-{
-    u8 lo : 4;
-    u8 hi : 4;
-};
-
 /* ObjNode.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
  * hands it on to another object that shares it. */
 #define OBJ_OWNS_BLOCK48 4 /* block48, a kind-2 block from alloc_list_entry */
@@ -62,17 +47,17 @@ void sprite_update_cd0(struct Sprite *obj)
 
     if (obj->flags.byte & 0x20)
     {
-        obj->flags.bits.bit5 = 0;
+        obj->flags.bits.refresh = 0;
         obj->flags.bits.mode = 0;
         if (obj->unk54 != 0)
         {
-            result = find_or_alloc_obj_slots(obj->b1E >> 4, obj->unk1C, ((u32)obj->flags29 << 27) >> 31, 1, 1, &obj->slotMask, -1);
+            result = find_or_alloc_obj_slots(obj->b1E.byte >> 4, obj->unk1C, ((u32)obj->flags29.byte << 27) >> 31, 1, 1, &obj->slotMask, -1);
             if (result == 2)
-                ((struct Lo2Bits *)&obj->flags13)->lo2 = 0;
+                obj->flags13.bits.slots = 0;
             else
             {
                 sys = &gSys;
-                ((struct Lo2Bits *)&obj->flags13)->lo2 = ((sys->oamSwap) + 1);
+                obj->flags13.bits.slots = ((sys->oamSwap) + 1);
             }
         }
     }
@@ -215,14 +200,14 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         obj->scale = 0x100;
         obj->unk08 = 0x100;
         obj->unk0A = 0x100;
-        obj->flags.bits.bit5 = 1;
-        ((struct Flags13Bits *)&obj->flags13)->rest = palette;
+        obj->flags.bits.refresh = 1;
+        obj->flags13.bits.palette = palette;
         obj->key16 = index;
         obj->unk1A = recIndex;
         obj->unk18 = dataIndex;
         obj->unk1C = index2;
-        ((struct Nibbles8 *)&obj->b1E)->lo = bank;
-        ((struct Nibbles8 *)&obj->b1E)->hi = bank2;
+        obj->b1E.bits.tileBank = bank;
+        obj->b1E.bits.partBank = bank2;
         obj->rangeLen = frames;
         obj_setup_blocks(obj, (u32)src, rec, part, tiles, withSize == 1 ? size : 0, none, 0);
     }
@@ -237,7 +222,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         obj->scale = 0x100;
         obj->unk08 = 0x100;
         obj->unk0A = 0x100;
-        obj->flags.bits.bit5 = 1;
+        obj->flags.bits.refresh = 1;
         obj->key16 = 0xFFFF;
     }
     list = &gObjLists;
@@ -351,13 +336,13 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
         size = (size + 3) & ~3;
     }
     obj->flags.bits.mode = 0;
-    ((struct Flags13Bits *)&obj->flags13)->rest = palette;
+    obj->flags13.bits.palette = palette;
     obj->key16 = index;
     obj->unk1A = recIndex;
     obj->unk18 = dataIndex;
     obj->unk1C = index2;
-    ((struct Nibbles8 *)&obj->b1E)->lo = bank;
-    ((struct Nibbles8 *)&obj->b1E)->hi = bank2;
+    obj->b1E.bits.tileBank = bank;
+    obj->b1E.bits.partBank = bank2;
     obj_setup_blocks(obj, (u32)dataSrc, rec, partList, tiles, withSize == 1 ? size : 0, noData, 1);
 }
 
@@ -676,7 +661,7 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     {
         do
         {
-            if (other != obj && !(other->flags.byte & 0x20) && !(other->flags29 & 0x10)
+            if (other != obj && !(other->flags.byte & 0x20) && !(other->flags29.byte & 0x10)
                 && (*(u32 *)&other->unk1C & 0x00F0FFFF) == (*(u32 *)&obj->unk1C & 0x00F0FFFF))
                 return (u32)other;
             other = other->next;
@@ -685,7 +670,7 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     }
     do
     {
-        if (other != obj && (other->b1E & 0xF) == (obj->b1E & 0xF))
+        if (other != obj && (other->b1E.byte & 0xF) == (obj->b1E.byte & 0xF))
         {
             if ((mode == 0 && other->unk18 == obj->unk18)
                 || (mode == 1 && other->unk1A == obj->unk1A)
@@ -725,22 +710,22 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, 
 
     if (inPlace == 0)
     {
-        sharedBlk = find_block_kind(2, ((u32)obj->b1E << 28) >> 28, obj->unk18);
+        sharedBlk = find_block_kind(2, ((u32)obj->b1E.byte << 28) >> 28, obj->unk18);
         if (sharedBlk == NULL)
         {
-            newBlk = alloc_list_entry(2, tileBytes + 0x10, ((u32)obj->b1E << 28) >> 28, obj->unk18);
+            newBlk = alloc_list_entry(2, tileBytes + 0x10, ((u32)obj->b1E.byte << 28) >> 28, obj->unk18);
             obj->block48 = (u32)newBlk;
             obj->block50 = dataSrc;
             obj->block4C = (u32)(newBlk + 0x10);
             fill_record_08f4((struct RecordSource *)obj);
-            ((struct Flags13Bits *)&obj->flags13)->bit2 = 1;
+            obj->flags13.bits.ownsBlock48 = 1;
         }
         else
         {
             obj->block48 = (u32)sharedBlk;
             obj->block50 = *(u32 *)(sharedBlk + 4);
             obj->block4C = (u32)(sharedBlk + 0x10);
-            ((struct Flags13Bits *)&obj->flags13)->bit2 = 0;
+            obj->flags13.bits.ownsBlock48 = 0;
         }
     }
     else
@@ -754,14 +739,14 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, s32 partList, 
         linkOffset = table[2] | (table[3] << 8);
         if (linkOffset == 0)
         {
-            linkBlk = find_block_kind(3, ((u32)obj->b1E << 28) >> 28, obj->unk1A);
+            linkBlk = find_block_kind(3, ((u32)obj->b1E.byte << 28) >> 28, obj->unk1A);
             if (linkBlk == NULL)
             {
-                linkBlk = alloc_list_entry(3, linkBytes, ((u32)obj->b1E << 28) >> 28, obj->unk1A);
-                ((struct Flags13Bits *)&obj->flags13)->bit3 = 1;
+                linkBlk = alloc_list_entry(3, linkBytes, ((u32)obj->b1E.byte << 28) >> 28, obj->unk1A);
+                obj->flags13.bits.ownsBlock44 = 1;
             }
             else
-                ((struct Flags13Bits *)&obj->flags13)->bit3 = 0;
+                obj->flags13.bits.ownsBlock44 = 0;
         }
         else
             linkBlk = table - linkOffset;
@@ -793,23 +778,23 @@ void obj_release_blocks(struct Sprite *obj)
     struct Sprite *sharer;
     struct ObjListHead *list;
 
-    if (obj->block48 != 0 && (obj->flags13 & OBJ_OWNS_BLOCK48))
+    if (obj->block48 != 0 && (obj->flags13.byte & OBJ_OWNS_BLOCK48))
     {
         sharer = (struct Sprite *)find_obj_1a2c(obj, 0);
         if (sharer == NULL)
             release_block((void *)obj->block48);
         else
-            sharer->flags13 |= OBJ_OWNS_BLOCK48;
+            sharer->flags13.byte |= OBJ_OWNS_BLOCK48;
     }
     if (obj->block44 != 0)
     {
-        if (obj->block44 <= 0x07FFFFFF && (obj->flags13 & OBJ_OWNS_BLOCK44))
+        if (obj->block44 <= 0x07FFFFFF && (obj->flags13.byte & OBJ_OWNS_BLOCK44))
         {
             sharer = (struct Sprite *)find_obj_1a2c(obj, 1);
             if (sharer == NULL)
                 release_block((void *)obj->block44);
             else
-                sharer->flags13 |= OBJ_OWNS_BLOCK44;
+                sharer->flags13.byte |= OBJ_OWNS_BLOCK44;
         }
     }
     else
@@ -1018,7 +1003,7 @@ void update_obj_list(void)
         do
         {
             next = obj->next;
-            if (obj->flags29 & 0x40)
+            if (obj->flags29.byte & 0x40)
             {
                 sprite_step_e6a0(obj);
                 if (obj->flags.byte & 8)

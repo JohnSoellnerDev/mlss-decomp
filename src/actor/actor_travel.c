@@ -1476,7 +1476,7 @@ void await_child_pose(struct Actor *obj)
     if (child->sprite->flags.byte & 8)
     {
         sprite_set_action((struct SpriteObj *)child, 1, 0, 0);
-        ((struct PoseFlagBits *)&obj->child->sprite->flags.byte)->mode = 0;
+        obj->child->sprite->flags.bits.mode = 0;
         obj->timer = 8;
         obj->state = wait_release_child;
     }
@@ -1623,7 +1623,7 @@ void move_to_owner_base_3000(struct Actor *obj)
     start_motion(obj);
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     set_slot_value(0x81, -1);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->state = begin_motion_wait_a;
 }
 
@@ -1668,7 +1668,7 @@ void wait_release_child(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         sprite_set_action((struct SpriteObj *)obj->child, 2, 0, 0);
-        ((struct PoseFlagBits *)&obj->child->sprite->flags.byte)->mode = 1;
+        obj->child->sprite->flags.bits.mode = 1;
         obj->state = (void (*)(struct Actor *))finish_child_and_move;
     }
 }
@@ -1703,7 +1703,7 @@ void state_advance_pos_by_vel(struct Actor *obj)
 void begin_wait_act7(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act8;
 }
@@ -1713,7 +1713,7 @@ void begin_wait_act7(struct Actor *obj)
 void begin_wait_act3(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act4;
 }
@@ -1723,7 +1723,7 @@ void begin_wait_act3(struct Actor *obj)
 void begin_wait_act7_b(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act8_b;
 }
@@ -1732,7 +1732,7 @@ void begin_wait_act7_b(struct Actor *obj)
 void begin_wait_act3_b(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->timer = 0x2d;
     obj->state = wait_then_act4_b;
 }
@@ -1756,7 +1756,7 @@ void begin_motion_wait_a(struct Actor *obj)
 void begin_wait_act8(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->timer = 0xc;
     obj->state = wait_then_act9;
 }
@@ -1766,7 +1766,7 @@ void begin_wait_act8(struct Actor *obj)
 void begin_wait_act3_c(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->timer = 0xc;
     obj->state = wait_then_act5;
 }
@@ -1856,7 +1856,7 @@ void start_move_to_owner_b(struct Actor *obj)
     start_motion(obj);
     obj->timer = 0xA;
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     set_slot_value(0xD5, -1);
     obj->state = (void (*)(struct Actor *))release_then_move;
 }
@@ -1892,7 +1892,7 @@ void wait_then_act5(struct Actor *obj)
 void begin_wait_act4(struct Actor *obj)
 {
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
-    ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     obj->state = wait_then_act5_b;
     obj->timer = 0x1E;
 }

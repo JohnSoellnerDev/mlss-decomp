@@ -447,7 +447,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
             body_a->state = (void (*)(struct Actor *))hero_b_ready_a_place_anim;
         return;
     }
-    body_a->sprite->flags.bits.bit4 = 0;
+    body_a->sprite->flags.bits.hold = 0;
     body_a->sprite->animSpeed = 8;
     body_a->sprite->flags.bits.mode = 1;
     set_slot_value(0x2B, -1);
@@ -1050,10 +1050,10 @@ after_zero:
     if (step_reached_exit(body_a, lead10))
     {
         set_cur_flags_both(0x40000000);
-        body_b->sprite->flags.bits.bit4 = 0;
+        body_b->sprite->flags.bits.hold = 0;
     }
     if (step_reached_exit(body_a, step_end))
-        body_b->sprite->flags.bits.bit4 = 1;
+        body_b->sprite->flags.bits.hold = 1;
 
     if ((body_a->flags & HERO_MOTION_DONE) != 0)
     {

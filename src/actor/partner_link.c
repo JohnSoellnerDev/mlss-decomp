@@ -806,7 +806,7 @@ void actor_arc_move_step(struct Actor *obj)
         }
         *countdown = 30;
         obj->state = (void (*)(struct Actor *))actor_countdown_release_partners;
-        obj->sprite->flags.bits.bit5 = 1;
+        obj->sprite->flags.bits.refresh = 1;
         obj->posX = 0x12C00;
         set_slot_value(0x40, -1);
     }

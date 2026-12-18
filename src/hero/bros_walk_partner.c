@@ -488,7 +488,7 @@ void hero_b_active_start_step(struct Actor *body)
         sprite_set_action((struct SpriteObj *)body_b, 2, 0x205F, sprite_a->frame);
         // A's art (unk16) with the low nibble of unk1E plus one in bits 12-15.
         sprite_set_action((struct SpriteObj *)body_a, sprite_a->anim,
-                          sprite_a->key16 | (((((u32)sprite_a->b1E) << 28) >> 16) + 0x1000),
+                          sprite_a->key16 | (((((u32)sprite_a->b1E.byte) << 28) >> 16) + 0x1000),
                           sprite_a->frame);
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_active_hand_over;
     }
@@ -1441,7 +1441,7 @@ void hero_b_progress_end(void)
             sprite_set_action((struct SpriteObj *)body_b, 1, 0x205F, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
-        body_b->sprite->flags.bits.bit4 = 1;
+        body_b->sprite->flags.bits.hold = 1;
         body_b->state = 0;
     }
 }

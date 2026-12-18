@@ -2759,7 +2759,7 @@ void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
     body->unk20D.bits.bit6 = 0;
     *(u32 *)((u8 *)body + 0x20C) &= ~(7 << 15);
     body->sprite->flags.bits.mode = 1;
-    body->sprite->flags.bits.bit4 = 1;
+    body->sprite->flags.bits.hold = 1;
     x = ent->posX;
     y = ent->posY;
     z = ent->posZ + ent->unk18 + 0x400;

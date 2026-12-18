@@ -2864,7 +2864,7 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     /* child->g0 = sprite's g0 */
     sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->unk1F;
+    bits = sprite->unk1F.byte;
     bits = bits << 30;
     bits = bits >> 30;
     cur = ((u8 *)child)[0x1F];
@@ -2873,21 +2873,21 @@ u32 obj_init_e620(struct E620Obj *obj, u32 rec, u16 param)
     /* g2 */
     sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->unk1F & 0xC;
+    bits = sprite->unk1F.byte & 0xC;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -13) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g4 */
     sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->unk1F & 0x30;
+    bits = sprite->unk1F.byte & 0x30;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -0x31) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* g6 */
     sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
     child = obj->child34;
-    bits = sprite->unk1F;
+    bits = sprite->unk1F.byte;
     bits = bits >> 6;
     bits = bits << 6;
     cur = ((u8 *)child)[0x1F];

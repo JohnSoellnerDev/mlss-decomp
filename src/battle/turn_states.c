@@ -1768,7 +1768,7 @@ void hero_select_cursor(struct MenuOwner *owner)
         {
             gWorld->count343 = cursor;
             update_slot_marker(cursor, 0, ((u8)((((struct Fig *)gWorld->active)->h11E >> 12) >> gWorld->sel347) ^ 1) & 1, 0);
-            ((struct Actor *)gWorld->obj278)->sprite->unk1F = 0;
+            ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = 0;
         }
         if (slot_marker_step(gWorld->cursor342 & 0x7F) > 0)
         {
@@ -1883,7 +1883,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
         if (cost != 0)
             cost = scaled_cost(cost);
         update_slot_marker(cursor, 1, ((u8)((((struct Fig *)gWorld->active)->h11E >> 12) >> kind) ^ 1) & 1, cost);
-        ((struct Actor *)gWorld->obj278)->sprite->unk1F = 0;
+        ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = 0;
         show_slot4_text_left((void *)row->text[gSys.lang][1]);
         upload_obj_tiles((u16)level);
     }
@@ -2076,7 +2076,7 @@ void hero_select_frame(struct MenuOwner *owner)
 
         gWorld->unk345 = cursor;
         update_slot_marker(cursor, 2, 1, 0);
-        ((struct Actor *)gWorld->obj278)->sprite->unk1F = (zero = 0);
+        ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = (zero = 0);
         show_slot4_text_left((void *)gItemTable[item].names[gSys.lang][1]);
     }
     markStep = slot_marker_step(gWorld->cursor342 & 0x7F);

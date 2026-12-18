@@ -618,7 +618,7 @@ void list_remove_active(struct Sprite *node)
     {
         return;
     }
-    ((struct Bits12 *)&node->flags.byte)->bit5 = 1;
+    node->flags.bits.refresh = 1;
     next = node->next;
     prev = node->prev;
     if (next == prev)

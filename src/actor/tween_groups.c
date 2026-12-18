@@ -442,7 +442,7 @@ u32 obj_script_step(struct BigObj *obj)
             case 17:
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48++];
                 ((struct Sprite *)obj->unk10)->flags.bits.mode = 1;
-                ((struct Sprite *)obj->unk10)->flags.bits.bit4 = 0;
+                ((struct Sprite *)obj->unk10)->flags.bits.hold = 0;
                 next = 8;
                 goto set_state;
             case 18:
@@ -1791,7 +1791,7 @@ void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSi
     obj->unk14 = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
     obj_load_record(obj->unk14, recordId, -1, 0, 0);
     sprite_update_cd0(obj->unk14);
-    ((struct Lo2Bits *)&((struct Sprite *)obj->unk14)->unk1F)->lo2 = prio & 3;
+    ((struct Sprite *)obj->unk14)->unk1F.bits.prio0 = prio & 3;
     ((struct Sprite *)obj->unk14)->unkE = 0xFFFF;
 }
 
@@ -1804,7 +1804,7 @@ void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u3
     obj->unk10 = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
     obj_load_record(obj->unk10, anim, -1, 0, 0);
     sprite_update_cd0(obj->unk10);
-    bits = (struct Prio4Bits *)&((struct Sprite *)obj->unk10)->unk1F;
+    bits = (struct Prio4Bits *)&((struct Sprite *)obj->unk10)->unk1F.byte;
     bits->f6 = prio;
     bits->f4 = prio;
     bits->f2 = prio;

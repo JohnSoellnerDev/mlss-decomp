@@ -51,16 +51,6 @@ struct ObjBits10
     u16 rest : 6;
 };
 
-/* ObjNode.flags29: bit 3 set when the object shares another one's palette, bit 2 when it shares
- * another one's tile range (obj_list_pass_0a8c). */
-struct Flags29Bits
-{
-    u8 lo2 : 2;
-    u8 sharesRange : 1;
-    u8 sharesPal : 1;
-    u8 rest : 4;
-};
-
 /* ObjNode.unk1A as its two bytes. */
 struct ObjId1A
 {
@@ -258,7 +248,7 @@ void obj_list_pass_0a8c(void)
         oamPos = *(u32 *)((u8 *)list->buf3C + 0x10);
         do
         {
-            if (obj->flags29 & 0x40)
+            if (obj->flags29.byte & 0x40)
             {
                 if (list->mode & 2)
                 {
@@ -267,7 +257,7 @@ void obj_list_pass_0a8c(void)
                     while (earlier != obj)
                     {
                         if (!(earlier->flags.byte & 0x20)
-                            && (earlier->b1E & 0xF) == (obj->b1E & 0xF)
+                            && (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF)
                             && ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo
                             && ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi
                             && earlier->unk22 == obj->unk22
@@ -286,18 +276,18 @@ void obj_list_pass_0a8c(void)
                     if (palShared)
                     {
                         ((struct ObjBits10 *)&obj->unk10)->pal = (earlier->unk10.byte & 0x3E) >> 1;
-                        ((struct Flags29Bits *)&obj->flags29)->sharesPal = 1;
+                        obj->flags29.bits.sharesPal = 1;
                     }
                     else
                     {
                         ((struct ObjBits10 *)&obj->unk10)->pal = palNext;
-                        ((struct Flags29Bits *)&obj->flags29)->sharesPal = 0;
+                        obj->flags29.bits.sharesPal = 0;
                     }
                 }
                 else
                 {
                     ((struct ObjBits10 *)&obj->unk10)->pal = palNext;
-                    ((struct Flags29Bits *)&obj->flags29)->sharesPal = 0;
+                    obj->flags29.bits.sharesPal = 0;
                 }
                 rangeShared = 0;
                 if (obj->block44 != 0)
@@ -308,7 +298,7 @@ void obj_list_pass_0a8c(void)
                         while (earlier != obj)
                         {
                             if (*(u32 *)earlier->block48 == 0 && !(earlier->flags.byte & 0x20)
-                                && (earlier->b1E & 0xF) == (obj->b1E & 0xF)
+                                && (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF)
                                 && earlier->unk18 == obj->unk18
                                 && earlier->unk1A == obj->unk1A
                                 && earlier->unk22 == obj->unk22)
@@ -323,18 +313,18 @@ void obj_list_pass_0a8c(void)
                         if (rangeShared)
                         {
                             obj->rangeStart = earlier->rangeStart;
-                            ((struct Flags29Bits *)&obj->flags29)->sharesRange = 1;
+                            obj->flags29.bits.sharesRange = 1;
                         }
                         else
                         {
                             obj->rangeStart = rangeNext;
-                            ((struct Flags29Bits *)&obj->flags29)->sharesRange = 0;
+                            obj->flags29.bits.sharesRange = 0;
                         }
                     }
                     else
                     {
                         obj->rangeStart = rangeNext;
-                        ((struct Flags29Bits *)&obj->flags29)->sharesRange = 0;
+                        obj->flags29.bits.sharesRange = 0;
                     }
                 }
                 oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->oamUsed));

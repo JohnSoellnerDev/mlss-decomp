@@ -606,14 +606,14 @@ void hero_detach_wait(struct Actor *obj)
     step_motion(obj);
     if (obj->flags & 0x20) {
         obj_detach_active(obj->sprite);
-        if (obj == heroA && !heroB->sprite->flags.bits.bit5) {
+        if (obj == heroA && !heroB->sprite->flags.bits.refresh) {
             if (heroB->child != 0) {
                 hero_random_walk_reset(heroB);
             } else {
                 pair_end_heroes(heroB);
             }
         }
-        if (obj == heroB && !heroA->sprite->flags.bits.bit5) {
+        if (obj == heroB && !heroA->sprite->flags.bits.refresh) {
             if (heroA->child != 0) {
                 hero_random_walk_reset(heroA);
             } else {

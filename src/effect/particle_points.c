@@ -1415,7 +1415,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         case 8:
             if ((owner->part)->slot == -2)
                 cursor += 2;
-            tile = owner->sprite->key16 | ((((struct PoseBits1E *)owner->sprite)->palette << 12) + 0x1000);
+            tile = owner->sprite->key16 | ((owner->sprite->b1E.bits.tileBank << 12) + 0x1000);
             attr = owner->sprite->anim;
             owner->unk70 = 0;
             owner->unk72 = 0;
@@ -1423,7 +1423,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             owner->unk70 = tile;
             owner->unk72 = attr;
             owner->sprite->callback5C = flush_pending_count;
-            ((struct PoseBits29 *)owner->sprite)->bit1 = 0;
+            owner->sprite->flags29.bits.bit1 = 0;
             owner->sprite->data60 = owner->part;
             return 0;
         case 9:
