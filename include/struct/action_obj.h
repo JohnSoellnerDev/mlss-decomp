@@ -3,12 +3,15 @@
 
 #include "global.h"
 
+struct DrawNode;
+struct SpriteNode;
+
 struct ActionObj
 {
     u8 filler0[0x4 - 0x0];
-    struct SpriteTake *take;
+    struct DrawNode *take;
     struct ActionRecord *record;
-    struct LayoutNode *chain;
+    struct SpriteNode *chain;
     s32 posX;
     s32 posY;
     s32 posZ;

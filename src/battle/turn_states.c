@@ -40,6 +40,8 @@
 #include "struct/world_unk2_d8.h"
 #include "struct/world_state.h"
 #include "struct/actor.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 
 
 #define WORLD ((struct WorldState *)gWorld)
@@ -1420,31 +1422,7 @@ struct FigSub
     s8 unk6;
 };
 
-struct Marker
-{
-    struct Marker *link;
-    u32 x;
-    u32 y;
-    u32 z;
-    u8 filler10[0x1B - 0x10];
-    u8 flags1B;
-};
 
-/* Marker.flags1B as bits */
-struct MarkerBits
-{
-    u8 filler0[0x1B];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct Node
-{
-    u32 unk0;
-    struct Sprite *sprite;
-    struct Node *next;
-};
 
 struct Panel
 {
@@ -1522,7 +1500,7 @@ struct WorldView
     u8 slot350[2];
     s8 cursor352;
     u8 filler353[0x364 - 0x353];
-    struct Node *node364;
+    struct DrawNode *node364;
     struct Sprite *marker368;
     u8 filler36C[0x3A6 - 0x36C];
     u8 unk3A6;
@@ -2258,7 +2236,7 @@ void hero_marker_sync(void)
 {
     struct Fig *active = (struct Fig *)gWorld->active;
     u8 *target = active->target34;
-    struct Marker *m = (struct Marker *)gWorld->node364->next;
+    struct SpriteNode *m = (struct SpriteNode *)gWorld->node364->chain;
     u8 mode;
 
     if (target != NULL)
@@ -2266,11 +2244,11 @@ void hero_marker_sync(void)
         m->x = active->x40 - 0x400;
         m->y = active->y44;
         m->z = active->unkE0 + 0x3000;
-        ((struct MarkerBits *)m)->bit6 = 1;
-        m = m->link;
+        m->flags.bits.flip = 1;
+        m = m->next;
         if (gWorld->mode2BD & 0x80)
         {
-            for (; m != NULL; m = m->link)
+            for (; m != NULL; m = m->next)
                 m->x = 0x80000000;
             return;
         }
@@ -2294,16 +2272,16 @@ void hero_marker_sync(void)
                     m->x = fig->x40 + (((struct FigSub *)fig->body)->unk4 << 8);
                     m->y = fig->y44 + (((struct FigSub *)fig->body)->unk5 << 8);
                     m->z = fig->z48 + (((struct FigSub *)fig->body)->unk6 << 8);
-                    ((struct MarkerBits *)m)->bit6 = 0;
+                    m->flags.bits.flip = 0;
                 }
                 else
                 {
                     m->x = fig->x40 + 0x400;
                     m->y = fig->y44;
                     m->z = 0x800;
-                    ((struct MarkerBits *)m)->bit6 = 1;
+                    m->flags.bits.flip = 1;
                 }
-                m = m->link;
+                m = m->next;
             }
             figSlot++;
             next = ((u32)n << 16) + 0xFFFF0000;
@@ -2322,10 +2300,10 @@ void hero_marker_sync(void)
         m->x = (*figp)->x40 + (((struct FigSub *)(*figp)->body)->unk4 << 8);
         m->y = (*figp)->y44 + (((struct FigSub *)(*figp)->body)->unk5 << 8);
         m->z = (*figp)->z48 + 0x2000;
-        ((struct MarkerBits *)m)->bit6 = 1;
-        m = m->link;
+        m->flags.bits.flip = 1;
+        m = m->next;
     }
-    for (; m != NULL; m = m->link)
+    for (; m != NULL; m = m->next)
         m->x = 0x80000000;
 }
 
@@ -2340,7 +2318,7 @@ void hero_marker_create(struct MenuOwner *owner)
     struct WorldView *world;
     struct Panel *panel;
     struct Actor *hero;
-    struct Node *node;
+    struct SpriteNode *node;
     struct Fig **figSlot;
     struct Fig *fig;
     struct Fig *cand;
@@ -2355,7 +2333,7 @@ void hero_marker_create(struct MenuOwner *owner)
     if (marker != 0)
         return;
     figSlot = ((struct WorldView *)gWorld)->list;
-    gWorld->node364 = (struct Node *)sprite_node_take();
+    gWorld->node364 = sprite_node_take();
     gWorld->node364->sprite = (struct Sprite *)spawn_obj_by_id(0x7001, 0x16, 1, 1);
     sprite_entry_update(gWorld->node364->sprite);
     mode = gWorld->mode2BD;
@@ -2363,7 +2341,7 @@ void hero_marker_create(struct MenuOwner *owner)
     {
         /* a node for each targetable figure on that side, two figures per pass */
         side = mode & 0x7F;
-        gWorld->node364->next = (struct Node *)marker;
+        gWorld->node364->chain = (struct SpriteNode **)marker;
         for (i = 7; i >= 0; i -= 2)
         {
             fig = figSlot[0];
@@ -2371,9 +2349,9 @@ void hero_marker_create(struct MenuOwner *owner)
             {
                 if (!(fig->flags110 & FIG_UNTARGETABLE))
                 {
-                    node = (struct Node *)sprite_node_alloc(0x80000000, 0, 0);
-                    node->unk0 = (u32)gWorld->node364->next;
-                    gWorld->node364->next = node;
+                    node = sprite_node_alloc(0x80000000, 0, 0);
+                    node->next = (struct SpriteNode *)gWorld->node364->chain;
+                    gWorld->node364->chain = (struct SpriteNode **)node;
                 }
             }
             fig = figSlot[1];
@@ -2381,9 +2359,9 @@ void hero_marker_create(struct MenuOwner *owner)
             {
                 if (!(fig->flags110 & FIG_UNTARGETABLE))
                 {
-                    node = (struct Node *)sprite_node_alloc(0x80000000, 0, 0);
-                    node->unk0 = (u32)gWorld->node364->next;
-                    gWorld->node364->next = node;
+                    node = sprite_node_alloc(0x80000000, 0, 0);
+                    node->next = (struct SpriteNode *)gWorld->node364->chain;
+                    gWorld->node364->chain = (struct SpriteNode **)node;
                 }
             }
             figSlot += 2;
@@ -2391,9 +2369,9 @@ void hero_marker_create(struct MenuOwner *owner)
     }
     else
     {
-        node = (struct Node *)sprite_node_alloc(0x80000000, 0, 0);
-        node->unk0 = marker;
-        gWorld->node364->next = node;
+        node = sprite_node_alloc(0x80000000, 0, 0);
+        node->next = (struct SpriteNode *)marker;
+        gWorld->node364->chain = (struct SpriteNode **)node;
     }
     hero_marker_sync();
     world = (struct WorldView *)gWorld;

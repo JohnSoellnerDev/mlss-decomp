@@ -22,7 +22,6 @@
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "globals.h"
-#include "struct/actor_node.h"
 #include "struct/actor_flags78.h"
 
 

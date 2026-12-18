@@ -5,7 +5,8 @@
 #include "struct/action_obj.h"
 #include "struct/action_part.h"
 #include "struct/actor_part.h"
-#include "struct/layout_node.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/layout_offsets.h"
 #include "struct/action_flag_bits.h"
 #include "struct/action_record.h"
@@ -41,9 +42,9 @@ void obj_spawn_part_chain(struct ActionObj *obj)
 {
     struct ActionObj *companion;
     struct ActionObj *chainObj;
-    struct SpriteTake *take;
-    struct LayoutNode *tail;
-    struct LayoutNode *node;
+    struct DrawNode *take;
+    struct SpriteNode *tail;
+    struct SpriteNode *node;
     s32 i;
 
     if (obj->record->flags & 8)
@@ -64,14 +65,14 @@ void obj_spawn_part_chain(struct ActionObj *obj)
         chainObj->state = obj_layout_node_chain;
         ((struct Bits78 *)&chainObj->filler78)->hi3 = 0;
         /* obj->chain is the list head: treat its address as a node whose next is the head */
-        tail = (struct LayoutNode *)&chainObj->chain;
-        take = (struct SpriteTake *)sprite_node_take();
+        tail = (struct SpriteNode *)&chainObj->chain;
+        take = sprite_node_take();
         chainObj->take = take;
-        take->record = chainObj->record;
-        take->pos = tail;
+        take->sprite = (struct Sprite *)chainObj->record;
+        take->chain = &tail->next;
         for (i = 0; i < 5; i++)
         {
-            node = (struct LayoutNode *)sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
+            node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
             tail->next = node;
             tail = node;
         }
@@ -93,13 +94,13 @@ void obj_layout_node_chain(struct ActionObj *obj)
     s32 stepX;
     s32 stepY;
     s32 stepZ;
-    struct LayoutNode *node;
+    struct SpriteNode *node;
     s32 accX;
     s32 accY;
     s32 accZ;
 
     part = obj->part;
-    node = (struct LayoutNode *)&part->offs;
+    node = (struct SpriteNode *)&part->offs;
     anchor = (struct LayoutOffsets *)((u8 *)part->unk38 + 0xC);
     baseX = node->x - 0xE00;
     targetY = node->y;
@@ -109,7 +110,7 @@ void obj_layout_node_chain(struct ActionObj *obj)
     targetY += 0x100;
     stepY = anchor->unk8 - targetY;
     stepZ = anchor->unkC - baseZ;
-    node = (struct LayoutNode *)((u8 *)obj + 0xC);
+    node = (struct SpriteNode *)&obj->chain;
     if (node != 0)
     {
         accZ = stepZ;

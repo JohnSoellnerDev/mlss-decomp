@@ -7,7 +7,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor_part.h"
-#include "struct/trail_node.h"
+#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
@@ -105,14 +105,6 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         obj->state = (void (*)(struct Actor *))obj_pose_active_idle_arrive;
     }
 }
-
-// TrailNode.flags1B
-struct TrailFlagBits
-{
-    u8 low4 : 4;
-    u8 mode : 2;
-    u8 high : 2;
-};
 
 static inline void pose_set_mode_one(struct Actor *obj)
 {
@@ -433,7 +425,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     struct Actor *owner = obj->owner;
     struct Actor *child;
     struct Actor *trail;
-    struct SpriteNode *node;
+    struct DrawNode *node;
     struct ActorPart *ownerPart;
     s32 dist;
 
@@ -447,8 +439,8 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     ((struct ObjFlags79Bit0 *)trail)->bit0 = 1;
     node = sprite_node_take();
     trail->node = node;
-    node->callback = (void (*))(u32)trail->sprite;
-    node->unk8 = (struct SpriteNode **)(u32)&trail->nodes;
+    node->sprite = trail->sprite;
+    node->chain = &trail->nodes;
     trail->fxLife = 20;
     trail->timer = 1;
     trail->paramA8 = 5;
@@ -479,9 +471,9 @@ void obj_child_trail_update(struct Actor *obj)
 {
     s16 *dx = &obj->dx;
     struct Actor *child;
-    struct TrailNode *node;
-    struct TrailNode *tail;
-    struct TrailNode *head;
+    struct SpriteNode *node;
+    struct SpriteNode *tail;
+    struct SpriteNode *head;
     s32 *left;
     s32 screenX;
     s32 screenY;
@@ -492,7 +484,7 @@ void obj_child_trail_update(struct Actor *obj)
     obj->posY += (*dx * obj->targetY) / 0x4000;
     obj->posZ = obj->posZ * 240 / 256;
     child = obj->child;
-    for (node = (struct TrailNode *)child->node->unk8; node != NULL; node = node->next)
+    for (node = (struct SpriteNode *)child->node->chain; node != NULL; node = node->next)
     {
         if (node->life > 0)
         {
@@ -500,7 +492,7 @@ void obj_child_trail_update(struct Actor *obj)
         }
         if (node->life == 4)
         {
-            ((struct TrailFlagBits *)&node->flags1B)->mode = 1;
+            node->flags.bits.mode = 1;
         }
         tail = node;
     }
@@ -519,7 +511,7 @@ void obj_child_trail_update(struct Actor *obj)
         {
             child->timer++;
             *left = 5;
-            node = (struct TrailNode *)sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
+            node = sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
             node->life = 20;
             tail->next = node;
         }
@@ -527,9 +519,9 @@ void obj_child_trail_update(struct Actor *obj)
     while (child->fxLife == 0 && child->nodes != NULL)
     {
         child->timer--;
-        head = (struct TrailNode *)child->nodes;
-        *(struct TrailNode *)&child->nodes = *head;
-        sprite_node_release((struct SpriteNode *)head);
+        head = child->nodes;
+        *(struct SpriteNode *)&child->nodes = *head;
+        sprite_node_release(head);
     }
     if (child->fxLife == 0)
     {

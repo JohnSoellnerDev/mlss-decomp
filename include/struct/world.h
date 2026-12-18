@@ -214,7 +214,7 @@ struct World
     struct SpriteObj *partsA[2];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
-    struct PopupNode *nodePool;
+    struct PopupNode *nodePool; /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */
     struct Owner *cur;
     struct Menu *menu248;
     void *focus24C;
@@ -296,7 +296,7 @@ struct World
     u16 scrollSpeed;
     u16 scrollProgress;
     u8 filler360[0x364 - 0x360];
-    struct Node *node364;
+    struct DrawNode *node364;
     u8 *marker368;
     struct Widget *obj36C;
     struct TaskNode *digitObj;

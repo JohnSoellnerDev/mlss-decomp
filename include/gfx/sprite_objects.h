@@ -5,7 +5,7 @@
 
 struct Actor;
 struct MapObj;
-struct NodeDesc;
+struct DrawNode;
 struct OamNode;
 struct PartObj;
 struct RasterNode;
@@ -67,11 +67,11 @@ void task_draw_step_a(struct Task *task);
 void task_draw_step_b(struct Task *task);
 void oam_list_rows_a(struct OamNode *row, u32 count, u32 layer);
 void oam_list_rows_b(struct OamNode *row, u32 count);
-struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc);
-struct SpriteNode *sprite_node_take(void);
+struct DrawNode *sprite_node_take_link(struct Actor *actor);
+struct DrawNode *sprite_node_take(void);
 u8 *work_buf_entry_addr(u32 slot);
-u32 sprite_node_release(struct SpriteNode *node);
-struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z);
+struct SpriteNode *sprite_node_release(struct SpriteNode *node);
+struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z);
 struct SpriteNode *sprite_node_alloc_default(void);
 void obj_release_node(struct SpriteObj *obj);
 void obj_detach_active(void *obj);

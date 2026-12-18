@@ -1060,7 +1060,7 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
 void obj_stop_step(struct Actor *obj)
 {
     obj->sprite->unkBA = 0;
-    obj->node = (struct SpriteNode *)place_part_sprite;
+    obj->node = (struct DrawNode *)place_part_sprite;
 }
 
 /* Empty state: the object does nothing each frame until another state replaces it. */
@@ -1537,7 +1537,7 @@ void mark_candidate_pair(struct Actor *obj)
         u8 *flags = &candB->flags81;
         *flags |= 4;
     }
-    obj->node = (struct SpriteNode *)arbitrate_candidates;
+    obj->node = (struct DrawNode *)arbitrate_candidates;
 }
 
 /* Runs the object's step motion. When it's done (returns 0), clears the pose's bit 4, spawns the

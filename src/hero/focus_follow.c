@@ -4,14 +4,14 @@
 #include "global.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
-#include "struct/orbit_node.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
 #include "struct/obj_list_head.h"
 #include "struct/actor_flags77_byte.h"
-#include "struct/trail_node.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
@@ -22,8 +22,6 @@
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
 #include "globals.h"
-#include "struct/child_node.h"
-#include "struct/child_list.h"
 #include "struct/hero_data.h"
 
 
@@ -55,12 +53,6 @@ struct Flags77Packed
     u8 unk7 : 1;
 } __attribute__((packed));
 
-struct OrbitFlags
-{
-    u8 unk0 : 7;
-    u8 bit7 : 1;
-};
-
 struct HeroFlags77Bits
 {
     u8 unk0 : 3;
@@ -82,10 +74,10 @@ struct LayerTileTask
 
 static inline void push_sprite_node(struct Actor *child)
 {
-    struct ChildNode *node = (struct ChildNode *)sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
+    struct SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
 
-    node->next = (struct ChildNode *)child->nodes;
-    child->nodes = (struct SpriteNode *)node;
+    node->next = child->nodes;
+    child->nodes = node;
 }
 
 /* Once action 0x13 (anim_13_fx_then_spawn) is done: sets slots 0x8B and 0x8C, plays action 0x14,
@@ -108,9 +100,9 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         body->child = orbit;
         ((struct HeroFlag0Bits *)&orbit->flags)->bit0 = 1;
         orbit->param9C = 0;
-        orbit->node = (struct SpriteNode *)(struct ChildList *)sprite_node_take();
-        ((struct ChildList *)orbit->node)->sprite = orbit->sprite;
-        ((struct ChildList *)orbit->node)->head = (struct ChildNode *)&orbit->nodes;
+        orbit->node = sprite_node_take();
+        orbit->node->sprite = orbit->sprite;
+        orbit->node->chain = &orbit->nodes;
         orbit->anim = (const u8 *)body->anim;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -137,8 +129,8 @@ static inline s32 orbit_node_angle(s32 i, s32 count)
    ring's band, and the body releases once the radius passes 0xC7. */
 void orbit_nodes_a(struct Actor *body)
 {
-    struct OrbitNode *node;
-    struct OrbitNode *prev;
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
     s32 *cx;
@@ -160,7 +152,7 @@ void orbit_nodes_a(struct Actor *body)
     *timer += 0xC;
     body->param9C += *(s16 *)&HERO_WORK(body)->timing;
     radius = body->param9C / 0x100;
-    node = (struct OrbitNode *)&body->nodes;
+    node = (struct SpriteNode *)&body->nodes;
     prev = node;
     cx = &body->targetX;
     cy = &body->targetY;
@@ -175,7 +167,7 @@ void orbit_nodes_a(struct Actor *body)
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
-            ((struct OrbitFlags *)&node->unk1B)->bit7 = 1;
+            node->flags.bits.hidden = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -184,7 +176,7 @@ void orbit_nodes_a(struct Actor *body)
             {
                 do
                 {
-                    node = (struct OrbitNode *)sprite_node_release((struct SpriteNode *)node);
+                    node = sprite_node_release(node);
                 } while (node != 0);
             }
             break;
@@ -278,9 +270,9 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         orbit = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->param9C = 0;
-        orbit->node = (struct SpriteNode *)(struct ChildList *)sprite_node_take();
-        ((struct ChildList *)orbit->node)->sprite = orbit->sprite;
-        ((struct ChildList *)orbit->node)->head = (struct ChildNode *)&orbit->nodes;
+        orbit->node = sprite_node_take();
+        orbit->node->sprite = orbit->sprite;
+        orbit->node->chain = &orbit->nodes;
         orbit->anim = (const u8 *)body->anim;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -299,8 +291,8 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
 // radius passes 0xC7.
 void orbit_nodes_b(struct Actor *body)
 {
-    struct OrbitNode *node;
-    struct OrbitNode *prev;
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
     s32 *base;
@@ -323,7 +315,7 @@ void orbit_nodes_b(struct Actor *body)
     *timer += 0x19;
     body->param9C += *(s16 *)&HERO_WORK(body)->timing;
     radius = body->param9C / 0x100;
-    node = (struct OrbitNode *)&body->nodes;
+    node = (struct SpriteNode *)&body->nodes;
     prev = node;
     cx = &body->targetX;
     cy = &body->targetY;
@@ -339,7 +331,7 @@ void orbit_nodes_b(struct Actor *body)
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
-            ((struct OrbitFlags *)&node->unk1B)->bit7 = 1;
+            node->flags.bits.hidden = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -348,7 +340,7 @@ void orbit_nodes_b(struct Actor *body)
             {
                 do
                 {
-                    node = (struct OrbitNode *)sprite_node_release((struct SpriteNode *)node);
+                    node = sprite_node_release(node);
                 } while (node != 0);
             }
             break;
@@ -438,9 +430,9 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         orbit = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->param9C = 0;
-        orbit->node = (struct SpriteNode *)(struct ChildList *)sprite_node_take();
-        ((struct ChildList *)orbit->node)->sprite = orbit->sprite;
-        ((struct ChildList *)orbit->node)->head = (struct ChildNode *)&orbit->nodes;
+        orbit->node = sprite_node_take();
+        orbit->node->sprite = orbit->sprite;
+        orbit->node->chain = &orbit->nodes;
         orbit->anim = (const u8 *)body->anim;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -459,8 +451,8 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
 // radius passes 0xC7.
 void orbit_nodes_c(struct Actor *body)
 {
-    struct OrbitNode *node;
-    struct OrbitNode *prev;
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
     s32 *base;
@@ -483,7 +475,7 @@ void orbit_nodes_c(struct Actor *body)
     *timer += 0x19;
     body->param9C += *(s16 *)&HERO_WORK(body)->timing;
     radius = body->param9C / 0x100;
-    node = (struct OrbitNode *)&body->nodes;
+    node = (struct SpriteNode *)&body->nodes;
     prev = node;
     cx = &body->targetX;
     cy = &body->targetY;
@@ -499,7 +491,7 @@ void orbit_nodes_c(struct Actor *body)
         node->y = *cy + prod / 2;
         if (node->y > 0x8C00)
         {
-            ((struct OrbitFlags *)&node->unk1B)->bit7 = 1;
+            node->flags.bits.hidden = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -508,7 +500,7 @@ void orbit_nodes_c(struct Actor *body)
             {
                 do
                 {
-                    node = (struct OrbitNode *)sprite_node_release((struct SpriteNode *)node);
+                    node = sprite_node_release(node);
                 } while (node != 0);
             }
             break;
@@ -928,8 +920,8 @@ typedef void (*BodyFunc)(struct Actor *);
 void spawn_trail_part(struct Actor *body)
 {
     struct Actor *trail;
-    void **node;
-    void *head;
+    struct SpriteNode *node;
+    struct SpriteNode *head;
     s32 i;
 
     if (body->sprite->flags.byte & 0x8) {
@@ -946,10 +938,10 @@ void spawn_trail_part(struct Actor *body)
         trail->dx = 0;
         for (i = 0; i < 19; i++)
         {
-            node = (void **)sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
-            head = (void **)trail->nodes;
-            *node = head;
-            trail->nodes = (struct SpriteNode *)node;
+            node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
+            head = trail->nodes;
+            node->next = head;
+            trail->nodes = node;
         }
         trail->state = (void (*)(struct Actor *))trail_follow_partner;
         body->state = (void (*)(struct Actor *))begin_tile_update;
@@ -963,8 +955,8 @@ void spawn_trail_part(struct Actor *body)
    when the radius reaches the partner's distance, and is released once the radius passes 0xC7. */
 void trail_follow_partner(struct Actor *body)
 {
-    struct TrailNode *node;
-    struct TrailNode *prev;
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
     s32 *centerX;
@@ -981,7 +973,7 @@ void trail_follow_partner(struct Actor *body)
     *radiusSpeed += 0x14;
     body->param9C += body->dx;
     radius = body->param9C / 0x100;
-    node = (struct TrailNode *)&body->nodes;
+    node = (struct SpriteNode *)&body->nodes;
     prev = node;
     centerX = &body->targetX;
     centerY = &body->targetY;
@@ -998,7 +990,7 @@ void trail_follow_partner(struct Actor *body)
             {
                 do
                 {
-                    node = (struct TrailNode *)sprite_node_release((struct SpriteNode *)node);
+                    node = sprite_node_release(node);
                 } while (node != 0);
             }
             break;

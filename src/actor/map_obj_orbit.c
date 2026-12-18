@@ -5,9 +5,9 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/map_obj.h"
-#include "struct/chain_node.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/actor.h"
-#include "struct/trail_node.h"
 #include "struct/sprite.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -254,8 +254,8 @@ void map_obj_action5_spawn(struct MapObj *obj)
     struct MapObj *holder;
     struct MapObj *piece0;
     struct MapObj *piece1;
-    struct ChainNode *node;
-    struct ChainNode *tail;
+    struct DrawNode *node;
+    struct SpriteNode *tail;
     s32 pattern;
     s32 i;
 
@@ -321,14 +321,14 @@ void map_obj_action5_spawn(struct MapObj *obj)
             break;
         }
 
-        tail = (struct ChainNode *)&head->chain0C;
-        node = (struct ChainNode *)sprite_node_take();
+        tail = (struct SpriteNode *)&head->chain0C;
+        node = sprite_node_take();
         head->node4 = node;
-        node->x = (s32)head->pose;
-        node->y = (s32)(&head->chain0C);
+        node->sprite = (struct Sprite *)head->pose;
+        node->chain = &head->chain0C;
         for (i = 0; i < 11; i++)
         {
-            tail->next = (struct ChainNode *)sprite_node_alloc(head->posX, head->posY, head->posH);
+            tail->next = sprite_node_alloc(head->posX, head->posY, head->posH);
             tail = tail->next;
         }
         tail->next = NULL;
@@ -857,7 +857,7 @@ void map_obj_drift_x(struct Actor *obj)
 void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt)
 {
     s32 screen[3];
-    struct TrailNode *node;
+    struct SpriteNode *node;
     s32 i;
     s32 spread;
     s32 ringY;
@@ -887,7 +887,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
     obj->child->posX = cx;
     obj->child->posY = cy;
     obj->child->posZ = 0;
-    for (node = (struct TrailNode *)&obj->nodes, i = 0; node != NULL; node = node->next, i++)
+    for (node = (struct SpriteNode *)&obj->nodes, i = 0; node != NULL; node = node->next, i++)
     {
         nodeAngle = (angle + (i << 8) / 11) & 0xFF;
 
@@ -898,7 +898,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
         nodeH = (gSineTable[nodeAngle] / 0x40) * radius + ch;
         node->x = nodeX;
         node->y = nodeY;
-        node->h = nodeH;
+        node->z = nodeH;
     }
 }
 

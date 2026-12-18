@@ -19,6 +19,7 @@
 #include "struct/frame_obj.h"
 #include "struct/sys.h"
 #include "struct/chain_node.h"
+#include "struct/sprite_node.h"
 #include "struct/stream_obj.h"
 #include "struct/owner_obj.h"
 #include "struct/scroll_obj.h"
@@ -558,23 +559,12 @@ struct NodeFxHeader
     s16 duration; /* frames to run, 0: until the nodes are gone */
 };
 
-/* One sprite node of a node effect: a point drawn as an 8x8 OAM entry. */
-struct FxNode
-{
-    struct FxNode *next;
-    s32 x;
-    s32 y;
-    s32 depth;
-    u8 filler10[0x16 - 0x10];
-    s16 alive;
-};
-
 /* A node effect (effect_obj_frame): spawns its nodes, moves them and draws them around (x, y, h). */
 struct NodeFxObj
 {
     u8 filler0[4];
     u32 callback;
-    struct FxNode *nodes;
+    struct SpriteNode *nodes; /* its points, each drawn as an 8x8 OAM entry */
     struct NodeFxHeader *script;
     s16 toSpawn;
     s16 x;
@@ -2040,9 +2030,8 @@ void start_obj_frame(struct FrameObj *obj)
     obj->callback = (u32)effect_obj_frame;
 }
 
-extern s32 (*gNodeSpawnFns[])(struct FxNode *node, u16 *data, struct NodeFxObj *obj);
-extern void (*gNodeUpdateFns[])(struct FxNode *node, u16 *data, struct NodeFxObj *obj);
-struct SpriteNode;
+extern s32 (*gNodeSpawnFns[])(struct SpriteNode *node, u16 *data, struct NodeFxObj *obj);
+extern void (*gNodeUpdateFns[])(struct SpriteNode *node, u16 *data, struct NodeFxObj *obj);
 void effect_obj_frame(struct NodeFxObj *obj)
 {
     u16 *oam;
@@ -2051,9 +2040,9 @@ void effect_obj_frame(struct NodeFxObj *obj)
     u32 mode;
     s32 pos[3];
     s32 ret;
-    struct FxNode *node;
-    struct FxNode *prev;
-    struct FxNode *next;
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
+    struct SpriteNode *next;
     s32 depth;
     s32 x;
     s32 y;
@@ -2068,9 +2057,9 @@ void effect_obj_frame(struct NodeFxObj *obj)
         node = obj->nodes;
         while (node != NULL)
         {
-            struct FxNode *nx = node->next;
+            struct SpriteNode *nx = node->next;
 
-            sprite_node_release((struct SpriteNode *)node);
+            sprite_node_release(node);
             node = nx;
         }
         if (((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)((u8 *)gWorld))->lo4 != 0
@@ -2104,10 +2093,10 @@ void effect_obj_frame(struct NodeFxObj *obj)
     ret = -1;
     while (obj->toSpawn != 0)
     {
-        struct FxNode *added;
+        struct SpriteNode *added;
 
         obj->toSpawn--;
-        added = (struct FxNode *)sprite_node_alloc_default();
+        added = sprite_node_alloc_default();
         added->next = obj->nodes;
         obj->nodes = added;
         if (ret < 0)
@@ -2121,11 +2110,11 @@ void effect_obj_frame(struct NodeFxObj *obj)
     for (node = obj->nodes; node != NULL; node = next)
     {
         next = node->next;
-        if (node->alive != 0)
+        if (node->life != 0)
         {
             prev = node;
             gNodeUpdateFns[(s16)kind](node, script, obj);
-            depth = node->depth + 0x8000;
+            depth = node->z + 0x8000;
         }
         else
         {
@@ -2134,7 +2123,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 prev->next = next;
             else
                 obj->nodes = next;
-            sprite_node_release((struct SpriteNode *)node);
+            sprite_node_release(node);
             continue;
         }
         /* skip nodes behind the camera or too far away */

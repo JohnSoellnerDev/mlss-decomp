@@ -4,8 +4,8 @@
 #include "global.h"
 
 struct ActorPart;
-struct ScrollNode;
-struct SpriteDesc;
+struct DrawNode;
+struct SpriteNode;
 struct SpriteEntry;
 
 /* A pool object of the bros link attacks (link_anim): shots, hit checks and their children.
@@ -28,9 +28,9 @@ union LinkShotFlags79Byte
 struct LinkShot
 {
     u8 filler0[0x4];
-    struct SpriteDesc *desc;
+    struct DrawNode *node;
     struct SpriteEntry *entry;
-    struct ScrollNode *list; /* trail: past y values, one per node */
+    struct SpriteNode *list; /* trail: past y values, one per node */
     s32 unk10;               /* y, 1/256 px */
     s32 unk14;
     s32 unk18;

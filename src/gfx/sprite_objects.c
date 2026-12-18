@@ -22,6 +22,7 @@
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
 #include "struct/sprite.h"
+#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/obj_list_head.h"
 #include "struct/part_template.h"
@@ -1453,12 +1454,6 @@ struct Lo77
     u8 hi5 : 5;
 };
 
-struct Lo5
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-};
-
 struct Bits13
 {
     u8 lo2 : 2;
@@ -1472,14 +1467,6 @@ struct Bits76
     u8 lo3 : 3;
     u8 mid3 : 3;
     u8 hi2 : 2;
-};
-
-struct NodeDesc
-{
-    u32 unk0;
-    struct SpriteNode *node;
-    u32 value;
-    u32 unkC;
 };
 
 struct DispObj
@@ -2391,34 +2378,35 @@ void oam_list_rows_b(struct OamNode *row, u32 count)
     }
 }
 
-struct SpriteNode *sprite_node_take_link(struct NodeDesc *desc)
+struct DrawNode *sprite_node_take_link(struct Actor *actor)
 {
     struct SpriteState *state;
-    struct SpriteNode *node;
+    struct DrawNode *node;
 
-    /* Takes a node off the free list, moves it to the used list, and links it to desc and its value. */
+    /* Takes a node off the free list, moves it to the used list, and links it to the actor: its sprite
+       drawn at the actor and each node of its chain. */
     state = (struct SpriteState *)gWorld;
     node = state->nodeFree;
     state->nodeFree = node->next;
     node->next = state->nodeUsed;
     state->nodeUsed = node;
-    ((struct Lo5 *)&node->z)->lo5 = 0;
-    desc->node = node;
-    node->callback = (void (*)(void *))desc->value;
-    node->unk8 = (struct SpriteNode **)(u32)&desc->unkC;
+    node->layer = 0;
+    actor->node = node;
+    node->sprite = actor->sprite;
+    node->chain = &actor->nodes;
     return node;
 }
 
-/* Takes the first node off the free list, pushes it onto the used list, clears its low 5 flag bits and returns it. */
-struct SpriteNode *sprite_node_take(void)
+/* Takes the first node off the free list, pushes it onto the used list, clears its layer and returns it. */
+struct DrawNode *sprite_node_take(void)
 {
     struct SpriteState *state = (struct SpriteState *)gWorld;
-    struct SpriteNode *node = state->nodeFree;
+    struct DrawNode *node = state->nodeFree;
 
     state->nodeFree = node->next;
     node->next = state->nodeUsed;
     state->nodeUsed = node;
-    ((struct Lo5 *)&node->z)->lo5 = 0;
+    node->layer = 0;
     return node;
 }
 
@@ -2433,27 +2421,27 @@ u8 *work_buf_entry_addr(u32 slot)
 
 /* Returns node to the front of the world's node pool. Hands back the link node carried, so a caller can
    walk on through a chain it was releasing. Does nothing for NULL. */
-u32 sprite_node_release(struct SpriteNode *node)
+struct SpriteNode *sprite_node_release(struct SpriteNode *node)
 {
-    s32 rest;
+    struct SpriteNode *rest;
 
     if (node == NULL)
-        return 0;
-    rest = (s32)node->next;
+        return NULL;
+    rest = node->next;
     node->next = (struct SpriteNode *)gWorld->nodePool;
     ((struct SpriteState *)gWorld)->nodePool = node;
     return rest;
 }
 
 /* Takes a node from the world's free pool, clears its 0x1C-byte block through the RAM routine table, and stores the position (x, y, z) in it. */
-struct SpriteNode *sprite_node_alloc(u32 x, u32 y, u32 z)
+struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
     struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
 
     ((struct SpriteState *)gWorld)->nodePool = node->next;
-    ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
-    node->callback = (void (*)(void *))x;
-    node->unk8 = (struct SpriteNode **)y;
+    ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, sizeof(struct SpriteNode));
+    node->x = x;
+    node->y = y;
     node->z = z;
     return node;
 }
@@ -2465,7 +2453,7 @@ struct SpriteNode *sprite_node_alloc_default(void)
     struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
 
     ((struct SpriteState *)gWorld)->nodePool = node->next;
-    ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, 0x1C);
+    ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, sizeof(struct SpriteNode));
     return node;
 }
 
@@ -2941,7 +2929,7 @@ void run_task_list(struct TaskNode **list)
 
         if (node->fn != 0)
         {
-            ((void (*)(struct TaskNode *))node->fn)(node);
+            node->fn(node);
         }
         if (node->fn != 0)
         {

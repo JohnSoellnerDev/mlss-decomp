@@ -3,11 +3,11 @@
 
 #include "global.h"
 #include "struct/sprite.h"
+#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sprite_entry.h"
-#include "struct/orbit_node.h"
 #include "system/ram_routines.h"
 #include "actor/ellipse_group.h"
 #include "effect/particle_points.h"
@@ -60,7 +60,7 @@ extern s8 gScriptA[];
 void build_part_chain(struct Actor *body)
 {
     struct Actor *part;
-    struct SpriteNode *chainHead;
+    struct DrawNode *chainHead;
     struct SpriteNode *node;
     struct SpriteNode **link;
     s32 i;
@@ -83,8 +83,8 @@ void build_part_chain(struct Actor *body)
         link = &part->nodes;
         chainHead = sprite_node_take();
         part->node = chainHead;
-        chainHead->callback = (void (*))part->sprite;
-        chainHead->unk8 = link;
+        chainHead->sprite = part->sprite;
+        chainHead->chain = link;
         for (i = 0; i < 8; i++)
         {
             node = sprite_node_alloc(part->posX, part->posY, part->posZ);
@@ -407,32 +407,19 @@ void land_group_with_effect(struct Actor *body)
     }
 }
 
-struct OrbitFlagBits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
 struct BodyFlag0Bits
 {
     u8 bit0 : 1;
     u8 hi : 7;
 };
 
-/* A body's trail of sprite nodes (sprite_node_take). */
-struct NodeList
-{
-    u8 filler0[4];
-    struct SpriteEntry *sprite;
-    struct OrbitNode *head;
-};
 extern u8 gEllipseStepScript[];
 
 void set_motion_from_value(struct Actor *body, u32 value);
 
 void place_chain_nodes(struct Actor *body)
 {
-    struct OrbitNode *node;
+    struct SpriteNode *node;
     struct Actor *owner;
     struct Actor *other;
     s32 progress;
@@ -446,7 +433,7 @@ void place_chain_nodes(struct Actor *body)
     s32 step;
     register s32 i asm("r5");
 
-    node = (struct OrbitNode *)&body->nodes;
+    node = (struct SpriteNode *)&body->nodes;
     owner = &(body->part)->body;
     other = owner->child;
     other->rate += 6;
@@ -469,7 +456,7 @@ void place_chain_nodes(struct Actor *body)
     {
         node->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
         node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->height = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
+        node->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
         node = node->next;
         step--;
     } while (--i >= 0);
@@ -493,7 +480,7 @@ void place_chain_nodes(struct Actor *body)
     {
         node->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * step, 5) + ofsX + owner->posX;
         node->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dy - ofsY) * i, 5) + ofsY + owner->posY;
-        node->height = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
+        node->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 5) + owner->posZ + 0x2000;
         node = node->next;
         step--;
     } while (--i >= 0);
@@ -510,8 +497,8 @@ void build_twin_part_chain(struct Actor *body)
     s32 *angle;
     s32 *radius;
     struct SpriteEntry *sprite;
-    struct NodeList *list;
-    struct OrbitNode *node;
+    struct DrawNode *list;
+    struct SpriteNode *node;
     s32 i;
 
     if (((struct SpriteEntry *)body->sprite)->flags & 8)
@@ -551,24 +538,24 @@ void build_twin_part_chain(struct Actor *body)
         sprite = (struct SpriteEntry *)trail->sprite;
         sprite->unk6 = 4;
         sprite->unk4 = 4;
-        node = (struct OrbitNode *)&trail->nodes;
-        list = (struct NodeList *)sprite_node_take();
-        trail->node = (struct SpriteNode *)list;
-        list->sprite = (struct SpriteEntry *)trail->sprite;
-        list->head = node;
+        node = (struct SpriteNode *)&trail->nodes;
+        list = sprite_node_take();
+        trail->node = list;
+        list->sprite = trail->sprite;
+        list->chain = &trail->nodes;
         for (i = 1; i < 20; i++)
         {
             /* flag every node whose index is not a multiple of 10 (% through the IWRAM routine) */
             if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(i - 1, 10) != 0)
-                ((struct OrbitFlagBits *)&node->unk1B)->bit7 = 1;
+                node->flags.bits.hidden = 1;
             if (i < 10)
-                node->next = (struct OrbitNode *)sprite_node_alloc(partA->posX, partA->posY, partA->posZ);
+                node->next = sprite_node_alloc(partA->posX, partA->posY, partA->posZ);
             else
-                node->next = (struct OrbitNode *)sprite_node_alloc(partB->posX, partB->posY, partB->posZ);
+                node->next = sprite_node_alloc(partB->posX, partB->posY, partB->posZ);
             node = node->next;
         }
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(19, 10) != 0)
-            ((struct OrbitFlagBits *)&node->next->unk1B)->bit7 = 1;
+            node->next->flags.bits.hidden = 1;
         node->next = NULL;
         body->state = (void (*))(u32)end_anim_when_active;
     }
@@ -822,7 +809,7 @@ void place_members_on_orbit(struct Actor *body)
 {
     u32 n;
     struct Actor *leader;
-    struct OrbitNode *node;
+    struct SpriteNode *node;
     s32 *radius;
     s32 *angle;
     const s16 *cosTab;
@@ -834,13 +821,13 @@ void place_members_on_orbit(struct Actor *body)
 
     leader = body->part->body.child;
     n = 0;
-    node = (struct OrbitNode *)((u8 *)body->child + 0xC);
+    node = (struct SpriteNode *)&body->child->nodes;
     while (node != NULL)
     {
         /* n % 5 */
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(n, 5) == 0)
         {
-            ((struct OrbitFlagBits *)&node->unk1B)->bit7 = ((struct OrbitFlagBits *)&node->unk1B)->bit7 ^ 1;
+            node->flags.bits.hidden ^= 1;
         }
         if (n == 9)
         {

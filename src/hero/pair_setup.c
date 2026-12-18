@@ -18,29 +18,13 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/child_node.h"
-#include "struct/child_list.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/map_entry.h"
 #include "struct/hero_data.h"
 
 
 
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    s32 x;
-    s32 y;
-    s32 z;
-    s16 vx;
-    s16 vy;
-    u16 vz;
-};
-
-struct SlotList
-{
-    u8 filler0[0x8];
-    struct SpriteNode *head;
-};
 
 
 
@@ -298,7 +282,7 @@ void spawn_child_on_visible(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
         child->flags78 = child->flags78 & 0x1F;
         obj->child = child;
-        sprite_node_take_link((struct NodeDesc *)child);
+        sprite_node_take_link(child);
         mode = child->mode & 6;
         if (mode == 2 || mode == 4) {
             child->state = sprite_nodes_fall;
@@ -489,7 +473,7 @@ void start_random_handle(struct Actor *obj)
 void sprite_nodes_fall(struct Actor *actor)
 {
   s32 height;
-  struct SpriteNode *prev = ((struct SlotList *)actor->node)->head;
+  struct SpriteNode *prev = (struct SpriteNode *)actor->node->chain;
   struct SpriteNode *particle;
   next:
   particle = prev->next;
@@ -500,7 +484,7 @@ void sprite_nodes_fall(struct Actor *actor)
   }
   particle->x += particle->vx;
   particle->y += particle->vy;
-  height = (particle->z += (s16) particle->vz);
+  height = (particle->z += particle->vz);
   particle->vz -= 0x66;
   if (((height - 1) + 1) > 0)
   {
@@ -510,11 +494,11 @@ void sprite_nodes_fall(struct Actor *actor)
   particle->z = 0;
   particle->vx /= 2;
   particle->vy /= 2;
-  particle->vz = (-((s16) particle->vz)) / 2;
-  if (((s16) particle->vz) <= 0xFF)
+  particle->vz = -particle->vz / 2;
+  if (particle->vz <= 0xFF)
   {
     particle->z = 0;
-    prev->next = (struct SpriteNode *)sprite_node_release(particle);
+    prev->next = sprite_node_release(particle);
   }
   goto next;
 }
@@ -545,7 +529,7 @@ void spawn_fall_particle(struct Actor *obj)
         coin->vy = 0x4C - rand_below(0x99, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
         coin->vz += 0x280;
-        head = ((struct SlotList *)obj->child->node)->head;
+        head = (struct SpriteNode *)obj->child->node->chain;
         coin->next = head->next;
         head->next = coin;
         set_slot_value(0x2C, -1);
@@ -648,7 +632,7 @@ void hero_motion_done(struct Actor *body)
  * clears obj->child and ends this state (state 0). Otherwise waits. */
 void child_release_when_empty(struct Actor *obj)
 {
-    if (((struct SlotList *)obj->child->node)->head->next == 0) {
+    if (*obj->child->node->chain == NULL) {
         obj_release((struct PoolObj *)obj->child);
         obj->child = 0;
         obj->state = 0;
@@ -810,7 +794,7 @@ void follow_spawn_child(struct Actor *body)
         sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
         child->flags78 &= 0x1F;
         body->child = child;
-        sprite_node_take_link((struct NodeDesc *)child);
+        sprite_node_take_link(child);
         childMode = child->mode & 6;
         if (childMode == 2 || childMode == 4)
         {
@@ -1136,8 +1120,8 @@ void end_hero_follow(struct Actor *body)
 void drop_child_when_empty(struct Actor *body)
 {
     struct Actor *child = body->child;
-    struct ChildNode *head = ((struct ChildList *)child->node)->head;
-    struct ChildNode *afterHead = head->next;
+    struct SpriteNode *head = (struct SpriteNode *)child->node->chain;
+    struct SpriteNode *afterHead = head->next;
 
     if (afterHead == 0)
     {

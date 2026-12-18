@@ -31,8 +31,8 @@ struct SpriteState
     struct SpriteObj *partsByUnit[10];
     struct SpriteObj *partsB[2];
     struct SpriteObj *partsA[2];
-    struct SpriteNode *nodeFree;
-    struct SpriteNode *nodeUsed;
+    struct DrawNode *nodeFree;
+    struct DrawNode *nodeUsed;
     struct SpriteNode *nodePool;
     void *unk244;
     void *display;

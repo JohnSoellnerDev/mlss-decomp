@@ -23,15 +23,6 @@ struct ActionBit6
     u8 high : 1;
 };
 
-struct ActorDesc
-{
-    u8 filler0[0x4];
-    struct Sprite *pose;
-    void *node;
-    u8 order;
-    u8 fillerD[0x3];
-};
-
 struct ActorFlagByte
 {
     u8 bit0 : 1;
@@ -659,12 +650,6 @@ struct Lo4Bits
     u8 b23 : 2;
     u8 rest : 4;
 };
-
-struct Lo5Bits
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
 
 /* A 7-bit field in the low bits of a byte. */
 struct Lo7Bits

@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/sprite_flag_bits.h"
+#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/body_ground.h"
 #include "struct/actor.h"
@@ -22,7 +23,6 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
 #include "globals.h"
-#include "struct/part_node.h"
 
 
 #define ACTOR_SPRITE_ANIM_DONE 8 // ActorSprite.flags: the current animation has finished
@@ -167,9 +167,9 @@ void timed_child_effects(struct Actor *body)
 void spawn_twelve_parts(struct Actor *body)
 {
     struct Actor *child;
-    struct PartNode *prev;
-    struct PartNode *node;
-    struct SpriteNode *headNode;
+    struct SpriteNode *prev;
+    struct SpriteNode *node;
+    struct DrawNode *headNode;
     u8 *flagsPtr;
     s32 flags;
     s32 i;
@@ -192,14 +192,14 @@ void spawn_twelve_parts(struct Actor *body)
         *flagsPtr = flags;
         sprite_set_action((struct SpriteObj *)child, 0, 0, 0);
         ((struct SpriteFlagBits *)&((struct ActorSprite *)child->sprite)->flags)->mode = 1;
-        prev = (struct PartNode *)&child->nodes;
+        prev = (struct SpriteNode *)&child->nodes;
         headNode = sprite_node_take();
         child->node = headNode;
-        headNode->callback = (void (*))child->sprite;
-        headNode->unk8 = &child->nodes;
+        headNode->sprite = child->sprite;
+        headNode->chain = &child->nodes;
         for (i = 0; i < 12; i++)
         {
-            node = (struct PartNode *)sprite_node_alloc(child->posX, child->posY, child->posZ);
+            node = sprite_node_alloc(child->posX, child->posY, child->posZ);
             prev->next = node;
             prev = node;
         }
@@ -448,7 +448,7 @@ void arrange_child_nodes(struct Actor *body)
 {
     s32 angle;
     struct Actor *child;
-    struct PartNode *node;
+    struct SpriteNode *node;
     s16 *cosTable;
     s32 baseX;
     s32 baseY;
@@ -468,7 +468,7 @@ void arrange_child_nodes(struct Actor *body)
     dx = -(cosTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dy = (gSineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dz = 0;
-    for (node = (struct PartNode *)&child->nodes, step = 1; node != NULL; node = node->next, step += 2)
+    for (node = (struct SpriteNode *)&child->nodes, step = 1; node != NULL; node = node->next, step += 2)
     {
         node->x = baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, 0x18);
         node->y = baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, 0x18);

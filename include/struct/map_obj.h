@@ -6,9 +6,9 @@
 struct MapObj
 {
     u8 filler0[0x4 - 0x0];
-    struct ChainNode *node4;
+    struct DrawNode *node4;
     struct MapPose *pose;
-    struct ChainNode *chain0C;
+    struct SpriteNode *chain0C;
     s32 posX;
     s32 posY;
     s32 posH; /* class pointer, gMapObjClass once released */

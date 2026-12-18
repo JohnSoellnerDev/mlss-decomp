@@ -11,6 +11,8 @@
 #include "struct/part.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/pose_flag_bits.h"
 #include "actor/actor_candidates.h"
@@ -203,15 +205,6 @@ struct Template
     const u8 *anim;
 };
 
-// The sprite node an actor draws with (sprite_node_take).
-struct Oam
-{
-    struct Oam *next;
-    struct Sprite *pose;
-    void **link;
-    u8 index : 5;
-    u8 unkC_5 : 3;
-};
 
 struct AffineSet
 {
@@ -232,7 +225,7 @@ static inline struct AffineSet *oam_affine_group_of(struct Actor *obj)
     u32 bank = gSys.oamBank;
     u32 off;
     bank <<= 10;
-    off = (((struct Oam *)obj->node)->index << 5) + (u32)&gSys.oam;
+    off = (obj->node->layer << 5) + (u32)&gSys.oam;
     return (struct AffineSet *)(bank + off);
 }
 
@@ -582,8 +575,8 @@ void wait_then_spawn_traveler(struct Actor *obj)
     u16 stepBefore;
     struct Actor *traveler;
     struct ActorPart *ownerData;
-    void **node;
-    void **link;
+    struct SpriteNode *node;
+    struct SpriteNode **link;
     u16 *timer;
     s32 *targetX;
     s32 *targetY;
@@ -609,22 +602,22 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler->paramA0 = obj->paramA0;
         traveler->paramA4 = obj->paramA4;
         traveler->paramA8 = obj->paramA8;
-        sprite_node_take_link((struct NodeDesc *)traveler);
-        ((struct Oam *)traveler->node)->index = gWorld->affine.bits.affineNext--;
+        sprite_node_take_link(traveler);
+        traveler->node->layer = gWorld->affine.bits.affineNext--;
 
         timer = &obj->timer;
         targetX = &obj->targetX;
         targetY = &obj->targetY;
         targetH = &obj->targetZ;
 
-        link = (void **)&traveler->nodes;
+        link = &traveler->nodes;
         for (i = 0; i < 11; i++)
         {
-            node = (void **)sprite_node_alloc(traveler->posX, traveler->posY, traveler->posZ);
+            node = sprite_node_alloc(traveler->posX, traveler->posY, traveler->posZ);
             *link = node;
-            link = node;
+            link = &node->next;
         }
-        *link = 0;
+        *link = NULL;
         traveler->state = travel_then_spawn_home;
 
         ownerData = obj->owner->part;
@@ -716,9 +709,9 @@ void wait_then_spawn_walker(struct Actor *obj)
     u16 *counter;
     u16 before;
     struct Actor *walker;
-    struct Oam *head;
-    void **node;
-    void **link;
+    struct DrawNode *head;
+    struct SpriteNode *node;
+    struct SpriteNode **link;
     struct ActorPart *firstData;
     struct ActorPart *secondData;
     struct ActorPart *ownerData;
@@ -749,21 +742,21 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->paramA0 = obj->paramA0;
         walker->paramA4 = obj->paramA4;
         walker->paramA8 = obj->paramA8;
-        link = (void **)&walker->nodes;
-        head = (struct Oam *)sprite_node_take();
-        walker->node = (struct SpriteNode *)head;
-        head->pose = walker->sprite;
-        head->link = link;
-        head->index = gWorld->affine.bits.affineNext--;
+        link = &walker->nodes;
+        head = sprite_node_take();
+        walker->node = head;
+        head->sprite = walker->sprite;
+        head->chain = link;
+        head->layer = gWorld->affine.bits.affineNext--;
 
-        link = (void **)&walker->nodes;
+        link = &walker->nodes;
         for (i = 0; i < 11; i++)
         {
-            node = (void **)sprite_node_alloc(walker->posX, walker->posY, walker->posZ);
+            node = sprite_node_alloc(walker->posX, walker->posY, walker->posZ);
             *link = node;
-            link = node;
+            link = &node->next;
         }
-        *link = 0;
+        *link = NULL;
         walker->state = walk_then_spawn_home;
 
         firstData = obj->owner->part;

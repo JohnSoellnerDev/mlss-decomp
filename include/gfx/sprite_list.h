@@ -9,6 +9,7 @@ struct PoolRecord;
 struct Sprite;
 struct SpriteEntry;
 struct SpriteNode;
+struct TaskNode;
 
 /* Sprite nodes and object pool: per-frame sprite updates, slot allocation, object spawn and release, and OAM output of active parts. */
 
@@ -18,8 +19,8 @@ void update_sprite_list(void);
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
 void release_object(struct SpriteEntry *obj);
 u32 place_from_table(s32 slot, s32 mode, s32 flag);
-void alloc_slot_for_node(struct SpriteNode *task);
-void alloc_slot_refresh_for_node(struct SpriteNode *task);
+void alloc_slot_for_node(struct TaskNode *task);
+void alloc_slot_refresh_for_node(struct TaskNode *task);
 void refresh_slots_for_mask(struct Sprite *ent, s32 mode);
 void sprite_entry_update(struct Sprite *ent);
 void obj_bind_slots(struct PoolRecord *rec);

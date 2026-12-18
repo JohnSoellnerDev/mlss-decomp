@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/sprite_flag_bits.h"
 #include "struct/world.h"
+#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -20,7 +21,6 @@
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "globals.h"
-#include "struct/part_node.h"
 
 
 static inline void *world_focus(struct World *world)
@@ -349,8 +349,8 @@ void float_parts_spawn_part_child(struct Actor *body)
         *((u8 *)child + 0x79) |= 1; /* child->flags */
         child->param9C = 0;
         child->node = sprite_node_take();
-        child->node->callback = (void (*))child->sprite;
-        child->node->unk8 = &child->nodes;
+        child->node->sprite = child->sprite;
+        child->node->chain = &child->nodes;
         child->anim = body->anim;
         child->owner = body->owner;
         child->targetX = child->posX;
@@ -382,8 +382,8 @@ typedef void (*BodyFunc)(struct Actor *body);
  * body alive, and when the heroes' link is due at this height the partner (or its candidate) is linked to it. */
 void orbit_parts_falling(struct Actor *body)
 {
-    struct PartNode *part;
-    struct PartNode *prev;
+    struct SpriteNode *part;
+    struct SpriteNode *prev;
     struct Actor *partner;
     struct Actor *cand;
     struct ActorPart *cand_data;
@@ -400,7 +400,7 @@ void orbit_parts_falling(struct Actor *body)
     body->dx += 0x23;
     body->param9C += body->dx;
     height_px = (s32)body->param9C / 0x100;
-    part = (struct PartNode *)&body->nodes;
+    part = (struct SpriteNode *)&body->nodes;
     prev = part;
     on_screen = 0;
     part_index = 0;
@@ -420,7 +420,7 @@ void orbit_parts_falling(struct Actor *body)
         part->y = y;
         if (y > 0x9600)
         {
-            ((struct ByteBit7 *)&part->flags1B)->bit7 = 1;
+            part->flags.bits.hidden = 1;
         }
         // Landed on the floor: cut the list here and release the rest of the parts.
         if (part->y <= 0x4000)
@@ -430,7 +430,7 @@ void orbit_parts_falling(struct Actor *body)
             {
                 do
                 {
-                    part = (struct PartNode *)sprite_node_release((struct SpriteNode *)part);
+                    part = sprite_node_release(part);
                 } while (part != 0);
             }
             break;
@@ -498,8 +498,8 @@ void spawn_small_child(struct Actor *body)
         ((struct ByteBit0 *)&orbit->flags)->bit0 = 1;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
-        orbit->node->callback = (void (*))orbit->sprite;
-        orbit->node->unk8 = &orbit->nodes;
+        orbit->node->sprite = orbit->sprite;
+        orbit->node->chain = &orbit->nodes;
         orbit->anim = body->anim;
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
@@ -518,8 +518,8 @@ void spawn_small_child(struct Actor *body)
    meet, and releases the body once no part is on the focus screen. */
 void orbit_parts_gentle(struct Actor *body)
 {
-    struct PartNode *node;
-    struct PartNode *prev;
+    struct SpriteNode *node;
+    struct SpriteNode *prev;
     struct Actor *partner;
     struct Actor *cand;
     struct ActorPart *candData;
@@ -536,7 +536,7 @@ void orbit_parts_gentle(struct Actor *body)
     body->dx += 5;
     body->param9C += body->dx;
     height_px = (s32)body->param9C / 0x100;
-    node = (struct PartNode *)&body->nodes;
+    node = (struct SpriteNode *)&body->nodes;
     prev = node;
     on_screen = 0;
     part_index = 0;
@@ -556,7 +556,7 @@ void orbit_parts_gentle(struct Actor *body)
         node->y = y;
         if (y > 0x9600)
         {
-            ((struct ByteBit7 *)&node->flags1B)->bit7 = 1;
+            node->flags.bits.hidden = 1;
         }
         if (node->y <= 0x4000)
         {
@@ -565,7 +565,7 @@ void orbit_parts_gentle(struct Actor *body)
             {
                 do
                 {
-                    node = (struct PartNode *)sprite_node_release((struct SpriteNode *)node);
+                    node = sprite_node_release(node);
                 } while (node != 0);
             }
             break;

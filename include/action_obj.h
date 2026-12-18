@@ -6,17 +6,9 @@
 #include "struct/action_record.h"
 #include "struct/half_bit0.h"
 #include "struct/half_bit4.h"
-#include "struct/layout_node.h"
 #include "struct/layout_offsets.h"
 #include "struct/action_part.h"
 #include "struct/action_obj.h"
-
-struct SpriteTake
-{
-    u8 filler0[0x04];
-    struct ActionRecord *record;
-    struct LayoutNode *pos;
-};
 
 struct Bits78
 {

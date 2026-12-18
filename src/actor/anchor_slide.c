@@ -7,7 +7,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/flags77_bits.h"
-#include "struct/chain_node.h"
+#include "struct/draw_node.h"
 #include "struct/flags76_bits.h"
 #include "struct/flags79_bit5.h"
 #include "struct/actor_part.h"
@@ -381,7 +381,7 @@ void settle_to_data_target(struct Actor *obj)
    progress are parked off screen (0x100 px). */
 void step_child_chain(struct Actor *obj)
 {
-    struct ChainNode *node = (struct ChainNode *)((u8 *)obj + 0x0C);
+    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
     s32 dX = ((s16)obj->dx << 8) - obj->targetX;
     s32 dY = ((s16)obj->dy << 8) - obj->targetY;
     s32 dH = (((s16)obj->dh + 8) << 8) - obj->targetZ;
@@ -396,7 +396,7 @@ void step_child_chain(struct Actor *obj)
 
             node->x = obj->targetX + (gChainNodeProgressA[i] * dX) / unit;
             node->y = obj->targetY + (gChainNodeProgressA[i] * dY) / unit;
-            node->h = obj->targetZ + (gChainNodeProgressA[i] * dH) / unit;
+            node->z = obj->targetZ + (gChainNodeProgressA[i] * dH) / unit;
             progress = gChainNodeProgressA[i] + 0xC;
             gChainNodeProgressA[i] = progress;
             if ((u16)progress > 0xFF)
@@ -409,7 +409,7 @@ void step_child_chain(struct Actor *obj)
         {
             node->x = 0x10000;
             node->y = 0x10000;
-            node->h = 0x10000;
+            node->z = 0x10000;
         }
         node = node->next;
         i++;
@@ -422,7 +422,7 @@ void step_child_chain(struct Actor *obj)
    back to 0 and obj->timer is set to 1. Nodes with no progress are parked off screen (0x100 px). */
 void step_child_chain_b(struct Actor *obj)
 {
-    struct ChainNode *node = (struct ChainNode *)((u8 *)obj + 0x0C);
+    struct SpriteNode *node = (struct SpriteNode *)&obj->nodes;
     s32 dX = ((s16)obj->dx << 8) - obj->targetX;
     s32 dY = ((s16)obj->dy << 8) - obj->targetY;
     s32 dH = (((s16)obj->dh + 8) << 8) - obj->targetZ;
@@ -437,7 +437,7 @@ void step_child_chain_b(struct Actor *obj)
 
             node->x = obj->targetX + (gChainNodeProgressB[i] * dX) / unit;
             node->y = obj->targetY + (gChainNodeProgressB[i] * dY) / unit;
-            node->h = obj->targetZ + (gChainNodeProgressB[i] * dH) / unit;
+            node->z = obj->targetZ + (gChainNodeProgressB[i] * dH) / unit;
             progress = gChainNodeProgressB[i] + 0xC;
             gChainNodeProgressB[i] = progress;
             if ((u16)progress > 0xFF)
@@ -450,7 +450,7 @@ void step_child_chain_b(struct Actor *obj)
         {
             node->x = 0x10000;
             node->y = 0x10000;
-            node->h = 0x10000;
+            node->z = 0x10000;
         }
         node = node->next;
         i++;
@@ -514,8 +514,8 @@ void spawn_orbit_chain(struct Actor *obj)
     c->owner = obj->owner;
     link = &c->nodes;
     c->node = sprite_node_take();
-    c->node->callback = (void (*))c->sprite;
-    c->node->unk8 = link;
+    c->node->sprite = c->sprite;
+    c->node->chain = link;
     for (i = 0; i < 11; i++)
     {
         node = sprite_node_alloc(c->posX, c->posY, c->posZ);
@@ -543,8 +543,8 @@ void spawn_orbit_chain(struct Actor *obj)
     d->owner = obj->owner;
     link = &d->nodes;
     d->node = sprite_node_take();
-    d->node->callback = (void (*))d->sprite;
-    d->node->unk8 = link;
+    d->node->sprite = d->sprite;
+    d->node->chain = link;
     cScale = &c->param9C;
     cParamA0 = &c->paramA0;
     cParamA4 = &c->paramA4;

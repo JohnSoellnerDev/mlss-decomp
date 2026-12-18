@@ -5,7 +5,8 @@
 #include "struct/actor.h"
 #include "struct/action_bits.h"
 #include "struct/half_bit0.h"
-#include "struct/chain_node.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
@@ -52,8 +53,8 @@ static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 void obj_begin_chain(struct Actor *obj)
 {
     struct Actor *child;
-    struct ChainNode *node;
-    struct ChainNode **nextLink;
+    struct SpriteNode *node;
+    struct SpriteNode **nextLink;
     struct ActorPart *ownerPart;
     s32 i;
 
@@ -75,14 +76,14 @@ void obj_begin_chain(struct Actor *obj)
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
         child->paramA8 = obj->paramA8;
-        nextLink = (struct ChainNode **)&child->nodes;
-        child->node = (struct SpriteNode *)sprite_node_take();
-        ((struct ActorDesc *)child->node)->pose = child->sprite;
-        ((struct ActorDesc *)child->node)->node = nextLink;
-        ((struct Lo5Bits *)&((struct ActorDesc *)child->node)->order)->lo5 = gWorld->affine.bits.affineNext--;
+        nextLink = &child->nodes;
+        child->node = sprite_node_take();
+        child->node->sprite = child->sprite;
+        child->node->chain = nextLink;
+        child->node->layer = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 11; i++)
         {
-            node = (struct ChainNode *)sprite_node_alloc(child->posX, child->posY, child->posZ);
+            node = sprite_node_alloc(child->posX, child->posY, child->posZ);
             *nextLink = node;
             nextLink = &node->next;
         }
@@ -98,12 +99,12 @@ void obj_begin_chain(struct Actor *obj)
 }
 
 /* The OAM affine matrix of the chain's object, in the OAM buffer being filled: bit 3 of the bank
-   byte picks the buffer, and the low 5 bits of desc->order pick one of 32 matrices. */
+   byte picks the buffer, and the layer of its draw node picks one of 32 matrices. */
 static inline struct OamAffineParams *chain_oam_matrix(struct Actor *obj)
 {
     u8 *sys = (u8 *)&gSys;
     u32 bankOffset = (((u32)*(sys + SYS_OAM_BANK) << 28) >> 31) << 10;
-    u32 matrixOffset = ((u32)((struct ActorDesc *)obj->node)->order << 27) >> 22;
+    u32 matrixOffset = obj->node->layer << 5;
     u8 *oamBuffer = sys + SYS_OAM_BUFFER;
 
     return (struct OamAffineParams *)(bankOffset + (matrixOffset + (u32)oamBuffer));
@@ -116,7 +117,7 @@ static inline struct OamAffineParams *chain_oam_matrix(struct Actor *obj)
 s32 chain_metric(struct Actor *obj)
 {
     struct Actor *partObj;
-    struct ChainNode *node;
+    struct SpriteNode *node;
     s32 fromX;
     s32 fromY;
     s32 fromH;
@@ -178,11 +179,11 @@ s32 chain_metric(struct Actor *obj)
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
 
-        for (node = (struct ChainNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
+        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
         {
             node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsX * weight, 0x1A);
             node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsY * weight, 0x1A);
-            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * weight, 0x1A);
+            node->z = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ofsH * weight, 0x1A);
         }
     }
     else
@@ -203,11 +204,11 @@ s32 chain_metric(struct Actor *obj)
         stepY *= grow;
         stepH *= grow;
         chainLen *= 13;
-        for (node = (struct ChainNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
+        for (node = (struct SpriteNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
         {
             node->x = startX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepX * weight, chainLen);
             node->y = startY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepY * weight, chainLen);
-            node->h = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepH * weight, chainLen);
+            node->z = startH + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(stepH * weight, chainLen);
         }
     }
     return metric;

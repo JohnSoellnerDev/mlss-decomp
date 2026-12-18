@@ -8,7 +8,7 @@
 struct Actor
 {
     struct Actor *next; /* next entry when listed in World.nodes */
-    struct SpriteNode *node; /* its sprite node; actors placed by place_part_sprite keep their routine here */
+    struct DrawNode *node; /* its entry in the draw list; actors placed by place_part_sprite keep their routine here */
     struct Sprite *sprite;
     struct SpriteNode *nodes; /* list of extra sprite parts (each node starts with its next pointer) */
     s32 posX;

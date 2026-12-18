@@ -9,7 +9,7 @@ struct ActionPart
     u8 filler0[0x14 - 0x0];
     struct LayoutOffsets offs;
     u8 filler24[0x38 - 0x24];
-    struct LayoutNode *unk38;
+    struct ActionObj *unk38;
     u8 filler3C[0x7D - 0x3C];
     u8 unk7D;
     u8 filler7E[0xD8 - 0x7E];

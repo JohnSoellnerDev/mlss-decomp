@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/owner.h"
-#include "struct/chain_node.h"
+#include "struct/draw_node.h"
 #include "struct/sprite_node.h"
 #include "struct/sprite_flags11.h"
 #include "struct/world.h"
@@ -48,17 +48,6 @@ struct WorldView
     u8 *linkB;
     u8 filler68[0x80 - 0x68];
     u32 entries[32];
-};
-
-struct SpreadPos
-{
-    struct ChainNode *head;
-    s32 x;
-    s32 y;
-    s32 z;
-    s16 px;
-    s16 py;
-    s16 pz;
 };
 
 extern const u32 gSlotMotion[];
@@ -150,31 +139,31 @@ void obj_timer_release_hold(struct Obj *obj)
  * and sets the hold object's level to the object's level minus 12. */
 void obj_spread_chain_to_hold(struct Obj *obj)
 {
-    struct SpreadPos *holdPos;
+    struct SpriteNode *holdPos;
     struct Obj *hold;
-    struct ChainNode *node;
+    struct SpriteNode *node;
     s32 originX, originY, originZ;
     s32 deltaX, deltaY, deltaZ;
     s32 step;
 
     /* the position block of the object heads its node chain */
-    node = (struct ChainNode *)&obj->x;
+    node = (struct SpriteNode *)&obj->x;
     hold = obj->chain;
-    holdPos = (struct SpreadPos *)&hold->x;
+    holdPos = (struct SpriteNode *)&hold->x;
     hold->level = obj->level - 12;
     originX = node->x;
     originY = node->y;
-    originZ = node->h;
-    deltaX = holdPos->x + (s32)((struct SpreadPos *)node)->px * 0x100 - originX;
-    deltaY = holdPos->y + (s32)((struct SpreadPos *)node)->py * 0x100 - originY;
-    deltaZ = holdPos->z + (s32)((struct SpreadPos *)node)->pz * 0x100 - originZ;
+    originZ = node->z;
+    deltaX = holdPos->x + node->vx * 0x100 - originX;
+    deltaY = holdPos->y + node->vy * 0x100 - originY;
+    deltaZ = holdPos->z + node->vz * 0x100 - originZ;
     node = node->next;
     step = 1;
     while (node != NULL)
     {
         node->x = (deltaX * step) / 4 + originX;
         node->y = (deltaY * step) / 4 + originY;
-        node->h = (deltaZ * step) / 4 + originZ;
+        node->z = (deltaZ * step) / 4 + originZ;
         node = node->next;
         step++;
     }
@@ -187,9 +176,9 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
 {
     struct Obj *link;
     struct Obj *chainObj;
-    struct SpriteNode *spriteNode;
-    struct ChainNode *tail;
-    struct ChainNode *node;
+    struct DrawNode *spriteNode;
+    struct SpriteNode *tail;
+    struct SpriteNode *node;
     s32 anim;
     s32 i;
 
@@ -215,17 +204,17 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     chainObj->chain = obj->chain;
     obj->chain = chainObj;
     /* the position block of the chain object heads a list of four sprite nodes */
-    tail = (struct ChainNode *)&chainObj->x;
-    ((struct SpreadPos *)tail)->px = 8;
-    ((struct SpreadPos *)tail)->py = -2;
-    ((struct SpreadPos *)tail)->pz = 0;
+    tail = (struct SpriteNode *)&chainObj->x;
+    tail->vx = 8;
+    tail->vy = -2;
+    tail->vz = 0;
     spriteNode = sprite_node_take();
     chainObj->unk4 = spriteNode;
-    spriteNode->callback = (void (*))chainObj->pose;
-    spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
+    spriteNode->sprite = chainObj->pose;
+    spriteNode->chain = &tail->next;
     for (i = 0; i < 4; i++)
     {
-        node = (struct ChainNode *)sprite_node_alloc(chainObj->y, chainObj->z, chainObj->dz);
+        node = sprite_node_alloc(chainObj->y, chainObj->z, chainObj->dz);
         tail->next = node;
         tail = node;
     }
@@ -250,9 +239,9 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
 {
     struct Obj *link;
     struct Obj *chainObj;
-    struct SpriteNode *spriteNode;
-    struct ChainNode *tail;
-    struct ChainNode *node;
+    struct DrawNode *spriteNode;
+    struct SpriteNode *tail;
+    struct SpriteNode *node;
     s32 anim;
     s32 i;
 
@@ -278,17 +267,17 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     chainObj->chain = obj->chain;
     obj->chain = chainObj;
     /* the position block of the chain object heads a list of four sprite nodes */
-    tail = (struct ChainNode *)&chainObj->x;
-    ((struct SpreadPos *)tail)->px = 8;
-    ((struct SpreadPos *)tail)->py = -2;
-    ((struct SpreadPos *)tail)->pz = 0;
+    tail = (struct SpriteNode *)&chainObj->x;
+    tail->vx = 8;
+    tail->vy = -2;
+    tail->vz = 0;
     spriteNode = sprite_node_take();
     chainObj->unk4 = spriteNode;
-    spriteNode->callback = (void (*))chainObj->pose;
-    spriteNode->unk8 = (struct SpriteNode **)(struct SpreadPos *)tail;
+    spriteNode->sprite = chainObj->pose;
+    spriteNode->chain = &tail->next;
     for (i = 0; i < 4; i++)
     {
-        node = (struct ChainNode *)sprite_node_alloc(chainObj->y, chainObj->z, chainObj->dz);
+        node = sprite_node_alloc(chainObj->y, chainObj->z, chainObj->dz);
         tail->next = node;
         tail = node;
     }

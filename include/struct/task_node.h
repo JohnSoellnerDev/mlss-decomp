@@ -8,7 +8,7 @@
 struct TaskNode
 {
     struct TaskNode *next;
-    void *fn; /* per-frame callback */
+    void (*fn)(struct TaskNode *); /* per-frame callback */
     void *obj; /* object the callback works on */
     void *data;
     u16 timer;

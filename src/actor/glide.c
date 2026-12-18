@@ -15,7 +15,8 @@
 #include "actor/actor_inline.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
-#include "struct/actor_node.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/actor_flags78.h"
 
 // ActorPose.flags: the current animation has finished.
@@ -656,9 +657,9 @@ void obj_spawn_pair_child(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *tail;
-    struct ActorNode *node;
-    void **chainLink;
-    void **nextLink;
+    struct DrawNode *node;
+    struct SpriteNode **chainLink;
+    struct SpriteNode *nextLink;
     s32 i;
 
     if (!(obj->sprite->flags.byte & 8))
@@ -699,18 +700,18 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail->owner = child;
     tail->drawGroup = obj->drawGroup;
     tail->state = obj_fan_out_children;
-    chainLink = (void **)&tail->nodes;
-    node = (struct ActorNode *)sprite_node_take();
-    tail->node = (struct SpriteNode *)node;
-    node->pose = tail->sprite;
-    node->link = chainLink;
+    chainLink = &tail->nodes;
+    node = sprite_node_take();
+    tail->node = node;
+    node->sprite = tail->sprite;
+    node->chain = chainLink;
     for (i = 0; i < 5; i++)
     {
-        nextLink = (void **)sprite_node_alloc(tail->posX, tail->posY, tail->posZ);
+        nextLink = sprite_node_alloc(tail->posX, tail->posY, tail->posZ);
         *chainLink = nextLink;
-        chainLink = nextLink;
+        chainLink = &nextLink->next;
     }
-    *chainLink = 0;
+    *chainLink = NULL;
     tail->dx = tail->baseX / 0x100;
     tail->dy = tail->baseY / 0x100;
     tail->dh = tail->baseZ / 0x100;

@@ -11,6 +11,8 @@
 #include "struct/flags79_bits.h"
 #include "struct/sys.h"
 #include "struct/link_shot.h"
+#include "struct/draw_node.h"
+#include "struct/sprite_node.h"
 #include "struct/sprite_entry.h"
 #include "actor/link_anim.h"
 #include "effect/particle_points.h"
@@ -50,16 +52,6 @@ void countdown_set_anim_0b_place_part(struct Actor *obj)
         }
     }
 }
-
-struct SpriteNode
-{
-    struct SpriteNode *next;
-    void *unk4;
-    void *unk8;
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-    u8 fillerD[0x10 - 0xD];
-};
 
 struct LinkBlock
 {
@@ -187,15 +179,15 @@ struct Bf8_0_1
     u8 hi : 7;
 };
 
-// Takes a sprite node from the pool for `child` and gives it the next pool index.
+// Takes a draw node from the pool for `child` and gives it the next OAM layer.
 static inline void attach_sprite(struct Actor *child, struct SpriteNode **list)
 {
-    struct SpriteNode *sprite = sprite_node_take();
+    struct DrawNode *draw = sprite_node_take();
 
-    child->node = sprite;
-    sprite->unk4 = child->sprite;
-    sprite->unk8 = list;
-    sprite->lo5 = gWorld->affine.bits.affineNext--;
+    child->node = draw;
+    draw->sprite = child->sprite;
+    draw->chain = list;
+    draw->layer = gWorld->affine.bits.affineNext--;
 }
 
 // Counts down to the attack (sound 0x54 every 10 frames). Then fires two linked shots,
@@ -347,17 +339,6 @@ void countdown_spawn_pair_link(struct Actor *obj)
 
 struct Actor;
 
-struct ScrollNode
-{
-    struct ScrollNode *next;
-    s32 value;
-};
-
-struct SpriteDesc
-{
-    u8 filler0[0xC];
-    u8 order;
-};
 
 
 struct EntryBits12
@@ -533,7 +514,7 @@ void ramp_values_then_remove(struct LinkShot *obj)
         pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gShotDirSin[obj->mode]), (s16)obj->timer);
         /* gSys[0x888] bit 3 picks the shadow OAM half; each affine group is 0x20 bytes */
         bufOffset = gSys.oamBank << 10;
-        oam = (u16 *)(((u8 *)&gSys) + 0x80 + bufOffset + (((u32)obj->desc->order << 27) >> 22));
+        oam = (u16 *)(((u8 *)&gSys) + 0x80 + bufOffset + (obj->node->layer << 5));
         (void)*(volatile u16 *)&oam[3];
         oam[3] = pa;
         (void)*(volatile u16 *)&oam[7];
@@ -652,7 +633,7 @@ s32 update_positions_to_target(struct LinkShot *obj)
     sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, dist);
     gShotDirCos[obj->mode] = cosScaled;
     gShotDirSin[obj->mode] = sinScaled;
-    oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (((u32)obj->desc->order << 27) >> 22));
+    oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (obj->node->layer << 5));
     (void)*(volatile u16 *)&oam[3];
     oam[3] = cosScaled;
     (void)*(volatile u16 *)&oam[7];
@@ -916,8 +897,8 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
     s32 remaining;
     u16 *wait;
     struct LinkShot *child;
-    struct SpriteNode *node;
-    struct ScrollNode **slot;
+    struct DrawNode *node;
+    struct SpriteNode **slot;
     s32 i;
 
     wait = &obj->timer;
@@ -937,15 +918,15 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
         child->unk74 = obj->unk74;
         child->callback = scroll_queue_and_cull;
         child->unkB2 = 0x2222;
-        slot = (struct ScrollNode **)&child->list;
+        slot = &child->list;
         node = sprite_node_take();
-        child->desc = (struct SpriteDesc *)node;
-        node->unk4 = child->entry;
-        node->unk8 = slot;
-        node->lo5 = gWorld->affine.bits.affineNext--;
+        child->node = node;
+        node->sprite = (struct Sprite *)child->entry;
+        node->chain = slot;
+        node->layer = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 3; i++)
         {
-            *slot = (struct ScrollNode *)sprite_node_alloc(child->unk10, child->unk14, child->unk18);
+            *slot = sprite_node_alloc(child->unk10, child->unk14, child->unk18);
             slot = &(*slot)->next;
         }
         *slot = 0;
@@ -1423,7 +1404,7 @@ u32 destroy_sprite_entry(struct LinkShot *obj, void *partner)
  * (the first takes the old y). Releases the sprite once its y reaches -40 px. */
 void scroll_queue_and_cull(struct LinkShot *obj)
 {
-    struct ScrollNode *node;
+    struct SpriteNode *node;
     s32 carry = obj->unk10;
 
     obj->unk10 = carry - 0x280;
@@ -1432,9 +1413,9 @@ void scroll_queue_and_cull(struct LinkShot *obj)
     {
         do
         {
-            s32 prev = node->value;
+            s32 prev = node->x;
 
-            node->value = carry;
+            node->x = carry;
             carry = prev;
             node = node->next;
         } while (node != 0);
