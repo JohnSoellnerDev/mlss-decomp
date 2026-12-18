@@ -7,12 +7,12 @@
  * tile offset. */
 struct GearRow
 {
-    u8 ***names;
+    u8 ***names; /* per language: name, description */
     u16 price4;
     u8 stat1; /* stat kind of the first bonus */
     u8 filler7;
     u16 amount1;
-    u8 stat2; /* stat kind of the second bonus */
+    u8 stat2; /* stat kind of the second bonus; menus draw values below 100 as a gTileInfoTbl icon */
     u8 fillerB;
     u16 amount2;
     u8 indexE;

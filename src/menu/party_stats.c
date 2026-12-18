@@ -1068,7 +1068,6 @@ u32 draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     return (u32)oam;
 }
 
-extern const struct GearRow gRowTable[];
 
 #define PARTY ((struct PartyState *)gParty)
 
@@ -1155,7 +1154,6 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 }
 extern const u8 gPartyMenuObjTag[];
 extern const u8 gMenuObjTagFlagged[];
-extern const struct RowEntry gRowTableC[];
 #define GEAR_KIND_BP_MAX 101
 #define GEAR_KIND_STAT1A 102
 
@@ -1177,10 +1175,10 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
     if (PARTY->unkBA[row] == 1 && PARTY->members[member ^ 1].unk31 == row && !force)
         return oam;
 
-    if (gRowTableC[row].unk6 == GEAR_KIND_BP_MAX)
-        value = PARTY->members[member].bpMaxBase + gRowTableC[row].unk8;
-    else if (gRowTableC[row].unkA == GEAR_KIND_BP_MAX)
-        value = PARTY->members[member].bpMaxBase + gRowTableC[row].unkC;
+    if (gRowTableC[row].stat1 == GEAR_KIND_BP_MAX)
+        value = PARTY->members[member].bpMaxBase + gRowTableC[row].amount1;
+    else if (gRowTableC[row].stat2 == GEAR_KIND_BP_MAX)
+        value = PARTY->members[member].bpMaxBase + gRowTableC[row].amount2;
     else
         value = PARTY->members[member].bpMaxBase;
     if (value > 999)
@@ -1196,10 +1194,10 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
             oam = draw_sprite_inline(oam, 0x40, 0x6C, 0, 0, 0, ICON_EQUAL_BASE, 2, 0, 0, 0);
     }
 
-    if (gRowTableC[row].unk6 == GEAR_KIND_STAT1A)
-        value = PARTY->members[member].unk1A + gRowTableC[row].unk8;
-    else if (gRowTableC[row].unkA == GEAR_KIND_STAT1A)
-        value = PARTY->members[member].unk1A + gRowTableC[row].unkC;
+    if (gRowTableC[row].stat1 == GEAR_KIND_STAT1A)
+        value = PARTY->members[member].unk1A + gRowTableC[row].amount1;
+    else if (gRowTableC[row].stat2 == GEAR_KIND_STAT1A)
+        value = PARTY->members[member].unk1A + gRowTableC[row].amount2;
     else
         value = PARTY->members[member].unk1A;
     if (value > 999)
@@ -1216,9 +1214,9 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
     }
 
     if (prevRow == 0xFF)
-        oam = draw_markers(oam, 0xFF, gRowTableC[row].unkA);
+        oam = draw_markers(oam, 0xFF, gRowTableC[row].stat2);
     else
-        oam = draw_markers(oam, gRowTableC[prevRow].unkA, gRowTableC[row].unkA);
+        oam = draw_markers(oam, gRowTableC[prevRow].stat2, gRowTableC[row].stat2);
     return oam;
 }
 

@@ -3287,7 +3287,6 @@ struct PickMask
     u32 tiles4 : 10;
     u32 unk30 : 2;
 };
-extern const struct PartTemplate gPartTemplates[];
 
 /* Sets up the map's task state: a random pick from gTaskPickTable (weighted by each entry's
    0x7F-masked first byte, the table index advancing as it goes), the three tile lists the

@@ -32,6 +32,7 @@
 #include "hero/pair_regroup.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "struct/gear_row.h"
 #include "globals.h"
 
 
@@ -527,12 +528,6 @@ struct HeroItemRow
     u8 fx;
     u8 filler3[0x0C - 0x03];
     u32 **names;
-};
-
-struct HeroTextRow
-{
-    u32 **names;
-    u8 filler4[0x14 - 0x04];
 };
 
 /* Actor.flags78 bits 5-7. */
@@ -1155,8 +1150,6 @@ void hero_a_key_toggle_step(struct Actor *body)
 
 extern const u8 gAttachPhaseTable[];
 extern const struct HeroItemRow gItemTable[];
-extern const struct HeroTextRow gRowTable[];
-extern const struct HeroTextRow gRowTableC[];
 /* Attach step of a hero pair: while A is pressed, body_a presses its way to the
    partner's drop, and when the press count is high enough the partner gives up
    an item (a reward for the slot machine), and the attach ends with the pair arriving. */

@@ -35,8 +35,6 @@
 
 
 extern u8 *gParty;
-extern struct GearRow gRowTable[];
-extern struct GearRow gRowTableC[];
 
 
 #define BRO(i) (((struct BroStatsBlock *)gParty)->bro[i])

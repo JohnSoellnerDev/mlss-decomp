@@ -30,8 +30,6 @@ u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width,
 extern struct Party *gParty;
 
 
-extern const struct GearRow gRowTable[];
-extern const struct GearRow gRowTableC[];
 
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
 u32 draw_party_stats_2(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);

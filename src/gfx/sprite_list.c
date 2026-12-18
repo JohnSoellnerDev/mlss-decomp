@@ -838,7 +838,6 @@ struct Party
 };
 
 extern u8 *gParty;
-extern u8 gPartTemplates[];
 
 struct PartSlotBits7E
 {
@@ -1113,7 +1112,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     {
         h->link8 = (struct PoolObj *)gWorld->layers;
         ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
-        entry = gPartTemplates + mode * 0x2C;
+        entry = (u8 *)&gPartTemplates[mode];
         entrySp = *(u8 **)(entry + 8);
         ((struct PartSlotBits7E *)&h->state)->mode = 2;
         h->unk7D = entrySp[0xA];
@@ -1137,7 +1136,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         h->setup = entrySp;
         h->unkE8 = *(u32 *)(entry + 0x20);
         h->copy = (u8 *)((struct PartTemplate *)(gWorkBuf + 0x33E0) + slot);
-        ((struct PartTemplate *)(gWorkBuf + 0x33E0))[slot] = ((struct PartTemplate *)gPartTemplates)[mode];
+        ((struct PartTemplate *)(gWorkBuf + 0x33E0))[slot] = gPartTemplates[mode];
         setupH = *(u16 *)h->setup;
         if (setupH != 0)
         {

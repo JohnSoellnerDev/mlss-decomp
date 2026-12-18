@@ -168,7 +168,6 @@ struct WorldPart
 };
 
 
-extern const struct PartTemplate gPartTemplates[];
 
 /* gWorkBuf at the end of a battle */
 struct WorkResults

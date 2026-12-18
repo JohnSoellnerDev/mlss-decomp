@@ -10,6 +10,7 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
+#include "struct/gear_row.h"
 #include "globals.h"
 
 
@@ -17,8 +18,6 @@
 
 extern u8 *gParty;
 extern const struct PartyMember gPartyDefaultRecords[];
-extern const struct RowEntry gRowTable[];
-extern const struct RowEntry gRowTableC[];
 
 
 /* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
@@ -42,18 +41,18 @@ void init_party_state(void)
         cpu_set(&gPartyDefaultRecords[i], &PARTY->members[i], 0x1E);
     if (!(PARTY->members[0].unk32 & 0x80))
     {
-        const struct RowEntry *rowTable = gRowTable;
+        const struct GearRow *rowTable = gRowTable;
 
-        PARTY->members[0].unk36 = rowTable[PARTY->members[0].unk32].unk6;
-        PARTY->members[0].unk37 = rowTable[PARTY->members[0].unk32].unkA;
+        PARTY->members[0].unk36 = rowTable[PARTY->members[0].unk32].stat1;
+        PARTY->members[0].unk37 = rowTable[PARTY->members[0].unk32].stat2;
         recalc_char_stats(0);
     }
     if (!(PARTY->members[1].unk32 & 0x80))
     {
-        const struct RowEntry *rowTable = gRowTable;
+        const struct GearRow *rowTable = gRowTable;
 
-        PARTY->members[1].unk36 = rowTable[PARTY->members[1].unk32].unk6;
-        PARTY->members[1].unk37 = rowTable[PARTY->members[1].unk32].unkA;
+        PARTY->members[1].unk36 = rowTable[PARTY->members[1].unk32].stat1;
+        PARTY->members[1].unk37 = rowTable[PARTY->members[1].unk32].stat2;
         recalc_char_stats(1);
     }
 
@@ -228,24 +227,24 @@ void recalc_char_stats(u8 heroIdx)
     u16 bonusAmount[4];
     s32 i;
 
-    bonusKind[0] = gRowTable[PARTY->members[heroIdx].unk32].unk6;
-    bonusKind[1] = gRowTable[PARTY->members[heroIdx].unk32].unkA;
+    bonusKind[0] = gRowTable[PARTY->members[heroIdx].unk32].stat1;
+    bonusKind[1] = gRowTable[PARTY->members[heroIdx].unk32].stat2;
     if (PARTY->members[heroIdx].unk31 != 0xFF)
     {
-        bonusKind[2] = gRowTableC[PARTY->members[heroIdx].unk31].unk6;
-        bonusKind[3] = gRowTableC[PARTY->members[heroIdx].unk31].unkA;
+        bonusKind[2] = gRowTableC[PARTY->members[heroIdx].unk31].stat1;
+        bonusKind[3] = gRowTableC[PARTY->members[heroIdx].unk31].stat2;
     }
     else
     {
         bonusKind[2] = 0xFF;
         bonusKind[3] = 0xFF;
     }
-    bonusAmount[0] = gRowTable[PARTY->members[heroIdx].unk32].unk8;
-    bonusAmount[1] = gRowTable[PARTY->members[heroIdx].unk32].unkC;
+    bonusAmount[0] = gRowTable[PARTY->members[heroIdx].unk32].amount1;
+    bonusAmount[1] = gRowTable[PARTY->members[heroIdx].unk32].amount2;
     if (PARTY->members[heroIdx].unk31 != 0xFF)
     {
-        bonusAmount[2] = gRowTableC[PARTY->members[heroIdx].unk31].unk8;
-        bonusAmount[3] = gRowTableC[PARTY->members[heroIdx].unk31].unkC;
+        bonusAmount[2] = gRowTableC[PARTY->members[heroIdx].unk31].amount1;
+        bonusAmount[3] = gRowTableC[PARTY->members[heroIdx].unk31].amount2;
     }
     else
     {

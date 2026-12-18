@@ -193,8 +193,6 @@ extern const struct MenuStageTables gMenuStageTables;
 extern const u8 gMenuRowIds[];
 extern const u8 gMenuListCounts[];
 extern const struct MenuItemEntry gItemTable[];
-extern const struct GearRow gRowTable[];
-extern const struct GearRow gRowTableC[];
 void decompress_routine_tail(void);
 
 void menu_screen_state_step(struct MenuObj *obj)

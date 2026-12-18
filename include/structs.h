@@ -962,21 +962,6 @@ struct RopePoint
     s32 z;
 };
 
-struct RowEntry
-{
-    u8 ***names;
-    u8 filler4[0x2];
-    u8 unk6;
-    u8 filler7;
-    u16 unk8;
-    u8 unkA;
-    u8 fillerB;
-    u16 unkC;
-    u8 fillerE[0x3];
-    u8 icon;
-    u8 filler12[0x2];
-};
-
 /* A bro's place in a save slot's field state (as in scene/entity_update.c) */
 struct SaveBro
 {

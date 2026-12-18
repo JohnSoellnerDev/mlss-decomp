@@ -38,6 +38,7 @@
 #include "system/umull_high.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
+#include "struct/gear_row.h"
 #include "globals.h"
 #include "struct/io_shadow.h"
 
@@ -113,20 +114,7 @@ struct MenuList
     u8 unkC6;
 };
 
-/* A 20-byte gRowTable / gRowTableC entry: per language, its texts (name, description). */
-struct MenuTableRow
-{
-    u8 ***names;
-    u8 filler4[0xA - 0x4];
-    u8 icon;      /* gTileInfoTbl index */
-    u8 fillerB[0x11 - 0xB];
-    u8 bros;      /* bit n: bro n */
-    u8 filler12[0x14 - 0x12];
-};
-
 extern struct MenuItemEntry gItemTable[];
-extern const struct MenuTableRow gRowTable[];
-extern const struct MenuTableRow gRowTableC[];
 extern const u8 gScreenTagOpen[];
 extern struct ObjLists gObjLists;
 
@@ -336,10 +324,10 @@ void menu_redraw_step(struct ViewFrame *menu)
                         }
                         else
                         {
-                            if ((gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].bros & 1)
+                            if ((gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].wearers11 & 1)
                                 && (state[0x208] & 0x54) != 4)
                                 draw_text(m->text64, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->unkBE]->str[13], 5);
-                            if ((gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].bros & 2)
+                            if ((gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F].wearers11 & 2)
                                 && (state[0x208] & 0x54) != 0)
                                 draw_text(m->text64, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->unkBE]->str[14], 5);
                         }
@@ -355,8 +343,8 @@ void menu_redraw_step(struct ViewFrame *menu)
                     {
                         u8 ids[2] = { ((struct Party *)gParty)->bros[m->unkC1].gear[1],
                                       ((struct Party *)gParty)->bros[m->unkC1].gear[0] };
-                        u8 icons[2] = { gRowTable[((struct Party *)gParty)->bros[m->unkC1].gear[1]].icon,
-                                        gRowTableC[((struct Party *)gParty)->bros[m->unkC1].gear[0]].icon };
+                        u8 icons[2] = { gRowTable[((struct Party *)gParty)->bros[m->unkC1].gear[1]].stat2,
+                                        gRowTableC[((struct Party *)gParty)->bros[m->unkC1].gear[0]].stat2 };
                         u32 icon;
 
                         if (m->unkC0 & 0x80)
@@ -364,14 +352,14 @@ void menu_redraw_step(struct ViewFrame *menu)
                             icon = 0xFF;
                             if ((m->unkC0 & 0x7F) == 0)
                             {
-                                const struct MenuTableRow *row = &gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F];
+                                const struct GearRow *row = &gRowTable[m->items40[m->cursorC4 & 0x7F] & 0x7F];
 
-                                if ((row->bros >> m->unkC1) & 1)
-                                    icon = row->icon;
+                                if ((row->wearers11 >> m->unkC1) & 1)
+                                    icon = row->stat2;
                             }
                             else if ((m->unkC0 & 0x7F) == 1)
                             {
-                                icon = gRowTableC[m->items40[m->cursorC4 & 0x7F] & 0x7F].icon;
+                                icon = gRowTableC[m->items40[m->cursorC4 & 0x7F] & 0x7F].stat2;
                             }
                             if (icon < 100)
                             {

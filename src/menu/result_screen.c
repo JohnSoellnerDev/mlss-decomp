@@ -49,6 +49,7 @@
 #include "script/part_cmds.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "struct/gear_row.h"
 #include "globals.h"
 
 
@@ -306,8 +307,6 @@ struct ListNode
 extern u8 *gParty;
 
 /* Table records that start with (or hold) a per-language list of text pointers. */
-extern const struct RowEntry gRowTable[];
-extern const struct RowEntry gRowTableC[];
 extern const struct ItemEntry gItemTable[];
 extern u8 **gStatusDefaultTextTable[];
 /* Draws the status rows (each 0xB lines apart, starting at owner->timer) with their icon, value
@@ -2710,7 +2709,7 @@ void oam_add_status_icons(void)
             icon = 0xC;
             break;
         case 2:
-            icon = (gRowTable + (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F))->icon + 0xC;
+            icon = (gRowTable + (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F))->wearers11 + 0xC;
             break;
         case 3:
             icon = (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F) + 8;
