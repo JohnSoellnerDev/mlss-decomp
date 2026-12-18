@@ -101,3 +101,5 @@
 0812C224  menu_screen_state_step: BG0VOFS shadow 0x02000012 written as a number
 0812C238  menu_screen_state_step: BG0CNT shadow 0x02000008 written as a number
 0812C27C  menu_screen_state_step: BG2CNT shadow 0x0200000C written as a number
+0805AC6C  obj_setup_map_object: BG0CNT shadow 0x02000008 written as a number
+0805D6A4  init_map_obj: BG1CNT shadow 0x0200000A written as a number

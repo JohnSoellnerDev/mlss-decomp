@@ -2164,12 +2164,8 @@ struct MapLoaderObj *obj_setup_map_object(obj, kind, data, selector, x, y, sprit
     obj->posY = (((s16)obj->accY * obj->scaleY) >> 2) + obj->baseY;
     bgIndex0 = gSelTable[obj->selector].bgBits >> 4;
     bgIndex1 = gSelTable[obj->selector].bgBits & 0xF;
-    {
-        register vu16 *bgCnt asm("r4") = &gBg0CntShadow;
-
-        *bgCnt++ = gBgShadowBits[bgIndex0] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
-        *bgCnt = gBgShadowBits[bgIndex1] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
-    }
+    *(vu16 *)0x02000008 = gBgShadowBits[bgIndex0] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
+    *(vu16 *)0x0200000A = gBgShadowBits[bgIndex1] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
     return obj;
 }
 
@@ -4082,13 +4078,9 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
         bg3Priority = 1;
         break;
     }
-    {
-        register vu16 *bgCnt asm("r1") = &gBg1CntShadow;
-
-        *bgCnt++ = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
-        *bgCnt++ = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
-        *bgCnt = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
-    }
+    *(vu16 *)0x0200000A = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
+    *(vu16 *)0x0200000C = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
+    *(vu16 *)0x0200000E = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
     return obj;
 }
 void map_obj_loader_step(struct MapLoaderObj *obj)
