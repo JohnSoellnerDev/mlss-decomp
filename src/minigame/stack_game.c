@@ -1682,8 +1682,6 @@ void obj_step_stage4(struct StageObj *obj)
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
-extern void *gSpriteSortRoutine;
-extern void *gSpriteEmitRoutine;
 extern u8 gObjLists[];
 
 struct ClassA
@@ -1758,17 +1756,17 @@ struct FrameList
 void obj_frame_callback(void)
 {
     struct FrameList *list;
-    void **hook;
+    u32 (**hook)();
     struct Sys *base;
     u32 head;
 
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gSpriteSortRoutine)((list = (struct FrameList *)gObjLists)->owner,
+    gSpriteSortRoutine((list = (struct FrameList *)gObjLists)->owner,
         list->owner + 0xA14);
     hook = &gSpriteEmitRoutine;
     head = list->owner;
     base = &gSys;
-    *(u32 *)&base->oamCur = ((u32 (*)(u32, u32))*hook)(head, *(u32 *)&base->oamCur);
+    *(u32 *)&base->oamCur = (*hook)(head, *(u32 *)&base->oamCur);
 }
 
 /* Tears an effect object down: frees its two buffers, destroys its owner object and its sprite

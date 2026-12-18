@@ -127,8 +127,6 @@ extern const struct MenuTableRow gRowTable[];
 extern const struct MenuTableRow gRowTableC[];
 extern const u8 gScreenTagOpen[];
 extern struct ObjLists gObjLists;
-extern u32 (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
 
 
 /* Stores the result of a call (an allocation) into a field, the field's address taken first. */

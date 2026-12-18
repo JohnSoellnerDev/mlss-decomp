@@ -1812,8 +1812,6 @@ void game_set_chars_active(struct GameState *game, u32 active)
     }
 }
 
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
 extern u8 gObjLists[];
 extern u16 gBg0HOfsShadow;
 extern u16 gBg1HOfsShadow;
@@ -1843,9 +1841,9 @@ void scene_update_screen(void *node)
     base = &gSys;
     oamSlot = (u32 *)&base->oamCur;
     oam = *oamSlot;
-    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHead *)gObjLists)->head3C,
+    gSpriteSortRoutine(((struct ListHead *)gObjLists)->head3C,
         ((struct ListHead *)gObjLists)->head3C + 0xA14);
-    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(((struct ListHead *)gObjLists)->head3C, oam);
+    oam = gSpriteEmitRoutine(((struct ListHead *)gObjLists)->head3C, oam);
     *oamSlot = oam;
 
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8,

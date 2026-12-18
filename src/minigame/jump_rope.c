@@ -2287,8 +2287,6 @@ extern const s8 gDirTab[];
 extern const u8 gLoadRecordIds[];
 extern const u8 gObjScript08216806[];
 extern const u32 gPhase4ChildETable[];
-extern u32 (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
 extern void path_step_main_routine(void);
 
 
@@ -2905,7 +2903,7 @@ void obj_frame_update(struct GridObj *obj)
 {
     struct GridObj *child = obj->unk14;
     u32 root;
-    u32 (**listFn)();
+    void (**listFn)();
 
     obj_list_pass_0a8c();
     listFn = &gSpriteSortRoutine;

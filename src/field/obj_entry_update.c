@@ -760,8 +760,6 @@ tail:
 
 
 extern u8 gObjLists[];
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
 extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
 
@@ -917,8 +915,8 @@ void obj_update_oam(u8 *ent)
         }
         head->list38 = list;
     }
-    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct OamListHead *)gObjLists)->head3C, ((struct OamListHead *)gObjLists)->head3C + 0xA14);
-    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(((struct OamListHead *)gObjLists)->head3C, oam);
+    gSpriteSortRoutine(((struct OamListHead *)gObjLists)->head3C, ((struct OamListHead *)gObjLists)->head3C + 0xA14);
+    oam = gSpriteEmitRoutine(((struct OamListHead *)gObjLists)->head3C, oam);
     ((struct SysKeysOam *)&gSys)->oamCur = oam;
 }
 

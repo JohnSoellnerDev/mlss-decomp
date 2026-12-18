@@ -218,8 +218,6 @@ struct ObjListRootX
     u32 root;
 };
 extern struct ObjListRootX gObjLists;
-extern u32 (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
 
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
 extern const u8 gTimeTemplate[];

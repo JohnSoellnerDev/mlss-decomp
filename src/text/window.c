@@ -72,8 +72,6 @@ extern s8 gWindowScrollTable[];
 struct MenuTable;
 struct MapObj;
 
-extern u32 (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
 extern struct ObjLists gObjLists;
 
 extern u8 gWindowStateClass[];

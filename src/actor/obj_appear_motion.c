@@ -49,8 +49,6 @@ extern const u8 gUnknownObjInitTableA[];
 extern const u8 gUnknownObjInitTableB[];
 extern const u16 gBldcntModeTable[];
 extern const s32 gZoneTable[];
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
 extern u8 gObjLists[];
 
 struct ListOwner
@@ -542,7 +540,7 @@ void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
     struct ListOwner *list;
-    void **emitHook;
+    u32 (**emitHook)();
     struct Sys *sys;
     u32 owner;
 
@@ -552,12 +550,12 @@ void scene_obj_list_pass(struct ObjList *head)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gSpriteSortRoutine)((list = (struct ListOwner *)gObjLists)->owner,
+    gSpriteSortRoutine((list = (struct ListOwner *)gObjLists)->owner,
         list->owner + 0xA14);
-    emitHook = (void **)&gSpriteEmitRoutine;
+    emitHook = &gSpriteEmitRoutine;
     owner = list->owner;
     sys = &gSys;
-    *(u32 *)&sys->oamCur = ((u32 (*)(u32, u32))*emitHook)(owner, *(u32 *)&sys->oamCur);
+    *(u32 *)&sys->oamCur = (*emitHook)(owner, *(u32 *)&sys->oamCur);
 }
 
 /* Returns how many entries the object list holds (its count field). */

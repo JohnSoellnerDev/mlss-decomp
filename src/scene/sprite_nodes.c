@@ -164,15 +164,8 @@ void init_node_list(struct NodeRec *node, u32 count)
     }
     (node - 1)->next = NULL;
 }
-/* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
- * first routine (sorts the object list, called with (head, head + 0xA14)), gSpriteEmitRoutine writes
- * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
-/* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
-/* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
- * the sprite script interpreter in gfx/line_draw.c. */
 
+/* gSpriteCmdHandlers holds this many sprite-command handlers. */
 #define SPRITE_CMD_HANDLER_COUNT 6
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */
 
@@ -259,7 +252,7 @@ void obj_list_pass_0a8c(void)
     s32 rangeShared;
 
     list->unk02 = 0;
-    ((void (*)(void *, u32))gSpriteThirdRoutine)(list->buf3C, 0x82);
+    gSpriteThirdRoutine(list->buf3C, 0x82);
     if (obj != NULL)
     {
         rangeNext = list->rangeEnd;

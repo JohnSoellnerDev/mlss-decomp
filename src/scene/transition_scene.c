@@ -856,8 +856,6 @@ struct TransScene
 extern const u8 gClassE7a0[];
 extern const u8 gClassE7e0[];
 extern u8 gObjLists[];
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
 extern u16 gBg0HOfsShadow;
 extern u16 gBg1HOfsShadow;
 extern u16 gBg3HOfsShadow;
@@ -1479,10 +1477,10 @@ void update_bg_scroll_shadows(void *node)
     sys = &gSys;
     oamCurSlot = (u32 *)&sys->oamCur;
     oamCur = *oamCurSlot;
-    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHeadX *)gObjLists)->head3C,
+    gSpriteSortRoutine(((struct ListHeadX *)gObjLists)->head3C,
         ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
     list = (struct ListHeadX *)gObjLists;
-    oamCur = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(list->head3C, oamCur);
+    oamCur = gSpriteEmitRoutine(list->head3C, oamCur);
     *oamCurSlot = oamCur;
 
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->scrollX) >> 8,

@@ -480,8 +480,6 @@ struct TextBoxObj
     u8 filler0[0x14];
     u8 *owner14;
 };
-extern u32 (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
 extern struct ObjLists gObjLists;
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];

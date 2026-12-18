@@ -1613,7 +1613,6 @@ struct SpriteWindow
 };
 
 extern const struct LayoutPos gLayoutTable[];
-extern u32 gSpriteSortRoutine;
 extern u8 gObjLists[];
 
 // Creates the sprites of the save/status window: the cursor and page sprites, then (when the
@@ -1922,6 +1921,6 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     bits12(obj->title)->b4 = 1;
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(void *, void *))gSpriteSortRoutine)(((struct ObjList *)gObjLists)->unk3C,
+    gSpriteSortRoutine(((struct ObjList *)gObjLists)->unk3C,
         (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
 }

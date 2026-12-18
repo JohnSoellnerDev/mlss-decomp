@@ -15,10 +15,8 @@
 
 
 
-/* The object-list routines copied into one heap block (gSpriteSortRoutine, entry points
-   gSpriteEmitRoutine / gSpriteThirdRoutine) and the sprite-command handlers (gSpriteCmdHandlers). */
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
+/* The ROM code of the object-list routines that setup_sprite_buffers copies into one heap block
+   (gSpriteSortRoutine, entry points gSpriteEmitRoutine / gSpriteThirdRoutine). */
 extern u8 sprite_pass_hook[];
 extern u8 sprite_emit_hook[];
 extern u8 gHeapTagSpriteBuffers[];
@@ -46,17 +44,17 @@ void setup_sprite_buffers(u8 mask)
     u32 zeroWord;
     s32 i;
 
-    gSpriteSortRoutine = (u32)heap_alloc_raw(0, ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END)
+    gSpriteSortRoutine = heap_alloc_raw(0, ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END)
                                                + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END)
                                                + ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END),
                                         gHeapTagSpriteBuffers);
-    cpu_set(sprite_pass_hook, (void *)gSpriteSortRoutine,
+    cpu_set(sprite_pass_hook, gSpriteSortRoutine,
             ((ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
-    gSpriteEmitRoutine = gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END);
-    cpu_set(sprite_emit_hook, (void *)gSpriteEmitRoutine,
+    gSpriteEmitRoutine = (void *)((u8 *)gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
+    cpu_set(sprite_emit_hook, gSpriteEmitRoutine,
             ((ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
-    gSpriteThirdRoutine = gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END);
-    cpu_set(sprite_hook_c, (void *)gSpriteThirdRoutine,
+    gSpriteThirdRoutine = (void *)((u8 *)gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
+    cpu_set(sprite_hook_c, gSpriteThirdRoutine,
             ((ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END) / 4) & 0x1FFFFF) | 0x4000000);
     zeroWord = 0;
     cpu_set(&zeroWord, gSpriteCmdHandlers, 0x05000006);

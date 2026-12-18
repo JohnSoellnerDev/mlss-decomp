@@ -692,7 +692,6 @@ void menu_screen_state_step(struct MenuObj *obj)
 }
 
 extern struct ObjLists gObjLists;
-extern u32 (*gSpriteSortRoutine)();
 
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */

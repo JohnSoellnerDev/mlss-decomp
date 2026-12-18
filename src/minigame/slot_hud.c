@@ -126,8 +126,6 @@ void obj_release_sprites(struct Obj *obj);
 void obj_update_sprites(struct Obj *obj);
 struct BigObj;
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
-extern void *gSpriteSortRoutine;
-extern void *gSpriteEmitRoutine;
 extern u8 gObjLists[];
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
@@ -683,18 +681,18 @@ struct ListHead3C
 void slot_hud_obj_list_pass_store(void)
 {
     struct ListHead3C *list;
-    void **emitHook;
+    u32 (**emitHook)();
     struct Sys *sys;
     u32 listBuf;
 
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHead3C *)gObjLists)->head3C,
+    gSpriteSortRoutine(((struct ListHead3C *)gObjLists)->head3C,
         ((struct ListHead3C *)gObjLists)->head3C + 0xA14);
     list = (struct ListHead3C *)gObjLists;
     emitHook = &gSpriteEmitRoutine;
     listBuf = list->head3C;
     sys = &gSys;
-    *(u32 *)&sys->oamCur = ((u32 (*)(u32, u32))*emitHook)(listBuf, *(u32 *)&sys->oamCur);
+    *(u32 *)&sys->oamCur = (*emitHook)(listBuf, *(u32 *)&sys->oamCur);
 }
 
 /* While Start is held, puts the HUD object into state 4. */

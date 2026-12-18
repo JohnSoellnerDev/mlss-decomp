@@ -1025,8 +1025,6 @@ void menu_table_update(struct MenuTable *obj)
     }
 }
 
-extern u32 gSpriteSortRoutine;
-extern u32 gSpriteEmitRoutine;
 extern u8 gObjLists[];
 
 extern u8 gScreenObjClass[];
@@ -1399,10 +1397,10 @@ void run_frame_hooks(void)
     oam = *oam_slot;
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHeadX *)gObjLists)->head3C,
+    gSpriteSortRoutine(((struct ListHeadX *)gObjLists)->head3C,
         ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
     list = (struct ListHeadX *)gObjLists;
-    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(list->head3C, oam);
+    oam = gSpriteEmitRoutine(list->head3C, oam);
     *oam_slot = oam;
 }
 

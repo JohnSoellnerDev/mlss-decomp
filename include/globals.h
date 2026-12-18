@@ -48,8 +48,16 @@ extern void (*gUnpackTailRoutine)(void);
 extern u8 gUnpackQueueCount;
 extern u16 gLinkKeyMask;
 extern void *gCurObj;
-extern u32 gSpriteThirdRoutine;
+/* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
+ * first routine (sorts the object list, called with (head, head + 0xA14)), gSpriteEmitRoutine writes
+ * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */
+extern void (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
+extern void (*gSpriteThirdRoutine)();
+/* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
+ * the sprite script interpreter in gfx/line_draw.c. */
 extern u32 gSpriteCmdHandlers[];
+/* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
 extern u8 gSpriteHandlerMask;
 extern u8 gAreaLayerCfg[];
 extern struct SplinePath *gBuildAnimRecord;

@@ -246,8 +246,6 @@ void world_init(void)
 }
 
 extern u8 *gModelCtx;
-extern u32 (*gSpriteSortRoutine)();
-extern u32 (*gSpriteEmitRoutine)();
 void sync_obj_impulse(void *mapObj);
 void update_active_objs(void);
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
