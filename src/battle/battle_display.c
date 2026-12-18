@@ -4002,7 +4002,7 @@ void clear_slot_entry(struct Obj *obj)
         marker = gWorld->slotObjs[slot];
         if (marker != 0)
         {
-            obj_release_node((struct SpriteObj *)marker->unk8);
+            obj_release_node((struct Sprite *)marker->unk8);
             gWorld->slotObjs[slot] = 0;
             marker->unk4 = 0;
         }
@@ -4032,7 +4032,7 @@ void clear_slot_entry(struct Obj *obj)
         marker = gWorld->slotObjs[slotIdx];
         if (marker != 0)
         {
-            obj_release_node((struct SpriteObj *)marker->unk8);
+            obj_release_node((struct Sprite *)marker->unk8);
             gWorld->slotObjs[slot] = 0;
             marker->unk4 = 0;
         }
@@ -4054,7 +4054,7 @@ void step_slot_object(struct Obj *obj)
         slotObj = gWorld->slotObjs[slot];
         if (slotObj != 0)
         {
-            obj_release_node((struct SpriteObj *)slotObj->unk8);
+            obj_release_node((struct Sprite *)slotObj->unk8);
             gWorld->slotObjs[slot] = 0;
             slotObj->unk4 = 0;
         }
@@ -4374,14 +4374,14 @@ void release_slot_objects(void)
 
     if (slot != 0)
     {
-        obj_release_node((struct SpriteObj *)(struct Obj *)slot->unk8);
+        obj_release_node((struct Sprite *)(struct Obj *)slot->unk8);
         gWorld->slotObjs[0] = 0;
         slot->unk4 = 0;
     }
     slot = gWorld->slotObjs[1];
     if (slot != 0)
     {
-        obj_release_node((struct SpriteObj *)(struct Obj *)slot->unk8);
+        obj_release_node((struct Sprite *)(struct Obj *)slot->unk8);
         gWorld->slotObjs[1] = 0;
         slot->unk4 = 0;
     }
@@ -4394,7 +4394,7 @@ void release_slot_object(u32 index)
 
     if (slot != 0)
     {
-        obj_release_node((struct SpriteObj *)(struct Obj *)slot->unk8);
+        obj_release_node((struct Sprite *)(struct Obj *)slot->unk8);
         gWorld->slotObjs[index] = 0;
         slot->unk4 = 0;
     }

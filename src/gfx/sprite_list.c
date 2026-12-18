@@ -761,7 +761,7 @@ void update_sprite_list(void)
             goto next;
 
         release:
-            obj_release_node((struct SpriteObj *)entry);
+            obj_release_node((struct Sprite *)entry);
             if (node->data != NULL)
             {
                 heap_free(node->data);
@@ -1000,7 +1000,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             h->link8 = (struct PoolObj *)gWorld->layers;
             ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
-            obj_setup_load((struct SpriteObj *)obj, *setup);
+            obj_setup_load((struct Sprite *)obj, *setup);
             obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
@@ -1081,7 +1081,7 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             u32 pick;
 
             obj = ((struct PartWorldState *)gWorld)->obj;
-            obj_setup_load((struct SpriteObj *)obj, setupH);
+            obj_setup_load((struct Sprite *)obj, setupH);
             obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
             kind = obj[0x25];
             pick = rand_below(kind, mt19937_next());
@@ -1414,11 +1414,11 @@ void sprite_entry_update(struct Sprite *ent)
         bankBits = (u32)ent->b1E.byte << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
-            if ((struct Sprite *)gWorld->sprites[8] == NULL)
+            if (gWorld->sprites[8] == NULL)
             {
                 ((struct SpriteWorld *)gWorld)->slot220 = ent;
             }
-            else if ((struct Sprite *)gWorld->sprites[8] != ent)
+            else if (gWorld->sprites[8] != ent)
             {
                 ((struct SpriteWorld *)gWorld)->slot224 = ent;
             }

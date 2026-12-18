@@ -2719,7 +2719,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
         ((struct WorldView *)gWorld)->slot2D0[broIndex][0] = gWorld->cmd2C2[1][2];
         if (gWorld->marker368 != NULL)
         {
-            obj_release_node((struct SpriteObj *)gWorld->marker368);
+            obj_release_node((struct Sprite *)gWorld->marker368);
             gWorld->marker368 = NULL;
         }
         bro1 = (struct WorldObj *)gWorld->fig[0];
@@ -2754,12 +2754,12 @@ void state_hero_menu_marker(struct StateOwner *owner)
             /* back out to the command blocks */
             if (gWorld->marker368 != NULL)
             {
-                obj_release_node((struct SpriteObj *)gWorld->marker368);
+                obj_release_node((struct Sprite *)gWorld->marker368);
                 gWorld->marker368 = NULL;
             }
             hero_actor_stand(broActor);
             broActor->owner = NULL;
-            ((struct FlagBit3 *)&broActor->flags77.byte)->b3 = 1;
+            broActor->flags77.bits.unk77_3 = 1;
             gWorld->unk345 |= 0x80;
             set_world_mode_byte(6);
             set_world_effect(2);

@@ -243,7 +243,7 @@ void popup_rise_step(struct Task *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
+    gWorld->flags0B.bits.bit1 = 1;
     life = node->life - 1;
     node->life = life;
     if ((u16)life == 0)
@@ -264,7 +264,7 @@ void popup_fade_step(struct Task *task)
     s32 lifeLeft;
 
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
+    gWorld->flags0B.bits.bit1 = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
     life = lifeLeft;
@@ -334,7 +334,7 @@ void popup_rise_step_b(struct Task *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
+    gWorld->flags0B.bits.bit1 = 1;
     framesLeft = node->life - 1;
     node->life = framesLeft;
     if ((u16)framesLeft == 0)
@@ -355,7 +355,7 @@ void popup_fade_step_b(struct Task *task)
     s32 remaining;
 
     oam_write_tiles((u32)task->data, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
+    gWorld->flags0B.bits.bit1 = 1;
     remaining = node->life - 1;
     node->life = remaining;
     life = remaining;
@@ -445,7 +445,7 @@ void popup_wave_step(struct Task *task)
     node->life = life;
     digits = task->data;
     oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100, ((s16)node->life * 2 + (s16)node->life) * 4, 0);
-    ((struct PopupDirtyBits *)&gWorld->flags0B.byte)->bit1 = 1;
+    gWorld->flags0B.bits.bit1 = 1;
     if (node->y / 0x100 <= -16)
     {
         if (node != NULL)
@@ -1518,17 +1518,17 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
     }
 }
 
-static inline u32 part_key(struct SpriteObj *part)
+static inline u32 part_key(struct Sprite *part)
 {
-    return ((struct Sprite *)part)->key16 | ((((u32)part->unk1E << 28) >> 16) + 0x1000);
+    return (part)->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
 }
 
-static inline void part_copy_flags(struct SpriteObj *body, struct SpriteObj *part)
+static inline void part_copy_flags(struct SpriteObj *body, struct Sprite *part)
 {
-    part->flags1F.bits.lo2 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f0;
-    part->flags1F.bits.b23 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f2;
-    part->flags1F.bits.b45 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f4;
-    part->flags1F.bits.b67 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f6;
+    part->unk1F.bits.prio0 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f0;
+    part->unk1F.bits.prio1 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f2;
+    part->unk1F.bits.prio2 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f4;
+    part->unk1F.bits.prio3 = ((struct Attr1F *)&((struct SpriteRecord *)body->entry)->flags1F)->f6;
     part->unkE = ((struct SpriteRecord *)body->entry)->unkE + 0xFF;
 }
 
@@ -1538,8 +1538,8 @@ static inline void part_copy_flags(struct SpriteObj *body, struct SpriteObj *par
    by step. A kind with 0xFF000000 set is chosen from the mode bits in gWorld->flags0A instead. */
 void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
 {
-    struct SpriteObj *pose_part;
-    struct SpriteObj *side_part;
+    struct Sprite *pose_part;
+    struct Sprite *side_part;
     s32 side;
     s32 pose_index;
     s32 aim_dir;
@@ -1570,21 +1570,21 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         {
             if (side_part == NULL)
             {
-                side_part = (struct SpriteObj *)spawn_obj_by_id(0x20B1, side, 0, 1);
-                sprite_entry_update((struct Sprite *)side_part);
+                side_part = (struct Sprite *)spawn_obj_by_id(0x20B1, side, 0, 1);
+                sprite_entry_update(side_part);
                 part_copy_flags(body, side_part);
             }
-            else if (side_part->unk21 != side)
+            else if (side_part->anim != side)
             {
                 obj_load_record((struct Sprite *)side_part, side, -1, NULL, 0);
-                sprite_entry_update((struct Sprite *)side_part);
+                sprite_entry_update(side_part);
             }
         }
     }
     if (kind != -2)
     {
         side_part->x = ((struct SpriteRecord *)body->entry)->x;
-        side_part->attr1 = ((struct SpriteRecord *)body->entry)->y;
+        side_part->y = ((struct SpriteRecord *)body->entry)->y;
         gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
     if ((gWorld->flagsC.byte & 0x10) == 0)
@@ -1609,27 +1609,27 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         aim_dir = ((angle / 16 + 5) / 2) & 7;
         if (pose_part == NULL)
         {
-            pose_part = (struct SpriteObj *)spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
-            sprite_entry_update((struct Sprite *)pose_part);
+            pose_part = (struct Sprite *)spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
+            sprite_entry_update(pose_part);
             pose_part->unkE = 0;
         }
         else if (part_key(pose_part) != 0x20B2)
         {
             obj_bind_slots((struct PoolRecord *)pose_part);
-            ((struct Bits13 *)&pose_part->flags13)->bit2 = 0;
-            ((struct Bits13 *)&pose_part->flags13)->bit3 = 0;
-            setup_obj_10bc((struct Sprite *)pose_part, 0, 0x20B2, 1, kind, kind, kind, kind);
-            ((struct Bits13 *)&pose_part->flags13)->bit2 = 1;
-            ((struct Bits13 *)&pose_part->flags13)->bit3 = 1;
+            pose_part->flags13.bits.ownsBlock48 = 0;
+            pose_part->flags13.bits.ownsBlock44 = 0;
+            setup_obj_10bc(pose_part, 0, 0x20B2, 1, kind, kind, kind, kind);
+            pose_part->flags13.bits.ownsBlock48 = 1;
+            pose_part->flags13.bits.ownsBlock44 = 1;
             obj_load_record((struct Sprite *)pose_part, 0, kind, NULL, 0);
-            list_remove_active((struct Sprite *)pose_part);
+            list_remove_active(pose_part);
             obj_load_record((struct Sprite *)pose_part, aim_dir, kind, NULL, 0);
-            sprite_entry_update((struct Sprite *)pose_part);
+            sprite_entry_update(pose_part);
         }
-        else if (pose_part->unk21 != aim_dir)
+        else if (pose_part->anim != aim_dir)
         {
             obj_load_record((struct Sprite *)pose_part, aim_dir, kind, NULL, 0);
-            sprite_entry_update((struct Sprite *)pose_part);
+            sprite_entry_update(pose_part);
         }
     }
     else
@@ -1698,18 +1698,18 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
         pose_index += step << 1;
         if (pose_part == NULL)
         {
-            pose_part = (struct SpriteObj *)spawn_obj_by_id(0x2083, pose_index, 0, 1);
-            sprite_entry_update((struct Sprite *)pose_part);
+            pose_part = (struct Sprite *)spawn_obj_by_id(0x2083, pose_index, 0, 1);
+            sprite_entry_update(pose_part);
             pose_part->unkE = 0;
         }
-        else if (pose_part->unk21 != pose_index)
+        else if (pose_part->anim != pose_index)
         {
             obj_load_record((struct Sprite *)pose_part, pose_index, -1, NULL, 0);
-            sprite_entry_update((struct Sprite *)pose_part);
+            sprite_entry_update(pose_part);
         }
     }
     pose_part->x = ((struct SpriteRecord *)body->entry)->x + dx;
-    pose_part->attr1 = ((struct SpriteRecord *)body->entry)->y + dy;
+    pose_part->y = ((struct SpriteRecord *)body->entry)->y + dy;
     gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
 }
 
@@ -1718,26 +1718,26 @@ void set_body_part(struct SpriteObj *body, s32 kind, s32 dx, s32 dy, s32 step)
    release_obj_131c, and clears their entries. */
 void obj_free_parts(struct SpriteObj *obj)
 {
-    struct SpriteObj *part;
+    struct Sprite *part;
 
     part = gWorld->partsA[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
-        ((struct Bits13 *)&part->flags13)->bit2 = 0;
-        ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        list_push_active((struct Sprite *)part);
-        release_obj_131c((struct Sprite *)part);
+        part->flags13.bits.ownsBlock48 = 0;
+        part->flags13.bits.ownsBlock44 = 0;
+        list_push_active(part);
+        release_obj_131c(part);
         gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
     }
     part = gWorld->partsB[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
-        ((struct Bits13 *)&part->flags13)->bit2 = 0;
-        ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        list_push_active((struct Sprite *)part);
-        release_obj_131c((struct Sprite *)part);
+        part->flags13.bits.ownsBlock48 = 0;
+        part->flags13.bits.ownsBlock44 = 0;
+        list_push_active(part);
+        release_obj_131c(part);
         gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
     }
 }
@@ -1756,13 +1756,13 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     u16 slotByArt[8];
     u8 limitByArt[8];
     u16 poseKeys[5][8];
-    struct SpriteObj *part;
+    struct Sprite *part;
     s32 z;
     s32 xLimit;
     struct Sys *sys = &gSys;
 
     part = gWorld->sprites[((u8 *)body->part)[0xF4]];
-    if (art == 6 && (part->unk12 & 0x20) == 0)
+    if (art == 6 && (part->flags.byte & 0x20) == 0)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);
     memcpy(slotByArt, gSlotIdByArt, 0x10);
@@ -1784,20 +1784,20 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         u16 key = poseKeys[sys->lang][art];
 
         obj_bind_slots((struct PoolRecord *)part);
-        ((struct Bits13 *)&part->flags13)->bit2 = 0;
-        ((struct Bits13 *)&part->flags13)->bit3 = 0;
-        setup_obj_10bc((struct Sprite *)part, 0, key, 1, -1, -1, -1, -1);
-        ((struct Bits13 *)&part->flags13)->bit2 = 1;
-        ((struct Bits13 *)&part->flags13)->bit3 = 1;
+        part->flags13.bits.ownsBlock48 = 0;
+        part->flags13.bits.ownsBlock44 = 0;
+        setup_obj_10bc(part, 0, key, 1, -1, -1, -1, -1);
+        part->flags13.bits.ownsBlock48 = 1;
+        part->flags13.bits.ownsBlock44 = 1;
         obj_load_record((struct Sprite *)part, 0, -1, NULL, 0);
-        list_remove_active((struct Sprite *)part);
+        list_remove_active(part);
     }
     obj_load_record((struct Sprite *)part, unitByArt[art], -1, NULL, 0);
-    sprite_entry_update((struct Sprite *)part);
+    sprite_entry_update(part);
     part->x = x;
-    part->attr1 = y;
+    part->y = y;
     part->unkE = z;
-    ((struct Bits12 *)&part->unk12)->b12 = 1;
+    part->flags.bits.mode = 1;
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
@@ -2459,15 +2459,15 @@ struct SpriteNode *sprite_node_alloc_default(void)
 
 /* Releases a sprite object: rebinds its slots, clears flags13 bits 2 and 3, pushes it onto the active
    list, then hands it back with release_obj_131c. Does nothing for NULL. */
-void obj_release_node(struct SpriteObj *obj)
+void obj_release_node(struct Sprite *obj)
 {
     if (obj != NULL)
     {
         obj_bind_slots((struct PoolRecord *)obj);
-        ((struct Bits13 *)&obj->flags13)->bit2 = 0;
-        ((struct Bits13 *)&obj->flags13)->bit3 = 0;
-        list_push_active((struct Sprite *)obj);
-        release_obj_131c((struct Sprite *)obj);
+        obj->flags13.bits.ownsBlock48 = 0;
+        obj->flags13.bits.ownsBlock44 = 0;
+        list_push_active(obj);
+        release_obj_131c(obj);
     }
 }
 
@@ -2480,16 +2480,16 @@ void obj_detach_active(void *obj)
 
 /* Sets up a sprite object from the setup id: binds its slots, loads the setup's graphics record
  * with the two flags13 bits cleared and then set, and takes the object off the active list. */
-void obj_setup_load(struct SpriteObj *obj, u32 spriteId)
+void obj_setup_load(struct Sprite *obj, u32 spriteId)
 {
     obj_bind_slots((struct PoolRecord *)obj);
-    ((struct Bits13 *)&obj->flags13)->bit2 = 0;
-    ((struct Bits13 *)&obj->flags13)->bit3 = 0;
-    setup_obj_10bc((struct Sprite *)obj, 0, spriteId, 1, -1, -1, -1, -1);
-    ((struct Bits13 *)&obj->flags13)->bit2 = 1;
-    ((struct Bits13 *)&obj->flags13)->bit3 = 1;
+    obj->flags13.bits.ownsBlock48 = 0;
+    obj->flags13.bits.ownsBlock44 = 0;
+    setup_obj_10bc(obj, 0, spriteId, 1, -1, -1, -1, -1);
+    obj->flags13.bits.ownsBlock48 = 1;
+    obj->flags13.bits.ownsBlock44 = 1;
     obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
-    list_remove_active((struct Sprite *)obj);
+    list_remove_active(obj);
 }
 
 /* Runs offset_words_by_camera on the words x, y, z and w with the world's camera (gWorld->camera). */
@@ -3649,7 +3649,7 @@ void task_free_blocks(struct TaskNode *task)
         *(u32 *)((*world)->slot4 + 0x280) = create_text_entry((u8 *)(*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
         *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((u8 *)(*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
         setup_bg_entry((struct OwnerObj *)(*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000, 0xF);
-        ((struct TwBit5 *)&(*world)->flags2BF.byte)->b5 = 0;
+        (*world)->flags2BF.bits.bit5 = 0;
         reset_root_params((struct OwnerObj *)(*world)->cur, *(u32 *)(task_pick_table() + paramOffset + ((*world)->unk2B6 << 5)));
         task->fn = (void *)state_clear_mode_bit;
     }
@@ -3671,7 +3671,7 @@ void task_state_machine(struct TaskNode *task)
         u32 animValue;
         s32 *animSlot;
 
-        ((struct Lo2Bits *)&gWorld->mode.byte)->lo2 = 1;
+        gWorld->mode.bits.lo2 = 1;
         task->obj = (void *)(u32)busy; /* NULL */
         part = (struct SpritePart *)((gWorld->status.byte & 1) == 0 ? gWorld->slots[6] : gWorld->slots[7]);
         partObj = (u8 *)part + 8;
@@ -4555,7 +4555,7 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
     {
         for (i = 0; i < 8; i++)
         {
-            ((struct SpriteState *)gWorld)->partsByUnit[i] = (struct SpriteObj *)spawn_obj_by_id(0x2084, 0, 2, 1);
+            ((struct SpriteState *)gWorld)->partsByUnit[i] = (struct Sprite *)spawn_obj_by_id(0x2084, 0, 2, 1);
         }
         sceneObj = (u8 *)create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)sceneObj, 0, -1, NULL, 0);
@@ -5557,7 +5557,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
                 case 0x2054: image = 0x206B; break;
                 }
                 if (image != 0 && image != defImage) {
-                    obj_setup_load((struct SpriteObj *)part, image);
+                    obj_setup_load((struct Sprite *)part, image);
                 }
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
@@ -5620,7 +5620,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
                     return;
                 }
                 if (image != defImage) {
-                    obj_setup_load((struct SpriteObj *)part, image);
+                    obj_setup_load((struct Sprite *)part, image);
                 }
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
                 return;
@@ -5640,7 +5640,7 @@ void sprite_set_action(struct SpriteObj *obj, s32 mode, s32 image, s32 flags)
     }
 
     if (image != defImage) {
-        obj_setup_load((struct SpriteObj *)part, image);
+        obj_setup_load((struct Sprite *)part, image);
     }
     ring = (struct PosePart *)obj->ring;
     if (ring == 0) {

@@ -11,7 +11,6 @@
 #include "struct/class_vt.h"
 #include "struct/obj_class.h"
 #include "struct/trans_char.h"
-#include "struct/sprite_obj.h"
 #include "struct/sub_obj.h"
 #include "effect/effect_scene.h"
 #include "gfx/sprite_parts.h"
@@ -1339,7 +1338,7 @@ struct TransObj
     union
     {
         struct TransObj *child;
-        struct SpriteObj *sprite;
+        struct Sprite *sprite;
         s32 word;
         struct
         {
@@ -1456,7 +1455,7 @@ extern const u8 gHeapTagTransitionObjDf60[];
 
 static inline void trans_reset_char(struct TransChar *o)
 {
-    o->sprite->unk0C = 0;
+    o->sprite->rotation = 0;
     ((struct SpriteBit12 *)o->sprite)->bit5 = 0;
     o->flags36 &= 0xFFFE;
     o->speedX = 0;
@@ -2411,7 +2410,7 @@ struct TransObj *set_class_e000_ex(struct TransObj *obj, u32 arg, u16 kind)
  * x from the object's 8.8 x position and its y from the scroll value in gIrisHblankBuf, both minus the camera. */
 void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
 {
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
 
     sprite_set_pos_rel_cam(obj, cam);
     sprite = obj->unk34.sprite;
@@ -2424,7 +2423,7 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
         {
             s32 camY = cam->y;
 
-            sprite->attr1 = (((s32)*(s16 *)gIrisHblankBuf << 8) - camY) >> 8;
+            sprite->y = (((s32)*(s16 *)gIrisHblankBuf << 8) - camY) >> 8;
         }
     }
 }
@@ -2442,7 +2441,7 @@ void set_class_e080(struct TransObj *obj, u32 flags)
 s32 obj_mode_update(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 unused, u8 mode)
 {
     const struct ObjClass *klass;
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
 
     switch (mode)
     {
@@ -2468,7 +2467,7 @@ s32 obj_mode_update(struct TransObj *obj, struct TileObj *ctx, u16 speed, u32 un
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
             sprite = obj_get_sprite(obj);
-            ((struct Bits12Field *)&sprite->unk12)->mode = 1;
+            sprite->flags.bits.mode = 1;
             break;
         }
     }
@@ -2506,7 +2505,7 @@ struct TransObj *set_class_e0c0_ex(struct TransObj *obj, u32 record, u16 kind)
 /* Places the object and its sprite at the camera-relative position: the sprite's x and y are the object's x and y minus the camera, in 8.8 fixed point (>> 8). */
 void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *cam)
 {
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
 
     sprite_set_pos_rel_cam(obj, cam);
     sprite = obj->unk34.sprite;
@@ -2519,7 +2518,7 @@ void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *
         {
             s32 camY = cam->y;
 
-            sprite->attr1 = (obj->unk08.word - camY) >> 8;
+            sprite->y = (obj->unk08.word - camY) >> 8;
         }
     }
 }
@@ -2630,8 +2629,8 @@ void transition_states_obj_setup_sprites(struct TransObj *obj)
     obj_create_sprite(obj, 0);
     if (obj->unk24.bytes[2] == 1)
     {
-        obj_get_sprite(obj)->unk4 = 0x140;
-        obj_get_sprite(obj)->unk6 = 0x140;
+        obj_get_sprite(obj)->unk04 = 0x140;
+        obj_get_sprite(obj)->scale = 0x140;
     }
     obj->unk08.word = 0xA000;
     klass = obj->klass30;
@@ -2757,7 +2756,7 @@ void obj_enter_state4(struct TransObj *obj)
     if (obj_get_sprite(obj) != 0)
     {
         obj_set_sprite_kind(obj, 1);
-        obj_get_sprite(obj)->unk0C = 0;
+        obj_get_sprite(obj)->rotation = 0;
     }
     obj->unk34.pair.unk36 = 0x1E;
     obj->unk24.byte = 4;
@@ -2792,7 +2791,7 @@ void obj_start_fall(struct TransObj *obj, s32 speed)
     obj->unk18.half = 0xC8;
     obj->unk20.half = -speed;
     obj->unk38.half = 0;
-    obj_get_sprite(obj)->unk0C = 0;
+    obj_get_sprite(obj)->rotation = 0;
     obj->unk24.byte = 4;
 }
 
@@ -2803,7 +2802,7 @@ void obj_enter_state2(struct TransObj *obj)
     if (obj_get_sprite(obj) != 0)
     {
         obj_set_sprite_kind(obj, 1);
-        obj_get_sprite(obj)->unk0C = 0;
+        obj_get_sprite(obj)->rotation = 0;
     }
     obj->unk34.pair.unk36 = 0x1E;
     obj->unk24.byte = 2;
@@ -2854,7 +2853,7 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
     if (obj->unk40 != 0)
     {
         obj->unk40->x = obj_get_sprite(obj)->x;
-        obj->unk40->y = obj_get_sprite(obj)->attr1;
+        obj->unk40->y = obj_get_sprite(obj)->y;
     }
 }
 
@@ -2933,10 +2932,10 @@ void obj_create_sprite_c0(struct TransView *obj)
     u16 value;
 
     obj_create_sprite((struct TransObj *)obj, 0);
-    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
+    sprite = obj_get_sprite((struct TransObj *)obj);
     value = 0xC0;
     sprite->unk04 = value;
-    sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
+    sprite = obj_get_sprite((struct TransObj *)obj);
     sprite->scale = value;
 }
 
@@ -3000,9 +2999,9 @@ void obj_update_sub_pos_e2c0(struct TransView *obj, struct CamPos *cam)
     sprite_set_pos_rel_cam((struct TransObj *)obj, cam);
     if (obj->unk40 != 0)
     {
-        sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
+        sprite = obj_get_sprite((struct TransObj *)obj);
         obj->unk40->unk00 = sprite->x;
-        sprite = (struct Sprite *)obj_get_sprite((struct TransObj *)obj);
+        sprite = obj_get_sprite((struct TransObj *)obj);
         obj->unk40->unk02 = sprite->y;
     }
 }

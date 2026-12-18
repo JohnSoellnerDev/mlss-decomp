@@ -30,8 +30,8 @@ struct ClassObj
     u16 classIdx;
     u16 timer; /* bit 0: blinking/animating, bit 8: the button for this object is held */
     u32 angle; /* low half: frames left of the blink */
-    struct SpriteObj *childA;
-    struct SpriteObj *childB;
+    struct Sprite *childA;
+    struct Sprite *childB;
     s32 floorY; /* the floor under the object (its y when it lands) */
 };
 

@@ -17,7 +17,7 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "field/obj_flags.h"
-#include "struct/sprite_obj.h"
+#include "struct/sprite.h"
 #include "struct/obj_vtable.h"
 #include "struct/main_obj.h"
 #include "globals.h"
@@ -54,7 +54,7 @@ struct AnimStepP
 };
 
 /* a sprite's attributes saved in its object (obj_save_sprite_attrs, obj_copy_sub_fields) so a
- * new sprite can take them over; each field names the SpriteObj field it is saved from */
+ * new sprite can take them over; each field names the Sprite offset it is saved from */
 struct ObjShadow298
 {
     u8 filler0[0x298];
@@ -133,7 +133,7 @@ struct ObjInitS
 };
 
 /* the object's pending sprite (ObjInitS.unk34C), built in the background and swapped in later */
-#define OBJ_PENDING_SPRITE(obj) (*(struct SpriteObj **)((obj) + 0x34C))
+#define OBJ_PENDING_SPRITE(obj) (*(struct Sprite **)((obj) + 0x34C))
 
 /* the game's flags (test_flag, set_flag) */
 #define GAME_FLAGS (gSaveData + 0x38C)
@@ -257,8 +257,8 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     u8 *flags;
     u8 f;
     u8 replace_now;
-    struct SpriteObj *swap;
-    struct SpriteObj *spr;
+    struct Sprite *swap;
+    struct Sprite *spr;
     u32 sel;
     u32 anim;
     u32 width;
@@ -273,17 +273,17 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         {
             return;
         }
-        OBJ_PENDING_SPRITE(obj) = (struct SpriteObj *)create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
+        OBJ_PENDING_SPRITE(obj) = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
         obj_load_record((struct Sprite *)OBJ_PENDING_SPRITE(obj), 3, -1, NULL, replace_now);
         if (*flags & 1)
         {
             return;
         }
         OBJ_PENDING_SPRITE(obj)->unkE = ((struct MainObj *)obj)->sprite->unkE;
-        (OBJ_PENDING_SPRITE(obj))->flags1F.bits.lo2 = (((struct MainObj *)obj)->sprite)->flags1F.bits.lo2;
-        (OBJ_PENDING_SPRITE(obj))->flags1F.bits.b23 = (((struct MainObj *)obj)->sprite)->flags1F.bits.b23;
-        (OBJ_PENDING_SPRITE(obj))->flags1F.bits.b45 = (((struct MainObj *)obj)->sprite)->flags1F.bits.b45;
-        (OBJ_PENDING_SPRITE(obj))->flags1F.bits.b67 = (((struct MainObj *)obj)->sprite)->flags1F.bits.b67;
+        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio0 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio0;
+        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio1 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio1;
+        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio2 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio2;
+        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio3 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio3;
         swap = OBJ_PENDING_SPRITE(obj);
         OBJ_PENDING_SPRITE(obj) = ((struct MainObj *)obj)->sprite;
         ((struct MainObj *)obj)->sprite = swap;
@@ -299,7 +299,7 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         sel = 0x8000;
         anim = 3;
     }
-    spr = (struct SpriteObj *)create_obj_de4(2, sel, 0, -1, -1, -1, -1);
+    spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
     ((struct Lo4Bits *)(obj + 0x216))->b23 = 0;
     ((struct Bits8 *)(obj + 0x216))->b4 = 0;
     obj_load_record((struct Sprite *)spr, anim, -1, NULL, 0);
@@ -315,13 +315,13 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     }
     if (((struct ObjShadow298 *)obj)->active)
     {
-        spr->flags1F.bits.lo2 = ((struct ObjShadow298 *)obj)->b23;
-        spr->flags1F.bits.b23 = ((struct ObjShadow298 *)obj)->b45;
+        spr->unk1F.bits.prio0 = ((struct ObjShadow298 *)obj)->b23;
+        spr->unk1F.bits.prio1 = ((struct ObjShadow298 *)obj)->b45;
     }
     else
     {
-        spr->flags1F.bits.b23 = 1;
-        spr->flags1F.bits.lo2 = 1;
+        spr->unk1F.bits.prio1 = 1;
+        spr->unk1F.bits.prio0 = 1;
     }
     ((struct MainObj *)obj)->sprite = spr;
     ((struct ObjShadow298 *)obj)->active = 0;
@@ -423,9 +423,9 @@ void obj_activate_sprite(u8 *obj)
     u8 armed;
     u16 mask;
     struct ObjInitS *block;
-    struct SpriteObj **pending;
-    struct SpriteObj **current;
-    struct SpriteObj *swap;
+    struct Sprite **pending;
+    struct Sprite **current;
+    struct Sprite *swap;
 
     blockFlags = obj + 0x33C;
     if (*blockFlags & 1)
@@ -434,18 +434,18 @@ void obj_activate_sprite(u8 *obj)
     }
     armed = *blockFlags | 1;
     *blockFlags = armed;
-    pending = (struct SpriteObj **)(obj + 0x34C);
+    pending = (struct Sprite **)(obj + 0x34C);
     if (*pending != NULL)
     {
         ((struct Bits33C *)blockFlags)->mid3 = 0;
-        current = (struct SpriteObj **)(obj + 0x294);
-        unlink_d54((struct Sprite *)(*current));
-        obj_queue_update((struct Sprite *)(*pending));
+        current = (struct Sprite **)(obj + 0x294);
+        unlink_d54((*current));
+        obj_queue_update((*pending));
         (*pending)->unkE = (*current)->unkE;
-        (*pending)->flags1F.bits.lo2 = (*current)->flags1F.bits.lo2;
-        (*pending)->flags1F.bits.b23 = (*current)->flags1F.bits.b23;
-        (*pending)->flags1F.bits.b45 = (*current)->flags1F.bits.b45;
-        (*pending)->flags1F.bits.b67 = (*current)->flags1F.bits.b67;
+        (*pending)->unk1F.bits.prio0 = (*current)->unk1F.bits.prio0;
+        (*pending)->unk1F.bits.prio1 = (*current)->unk1F.bits.prio1;
+        (*pending)->unk1F.bits.prio2 = (*current)->unk1F.bits.prio2;
+        (*pending)->unk1F.bits.prio3 = (*current)->unk1F.bits.prio3;
         swap = *pending;
         *pending = *current;
         *current = swap;
@@ -453,7 +453,7 @@ void obj_activate_sprite(u8 *obj)
         {
             return;
         }
-        unlink_d54((struct Sprite *)swap);
+        unlink_d54(swap);
     }
     else
     {
@@ -475,9 +475,9 @@ void obj_activate_sprite(u8 *obj)
    current sprite loads animation 3. Does nothing when the block isn't hittable. */
 void obj_commit_sprite(u8 *obj)
 {
-    struct SpriteObj **pending;
-    struct SpriteObj **current;
-    struct SpriteObj *swap;
+    struct Sprite **pending;
+    struct Sprite **current;
+    struct Sprite *swap;
 
     if ((obj[0x33C] & 1) == 0)
     {
@@ -485,17 +485,17 @@ void obj_commit_sprite(u8 *obj)
     }
     ((struct Bit0 *)(obj + 0x33C))->b0 = 0;
     ((struct ObjTimer *)obj)->unk23B = 0;
-    pending = (struct SpriteObj **)(obj + 0x34C);
+    pending = (struct Sprite **)(obj + 0x34C);
     if (*pending != NULL)
     {
-        current = (struct SpriteObj **)(obj + 0x294);
-        unlink_d54((struct Sprite *)(*current));
-        obj_queue_update((struct Sprite *)(*pending));
+        current = (struct Sprite **)(obj + 0x294);
+        unlink_d54((*current));
+        obj_queue_update((*pending));
         (*pending)->unkE = (*current)->unkE;
-        (*pending)->flags1F.bits.lo2 = (*current)->flags1F.bits.lo2;
-        (*pending)->flags1F.bits.b23 = (*current)->flags1F.bits.b23;
-        (*pending)->flags1F.bits.b45 = (*current)->flags1F.bits.b45;
-        (*pending)->flags1F.bits.b67 = (*current)->flags1F.bits.b67;
+        (*pending)->unk1F.bits.prio0 = (*current)->unk1F.bits.prio0;
+        (*pending)->unk1F.bits.prio1 = (*current)->unk1F.bits.prio1;
+        (*pending)->unk1F.bits.prio2 = (*current)->unk1F.bits.prio2;
+        (*pending)->unk1F.bits.prio3 = (*current)->unk1F.bits.prio3;
         swap = *pending;
         *pending = *current;
         *current = swap;
@@ -594,6 +594,6 @@ void script_init_obj_refresh_sprite(u8 *obj)
     flags = o->flags20F;
     flags = flags | 2;
     o->flags20F = flags;
-    obj_queue_update((struct Sprite *)o->sprite);
+    obj_queue_update(o->sprite);
     o->unk23D = 7;
 }

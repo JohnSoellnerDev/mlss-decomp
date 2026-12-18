@@ -349,7 +349,7 @@ void hero_a_release_node(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     set_slot_value(0xAD, -1); /* plays sound 0xAD */
-    obj_release_node((struct SpriteObj *)body_a->heroNode);
+    obj_release_node((struct Sprite *)body_a->heroNode);
     body_a->heroNode = 0;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
@@ -529,7 +529,7 @@ void hero_a_drop_node_5f18(struct Actor *body)
     struct Actor *bodyA = &heroA->body;
 
     set_slot_value(0x9C, -1);
-    obj_release_node((struct SpriteObj *)bodyA->heroNode);
+    obj_release_node((struct Sprite *)bodyA->heroNode);
     bodyA->heroNode = NULL;
     if (HERO_MODE_ACTIVE(heroA->body.mode))
     {
@@ -1045,7 +1045,7 @@ void hero_b_drop_node_6c40(struct Actor *body)
     sound_stop_song(0x87);
     sound_stop_song(0x156);
     set_slot_value(0x9B, -1);
-    obj_release_node((struct SpriteObj *)heroB->heroNode);
+    obj_release_node((struct Sprite *)heroB->heroNode);
     heroB->heroNode = 0;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
@@ -1227,7 +1227,7 @@ void hero_b_drop_node_702c(struct Actor *body)
 
     sound_stop_song(0x156);
     set_slot_value(0x9A, -1);
-    obj_release_node((struct SpriteObj *)heroB->heroNode);
+    obj_release_node((struct Sprite *)heroB->heroNode);
     heroB->heroNode = NULL;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {

@@ -3412,7 +3412,7 @@ void release_or_update_rec(struct StreamObj *obj)
     }
     else
     {
-        obj_release_node((struct SpriteObj *)rec);
+        obj_release_node((struct Sprite *)rec);
         obj->state = 0;
     }
 }

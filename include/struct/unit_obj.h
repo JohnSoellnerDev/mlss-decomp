@@ -75,7 +75,7 @@ struct UnitObj
     u8 depth283; /* overlap box depth in pixels */
     u8 filler284[0x290 - 0x284];
     u8 *layer290; /* the map its tiles are read from (tile_query) */
-    struct SpriteObj *sub;
+    struct Sprite *sub;
     u8 filler298[0x2B5 - 0x298];
     u8 flags2B5;
     u8 flags2B6;
@@ -106,7 +106,7 @@ struct UnitObj
     u8 flags35B;
     u8 filler35C[0x368 - 0x35C];
     struct SlotBuf *slots;
-    struct SpriteObj *aux36C;
+    struct Sprite *aux36C;
     u16 auxId370;
     s8 auxOfs372;
     s8 auxOfs373;

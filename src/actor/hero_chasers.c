@@ -137,7 +137,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
             {
                 s32 fall;
 
-                if (obj_get_sprite((struct TransObj *)obj) != (struct SpriteObj *)0)
+                if (obj_get_sprite((struct TransObj *)obj) != NULL)
                 {
                     obj_set_sprite_kind((struct TransObj *)obj, 4);
                     if (obj->x > gGamePtr->charA->x)
@@ -329,7 +329,7 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                     obj->vx = 0xFE00;
                 obj->heading = 0;
                 obj->vy = 0;
-                if (obj_get_sprite((struct TransObj *)obj) != (struct SpriteObj *)0)
+                if (obj_get_sprite((struct TransObj *)obj) != NULL)
                 {
                     obj_set_sprite_kind((struct TransObj *)obj, 1);
                     ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->offsetY = 0;

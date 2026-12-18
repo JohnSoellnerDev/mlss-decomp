@@ -28,9 +28,9 @@ struct SpriteState
     struct BlockListEntry *list1F4;
     struct DispEntry *uploadTop;
     u8 filler1FC[0x200 - 0x1FC];
-    struct SpriteObj *partsByUnit[10];
-    struct SpriteObj *partsB[2];
-    struct SpriteObj *partsA[2];
+    struct Sprite *partsByUnit[10];
+    struct Sprite *partsB[2];
+    struct Sprite *partsA[2];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
     struct SpriteNode *nodePool;

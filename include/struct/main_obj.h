@@ -17,7 +17,7 @@ struct MainObj
     u8 filler218[0x23D - 0x218];
     u8 unk23D;
     u8 filler23E[0x294 - 0x23E];
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
 };
 
 #endif // GUARD_STRUCT_MAIN_OBJ_H

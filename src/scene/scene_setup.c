@@ -1955,7 +1955,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
                 angle = -view_angle(view, hero->x - 0x800, hero->x + 0x800);
             else if (hero->heroId == 1)
                 angle = -view_angle(view, hero->x - 0x400, hero->x + 0x400);
-            ((struct Sprite *)obj_get_sprite((struct TransObj *)hero))->rotation = angle << 8;
+            (obj_get_sprite((struct TransObj *)hero))->rotation = angle << 8;
         }
         break;
     case HERO_STATE_AIR:
@@ -1987,7 +1987,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         hero->unk14 = 0;
         hero->unk1C = 0;
         hero->unk20 = 0;
-        ((struct Sprite *)obj_get_sprite((struct TransObj *)hero))->rotation = hero->baseSprite->rotation - 0x100;
+        (obj_get_sprite((struct TransObj *)hero))->rotation = hero->baseSprite->rotation - 0x100;
         break;
     case 5:
         hero->state = 6;
@@ -1996,7 +1996,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
     {
         s32 floorY;
 
-        ((struct Sprite *)obj_get_sprite((struct TransObj *)hero))->rotation = 0;
+        (obj_get_sprite((struct TransObj *)hero))->rotation = 0;
         hero->unk14 = 0;
         floorY = hero->floorY;
         if (hero->y > floorY)
@@ -2008,7 +2008,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
     }
     }
     obj_step_by_speed((struct TransView *)hero, (u32)view, speed);
-    if (obj_get_sprite((struct TransObj *)hero) != (struct SpriteObj *)0 && (hero->flags & CHAR_FLAG_HURT))
+    if (obj_get_sprite((struct TransObj *)hero) != NULL && (hero->flags & CHAR_FLAG_HURT))
     {
         if (hero->child != 0)
         {
@@ -2035,16 +2035,16 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         if (timer < 0)
         {
             hero->flags &= ~CHAR_FLAG_HURT;
-            ((struct Sprite *)obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 0;
+            (obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 0;
         }
         else if (timer <= 0x45)
         {
             obj_set_sprite_kind((struct TransObj *)hero, hero->savedSpriteByte21);
             /* the hero blinks: its sprite's refresh flag (the old view called it "hidden") flips every 8 frames */
             if (hero->hurtTimer & 8)
-                ((struct Sprite *)obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 0;
+                (obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 0;
             else
-                ((struct Sprite *)obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 1;
+                (obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 1;
         }
     }
     return 0;

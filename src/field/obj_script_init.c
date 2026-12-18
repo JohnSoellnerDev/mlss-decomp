@@ -10,7 +10,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_script_init.h"
 #include "text/text_window.h"
-#include "struct/sprite_obj.h"
+#include "struct/sprite.h"
 #include "struct/obj_vtable.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
@@ -54,7 +54,7 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
     if (((struct MainObj *)obj)->flags20F & 2)
     {
         ((struct MainObj *)obj)->sprite->x = ((struct MainObj *)obj)->x / 0x100;
-        ((struct MainObj *)obj)->sprite->attr1 = ((struct MainObj *)obj)->y / 0x100;
+        ((struct MainObj *)obj)->sprite->y = ((struct MainObj *)obj)->y / 0x100;
         ((struct MainObj *)obj)->sprite->unkE = ((struct MainObj *)obj)->unk214_13 << 12;
     }
 }
@@ -62,12 +62,12 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
 /* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the sprite's two priority fields. */
 void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
 
     obj_create_sub((struct FieldObj *)obj, spriteIds, animIds, codes);
     sprite = ((struct MainObj *)obj)->sprite;
-    sprite->flags1F.bits.b23 = 0;
-    sprite->flags1F.bits.lo2 = 0;
+    sprite->unk1F.bits.prio1 = 0;
+    sprite->unk1F.bits.prio0 = 0;
 }
 
 /* Empty callback: does nothing. Fills a function slot that needs a no-op. */

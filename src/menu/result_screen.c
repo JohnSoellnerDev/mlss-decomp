@@ -2830,19 +2830,19 @@ void state_marker_text_place(struct Owner *owner)
         switch (gSys.lang)
         {
         case 0:
-            obj_setup_load((struct SpriteObj *)marker, 0x2088);
+            obj_setup_load((struct Sprite *)marker, 0x2088);
             break;
         case 1:
-            obj_setup_load((struct SpriteObj *)marker, 0x20A2);
+            obj_setup_load((struct Sprite *)marker, 0x20A2);
             break;
         case 2:
-            obj_setup_load((struct SpriteObj *)marker, 0x209E);
+            obj_setup_load((struct Sprite *)marker, 0x209E);
             break;
         case 3:
-            obj_setup_load((struct SpriteObj *)marker, 0x209A);
+            obj_setup_load((struct Sprite *)marker, 0x209A);
             break;
         case 4:
-            obj_setup_load((struct SpriteObj *)marker, 0x20A6);
+            obj_setup_load((struct Sprite *)marker, 0x20A6);
             break;
         }
         keep = -1;
@@ -2892,7 +2892,7 @@ void state_marker_gfx_place(struct Owner *owner)
         s32 flags;
         s32 mask;
 
-        obj_setup_load((struct SpriteObj *)marker, 0x8004);
+        obj_setup_load((struct Sprite *)marker, 0x8004);
         /* signedTimer is 0 here */
         obj_load_record(marker, 0, -1, NULL, signedTimer);
         sprite_entry_update(marker);
@@ -2940,7 +2940,7 @@ void state_hero_anim_notify(struct Owner *owner)
         s32 spriteFlags;
         s32 newFlags;
 
-        obj_release_node((struct SpriteObj *)owner->sprite);
+        obj_release_node((struct Sprite *)owner->sprite);
         hero = (struct Owner *)((u8 *)((struct Figure *)gWorld->slots[gWorld->hero340 + 6]) + 8);
         sprite_set_action((struct SpriteObj *)hero, 3, gWorld->hero340 ? 0x2067 : 0x2038, 0);
         spriteFlags = hero->sprite->flags.byte;
@@ -3567,7 +3567,7 @@ void state_pose_draw_free(struct Owner *owner)
     draw_digits_c0_p11(number, rightX, rowY, 0);
     if (owner->sprite->flags.byte & 8)
     {
-        obj_release_node((struct SpriteObj *)owner->sprite);
+        obj_release_node((struct Sprite *)owner->sprite);
         owner->timer = 0;
         owner->state = state_cursor_anim_step;
     }

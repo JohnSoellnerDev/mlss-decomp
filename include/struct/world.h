@@ -8,6 +8,7 @@ struct Actor;
 struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
+struct Sprite;
 struct SpriteObj;
 
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
@@ -209,9 +210,9 @@ struct World
     struct BlockListEntry *list1F4;
     struct DispEntry *uploadTop;
     u8 filler1FC[0x200 - 0x1FC];
-    struct SpriteObj *sprites[10];
-    struct SpriteObj *partsB[2];
-    struct SpriteObj *partsA[2];
+    struct Sprite *sprites[10];
+    struct Sprite *partsB[2];
+    struct Sprite *partsA[2];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
     struct PopupNode *nodePool; /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */

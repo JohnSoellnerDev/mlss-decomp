@@ -3,13 +3,13 @@
 
 #include "global.h"
 
-struct SpriteObj;
+struct Sprite;
 
 /* An object of the transition scenes (transition_scene.c): a sprite moving with speed and
  * acceleration, stepped by its behavior class; slot34..slot40 hold what the behavior needs. */
 struct TransObj
 {
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
     s32 posX;
     s32 posY;
     s32 prevX;
@@ -36,7 +36,7 @@ struct TransObj
     union
     {
         struct TransObj *child;
-        struct SpriteObj *sprite;
+        struct Sprite *sprite;
         struct
         {
             s16 kind;
@@ -54,13 +54,13 @@ struct TransObj
         u16 half;
         s32 word;
         struct TransObj *child;
-        struct SpriteObj *sprite;
+        struct Sprite *sprite;
     } slot3C;
     union
     {
         u16 half;
         struct TransObj *child;
-        struct SpriteObj *sprite;
+        struct Sprite *sprite;
     } slot40;
     s32 unk44;
 };

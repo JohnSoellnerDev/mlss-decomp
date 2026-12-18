@@ -5,7 +5,7 @@
 
 struct TransChar
 {
-    struct SpriteObj *sprite;
+    struct Sprite *sprite;
     s32 posX;
     s32 posY;
     s32 prevX;

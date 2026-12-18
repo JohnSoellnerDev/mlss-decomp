@@ -7,7 +7,7 @@
 #include "system/ram_routines.h"
 #include "field/obj_flags.h"
 #include "field/obj_move.h"
-#include "struct/sprite_obj.h"
+#include "struct/sprite.h"
 #include "field/obj_entry_update.h"
 #include "struct/slot_buf.h"
 #include "struct/flag7_byte.h"
@@ -161,54 +161,54 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
             continue;
         if (x + halfW <= other->unk6 - (other->width282 >> 1))
             continue;
-        y = (s16)obj->sub->attr1;
-        if (y >= (s16)other->sub->attr1 + other->depth283)
+        y = (s16)obj->sub->y;
+        if (y >= (s16)other->sub->y + other->depth283)
             continue;
-        if (y <= (s16)other->sub->attr1 - other->depth283)
+        if (y <= (s16)other->sub->y - other->depth283)
             continue;
         if ((obj->y / 0x100 >= other->y / 0x100
              || obj->unk14 + obj->unk18 >= other->unk14 + other->unk18 + other->unk274)
             && !(obj->flags352 & 0x40))
         {
-            if (y - 0x10 < (s16)other->sub->attr1 && obj->sub->flags1F.bits.b23 > other->sub->flags1F.bits.b23)
-                obj->sub->flags1F.bits.b23 = other->sub->flags1F.bits.b23;
-            if ((s16)obj->sub->attr1 - obj->depth283 < (s16)other->sub->attr1 - 0x10
-                && obj->sub->flags1F.bits.lo2 > other->sub->flags1F.bits.lo2)
-                obj->sub->flags1F.bits.lo2 = other->sub->flags1F.bits.lo2;
-            if ((s16)obj->sub->attr1 - 0x10 > (s16)other->sub->attr1
-                && obj->sub->flags1F.bits.lo2 > other->sub->flags1F.bits.b23)
-                obj->sub->flags1F.bits.lo2 = other->sub->flags1F.bits.b23;
-            if ((s16)obj->sub->attr1 < (s16)other->sub->attr1
-                && obj->sub->flags1F.bits.b23 > other->sub->flags1F.bits.lo2)
-                obj->sub->flags1F.bits.b23 = other->sub->flags1F.bits.lo2;
+            if (y - 0x10 < (s16)other->sub->y && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio1)
+                obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio1;
+            if ((s16)obj->sub->y - obj->depth283 < (s16)other->sub->y - 0x10
+                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio0)
+                obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio0;
+            if ((s16)obj->sub->y - 0x10 > (s16)other->sub->y
+                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio1)
+                obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio1;
+            if ((s16)obj->sub->y < (s16)other->sub->y
+                && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio0)
+                obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio0;
             if ((*(u32 *)&obj->bits214 & 0x1E000) == (*(u32 *)&other->bits214 & 0x1E000)
                 && obj->sub->unkE >= other->sub->unkE)
                 obj->sub->unkE = other->sub->unkE - 1;
         }
         else
         {
-            if ((s16)other->sub->attr1 - 0x10 < (s16)obj->sub->attr1
-                && other->sub->flags1F.bits.b23 > obj->sub->flags1F.bits.b23)
+            if ((s16)other->sub->y - 0x10 < (s16)obj->sub->y
+                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio1)
             {
-                other->sub->flags1F.bits.b23 = obj->sub->flags1F.bits.b23;
+                other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->attr1 - other->depth283 < (s16)obj->sub->attr1 - 0x10
-                && other->sub->flags1F.bits.lo2 > obj->sub->flags1F.bits.lo2)
+            if ((s16)other->sub->y - other->depth283 < (s16)obj->sub->y - 0x10
+                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio0)
             {
-                other->sub->flags1F.bits.lo2 = obj->sub->flags1F.bits.lo2;
+                other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->attr1 - 0x10 > (s16)obj->sub->attr1
-                && other->sub->flags1F.bits.lo2 > obj->sub->flags1F.bits.b23)
+            if ((s16)other->sub->y - 0x10 > (s16)obj->sub->y
+                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio1)
             {
-                other->sub->flags1F.bits.lo2 = obj->sub->flags1F.bits.b23;
+                other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->attr1 < (s16)obj->sub->attr1
-                && other->sub->flags1F.bits.b23 > obj->sub->flags1F.bits.lo2)
+            if ((s16)other->sub->y < (s16)obj->sub->y
+                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio0)
             {
-                other->sub->flags1F.bits.b23 = obj->sub->flags1F.bits.lo2;
+                other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((*(u32 *)&other->bits214 & 0x1E000) == (*(u32 *)&obj->bits214 & 0x1E000)

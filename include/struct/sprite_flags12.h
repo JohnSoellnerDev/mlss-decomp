@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* SpriteObj.unk12 */
+/* Sprite.flags (byte 0x12) */
 struct SpriteFlags12
 {
     u8 bit0 : 1;
