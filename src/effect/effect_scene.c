@@ -2,6 +2,7 @@
  * the drop, banner and sliding-sprite effects. */
 
 #include "global.h"
+#include "struct/dma_channel.h"
 #include "struct/child_obj.h"
 #include "struct/sprite_pos.h"
 #include "struct/effect_obj.h"
@@ -679,23 +680,16 @@ u32 tile_col_entry(struct TileObj *obj, u32 x)
     return ((u32 *)obj->tiles80C)[(s16)((x >> 3) % obj->tileWidth)];
 }
 
-struct DmaChannel3
-{
-    vu32 sad;
-    vu32 dad;
-    vu32 cnt;
-};
-
 /* Copies the object's 0x800-byte tilemap to VRAM at unk810 with DMA3 (32-bit words, enabled).
  * Returns the DMA control register. */
 u32 dma3_copy_tilemap(struct TileObj *obj)
 {
-    struct DmaChannel3 *dma = (struct DmaChannel3 *)REG_ADDR_DMA3SAD;
+    struct DmaChannel *dma = (struct DmaChannel *)REG_ADDR_DMA3SAD;
 
     dma->sad = (u32)obj;
     dma->dad = obj->unk810;
-    dma->cnt = 0x84000200;
-    return dma->cnt;
+    dma->cnt.word = 0x84000200;
+    return dma->cnt.word;
 }
 
 /* Frees the object's two tile buffers (tiles804 and the per-column surface table tiles80C), if

@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/dma_channel.h"
 #include "struct/world.h"
 #include "struct/action_entry.h"
 #include "struct/sprite.h"
@@ -2289,12 +2290,6 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
     ((struct SprPool *)gModelCtx)->freeSpr = spr;
 }
 
-struct DmaCtl0
-{
-    u8 filler0[0xA];
-    u16 cnt_h;
-};
-
 /*
  * Turns the iris (circle window) effect on, unless it already is (saved260 holds the replaced IRQ
  * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
@@ -2343,7 +2338,7 @@ void leave_special_mode(void)
 {
     struct World *world = gWorld;
     u32 savedIrq = world->saved260;
-    struct DmaCtl0 *dma;
+    struct DmaChannel *dma;
     if (savedIrq != 0) {
         *(vu16 *)0x02000050 = world->tile26C;
         *(vu16 *)0x0200004A = world->tile26E;
@@ -2353,10 +2348,10 @@ void leave_special_mode(void)
         gWorld->tile26E = 0;
         gWorld->saved260 = 0;
         ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)0x0600F000, 0x500);
-        dma = (struct DmaCtl0 *)0x040000B0;
-        dma->cnt_h = *(vu16 *)&dma->cnt_h & 0xC5FF;
-        dma->cnt_h = *(vu16 *)&dma->cnt_h & 0x7FFF;
-        *(vu16 *)&dma->cnt_h;
+        dma = (struct DmaChannel *)0x040000B0;
+        *(u16 *)&dma->cnt.half.control = dma->cnt.half.control & 0xC5FF;
+        *(u16 *)&dma->cnt.half.control = dma->cnt.half.control & 0x7FFF;
+        dma->cnt.half.control;
     }
 }
 
@@ -5979,13 +5974,6 @@ void line_scroll_start(s32 first, s32 last)
     set_irq_callback(2, start_dma0_line_copy);
 }
 
-struct DmaChannel
-{
-    vu32 sad;
-    vu32 dad;
-    vu32 cnt;
-};
-
 /* IRQ callback: streams the current bank of the line-scroll buffer (gLineScrollBuf,
    gLineScrollColCount columns of 5 * 256 bytes each) into BG scroll registers from column
    gLineScrollFirstCol on DMA0, then flips to the other bank for the next frame. */
@@ -6007,8 +5995,8 @@ void start_dma0_line_copy(void)
     {
         rows4 += 3;
     }
-    dma->cnt = ((rows4 >> 2) | 0xA6600000);
-    dma->cnt;
+    dma->cnt.word = ((rows4 >> 2) | 0xA6600000);
+    dma->cnt.word;
     gLineScrollBank ^= 1;
 }
 

@@ -684,13 +684,13 @@ void init_save_buffer(void)
     slot_reset(1);
     /* clear repeat and start timing, then the enable bit */
     dma1 = (struct DmaChannel *)0x040000BC;
-    *(u16 *)&dma1->cntH = dma1->cntH & 0xC5FF;
-    *(u16 *)&dma1->cntH = dma1->cntH & 0x7FFF;
-    dma1->cntH;
+    *(u16 *)&dma1->cnt.half.control = dma1->cnt.half.control & 0xC5FF;
+    *(u16 *)&dma1->cnt.half.control = dma1->cnt.half.control & 0x7FFF;
+    dma1->cnt.half.control;
     dma2 = (struct DmaChannel *)0x040000C8;
-    *(u16 *)&dma2->cntH = dma2->cntH & 0xC5FF;
-    *(u16 *)&dma2->cntH = dma2->cntH & 0x7FFF;
-    dma2->cntH;
+    *(u16 *)&dma2->cnt.half.control = dma2->cnt.half.control & 0xC5FF;
+    *(u16 *)&dma2->cnt.half.control = dma2->cnt.half.control & 0x7FFF;
+    dma2->cnt.half.control;
 }
 
 /* Writes sizeBytes of the save buffer (gSaveImageBuf, 8-byte blocks) to EEPROM from firstBlock, then
