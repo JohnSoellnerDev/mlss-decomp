@@ -139,7 +139,6 @@ u32 pair_begin_setup(struct Actor *obj)
     return 1;
 }
 
-s32 __divsi3(s32 a, s32 b);
 /* Fills in the pair motion tuning from obj's rate, timer and data: the motion kind, the short/long
    move switches, the rate ratio, the particle delays, the frame counts and the particle count. */
 static inline void pair_setup_tuning(struct Actor *obj)
@@ -152,7 +151,7 @@ static inline void pair_setup_tuning(struct Actor *obj)
         PAIR_TUNING->unk5470 = 3;
     else
         PAIR_TUNING->unk5470 = 2;
-    speed = __divsi3(obj->part->speed << 8, obj->subTimer) * PAIR_TUNING->unk5470 / 256;
+    speed = (obj->part->speed << 8) / obj->subTimer * PAIR_TUNING->unk5470 / 256;
     PAIR_TUNING->unk5498 = 0;
     PAIR_TUNING->unk549C = 1;
     if (speed > 8) {
@@ -166,7 +165,7 @@ static inline void pair_setup_tuning(struct Actor *obj)
     {
         s32 *ratio = &PAIR_TUNING->unk5474;
 
-        *ratio = (__divsi3(obj->part->speed << 8, obj->subTimer) + 0x100) / 256;
+        *ratio = ((obj->part->speed << 8) / obj->subTimer + 0x100) / 256;
     }
     if (PAIR_TUNING->unk5474 > 4)
         PAIR_TUNING->unk5474 = 4;
@@ -184,7 +183,7 @@ static inline void pair_setup_tuning(struct Actor *obj)
     {
         s32 *const base = &PAIR_FRAMES_BASE;
 
-        *base = __divsi3(obj->part->unk108 << 8, (s16)obj->unk1E + obj->rate * 51 / 256) * 70 / 256 + 50;
+        *base = (obj->part->unk108 << 8) / ((s16)obj->unk1E + obj->rate * 51 / 256) * 70 / 256 + 50;
     }
     PAIR_TUNING->framesStep = obj->part->unk108 - (s16)obj->unk1E;
     if (PAIR_TUNING->framesStep < 4)
