@@ -36,6 +36,7 @@
 #include "globals.h"
 #include "struct/mirror_bits.h"
 #include "struct/companion_obj.h"
+#include "actor/companion_zone.h"
 
 
 void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
@@ -2725,13 +2726,10 @@ struct BoxVol
 };
 
 
-void obj_deactivate(struct CompanionObj *obj);
 struct Obj;
 struct SceneObj;
 struct Enemy;
 struct State;
-void obj_roll_spawn(void);
-void obj_load_kind_record(void);
 
 /* Starts the companion's seek AI: loads sprite record 9, eases both motion axes
  * (A and B) to 0x10 at speed 1, unlinks the sprite, clears its state flags and
@@ -3425,7 +3423,7 @@ void companion_chase_tick(void *owner, struct CompanionObj *companion)
         f |= 8;
         body->flags20D.byte = f;
     }
-    obj_deactivate(body);
+    obj_deactivate((struct Obj *)body);
     enter_idle_wait(companion, &companionAi->callback);
 }
 

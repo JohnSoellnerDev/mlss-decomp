@@ -38,6 +38,7 @@
 #include "struct/script_slot_nibbles.h"
 #include "struct/obj_bits1_f.h"
 #include "struct/work_slot.h"
+#include "script/object_cmds.h"
 
 
 struct Obj
@@ -1093,7 +1094,6 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
     sprite->y = y;
     sprite->depth = 0x7FFF - y;
 }
-s32 cmd_spawn_obj(u8 *table, u32 art, u32 sub, u32 width, s32 a, s32 b, s32 c);
 
 static inline u8 *slot_entity(s32 idx)
 {
@@ -2315,8 +2315,8 @@ u32 cmd_spawn_item(u8 *owner, u32 unused, s32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = cmd_spawn_obj(*(u8 **)(owner + 0x28), (u8)args[0], (u8)args[1], (u8)args[2],
-                         *(s16 *)((u8 *)args + 0xC), *(s16 *)((u8 *)args + 0x10), (u8)args[5]);
+    slot = cmd_spawn_obj(*(u8 **)(owner + 0x28), args[0], args[1], args[2],
+                         *(s16 *)((u8 *)args + 0xC), *(s16 *)((u8 *)args + 0x10), args[5]);
     if (slot != 0x3F)
     {
         struct SlotEntry *entry = (struct SlotEntry *)(**(u8 ***)(owner + 0x28) + (slot << 4));

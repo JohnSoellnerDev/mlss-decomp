@@ -8,9 +8,8 @@
 #include "field/obj_state.h"
 #include "globals.h"
 #include "struct/move_bits.h"
+#include "field/obj_motion.h"
 
-void obj_update_special_flag(struct FieldObj *obj);
-void obj_refresh_anim_state(struct FieldObj *obj, u32 a, s32 b, s32 c);
 
 struct Flags11
 {
@@ -211,7 +210,7 @@ void obj_apply_state_a(struct FieldObj *obj)
     u32 slotFlags;
     s32 anim;
     s32 flip;
-    u32 idOverridden;
+    u8 idOverridden;
 
     state = &obj->state214;
     bits = *state;
@@ -261,7 +260,7 @@ void obj_apply_state_b(struct FieldObj *obj)
     u32 bits;
     u32 restored;
     u32 prevState;
-    u32 idOverridden;
+    u8 idOverridden;
     u32 slotFlags;
     s32 anim;
     s32 flip;

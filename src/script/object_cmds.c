@@ -777,7 +777,7 @@ void *init_obj_slot_table(u8 **out)
 
 /* Puts a new sprite into the first free slot of a slot table: loads its record, places it at
    baseX, baseY with the given lifetime and makes it visible. Returns the slot index, or 0xFF if all 4 are in use. */
-u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 baseY, u8 lifetime)
+u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u8 lifetime)
 {
     struct SlotEntry *entry;
     struct SlotSprite *sprite;

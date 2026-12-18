@@ -47,6 +47,6 @@ u32 script_thread_run_step(u8 *owner, u8 *arg, u8 *thread);
 void task_unlink_reset_desc(u8 *task, u32 flags);
 u8 *task_insert_default_desc(u8 *obj, u8 kind, u8 *data);
 void *init_obj_slot_table(u8 **out);
-u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, u16 baseX, u16 baseY, u8 lifetime);
+u8 cmd_spawn_obj(void *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY, u8 lifetime);
 
 #endif /* GUARD_SCRIPT_OBJECT_CMDS_H */
