@@ -1672,7 +1672,6 @@ extern const u8 gUnidentifiedDitherStrip0821b851[];
 extern const u8 gUnidentifiedDitherStrip0821b735[];
 extern const u8 gSlotPuzzleGfxSolo[];
 extern const u8 gSlotPuzzleGfxLink[];
-extern u8 gBgPaletteShadow[];
 
 struct HudCounterObj
 {

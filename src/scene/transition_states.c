@@ -339,7 +339,6 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
     return 1;
 }
 
-extern u16 gBgPaletteShadow;
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
 /* gIrisHblankBuf: the iris window hblank_iris_window draws */
@@ -553,7 +552,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
             reg += 2;
             *reg = 0x1F;
             REG_BLDY = *reg;
-            gBgPaletteShadow = skip;
+            *(u16 *)gBgPaletteShadow = skip;
         }
         obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
         return 0;
@@ -1483,7 +1482,6 @@ struct SpriteBit12
     u8 bit5 : 1;
     u8 hi2 : 2;
 };
-extern vu16 gBgPaletteShadow;
 
 #define BLDCNT_DARKEN_ALL   0xDF // darken BG0-3 and sprites
 #define BLDY_BLACK          0x1F // as dark as it goes
@@ -1645,7 +1643,7 @@ u32 transition_state_step(struct TransRec *trans, struct TransGame *scene)
         gBldYShadow = BLDY_BLACK;
         reg = &REG_BLDY;
         *reg = gBldYShadow;
-        gBgPaletteShadow = 0;
+        *(u16 *)gBgPaletteShadow = 0;
         scene_release_objects((struct GameState *)scene);
         slot_reset(0);
         scene->state++;
@@ -1823,7 +1821,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
             *shadow = BLDY_BLACK;
             reg += 2;
             *reg = *shadow;
-            gBgPaletteShadow = keepBlend;
+            *(u16 *)gBgPaletteShadow = keepBlend;
         }
         if (trans->aux != 0)
             obj_release_child_free_b(trans->aux, 3);
@@ -1959,7 +1957,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
             reg += 2;
             *reg = BLDY_BLACK;
             REG_BLDY = *reg;
-            gBgPaletteShadow = keepBlend;
+            *(u16 *)gBgPaletteShadow = keepBlend;
         }
         trans_d_table_call(trans);
         return 0;

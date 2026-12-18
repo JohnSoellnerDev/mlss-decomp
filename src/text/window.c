@@ -339,7 +339,6 @@ extern const u8 gTextboxObjPaletteA[];
 extern const u8 gTextboxObjPaletteB[];
 extern const u8 gPaletteRomA[];
 extern const u8 gPaletteRomB[];
-extern u16 gBgPaletteShadow;
 
 struct BoxFlags
 {
@@ -717,16 +716,16 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   if (gSys.linkMode == 0)
   {
     cpu_fast_set(gTextboxObjPaletteA, gObjPaletteShadow, 0x10);
-    cpu_fast_set(gPaletteRomA, &gBgPaletteShadow, 0x78);
+    cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
   }
   else
   {
     cpu_fast_set(gTextboxObjPaletteB, gObjPaletteShadow, 0x10);
-    cpu_fast_set(gPaletteRomB, &gBgPaletteShadow, 0x78);
+    cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
   }
   if (mode == 1)
   {
-    gBgPaletteShadow = 0x7FFF;
+    *(u16 *)gBgPaletteShadow = 0x7FFF;
   }
   gSys.objPalDirty = 0xFFFF;
   gSys.bgPalDirty = 0xFFFF;
@@ -1671,13 +1670,13 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   ((u16 *) (*((void **) obj->unk48)))[1] = 0x5A;
   if (gSys.linkMode == 0)
   {
-    cpu_fast_set(gPaletteRomA, &gBgPaletteShadow, 0x78);
+    cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
   }
   else
   {
-    cpu_fast_set(gPaletteRomB, &gBgPaletteShadow, 0x78);
+    cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
   }
-  gBgPaletteShadow = 0x7FFF;
+  *(u16 *)gBgPaletteShadow = 0x7FFF;
   gSys.bgPalDirty = 0xFFFF;
   obj->unk2C = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
   text_printer_init(obj->unk2C, gDriverParams);
@@ -2035,13 +2034,13 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
         heap_free_a(tiles);
     if (gSys.linkMode == 0)
     {
-        cpu_fast_set(gPaletteRomA, &gBgPaletteShadow, 0x78);
+        cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
     }
     else
     {
-        cpu_fast_set(gPaletteRomB, &gBgPaletteShadow, 0x78);
+        cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
     }
-    gBgPaletteShadow = 0x7FFF;
+    *(u16 *)gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     sys->bgPalDirty = 0xFFFF;
     obj->unk2C = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);

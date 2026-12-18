@@ -40,7 +40,6 @@
 #include "struct/io_shadow.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-extern u16 gBgPaletteShadow;
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 
@@ -137,7 +136,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     void *text;
     u8 *lang;
     u8 *sys;
-    u16 *pal = &gBgPaletteShadow;
+    u16 *pal = (u16 *)gBgPaletteShadow;
     u32 zero;
 
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
@@ -382,7 +381,7 @@ done:
     gUnpackTailRoutine = decompress_routine_tail;
     cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 8);
     gSys.objPalDirty = 0xFFFF;
-    gBgPaletteShadow = 0;
+    *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
     {
         register vu16 *q asm("r1") = &gBldCntShadow;
@@ -888,7 +887,7 @@ void scene_step(struct SceneObj *obj)
         {
             obj_release_slots((struct ObjNode *)obj->sprite40);
             obj_release_slots((struct ObjNode *)obj->sprite44);
-            cpu_fast_set(gTextboxScenePalette, &gBgPaletteShadow, 8);
+            cpu_fast_set(gTextboxScenePalette, gBgPaletteShadow, 8);
             gSys.bgPalDirty = 0xFFFF;
             gBg0CntShadow = 0x1D0C;
             sprite_update_cd0((struct ObjNode *)obj->sprite48);
@@ -1019,7 +1018,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   u8 *palette;
   task_insert((struct ListNode *)obj, prio, tag);
   obj->vtable = gMapSceneClass;
-  gBgPaletteShadow = 0x7FFF;
+  *(u16 *)gBgPaletteShadow = 0x7FFF;
   sys = &gSys;
   sys->bgPalDirty = 1;
   *((u16 *) 0x02000000) = 0;
@@ -1124,8 +1123,8 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   {
     palette = gMapPaletteA;
   }
-  cpu_fast_set(palette, &gBgPaletteShadow, 0x70);
-  gBgPaletteShadow = 0x7FFF;
+  cpu_fast_set(palette, gBgPaletteShadow, 0x70);
+  *(u16 *)gBgPaletteShadow = 0x7FFF;
   gSys.bgPalDirty = 0xFFFF;
   ((struct 
   {
@@ -1910,7 +1909,7 @@ void map_scene_update(struct MapScene *obj)
                 task_remove(obj->digits, 3);
             heap_free_b(gMapScrollBuf);
             run_pending_obj_callbacks();
-            gBgPaletteShadow = 0x7FFF;
+            *(u16 *)gBgPaletteShadow = 0x7FFF;
             gSys.bgPalDirty |= 1;
             *(u16 *)0x02000000 = 0;
             gSys.keys[0].interval = 2;
@@ -2065,7 +2064,7 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     }
     heap_free_b(gMapScrollBuf);
     run_pending_obj_callbacks();
-    gBgPaletteShadow = 0x7FFF;
+    *(u16 *)gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     oldFlags = sys->bgPalDirty;
     bits = 1;

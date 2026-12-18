@@ -1095,7 +1095,6 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
     sprite->y = y;
     sprite->depth = 0x7FFF - y;
 }
-extern u8 gBgPaletteShadow[];
 s32 cmd_spawn_obj(u8 *table, u32 art, u32 sub, u32 width, s32 a, s32 b, s32 c);
 extern const struct PartTemplate gPartTemplates[];
 

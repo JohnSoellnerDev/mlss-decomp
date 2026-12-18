@@ -1932,7 +1932,6 @@ void write_scroll_shadows(u8 *obj)
     *vofs = obj[0x64];
 }
 
-extern u8 gBgPaletteShadow[];
 static inline struct SysWords *sys_words(void)
 {
     return (struct SysWords *)&gSys;

@@ -49,6 +49,7 @@ extern vu16 gWinOutShadow;
 extern vu16 gBldCntShadow; /* BLDCNT shadow, followed by BLDALPHA and BLDY */
 extern vu16 gBldAlphaShadow;
 extern vu16 gBldYShadow;
+extern u8 gBgPaletteShadow[]; /* BG palette shadow: 16 palettes of 0x20 bytes */
 extern u8 gBgPalette8Shadow[];
 extern u8 gBgPalette15Shadow[];
 extern u16 gBgPalette15Color9Shadow;

@@ -166,7 +166,6 @@ extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
 extern const u16 gGradientPaletteTable[];
 extern const u16 gSlotValueTable[]; /* rows of 6 */
-extern u8 gBgPaletteShadow[];
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
 void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);

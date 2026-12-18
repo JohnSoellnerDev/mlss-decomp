@@ -310,7 +310,6 @@ void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
 void effect_dma_callback(void);
 extern const u8 gBgDecompBufferTag[];
-extern u8 gBgPaletteShadow[];
 extern u32 gClassE9a0[];
 
 struct ChildVt4

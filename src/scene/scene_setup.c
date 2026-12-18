@@ -748,7 +748,6 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
 
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
-extern u16 gBgPaletteShadow;
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gScenePaletteB[];
@@ -852,10 +851,10 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         heap_free_a(unpacked);
 
     if (gSys.linkMode == 1)
-        cpu_fast_set(gScenePaletteB, &gBgPaletteShadow, 0x80);
+        cpu_fast_set(gScenePaletteB, gBgPaletteShadow, 0x80);
     else
-        cpu_fast_set(gScenePaletteA, &gBgPaletteShadow, 0x80);
-    gBgPaletteShadow = 0x190;
+        cpu_fast_set(gScenePaletteA, gBgPaletteShadow, 0x80);
+    *(u16 *)gBgPaletteShadow = 0x190;
 
     for (pal = 0; pal <= 15; pal++)
     {
@@ -863,7 +862,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         {
             for (i = 0; i <= 15; i++)
             {
-                u16 *p = (u16 *)((i << 1) + (pal << 5) + (u32)&gBgPaletteShadow);
+                u16 *p = (u16 *)((i << 1) + (pal << 5) + (u32)gBgPaletteShadow);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -883,7 +882,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         {
             for (j = 0; j <= 15; j++)
             {
-                u16 *p = (u16 *)((j << 1) + (pal << 5) + (u32)&gBgPaletteShadow);
+                u16 *p = (u16 *)((j << 1) + (pal << 5) + (u32)gBgPaletteShadow);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -907,7 +906,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     {
         s32 mask = 0x1F;
         u16 *dst = scene->dimPalette;
-        u16 *src = &gBgPaletteShadow;
+        u16 *src = (u16 *)gBgPaletteShadow;
 
         for (n = 0x3F; n >= 0; n--)
         {

@@ -197,7 +197,6 @@ extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
 void decompress_routine_tail(void);
 
-extern u16 gBgPaletteShadow;
 void menu_screen_state_step(struct MenuObj *obj)
 {
     switch (obj->state0)
@@ -672,7 +671,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         {
             u8 *sys;
 
-            gBgPaletteShadow = busy;
+            *(u16 *)gBgPaletteShadow = busy;
             sys = (u8 *)&gSys;
             *(u16 *)(sys + 2) = 1;
             ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;

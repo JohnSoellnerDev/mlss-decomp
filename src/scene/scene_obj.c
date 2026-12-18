@@ -621,7 +621,6 @@ u32 sys_table_898(u32 slot);
 void set_slot_target(u32 slot, u32 song, s32 volume);
 void set_slot_fields(u32 idx, u8 level, u8 period);
 void serial_link_enable(void);
-extern u16 gBgPaletteShadow[];
 extern u32 gSaveSlotCtl;
 void decompress_routine_tail(void);
 extern const u8 gHeapTagMenuObj[];
@@ -683,7 +682,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
     {
         struct Sys *sys;
 
-        *gBgPaletteShadow = SCENE_FIELD(obj, 0x128, u16);
+        *(u16 *)gBgPaletteShadow = SCENE_FIELD(obj, 0x128, u16);
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         *(u16 *)0x02000000 = 0;
         sys = &gSys;

@@ -541,7 +541,6 @@ extern const struct SelEntry gSelTableA[];
 extern const struct LayoutPos gLayoutTable[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gWindowRowIds[];
-extern u8 gBgPaletteShadow[];
 extern u8 gBgPalette7Shadow[];
 /* Fills a menu tab's item list; the items tab (mode 0) accepts both item flags. */
 static inline u8 menu_items(u8 mode, u8 *out)

@@ -1454,7 +1454,6 @@ extern const u8 gClassEb38[];
 extern const u8 gClassEb48[];
 extern const u8 gAnimData[];
 extern const u8 gHeapTagRaw[];
-extern u16 gBgPaletteShadow[];
 
 // init_vt_08cdeb38, inlined: a rope turner.
 static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *table)
@@ -1717,7 +1716,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
         }
         obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
     }
-    gBgPaletteShadow[0] = 0;
+    *(u16 *)gBgPaletteShadow = 0;
     reg = (u16 *)&gSys;
     ((struct { u16 unk0; u16 unk2; } *)reg)->unk2 = 0xFFFF;
     return obj;
@@ -4633,7 +4632,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     }
     gHBlankScrollRows = screen->scroll;
     set_irq_callback(2, start_hblank_scroll_dma);
-    reg = gBgPaletteShadow;
+    reg = (vu16 *)gBgPaletteShadow;
     *reg = 0;
     sys = &gSys;
     sys->bgPalDirty = 0xFFFF;

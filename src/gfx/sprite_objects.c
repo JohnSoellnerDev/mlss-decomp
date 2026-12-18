@@ -1520,7 +1520,6 @@ struct DispObj
     u16 unk4A;
 };
 
-extern u8 gBgPaletteShadow[];
 
 /* Draws the world display's palette fade into the BG palette shadow for this frame. A fade that is running
    is reversed (resuming it with its remaining frames kept), an idle one is started, and the rows it covers

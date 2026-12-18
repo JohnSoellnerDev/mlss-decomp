@@ -34,7 +34,6 @@ extern const u8 gHeapTagBootGfx[];
 extern const u8 gHeapTagBootFree[];
 extern u8 iwram_math_start[];
 extern const u32 gRomBootWords[];
-extern u8 gBgPaletteShadow[];
 extern u8 gIrqHandlerCode[];
 extern u8 irq_handler[];
 

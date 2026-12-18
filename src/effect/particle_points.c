@@ -4304,7 +4304,6 @@ struct OamHalf
 extern u8 gShadowShapes083a16c8[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
 extern u8 rect_fill_routine[];
-extern u8 gBgPaletteShadow[];
 /* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */
 extern void *gRectFillRoutinePtr;
 /* RAM copy of the var-block routines (base of the block starting at gRamRoutinesRomEnd + 0x80) */

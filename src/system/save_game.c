@@ -1379,7 +1379,6 @@ extern const u8 gSaveUnpackBufTag[];
 extern const u8 gSaveScreenOwnerTag[];
 extern const u8 gSaveFinishSceneTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern u16 gBgPaletteShadow;
 void decompress_routine_tail(void);
 
 
@@ -1783,7 +1782,7 @@ void save_screen_task(struct ScreenObj *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
         free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
-        gBgPaletteShadow = 0;
+        *(u16 *)gBgPaletteShadow = 0;
         sys = &gSys;
         dirty = 1;
         sys->bgPalDirty = dirty;
@@ -3522,7 +3521,7 @@ void save_menu_step(struct SaveMenu *obj)
         if (save_menu_fade_poll((struct SaveScreen *)obj) != 0)
             break;
         row = obj->row & 0x7F;
-        gBgPaletteShadow = 0;
+        *(u16 *)gBgPaletteShadow = 0;
         sys = (u8 *)&gSys;
         *(u16 *)(sys + 2) = 1;
         ((struct SysKeys78 *)sys)->keyEnable = obj->unkA6;

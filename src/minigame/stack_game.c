@@ -924,7 +924,6 @@ extern const u8 gHeapTagTween[];
 extern const u8 gScoreLabelsMultilangMarioLuigiFaces[];
 extern const u8 gRingSceneScreenMap6800[];
 extern const u8 gUnidentifiedDitherStrip08219e45[];
-extern u16 gBgPaletteShadow[];
 extern const u8 gUnidentifiedDitherStrip08219d34[];
 extern const u16 gTileSetSourceByLang[][6];
 extern const u8 gHeapTagTaskPart[];
@@ -1004,11 +1003,11 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   off = 0x888;
   if (((*(((u8 *) ((struct RawKeys *)&gSys)) + off)) & 6) == 2)
   {
-    vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = gBgPaletteShadow);
+    vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = (u16 *)gBgPaletteShadow);
   }
   else
   {
-    vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = gBgPaletteShadow);
+    vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = (u16 *)gBgPaletteShadow);
   }
   copy_lang_tiles(gTileSetSourceByLang[sys_lang()][0], gTileSetSourceByLang[sys_lang()][1], 0x6D);
   copy_lang_tiles(gTileSetSourceByLang[sys_lang()][2], gTileSetSourceByLang[sys_lang()][3], 0x12);
@@ -1063,7 +1062,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->unk6A = 0;
   obj->unk6C = 0;
   obj->tick = 0;
-  gBgPaletteShadow[0] = 0;
+  *(u16 *)gBgPaletteShadow = 0;
   gSys.bgPalDirty = 0xFFFF;
   return obj;
 }

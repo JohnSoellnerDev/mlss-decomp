@@ -182,7 +182,6 @@ struct SpriteEntry
 /* Load mode of table_register: decompress_routine_tail (the end of the RAM decompress routine) queues the
    blocks it gets for loading later; 0 decompresses each one at once. */
 void decompress_routine_tail(void);
-extern u8 gBgPaletteShadow[];
 extern const u16 gLookup13b4Ids[];
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
