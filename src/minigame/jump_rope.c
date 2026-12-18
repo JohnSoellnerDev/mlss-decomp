@@ -684,7 +684,6 @@ struct DlgInput
 #define DLG_KEYS_PREVIOUS  0x60 // left, up
 #define DLG_KEYS_NEXT      0x90 // right, down
 
-extern u16 gKeyStates[];
 extern const u8 *gDialogJumpTargetFlagNonzero;
 extern const u8 *gDialogJumpTargetFlagZero;
 
@@ -694,7 +693,7 @@ extern const u8 *gDialogJumpTargetFlagZero;
    first) or DIALOG_CANCEL for B. */
 u32 obj_dialog_step(struct DialogObj *win)
 {
-    struct DlgInput *input = (struct DlgInput *)gKeyStates;
+    struct KeyRecord *input = &gSys.keys[0];
     s32 c; /* the character or text code, then a code's byte argument */
 
     while (1)
@@ -705,7 +704,7 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_FAST:
             if (win->unk5C != 0)
             {
-                if ((input->keys & DLG_KEY_A) == 0)
+                if ((input->pressed & DLG_KEY_A) == 0)
                 {
                     win->unk5C--;
                     return DIALOG_BUSY;
@@ -731,7 +730,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     {
                         continue;
                     }
-                    if (input->keys & DLG_KEY_A)
+                    if (input->pressed & DLG_KEY_A)
                     {
                         win->state = DIALOG_FAST;
                     }
@@ -878,7 +877,7 @@ u32 obj_dialog_step(struct DialogObj *win)
             }
             break;
         case DIALOG_WAIT_KEY:
-            if (input->keys & DLG_KEY_A)
+            if (input->pressed & DLG_KEY_A)
             {
                 obj_release_slots((struct ObjNode *)win->sprite);
                 win->state = DIALOG_PRINTING;
@@ -886,7 +885,7 @@ u32 obj_dialog_step(struct DialogObj *win)
             }
             return DIALOG_BUSY;
         case DIALOG_CHOOSE:
-            if (input->keys & DLG_KEYS_PREVIOUS)
+            if (input->pressed & DLG_KEYS_PREVIOUS)
             {
                 win->idx--;
                 if (win->idx < 0)
@@ -895,7 +894,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                 }
                 set_slot_value(0x4E, -1);
             }
-            else if (input->keys & DLG_KEYS_NEXT)
+            else if (input->pressed & DLG_KEYS_NEXT)
             {
                 win->idx++;
                 if (win->idx >= win->count)
@@ -906,14 +905,14 @@ u32 obj_dialog_step(struct DialogObj *win)
             }
             win->sprite->xy[0] = win->pos[win->idx][0];
             win->sprite->xy[1] = win->pos[win->idx][1];
-            if (input->keys & DLG_KEY_A)
+            if (input->pressed & DLG_KEY_A)
             {
                 set_slot_value(0x60, -1);
                 obj_release_slots((struct ObjNode *)win->sprite);
                 win->state = DIALOG_PRINTING;
                 return win->idx + 1;
             }
-            if (input->keys & DLG_KEY_B)
+            if (input->pressed & DLG_KEY_B)
             {
                 set_slot_value(0x60, -1);
                 obj_release_slots((struct ObjNode *)win->sprite);
@@ -1980,7 +1979,9 @@ void obj_update_grid_children(struct Phase4Obj *obj)
             child->flags--;
         if (obj->flags & ROPE_JUMP_JUMP_INPUT)
         {
-            if (((gKeyStates[1] & A_BUTTON) && brother == 0) || ((gKeyStates[1] & B_BUTTON) && brother == 1))
+            struct KeyRecord *keys = &gSys.keys[0];
+
+            if (((keys->pressed & A_BUTTON) && brother == 0) || ((keys->pressed & B_BUTTON) && brother == 1))
             {
                 if (obj_is_done((struct Obj *)child))
                     obj_set_table_fields((struct Obj *)child, (void *)gObjScript08215556);
@@ -2397,7 +2398,7 @@ extern const u8 gObjScript08215852[];
  * Each text is drawn at the turner it belongs to. */
 void obj_key_state_update(struct Phase4Obj *obj)
 {
-    u16 *keys = gKeyStates;
+    struct KeyRecord *keys = &gSys.keys[0];
     s32 turner_a_pos[2];
     s32 turner_b_pos[2];
 
@@ -2431,12 +2432,12 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 3:
         if (!obj_slide_advance(obj->win48))
             break;
-        if (keys[1] & 1)
+        if (keys->pressed & 1)
         {
             obj_set_table_fields((struct Obj *)obj->unk20, (void *)gObjScript08215556);
             obj->state = 4;
         }
-        else if (keys[1] & 2)
+        else if (keys->pressed & 2)
         {
             obj_set_table_fields((struct Obj *)obj->unk24, (void *)gObjScript08215556);
             obj->state = 5;
@@ -2472,12 +2473,12 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 8:
         if (!obj_slide_advance(obj->win48))
             break;
-        if (keys[1] & 2)
+        if (keys->pressed & 2)
         {
             obj_set_table_fields((struct Obj *)obj->unk24, (void *)gObjScript08215556);
             obj->state = 9;
         }
-        else if (keys[1] & 1)
+        else if (keys->pressed & 1)
         {
             obj_set_table_fields((struct Obj *)obj->unk20, (void *)gObjScript08215556);
             obj->state = 10;
@@ -3623,7 +3624,7 @@ static inline void part_clear_flag(struct GridPart *p, u32 mask)
    region, the parts' scripts run and obj_place_pair lays them out (moved: anything changed). */
 void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *list)
 {
-    u16 *keys = gKeyStates; /* [0] held, [1] newly pressed */
+    struct KeyRecord *keys = &gSys.keys[0];
     u32 moved;
     s32 stepY;
     u32 turn;
@@ -3641,9 +3642,9 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     stepX = 0;
     if (obj->unk50 == 0)
     {
-        if ((keys[0] & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) != 0)
+        if ((keys->held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) != 0)
         {
-            dpad = (keys[0] >> 4) & 0xF;
+            dpad = (keys->held >> 4) & 0xF;
             stepX = gKeyStepTable[dpad << 1];
             stepY = (gKeyStepTable + 1)[dpad << 1];
         }
@@ -3660,11 +3661,11 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
         }
         else
         {
-            if ((keys[0] & B_BUTTON) != 0)
+            if ((keys->held & B_BUTTON) != 0)
             {
                 turn = 2;
             }
-            if ((keys[0] & A_BUTTON) != 0)
+            if ((keys->held & A_BUTTON) != 0)
             {
                 turn -= 2;
             }
@@ -3673,7 +3674,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
         {
             moved = 1;
         }
-        if ((keys[1] & R_BUTTON) && part_has_flag(obj->unk0, 1))
+        if ((keys->pressed & R_BUTTON) && part_has_flag(obj->unk0, 1))
         {
             proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk0->pos18, &obj->pos14, 1);
             list_insert(list, (struct Obj *)proj);
@@ -3681,7 +3682,7 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
         }
         else
         {
-            if ((keys[1] & L_BUTTON) && part_has_flag(obj->unk4, 1))
+            if ((keys->pressed & L_BUTTON) && part_has_flag(obj->unk4, 1))
             {
                 proj = obj_init_projectile(heap_alloc2(0x84, 0, gHeapTagProjectile, 0), &obj->unk4->pos18, &obj->pos14, 1);
                 list_insert(list, (struct Obj *)proj);

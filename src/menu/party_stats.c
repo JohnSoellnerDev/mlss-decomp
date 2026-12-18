@@ -181,8 +181,6 @@ enum SlideState
     SLIDE_MOVE_RIGHT = 3,
 };
 
-extern u32 gWinLineTablePtr;
-
 
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
 struct OamAttrs
@@ -867,7 +865,7 @@ void window_irq_callback(void)
     vu16 *cntH = (vu16 *)REG_ADDR_DMA0CNT_H;
 
     *cntH = 0;
-    dma[0] = gWinLineTablePtr;
+    dma[0] = (u32)gWinLineTablePtr;
     dma[1] = 0x04000040;
     dma[2] = 0xA2400001;
 }
@@ -1226,7 +1224,6 @@ u16 *draw_party_stats_2(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force)
     return oam;
 }
 
-extern const struct TileInfo gTileInfoTbl[];
 /* Draws the gear markers of a stat row: the row being left (prev, 0xFF for none) gets its icon
  * and a cursor unless it is the current row (cur); the current row gets its icon too. An
  * index of 100 or more has no icon. */

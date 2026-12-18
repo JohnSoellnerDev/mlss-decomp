@@ -2,6 +2,8 @@
  * placement. */
 
 #include "global.h"
+#include "struct/area_entry.h"
+#include "struct/layer3_info.h"
 #include "struct/entity.h"
 #include "struct/owner_obj.h"
 #include "struct/task_desc.h"
@@ -259,7 +261,6 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
 
 extern const u8 gEffectPoolTag[];
 extern u8 gTaskTemplate[];
-extern const struct TaskDesc gDefaultTaskDesc;
 
 /* The part of gEffectState that register_effect_entry fills in, per effect thread (1, 2): the
    scene member it was started for and that member's byte +2. */
@@ -522,7 +523,6 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
     return 1;
 }
 
-extern const u8 gAreaEntryTable[];
 
 /* Script command (area, record, value): sets the "done" flag of one of an area's object records,
    flag 0x960 + the record's id, to value; only records of kind 3 (byte 0x12 bits 3-5) have one.
@@ -533,14 +533,13 @@ u32 apply_record_setting(u32 unused0, u32 unused1, u32 *cmds)
     if (cmds[0] != 0x3FF)
     {
         u32 area = cmds[0];
-        const u8 *areaEntry = gAreaEntryTable + area * 24;
+        const struct AreaEntry *areaEntry = &gAreaEntryTable[area];
         u8 *recordSet;
         u8 *records;
         u8 *record;
 
         cmds++;
-        /* areaEntry +0x10: the area's record set in gRecordPtrTable */
-        recordSet = *(u8 **)(*(u16 *)(areaEntry + 0x10) * 4 + (u32)gRecordPtrTable);
+        recordSet = *(u8 **)(areaEntry->recordSet * 4 + (u32)gRecordPtrTable);
         /* the set's bytes 6-7 hold how far back its 20-byte records start */
         records = recordSet - ((recordSet[7] << 8) | recordSet[6]);
         record = records + *cmds++ * 20;
@@ -1731,7 +1730,6 @@ struct PlaceArgs
 
 typedef u32 (*KindHandler)(struct ObjList *list, void *slot);
 struct EffectWatch;
-extern const u8 gLayer3Table[];
 
 
 /* One frame of the effect thread at gEffectState + 0x1f8: drops its 0x100 wait flag once the owner's list has no pending bits, and counts its wait timer down while the 0x10 flag is set. */
@@ -2319,15 +2317,15 @@ u32 obj_set_bit2_f9(struct OwnerObj *owner, u32 unused, u32 *args)
    0x720 + the row's flags field (bits 0-14). Returns 1. */
 u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
 {
-    const u8 *layer3Table = gLayer3Table;
-    u8 *entry;
+    const struct Layer3Info *layer3Table = gLayer3Table;
+    const struct Layer3Info *entry;
     u8 *row;
     u32 index;
     u32 flags;
     u32 flag;
-    entry = (u8 *)layer3Table + (gAreaLayerCfg[0xA] << 3);
+    entry = &layer3Table[gAreaLayerCfg[0xA]];
     index = args[0];
-    row = *(u8 **)entry;
+    row = (u8 *)entry->list;
     flags = *(u16 *)(row + index * 20 + 0x10);
     flags = flags << 17;
     flags = flags >> 1;

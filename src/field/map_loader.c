@@ -47,7 +47,6 @@ extern u8 gBg1CntShadow[];
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const u32 gLayer3Sets[];
-extern const struct Layer3Info gLayer3Table[];
 extern const u8 gLayouts[];
 
 extern const u8 gMapObjBuf94Tag[];
@@ -1125,7 +1124,6 @@ struct MapStateDD0
 };
 
 extern const u32 gSceneDataPtrTable[];
-extern const struct AreaEntry gAreaEntryTable[];
 extern const u8 gClassDc68[];
 extern const u8 gMapObjLoadClass[];
 extern const u8 gTilePtrNone[];
@@ -3292,8 +3290,6 @@ void map_entry_step(struct MapLoaderObj *obj)
     }
 }
 extern const u16 gMapGradientLineTable[]; /* per map, 3 scanlines: where the BG3 gradient's 3 colours sit */
-extern u16 *gBg3GradientColors;
-extern u16 *gBg3GradientLines;
 extern const u8 gMapBg3ScrollClass[];
 extern const u8 gTagGrds[];
 extern const u8 gTagGrdt[];

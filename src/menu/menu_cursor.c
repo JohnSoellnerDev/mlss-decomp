@@ -539,7 +539,6 @@ struct Party
 
 extern struct Party *gParty;
 extern const struct ItemEntry gItemTable[];
-extern const struct SymbolEntry gSymbolTable[];
 extern const struct IconPair gIconPtrs;
 extern u16 gBg1CntShadow;  /* BG1CNT shadow */
 

@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "stack_arg.h"
+#include "struct/symbol_entry.h"
 
 // Structures used by more than one source file.
 
@@ -1256,15 +1257,6 @@ struct SubBits11
     u8 lo6 : 6;
     u8 bit6 : 1;
     u8 bit7 : 1;
-};
-
-/* gSymbolTable: 0xC bytes per entry kind */
-struct SymbolEntry
-{
-    u32 unk0;
-    u16 sprite;
-    u16 filler6;
-    u32 record;
 };
 
 struct SysDisplay

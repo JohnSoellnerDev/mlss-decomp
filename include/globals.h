@@ -3,13 +3,19 @@
 
 #include "global.h"
 
+struct AreaEntry;
 struct EepromType;
 struct GameState;
 struct Gear8Row;
+struct Layer3Info;
 struct MotionEntry;
 struct SplinePath;
+struct SymbolEntry;
 struct Sys;
+struct TaskDesc;
 struct TextRow12;
+struct TileInfo;
+struct UnpackJob;
 struct VtEntry;
 struct World;
 
@@ -46,6 +52,7 @@ extern u8 gSysLang;
 extern u8 gFlowState;
 extern void (*gUnpackTailRoutine)(void);
 extern u8 gUnpackQueueCount;
+extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
 extern u16 gLinkKeyMask;
 extern void *gCurObj;
 /* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
@@ -60,6 +67,8 @@ extern u32 gSpriteCmdHandlers[];
 /* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
 extern u8 gSpriteHandlerMask;
 extern u8 gAreaLayerCfg[];
+extern u16 *gBg3GradientColors;
+extern u16 *gBg3GradientLines;
 extern struct SplinePath *gBuildAnimRecord;
 extern u8 *gTileShiftCodeRam;
 extern u8 *gTextBoxState;
@@ -70,6 +79,7 @@ extern u8 *gEffectTextHolder;
 extern u8 *gEffectState;
 extern struct World *gWorld;
 extern u8 *gWorkBuf;
+extern u16 *gWinLineTablePtr;
 extern u8 *gSaveImageBuf;
 extern u8 gGameMode[];
 extern u8 *gIrisHblankBuf;
@@ -103,6 +113,8 @@ extern const u8 gNibbleDirTable[];
 extern const u8 gRomTileOfsA[];
 extern const u8 gRomTileOfsB[];
 extern const u8 gFrameAttrTable[];
+extern const struct AreaEntry gAreaEntryTable[];
+extern const struct Layer3Info gLayer3Table[];
 extern const u8 gRomPaletteStatus[];
 extern u8 gClaimKindTable[];
 extern const u16 gTextModeTable[];
@@ -112,8 +124,10 @@ extern u32 gTextCountPtrs[];
 extern u32 gTextKindPtrs[];
 extern u32 gTextModePtrs[];
 extern u32 gTextHalfPtrs[];
+extern const struct SymbolEntry gSymbolTable[];
 extern const struct TextRow12 gStringTable12[];
 extern struct Gear8Row gRowTable8[];
+extern const struct TileInfo gTileInfoTbl[];
 extern u8 *const gRecordPtrTable[];
 extern const u8 gText[];
 extern const u16 gTileHalfTable[];
@@ -129,6 +143,7 @@ extern u32 gDriverParams[];
 extern const u8 gRoom149Layer1[];
 extern const u8 gPictureArchiveData[];
 extern u32 gMapTable[];
+extern const struct TaskDesc gDefaultTaskDesc;
 extern const u8 gEntryUpdateTaskClass[];
 extern const u8 gObjUpdateOamTaskClass[];
 extern const u8 gObjBaseClass[];

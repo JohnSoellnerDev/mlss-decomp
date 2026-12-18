@@ -52,7 +52,6 @@
 03000014 gIrqHandlerTable ram
 0300004C gIrqHandlerCode ram
 0300034C gSys ram
-03000374 gKeyStates ram
 03000388 gKeySettings ram
 030003CC gModelOamMatrices ram
 03000BD4 gSysLinkModeByte ram

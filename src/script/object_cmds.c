@@ -523,7 +523,6 @@ u32 cmd_copy_if_flag(struct OwnerObj *owner, u32 *dst, s32 *args)
         *dst = *args;
     return 1;
 }
-extern const u8 gDefaultTaskDesc[];
 extern const u8 gSlotTableTag[];
 
 /* Script command: sets bit 0 of the global flags byte (gEffectState + 0x55A) to the low bit of args[0]. Returns 1. */
@@ -730,7 +729,7 @@ void task_unlink_reset_desc(u8 *task, u32 flags)
 {
     // Clears the task's description to the default one, then unlinks it from the task list
     // (flags bit 0 also frees it).
-    *(const u8 **)(task + 0x18) = gDefaultTaskDesc;
+    *(const struct TaskDesc **)(task + 0x18) = &gDefaultTaskDesc;
     task_remove((struct ListNode *)task, flags);
 }
 
@@ -738,7 +737,7 @@ void task_unlink_reset_desc(u8 *task, u32 flags)
 u8 *task_insert_default_desc(u8 *obj, u8 kind, u8 *data)
 {
     task_insert((struct ListNode *)obj, kind, data);
-    *(const u8 **)(obj + 0x18) = gDefaultTaskDesc;
+    *(const struct TaskDesc **)(obj + 0x18) = &gDefaultTaskDesc;
     return obj;
 }
 

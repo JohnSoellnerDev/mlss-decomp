@@ -3970,7 +3970,6 @@ struct Actor;
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
 extern u16 gSpriteLoadList[];
-extern u32 gUnpackQueue[];
 
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
 static inline s32 party_gear_bonus(void)

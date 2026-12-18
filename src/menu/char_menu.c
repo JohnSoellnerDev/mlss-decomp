@@ -529,7 +529,6 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
 }
 
 void decompress_routine_tail(void);
-extern u16 *gWinLineTablePtr;
 extern u16 *gWinLineTableBase;
 extern const u8 gTagMmsb[];
 extern const u8 gTagMrst[];
@@ -541,7 +540,6 @@ extern const u8 gTagTmev[];
 extern const u8 gTagTmap[];
 extern const u8 gTagMscr[];
 extern const struct SelEntry gSelTableA[];
-extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gWindowRowIds[];

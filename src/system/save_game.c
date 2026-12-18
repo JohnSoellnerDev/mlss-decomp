@@ -73,7 +73,6 @@ extern u32 gSaveSlotCtl;
 extern struct PartySpriteRec *gPartySpriteRecs;
 extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
-extern const struct AreaEntry gAreaEntryTable[];
 
 
 /* Returns the 32-bit value of area idx for the language set in gSys (lang8C0): gAreaPtrTable[idx]

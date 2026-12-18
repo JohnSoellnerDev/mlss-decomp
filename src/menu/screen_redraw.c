@@ -3,6 +3,7 @@
  * transitions and page redraws. */
 
 #include "global.h"
+#include "struct/symbol_entry.h"
 #include "struct/gear_row.h"
 #include "struct/gear8_row.h"
 #include "struct/party.h"
@@ -483,8 +484,6 @@ struct ScreenTextList
 
 extern struct ScreenTextList *gScreenRedrawLangList[];
 extern const struct ItemEntry gItemTable[];
-extern const struct TextRow12 gSymbolTable[];
-extern const struct TileInfo gTileInfoTbl[];
 
 
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)

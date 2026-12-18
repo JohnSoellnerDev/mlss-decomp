@@ -1,6 +1,7 @@
 /* Scene object setup, teardown and the state machine that builds the scene over several frames. */
 
 #include "global.h"
+#include "struct/area_entry.h"
 #include "struct/sys_bits88_a.h"
 #include "struct/scene_bits20_a.h"
 #include "structs.h"
@@ -59,7 +60,7 @@ struct SceneObj
     struct SceneUnit *ents[32]; /* the scene's entities; the bros come first */
     u8 *bufsA8[8];
     u8 fillerC8[0xD4 - 0xC8];
-    const u8 *areaD4;           /* the room's gAreaEntryTable entry */
+    const struct AreaEntry *areaD4; /* the room's gAreaEntryTable entry */
     u8 *dataD8;
     void *dataDC;
     void *dataE0;
@@ -622,7 +623,6 @@ void set_slot_fields(u32 idx, u8 level, u8 period);
 void serial_link_enable(void);
 extern u16 gBgPaletteShadow[];
 extern u32 gSaveSlotCtl;
-extern const u8 gAreaEntryTable[];
 void decompress_routine_tail(void);
 extern const u8 gHeapTagMenuObj[];
 extern const u8 gHeapTagMapObj[];
@@ -732,16 +732,16 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
 
             *(u32 *)(eff + 0x530) = *(u32 *)(eff + 0x528);
         }
-        obj->areaD4 = gAreaEntryTable + obj->unk124 * 24;
+        obj->areaD4 = &gAreaEntryTable[obj->unk124];
         {
-            u32 areaFlags = obj->areaD4[2];
+            u32 areaFlags = obj->areaD4->flags2;
             u32 bit = (areaFlags >> 4) & 1;
 
             SCENE_MEMBER(obj, 0xFB, SceneBits).b2 = bit;
         }
-        obj->unk126 = *(u16 *)(obj->areaD4 + 0x10);
-        obj->dataD8 = (u8 *)table_083d8e28(*(u16 *)(obj->areaD4 + 0xE));
-        obj->dataDC = (void *)table_085213d0(*(u16 *)(obj->areaD4 + 0x16));
+        obj->unk126 = obj->areaD4->recordSet;
+        obj->dataD8 = (u8 *)table_083d8e28(obj->areaD4->unkE);
+        obj->dataDC = (void *)table_085213d0(obj->areaD4->unk16);
         obj->dataE0 = table_083b0dac(obj->unk124);
         reset_effect_state(obj->effect);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->ents, 0x80);
@@ -1192,10 +1192,10 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
                 slot_reset(0);
                 break;
             case -3:
-                if (slot_bit_test(0) && obj->areaD4[0x14] == sys_table_898(0))
+                if (slot_bit_test(0) && obj->areaD4->unk14 == sys_table_898(0))
                     break;
             case -1:
-                set_slot_target(0, obj->areaD4[0x14], 0);
+                set_slot_target(0, obj->areaD4->unk14, 0);
                 break;
             default:
                 set_slot_target(0, SCENE_FIELD(obj, 0x2B9, s8), -1);

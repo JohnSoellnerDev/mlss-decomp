@@ -184,8 +184,6 @@ struct SpriteEntry
 void decompress_routine_tail(void);
 extern u8 gBgPaletteShadow[];
 extern const u16 gLookup13b4Ids[];
-extern u32 gBg3GradientColors;
-extern u32 gBg3GradientLines;
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
 extern const u16 gLookup14b8Ids[];
@@ -351,7 +349,7 @@ void call_7380_for_state(struct SceneObj *obj)
 /*
  * Syncs the object's dirty blocks and draws its child. The two halves of p5 and p6 go into the palette-control word in
  * gSys (+0x884) and into unkF4 / unkF6. load != 0 loads the dirty blocks, otherwise they are flushed when any is
- * marked. The child gets the pair gBg3GradientColors / E04 when p5 is odd.
+ * marked. The child gets the pair gBg3GradientColors / gBg3GradientLines when p5 is odd.
  */
 void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
 {
@@ -372,7 +370,7 @@ void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16
     obj->unkF4 = p5;
     obj->unkF6 = p6;
     display_start_fade(obj->child, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
-        (p5 & 1) ? gBg3GradientColors : 0, (p5 & 1) ? gBg3GradientLines : 0);
+        (p5 & 1) ? (s32)gBg3GradientColors : 0, (p5 & 1) ? (s32)gBg3GradientLines : 0);
 }
 
 struct BdObj

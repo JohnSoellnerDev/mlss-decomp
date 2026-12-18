@@ -2,6 +2,7 @@
 /* Main menu screen (list, views and values) and the status screen opened from it. */
 
 #include "global.h"
+#include "struct/tile_info.h"
 #include "struct/status_scroll.h"
 #include "struct/status_obj_rec.h"
 #include "struct/obj_lists.h"
@@ -135,13 +136,6 @@ extern struct ObjLists gObjLists;
 extern u8 *gParty;
 
 /* An 8-byte gTileInfoTbl entry. */
-struct MenuTileInfo
-{
-    u8 ***names;
-    u8 flag4;
-    u8 filler5[3];
-};
-
 
 /* One language's strings for a menu screen (an entry of gLangTblA..D). */
 struct MenuStrings
@@ -153,7 +147,6 @@ extern struct MenuStrings *gLangTblA[];
 extern struct MenuStrings *gLangTblB[];
 extern struct MenuStrings *gLangTblC[];
 extern struct MenuStrings *gLangTblD[];
-extern const struct MenuTileInfo gTileInfoTbl[];
 void menu_redraw_step(struct ViewFrame *menu)
 {
     struct MenuList *m = (struct MenuList *)menu;
@@ -381,9 +374,9 @@ void menu_redraw_step(struct ViewFrame *menu)
                             }
                             if (icon < 100)
                             {
-                                const struct MenuTileInfo *tiles = gTileInfoTbl;
-                                const struct MenuTileInfo *tile = &tiles[icon];
-                                u16 x = tile->flag4 ? 0x80 : 0x6B;
+                                const struct TileInfo *tiles = gTileInfoTbl;
+                                const struct TileInfo *tile = &tiles[icon];
+                                u16 x = tile->unk4 ? 0x80 : 0x6B;
 
                                 if (icon != icons[m->unkC0 & 0x7F])
                                     draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
@@ -391,9 +384,9 @@ void menu_redraw_step(struct ViewFrame *menu)
                         }
                         if (ids[m->unkC0 & 0x7F] != 0xFF && icons[m->unkC0 & 0x7F] < 100)
                         {
-                            const struct MenuTileInfo *tiles = gTileInfoTbl;
-                            const struct MenuTileInfo *tile = &tiles[icons[m->unkC0 & 0x7F]];
-                            u16 x = tile->flag4 ? 0x18 : 3;
+                            const struct TileInfo *tiles = gTileInfoTbl;
+                            const struct TileInfo *tile = &tiles[icons[m->unkC0 & 0x7F]];
+                            u16 x = tile->unk4 ? 0x18 : 3;
 
                             draw_text(m->text64, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                         }
