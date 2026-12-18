@@ -26,6 +26,7 @@
 #include "field/obj_boxes.h"
 #include "scene/scene_obj_update.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -50,7 +51,6 @@ struct PackObj
 };
 
 extern u8 *gUnk_03000FC0;
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 
 /* a sprite of a scene part (ScenePart.sprite294 / sprite368 / sprite36C) */

@@ -7,12 +7,17 @@
 #include "struct/task_data.h"
 #include "struct/task_desc.h"
 #include "struct/gfx_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "scene/scene_overlay.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "system/save_game.h"
 #include "text/window.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
+#include "sound/mixer.h"
+#include "sound/sound_driver.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -30,24 +35,11 @@ extern const u8 gHeapTagBootGfx[];
 extern const u8 gHeapTagBootFree[];
 extern u8 iwram_math_start[];
 extern const u32 gRomBootWords[];
-void cpu_set(const void *src, void *dst, u32 ctl);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern u8 gUnk_02000080[];
 extern vu16 gUnk_02000004;
-void sub_081DB79C(u32 arg);
-void sound_driver_init(void);
-void m4a_sound_init(u8 *p);
 extern u8 gUnk_0203FFF8[];
 extern u8 gUnk_0300004C[];
 extern u8 irq_handler[];
-void register_ram_reset(u32 flags);
-void sub_081DE840(void);
-void sub_081DE848(void);
-void mt19937_seed(struct Mt19937 *mt, u32 seed);
-void mem_routines_init(u8 *buf);
-void math_routines_init(u8 *buf);
-void queue_player_volume(u32 idx, u32 level);
-void queue_player_word(u32 idx, u32 level);
 
 /* One step of a volume ramp: TRUE while it is still running. */
 static inline u8 ramp_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
@@ -261,8 +253,6 @@ void agb_main(void)
 extern u8 gUnk_03000C28;
 struct LinkState;
 extern struct LinkState *gUnk_03000D0C;
-void vblank_intr_wait(void);
-void intr_wait(u32 a, u32 b);
 /* End-of-frame work: handles the soft reset and sleep key combos, waits for vblank, counts frames,
    reads the keys every keyPeriod frames, flips the double-buffered OAM shadow (clearing the new
    one) and polls the keys while no serial link (gUnk_03000D0C) is open. */
@@ -602,8 +592,6 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
     return 1;
 }
 
-void sound_bias_off(void);
-void sound_bias_on(void);
 u32 dma_cancel_request(u32 dst)
 {
     s32 i;
@@ -1196,7 +1184,7 @@ void init_sys_defaults(void)
     gSys.slotWord[0] = 0x4B00;
     gSys.slotWord[1] = 0x4B00;
     sound_driver_init();
-    m4a_sound_init(gUnk_02000480);
+    m4a_sound_init((struct SoundInfo *)gUnk_02000480);
     gSys.vcountMode = 3;
     set_vcount_mode(0, 0x64);
 }
@@ -1462,19 +1450,6 @@ extern struct UnpackJob *gUnk_03000C88[UNPACK_QUEUE_SIZE]; /* unpack queue: jobs
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void heap_free_b(void *p);
 
-void queue_stop_all(void);
-void queue_song_stop(void);
-void queue_song_play(u32 a, u32 b);
-void queue_player_start(u32 a, u32 b);
-void queue_player_key_off(u32 a);
-void queue_player_enable(u32 a);
-void queue_player_volume(u32 a, u32 b);
-void queue_player_word(u32 a, u32 b);
-u32 sub_0819CB90(void);
-s32 active_player_mask(u32 i);
-u32 sound_tick(u32 t, u32 b);
-void sound_buffer_kick(u32 r);
-void sound_dma_flip(u32 t, u32 b);
 void sound_dma_reset(void);
 u32 slot_bit_test(u32 i);
 void slot_reset(u32 idx);
@@ -1662,7 +1637,7 @@ void set_ramp0_target(u8 level, u8 period)
 /* Returns 1 while the sound driver has any track playing (the track mask from sub_0819CB90 is non-zero), else 0. */
 u32 sound_is_playing(u32 kind)
 {
-    s32 trackMask = sub_0819CB90();
+    s32 trackMask = sub_0819CB90(kind);
     return ((u32)(-trackMask) | (u32)trackMask) >> 31;
 }
 
@@ -1675,14 +1650,14 @@ void sound_stop_all(void)
 /* Asks the sound queue to stop the current song. */
 void sound_stop_song(u32 song)
 {
-    queue_song_stop();
+    queue_song_stop(song);
 }
 
 /* Plays sound or song `id` (queued as a song-play command). `volume` sets the song volume it plays at;
    0xFFFFFFFF keeps the current volume, or uses full volume when the song volume is 0 (silent). */
 void set_slot_value(u32 id, s32 volume)
 {
-    queue_song_play(id, volume);
+    queue_song_play(id);
     if (volume == 0xFFFFFFFF && gSys.songVol != 0)
         return;
     if (gSys.songVol == 0)
@@ -1693,7 +1668,7 @@ void set_slot_value(u32 id, s32 volume)
 /* 1 when the player one above `slot` (bit slot + 1 of active_player_mask) has a playing track, else 0. */
 u32 slot_bit_test(u32 slot)
 {
-    s32 mask = active_player_mask(slot);
+    s32 mask = active_player_mask();
     return (mask >> (slot + 1)) & 1;
 }
 
@@ -1724,27 +1699,22 @@ void slot_set_mode(u32 slot, u32 volume, u8 frames)
     set_slot_fields(slot, (u8)volume, frames);
 }
 
-/* Sound flag handler: when bit 0 of SYS_AREA->unk88C is set, ticks the sound with that bit and flags,
-   then kicks the sound buffer with the result. */
+/* Sound flag handler: when bit 0 of gSys.unk88C is set, ticks the sound and kicks the sound buffer. */
 void flag_88c_handler_a(void)
 {
-    u32 flags = SYS_AREA->unk88C;
-    u32 bit = 1 & flags;
-    if (bit != 0)
+    if (gSys.unk88C_0)
     {
-        u32 result = sound_tick(bit, flags);
-        sound_buffer_kick(result);
+        sound_tick();
+        sound_buffer_kick();
     }
 }
 
-/* Sound flag handler: when bit 0 of SYS_AREA->unk88C is set, calls sound_dma_flip with that bit and the flags. */
+/* Sound flag handler: when bit 0 of gSys.unk88C is set, flips the sound DMA buffers. */
 void flag_88c_handler_b(void)
 {
-    u32 flags = SYS_AREA->unk88C;
-    u32 bit0 = 1 & flags;
-    if (bit0 != 0)
+    if (gSys.unk88C_0)
     {
-        sound_dma_flip(bit0, flags);
+        sound_dma_flip();
     }
 }
 
@@ -2425,7 +2395,6 @@ extern const u8 gObjInitBgTiles[];
 extern const u8 gScreenMapObjInit[];
 extern u16 gUnk_02000050[];
 extern u16 gUnk_02000054;
-void cpu_fast_set(const void *src, void *dst, u32 control);
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
 void frame_update(void);
 
@@ -2927,7 +2896,6 @@ struct SchedBits
     u8 hi5 : 5;
 };
 extern u8 gUnk_03000D28[];
-void cpu_set(const void *src, void *dst, u32 control);
 
 /* Schedules the link timer in gUnk_03000D28 (see the tick below) while the link is in mode 2:
  * with a nonzero delay it starts the two-phase timer (delay, then `frames` frames ending in the

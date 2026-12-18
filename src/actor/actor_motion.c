@@ -5,7 +5,7 @@
 #include "struct/move_obj.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 

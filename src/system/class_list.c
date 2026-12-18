@@ -1,6 +1,7 @@
 #include "global.h"
 #include "struct/obj_list.h"
 #include "struct/vt_entry.h"
+#include "system/class_list.h"
 
 /* Class runtime helpers: destructors that reset an object's class pointer and free it when
    asked (flags bit 0), and a doubly linked list of class objects. */
@@ -118,13 +119,14 @@ void sub_081DE764(void *obj, u32 flags)
     obj_release_both(obj, flags);
 }
 
-/* Empty list. */
-void obj_list_init(struct ObjList *list)
+/* Empty list; returns the list. */
+struct ObjList *obj_list_init(struct ObjList *list)
 {
     list->vtable = gListClassVtable;
     list->tail = 0;
     list->head = 0;
     list->count = 0;
+    return list;
 }
 
 /* Appends a new node for obj at the end of the list. */

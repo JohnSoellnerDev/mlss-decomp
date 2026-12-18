@@ -10,9 +10,11 @@
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"
 #include "enemy/enemy_motion.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/obj_flags.h"
 #include "text/text_window.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 struct Bit01Byte
 {
@@ -21,8 +23,6 @@ struct Bit01Byte
     u8 rest : 6;
 };
 
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 r);
 void advance_handler_slot(void);
 void move_handler_timed_callback(void);
 extern const u8 gFrameAttrTable[];
@@ -57,7 +57,7 @@ void obj_random_pose(void *ctx, struct Enemy *obj, u32 *out)
     obj->index = pick;
     route->bit3 ^= 1;
     if ((route->bit3 == 0 && route->bit2 == 0)
-        || (route->bit2 && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
+        || (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
         if (++route->next == route->count)
         {
@@ -317,7 +317,6 @@ enum Dir8
     DIR8_LEFT,
     DIR8_UP_LEFT
 };
-u32 rand_below(u32 range, u32 rnd);
 void move_step_handler(void);
 
 /* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
@@ -616,7 +615,7 @@ void obj_random_offset_step(struct Enemy *obj)
     obj->unk1BC = (obj->posZ + obj->unk18) / 256;
     ((struct Bits1D6 *)&obj->unk1D6)->bit0 = 0;
     if ((route->bit3 == 0 && route->bit2 == 0)
-        || (route->bit2 && (seed = mt19937_next(), rand_below(10000, seed) < 5000)))
+        || (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
         if (++route->cur == route->count)
         {
@@ -858,7 +857,7 @@ void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
         cur = *sectorWeights;
     }
     total = (u8)(sector * 32 - 0x40 + center->unk2 + rand_below(0x20, mt19937_next()) - 0x10);
-    radiusX = *(s16 *)((u8 *)radii + (rand_below(4, mt19937_next()) << 1)) << 4;
+    radiusX = *(s16 *)((u8 *)radii + ((u32)rand_below(4, mt19937_next()) << 1)) << 4;
     radiusY = radiusX;
     moveBack->backX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
     moveBack->backY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;

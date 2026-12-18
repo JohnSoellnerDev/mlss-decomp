@@ -29,12 +29,16 @@
 #include "system/save_game.h"
 #include "text/text_window.h"
 #include "menu/shop.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "scene/scene_obj.h"
+#include "system/mt19937.h"
+#include "text/text_printer.h"
+#include "system/umull_high.h"
+#include "system/interwork_glue.h"
+#include "agb/libagbsyscall.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void umull_high(void);
 
 extern struct Sys gSys;
 
@@ -577,7 +581,6 @@ void menu_cursor_update(struct MenuList *menu)
     menu->valueB0 = menu_item_value(menu, 0, (u8)menu->indexB4, (u8)menu->kindB6, 1);
 }
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 /* Builds the menu's entry lists: the items (gItemTable), then the gRowTable and gRowTableC rows
    the menu shows. Each entry gets its id and its menu_item_value. */
 void menu_list_build(struct MenuList *menu)
@@ -704,8 +707,7 @@ extern struct StatusScroll *gUnk_03001008;
 extern const u8 gTagIwramPtr[];
 extern u8 iwram_overlay[];
 extern const u8 gTagDriver082135c4[];
-void text_printer_init(void *buf, const void *params);
-extern const u8 gDriverParams[];
+extern u32 gDriverParams[];
 extern const u8 gTagSmall[];
 extern const u8 gTagGfx288[];
 extern const u8 gTagTilemap[];
@@ -1007,11 +1009,6 @@ extern u8 *gTrackDataPtrs[];
 extern const u8 gSlotBankTable[];
 void status_hblank_scroll_irq(void);
 
-u32 rand_below(u32 range, u32 seed);
-u32 mt19937_next(void);
-void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void text_set_string(void *voice, u8 a, u8 b, void *ptr);
-u32 text_print_char(void *track);
 struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
@@ -1728,8 +1725,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 break;
             for (k = 1; k >= 0; k--)
             {
-                s16 gx = obj->objX[1] / 256 - 12 + rand_below(16, mt19937_next());
-                s16 gy = obj->objY[1] / 256 - 28 + rand_below(16, mt19937_next());
+                s16 gx = obj->objX[1] / 256 - 12 + (u32)rand_below(16, mt19937_next());
+                s16 gy = obj->objY[1] / 256 - 28 + (u32)rand_below(16, mt19937_next());
 
                 if (gx >= -7 && gx < 0xF0 && gy > -8 && gy < 0xA0)
                 {

@@ -5,7 +5,7 @@
 #include "struct/obj_list.h"
 #include "struct/sys.h"
 #include "struct/effect_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/stack_game.h"
 #include "actor/tween_groups.h"
@@ -18,6 +18,7 @@
 #include "text/text_window.h"
 #include "scene/scene_setup.h"
 #include "scene/sprite_nodes.h"
+#include "agb/libagbsyscall.h"
 
 struct DigitPanel;
 typedef u8 *(*InitBigFn)(void *, u32);
@@ -561,7 +562,6 @@ void obj_step_child_speeds(struct ChildObj *obj)
     obj_aim_children(obj);
 }
 
-u32 arc_tan2(s32 x, s32 y);
 /* Aims the stack's two parts at each other: the angle of the line from the lower part to the
  * upper one (also the sprite's rotation), the midpoint between them, and the two points one
  * unit either side of the midpoint along that line (1.0 = 0x4000). Both parts are then placed
@@ -941,7 +941,6 @@ struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_set_pos(struct TweenObj *obj, u32 x, u32 y);
 u32 obj_tween_step(struct TweenObj *obj);
 void vram_load_packed(const u8 *src, void *dst);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gStageClass[];
 extern const u8 gHeapTagListBlock[];
 extern const u8 gHeapTagWindow08217bbc[];

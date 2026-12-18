@@ -2,11 +2,11 @@
 
 #include "global.h"
 #include "system/save_slots.h"
+#include "agb/libagbsyscall.h"
 
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern u32 gUnk_03000FC0;
-void cpu_set(const void *src, void *dst, u32 ctl);
 /* Loads the selected save slot back into the live game state (gUnk_03000FC0), the reverse of
  * store_save_slot: the 0xDB-word variable block from slot +0x1DC is DMA'd to +0x20, and the 0xD4-word block at
  * slot +0x548 is copied to +0x394. The slot is picked from gUnk_03000D40 bits 2-3 and sits 0x6F8 bytes apart from 0x10. */

@@ -15,7 +15,7 @@
 #include "actor/actor_candidates.h"
 #include "hero/pair_anim_start.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "hero/sprite_fx.h"

@@ -20,6 +20,9 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
+#include "system/mt19937.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 extern struct World *gWorld;
 
@@ -117,14 +120,11 @@ struct Bits77
     u8 bit7 : 1;
 };
 
-extern u8 *gMathRoutines;
 extern const s32 gAimTargetX[];
 extern const s32 gAimTargetY[];
 extern const s32 gSpawnTargetX[];
 extern const s32 gSpawnTargetY[];
 
-u32 mt19937_next(void);
-u32 arc_tan2(s32 x, s32 y);
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct Actor *obj, u32 id)

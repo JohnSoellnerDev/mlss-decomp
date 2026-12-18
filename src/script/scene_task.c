@@ -7,7 +7,7 @@
 #include "struct/slot.h"
 #include "struct/owner.h"
 #include "struct/owner_state.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "script/scene_task.h"
 #include "script/slot_cmds.h"
@@ -16,6 +16,7 @@
 #include "gfx/sprite_objects.h"
 #include "text/text_window.h"
 #include "world_shake.h"
+#include "agb/libagbsyscall.h"
 
 extern struct World *gWorld;
 extern u8 *gUnk_03000FC0;
@@ -28,7 +29,6 @@ extern u32 gTextKindPtrs[];
 extern u32 gTextModePtrs[];
 extern u32 gTextHalfPtrs[];
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 void cmd_part_scan(u8 *owner, u8 *node, u32 idx);
 void cmd_slot_clear_flag2(u8 *owner, u8 *node, u32 idx);
 void clear_node_bit9(u8 *owner, u8 *node);

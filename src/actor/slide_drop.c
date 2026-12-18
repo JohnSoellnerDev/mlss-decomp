@@ -18,6 +18,7 @@
 #include "actor/actor_motion.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
+#include "system/mt19937.h"
 
 // Once the state isn't busy: spawns a 0x412B child at x = 0x100 px, 2 px below and above the
 // object, that slides left (actor_slide_left_to_target) until it is 0x22 px right of the object,
@@ -57,7 +58,6 @@ void obj_spawn_child_412b(struct Actor *obj)
     }
 }
 
-u32 mt19937_next(void);
 
 /* State: once the child's timer is set, stops song 0x81, plays action 2 and parks the child off
  * screen (x = 0x100 px). Remembers its base position (px) in dx/dy and moves, at speed 0x166 and

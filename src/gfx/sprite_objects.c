@@ -2,6 +2,7 @@
 /* Object and sprite-task framework as one large run: number popups, frame task runner, raster
  * interrupts, object drawing, hero body and task states, and pose application to parts. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/flags76_bits.h"
 #include "struct/sprite_record.h"
@@ -29,7 +30,7 @@
 #include "struct/pose_bits12.h"
 #include "struct/pose_bits11.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "effect/particle_points.h"
@@ -50,6 +51,8 @@
 #include "actor/actor_motion.h"
 #include "battle/turn_states.h"
 #include "field/map_loader.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -162,16 +165,13 @@ struct RasterNode
 extern struct World *gWorld;
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
-extern u8 *gMemRoutines;
 extern u8 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000440[]; /* shadow of OBJ palette 14 */
-extern u8 iwram_copy[];
 
 /* OBJ palettes of the number popups (number_popup's kind) */
 #define POPUP_PAL_NUMBER 11
 #define POPUP_PAL_SPECIAL 14 /* gUnk_02000440, loaded before use */
-extern u8 iwram_div[];
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue. */
@@ -1476,13 +1476,11 @@ struct OamRow
 
 extern u8 *gWorkBuf;
 extern u8 *gParty;
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 struct MenuTable;
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 void sub_08117380(struct MenuTable *obj);
 void sub_0811733C(struct MenuTable *obj, u32 fade);
-u32 atan2_angle(s32 x, s32 y);
 
 struct Lo77
 {
@@ -2726,8 +2724,6 @@ struct PoolNode10
 };
 
 void sprite_update_parts(struct TaskNode *task);
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 struct Task;
 void task_begin_obj(struct Task *task);
 void task_wait_idle(struct TaskNode *task);
@@ -4030,7 +4026,6 @@ extern u16 gEffectCodeTable[];
 extern u16 gSpriteLoadList[];
 extern u8 gUnk_02000280[];
 extern u32 gUnk_03000C88[];
-s32 rand_below(s32 n, u32 seed);
 
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
 static inline s32 party_gear_bonus(void)

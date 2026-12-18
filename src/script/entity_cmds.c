@@ -14,12 +14,14 @@
 #include "field/obj_state.h"
 #include "text/text_window.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/effect_state.h"
 #include "field/obj_entry_update.h"
 #include "gfx/sprite_parts.h"
 #include "field/obj_move.h"
 #include "scene/scene_modes.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern u8 *gEffectState;
 void apply_key_filter(struct SceneObj *obj, u16 keepMask);
@@ -603,8 +605,6 @@ struct EntityFlagBits
 };
 
 void obj_set_stage(void *obj, u32 stage);
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 #define MOTION_BY_SPEED 3
 
 /* Script command on one entity of the owner's list: args are (slot, op, value).

@@ -14,7 +14,7 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 
 /* State: once the record's animation ends, takes the owner's timer minus one and moves to the
  * owner's part target, 0x2A px right (variant set, then wait_move_then_place_base_b; its height

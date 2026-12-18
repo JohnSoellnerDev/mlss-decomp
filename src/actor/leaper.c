@@ -5,7 +5,7 @@
 #include "struct/sprite.h"
 #include "struct/game_state.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "actor/leaper.h"
@@ -43,7 +43,6 @@ enum {
     OBJ_MISSED = 2,   // left behind by the bros
 };
 
-extern s16 gCosineTable[];
 
 struct E0E0Char {
     u8 filler0[4];

@@ -2,6 +2,7 @@
 /* Party stats screen: tweens, window waves, stat numbers, OAM sprite helpers, and opening of
  * party menus. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/gear_row.h"
 #include "struct/window_obj.h"
@@ -13,7 +14,7 @@
 #include "struct/sys.h"
 #include "struct/party_member.h"
 #include "struct/tile_info.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "menu/menu_objects.h"
 #include "menu/party_overview.h"
@@ -22,6 +23,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "agb/libagbsyscall.h"
 #include "menu/draw_sprite_inline.h"
 #include "structs.h"
 #include "menu/char_menu.h"
@@ -224,7 +226,6 @@ extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
-void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u8 gTimeTemplate[];
 
 /* draw_sprite, inlined where it's called with constants: writes one OAM entry and returns the
@@ -304,7 +305,6 @@ u32 screen_wave_frame(struct ScreenView *screen)
     return phase;
 }
 
-u16 arc_tan2(s16 y, s16 x);
 void tween_move_to(screen, index, mode, relative, x, y, speed)
     struct ScreenView *screen;
     u8 index;
@@ -341,7 +341,7 @@ void tween_move_to(screen, index, mode, relative, x, y, speed)
         dx = dxPixels;
         dy = dyPixels;
     }
-    angle = arc_tan2(dy, dx);
+    angle = (u16)arc_tan2((s16)dy, (s16)dx);
     screen->tweens[index].angle = angle / 0x100 + ((angle / 0x80) & 1);
     if (mode == 1)
     {

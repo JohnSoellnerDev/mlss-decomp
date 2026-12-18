@@ -14,12 +14,14 @@
 #include "actor/fall_states.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 /* Drops the object towards its base point: the x/y offsets lose 3/256 each frame, the height
    offset moves by dhStep. Once it is down to the base height it fires its aimed shot pair
@@ -608,8 +610,6 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
 
 #define POSE_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 r);
 
 static inline void obj_base_effect(struct Actor *obj)
 {

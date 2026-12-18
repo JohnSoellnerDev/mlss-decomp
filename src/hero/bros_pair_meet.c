@@ -20,7 +20,7 @@
 #include "hero/bros_pair_meet.h"
 #include "system/agb_main.h"
 #include "hero/world_mode.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "script/slot_values.h"
 #include "hero/body_steps.h"
 #include "battle/partner_contact.h"

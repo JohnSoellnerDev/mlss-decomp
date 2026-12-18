@@ -13,7 +13,9 @@
 #include "hero/pair_setup.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
@@ -103,8 +105,6 @@ extern u8 *gParty;
 extern u8 *gWorkBuf;
 
 
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 
 /* Starts a pair on obj's partner: stores the party record's 0x2A stat in obj->data->slotValue, gives both heroes
    the partner and the anim, clears their resume and pair, sets the partner and both hero bodies to scale 0x100,

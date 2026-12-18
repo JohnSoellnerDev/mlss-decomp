@@ -17,6 +17,8 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "system/mt19937.h"
+#include "system/ram_routines.h"
 
 extern struct World *gWorld;
 
@@ -42,12 +44,9 @@ extern u8 *gWorkBuf;
 extern const u8 gTypeB[];
 extern const u8 gTaskPickTable[];
 extern const u8 gEffectIndexTable[];
-void mt19937_seed(u32 state, u32 seed);
 
 
-extern u8 *gMemRoutines;
 extern void (*gUnk_03000FE0)(void);
-void vcount_store(u8 *out);
 void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
 struct MapObj;
@@ -202,7 +201,7 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 
     owner->type = (void *)gTypeB;
     gWorkBuf = params;
     sys = (u8 *)&gSys;
-    mt19937_seed(*(u32 *)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
+    mt19937_seed(*(struct Mt19937 **)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
     *(u16 *)(sys + 0x78) |= 0x3FF;
     flags = sys + 0x79;
     ((struct Flags79Bits *)flags)->mid2 = 0;

@@ -13,7 +13,7 @@
 #include "struct/sprite.h"
 #include "struct/hero_span.h"
 #include "struct/actor_flags77_byte.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
@@ -24,6 +24,8 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 struct PartnerObj;
 
@@ -100,8 +102,6 @@ struct PoolObj;
 void obj_release(struct PoolObj *obj);
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep);
 struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 seed);
 
 /* Links the body to the partner that touched it (lookup_part sets body->partner first): flags the
  * world as moving, runs the body's leave callback (keeping its partner and anim), puts it back on the

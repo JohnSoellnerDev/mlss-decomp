@@ -13,7 +13,7 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/hero_cc_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/owner_moves.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"

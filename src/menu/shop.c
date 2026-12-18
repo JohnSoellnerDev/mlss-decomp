@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
 /* Shop screen: sell and buy lists, amount choice, gear shop cursor, sprites and item panel. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/party.h"
 #include "struct/menu_keys.h"
@@ -13,7 +14,7 @@
 #include "struct/obj_lists.h"
 #include "struct/bro_stats.h"
 #include "system/link_window.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "menu/char_menu.h"
 #include "menu/menu_objects.h"
@@ -26,6 +27,7 @@
 #include "text/text_window.h"
 #include "menu/menu_screen.h"
 #include "system/agb_main.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -199,8 +201,6 @@ extern const struct MenuItemEntry gItemTable[];
 extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
 void sub_0800063C(void);
-void cpu_set(const void *src, void *dst, u32 mode);
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 extern u16 gUnk_02000080;
 extern u16 gUnk_02000008;

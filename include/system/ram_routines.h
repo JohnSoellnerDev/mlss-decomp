@@ -1,5 +1,5 @@
-#ifndef GUARD_RAM_ROUTINES_H
-#define GUARD_RAM_ROUTINES_H
+#ifndef GUARD_SYSTEM_RAM_ROUTINES_H
+#define GUARD_SYSTEM_RAM_ROUTINES_H
 
 // Routines that are copied from ROM into IWRAM at start-up and called through a pointer to
 // the copy. The offset of a routine inside its block is taken from the ROM addresses.
@@ -25,4 +25,11 @@ extern u8 iwram_math_08199424[];  // (a, b) -> a % b
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
-#endif // GUARD_RAM_ROUTINES_H
+/* Start-up helpers (system/ram_routines.c). */
+u8 *mem_routines_init(u8 *buf);
+u8 vcount_store(u8 *scanline);
+/* Old-style definition: callers pass the arguments as full words. */
+u32 atan2_angle(s32 dx, s32 dy);
+u8 *math_routines_init(u8 *buf);
+
+#endif // GUARD_SYSTEM_RAM_ROUTINES_H

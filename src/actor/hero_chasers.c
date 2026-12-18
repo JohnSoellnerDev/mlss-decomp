@@ -10,7 +10,7 @@
 #include "scene/transition_states.h"
 #include "scene/scene_setup.h"
 #include "effect/effect_scene.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "structs.h"
 
 struct ModeTable
@@ -62,7 +62,6 @@ struct BobSprite
     u8 bit7 : 1;
 };
 extern struct GameState *gGamePtr;
-extern s16 gCosineTable[];
 
 /* Behaviour of a bob object (a sprite that bobs, falls and is knocked away from hero A). States: 0 idle,
  * 1 knocked (falling after a hit), 2 stunned (timer counting down), 3 waiting, 4 falling towards the
@@ -229,8 +228,6 @@ enum HomingState {
 
 /* the hero it chases */
 #define HOMING_TARGET ((struct HomingObj *)gGamePtr->charA)
-extern s16 gSineTable[];
-s32 atan2_angle(s32 x, s32 y);
 
 /* Behaviour of a homing object (the thing that chases hero A): waits near the hero, then chases it, is
  * knocked away when hit, and is done once it leaves the view. Returns 1 when the object is finished. */

@@ -15,7 +15,7 @@
 #include "struct/rec_flags11.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "text/text_window.h"
@@ -26,6 +26,8 @@
 #include "scene/obj_blocks.h"
 #include "script/part_cmds.h"
 #include "system/agb_main.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
@@ -152,7 +154,6 @@ extern u32 gUnk_03000FC0;
 extern u16 gGlyphIndexTable[];
 extern u32 gMapTable[];
 extern u8 gUnk_02000280[];
-extern u8 iwram_copy[];
 
 void sprite_frame_update(void)
 {
@@ -652,7 +653,6 @@ struct PoolObj
 };
 
 extern u8 *gWorkBuf;
-extern u8 *gMemRoutines;
 
 /* gWorkBuf + OBJ_POOL_OFFSET: the pool of OBJ_POOL_COUNT struct PoolObj slots obj_spawn takes from */
 #define OBJ_POOL_OFFSET 0x1000
@@ -1025,8 +1025,6 @@ static inline void part_add_bonus(struct PartRec *h)
     }
 }
 
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 rnd);
 
 u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 keep)
 {
@@ -2085,9 +2083,6 @@ struct PartKids
     u8 flags;
 };
 
-extern u8 *gMathRoutines;
-extern u8 iwram_div[];
-extern u8 iwram_sqrt[];
 
 /* Writes the OAM entries for every visible pool object, from the top layer down: multi-part objects emit each child part, single objects emit their frame, and objects with a height (posZ) above zero are drawn scaled through an affine slot. Returns the OAM position after the last entry. */
 u32 emit_active_parts_oam(u32 oam)

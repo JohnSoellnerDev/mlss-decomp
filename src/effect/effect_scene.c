@@ -15,6 +15,9 @@
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
+#include "system/ram_routines.h"
+#include "system/class_list.h"
+#include "agb/libagbsyscall.h"
 
 // TileRing.cursor: where the next tile goes in the 32x32 ring
 struct RingCursor
@@ -281,7 +284,6 @@ extern u32 gClassEa88[];
 extern u32 gClassEa60[];
 extern u32 gClassEa78[];
 extern u32 gClassE9e8[];
-extern s16 gSineTable[];
 
 struct EffectC
 {
@@ -309,7 +311,6 @@ extern struct EffectWorld *gUnk_03001024;
 void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
 void effect_dma_callback(void);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gUnk_08002D2C[];
 extern const u16 gScenePaletteA[];
 extern const u8 gBgDecompBufferTag[];
@@ -348,9 +349,7 @@ struct EffectB
     s32 posY;
 };
 
-void *obj_list_init(void *p);
 s16 view_coord(struct TileObj *obj, s32 pos);
-u32 arc_tan2(s32 x, s32 y);
 u32 obj_classify_row(struct TileObj *obj, u32 index);
 u32 classify_tile_code(void *obj, u32 tile, s32 row);
 struct EffectObj *obj_init_class_ea30(struct EffectObj *obj);

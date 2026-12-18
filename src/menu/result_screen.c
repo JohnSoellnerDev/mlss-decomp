@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
 /* Battle result screen: EXP and coin tally, level-up stat screen and the hero entry panel. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/sprite_flags12.h"
 #include "struct/state_owner.h"
@@ -29,7 +30,7 @@
 #include "menu/result_screen.h"
 #include "structs.h"
 #include "stack_arg.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
 #include "gfx/model_parts.h"
@@ -45,6 +46,8 @@
 #include "effect/particle_points.h"
 #include "hero/partner_chase.h"
 #include "script/part_cmds.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
@@ -314,7 +317,6 @@ extern const struct RowEntry gRowTableC[];
 extern const struct TextRow12 gStringTable12[];
 extern const struct ItemEntry gItemTable[];
 extern u8 **gStatusDefaultTextTable[];
-u8 vcount_store(u32 *out);
 /* Draws the status rows (each 0xB lines apart, starting at owner->timer) with their icon, value
    and name, until the rows are done or the frame's scanline passes 0x8C. It then copies the rows'
    tiles to VRAM and either saves the next row in owner->timer or moves on to the display entries. */
@@ -367,7 +369,7 @@ void state_draw_rows(struct Owner *owner)
         }
         draw_text(tiles, 0xF, 8, (u16)(row * 0xB + 1), text, 1);
         row++;
-        if (rowCount <= row || (vcount_store(&vcount) & 0xFF) > 0x8C)
+        if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {
             copy_slot_tiles(gWorld->slot4, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF, ((row * 0xB + 8) / 8 - firstTile) * 0xF);
             if (row < rowCount)
@@ -1202,9 +1204,6 @@ extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 #define ROULETTE_FRAME_MASK 0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 extern const u8 gStatTable[];
-void *memcpy(void *dst, const void *src, unsigned long n);
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 
 static inline void fig_sprite_action_4(struct Figure *fig, u32 action)
 {
@@ -3300,7 +3299,6 @@ extern const u16 gEffectCodeTable[];
 void display_pause(void);
 void sprite_load_tables(u32 index);
 void load_table_entries(u16 code);
-s32 rand_below(s32 n, u32 value);
 void draw_fixed_labels(void);
 void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
 void ensure_code_entry(u32 id);

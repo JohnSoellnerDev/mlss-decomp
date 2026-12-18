@@ -17,7 +17,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 
 extern struct World *gWorld;

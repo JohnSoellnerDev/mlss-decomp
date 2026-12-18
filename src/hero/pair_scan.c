@@ -13,7 +13,7 @@
 #include "struct/actor_part.h"
 #include "struct/hero_span.h"
 #include "struct/hero_data_flag_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_scan.h"
@@ -26,6 +26,8 @@
 #include "effect/particle_points.h"
 #include "hero/pair_child.h"
 #include "hero/hero_inline.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 /* Actor.mode bits 1-2: 2 or 4 means the body is active on the field. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -1283,8 +1285,6 @@ reached_done:
 /* Actor.flags bit set once the body's current motion has finished. */
 #define HERO_FLAG_MOTION_DONE 0x20
 
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 rnd);
 
 /* Once hero B's animation has finished: plays sound 0x53, sends hero B back to its home spot, gives it
    its idle pose facing along its span, and hands it to enter_finish_rebuild. */

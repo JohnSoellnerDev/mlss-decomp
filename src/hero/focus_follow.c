@@ -13,7 +13,7 @@
 #include "struct/model_ctx.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/trail_node.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"

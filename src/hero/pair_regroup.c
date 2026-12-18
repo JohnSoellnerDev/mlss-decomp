@@ -15,7 +15,7 @@
 #include "struct/cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
 #include "struct/sprite_mirror_byte.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_regroup.h"
@@ -30,6 +30,8 @@
 #include "gfx/sprite_list.h"
 #include "hero.h"
 #include "hero/body_speed.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -582,8 +584,6 @@ struct HeroLowFlagBits
     u8 unk3 : 5;
 };
 struct Sprite *find_lowest_order_pose(struct Actor *obj);
-u32 mt19937_next(void);
-s32 rand_below(s32 a, u32 b);
 
 static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
 {

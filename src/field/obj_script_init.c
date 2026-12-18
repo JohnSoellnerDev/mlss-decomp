@@ -12,6 +12,8 @@
 #include "text/text_window.h"
 #include "struct/sprite_obj.h"
 #include "struct/obj_vtable.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 struct MainObj
 {
@@ -37,8 +39,6 @@ struct HookObj
     u8 filler19C[4];
     void (*hook1A0)();
 };
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 extern const u8 gObjFlagsClass[];
 
 /* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def

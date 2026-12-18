@@ -12,7 +12,7 @@
 #include "struct/actor_flag_bits.h"
 #include "struct/sprite_flag_bits.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/companion_hero_seek.h"
 #include "battle/partner_contact.h"
@@ -23,6 +23,8 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "hero/hero_inline.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 /* A sprite attached to a body (kept in its unkA8), drawn at the body's sprite position. */
 struct PoseTimer
@@ -57,8 +59,6 @@ struct LinkBits11
 
 typedef void (*BodyFunc)(struct Actor *);
 
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 extern u16 gUnk_0200004A; /* WINOUT shadow in EWRAM (REG_BUF_WINOUT) */
 extern u16 gUnk_02000052; /* BLDALPHA shadow in EWRAM (REG_BUF_BLDALPHA) */
 extern const u16 gActionCodes[];
@@ -684,7 +684,6 @@ void follow_hero_anim(struct Actor *body)
 
 /* the art (sprite set) of the strike attach_to_heroes drops on each hero */
 #define ART_HERO_STRIKE 0x40C2
-s32 rand_below(s32 range, u32 seed);
 
 /* Part step: switches the body to start_anim_by_hero at normal speed (0x100) and returns 1 to say it changed state. */
 u32 part_step_start_anim_by_hero(struct Actor *body)

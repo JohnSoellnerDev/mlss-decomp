@@ -26,7 +26,7 @@
 #include "struct/bit4.h"
 #include "struct/bits3.h"
 #include "struct/half_bit4.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "text/text_window.h"
 #include "enemy/enemy_motion.h"
 #include "enemy/enemy_state.h"
@@ -39,6 +39,9 @@
 #include "enemy/enemy_ai_states.h"
 #include "field/obj_settle_on_tiles.h"
 #include "gfx/sprite_parts.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
+#include "agb/libagbsyscall.h"
 
 struct Enemy;
 
@@ -520,8 +523,6 @@ static inline s32 hit_box_edge(s32 v, s16 *entry)
     return edge;
 }
 
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 value);
 void move_step_handler(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_pick_next_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_owner_offset_state(void *ctx, struct Enemy *obj, EnemyFn *out);
@@ -532,7 +533,6 @@ void setup_random_offset_settle(void *ctx, struct Enemy *obj, EnemyFn *out);
 void move_handler_timed_callback(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_offset_target_state(void *ctx, struct Enemy *obj, EnemyFn *out);
 void setup_random_offset_short(void *ctx, struct Enemy *obj, EnemyFn *out);
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 struct Nibble33D
 {
@@ -2013,7 +2013,6 @@ enum BoxHitKind
     BOX_HIT_EITHER = 3, /* tgtA or tgtB */
     BOX_HIT_BOTH = 4    /* tgtA and tgtB */
 };
-s32 rand_below(s32 range, u32 seed);
 extern const u8 gFrameAttrTable[];
 
 /* box_overlap_xy's three tests: whether a's and b's boxes overlap along x (unk272 wide, centred

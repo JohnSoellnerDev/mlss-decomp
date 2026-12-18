@@ -34,7 +34,8 @@
 #include "effect/effect_state.h"
 #include "field/pair_sub_actions.h"
 #include "gfx/screen_wipe.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -333,7 +334,6 @@ void sub_0800063C(void);
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
-extern u8 *gMemRoutines;
 extern u8 *gUnk_03000FC0;
 extern u8 gUnk_03000D40;
 
@@ -499,7 +499,6 @@ void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
     ((struct FcModeBits *)&obj->flagsFC)->mode = mode;
 }
 
-extern u8 *gMathRoutines;
 extern const u8 gTagWipe[];
 /* Starts a circle wipe centred on (x, y): clears the BG tile data, sets up the wipe
  * sprite and its radius, and for mode 6 first stores the saved window values and marks the
@@ -1410,7 +1409,6 @@ struct KeyFlagBits
     u8 unk7 : 1;
 };
 extern const u8 gTagEndd[];
-u32 arc_tan2(s32 x, s32 y);
 
 /* Scroll the map so the focus entity stays inside the camera's dead zone (the window's edges, set per scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
 void camera_update(struct SceneObj *obj, s32 focus_idx)

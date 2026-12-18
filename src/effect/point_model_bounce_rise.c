@@ -9,13 +9,11 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/point_model_bounce_rise.h"
 
 extern struct ModelCtx *gModelCtx;
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 /*
  * Draws 1 sprite that bounces while it zooms. obj->data holds a scale, its per-frame step, a

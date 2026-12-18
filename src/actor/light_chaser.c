@@ -6,7 +6,7 @@
 #include "struct/sprite_mode12.h"
 #include "struct/game_state.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/effect_scene.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
@@ -14,6 +14,8 @@
 #include "system/agb_main.h"
 #include "actor/light_chaser.h"
 #include "struct/char_obj.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 struct InitRecord;
 struct TileObj;
@@ -29,8 +31,6 @@ struct SubFlagBits {
 };
 
 extern const u8 gClassE380[];
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 void obj_init_from_record(void *obj, struct InitRecord *arg);
 void obj_create_sprite(void *obj, u32 zero);
 void obj_set_sprite_kind(void *obj, u32 kind);
@@ -50,7 +50,6 @@ enum {
     OBJ_DONE = 1,     // remove it
     OBJ_MISSED = 2,   // left behind by the bros
 };
-extern s16 gSineTable[];
 
 struct E0E0Char {
     u8 filler0[4];

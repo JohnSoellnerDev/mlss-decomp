@@ -8,7 +8,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite_entry.h"
 #include "struct/orbit_node.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/ellipse_group.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"

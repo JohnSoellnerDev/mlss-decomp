@@ -24,10 +24,10 @@
 #include "gfx/model_parts.h"
 #include "menu/char_menu.h"
 #include "actor/actor_inline.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
-u32 mt19937_next(void);
 
 /* State: every 8 frames spawns the phase's effect at the base (phase 0: 0x242B, phase 1: 0x2434,
    phase 2: both). Once the pose's animation has finished, counts targetX down; at 0 stops song

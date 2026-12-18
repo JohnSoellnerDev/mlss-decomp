@@ -23,7 +23,7 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "structs.h"
 #include "hero/bros_timing.h"

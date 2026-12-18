@@ -16,7 +16,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/flags79_bits.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
@@ -29,6 +29,7 @@
 #include "actor/actor_candidates.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
+#include "agb/libagbsyscall.h"
 
 extern struct World *gWorld;
 
@@ -71,7 +72,6 @@ struct FlagBits81
 
 extern const u16 gActionCodes[];
 
-u32 arc_tan2(s32 x, s32 y);
 extern const s16 gOffsetRows[];
 
 struct ObjFlags77

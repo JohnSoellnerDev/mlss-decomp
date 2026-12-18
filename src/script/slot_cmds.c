@@ -13,7 +13,7 @@
 #include "struct/script_thread.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_objects.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
@@ -28,6 +28,8 @@
 #include "text/text_window.h"
 #include "world_shake.h"
 #include "gfx/sprite_parts.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
@@ -1158,8 +1160,6 @@ static inline u8 *slot_entity(s32 idx)
         return ((u8 *)gWorld->slots[idx]) + 8;
     return (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + idx - 8);
 }
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 
 extern const struct MotionEntry gRomMotionTable[][6];
 

@@ -16,9 +16,10 @@
 #include "structs.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "scene/scene_obj_state.h"
 #include "text/text_window.h"
+#include "agb/libagbsyscall.h"
 
 struct MapStateScroll
 {
@@ -41,7 +42,6 @@ extern u8 gUnk_03000DD0[];
 extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
-void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagObjBgLayers[];
 extern u8 gUnk_0200000A[];
 extern const u16 gTblMapLayers[];
@@ -3584,7 +3584,6 @@ void map_obj_init_display_b(u8 *obj)
         set_0d80_slot(bg3_line_scroll_frame, 0);
     }
 }
-extern s16 gSineTable[];
 
 /* One scanline's wave offset: amp * sin((t * freq) & 0xFF), sine in 1/64 steps, result 1/256. */
 #define SCAN_WAVE(t, freq, amp) (((gSineTable[((t) * (freq)) & 0xFF] / 64) * (amp)) / 256)

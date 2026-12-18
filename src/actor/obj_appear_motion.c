@@ -7,7 +7,7 @@
 #include "struct/obj_list.h"
 #include "struct/vt_slot.h"
 #include "struct/rec_flags11.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/obj_appear_motion.h"
 #include "effect/particle_points.h"
@@ -18,6 +18,7 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "struct/world.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
@@ -159,7 +160,6 @@ struct AnimSub
     const void *vtable;
 };
 
-u32 mt19937_next(void);
 
 /* Gives a newly appearing object its follow mode: on first use it picks a random mode (0-3) and direction, then
  * sets its position and motion for that mode: 0 and 1 fall beside a part of the world, 2 orbits the midpoint of

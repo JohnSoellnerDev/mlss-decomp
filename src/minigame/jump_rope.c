@@ -2,6 +2,7 @@
 /* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and
  * brothers, shots and orbiters, and the screen state machine. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/text_printer.h"
 #include "struct/sprite.h"
@@ -27,12 +28,14 @@
 #include "scene/scene_setup.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "scene/sprite_nodes.h"
 #include "actor/tween_groups.h"
+#include "text/text_printer.h"
+#include "system/umull_high.h"
+#include "agb/libagbsyscall.h"
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void umull_high(void);
 
 extern struct Sys gSys;
 
@@ -98,7 +101,6 @@ struct DialogObj
 // What obj_dialog_step returns, besides the choice (1 for the first).
 #define DIALOG_BUSY   (-1)
 #define DIALOG_CANCEL 999 // B on a choice
-void cpu_fast_set(const void *src, void *dst, u32 control);
 
 // A 16x16-tile 4bpp canvas on a BG layer (tilemap_obj_init): its tiles are drawn in a RAM buffer
 // and copied to the char block, with the drawing routines (fill_rect_4bpp_clip up to
@@ -135,7 +137,6 @@ extern u16 gUnk_02000018;
 extern u16 gUnk_0200001C;
 extern u8 fill_rect_4bpp_clip[];
 extern void frame_9slice_tiles(void);
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra)
 {
@@ -230,8 +231,6 @@ extern const u8 gUnk_08002D2C[];
 void text_state_alloc(void);
 struct TextStream;
 void text_stream_step(struct TextStream *st, u32 advance);
-void text_printer_init(void *block, const void *params);
-void text_set_control_handler(void *fn);
 s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette)
 {
     u32 zero;
@@ -384,8 +383,6 @@ void window_build_tiles(s32 *win, u32 (*gfx)[8])
     cpu_fast_set(gfx[0], dst[8], 8);
 }
 
-void text_printer_setup(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
-void text_set_string(void *voice, u32 a, u32 b, void *ptr);
 
 /* The window setup code indexes a DialogObj as an array of s32 words. */
 enum DialogWord
@@ -441,9 +438,9 @@ void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
     {
         win[WIN_Y] = WIN_MAX_BOTTOM - (win[WIN_H] << 3);
     }
-    text_printer_setup(win + WIN_VOICE, win[WIN_FRAME], 0x20, 0xC,
+    text_printer_setup((struct TextPrinter *)(win + WIN_VOICE), (void *)win[WIN_FRAME], 0x20, 0xC,
                        (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 0);
-    text_set_string(win + WIN_VOICE, 0, 6, src + 2);
+    text_set_string((struct TextPrinter *)(win + WIN_VOICE), 0, 6, src + 2);
     win[WIN_WAIT] = 0;
     win[WIN_BRANCH_RET] = 0;
     win[WIN_COUNT] = 0;
@@ -523,9 +520,9 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     {
         win[WIN_Y] = WIN_MAX_BOTTOM - (win[WIN_H] << 3);
     }
-    text_printer_setup(win + WIN_VOICE, win[WIN_FRAME], 0x20, 0xC,
+    text_printer_setup((struct TextPrinter *)(win + WIN_VOICE), (void *)win[WIN_FRAME], 0x20, 0xC,
                        (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 2);
-    text_set_string(win + WIN_VOICE, 0, 6, src + 2);
+    text_set_string((struct TextPrinter *)(win + WIN_VOICE), 0, 6, src + 2);
     // Calls the RAM copy of frame_9slice_tiles_routine.
     ((void (*)(void *))(win[WIN_FRAME_ROUTINE] + ((u32)frame_9slice_tiles_routine - (u32)frame_9slice_tiles)))((u8 *)win + 0x20);
     win[WIN_WAIT] = 0;
@@ -700,8 +697,6 @@ struct DlgInput
 extern u16 gUnk_03000374[];
 extern const u8 *gDialogJumpTargetFlagNonzero;
 extern const u8 *gDialogJumpTargetFlagZero;
-u32 text_print_char(void *track);
-void *memcpy(void *dst, const void *src, unsigned long n);
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
 
 /* One frame of a text window: prints the next character (all of them up to the next stop once
@@ -732,7 +727,7 @@ u32 obj_dialog_step(struct DialogObj *win)
             {
                 u32 code;
 
-                c = (u16)text_print_char((u8 *)win + 8);
+                c = (u16)text_print_char((struct TextPrinter *)((u8 *)win + 8));
                 if (c == 0)
                 {
                     obj_release_slots((struct ObjNode *)win->sprite);
@@ -831,7 +826,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                         x = (((win->unk34 - 1) << 16) >> 13) - width - 4;
                         break;
                     }
-                    text_set_string((u8 *)win + 8, 0, (u8)x, (void *)win->text);
+                    text_set_string((struct TextPrinter *)((u8 *)win + 8), 0, (u8)x, (void *)win->text);
                     continue;
                 }
                 case DLG_WAIT:
@@ -2350,7 +2345,6 @@ extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 extern void path_step_main_routine(void);
 
-u32 arc_tan2(s32 x, s32 y);
 
 struct RopePath
 {
@@ -3531,8 +3525,6 @@ struct GridLinesObj
     s32 unk50;              // nonzero: input is ignored
 };
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 extern const u8 gClassEbb8[];
 extern const u8 gClassEba8[];
 extern const u8 gObjScript08217b64[];

@@ -7,7 +7,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/actor_flags77_byte.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/base_moves.h"

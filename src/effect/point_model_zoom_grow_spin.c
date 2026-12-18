@@ -10,11 +10,9 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/point_model_zoom_grow_spin.h"
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 /* Draws a two-point sprite object. data[0] is its scale (8.8 fixed point) and data[1] the scale's
  * velocity. Each point is scaled, rotated with the table entries at index 0, offset by the object's
  * position and placed through the camera. Then the scale grows by its velocity and the velocity

@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/field_obj.h"
 #include "struct/field_sub.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/obj_tweens.h"
 
 /*

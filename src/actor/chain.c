@@ -13,7 +13,7 @@
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/chain.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
@@ -24,6 +24,7 @@
 #include "effect/particle_points.h"
 #include "actor/actor_inline.h"
 #include "system/link_window.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
@@ -288,7 +289,6 @@ static inline void set_rebuild_flag(struct Actor *obj)
     *flags = *flags | 0x20;
 }
 
-u32 mt19937_next(void);
 
 /* Per-frame update of a chained effect object: while its owner is not hidden (unk76 bit 7) and has
    no height, it is linked to the owner (partner_link_update). Its timer counts down, and when it

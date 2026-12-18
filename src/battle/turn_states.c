@@ -23,17 +23,18 @@
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "gfx/model_parts.h"
 #include "text/text_window.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
 
-extern u8 *gMemRoutines;
 
 struct WorldUnk7C
 {
@@ -257,8 +258,6 @@ void world_objects_tick(u32 *owner)
     owner[1] = (u32)next; /* the owner task's state */
 }
 
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 /* Picks the next acting figure for the state's turn: among the eight world parts whose ctrl bits (0x7E & 6)
    are 2 or 4 and which are not busy (0x110 bit 7), the one with the highest score (speed at 0x106 times
    0x11C / 256; a part at 0x12C == 0xE scores highest) wins, ties broken at random. The second bro can

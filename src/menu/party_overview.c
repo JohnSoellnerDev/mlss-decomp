@@ -1,11 +1,12 @@
 /* agbcc: -fno-builtin */
 /* Party overview screen and the list window drawing it uses. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/party.h"
 #include "struct/sys.h"
 #include "struct/bro_stats.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "menu/party_stats.h"
 #include "text/text_window.h"
 #include "structs.h"
@@ -93,7 +94,6 @@ u32 draw_party_overview(u8 *screen, u32 oam)
 }
 
 u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 extern struct ItemRow gItemTable[];
 extern const u16 gListRowTileTable[];

@@ -24,6 +24,9 @@
 #include "scene/scene_obj_state.h"
 #include "script/entity_cmds.h"
 #include "script/object_cmds.h"
+#include "system/mt19937.h"
+#include "system/ram_routines.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -187,9 +190,6 @@ extern u8 *gCurObj;
 extern u8 *gParty;
 struct TextHolder;
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 value);
-u32 atan2_angle(s32 x, s32 y);
 void clear_slot_rect(void *obj, u32 idx);
 void clear_active_slot_rects(void *obj);
 void copy_map_rects(void *obj, u32 arg);

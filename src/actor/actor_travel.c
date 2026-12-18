@@ -21,7 +21,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
 

@@ -17,7 +17,8 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 static inline void inherit_flags_77(struct MapObj *parent, struct MapObj *child)
 {
@@ -227,10 +228,7 @@ void map_obj_count_down(struct MapObj *obj)
 
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
-u32 arc_tan2(s32 x, s32 y);
 
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
 extern u8 gUnk_03000E14;
 extern u8 gUnk_03000E15;
 

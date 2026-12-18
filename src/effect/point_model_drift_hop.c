@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/model_ctx.h"
 #include "struct/part_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"

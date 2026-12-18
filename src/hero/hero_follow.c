@@ -33,7 +33,7 @@
 #include "field/pair_sub_actions.h"
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "field/obj_move.h"
 #include "field/pair_ab_step.h"
@@ -48,6 +48,7 @@
 #include "scene/scene_modes.h"
 #include "text/text_window.h"
 #include "field/obj_tile_collide.h"
+#include "agb/libagbsyscall.h"
 
 extern const u8 gDirMask[];
 
@@ -536,7 +537,6 @@ extern const u8 gRomTileOfsB[];
 extern u8 gRomFacingTable[];
 extern s16 gDirVectors[];
 extern u8 gNibbleDirTable[];
-u32 arc_tan2(s32 x, s32 y);
 
 /* A part's target position (+0x34; overlaps the end of FollowObj.subs) */
 struct FollowTarget
@@ -1049,7 +1049,6 @@ struct Bits214
 } __attribute__((packed));
 
 extern const struct CountRecord gSeqTable[];
-extern u8 *gMathRoutines;
 
 void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
 {
@@ -1660,8 +1659,6 @@ struct RateVec
     s32 y;
 };
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct SceneObj *obj, u32 which)

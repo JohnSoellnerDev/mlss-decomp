@@ -1,11 +1,14 @@
 /* agbcc: -fno-builtin */
 /* Item drops and item lists, and choosing the bro an item is used on and applying it. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/bro_stats.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "menu/item_use.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern u8 *gParty;
 struct ItemRec
@@ -17,8 +20,6 @@ struct ItemRec
 
 extern const u8 gDropRollTable[];
 extern struct ItemRec gItemTable[];
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 void give_reward(u32 item, u32 amount, u32 flag);
 
 /* One hero's record in gParty (Mario, then Luigi), as in code_080E9020. */
@@ -139,7 +140,6 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     return drop | packed;
 }
 
-void *memcpy(void *dst, const void *src, unsigned long n);
 extern const u16 gMenuListModeCounts[];
 /* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty+0x8A
  * and +0xAA) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set at

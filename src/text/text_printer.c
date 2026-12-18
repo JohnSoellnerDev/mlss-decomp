@@ -1,16 +1,17 @@
 /* agbcc: -fno-builtin */
+#include <string.h>
 #include "global.h"
 #include "structs.h"
 #include "struct/text_printer.h"
+#include "text/text_printer.h"
+#include "system/umull_high.h"
+#include "agb/libagbsyscall.h"
 
 /* The text printer: draws strings glyph by glyph into tile buffers through the ARM routines of the
    IWRAM overlay (iwram_overlay), runs the text control codes and measures strings for alignment. */
 
 extern void *gTextControlHandler;
 extern u32 *gTextFonts;
-u32 arc_tan2(s32 x, s32 y);
-void cpu_set(const void *src, void *dst, u32 ctl);
-void umull_high(void);
 
 struct SoundVoiceFlags
 {
@@ -48,9 +49,6 @@ struct TextWidth
 #define TEXT_LEVELS(p) ((struct TextLevels *)&(p)->levels)
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
-void *memcpy(void *dst, const void *src, unsigned long n);
-u32 text_measure_line(struct TextPrinter printer);
-u32 text_set_font(u32 *p, u32 i);
 
 extern u8 iwram_overlay[];
 extern u32 gTextRoutines[];
@@ -141,7 +139,6 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
     ((void (*)(u32 *, u32, u32, u32, u32, u32 *, u32))gTextRoutines[((flags << 2) | ((hdr & 0xF0) - 0x20)) >> 2])(dst, width, color, shift << 2, pitch, font, 0x11111111);
 }
 
-void text_run_command(struct TextPrinter *printer, u32 noScan);
 u32 text_print_char(struct TextPrinter *printer)
 {
     u16 c;
@@ -513,14 +510,14 @@ static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 table
 
 /* Sets up a text printer on a 32-byte aligned buffer: line width, margins, spacing, flag table,
  * font and levels. Returns 0, or -1 when buf is not aligned. */
-s32 text_printer_setup(struct TextPrinter *printer, u32 buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font)
+s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin, u8 lo, u8 hi, u8 table, u8 level, u8 font)
 {
     s32 ret;
     u32 mask;
 
-    if ((buf & 0x1F) == 0)
+    if (((u32)buf & 0x1F) == 0)
     {
-        printer->unk0 = buf;
+        printer->unk0 = (u32)buf;
         ((struct TextWidth *)&printer->width)->tiles = width;
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
@@ -540,7 +537,15 @@ s32 text_printer_setup(struct TextPrinter *printer, u32 buf, u32 width, u8 leftM
     return ret;
 }
 
-void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
+void text_draw_glyph(dst, pitch, x, y, font, ch, color, flags)
+    u32 *dst;
+    s32 pitch;
+    u32 x;
+    u32 y;
+    u32 *font;
+    u8 ch;
+    u32 color;
+    u8 flags;
 {
     u8 hdr;
     u8 w;

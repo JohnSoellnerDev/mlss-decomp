@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/bit6_byte.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/obj_flags.h"
 #include "field/obj_move.h"
 #include "struct/sprite_obj.h"

@@ -15,7 +15,7 @@
 #include "struct/hero_cc_bits.h"
 #include "actor/actor_candidates.h"
 #include "hero/bros_timing.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_walk_partner.h"

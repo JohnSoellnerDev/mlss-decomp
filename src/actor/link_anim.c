@@ -19,10 +19,11 @@
 #include "pair_shot.h"
 #include "gfx/sprite_list.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
+#include "system/mt19937.h"
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct Actor *obj, u32 id)
@@ -382,7 +383,6 @@ extern u32 gUnk_03000F64;
 extern s32 gLinkOffsetX[];
 extern s32 gLinkOffsetH[];
 
-u32 mt19937_next(void);
 
 
 /* Ends a pair link (see link_actor_pair_start). Counts down the shot's link timer; when it runs out, the

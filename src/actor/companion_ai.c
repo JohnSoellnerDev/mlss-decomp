@@ -17,7 +17,7 @@
 #include "struct/flag_bits.h"
 #include "struct/behavior.h"
 #include "struct/state_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/companion_ai.h"
 #include "field/obj_flags.h"
 #include "gfx/sprite_parts.h"
@@ -31,10 +31,10 @@
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_motion.h"
 #include "field/obj_tweens.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
+#include "agb/libagbsyscall.h"
 
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
-extern u8 *gMathRoutines;
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 
 void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
@@ -379,7 +379,6 @@ struct CellBits12
 };
 
 typedef void (*StateFn)(struct Obj *parent, struct Obj *obj, u32 *slot);
-s32 rand_below(s32 range, u32 seed);
 
 /* Resets an enemy to a fall: its z next is its z plus dz, its z speed comes from the table of
  * its ai entry, and it lands at the partner's height plus the sensor height. The first next
@@ -2835,7 +2834,6 @@ s8 zone_point_code(struct Obj *obj, struct Obj *zone, s32 margin);
 u32 boxes_overlap(s16 *extents, struct SceneObj *self, struct SceneObj *other, s32 zAbove, s32 zBelow);
 void tick_store(void *ctx, struct State *state, u32 *out);
 void obj_roll_spawn(void);
-u32 cpu_set(void *src, void *dst, u32 control);
 u8 find_active_entry(u8 *pair, u8 *chosen);
 void obj_load_kind_record(void);
 

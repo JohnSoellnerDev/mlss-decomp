@@ -2,6 +2,7 @@
 /* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris
  * window effect and 3D point lists. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/world.h"
 #include "struct/action_entry.h"
@@ -23,7 +24,7 @@
 #include "struct/light_ctx.h"
 #include "struct/obj_a.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
 #include "effect/particle_points.h"
@@ -40,13 +41,16 @@
 #include "model_oam.h"
 #include "menu/menu_objects.h"
 #include "gfx/tile_slots.h"
+#include "system/mt19937.h"
+#include "text/text_printer.h"
+#include "system/umull_high.h"
+#include "system/interwork_glue.h"
+#include "agb/libagbsyscall.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
 extern struct World *gWorld;
 extern u8 *gParty;
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 seed);
 extern struct ItemEntry gItemTable[];
 extern const u16 gEffectCodeTable[];
 
@@ -327,7 +331,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight = 70;
-        if (rand_below(totalWeight, mt19937_next()) < 70)
+        if ((u32)rand_below(totalWeight, mt19937_next()) < 70)
         {
             item = 0;
         }
@@ -336,7 +340,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 25;
-        if (rand_below(totalWeight, mt19937_next()) < 25)
+        if ((u32)rand_below(totalWeight, mt19937_next()) < 25)
         {
             item = 1;
         }
@@ -345,7 +349,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 5;
-        if (rand_below(totalWeight, mt19937_next()) < 5)
+        if ((u32)rand_below(totalWeight, mt19937_next()) < 5)
         {
             item = 2;
         }
@@ -4342,7 +4346,6 @@ struct OamHalf
     u16 v;
 } __attribute__((packed, aligned(2)));
 
-extern u8 *gMemRoutines;
 extern u8 gShadowShapes083a16c8[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
 extern u16 gUnk_02000010;
@@ -4360,9 +4363,7 @@ extern void *gUnk_03000F8C;
 extern void *gUnk_03000F88;
 extern u8 gUnk_03000F78[];
 extern u8 gUnk_08000AF0[];
-void cpu_set(const void *src, void *dst, u32 ctl);
 extern const u8 gSpriteHalfSizes[];
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
  * VBlank-chained IRQ callback so the per-scanline scroll runs, and creates the zoom_spin_task that drives it. */
@@ -5522,8 +5523,6 @@ s32 sub_080E5420(struct MeshFace *face)
 }
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void umull_high(void);
-void text_printer_init(u8 *block, u32 *params);
 extern const u8 gTagYwav[];
 extern u8 *gUnk_03000FA4;
 extern void *gUnk_03000F9C;     /* the VBlank callback start_dma_window replaced (and calls first) */

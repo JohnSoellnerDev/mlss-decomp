@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/part_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "tile_window.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
@@ -11,6 +11,7 @@
 #include "gfx/tile_slots.h"
 #include "text/text_window.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -93,7 +94,6 @@ void load_vram_tiles(void *p)
 extern u32 gSavedDispcnt;
 extern u16 gUnk_02000018;
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 static inline struct TileSlot *slot_at(u8 *obj, u32 idx)
 {
@@ -195,7 +195,6 @@ alloc:
     freeNode->len = len;
 }
 
-extern u8 *gMemRoutines;
 void alloc_tile_slot(u8 *obj, u8 idx, u8 palette)
 {
     struct TileSlot *slot = (struct TileSlot *)(obj + idx * 0x14);

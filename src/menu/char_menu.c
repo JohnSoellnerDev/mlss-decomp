@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
 /* Character menu gear equip and gear lists, and the window task that hosts the menu. */
 
+#include <string.h>
 #include "global.h"
 #include "system/link_window.h"
 #include "struct/gear_row.h"
@@ -9,7 +10,7 @@
 #include "struct/sprite_rec.h"
 #include "struct/area_entry.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "menu/char_menu.h"
 #include "menu/item_use.h"
@@ -27,6 +28,7 @@
 #include "text/text_window.h"
 #include "script/party_rewards.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -35,7 +37,6 @@ extern struct GearRow gRowTable[];
 extern struct GearRow gRowTableC[];
 extern struct Gear8Row gRowTable8[];
 
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 struct BroStatsBlock
 {
@@ -546,7 +547,6 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     task_remove((struct ListNode *)obj, flags);
 }
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 void sub_0800063C(void);
 extern u16 *gUnk_03000FE4;
 extern u16 *gUnk_03000FE8;

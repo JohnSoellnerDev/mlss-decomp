@@ -14,7 +14,7 @@
 #include "struct/menu_sub.h"
 #include "struct/menu_entry.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
@@ -75,8 +75,6 @@ extern const u16 gModeStartX[];
 extern const u16 gModeStartY[];
 extern const u16 gUnk_08202218[];
 extern const u32 gSlotAngle[];
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
 
 
 /*

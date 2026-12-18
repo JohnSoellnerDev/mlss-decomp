@@ -15,7 +15,7 @@
 #include "struct/scene_world.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/anchor_slide.h"
@@ -26,6 +26,7 @@
 #include "gfx/sprite_list.h"
 #include "structs.h"
 #include "battle/battle_display.h"
+#include "system/mt19937.h"
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
@@ -456,10 +457,7 @@ void step_child_chain_b(struct Actor *obj)
 }
 
 extern struct World *gWorld;
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
-u32 mt19937_next(void);
 
 void spawn_orbit_chain(struct Actor *obj)
 {

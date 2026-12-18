@@ -1,6 +1,7 @@
 /* agbcc: -O1 */
 #include "global.h"
 #include "struct/eeprom_type.h"
+#include "agb/eeprom.h"
 
 /* Nintendo's EEPROM save library (EEPROM_V124): type select, DMA3 bit-stream transfer, block
    read, write, verify. */
@@ -13,11 +14,6 @@ extern const struct EepromType *gUnk_03001BD0;
 extern const struct EepromType gSaveLayout4k;
 extern const struct EepromType gSaveLayout8k;
 
-void dma3_copy(const void *src, void *dst, u16 count);
-u16 eeprom_read_block(u16 idx, u16 *dst);
-u16 eeprom_write_block(u16 idx, u16 *src, u8 wait);
-u16 eeprom_verify(u16 idx, u16 *data);
-u16 eeprom_write_block_wait(u16 idx, u16 *src);
 
 /* Selects the EEPROM type from its size in kbit (4 or 64). Returns 1 for an unknown size (then the
    4 kbit type is used). */

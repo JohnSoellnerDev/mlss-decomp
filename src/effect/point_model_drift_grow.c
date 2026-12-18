@@ -9,6 +9,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "effect/point_model_drift_grow.h"
+#include "system/ram_routines.h"
 
 struct PointObj
 {
@@ -136,8 +137,6 @@ void obj_drift_shrink_9050(struct PointObj *obj)
     *state = size;
 }
 
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
 
 
 /*

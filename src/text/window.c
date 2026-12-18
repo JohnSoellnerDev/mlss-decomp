@@ -21,7 +21,10 @@
 #include "structs.h"
 #include "scene/scene_overlay.h"
 #include "system/save_game.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
+#include "text/text_printer.h"
+#include "system/umull_high.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -316,18 +319,11 @@ void obj_emit_oam(void)
 }
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void umull_high(void);
 
-void text_printer_setup(void *track, void *src, u32 pitch, u32 a3, u32 a4, u32 a5, u32 a6,
-                        u32 a7, u32 a8, u32 a9);
-void *text_set_string(void *printer, u8 x, u8 y, void *text);
-u32 text_print_char(void *printer);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern u8 **gVoiceListTable[];
 extern u8 *gBgRequestPtr;
 struct WinObj;
 struct TextBox;
-void text_printer_init(void *block, const void *params);
 extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
@@ -344,7 +340,7 @@ extern const u8 gTagDriver081e37c4[];
 extern const u8 gTagVoice[];
 extern const u8 gTagTextBuf[];
 extern const u8 gTagBwsw[];
-extern const u8 gDriverParams[];
+extern u32 gDriverParams[];
 extern const u8 gSharedBg083a26d4[];
 extern const u8 gOptionsMenuSheet[];
 extern const u8 gTextboxFrameTilemap[];
@@ -429,14 +425,6 @@ struct AnimWinFlags
 {
     u8 closing : 1;
     u8 rest : 7;
-};
-
-/* The text printer (struct TextPrinter in text/text_printer.c; text_printer_setup sets it up,
-   text_set_string starts a string, text_print_char draws its next glyph). */
-struct TextPrinter
-{
-    u8 filler0[8];
-    u8 *text; /* the next byte to read */
 };
 
 struct WinObj
@@ -1428,7 +1416,6 @@ struct AnimWin;
 void window_anim_step(struct AnimWin *win);
 extern const u8 gLangBoxSizes[];
 extern const u8 gText[];
-void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
 void textbox_place_style(struct TextboxObj *obj);
 void textbox_place_rect(struct TextboxObj *obj, s32 w, s32 h);
 extern const u8 gTagBoxTask[];
@@ -1438,7 +1425,6 @@ extern u16 gLangSpriteAttr[];
 extern u16 gLangVoiceId[];
 extern u16 gLangBoxSize[];
 extern u32 gLangTrackPtrs[];
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 struct VoiceTrack
 {
@@ -1446,7 +1432,6 @@ struct VoiceTrack
     u8 *data;
 };
 
-extern u8 *gMemRoutines;
 extern const u8 gBoxStyleVoice[];
 /*
  * Prepares a textbox's tiles and map: clears its tile buffer and map, lays out the text of

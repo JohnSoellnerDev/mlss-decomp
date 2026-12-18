@@ -15,12 +15,12 @@
 #include "actor/actor_inline.h"
 #include "battle/partner_contact.h"
 #include "script/slot_values.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 #define POSE_FLAG_ANIM_DONE 0x08 // ActorPose.flags: the current animation has finished
 
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 r);
 
 static inline void pose_set_mode_2(struct Actor *obj)
 {
@@ -1701,7 +1701,6 @@ void obj_action2_slot_then_wait(struct Actor *obj)
     obj->timer = 0x30;
     obj->state = (void (*)(struct Actor *))obj_wait_then_follow_owner;
 }
-u32 rand_below(u32 n, u32 rnd);
 
 /*
  * State: clears world flag 0, plays action 2 and mirrors the sprite, then on a coin flip

@@ -7,6 +7,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "effect/point_model_jump_spring.h"
+#include "system/ram_routines.h"
 
 struct PtLocal
 {
@@ -19,8 +20,6 @@ struct PtLocal
 extern struct ModelCtx *gModelCtx;
 
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 // Eight-point object that spreads out while it turns and falls: each point is zoomed (8.8 fixed
 // point), turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12,

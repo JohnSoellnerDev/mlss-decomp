@@ -4,7 +4,7 @@
 
 #include "global.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "math/vec3_lerp.h"
 
 struct Obj

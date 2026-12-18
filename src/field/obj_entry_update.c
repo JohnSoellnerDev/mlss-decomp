@@ -8,7 +8,7 @@
 #include "struct/sys.h"
 #include "struct/task_obj.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"
 #include "field/obj_boxes.h"
@@ -29,6 +29,7 @@
 #include "scene/scene_sprites.h"
 #include "field/obj_entry_update.h"
 #include "scene/sprite_nodes.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -192,7 +193,6 @@ extern u8 gUnk_02000080[];
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
 void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
-void cpu_set(const void *src, void *dst, u32 ctl);
 void draw_triangle_checked(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color, struct CullFlag cull);
 void draw_quad_face(void *obj, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3, u8 color, struct CullFlag cull);
 

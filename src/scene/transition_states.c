@@ -24,8 +24,10 @@
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
 #include "text/text_window.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "scene/char_walker.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -2559,8 +2561,6 @@ extern const u8 gClassE300[];
 extern const u8 gClassE340[];
 extern const u8 gClassE380[];
 
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 r);
 
 /* Gives the transition object the E0C0 class, then resets it (obj_reset; arg is its flags). */
 void set_class_e0c0(struct TransObj *obj, u32 flags)
@@ -2902,7 +2902,7 @@ struct TransObj *obj_create_e240_random(struct TransObj *obj, u32 recAddr, u16 k
     obj->unk34.pair.kind = kind;
     obj->unk34.pair.unk36 = 0;
     obj->unk38.half = 0;
-    obj->unk24.bytes[2] = rand_below(0xA, mt19937_next()) > 5;
+    obj->unk24.bytes[2] = (u32)rand_below(0xA, mt19937_next()) > 5;
     obj_create_sprite(obj, 0);
     return obj;
 }

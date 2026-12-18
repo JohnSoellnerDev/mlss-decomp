@@ -22,8 +22,10 @@
 #include "actor/actor_candidates.h"
 #include "system/agb_main.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 /* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
  * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
@@ -505,8 +507,6 @@ struct SceneSignedCount
 extern u32 gNodeChainStepTable[];
 extern u32 gNodeChainSceneScale[];
 extern u16 gNodeChainSpriteScale[];
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 seed);
 extern u16 gPhaseLevelTable[];
 extern const u16 gPhaseChanceTable[];
 
@@ -690,7 +690,7 @@ void obj_random_chance_or_wait(struct SceneObj *obj)
     {
         return;
     }
-    if (rand_below(100, mt19937_next()) < gPhaseChanceTable[obj->phase])
+    if ((u32)rand_below(100, mt19937_next()) < gPhaseChanceTable[obj->phase])
     {
         sprite_set_action((struct SpriteObj *)obj, 0xF, 0, 0);
         ((struct SceneSpriteBits *)&obj->sprite->flags12)->mode = 1;

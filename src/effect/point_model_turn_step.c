@@ -6,7 +6,7 @@
 #include "struct/point1_local.h"
 #include "struct/point1_obj.h"
 #include "point1_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
@@ -412,8 +412,6 @@ void obj_point1_zoom_step15(struct Point1Obj *obj)
 /* Point1Obj.flags: the object faces left, so x offsets and angles are mirrored. */
 #define POINT1_OBJ_MIRRORED 0x80
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),

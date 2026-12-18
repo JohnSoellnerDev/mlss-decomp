@@ -23,10 +23,12 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "structs.h"
 #include "hero/pair_arrive.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -621,8 +623,6 @@ after_zero:
 /* Actor.mode bits 1-2 say where it is: 2 or 4 = on the field. */
 #define HERO_ON_FIELD(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 
 /* State: once hero B's animation has finished, and if it is on the field, gives it action 0xB with
    animation 0x204D and sets up its jump home: targets its data's position (in pixels), with an arc

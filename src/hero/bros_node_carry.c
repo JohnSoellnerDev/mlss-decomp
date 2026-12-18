@@ -14,7 +14,7 @@
 #include "struct/hero_span.h"
 #include "struct/sys.h"
 #include "struct/hero_cc_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -26,6 +26,8 @@
 #include "hero/body_steps.h"
 #include "battle/partner_contact.h"
 #include "hero/world_mode.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 /* Bits 1-2 of Actor.mode are 1 or 2: the body is drawn, so its sprite can be animated. */
 #define HERO_MODE_ACTIVE(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
@@ -39,8 +41,6 @@
 extern struct World *gWorld;
 extern u8 *gParty;
 
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 
 /* Start of the hero pair's pose: copies the party's pose value for this pair into its data, shares the
  * partner, animation and frame 0x100 between both heroes and the partner body, clears their counters

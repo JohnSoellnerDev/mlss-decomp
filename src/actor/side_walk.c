@@ -12,7 +12,7 @@
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "struct/actor_flag_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "actor/side_walk.h"
 #include "effect/particle_points.h"
@@ -22,6 +22,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "structs.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
@@ -29,7 +30,6 @@ extern struct World *gWorld;
 #define POSE_ANIM_DONE 8
 
 
-u32 mt19937_next(void);
 
 
 /* Counts the timer down once per finished animation. When it runs out: stops the sound started in

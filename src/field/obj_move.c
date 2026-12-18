@@ -6,10 +6,11 @@
 #include "struct/motion_bits.h"
 #include "struct/field_sub.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/obj_move.h"
 #include "system/link_window.h"
 #include "field/obj_motion.h"
+#include "agb/libagbsyscall.h"
 
 /* flags20D: the object moves on the ground plane only, its height is left alone */
 #define MOVEOBJ_FLAT 0x40
@@ -23,7 +24,6 @@ enum MoveKind
 /* v / d rounded to nearest (d a power of two) */
 #define DIV_ROUND(v, d) ((v) / (d) + (((v) / ((d) / 2)) & 1))
 
-u32 arc_tan2(s32 y, s32 x);
 
 /*
  * Starts moving obj in a straight line to pixel (x, y, z), or by (x, y, z) when relative == 1.
@@ -241,7 +241,6 @@ struct ShapeRef
     s32 a18;
 };
 
-u32 arc_tan2(s32 x, s32 y);
 
 struct MoveBitsP
 {

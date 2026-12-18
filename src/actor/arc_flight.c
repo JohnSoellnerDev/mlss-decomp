@@ -7,7 +7,7 @@
 #include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/arc_flight.h"
 #include "effect/particle_points.h"
@@ -20,6 +20,7 @@
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 #include "struct/world.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
@@ -124,7 +125,6 @@ void obj_spawn_part_start(struct Actor *obj)
     set_slot_value(0x128, -1);
 }
 
-u32 mt19937_next(void);
 
 static inline s32 base_to_px(s32 v)
 {

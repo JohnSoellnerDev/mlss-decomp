@@ -6,12 +6,14 @@
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/hero_span.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/bros_orbit.h"
 #include "hero/bros_random_pause.h"
 #include "system/agb_main.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 struct PoseMode
 {
@@ -27,8 +29,6 @@ struct PoseMode
 
 extern u8 *gParty;
 
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 extern const u8 gAnim278[];
 extern const u8 gAnim374[];
 

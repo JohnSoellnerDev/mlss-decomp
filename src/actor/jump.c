@@ -7,7 +7,7 @@
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "actor/jump.h"
 #include "effect/particle_points.h"
@@ -16,8 +16,8 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "battle/partner_contact.h"
+#include "system/mt19937.h"
 
-u32 mt19937_next(void);
 
 /* The hop this actor flies in (height speed in targetH, gravity paramA8). On landing it
  * plays action 3 and walks at speed 0x180 to 48 px beside the owner's part, back on the ground

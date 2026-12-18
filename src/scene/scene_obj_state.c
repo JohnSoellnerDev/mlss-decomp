@@ -5,7 +5,7 @@
 #include "struct/entity.h"
 #include "struct/bit1_bits.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "field/obj_child_forward.h"
 #include "menu/menu_objects.h"
@@ -18,6 +18,7 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -262,7 +263,6 @@ extern u32 gUnk_03000E04;
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
 extern const u16 gLookup14b8Ids[];
-void cpu_fast_set(const void *src, void *dst, u32 control);
 
 /* Unloads the scene in obj: disables the serial link, resets slot 0, tears down the object and its
  * text window, releases its resource parts, clears the IRQ callback, and switches the decompression

@@ -19,7 +19,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 
 /* Pose active, move-to-owner step: once the pose's animation has finished (flags & 8), starts
    action 4 and moves the actor to the owner's part, offset 0x5000 in x, at the same height as

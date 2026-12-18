@@ -1,13 +1,12 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 /* Start-up helpers: copy the IWRAM routine blocks (memory and math routines) into RAM, read the
    current scanline and turn arc_tan2 into a byte angle. */
 
-u32 arc_tan2(s32 x, s32 y);
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 /* Copies the RAM routine block (iwram_fill up to iwram_sqrt) into the heap block at buf, 4-byte aligned, and
  * points gMemRoutines at the copy. Returns the first byte after the copy. Without a block, gMemRoutines is
@@ -40,7 +39,9 @@ u8 vcount_store(u8 *scanline)
 }
 
 /* Angle from (dx, dy) as one byte: 0-255 is a full turn, from arc_tan2 shifted down to its top 8 bits. */
-u32 atan2_angle(s16 dx, s16 dy)
+u32 atan2_angle(dx, dy)
+    s16 dx;
+    s16 dy;
 {
     return (arc_tan2(dx, dy) << 16) >> 24;
 }

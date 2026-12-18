@@ -8,11 +8,13 @@
 #include "struct/record.h"
 #include "struct/sprite.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/companion_ai.h"
 #include "enemy/enemy_fall_landing.h"
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 
 
@@ -123,10 +125,7 @@ struct Enemy
 };
 struct Obj;
 u8 step_pos_xyz(struct Obj *obj);
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
-extern u8 *gMathRoutines;
 s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);

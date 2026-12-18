@@ -18,8 +18,9 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/battle_display.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
@@ -295,7 +296,6 @@ u32 obj_setup_and_place(struct WaveObj *obj)
 /* pose->flags bit 3: the current animation has finished */
 #define POSE_ANIM_DONE 8
 
-u32 mt19937_next(void);
 
 
 /* Drops the object onto its owner's depth layer and resets its motion: it snaps the

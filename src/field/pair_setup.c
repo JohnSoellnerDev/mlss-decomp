@@ -18,6 +18,8 @@
 #include "scene/scene_obj_state.h"
 #include "system/agb_main.h"
 #include "field/obj_move.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 /* Method slot 7 of a part's class table (part->vt): the callee gets the part plus thisOff. */
 struct PairVt
@@ -372,14 +374,11 @@ void clear_sub_pair(struct PairObj *obj)
     follow_anchor((struct SceneObj *)obj, 1);
 }
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 extern s8 gCellStepTable[];
 extern u16 gCellPatternKeyTable[];
 extern u16 gCellSpeedKeyTable[];
 extern u16 gCellPatternByKey[];
 extern u8 gNibbleDirTable[];
-u32 arc_tan2(s32 x, s32 y);
 u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 void pair_state_a1_b2_step(struct PairObj *obj)
 {

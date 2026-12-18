@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
 /* Text window with its slot tile uploads, text layout, and the heap for text records. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/sprite_rec.h"
 #include "struct/obj_flags28.h"
@@ -14,6 +15,8 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "scene/obj_blocks.h"
+#include "text/text_printer.h"
+#include "agb/libagbsyscall.h"
 
 // One rectangle of a state block: tile column and row (1/8 units, scaled down by 3 later),
 // width and height in tiles. The slots are 0x4C bytes apart.
@@ -481,7 +484,6 @@ struct TextLevels
 
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
-void text_run_command(struct TextPrinter *printer, u32 noScan);
 
 /* One hero's record in gParty (Mario, then Luigi). */
 struct PartyHero
@@ -509,9 +511,7 @@ extern u8 gTagTextState[];
 extern u8 gFlagBlockTag[];
 extern u8 var_block_routine[];
 extern u8 gVarBlockTag[];
-void cpu_set(const void *src, void *dst, u32 ctl);
 
-u32 arc_tan2(s32 a, s32 b);
 struct VarBlock
 {
     u8 filler0[0x20];
@@ -529,9 +529,6 @@ struct VarBlock
 };
 
 
-void text_printer_setup(void *voice, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i);
-void text_set_string(void *voice, u32 a, u32 b, void *ptr);
-void *memcpy(void *dst, const void *src, unsigned long n);
 extern u8 gTagSlots[];
 extern u32 gDecPowers[];
 
@@ -945,7 +942,6 @@ extern u8 gWindowData[];
 extern u8 gTagWindow[];
 extern u8 gTagWindowBuf[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
-void text_set_control_handler(void *fn);
 
 struct WindowData
 {

@@ -8,6 +8,8 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -88,7 +90,6 @@ struct BlockRec
 
 extern struct ObjListHead gUnk_0203FFB8;
 extern u16 gUnk_0203FFC4[];
-extern u8 *gMemRoutines;
 
 struct Flags13Bits
 {
@@ -606,7 +607,6 @@ static inline u32 low_byte_bit_clear(s32 v)
     return ((u8)v ^ 1) & 1;
 }
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 flag, void *outMask, s32 slot)
 {
     struct ObjListHead *list;

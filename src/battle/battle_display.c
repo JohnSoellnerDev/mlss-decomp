@@ -19,7 +19,7 @@
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "gfx/sprite_objects.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
 #include "actor/actor_motion.h"
@@ -27,6 +27,9 @@
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
 #include "gfx/sprite_parts.h"
+#include "system/mt19937.h"
+#include "text/text_printer.h"
+#include "system/interwork_glue.h"
 
 struct AnimObj
 {
@@ -109,8 +112,6 @@ enum AnimStatusBits
 extern struct World *gWorld;
 extern u8 *gParty;
 extern s8 gPoseChancePct[];
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
 static inline void anim_cache_lowest_pose(struct AnimObj *obj)
@@ -1651,8 +1652,6 @@ extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
 
-void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-s32 text_print_char(void *voice);
 
 extern struct Sys gSys;
 
@@ -2754,7 +2753,7 @@ void start_voice_message(struct Owner *owner)
     fill_slot(gWorld->slot4, 4, 0x90);
     tiles = slot_block_ptr(gWorld->slot4, 4);
     voice = &gWorld->voice29C;
-    text_printer_setup(voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
+    text_printer_setup((struct TextPrinter *)voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
     owner->flag18 = measure_text(3, (void *)text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
@@ -2767,7 +2766,7 @@ void start_voice_message(struct Owner *owner)
     {
         if (voice->unkC < 0)
             break;
-        more = text_print_char(voice);
+        more = text_print_char((struct TextPrinter *)voice);
     } while (more != 0);
     gWorld->flags0B.bits.bit6 = 0;
     owner->state = (void (*)(struct Owner *))scroll_text_step;
@@ -2822,7 +2821,7 @@ void update_voice_message(struct Owner *owner)
                 {
                     break;
                 }
-                more = text_print_char(voice);
+                more = text_print_char((struct TextPrinter *)voice);
             } while (more != 0);
             owner->startY = 0;
         }
@@ -2995,7 +2994,6 @@ static inline struct Fig *fig_handle(struct Fig *f)
     return (struct Fig *)((u8 *)f + 8);
 }
 
-u32 vcount_store(u32 *p);
 
 extern const struct ItemRow gItemTable[];
 extern u32 *gTextLangTable[];
@@ -3272,7 +3270,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             }
             goto display;
         }
-    } while ((u8)vcount_store(&vslot) <= 0x46);
+    } while ((u8)vcount_store((u8 *)&vslot) <= 0x46);
     obj->row = row;
 display:
     draw_obj_display(obj);

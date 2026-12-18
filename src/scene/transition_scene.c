@@ -26,7 +26,7 @@
 #include "struct/obj_class.h"
 #include "struct/scene_obj.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/effect_scene.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
@@ -35,6 +35,9 @@
 #include "gfx/sprite_parts.h"
 #include "minigame/jump_rope.h"
 #include "scene/sprite_nodes.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -115,7 +118,6 @@ extern u8 *gUnk_03001020;
 extern const u8 gClassE420[];
 extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
 
-void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u8 gGameMode;
 
 /* gGameMode's bits 7-9 and 10-14, read as signed */
@@ -870,8 +872,6 @@ extern u16 gUnk_02000050;
 struct TileRing;
 void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern const u8 gSlotTable[];
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 struct TileObj;
 void obj_free_tile_bufs(struct TileObj *obj);
 extern const u8 gHeapTagSpawnE8e0A[];
@@ -1963,7 +1963,6 @@ struct E620Obj
     struct ChildSprite *child34;
     u16 unk38;
 };
-extern s16 gCosineTable[];
 
 enum HomingState
 {
@@ -1982,8 +1981,6 @@ enum HomingState
 /* the game's level: gGameMode & 0x1F, an index into gSceneLayerSetupTable */
 #define GAME_LEVEL (*(u8 *)(gUnk_03001020 + 0x1EA2))
 
-extern s16 gSineTable[];
-s32 atan2_angle(s32 x, s32 y);
 
 /* An object that drops when hero B comes near and lands on the ground (obj_cmd_follow_b).
    Positions are 24.8 fixed point; the u16 speeds are read as s16. */

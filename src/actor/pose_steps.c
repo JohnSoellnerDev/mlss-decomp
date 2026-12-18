@@ -18,8 +18,10 @@
 #include "actor/actor_inline.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "system/link_window.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 /* Once obj's animation has played out (pose flag 8): plays action 3 and sound 0x3A, and marks the
  * target position of the owner's part with effect 0xDCE when obj's dy is 0 (the fast shot of
@@ -953,8 +955,6 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
     }
 }
 
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 extern s32 gUnk_03000E1C;
 extern s32 gUnk_03000E20;
 

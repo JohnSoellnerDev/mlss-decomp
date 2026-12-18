@@ -14,7 +14,7 @@
 #include "scene/scene_obj_state.h"
 #include "text/text_window.h"
 #include "hero/hero_follow.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "field/obj_flags.h"
 #include "field/obj_move.h"
 #include "gfx/sprite_list.h"
@@ -530,7 +530,6 @@ u32 cmd_copy_if_flag(struct OwnerObj *owner, u32 *dst, s32 *args)
 }
 extern const u8 gDefaultTaskDesc[];
 extern const u8 gSlotTableTag[];
-extern u8 *gMemRoutines;
 
 /* Script command: sets bit 0 of the global flags byte (gEffectState + 0x55A) to the low bit of args[0]. Returns 1. */
 u32 cmd_set_global_flag(u32 unused0, u32 unused1, u8 *args)

@@ -8,7 +8,7 @@
 #include "struct/world.h"
 #include "struct/pose_bits.h"
 #include "struct/wave_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/wave.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
@@ -21,6 +21,7 @@
 #include "structs.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
+#include "system/mt19937.h"
 
 extern struct World *gWorld;
 
@@ -402,7 +403,6 @@ void obj_arc_to_base_sprite(struct Actor *obj)
     }
 }
 
-u32 mt19937_next(void);
 
 /*
  * Waits on the partner in party slot targetX + 5 (its actor body, 8 bytes into the slot's entry): once that

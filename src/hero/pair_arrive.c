@@ -13,7 +13,7 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/hero_span.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"

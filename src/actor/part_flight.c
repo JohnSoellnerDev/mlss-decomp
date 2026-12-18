@@ -17,8 +17,9 @@
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
+#include "system/mt19937.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -997,7 +998,6 @@ struct AppearObj
     u16 unkAE;
 };
 
-u32 mt19937_next(void);
 
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */
 void enter_wait_index_state(struct AppearObj *obj)

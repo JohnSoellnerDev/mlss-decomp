@@ -2,6 +2,7 @@
 /* Hero B walks to its partner, hero B lands beside hero A, and hero A copies the partner
  * position and drops onto it. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
@@ -14,7 +15,7 @@
 #include "struct/sys.h"
 #include "struct/hero_span.h"
 #include "struct/hero_cc_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_to_partner.h"
@@ -29,6 +30,8 @@
 #include "gfx/sprite_list.h"
 #include "script/slot_values.h"
 #include "hero/pair_regroup.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -1155,9 +1158,6 @@ extern const u8 gAttachPhaseTable[];
 extern const struct HeroItemRow gItemTable[];
 extern const struct HeroTextRow gRowTable[];
 extern const struct HeroTextRow gRowTableC[];
-void *memcpy(void *dst, const void *src, unsigned long n);
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 rnd);
 /* Attach step of a hero pair: while A is pressed, body_a presses its way to the
    partner's drop, and when the press count is high enough the partner gives up
    an item (a reward for the slot machine), and the attach ends with the pair arriving. */
@@ -1198,7 +1198,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             display_flush();
             body_set_pose(2, body_a, 0x28, -0x18);
             /* roll the drop: weight0 is the common item, weight1 the rare one */
-            if (drops->weight0 <= rand_below(weight_total, mt19937_next()))
+            if (drops->weight0 <= (u32)rand_below(weight_total, mt19937_next()))
                 item_id = drops->item1;
             else
                 item_id = drops->item0;

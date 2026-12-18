@@ -10,7 +10,7 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/flags79_bits.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/parts.h"
 #include "effect/particle_points.h"
 #include "system/agb_main.h"

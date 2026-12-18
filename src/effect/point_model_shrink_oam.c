@@ -13,9 +13,8 @@
 #include "effect/particle_points.h"
 #include "effect/point_model_shrink_oam.h"
 #include "effect/point_model_zoom_grow_spin.h"
+#include "system/ram_routines.h"
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 #define OBJ_FLAG_FLIP_X 0x80 /* the piece offsets are mirrored in x */
 #define TILT_ANGLE 16       /* the tilt around the x axis, in 1/256 turns */

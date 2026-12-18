@@ -5,10 +5,11 @@
 #include "struct/party_member.h"
 #include "struct/party_state.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "script/party_rewards.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -20,7 +21,6 @@ extern const struct PartyMember gPartyDefaultRecords[];
 extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 /* gRowTableC kinds of a gear bonus: 101 adds to the member's max BP, 102 to its unk1A stat. */
 #define KEY_B 2

@@ -23,7 +23,7 @@
 #include "system/save_game.h"
 #include "system/agb_main.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "hero/hero_follow.h"
 #include "scene/pair_frame.h"
 #include "scene/scene_modes.h"
@@ -33,30 +33,20 @@
 #include "system/link_window.h"
 #include "system/save_slots.h"
 #include "text/window.h"
+#include "text/text_printer.h"
+#include "system/umull_high.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-void umull_high(void);
 extern u16 gUnk_02000050[];
 extern const u8 gText[];
 extern u16 gUnk_02000080;
-void text_printer_setup(void *voice, void *block, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h);
-void *text_set_string(void *printer, u8 x, u8 y, void *text);
-u32 text_print_char(void *printer);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
-void text_printer_init(void *block, const void *params);
 extern u8 iwram_overlay[];
-extern const u8 gDriverParams[];
+extern u32 gDriverParams[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 
-struct VoiceTrack
-{
-    u8 filler0[8];
-    u8 *data;
-};
-
-extern u8 *gMemRoutines;
 
 /* One flag byte, bit by bit (gSys 0x88A-0x88C, TextboxObj.unk1C, the window byte at unk40) */
 struct FlagBits
@@ -152,7 +142,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     u16 tile;
     s32 row;
     s32 x;
-    struct VoiceTrack *tr;
+    struct TextPrinter *tr;
     void *text;
     u8 *lang;
     u8 *sys;
@@ -290,17 +280,18 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->heap2C = heap_alloc2(0x14, 0, gTagBbwi, 1);
     obj->heap20 = heap_alloc(0x201F, 1, gTagBbww, 1);
     obj->tiles24 = (void *)(((u32)obj->heap20 + 0x1F) & 0xFFFFFFE0);
-    text_printer_setup(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
+    /* This call passes the margins and the spacing as full words. */
+    ((void (*)(struct TextPrinter *, void *, u32, u32, u32, u32, u32, u32, u32, u32))text_printer_setup)(obj->heap2C, obj->tiles24, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
     if (obj->flags34.bits.hasSave)
     {
         text_set_string(obj->heap2C, 0, 0x2B, (void *)(((const struct LangText *)(gText + 0x110DE4))->text[gSys.lang] + 2));
         do
         {
-            struct VoiceTrack *voice = obj->heap2C;
-            u8 *d = voice->data;
+            struct TextPrinter *voice = obj->heap2C;
+            u8 *d = voice->text;
 
             if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
-                voice->data = d + 3;
+                voice->text = d + 3;
         } while ((text_print_char(obj->heap2C) << 16) != 0);
     }
     voiceId = 0x45;
@@ -311,12 +302,12 @@ next:
     do
     {
         void *voice = obj->heap2C;
-        u8 *d = ((struct VoiceTrack *)voice)->data;
+        u8 *d = ((struct TextPrinter *)voice)->text;
         u8 c = d[0];
 
         tr = voice;
         if (c == 0xFF && d[1] == 0x0B && d[2] == 1)
-            tr->data = d + 3;
+            tr->text = d + 3;
         more = text_print_char(tr);
     } while (more != 0);
     do
@@ -341,16 +332,16 @@ done:
         do
         {
             void *voice = obj->heap2C;
-            u8 *d = ((struct VoiceTrack *)voice)->data;
+            u8 *d = ((struct TextPrinter *)voice)->text;
             u8 c = d[0];
 
             tr = voice;
             if (c == 0xFF)
             {
                 if (d[1] == 0)
-                    tr->data = d + 2;
+                    tr->text = d + 2;
                 else if (d[1] == 0x0B && d[2] == 1)
-                    tr->data = d + 3;
+                    tr->text = d + 3;
             }
         } while ((u16)text_print_char(tr) != 0);
     }
@@ -361,16 +352,16 @@ done:
         do
         {
             void *voice = obj->heap2C;
-            u8 *d = ((struct VoiceTrack *)voice)->data;
+            u8 *d = ((struct TextPrinter *)voice)->text;
             u8 c = d[0];
 
             tr = voice;
             if (c == 0xFF)
             {
                 if (d[1] == 0)
-                    tr->data = d + 2;
+                    tr->text = d + 2;
                 else if (d[1] == 0x0B && d[2] == 1)
-                    tr->data = d + 3;
+                    tr->text = d + 3;
             }
         } while ((u16)text_print_char(tr) != 0);
     }
@@ -499,7 +490,6 @@ struct TextBoxObj
 extern u32 (*gUnk_03000D48)();
 extern u32 (*gUnk_03000D4C)();
 extern struct ObjLists gUnk_0203FFB8;
-void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];
 extern u8 gDigitsObjTag[];
@@ -1457,8 +1447,6 @@ void hblank_scroll_table_dma(void)
     dma[2] = 0xA2400001;
 }
 
-void bg_affine_set(struct BgAffineSrc *src, struct BgAffineDst *dst, u32 count);
-void sub_081DB79C(u32 arg);
 /* ROM data, but declared without const: the original's load is not "unchanging", so the extend
  * after `obj->state = ...; if (obj->state == 2)` stays (lsls/lsrs after the strb). */
 extern u8 gFadeNextStateTable[];

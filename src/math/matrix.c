@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
 /* Matrix and vector math, plus the 3D transform nodes and model. */
 
+#include <string.h>
 #include "global.h"
 #include "struct/mat4.h"
 #include "struct/vec3.h"
@@ -9,7 +10,7 @@
 #include "struct/t3d_c.h"
 #include "struct/t3d_l.h"
 #include "struct/t3d_model.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "math/matrix.h"
 #include "system/agb_main.h"
 
@@ -200,7 +201,6 @@ void mat4_set_identity(struct Mat4 *mat);
 void vec3_zero(struct Vec3 *v);
 void vec3_copy(struct Vec3 *dst, struct Vec3 *src);
 
-void *memcpy(void *dst, const void *src, unsigned long n);
 
 static inline void vec3_clear(struct Vec3 *v)
 {

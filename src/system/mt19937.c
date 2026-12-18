@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
 #include "global.h"
+#include "system/mt19937.h"
 
 /* The game's random number generator, a Mersenne Twister (MT19937). */
 
@@ -22,7 +23,6 @@ struct Mt19937
 };
 
 /* The game's random number generator. */
-extern struct Mt19937 *gRandomState;
 
 /*
  * Returns the next 32-bit random number of the Mersenne Twister (MT19937),

@@ -13,7 +13,7 @@
 #include "struct/screen_view.h"
 #include "struct/sys.h"
 #include "text/text_window.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "menu/item_use.h"
 #include "menu/screen_redraw.h"

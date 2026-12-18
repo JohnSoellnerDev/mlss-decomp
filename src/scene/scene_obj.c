@@ -23,6 +23,9 @@
 #include "scene/scene_sprites.h"
 #include "scene/sprite_nodes.h"
 #include "struct/sys.h"
+#include "system/mt19937.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -101,7 +104,6 @@ void task_insert(void *node, u8 kind, u32 data);
 void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
 void set_flag_2_2(void *p);
-void mt19937_seed(u32 state, u32 seed);
 extern const u8 gTagTask[];
 extern const u8 gTagEffect[];
 extern const u8 gHeapTagObjBuf1c[];
@@ -413,7 +415,7 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     set_flag_2_2(*(void **)effect);
 
     sys = &gSys;
-    mt19937_seed(*(u32 *)&sys->mt, sys->frameCount1C);
+    mt19937_seed(sys->mt, sys->frameCount1C);
     gUnk_03000D7C = obj;
     gUnk_03000D78 = *slot;
     *(u16 *)0x02000000 = 0;
@@ -612,7 +614,6 @@ struct MapLayers;
 void *clear_byte_0a(void *p);
 void copy_track_limits(void *map, u16 track, u16 *outA, u16 *outB);
 u32 read_varlen_plus1(const void *src);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
 void slot_set_mode(u32 slot, u32 volume, u8 frames);
 void slot_reset(u32 id);
@@ -625,8 +626,6 @@ extern u16 gUnk_02000080[];
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern const u8 gAreaEntryTable[];
-extern u8 *gMemRoutines;
-extern u8 *gMathRoutines;
 extern u32 gUnk_03000C78;
 void sub_0800063C(void);
 extern const u8 gHeapTagMenuObj[];

@@ -12,11 +12,12 @@
 #include "struct/obj_class.h"
 #include "struct/sprite.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/tween_groups.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 struct Timer
@@ -1351,7 +1352,6 @@ static inline void obj_run_behavior(struct Obj *child)
         cls->unkC((u8 *)child + cls->unk8, 3);
     }
 }
-void cpu_fast_set(void *src, void *dst, u32 control);
 
 /* Gives the object's child its class for the current language: the entry of gChildTableByLang at the language index in gSys (lang8C0), then clears the child's counters. */
 void obj_set_child_table(struct Obj *obj)

@@ -8,7 +8,7 @@
 #include "struct/menu_table.h"
 #include "struct/table_entry.h"
 #include "struct/sys.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "menu/party_stats.h"
 #include "system/save_game.h"
 #include "system/agb_main.h"
@@ -18,6 +18,7 @@
 #include "scene/obj_blocks.h"
 #include "scene/scene_obj.h"
 #include "scene/sprite_nodes.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -106,7 +107,6 @@ extern const struct EntryRef *const gEntryLookup8[];
 extern const struct EntryRef *const gEntryLookup9[];
 extern const struct EntryRef *const gEntryLookupA[];
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 static inline void menu_obj_release(struct MenuObj *obj)
 {
@@ -1048,7 +1048,6 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 extern const u8 gScreenChildTag[];
 extern const u8 gScreenChildTaskTag[];
 extern const u8 gScreenMenuTag[];

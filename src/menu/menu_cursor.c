@@ -11,7 +11,7 @@
 #include "struct/bits12.h"
 #include "struct/bits1_f.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "menu/char_menu.h"
 #include "menu/menu_cursor.h"
@@ -23,6 +23,8 @@
 #include "system/link_window.h"
 #include "menu/item_use.h"
 #include "scene/sprite_nodes.h"
+#include "system/mt19937.h"
+#include "agb/libagbsyscall.h"
 
 struct WindowObj;
 
@@ -170,7 +172,6 @@ struct SpriteRecBits
 };
 extern u8 *gUnk_03000FC0;
 
-void cpu_fast_set(const void *src, void *dst, u32 control);
 extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
 
 static inline u8 menu_cancel(u32 se)
@@ -554,7 +555,6 @@ extern u16 gUnk_0200000C;  /* BG2CNT shadow */
 struct ObjNode;
 void sprite_update_cd0(struct ObjNode *obj);
 void obj_release_slots(struct ObjNode *obj);
-u32 mt19937_next(void);
 void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
 
 /* Reads one of the game flags of the save block */

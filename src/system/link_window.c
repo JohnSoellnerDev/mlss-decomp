@@ -4,13 +4,14 @@
 #include "global.h"
 #include "struct/sys_block.h"
 #include "struct/spline_path.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "text/window.h"
 #include "scene/scene_overlay.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -108,10 +109,8 @@ extern const u8 gTimerDesc[];
 extern const u8 gHeapTagLinkWindow[];
 extern const u8 gLowBitMasks8[];
 extern const u8 gTagCgdw[];
-void cpu_fast_set(const void *src, void *dst, u32 control);
 extern const u8 gHeapTagTextboxScene[];
 extern const u8 gHeapTagSceneCreate[];
-void cpu_set(const void *src, void *dst, u32 control);
 // A BLKmode one-byte aggregate (the zero-length array keeps it out of a register), so the
 // byte is stored straight into its stack slot: slot address first, then the value.
 struct SceneByte

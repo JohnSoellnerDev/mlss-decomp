@@ -16,6 +16,7 @@
 #include "scene/obj_blocks.h"
 #include "system/link_window.h"
 #include "text/text_window.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 extern const s16 gLanguageRowOffsets[];
@@ -1703,7 +1704,6 @@ u8 get_flag_bit(u32 flagId);
 void tween_groups_set_flag_bit(u16 index, u8 value);
 void *obj_init_empty(struct Obj *obj);
 void vram_load_packed(const u8 *src, void *dst);
-void cpu_set(const void *src, void *dst, u32 control);
 struct TweenObj *obj_clear(struct TweenObj *obj, u16 flags);
 void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY);
 void obj_set_frame_table(struct Obj *obj, void *table);

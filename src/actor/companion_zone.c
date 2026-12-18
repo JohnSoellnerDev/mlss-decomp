@@ -17,7 +17,7 @@
 #include "struct/seq_bits.h"
 #include "stack_arg.h"
 #include "text/text_window.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/companion_zone.h"
 #include "enemy/enemy_motion.h"
 #include "field/obj_flags.h"
@@ -26,6 +26,9 @@
 #include "gfx/sprite_parts.h"
 #include "scene/zone_hits.h"
 #include "actor/companion_ai.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
+#include "agb/libagbsyscall.h"
 
 struct FacingBits
 {
@@ -289,7 +292,6 @@ struct Spr
     u8 record21;
 };
 
-void cpu_set(const void *src, void *dst, u32 control);
 /* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
 extern const u8 gFrameAttrTable[];
 
@@ -311,8 +313,6 @@ enum TweenMode
 /* Advances every running sprite tween by a frame */
 struct FieldObj;
 void obj_advance_axes(struct FieldObj *obj);
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 rnd);
 
 void zone_entry_handler(struct Owner *parent, struct Obj *obj)
 {
@@ -818,7 +818,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
     switch (obj->phase1D4)
     {
     case 2:
-        if (rand_below(100, mt19937_next()) < 60)
+        if ((u32)rand_below(100, mt19937_next()) < 60)
         {
             struct Bits *bits;
 
@@ -1491,7 +1491,7 @@ void obj_roll_spawn(s32 unused, struct Obj *obj, void **slot)
         ((struct Bit2Bits *)&obj->flags20D)->bit2 = 0;
         ((struct Bit5Bits *)&linked->flags216)->bit5 = 0;
         rnd = mt19937_next();
-        if (rand_below(1000, rnd) > 249)
+        if ((u32)rand_below(1000, rnd) > 249)
         {
             spawn_random_offset((struct CompanionObj *)linked, 1);
             linked->handlerB = (void *)spawn_big_handler;

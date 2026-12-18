@@ -13,7 +13,7 @@
 #include "struct/sys.h"
 #include "struct/actor.h"
 #include "struct/hero_data_flag_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
@@ -28,6 +28,8 @@
 #include "hero/hero_inline.h"
 #include "hero/pair_anim_start.h"
 #include "hero/jitter_place.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -2525,8 +2527,6 @@ void hero_a_height_decay_next(struct Actor *body)
 
 extern s8 gTimerX[][2];
 extern s8 gTimerRange[];
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 void hero_a_random_jitter_rate_next(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
@@ -2723,7 +2723,6 @@ after_zero:
 extern const s8 gHandOverJitterStart[][2]; /* x, y jitter for the first frames */
 extern s8 gHandOverDriftRange[];
 extern const u8 gHandOverLimitTable[];
-s32 rand_below(s32 n, u32 seed);
 
 
 /* Once hero A's progress is done, the partner link is released (sound 0x30) and the hand-over

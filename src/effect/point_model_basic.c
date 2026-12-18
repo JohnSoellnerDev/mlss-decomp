@@ -9,7 +9,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "effect/point_model_basic.h"
 #include "effect/point_model_bounce_rise.h"
@@ -31,8 +31,6 @@
 
 extern struct ModelCtx *gModelCtx;
 
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
 
 /* Draws a five-point model that spins and zooms: each point is scaled by zoom, turned by yaw
    and then tilted by a fixed angle, moved to the object's position and placed as an OAM point.

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "structs.h"
+#include "sound/sound_driver.h"
 
 struct SndTrack
 {
@@ -144,29 +145,13 @@ extern const u16 gToneProgramOffsets[];
 extern u8 gUnk_03001B5A[];
 extern u8 gTrackClassDefault[];
 
-void track_step(struct SndTrack *tr, struct TrackClass *cls, u32 word);
 
-struct ToneEntry *find_tone(u32 prog, s32 key);
-void track_key_off(u32 idx, struct SndTrack *ch);
-u32 cgb_env_level(u32 idx);
 
 static inline struct SoundInfo *sound_info(void)
 {
     return *(struct SoundInfo **)0x03007FF0;
 }
 
-void voice_set_pitch(struct SndTrack *ch);
-void voice_set_volume(struct SndTrack *ch);
-void process_cmd_queue(void);
-void players_update(void);
-void cgb_update_all(void);
-void cgb_sequencer(u32 ch);
-void cgb_wave_step(void);
-void cgb_set_freq(struct SndTrack *ch);
-void cgb_update_pan(struct SndTrack *ch);
-void cgb_update_volume(struct SndTrack *ch);
-void psg_wave_load(u32 wave);
-void player_start(u32 player, u32 song);
 
 /* Clears both volume LFO phase bits (0x3000) of the track and restarts its volume counter from the byte at 0x16. */
 void lfo_vol_clear_phase(struct SndTrack *ch)

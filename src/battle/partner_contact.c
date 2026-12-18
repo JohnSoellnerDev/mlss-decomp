@@ -13,6 +13,8 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "text/text_window.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
@@ -124,8 +126,6 @@ struct PartnerObj
     u8 unkCC : 7;
     u8 unkCC_7 : 1;
 };
-u32 mt19937_next(void);
-u32 rand_below(u32 n, u32 rnd);
 
 struct Actor;
 void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y);
@@ -789,7 +789,6 @@ struct ActionHero
 
 extern const u16 gActionCodes[][18];
 extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C */
-u32 rand_below(u32 range, u32 seed);
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
@@ -1382,10 +1381,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
                 scale = 0x4C;
                 break;
             case 2:
-                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
+                scale = ((u32)rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
             case 3:
-                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
+                scale = ((u32)rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
             default:
                 scale = 0x100;
@@ -1534,10 +1533,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             mult = 0x66;
             break;
         case 0x102:
-            mult = ((rand_below(3, mt19937_next()) * 0.1 + 0.9) * (1 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204))
-                    + (rand_below(3, mt19937_next()) * 0.2 + 0.8)
+            mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) * (1 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204))
+                    + ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8)
                           * (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
-                    + (rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
+                    + ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
                    * 256.0;
             break;
         case 0x202:
@@ -1547,10 +1546,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             mult = 0x66;
             break;
         case 0x103:
-            mult = ((rand_below(3, mt19937_next()) * 0.15 + 1.0) * (1 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204))
-                    + (rand_below(3, mt19937_next()) * 0.23 + 0.9)
+            mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) * (1 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204))
+                    + ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9)
                           * (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
-                    + (rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
+                    + ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
                    * 256.0;
             break;
         case 0x203:

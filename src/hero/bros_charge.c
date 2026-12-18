@@ -14,7 +14,7 @@
 #include "struct/pose_bits.h"
 #include "struct/obj_flag_bits.h"
 #include "struct/pose_flag_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
@@ -22,6 +22,8 @@
 #include "hero/bros_orbit.h"
 #include "system/agb_main.h"
 #include "structs.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct World *gWorld;
 
@@ -48,8 +50,6 @@ extern u8 *gParty;
 #define POSE_MODE_LOOP 0
 #define POSE_MODE_HOLD_LAST 1
 
-u32 mt19937_next(void);
-s32 rand_below(s32 n, u32 seed);
 
 /*
  * Mario's jump after a random wait (slot HERO_SLOT_MARIO of random_jump_dispatch_slot_random_jump):

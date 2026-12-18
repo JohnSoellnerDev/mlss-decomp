@@ -17,7 +17,7 @@
 #include "struct/action_bits.h"
 #include "struct/hold_actor.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"

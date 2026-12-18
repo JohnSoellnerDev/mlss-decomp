@@ -2,6 +2,7 @@
 /* EEPROM save data, save slots, and the save screen and menu with their status views (one large
  * atom). */
 
+#include <string.h>
 #include "global.h"
 #include "struct/save_file.h"
 #include "struct/eeprom_type.h"
@@ -27,7 +28,7 @@
 #include "struct/menu_sprite.h"
 #include "struct/sub_obj.h"
 #include "struct/sys_view.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"
 #include "system/save_game.h"
@@ -47,6 +48,10 @@
 #include "gfx/model_parts.h"
 #include "system/driver_params.h"
 #include "scene/scene_sprites.h"
+#include "text/text_printer.h"
+#include "sound/mixer.h"
+#include "agb/eeprom.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -71,9 +76,6 @@ extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
 extern const struct AreaEntry gAreaEntryTable[];
 
-void cpu_set(const void *src, void *dst, u32 ctl);
-u16 eeprom_write_block_wait(u16 idx, void *data);
-u32 eeprom_verify(u16 idx, void *data);
 
 /* Returns the 32-bit value of area idx for the language set in gSys (lang8C0): gAreaPtrTable[idx]
  * points at a list of per-language pointers, and the one for the current language is followed. */
@@ -121,9 +123,6 @@ void state_load(void)
 extern const u8 gSaveHeapTag[];
 extern const u8 *gDefaultHeaderPtr;
 extern const struct EepromType *gUnk_03001BD0;
-u16 sub_081DB7B8(u32 a);
-u16 eeprom_read_block(u16 idx, void *dst);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 u8 save_data_verify(void)
 {
   vu16 savedIe;
@@ -151,7 +150,7 @@ u8 save_data_verify(void)
   {
     for (tries = 0; tries < 5; tries++)
     {
-      if (eeprom_read_block(i, p) == 0)
+      if (eeprom_read_block(i, (u16 *)p) == 0)
       {
         break;
       }
@@ -337,11 +336,11 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
     while (attempt < 5)
     {
         res = 0;
-        for (ptr = gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
+        for (ptr = gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
         {
-            for (ptr = gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+            for (ptr = gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
                 ptr += 8;
             if (res == 0)
                 break;
@@ -366,11 +365,11 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
     while (attempt < 5)
     {
         res = 0;
-        for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, vc = 0xDF; i < blocks && (res = eeprom_write_block_wait(blk + i, ptr)) == 0; i++)
+        for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, vc = 0xDF; i < blocks && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
         {
-            for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, ptr)) == 0; i++)
+            for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
                 ptr += 8;
             if (res == 0)
                 break;
@@ -469,7 +468,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     {
         for (tries = 0; tries < 5; tries++)
         {
-            err = eeprom_write_block_wait(blk + firstBlock, src);
+            err = eeprom_write_block_wait(blk + firstBlock, (u16 *)src);
             if (err == 0)
                 break;
         }
@@ -491,7 +490,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
         {
             for (tries = 0; tries < 5; tries++)
             {
-                err = eeprom_verify(vblk + firstBlock, src);
+                err = eeprom_verify(vblk + firstBlock, (u16 *)src);
                 if (err == 0)
                     break;
             }
@@ -626,10 +625,7 @@ extern u8 gUnk_03000388[];
 #define KEY_REPEAT_DELAY 8
 #define KEY_REPEAT_RATE 9
 
-void cpu_fast_set(const void *src, void *dst, u32 control);
 
-void sound_driver_init(void);
-u16 eeprom_read_block(u16 idx, void *data);
 #define EEPROM_BLOCK_COUNT 0x400 // 8-byte blocks in the 8 KiB EEPROM
 
 extern u8 gUnk_03001004; // song slots playing (bit 0, bit 1) when an EEPROM erase started
@@ -741,7 +737,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
     {
         for (tries = 0; tries < 5; tries++)
         {
-            err = eeprom_write_block_wait(blk + firstBlock, src);
+            err = eeprom_write_block_wait(blk + firstBlock, (u16 *)src);
             if (err == 0)
                 break;
         }
@@ -758,7 +754,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
         {
             for (tries = 0; tries < 5; tries++)
             {
-                err = eeprom_verify(vblk + firstBlock, src);
+                err = eeprom_verify(vblk + firstBlock, (u16 *)src);
                 if (err == 0)
                     break;
             }
@@ -831,7 +827,7 @@ u32 save_to_eeprom(void)
     {
         for (tries = 0; tries < 5; tries++)
         {
-            if (eeprom_write_block_wait(i + firstBlock, block) == 0)
+            if (eeprom_write_block_wait(i + firstBlock, (u16 *)block) == 0)
                 break;
         }
         if (tries == 5)
@@ -845,7 +841,7 @@ u32 save_to_eeprom(void)
         {
             for (tries = 0; tries < 5; tries++)
             {
-                if ((u16)eeprom_verify(i + firstBlock, block) == 0)
+                if ((u16)eeprom_verify(i + firstBlock, (u16 *)block) == 0)
                     break;
             }
             if (tries == 5)
@@ -908,7 +904,7 @@ u32 eeprom_save_slots(u8 *buf, u8 keepSound)
     {
         for (tries = 0; tries < 5; tries++)
         {
-            if (eeprom_write_block_wait(i + eepromBlock, blockPtr) == 0)
+            if (eeprom_write_block_wait(i + eepromBlock, (u16 *)blockPtr) == 0)
                 break;
         }
         if (tries == 5)
@@ -922,7 +918,7 @@ u32 eeprom_save_slots(u8 *buf, u8 keepSound)
         {
             for (tries = 0; tries < 5; tries++)
             {
-                if ((u16)eeprom_verify(i + eepromBlock, blockPtr) == 0)
+                if ((u16)eeprom_verify(i + eepromBlock, (u16 *)blockPtr) == 0)
                     break;
             }
             if (tries == 5)
@@ -1073,13 +1069,13 @@ void save_game_flush_sound_off(u8 *buf, u16 offset)
     p = buf;
     for (blk = first; blk < gUnk_03001BD0->blocks; blk++)
     {
-        eeprom_write_block_wait(blk, p);
+        eeprom_write_block_wait(blk, (u16 *)p);
         p += 8;
     }
     p = buf;
     for (blk = first; blk < gUnk_03001BD0->blocks; blk++)
     {
-        eeprom_verify(blk, p);
+        eeprom_verify(blk, (u16 *)p);
         p += 8;
     }
     sound_driver_init();
@@ -1179,7 +1175,7 @@ u32 eeprom_read_slots_setup(u8 *buf)
         cursor = buf;
         for (block = 0; block < gUnk_03001BD0->blocks; block++)
         {
-            err = eeprom_read_block(block, cursor);
+            err = eeprom_read_block(block, (u16 *)cursor);
             if (err != 0)
                 break;
             cursor += 8;
@@ -1225,7 +1221,7 @@ u32 eeprom_write_slots_setup(u8 *buf)
         cursor = buf;
         for (block = firstBlock; block < blockCount; block++)
         {
-            err = eeprom_write_block_wait(block, cursor);
+            err = eeprom_write_block_wait(block, (u16 *)cursor);
             if (err != 0)
                 break;
             cursor += 8;
@@ -1235,7 +1231,7 @@ u32 eeprom_write_slots_setup(u8 *buf)
             cursor = buf;
             for (block = firstBlock; block < blockCount; block++)
             {
-                err = eeprom_verify(block, cursor);
+                err = eeprom_verify(block, (u16 *)cursor);
                 if (err != 0)
                     break;
                 cursor += 8;
@@ -1912,7 +1908,6 @@ extern const u8 gSaveScreenChildClass[];
 extern u8 gUnk_0203FFB8[];
 extern void *gUnk_03000D48;
 extern void *gUnk_03000D4C;
-void text_draw_glyph(u8 *base, u32 width, u32 x, u32 y, u32 glyph, s32 ch, u32 pal, u32 zero);
 
 struct AnimKeys
 {
@@ -2434,9 +2429,6 @@ struct RedrawObj
 extern void *gLangTracksA[];
 extern u8 **gLangTracksB[];
 
-void text_printer_setup(void *voice, void *src, u32 art, u32 zero, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-void *text_set_string(void *printer, u8 x, u8 y, void *text);
-u32 text_print_char(void *track);
 
 /* The VRAM offset of the screen's tile blocks (obj->unk160 -> +0x28 -> +4 -> +0x194). */
 #define cfg_value(obj) (*(u32 *)(*(u8 **)(*(u8 **)((obj)->unk160 + 0x28) + 4) + 0x194))
@@ -2457,29 +2449,29 @@ void obj_redraw_box(struct SaveScreen *self)
             u32 i;
 
             idx = ((obj->unkF0 & mode) << 2) + 7;
-            text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-            text_set_string((u8 *)obj + 0x64, 0, 4, tbl[idx]);
+            text_printer_setup((struct TextPrinter *)((u8 *)obj + 0x64), obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+            text_set_string((struct TextPrinter *)((u8 *)obj + 0x64), 0, 4, tbl[idx]);
             for (i = 0; ((u8 *)tbl[idx])[i] != 0 || ((u8 *)tbl[idx])[i - 1] == 0xFF; i++)
-                text_print_char((u8 *)obj + 0x64);
+                text_print_char((struct TextPrinter *)((u8 *)obj + 0x64));
         }
         else if (obj->unkEA != 0)
         {
             u32 i;
 
-            text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-            text_set_string((u8 *)obj + 0x64, 0, 4, tbl[8]);
+            text_printer_setup((struct TextPrinter *)((u8 *)obj + 0x64), obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_set_string((struct TextPrinter *)((u8 *)obj + 0x64), 0, 4, tbl[8]);
             for (i = 0; ((u8 *)tbl[8])[i] != 0 || ((u8 *)tbl[8])[i - 1] == 0xFF; i++)
-                text_print_char((u8 *)obj + 0x64);
+                text_print_char((struct TextPrinter *)((u8 *)obj + 0x64));
         }
         else if (obj->unkE8 == 0xFFFF)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
             u32 i;
 
-            text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-            text_set_string((u8 *)obj + 0x64, 0, 0xB, tblB[7]);
+            text_printer_setup((struct TextPrinter *)((u8 *)obj + 0x64), obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_set_string((struct TextPrinter *)((u8 *)obj + 0x64), 0, 0xB, tblB[7]);
             for (i = 0; ((u8 *)tbl[7])[i] != 0 || ((u8 *)tblB[7])[i - 1] == 0xFF; i++)
-                text_print_char((u8 *)obj + 0x64);
+                text_print_char((struct TextPrinter *)((u8 *)obj + 0x64));
         }
         else
         {
@@ -2489,10 +2481,10 @@ void obj_redraw_box(struct SaveScreen *self)
             {
                 u32 i;
 
-                text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                text_set_string((u8 *)obj + 0x64, 0, 4, tbl[10]);
+                text_printer_setup((struct TextPrinter *)((u8 *)obj + 0x64), obj->unk58, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                text_set_string((struct TextPrinter *)((u8 *)obj + 0x64), 0, 4, tbl[10]);
                 for (i = 0; ((u8 *)tbl[10])[i] != 0 || ((u8 *)tbl[10])[i - 1] == 0xFF; i++)
-                    text_print_char((u8 *)obj + 0x64);
+                    text_print_char((struct TextPrinter *)((u8 *)obj + 0x64));
                 draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
                 draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
@@ -2500,10 +2492,10 @@ void obj_redraw_box(struct SaveScreen *self)
             {
                 u32 i;
 
-                text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string((u8 *)obj + 0x64, 0, 4, tbl[9]);
+                text_printer_setup((struct TextPrinter *)((u8 *)obj + 0x64), obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((struct TextPrinter *)((u8 *)obj + 0x64), 0, 4, tbl[9]);
                 for (i = 0; ((u8 *)tbl[9])[i] != 0 || ((u8 *)tbl[9])[i - 1] == 0xFF; i++)
-                    text_print_char((u8 *)obj + 0x64);
+                    text_print_char((struct TextPrinter *)((u8 *)obj + 0x64));
                 draw_text(obj->unk58, 0xB, 0xC, 0x30, tbl[12], 5);
                 draw_text(obj->unk58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
@@ -2511,10 +2503,10 @@ void obj_redraw_box(struct SaveScreen *self)
             {
                 u32 i;
 
-                text_printer_setup((u8 *)obj + 0x64, obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string((u8 *)obj + 0x64, 0, 4, tbl[6]);
+                text_printer_setup((struct TextPrinter *)((u8 *)obj + 0x64), obj->unk58, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((struct TextPrinter *)((u8 *)obj + 0x64), 0, 4, tbl[6]);
                 for (i = 0; ((u8 *)tbl[6])[i] != 0 || ((u8 *)tbl[6])[i - 1] == 0xFF; i++)
-                    text_print_char((u8 *)obj + 0x64);
+                    text_print_char((struct TextPrinter *)((u8 *)obj + 0x64));
             }
             else
             {
@@ -2535,25 +2527,25 @@ void obj_redraw_box(struct SaveScreen *self)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
 
-            text_printer_setup((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-            text_set_string((u8 *)obj + 0xB4, 0, 8, tblB[10]);
+            text_printer_setup((struct TextPrinter *)((u8 *)obj + 0xB4), obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            text_set_string((struct TextPrinter *)((u8 *)obj + 0xB4), 0, 8, tblB[10]);
             do
             {
                 u8 *cp = obj->unkBC;
                 if (cp[0] == 0xFF && cp[1] == 0)
                     obj->unkBC = cp + 2;
-            } while ((u16)text_print_char((u8 *)obj + 0xB4) != 0);
+            } while ((u16)text_print_char((struct TextPrinter *)((u8 *)obj + 0xB4)) != 0);
         }
         else if ((obj->unkF1 >> obj->unkFA) & 1)
         {
-            text_printer_setup((u8 *)obj + 0xB4, obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-            text_set_string((u8 *)obj + 0xB4, 0, 8, (void *)area_table_lookup_081240AC(((struct SaveScreen *)obj)->entries[obj->unkFA].unk12));
+            text_printer_setup((struct TextPrinter *)((u8 *)obj + 0xB4), obj->unk5C, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+            text_set_string((struct TextPrinter *)((u8 *)obj + 0xB4), 0, 8, (void *)area_table_lookup_081240AC(((struct SaveScreen *)obj)->entries[obj->unkFA].unk12));
             do
             {
                 u8 *cp = obj->unkBC;
                 if (cp[0] == 0xFF && cp[1] == 0)
                     obj->unkBC = cp + 2;
-            } while ((u16)text_print_char((u8 *)obj + 0xB4) != 0);
+            } while ((u16)text_print_char((struct TextPrinter *)((u8 *)obj + 0xB4)) != 0);
         }
         dma_copy_or_queue(obj->unk5C, (u8 *)obj->unk5C - cfg_value(obj), 0x8A0, 0x20, 0);
     }
@@ -2778,7 +2770,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
                 continue;
             ch = *text++;
         }
-        text_draw_glyph(base, maxTiles, x, y, (u32)fonts[fontIdx], ch, palette, 0);
+        text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], ch, palette, 0);
         nextX = x + 1;
         x = nextX + ((fonts[fontIdx][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF);
     }
@@ -3095,7 +3087,6 @@ extern const u8 gSaveMenuTextTag[];
 extern const u8 gSaveMenuGfxTag[];
 extern const u8 gSaveMenuOwnerTag[];
 extern const u8 gTileBlockKeys[];
-void *memcpy(void *dst, const void *src, unsigned long n);
 void save_menu_step(struct SaveMenu *obj)
 {
     void *state = obj->unk14;
@@ -4323,10 +4314,10 @@ void status_view_redraw(struct StatusView *view)
                 u32 i;
                 u8 *p;
 
-                text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                text_set_string(view->voice, 0, 0xB, tbl[7]);
+                text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
+                text_set_string((struct TextPrinter *)view->voice, 0, 0xB, tbl[7]);
                 for (i = 0; p = (u8 *)tbl[7] + i, p[0] != 0 || p[-1] == 0xFF; i++)
-                    text_print_char(view->voice);
+                    text_print_char((struct TextPrinter *)view->voice);
             }
             else if (view->flagsAE & 0x80)
             {
@@ -4335,10 +4326,10 @@ void status_view_redraw(struct StatusView *view)
                     u32 i;
                     u8 *p;
 
-                    text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                    text_set_string(view->voice, 0, 0xB, tbl[6]);
+                    text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                    text_set_string((struct TextPrinter *)view->voice, 0, 0xB, tbl[6]);
                     for (i = 0; p = (u8 *)tbl[6] + i, p[0] != 0 || p[-1] == 0xFF; i++)
-                        text_print_char(view->voice);
+                        text_print_char((struct TextPrinter *)view->voice);
                 }
                 else
                 {
@@ -4347,8 +4338,8 @@ void status_view_redraw(struct StatusView *view)
 
                     if (view->unkBC == 0)
                     {
-                        text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                        text_set_string(view->voice, 0, 0xB, tbl[5]);
+                        text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                        text_set_string((struct TextPrinter *)view->voice, 0, 0xB, tbl[5]);
                     }
                     i = view->unkBC;
                     for (;;)
@@ -4360,7 +4351,7 @@ void status_view_redraw(struct StatusView *view)
                         }
                         if (TRACK_LINE_END(tbl[5], i) && ++count == 3)
                             break;
-                        text_print_char(view->voice);
+                        text_print_char((struct TextPrinter *)view->voice);
                         i++;
                         view->unkBC++;
                     }
@@ -4370,10 +4361,10 @@ void status_view_redraw(struct StatusView *view)
             {
                 u32 i;
 
-                text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(view->voice, 0, 0xB, *(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)));
+                text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((struct TextPrinter *)view->voice, 0, 0xB, *(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)));
                 for (i = 0; TRACK_MORE(*(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)), i); i++)
-                    text_print_char(view->voice);
+                    text_print_char((struct TextPrinter *)view->voice);
                 draw_text(view->bufA, 0xB, 0, 0x32, tbl[8], 5);
                 draw_text(view->bufA, 0xB, 0, 0x3F, tbl[9], 5);
             }
@@ -4381,8 +4372,8 @@ void status_view_redraw(struct StatusView *view)
             {
                 s32 lines = 0;
 
-                text_printer_setup(view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(view->voice, 0, 0xB, tbl[0]);
+                text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((struct TextPrinter *)view->voice, 0, 0xB, tbl[0]);
                 {
                     u32 i;
 
@@ -4394,11 +4385,11 @@ void status_view_redraw(struct StatusView *view)
                             break;
                         if (TRACK_LINE_END(tbl[0], i))
                             lines++;
-                        text_print_char(view->voice);
+                        text_print_char((struct TextPrinter *)view->voice);
                     }
                 }
-                text_printer_setup(view->voice2, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(view->voice2, 0, lines * 13 + 0x18, tbl[1]);
+                text_printer_setup((struct TextPrinter *)view->voice2, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((struct TextPrinter *)view->voice2, 0, lines * 13 + 0x18, tbl[1]);
                 {
                     u32 j;
 
@@ -4410,11 +4401,11 @@ void status_view_redraw(struct StatusView *view)
                             break;
                         if (TRACK_LINE_END(tbl[1], j))
                             lines++;
-                        text_print_char(view->voice2);
+                        text_print_char((struct TextPrinter *)view->voice2);
                     }
                 }
-                text_printer_setup(view->voice3, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(view->voice3, 0, lines * 13 + 0x25, tbl[2]);
+                text_printer_setup((struct TextPrinter *)view->voice3, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_set_string((struct TextPrinter *)view->voice3, 0, lines * 13 + 0x25, tbl[2]);
                 {
                     u32 k;
 
@@ -4426,7 +4417,7 @@ void status_view_redraw(struct StatusView *view)
                             break;
                         if (TRACK_LINE_END(tbl[2], k))
                             lines++;
-                        text_print_char(view->voice3);
+                        text_print_char((struct TextPrinter *)view->voice3);
                     }
                 }
             }
@@ -4454,14 +4445,14 @@ void status_view_redraw(struct StatusView *view)
                 area = (void *)area_table_lookup_081240AC(view->unk82);
             if (area != 0)
             {
-                text_printer_setup(view->voice4, view->bufB, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-                text_set_string(view->voice4, 0, 8, area);
+                text_printer_setup((struct TextPrinter *)view->voice4, view->bufB, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
+                text_set_string((struct TextPrinter *)view->voice4, 0, 8, area);
                 do
                 {
                     u8 *cp = view->voice4Text;
                     if (cp[0] == 0xFF && cp[1] == 0)
                         view->voice4Text = cp + 2;
-                } while ((s16)text_print_char(view->voice4) != 0);
+                } while ((s16)text_print_char((struct TextPrinter *)view->voice4) != 0);
             }
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(view->bufB, view->bufB - VIEW_VRAM_BASE(view), 0x8A0);
             view->unk68 = 0;

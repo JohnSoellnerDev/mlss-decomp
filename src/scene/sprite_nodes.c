@@ -4,6 +4,7 @@
 #include "gfx/sprite_parts.h"
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
+#include "system/ram_routines.h"
 
 struct ObjNode
 {
@@ -105,7 +106,6 @@ struct NodeCopy
 extern struct ObjListHead gUnk_0203FFB8;
 extern struct BlockRec gUnk_0203FFA8;
 extern u8 *gModelCtx;
-extern u8 *gMemRoutines;
 extern const u8 gHeapTagSpriteNodes[];
 
 /* ObjNode.unk10 read as a halfword: bits 1-5 a palette slot, bits 6-9 the count of slots used. */

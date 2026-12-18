@@ -21,6 +21,7 @@
 #include "field/map_loader.h"
 #include "field/obj_move.h"
 #include "field/obj_settle_on_tiles.h"
+#include "agb/libagbsyscall.h"
 
 struct SubBits28
 {
@@ -220,7 +221,6 @@ struct Word20CBits
 extern const u32 gTableEntryRows[];
 extern const u8 gFrameAttrTable[];
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 extern const u8 gObjBaseClass[];
 extern const u8 gSpriteFacingTable[];
 extern u8 gUnk_02000001[];
@@ -1732,7 +1732,6 @@ void obj_resolve_contacts(struct ContactObj *obj, struct ContactObj **list, u32 
   }
 }
 
-u32 arc_tan2(s32 x, s32 y);
 
 /* ContactObj.moveBits25 and flags26 as bit fields, laid over a ContactObj. */
 struct StepBits

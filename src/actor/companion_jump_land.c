@@ -13,7 +13,7 @@
 #include "struct/flags78_bits.h"
 #include "struct/sprite.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/companion_jump_land.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"

@@ -16,7 +16,7 @@
 #include "struct/cc_bits.h"
 #include "struct/sprite_mirror_byte.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "hero/pair_child.h"

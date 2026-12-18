@@ -18,6 +18,7 @@
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
+#include "agb/libagbsyscall.h"
 
 struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
@@ -106,7 +107,6 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
 struct ObjNode;
 struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2);
 extern const u8 gObjBaseClass[];
-u32 arc_tan2(s32 x, s32 y);
 
 struct FieldBit0
 {

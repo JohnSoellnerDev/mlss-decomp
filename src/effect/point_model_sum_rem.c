@@ -9,11 +9,10 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "effect/point_model_sum_rem.h"
+#include "system/ram_routines.h"
 
 extern struct ModelCtx *gModelCtx;
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when flag
 // 0x80 is set) and shrinks the sprite from 1.25x (0x140) by 1/256 per frame. State in obj->data: a word that

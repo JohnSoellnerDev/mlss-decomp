@@ -19,7 +19,7 @@
 #include "struct/sensor.h"
 #include "struct/sprite_bits11.h"
 #include "struct/motion_bits.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "enemy/enemy_ai_states.h"
 #include "field/obj_state.h"
 #include "gfx/sprite_parts.h"
@@ -30,6 +30,8 @@
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"
 #include "scene/zone_hits.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 struct EnemyRec
 {
@@ -72,8 +74,6 @@ struct BehaviorFlags
 /* Behavior.flags / Actor.flags1D6: a move started by start_move_to is in progress */
 #define ENEMY_AI_MOVING 0x10
 
-u32 mt19937_next(void);
-s32 rand_below(s32 range, u32 seed);
 struct SceneObj;
 u8 find_active_entry(u8 *pair, u8 *chosen);
 u8 point_in_box(s16 *bounds, struct SceneObj *obj, s32 zMaxIn, s32 zMinIn);
@@ -2991,7 +2991,6 @@ void set_timer_from_table(struct Enemy *ent, s16 index);
 u8 z_approach(struct Obj *obj);
 void obj_drift_with_cap_step(struct Enemy *ent);
 u8 step_pos_xy_b(struct Obj *obj);
-s32 rand_below(s32 n, u32 seed);
 /* Which of the owner's two targets box_hit_kind tests the hit box against (see enemy/enemy_motion.c). */
 enum BoxHitKind
 {
@@ -4245,7 +4244,6 @@ struct RecSensor
     struct Record *rec;
     void *sensor;
 };
-s32 rand_below(s32 n, u32 value);
 void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out);
 void enemy_z_fall_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
 void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *out);

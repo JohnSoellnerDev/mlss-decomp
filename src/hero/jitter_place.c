@@ -15,7 +15,7 @@
 #include "struct/hero_data_flag_bits.h"
 #include "struct/pose_flag_bits.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
 #include "hero/jitter_place.h"
@@ -27,6 +27,8 @@
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "hero/pair_scan.h"
+#include "system/mt19937.h"
+#include "system/interwork_glue.h"
 
 extern struct Sys gSys;
 
@@ -1429,8 +1431,6 @@ extern s8 gJitterTable1[];
 /* Box for the later repeats' random jitter: two corners (x0, y0, x1, y1). */
 extern s8 gJitterRange1[];
 
-u32 mt19937_next(void);
-u32 rand_below(u32 range, u32 rnd);
 
 /* Spawns effect 0x2FE6 at hero A and sends hero A jumping (speed 0x600, pose 0x2034) to just beside and
    below the partner's top; the jump's height is the partner's top height plus 0x90 / (h * h / 0x40 + 12).

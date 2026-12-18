@@ -31,6 +31,8 @@
 #include "scene/pair_frame.h"
 #include "scene/scene_obj_state.h"
 #include "stack_arg.h"
+#include "system/ram_routines.h"
+#include "agb/libagbsyscall.h"
 
 /* ObjList.unk208 bit 2: which of the two heroes (list entries 0 and 1) leads. */
 #define LIST_LEAD_HERO(list) (((u32)(list)->unk208 << 29) >> 31)
@@ -538,7 +540,6 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
     return 1;
 }
 
-extern u8 *gMemRoutines;
 extern const u8 gAreaEntryTable[];
 extern u8 *const gRecordPtrTable[];
 void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value);
@@ -1050,7 +1051,6 @@ extern u8 gUnk_02000260[];
 struct SlotState;
 u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
 void draw_text_box(u8 *obj, u32 kind, s16 x, s16 y, u8 w, u8 h, u32 a, u32 attr, u32 b, u8 *text);
-void cpu_fast_set(const void *src, void *dst, u32 control);
 void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 {
     s32 top = y;
@@ -1257,7 +1257,6 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     flags_vars_setup_bg_layer((struct TextHolder *)gUnk_03000FCC, 0, 0xF, (u32)(*(u8 **)(gEffectState + 0x4AC)), 2, 0x180, (u32)(state + 0x540), (u32)(state + 0x538), (u32)(state + 0x528));
 }
 
-void cpu_set(const void *src, void *dst, u32 ctl);
 /* CpuSet control: fill `count` halfwords with the value at src (bit 24: fixed source). */
 #define CPU_SET_FILL_16(count) (0x01000000 | (count))
 

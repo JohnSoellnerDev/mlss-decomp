@@ -12,7 +12,7 @@
 #include "struct/spr_bits1_f.h"
 #include "struct/sprite_mode_bits.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
@@ -1749,7 +1749,6 @@ extern u32 gTextCountPtrs[];
 extern u32 gTextKindPtrs[];
 extern u32 gTextModePtrs[];
 extern u32 gTextHalfPtrs[];
-extern u8 *gMemRoutines;
 
 /* Script command "set slot flag": cmd[0] is the slot's index in the owner's object list, cmd[1] the
  * value for the slot's flag0 bit. */

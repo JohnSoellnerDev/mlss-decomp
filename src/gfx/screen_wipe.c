@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "struct/sprite_entry.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"

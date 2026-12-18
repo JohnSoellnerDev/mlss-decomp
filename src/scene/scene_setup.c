@@ -11,7 +11,7 @@
 #include "struct/char_obj.h"
 #include "struct/cam_target.h"
 #include "structs.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "minigame/jump_rope.h"
 #include "minigame/slot_puzzle.h"
 #include "minigame/stack_game.h"
@@ -27,6 +27,8 @@
 #include "actor/light_chaser.h"
 #include "scene/transition_scene.h"
 #include "effect/effect_scene.h"
+#include "system/mt19937.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
@@ -770,7 +772,6 @@ extern const u8 gHeapTagScrollBuf[];
 extern const u8 gHeapTagSceneTable[];
 extern const u8 gHeapTagSceneObjB[];
 struct TileObj *obj_clear_tile_ptrs(struct TileObj *obj);
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
 /* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
    palette registers, the scene's tiles and tilemap, a dimmed copy of the palette, the scroll
@@ -1373,7 +1374,6 @@ struct SceneObj
     s16 unk34;
 };
 
-u32 mt19937_next(void);
 
 s32 transition_scene_update(struct GameState *game)
 {
@@ -1850,9 +1850,6 @@ extern u16 gUnk_02000014;
 extern u16 gUnk_02000018;
 /* the heat-wave view of the scanline buffer */
 #define WAVE_ROWS ((struct WaveRows *)gUnk_03001014)
-extern u8 *gMemRoutines;
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 /* Per-frame screen update of the scene: refreshes the object lists and the OAM, scrolls the background
    tile rings to the camera (BG1, BG3, and BG3 at quarter speed when flag 4 is set), writes the BG scroll
    registers, and builds the wave table for the horizontal wobble when the game has a wave amplitude. */

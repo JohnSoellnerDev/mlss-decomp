@@ -8,7 +8,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "point1_obj.h"
 #include "effect/point_model_turn_rem6.h"
 
@@ -101,8 +101,6 @@ void obj_point1_zoom_step31_ead4(struct Point1Obj *obj)
     *state = step;
 }
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 
 /* Effect update: draws 5 pieces that spread out (scale grows by a speed that slows to 6/7 each frame),

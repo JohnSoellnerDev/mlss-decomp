@@ -9,7 +9,7 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "effect/point_model_tilt45.h"
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
@@ -182,8 +182,6 @@ void obj_point1_sum_4a28(struct Point1Obj *obj)
     *state = scale;
 }
 
-extern s16 gCosineTable[];
-extern s16 gSineTable[];
 
 
 /*

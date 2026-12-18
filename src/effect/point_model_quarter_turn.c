@@ -6,7 +6,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "structs.h"
 #include "effect/point_model_quarter_turn.h"
 
@@ -612,8 +612,6 @@ struct PtLocal
 };
 
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 /* Draws a ten-point sprite object that zooms and tilts. data[0] is its zoom (8.8 fixed point) and
  * data[1] the zoom's speed. Each point is scaled, rotated with the table entries at index 12 (the

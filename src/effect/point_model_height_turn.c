@@ -5,7 +5,7 @@
 #include "struct/part_obj.h"
 #include "struct/point1_obj.h"
 #include "struct/point1_local.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"

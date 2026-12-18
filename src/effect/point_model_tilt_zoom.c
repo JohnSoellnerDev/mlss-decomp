@@ -10,9 +10,8 @@
 #include "gfx/sprite_objects.h"
 #include "point1_obj.h"
 #include "effect/point_model_tilt_zoom.h"
+#include "system/ram_routines.h"
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 void obj_tilt_zoom2_oam_c0_baf4(struct Point1Obj *obj)
 {

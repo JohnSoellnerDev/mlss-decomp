@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "gfx/triangle_raster.h"
 #include "system/agb_main.h"
+#include "agb/libagbsyscall.h"
 
 struct HookObj14
 {
@@ -271,7 +272,6 @@ void anim_dma_upload(struct DmaObj *obj)
     REG_IME = 1;
 }
 
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
 /* Fills the 0x5000-byte buffer at *dstSlot with a word that repeats the 4-bit value in every nibble
    (one colour index across a whole 8bpp-free tile block), using CpuFastSet's fill mode. */

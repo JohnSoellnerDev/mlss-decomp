@@ -5,7 +5,7 @@
 #include "struct/part_obj.h"
 #include "struct/point1_local.h"
 #include "struct/point1_obj.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "point1_obj.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -719,8 +719,6 @@ void obj_model5_zoom_fall_oam_b0e0(struct Point1Obj *obj)
     *words = fallSpeed;
 }
 
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 
 /* Places the eight points of an 8-point model at the object's position, scaled by

@@ -6,14 +6,14 @@
 #include "struct/rec_obj.h"
 #include "struct/sys_bits888.h"
 #include "struct/oam_node.h"
-#include "ram_routines.h"
+#include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
+#include "agb/libagbsyscall.h"
 
 extern struct Sys gSys;
 
-void cpu_fast_set(const void *src, void *dst, u32 ctl);
 
 /* The object-list routines copied into one heap block (gUnk_03000D48, entry points
    gUnk_03000D4C / gUnk_03000D50) and the sprite-command handlers (gUnk_03000D58). */
@@ -43,7 +43,6 @@ extern u8 gHeapTagSpriteBuffers[];
 extern u32 gRomDefaults[];
 extern u16 gRomAllocSizes[];
 extern const u8 *gRomAllocTags[];
-void cpu_set(const void *src, void *dst, u32 ctl);
 
 /* Sets up the sprite code: copies the three object-list routines (pass hook, emit hook and a
  * third hook) into one heap block, then fills the sprite-command handler table: for each ROM
@@ -510,7 +509,6 @@ struct GfxAffineSrc
 
 typedef u32 (*GfxSpriteCmdFn)(u32 value, struct GfxSprite *obj, u8 **cur, s32 arg, u8 *endp, s32 *slots, s32 slot, u32 ctr);
 typedef s32 (*MathDivFn)(s32 num, s32 den);
-void obj_affine_set(void *params, void *dst, u32 count, u32 stride);
 
 /* Writes the affine matrix of `aff` to `oam` and divides its entries by the object's shrink
    factors (1.0 = 0x100). */
@@ -747,8 +745,6 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
 }
 
 extern const u8 gOamSizeTable[];
-extern s16 gSineTable[];
-extern s16 gCosineTable[];
 
 struct OamPart {
     s8 dx;
