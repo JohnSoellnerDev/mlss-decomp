@@ -16,7 +16,6 @@
 #include "struct/key_state.h"
 #include "struct/dma_channel.h"
 #include "struct/obj_list.h"
-#include "struct/bits12.h"
 #include "struct/task_obj.h"
 #include "struct/bits1_f.h"
 #include "struct/anim_obj.h"
@@ -1805,9 +1804,9 @@ struct Quad
 struct SpriteListObj
 {
     u8 filler0[0x1C];
-    void *unk1C;
-    void *unk20[6];
-    void *unk38[4];
+    struct Sprite *unk1C;
+    struct Sprite *unk20[6];
+    struct Sprite *unk38[4];
     u8 filler48[0xEC - 0x48];
     u16 unkEC;
     u8 filler0EE[0xF1 - 0xEE];
@@ -1818,26 +1817,6 @@ struct SpriteListObj
     u8 filler0FB[0x100 - 0xFB];
     struct SpriteListRow unk100[3];
 };
-
-static inline struct Bits1F *bits1F(void *p)
-{
-    return (struct Bits1F *)&((struct Sprite *)p)->unk1F.byte;
-}
-
-static inline struct Bits10 *bits10(void *p)
-{
-    return (struct Bits10 *)&((struct Sprite *)p)->unk10.byte;
-}
-
-static inline struct Bits12 *bits12(void *p)
-{
-    return (struct Bits12 *)&((struct Sprite *)p)->flags.byte;
-}
-
-static inline struct Bits29 *bits29(void *p)
-{
-    return (struct Bits29 *)&((struct Sprite *)p)->flags29.byte;
-}
 
 extern const struct Quad gSetupTable;
 extern const struct Quad gSetupTableB;
@@ -2196,16 +2175,16 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
         obj->unk1C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
         obj_load_record(obj->unk1C, 0, -1, 0, 0);
         sprite_update_cd0(obj->unk1C);
-        ((struct Sprite *)obj->unk1C)->x = ((s8)obj->unkFA << 5) + 0x20;
-        ((struct Sprite *)obj->unk1C)->y = 0x16;
-        ((struct Sprite *)obj->unk1C)->unkE = 0xEFFF;
-        bits1F(obj->unk1C)->b01 = 0;
-        bits1F(obj->unk1C)->b23 = 0;
-        bits1F(obj->unk1C)->bits45 = 0;
-        bits1F(obj->unk1C)->top = 0;
-        bits10(obj->unk1C)->b1_5 = 0;
-        bits29(obj->unk1C)->b1 = 0;
-        bits29(obj->unk1C)->b5 = 0;
+        obj->unk1C->x = ((s8)obj->unkFA << 5) + 0x20;
+        obj->unk1C->y = 0x16;
+        obj->unk1C->unkE = 0xEFFF;
+        obj->unk1C->unk1F.bits.prio0 = 0;
+        obj->unk1C->unk1F.bits.prio1 = 0;
+        obj->unk1C->unk1F.bits.prio2 = 0;
+        obj->unk1C->unk1F.bits.prio3 = 0;
+        obj->unk1C->unk10.bits.pal = 0;
+        obj->unk1C->flags29.bits.bit1 = 0;
+        obj->unk1C->flags29.bits.bit5 = 0;
         *flag = 1;
     }
     else if (*flag == 1)
@@ -2213,18 +2192,18 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
         obj->unk38[obj->unkEC] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
         obj_load_record(obj->unk38[obj->unkEC], obj->unkEC + 3, -1, 0, 0);
         sprite_update_cd0(obj->unk38[obj->unkEC]);
-        ((struct Sprite *)obj->unk38[obj->unkEC])->x = tableA.w[obj->unkEC];
-        ((struct Sprite *)obj->unk38[obj->unkEC])->y = tableB.w[obj->unkEC];
-        ((struct Sprite *)obj->unk38[obj->unkEC])->unkE = 0xEFFF;
-        bits1F(obj->unk38[obj->unkEC])->b01 = 1;
-        bits1F(obj->unk38[obj->unkEC])->b23 = 1;
-        bits1F(obj->unk38[obj->unkEC])->bits45 = 1;
-        bits1F(obj->unk38[obj->unkEC])->top = 1;
-        bits10(obj->unk38[obj->unkEC])->b1_5 = 0;
-        bits29(obj->unk38[obj->unkEC])->b1 = 0;
-        bits29(obj->unk38[obj->unkEC])->b5 = 0;
-        bits12(obj->unk38[obj->unkEC])->b4 = 1;
-        bits12(obj->unk38[obj->unkEC])->b12 = 1;
+        obj->unk38[obj->unkEC]->x = tableA.w[obj->unkEC];
+        obj->unk38[obj->unkEC]->y = tableB.w[obj->unkEC];
+        obj->unk38[obj->unkEC]->unkE = 0xEFFF;
+        obj->unk38[obj->unkEC]->unk1F.bits.prio0 = 1;
+        obj->unk38[obj->unkEC]->unk1F.bits.prio1 = 1;
+        obj->unk38[obj->unkEC]->unk1F.bits.prio2 = 1;
+        obj->unk38[obj->unkEC]->unk1F.bits.prio3 = 1;
+        obj->unk38[obj->unkEC]->unk10.bits.pal = 0;
+        obj->unk38[obj->unkEC]->flags29.bits.bit1 = 0;
+        obj->unk38[obj->unkEC]->flags29.bits.bit5 = 0;
+        obj->unk38[obj->unkEC]->flags.bits.hold = 1;
+        obj->unk38[obj->unkEC]->flags.bits.mode = 1;
         if (++obj->unkEC == 4)
             obj->unkF2 = 2;
     }
@@ -2244,18 +2223,18 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
                     obj_load_record(obj->unk20[i * 2 + k], obj->unk100[i].ent[k].record,
                         obj->unk100[i].ent[k].frame, 0, 0);
                     sprite_update_cd0(obj->unk20[i * 2 + k]);
-                    ((struct Sprite *)obj->unk20[i * 2 + k])->x = 0xBC - k * 0x28;
-                    ((struct Sprite *)obj->unk20[i * 2 + k])->y = (i != 0) ? 0xB4 : 0x68;
-                    ((struct Sprite *)obj->unk20[i * 2 + k])->unkE = 0xEFFF;
-                    bits1F(obj->unk20[i * 2 + k])->b01 = 3;
-                    bits1F(obj->unk20[i * 2 + k])->b23 = 3;
-                    bits1F(obj->unk20[i * 2 + k])->bits45 = 3;
-                    bits1F(obj->unk20[i * 2 + k])->top = 3;
-                    bits10(obj->unk20[i * 2 + k])->b1_5 = 0;
-                    bits29(obj->unk20[i * 2 + k])->b1 = 0;
-                    bits29(obj->unk20[i * 2 + k])->b5 = 0;
-                    bits12(obj->unk20[i * 2 + k])->b4 = 1;
-                    bits12(obj->unk20[i * 2 + k])->b12 = 1;
+                    obj->unk20[i * 2 + k]->x = 0xBC - k * 0x28;
+                    obj->unk20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
+                    obj->unk20[i * 2 + k]->unkE = 0xEFFF;
+                    obj->unk20[i * 2 + k]->unk1F.bits.prio0 = 3;
+                    obj->unk20[i * 2 + k]->unk1F.bits.prio1 = 3;
+                    obj->unk20[i * 2 + k]->unk1F.bits.prio2 = 3;
+                    obj->unk20[i * 2 + k]->unk1F.bits.prio3 = 3;
+                    obj->unk20[i * 2 + k]->unk10.bits.pal = 0;
+                    obj->unk20[i * 2 + k]->flags29.bits.bit1 = 0;
+                    obj->unk20[i * 2 + k]->flags29.bits.bit5 = 0;
+                    obj->unk20[i * 2 + k]->flags.bits.hold = 1;
+                    obj->unk20[i * 2 + k]->flags.bits.mode = 1;
                 }
                 else
                 {
@@ -2266,16 +2245,16 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
                         obj->unk20[i * 2 + k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
                         obj_load_record(obj->unk20[i * 2 + k], k, -1, 0, 0);
                         sprite_update_cd0(obj->unk20[i * 2 + k]);
-                        ((struct Sprite *)obj->unk20[i * 2 + k])->x = 0xBC - k * 0x28;
-                        ((struct Sprite *)obj->unk20[i * 2 + k])->y = (i != 0) ? 0xB4 : 0x68;
-                        ((struct Sprite *)obj->unk20[i * 2 + k])->unkE = 0xEFFF;
-                        bits1F(obj->unk20[i * 2 + k])->b01 = 3;
-                        bits1F(obj->unk20[i * 2 + k])->b23 = 3;
-                        bits1F(obj->unk20[i * 2 + k])->bits45 = 3;
-                        bits1F(obj->unk20[i * 2 + k])->top = 3;
-                        bits10(obj->unk20[i * 2 + k])->b1_5 = 0;
-                        bits29(obj->unk20[i * 2 + k])->b1 = 0;
-                        bits29(obj->unk20[i * 2 + k])->b5 = 0;
+                        obj->unk20[i * 2 + k]->x = 0xBC - k * 0x28;
+                        obj->unk20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
+                        obj->unk20[i * 2 + k]->unkE = 0xEFFF;
+                        obj->unk20[i * 2 + k]->unk1F.bits.prio0 = 3;
+                        obj->unk20[i * 2 + k]->unk1F.bits.prio1 = 3;
+                        obj->unk20[i * 2 + k]->unk1F.bits.prio2 = 3;
+                        obj->unk20[i * 2 + k]->unk1F.bits.prio3 = 3;
+                        obj->unk20[i * 2 + k]->unk10.bits.pal = 0;
+                        obj->unk20[i * 2 + k]->flags29.bits.bit1 = 0;
+                        obj->unk20[i * 2 + k]->flags29.bits.bit5 = 0;
                     }
                     else
                     {
@@ -2731,12 +2710,6 @@ struct SaveMenuKeys
     u16 pressed;
 };
 
-struct SaveMenuCursor
-{
-    u16 x;
-    u16 y;
-};
-
 /* A sprite a save menu row shows: its object kind and the record and frame to load. */
 /* The save menu's state (save_menu_update) */
 struct SaveMenu
@@ -2748,13 +2721,13 @@ struct SaveMenu
     void *child;                   /* 0x1C: a MenuChild */
     u8 filler20[0x24 - 0x20];
     void *owner;                   /* 0x24 */
-    struct SaveMenuCursor *cursor; /* 0x28 */
-    void *unk2C[2];
-    void *unk34[2];
-    u16 *unk3C;
-    u16 *unk40;
-    void *unk44;
-    void *unk48[5];
+    struct Sprite *cursor;         /* 0x28 */
+    struct Sprite *unk2C[2];
+    struct Sprite *unk34[2];
+    struct Sprite *unk3C;
+    struct Sprite *unk40;
+    struct Sprite *unk44;
+    struct Sprite *unk48[5];
     u8 *saveFile;                  /* 0x5C */
     u8 filler60[0x62 - 0x60];
     u8 unk62;
@@ -2842,18 +2815,6 @@ struct MenuChild
 };
 
 
-/* Byte 0x12 of a save menu sprite (create_obj_de4) */
-struct SaveMenuSpriteFlags
-{
-    u8 filler0[0x12];
-    u8 b0 : 1;
-    u8 b1_2 : 2;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5_7 : 3;
-    u8 filler13[0x23 - 0x13];
-    u8 unk23;
-} __attribute__((packed));
 extern const u8 gRomUnpackOffsetTable[];
 extern const u8 gUnpackTag[];
 extern const u8 gSaveMenuClass[];
@@ -3327,13 +3288,13 @@ void save_menu_step(struct SaveMenu *obj)
 
             if (obj->unkB7 != 1)
                 break;
-            if (((struct SaveMenuSpriteFlags *)obj->unk48[0])->b3)
+            if (obj->unk48[0]->flags.bits.animDone)
             {
                 set_sound_slot_modes(obj->unk62, obj->unk63, 0xFF);
                 obj->state = 0x12;
                 break;
             }
-            if (((struct SaveMenuSpriteFlags *)obj->unk48[0])->unk23 == 9 && obj->unkB1 == 0)
+            if (obj->unk48[0]->frame == 9 && obj->unkB1 == 0)
             {
                 set_slot_value(0xA2, -1);
                 obj->unkB1 = 1;
@@ -3365,17 +3326,17 @@ void save_menu_step(struct SaveMenu *obj)
                         obj->unkA2 = 0x1940;
                         REG_BUF_DISPCNT = 0x1940;
                     }
-                    ((struct SaveMenuCursor *)obj->unk2C[0])->y = 0xB4;
-                    ((struct SaveMenuCursor *)obj->unk2C[1])->y = 0xB4;
+                    obj->unk2C[0]->y = 0xB4;
+                    obj->unk2C[1]->y = 0xB4;
                 }
-                ((struct SaveMenuCursor *)obj->unk34[0])->y = 0x68;
-                ((struct SaveMenuCursor *)obj->unk34[1])->y = 0x68;
+                obj->unk34[0]->y = 0x68;
+                obj->unk34[1]->y = 0x68;
                 obj->unk67 = 1;
                 obj->unk68 = 0;
                 obj->unkBC = 0;
                 break;
             }
-            if (!((struct SaveMenuSpriteFlags *)obj->unk48[0])->b4)
+            if (!obj->unk48[0]->flags.bits.hold)
                 break;
             sys = (u8 *)&gSys;
             ((struct SysBits888 *)&sys[0x88C])->bit0 = 1;
@@ -3383,8 +3344,8 @@ void save_menu_step(struct SaveMenu *obj)
             ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
             for (i = 0; i < 5; i++)
             {
-                ((struct SaveMenuSpriteFlags *)obj->unk48[i])->b4 = 0;
-                ((struct SaveMenuSpriteFlags *)obj->unk48[i])->b1_2 = 1;
+                obj->unk48[i]->flags.bits.hold = 0;
+                obj->unk48[i]->flags.bits.mode = 1;
             }
         }
         else if (obj->unkA4 == 0xFF)
@@ -3436,12 +3397,12 @@ void save_menu_step(struct SaveMenu *obj)
         }
         break;
     case 15:
-        if (((s16 *)obj->unk3C)[1] < 0xC0)
-            ((s16 *)obj->unk3C)[1] += 4;
-        if (((s16 *)obj->unk40)[1] < 0xC0)
-            ((s16 *)obj->unk40)[1] += 4;
-        if (((s16 *)obj->unk44)[1] < 0xC0)
-            ((s16 *)obj->unk44)[1] += 4;
+        if (obj->unk3C->y < 0xC0)
+            obj->unk3C->y += 4;
+        if (obj->unk40->y < 0xC0)
+            obj->unk40->y += 4;
+        if (obj->unk44->y < 0xC0)
+            obj->unk44->y += 4;
         if (obj->unkA4 == 0)
         {
             u8 *sys = (u8 *)&gSys;
@@ -3657,7 +3618,7 @@ u32 save_menu_update(struct SaveMenu *menu)
         menu->choice = 0x80;
         menu->unkA4 = 1;
         menu->unk62 = stash_sound_slots(menu->unk63, 0x1E);
-        obj_release_slots((struct Sprite *)menu->cursor);
+        obj_release_slots(menu->cursor);
         menu->unkB3 = 2;
         menu->unk67 = 1;
         menu->unk68 = 1;
@@ -3696,12 +3657,12 @@ u32 save_menu_update(struct SaveMenu *menu)
           *win = 0x1E;
           win++;
           *win = 0x1F;
-          *menu->unk40 = menu->unkB4 + 0x20;
+          menu->unk40->x = menu->unkB4 + 0x20;
           menu->unkB8 = 5;
         }
         else
         {
-          *menu->unk3C = menu->width2 + 0x28;
+          menu->unk3C->x = menu->width2 + 0x28;
           menu->unkB8 = 1;
           menu->unkB2 = 1;
         }
@@ -3834,92 +3795,92 @@ void screen_setup_sprites(struct SaveMenu *obj)
     tmplB = gRomTmplB;
     find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, (u8 *)obj + 0x60, -1);
 
-    obj->cursor = (struct SaveMenuCursor *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->cursor, 0, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->cursor);
-    ((struct Sprite *)obj->cursor)->x = 0x24;
-    ((struct Sprite *)obj->cursor)->y = obj->rowY[obj->row];
-    bits1F(obj->cursor)->b01 = 0;
-    bits1F(obj->cursor)->b23 = 0;
-    bits1F(obj->cursor)->bits45 = 0;
-    bits1F(obj->cursor)->top = 0;
-    ((struct Sprite *)obj->cursor)->unkE = 0xEFFF;
-    bits10(obj->cursor)->b1_5 = 0;
-    bits29(obj->cursor)->b1 = 0;
-    bits29(obj->cursor)->b5 = 0;
+    obj->cursor = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj_load_record(obj->cursor, 0, -1, NULL, 0);
+    sprite_update_cd0(obj->cursor);
+    obj->cursor->x = 0x24;
+    obj->cursor->y = obj->rowY[obj->row];
+    obj->cursor->unk1F.bits.prio0 = 0;
+    obj->cursor->unk1F.bits.prio1 = 0;
+    obj->cursor->unk1F.bits.prio2 = 0;
+    obj->cursor->unk1F.bits.prio3 = 0;
+    obj->cursor->unkE = 0xEFFF;
+    obj->cursor->unk10.bits.pal = 0;
+    obj->cursor->flags29.bits.bit1 = 0;
+    obj->cursor->flags29.bits.bit5 = 0;
 
-    obj->unk3C = (u16 *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->unk3C, 1, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->unk3C);
-    ((struct Sprite *)obj->unk3C)->x = 0x20;
-    ((struct Sprite *)obj->unk3C)->y = 0xC0;
-    ((struct Sprite *)obj->unk3C)->unkE = 0xEFFF;
-    bits1F(obj->unk3C)->b01 = 0;
-    bits1F(obj->unk3C)->b23 = 0;
-    bits1F(obj->unk3C)->bits45 = 0;
-    bits1F(obj->unk3C)->top = 0;
-    bits10(obj->unk3C)->b1_5 = 0;
-    bits29(obj->unk3C)->b1 = 0;
-    bits29(obj->unk3C)->b5 = 0;
-    bits12(obj->unk3C)->b4 = 1;
+    obj->unk3C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj_load_record(obj->unk3C, 1, -1, NULL, 0);
+    sprite_update_cd0(obj->unk3C);
+    obj->unk3C->x = 0x20;
+    obj->unk3C->y = 0xC0;
+    obj->unk3C->unkE = 0xEFFF;
+    obj->unk3C->unk1F.bits.prio0 = 0;
+    obj->unk3C->unk1F.bits.prio1 = 0;
+    obj->unk3C->unk1F.bits.prio2 = 0;
+    obj->unk3C->unk1F.bits.prio3 = 0;
+    obj->unk3C->unk10.bits.pal = 0;
+    obj->unk3C->flags29.bits.bit1 = 0;
+    obj->unk3C->flags29.bits.bit5 = 0;
+    obj->unk3C->flags.bits.hold = 1;
 
-    obj->unk40 = (u16 *)create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->unk40, 7, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->unk40);
-    ((struct Sprite *)obj->unk40)->x = 0x20;
-    ((struct Sprite *)obj->unk40)->y = 0xC0;
-    ((struct Sprite *)obj->unk40)->unkE = 0xEFFF;
-    bits1F(obj->unk40)->b01 = 0;
-    bits1F(obj->unk40)->b23 = 0;
-    bits1F(obj->unk40)->bits45 = 0;
-    bits1F(obj->unk40)->top = 0;
-    bits10(obj->unk40)->b1_5 = 0;
-    bits29(obj->unk40)->b1 = 0;
-    bits29(obj->unk40)->b5 = 0;
-    bits12(obj->unk40)->b4 = 1;
+    obj->unk40 = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
+    obj_load_record(obj->unk40, 7, -1, NULL, 0);
+    sprite_update_cd0(obj->unk40);
+    obj->unk40->x = 0x20;
+    obj->unk40->y = 0xC0;
+    obj->unk40->unkE = 0xEFFF;
+    obj->unk40->unk1F.bits.prio0 = 0;
+    obj->unk40->unk1F.bits.prio1 = 0;
+    obj->unk40->unk1F.bits.prio2 = 0;
+    obj->unk40->unk1F.bits.prio3 = 0;
+    obj->unk40->unk10.bits.pal = 0;
+    obj->unk40->flags29.bits.bit1 = 0;
+    obj->unk40->flags29.bits.bit5 = 0;
+    obj->unk40->flags.bits.hold = 1;
 
     obj->unk44 = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
     obj_load_record(obj->unk44, 8, -1, 0, 0);
     sprite_update_cd0(obj->unk44);
-    ((struct Sprite *)obj->unk44)->x = 0x20;
-    ((struct Sprite *)obj->unk44)->y = 0xC0;
-    ((struct Sprite *)obj->unk44)->unkE = 0xEFFF;
-    bits1F(obj->unk44)->b01 = 0;
-    bits1F(obj->unk44)->b23 = 0;
-    bits1F(obj->unk44)->bits45 = 0;
-    bits1F(obj->unk44)->top = 0;
-    bits10(obj->unk44)->b1_5 = 0;
-    bits29(obj->unk44)->b1 = 0;
-    bits29(obj->unk44)->b5 = 0;
-    bits12(obj->unk44)->b4 = 1;
+    obj->unk44->x = 0x20;
+    obj->unk44->y = 0xC0;
+    obj->unk44->unkE = 0xEFFF;
+    obj->unk44->unk1F.bits.prio0 = 0;
+    obj->unk44->unk1F.bits.prio1 = 0;
+    obj->unk44->unk1F.bits.prio2 = 0;
+    obj->unk44->unk1F.bits.prio3 = 0;
+    obj->unk44->unk10.bits.pal = 0;
+    obj->unk44->flags29.bits.bit1 = 0;
+    obj->unk44->flags29.bits.bit5 = 0;
+    obj->unk44->flags.bits.hold = 1;
 
     for (i = 0; i < 4; i++)
     {
         obj->unk48[i] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
         obj_load_record(obj->unk48[i], i + 2, -1, 0, 0);
         sprite_update_cd0(obj->unk48[i]);
-        ((struct Sprite *)obj->unk48[i])->x = tmplA.w[i];
-        ((struct Sprite *)obj->unk48[i])->y = tmplB.w[i];
-        ((struct Sprite *)obj->unk48[i])->unkE = 0xEFFF;
+        obj->unk48[i]->x = tmplA.w[i];
+        obj->unk48[i]->y = tmplB.w[i];
+        obj->unk48[i]->unkE = 0xEFFF;
         if (i == 0)
         {
-            bits1F(obj->unk48[i])->b01 = 0;
-            bits1F(obj->unk48[i])->b23 = 0;
-            bits1F(obj->unk48[i])->bits45 = 0;
-            bits1F(obj->unk48[i])->top = 0;
+            obj->unk48[i]->unk1F.bits.prio0 = 0;
+            obj->unk48[i]->unk1F.bits.prio1 = 0;
+            obj->unk48[i]->unk1F.bits.prio2 = 0;
+            obj->unk48[i]->unk1F.bits.prio3 = 0;
         }
         else
         {
-            bits1F(obj->unk48[i])->b01 = 1;
-            bits1F(obj->unk48[i])->b23 = 1;
-            bits1F(obj->unk48[i])->bits45 = 1;
-            bits1F(obj->unk48[i])->top = 1;
+            obj->unk48[i]->unk1F.bits.prio0 = 1;
+            obj->unk48[i]->unk1F.bits.prio1 = 1;
+            obj->unk48[i]->unk1F.bits.prio2 = 1;
+            obj->unk48[i]->unk1F.bits.prio3 = 1;
         }
-        bits10(obj->unk48[i])->b1_5 = 0;
-        bits29(obj->unk48[i])->b1 = 0;
-        bits29(obj->unk48[i])->b5 = 0;
-        bits12(obj->unk48[i])->b4 = 1;
-        bits12(obj->unk48[i])->b12 = 1;
+        obj->unk48[i]->unk10.bits.pal = 0;
+        obj->unk48[i]->flags29.bits.bit1 = 0;
+        obj->unk48[i]->flags29.bits.bit5 = 0;
+        obj->unk48[i]->flags.bits.hold = 1;
+        obj->unk48[i]->flags.bits.mode = 1;
     }
 
     if (!(obj->unkB0 & 1))
@@ -3935,18 +3896,18 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj_load_record(obj->unk2C[k], obj->unk70[k].record, -1, 0, 0);
                 obj_load_record(obj->unk2C[k], obj->unk70[k].record, obj->unk70[k].frame, 0, 0);
                 sprite_update_cd0(obj->unk2C[k]);
-                ((struct Sprite *)obj->unk2C[k])->x = 0xBC - k * 0x28;
-                ((struct Sprite *)obj->unk2C[k])->y = 0x68;
-                ((struct Sprite *)obj->unk2C[k])->unkE = 0xEFFF;
-                bits1F(obj->unk2C[k])->b01 = 3;
-                bits1F(obj->unk2C[k])->b23 = 3;
-                bits1F(obj->unk2C[k])->bits45 = 3;
-                bits1F(obj->unk2C[k])->top = 3;
-                bits10(obj->unk2C[k])->b1_5 = 0;
-                bits29(obj->unk2C[k])->b1 = 0;
-                bits29(obj->unk2C[k])->b5 = 0;
-                bits12(obj->unk2C[k])->b4 = 1;
-                bits12(obj->unk2C[k])->b12 = 1;
+                obj->unk2C[k]->x = 0xBC - k * 0x28;
+                obj->unk2C[k]->y = 0x68;
+                obj->unk2C[k]->unkE = 0xEFFF;
+                obj->unk2C[k]->unk1F.bits.prio0 = 3;
+                obj->unk2C[k]->unk1F.bits.prio1 = 3;
+                obj->unk2C[k]->unk1F.bits.prio2 = 3;
+                obj->unk2C[k]->unk1F.bits.prio3 = 3;
+                obj->unk2C[k]->unk10.bits.pal = 0;
+                obj->unk2C[k]->flags29.bits.bit1 = 0;
+                obj->unk2C[k]->flags29.bits.bit5 = 0;
+                obj->unk2C[k]->flags.bits.hold = 1;
+                obj->unk2C[k]->flags.bits.mode = 1;
             }
             else
             {
@@ -3954,16 +3915,16 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->unk2C[k] = create_obj_de4(5, 0x6006, 0, -1, -1, -1, -1);
                 obj_load_record(obj->unk2C[k], k, -1, 0, 0);
                 sprite_update_cd0(obj->unk2C[k]);
-                ((struct Sprite *)obj->unk2C[k])->x = 0xBC - k * 0x28;
-                ((struct Sprite *)obj->unk2C[k])->y = 0x68;
-                ((struct Sprite *)obj->unk2C[k])->unkE = 0xEFFF;
-                bits1F(obj->unk2C[k])->b01 = 3;
-                bits1F(obj->unk2C[k])->b23 = 3;
-                bits1F(obj->unk2C[k])->bits45 = 3;
-                bits1F(obj->unk2C[k])->top = 3;
-                bits10(obj->unk2C[k])->b1_5 = 0;
-                bits29(obj->unk2C[k])->b1 = 0;
-                bits29(obj->unk2C[k])->b5 = 0;
+                obj->unk2C[k]->x = 0xBC - k * 0x28;
+                obj->unk2C[k]->y = 0x68;
+                obj->unk2C[k]->unkE = 0xEFFF;
+                obj->unk2C[k]->unk1F.bits.prio0 = 3;
+                obj->unk2C[k]->unk1F.bits.prio1 = 3;
+                obj->unk2C[k]->unk1F.bits.prio2 = 3;
+                obj->unk2C[k]->unk1F.bits.prio3 = 3;
+                obj->unk2C[k]->unk10.bits.pal = 0;
+                obj->unk2C[k]->flags29.bits.bit1 = 0;
+                obj->unk2C[k]->flags29.bits.bit5 = 0;
             }
         }
     }
@@ -3980,16 +3941,16 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->unk34[k] = create_obj_de4(5, 0x6006, 0, -1, -1, -1, -1);
                 obj_load_record(obj->unk34[k], k, -1, 0, 0);
                 sprite_update_cd0(obj->unk34[k]);
-                ((struct Sprite *)obj->unk34[k])->x = 0xBC - k * 0x28;
-                ((struct Sprite *)obj->unk34[k])->y = 0xB4;
-                ((struct Sprite *)obj->unk34[k])->unkE = 0xEFFF;
-                bits1F(obj->unk34[k])->b01 = 3;
-                bits1F(obj->unk34[k])->b23 = 3;
-                bits1F(obj->unk34[k])->bits45 = 3;
-                bits1F(obj->unk34[k])->top = 3;
-                bits10(obj->unk34[k])->b1_5 = 0;
-                bits29(obj->unk34[k])->b1 = 0;
-                bits29(obj->unk34[k])->b5 = 0;
+                obj->unk34[k]->x = 0xBC - k * 0x28;
+                obj->unk34[k]->y = 0xB4;
+                obj->unk34[k]->unkE = 0xEFFF;
+                obj->unk34[k]->unk1F.bits.prio0 = 3;
+                obj->unk34[k]->unk1F.bits.prio1 = 3;
+                obj->unk34[k]->unk1F.bits.prio2 = 3;
+                obj->unk34[k]->unk1F.bits.prio3 = 3;
+                obj->unk34[k]->unk10.bits.pal = 0;
+                obj->unk34[k]->flags29.bits.bit1 = 0;
+                obj->unk34[k]->flags29.bits.bit5 = 0;
             }
             else
             {
@@ -3998,18 +3959,18 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, -1, 0, 0);
                 obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, 0, 0);
                 sprite_update_cd0(obj->unk34[k]);
-                ((struct Sprite *)obj->unk34[k])->x = 0xBC - k * 0x28;
-                ((struct Sprite *)obj->unk34[k])->y = 0xB4;
-                ((struct Sprite *)obj->unk34[k])->unkE = 0xEFFF;
-                bits1F(obj->unk34[k])->b01 = 3;
-                bits1F(obj->unk34[k])->b23 = 3;
-                bits1F(obj->unk34[k])->bits45 = 3;
-                bits1F(obj->unk34[k])->top = 3;
-                bits10(obj->unk34[k])->b1_5 = 0;
-                bits29(obj->unk34[k])->b1 = 0;
-                bits29(obj->unk34[k])->b5 = 0;
-                bits12(obj->unk34[k])->b4 = 1;
-                bits12(obj->unk34[k])->b12 = 1;
+                obj->unk34[k]->x = 0xBC - k * 0x28;
+                obj->unk34[k]->y = 0xB4;
+                obj->unk34[k]->unkE = 0xEFFF;
+                obj->unk34[k]->unk1F.bits.prio0 = 3;
+                obj->unk34[k]->unk1F.bits.prio1 = 3;
+                obj->unk34[k]->unk1F.bits.prio2 = 3;
+                obj->unk34[k]->unk1F.bits.prio3 = 3;
+                obj->unk34[k]->unk10.bits.pal = 0;
+                obj->unk34[k]->flags29.bits.bit1 = 0;
+                obj->unk34[k]->flags29.bits.bit5 = 0;
+                obj->unk34[k]->flags.bits.hold = 1;
+                obj->unk34[k]->flags.bits.mode = 1;
             }
         }
     }
