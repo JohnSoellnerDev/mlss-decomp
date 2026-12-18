@@ -5,6 +5,13 @@
 #include "struct/script_thread.h"
 #include "world_shake.h"
 
+/* OwnerState.shakeCtrl, read whole or by fields */
+union ShakeCtrlByte
+{
+    u8 byte;
+    struct ShakeCtrl bits;
+} __attribute__((packed));
+
 struct OwnerState
 {
     struct ScriptThread threads[13];
@@ -22,7 +29,7 @@ struct OwnerState
     u8 filler178C[0x1798 - 0x178C];
     u32 flags1798;
     u8 slotCode;
-    struct ShakeCtrl shakeCtrl; /* SHAKE_CTRL */
+    union ShakeCtrlByte shakeCtrl; /* SHAKE_CTRL; the screen shakes while its low 7 bits are set */
     struct ShakeTimer shake; /* SHAKE_TIMING, SHAKE_PERIOD */
 };
 

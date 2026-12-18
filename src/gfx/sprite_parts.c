@@ -773,7 +773,6 @@ u32 draw_parts_rec6(struct OamNode *node, struct RecObj *obj,
                     u32 **stream, s32 count, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr)
 {
     struct FlipBits { u8 lo2 : 2; u8 b23 : 2; u8 b4 : 1; u8 rest : 3; } __attribute__((packed));
-    struct Prio4 { u8 p0 : 2; u8 p1 : 2; u8 p2 : 2; u8 p3 : 2; } __attribute__((packed));
     u16 pal[16];
     u8 prioTab[4];
     u16 *slot = pal;
@@ -1375,7 +1374,6 @@ u32 draw_parts_rec4(struct OamNode *node, struct RecObj *obj,
    object's affine slots shared through slotTable. Returns the next free OAM node. */
 u32 draw_parts_one_pal(struct OamNode *node, struct RecObj *obj, u32 **stream, s32 count, u8 *tilePtr, s8 *slotTable, u32 slotNext, u8 *ctr)
 {
-    struct Prio4 { u8 p0 : 2; u8 p1 : 2; u8 p2 : 2; u8 p3 : 2; } __attribute__((packed));
     s32 palBits;
     s32 mode;
     s32 prio;

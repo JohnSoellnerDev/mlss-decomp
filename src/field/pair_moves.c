@@ -163,14 +163,6 @@ struct BitsMid246
     u8 hi : 3;
 };
 
-/* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */
-struct Input24Half
-{
-    u32 lo : 7;
-    u32 b7 : 2;
-    u32 hi : 7;
-} __attribute__((packed, aligned(2)));
-
 
 enum MoveKind
 {
@@ -408,8 +400,8 @@ void pair_state_step(struct PairObj *obj)
             {
                 struct PairFrames *frames = (struct PairFrames *)ledger->frames;
 
-                if (frames->byte0 != 7)
-                    ((struct Lo7Bits *)&frames->byte16)->lo7 |= 1;
+                if (frames->count != 7)
+                    frames->lo16 |= 1;
             }
         }
         slot = &obj->subB;
@@ -563,12 +555,12 @@ void pair_switch_active_part(struct PairObj *obj, struct PairSub *sub)
     obj_set_sprite_link((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
     obj->entryIdx26A = sub->entryIndex33E;
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    ((struct PairFrames *)sub->frames)->byte0 = 9;
+    ((struct PairFrames *)sub->frames)->count = 9;
     sub->state4 = 0x46;
     sub->flags351 |= 0x40;
     if ((obj->flags208 & 0x10) != 0)
     {
-        ((struct PairFrames *)sub->partner->frames)->byte0 = 9;
+        ((struct PairFrames *)sub->partner->frames)->count = 9;
         sub->partner->flags351 |= 0x40;
     }
     ((struct BitsB4 *)&sub->flags35B)->bit4 = 0;
@@ -687,8 +679,8 @@ void pair_b_jump_onto_a_51(struct PairObj *obj)
     obj->relY = (u16)obj->pixY - (*slotA)->posY / 0x100;
     framesB = (struct PairFrames *)(*slotB)->frames;
     framesA = (struct PairFrames *)(*slotA)->frames;
-    framesA->byte0 = 10;
-    framesB->byte0 = 10;
+    framesA->count = 10;
+    framesB->count = 10;
     subB = *slotB;
     subA = *slotA;
     subA->state4 = 0x51;
@@ -832,8 +824,8 @@ void pair_state_a_49_4c(struct PairObj *obj)
             framesB = (struct PairFrames *)(*slotB)->frames;
             slotA = &obj->subA;
             framesA = (struct PairFrames *)(*slotA)->frames;
-            framesA->byte0 = 0;
-            framesB->byte0 = 0;
+            framesA->count = 0;
+            framesB->count = 0;
             subB = *slotB;
             subA = *slotA;
             subA->state4 = 0;
@@ -1039,7 +1031,7 @@ void pair_b_state_step(struct PairObj *obj)
         }
         keys = obj->keysD0;
         slotB = &obj->subB;
-        if (*keys & ((struct PairFrames *)(*slotB)->frames)->half4)
+        if (*keys & ((struct PairFrames *)(*slotB)->frames)->keys)
             break;
         subB = *slotB;
         if ((s8)subB->field355 <= 0x3B)
@@ -1242,8 +1234,8 @@ void pair_b_state_step(struct PairObj *obj)
             framesB = (struct PairFrames *)(*slotB4)->frames;
             slotA2 = &obj->subA;
             framesA = (struct PairFrames *)(*slotA2)->frames;
-            framesA->byte0 = 9;
-            framesB->byte0 = 9;
+            framesA->count = 9;
+            framesB->count = 9;
             subB1 = *slotB4;
             subA = *slotA2;
             subA->state4 = 0;

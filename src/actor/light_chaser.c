@@ -218,7 +218,9 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
     }
     return 0;
 }
-struct ModeBits {
+
+/* gGameMode read as the signed level in its low 5 bits */
+struct GameModeLevel {
     s8 mode : 5;
 };
 
@@ -245,7 +247,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     obj->kind = kind;
     obj_create_sprite(obj, 0);
     obj->overlay = NULL;
-    if (((struct ModeBits *)gGameMode)->mode > 5) {
+    if (((struct GameModeLevel *)gGameMode)->mode > 5) {
         obj_set_sprite_kind(obj, 0x3B);
         return obj;
     }

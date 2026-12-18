@@ -232,9 +232,9 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->unk29 = -1;
     ((struct ByteBits *)&obj->flags20C)->b0 = 1;
     ((struct Flags20EBits *)&obj->flags20E)->mid3 = 1;
-    ((struct ByteBits *)&obj->flags20F)->bit1 = 1;
+    ((struct ByteBits *)&obj->flags20F)->b1 = 1;
     ((struct ByteBits *)&obj->flags210)->b0 = 0;
-    ((struct ByteBits *)&obj->flags210)->bit1 = 1;
+    ((struct ByteBits *)&obj->flags210)->b1 = 1;
     ((struct ByteBits *)&obj->flags210)->b2 = 1;
     ((struct ByteBits *)&obj->flags210)->b3 = 1;
     ((struct ByteBits *)&obj->flags210)->b6 = 1;

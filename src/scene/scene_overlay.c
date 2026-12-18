@@ -43,19 +43,6 @@
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 
-/* One flag byte, bit by bit (gSys 0x88A-0x88C, TextboxObj.unk1C, the window byte at unk40) */
-struct FlagBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 /* How a bro shows on the Game Over screen: 8 bytes per bro at +0x78 of the party data
    (gParty, or the copy in a save slot). */
 struct OverlayBroLook
@@ -152,7 +139,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     frame_update();
     choice = gStyleRecordPtrs[style];
     sys = (u8 *)&gSys;
-    ((struct FlagBits *)&sys[0x889])->b0 = 0;
+    ((struct ByteBits *)&sys[0x889])->b0 = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
     obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl << 28) >> 30].data[4] : NULL;
     obj->style35 = style;

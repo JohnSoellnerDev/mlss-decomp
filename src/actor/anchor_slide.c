@@ -475,7 +475,7 @@ void spawn_orbit_chain(struct Actor *obj)
     s32 *cParamA0;
     s32 *cParamA4;
     s32 *cCount;
-    struct ModeBits { u8 b0 : 1; u8 mode : 2; u8 rest : 5; };
+    struct ModeLowBits { u8 b0 : 1; u8 mode : 2; u8 rest : 5; }; /* Actor.mode bits 1-2 */
 
     if (!(obj->sprite->flags.byte & 8))
         return;
@@ -510,7 +510,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c->dy = 0;
     c->dh = 0;
     c->drawGroup = obj->drawGroup;
-    ((struct ModeBits *)&c->mode)->mode = 3;
+    ((struct ModeLowBits *)&c->mode)->mode = 3;
     c->owner = obj->owner;
     link = &c->nodes;
     c->node = sprite_node_take();
@@ -539,7 +539,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->dy = 0;
     d->dh = 0;
     d->drawGroup = obj->drawGroup;
-    ((struct ModeBits *)&d->mode)->mode = 3;
+    ((struct ModeLowBits *)&d->mode)->mode = 3;
     d->owner = obj->owner;
     link = &d->nodes;
     d->node = sprite_node_take();

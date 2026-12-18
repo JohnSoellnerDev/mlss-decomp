@@ -35,6 +35,8 @@
 #include "struct/sub_table338.h"
 #include "struct/gfx_task.h"
 #include "struct/io_shadow.h"
+#include "struct/byte_bits.h"
+
 
 struct PairSub
 {
@@ -114,19 +116,6 @@ struct EntryIndex7
 {
     s8 idx : 7;
     u8 rest : 1;
-} __attribute__((packed));
-
-/* A byte of flags, bit by bit. */
-struct ByteBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
 } __attribute__((packed));
 
 /* PairObj.field2A9: bits 2-4 pick the sound in a gSlotValueTable row. */

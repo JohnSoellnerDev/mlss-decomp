@@ -26,21 +26,7 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "globals.h"
-
-struct PairFrames
-{
-    u8 count;
-    u8 filler1;
-    u8 frame;
-    u8 filler3;
-    u16 keys4;
-    u8 filler6[0x10 - 0x6];
-    u8 cnt10;
-    u8 cnt11;
-    u8 filler12[0x16 - 0x12];
-    u8 lo16 : 7;
-    u8 bit16_7 : 1;
-};
+#include "struct/pair_frames.h"
 
 struct PairMethod
 {
@@ -913,7 +899,7 @@ void step_pair_member(struct PairObj *obj, struct PairSub *sub)
                     obj_load_record((struct RecObj *)sub->ctl36C, pair->rec, 0, (void (*)(void *, s32))0, 0);
             }
         }
-        if (*obj->keysD0 & sub->frames->keys4)
+        if (*obj->keysD0 & sub->frames->keys)
             break;
         if (sub->field355 <= 0x3B)
         {

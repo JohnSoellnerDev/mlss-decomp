@@ -216,8 +216,8 @@ void pair_begin_state_6c(struct PairObj *obj)
     pair_start_anim(obj);
     {
         struct PairFrames *fb = obj->subB->frames;
-        obj->subA->frames->byte0 = 0xC;
-        fb->byte0 = 0xC;
+        obj->subA->frames->count = 0xC;
+        fb->count = 0xC;
     }
     {
         struct PairSub *b = obj->subB;
@@ -463,7 +463,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
             u16 *keys = obj->keysD0;
             struct PairSub **slotB = &obj->subB;
 
-            if (*keys & (*slotB)->frames->half4)
+            if (*keys & (*slotB)->frames->keys)
                 break;
             if ((s16)obj->timer26E < 60)
             {
@@ -760,7 +760,7 @@ void pair_state_6c_76_step(struct PairObj *obj)
                     if (i == 0)
                         mode = 1;
                 }
-                if (*obj->keysD0 & obj->subA->frames->half4)
+                if (*obj->keysD0 & obj->subA->frames->keys)
                     mode = 1;
             }
         }
@@ -938,8 +938,8 @@ void pair_state_6c_76_step(struct PairObj *obj)
                 {
                     struct PairFrames *fb = obj->subB->frames;
 
-                    obj->subA->frames->byte0 = 0;
-                    fb->byte0 = 0;
+                    obj->subA->frames->count = 0;
+                    fb->count = 0;
                 }
                 {
                     struct PairSub *b = obj->subB;

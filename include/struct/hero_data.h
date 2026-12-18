@@ -7,7 +7,8 @@ struct HeroData
 {
     struct ActorPart *first;
     u8 filler4[0xD8 - 0x4];
-    s32 targetX; /* home position (where place_part_in_slot put it), 1/256 pixels */
+    s32 targetX; /* home position (where place_part_in_slot put it), 1/256 pixels; drop_to_focus: the x it
+                    flies back in to and stops at */
     s32 targetY; /* drop_to_focus: the y it flies back in at */
     s32 targetH;
     struct HeroExt *ext;
@@ -26,7 +27,8 @@ struct HeroData
     s16 unk106;
     s16 unk108;
     u8 filler10A[0x110 - 0x10A];
-    u8 flags110;
+    u8 unk110 : 5;
+    u8 unk110_5 : 3;
     u8 flags111; /* bit 1: damage that would defeat it doesn't (see script/slot_cmds.c) */
     u8 filler112[0x114 - 0x112];
     u32 poseValue;

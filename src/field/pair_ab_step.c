@@ -168,14 +168,6 @@ struct PairObj
     void *map304;
 };
 
-/* PairSub halfword 0x24 (input bits): a two-bit field at bit 7 */
-struct Input24Half
-{
-    u32 lo : 7;
-    u32 b7 : 2;
-    u32 hi : 7;
-} __attribute__((packed, aligned(2)));
-
 /* Party counters read by the pair moves. */
 struct PartyCounts
 {
@@ -258,8 +250,8 @@ void pair_ab_jump_start(struct PairObj *obj)
     }
     {
         struct PairFrames *fm = mover->frames;
-        other->frames->byte0 = 0xB;
-        fm->byte0 = 0xB;
+        other->frames->count = 0xB;
+        fm->count = 0xB;
     }
     ((struct Bit6 *)&other->flags351)->bit6 = 1;
     ((struct Bit6 *)&mover->flags351)->bit6 = 1;
@@ -903,8 +895,8 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 obj_finish_move_step((struct FieldObj *)mover);
                 {
                     struct PairFrames *fm = mover->frames;
-                    partner->frames->byte0 = 0;
-                    fm->byte0 = 0;
+                    partner->frames->count = 0;
+                    fm->count = 0;
                 }
                 partner->state4 = 0;
                 mover->state4 = 0;

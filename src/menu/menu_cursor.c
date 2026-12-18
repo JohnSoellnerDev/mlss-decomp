@@ -655,7 +655,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             if (gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].kind == 0xA)
             {
                 /* the reel: stop at a stat that is not maxed out yet */
-                if (!parent->sameArea && (s8)parent->side == obj->mark196)
+                if (!parent->flags208.bits.sameArea && (s8)parent->flags208.bits.side == obj->mark196)
                 {
                     obj->pick199 = 0xFF;
                 }
@@ -689,9 +689,9 @@ u8 menu_reel_state1(struct WindowObj *obj)
             }
 
             obj->pick199 = 0xFF;
-            if (!parent->sameArea)
+            if (!parent->flags208.bits.sameArea)
             {
-                if ((s8)parent->side == obj->mark196
+                if ((s8)parent->flags208.bits.side == obj->mark196
                     && (u8)text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], obj->mark196, obj->pick199) == 1)
                     result = 1;
             }
@@ -788,15 +788,15 @@ u8 menu_reel_state1(struct WindowObj *obj)
         u32 savedHp = 0;
         u32 side;
 
-        if (!parent->sameArea)
+        if (!parent->flags208.bits.sameArea)
         {
-            savedHp = gParty->bro[(side = parent->side) ^ 1].hp;
+            savedHp = gParty->bro[(side = parent->flags208.bits.side) ^ 1].hp;
             gParty->bro[side ^ 1].hp = aPlace;
         }
         obj->mark196 = text_slot_status(obj->list8C[obj->symbol18B[obj->place194]]);
         if (!(gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].flags4 & 1))
             obj->mark196 |= 0xFF;
-        if (gParty->bro[(side = parent->side) ^ 1].hp == 0)
+        if (gParty->bro[(side = parent->flags208.bits.side) ^ 1].hp == 0)
             gParty->bro[side ^ 1].hp = savedHp;
         if (obj->mark196 == 0xFF)
         {
@@ -805,9 +805,9 @@ u8 menu_reel_state1(struct WindowObj *obj)
         }
         if (obj->mark196 == 0xFD)
         {
-            if (!parent->sameArea)
+            if (!parent->flags208.bits.sameArea)
             {
-                obj->mark196 = parent->side;
+                obj->mark196 = parent->flags208.bits.side;
                 obj->sprite30->x = icons.image[obj->mark196];
                 obj->sprite30->y = 0x5D;
             }
@@ -969,7 +969,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 tables[0] = obj->textDE;
                 tables[1] = obj->text10C;
                 tables[2] = obj->text138;
-                if (!parent->sameArea && (s8)parent->side != obj->side19F)
+                if (!parent->flags208.bits.sameArea && (s8)parent->flags208.bits.side != obj->side19F)
                 {
                     set_slot_value(0x50, -1);
                 }
@@ -1123,9 +1123,9 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
         {
             if (obj->side19F == 1)
             {
-                if (!(parent->sameArea || parent->bit6))
+                if (!(parent->flags208.bits.sameArea || parent->flags208.bits.bit6))
                 {
-                    if (!parent->side)
+                    if (!parent->flags208.bits.side)
                         set_slot_value(6, -1);
                     else
                         set_slot_value(0x15, -1);
@@ -1142,9 +1142,9 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             }
             if ((obj->keys180->newKeys2 & 0x300) && obj->side19F == 0)
             {
-                if (!(parent->sameArea || parent->bit6))
+                if (!(parent->flags208.bits.sameArea || parent->flags208.bits.bit6))
                 {
-                    if (!parent->side)
+                    if (!parent->flags208.bits.side)
                         set_slot_value(3, -1);
                     else
                         set_slot_value(0x19, -1);

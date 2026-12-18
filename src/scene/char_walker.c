@@ -10,7 +10,8 @@
 #include "globals.h"
 
 
-struct TrackObj {
+/* A transition object that matches hero A's speed (obj_track_char_a): unk14 is its speed, unk38 its state. */
+struct CharTracker {
     u8 filler0[4];
     u32 unk04;
     u8 filler8[0xC];
@@ -125,10 +126,10 @@ check_stopped:
     }
 }
 
-/* Follows hero A for a TrackObj. State 0 waits until the hero starts moving; state 1 speeds the
+/* Follows hero A for a CharTracker. State 0 waits until the hero starts moving; state 1 speeds the
    object up by 2 a frame toward the hero's speed, and once the hero stops and the object is close
    enough behind it goes to state 2, which resets the speed and waits again. */
-void obj_track_char_a(struct TrackObj *obj)
+void obj_track_char_a(struct CharTracker *obj)
 {
     struct CharObj *hero;
     u16 heroSpeed;

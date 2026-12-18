@@ -986,7 +986,7 @@ extern const u16 gSpriteKeyTable[];
  * get their pair mode reset first. The record is released afterwards. */
 void draw_entity_sprite(struct SceneObj *obj)
 {
-    struct SpriteRec
+    struct EntitySpriteRec
     {
         u8 filler0[4];
         u16 mode : 1;
@@ -1022,8 +1022,8 @@ void draw_entity_sprite(struct SceneObj *obj)
             posY = obj->unk2D4;
             break;
         }
-        posX += ((struct SpriteRec *)obj->sub0E4)->tileX << 12;
-        posY += ((struct SpriteRec *)obj->sub0E4)->tileY << 12;
+        posX += ((struct EntitySpriteRec *)obj->sub0E4)->tileX << 12;
+        posY += ((struct EntitySpriteRec *)obj->sub0E4)->tileY << 12;
     }
     else
     {
@@ -1038,8 +1038,8 @@ void draw_entity_sprite(struct SceneObj *obj)
             break;
         }
     }
-    obj_reinit(obj, ((struct SpriteRec *)obj->sub0E4)->id, ((struct SpriteRec *)obj->sub0E4)->flag,
-               ((struct SpriteRec *)obj->sub0E4)->dir, posX, posY, ((struct SpriteRec *)obj->sub0E4)->bit5 == 0 ? -1 : -2,
+    obj_reinit(obj, ((struct EntitySpriteRec *)obj->sub0E4)->id, ((struct EntitySpriteRec *)obj->sub0E4)->flag,
+               ((struct EntitySpriteRec *)obj->sub0E4)->dir, posX, posY, ((struct EntitySpriteRec *)obj->sub0E4)->bit5 == 0 ? -1 : -2,
                obj->sub200->unk18 > 0x1E00 ? 0x1E00 : obj->sub200->unk18, 0, -3, (u8)1);
     obj->sub0E4 = 0;
 }

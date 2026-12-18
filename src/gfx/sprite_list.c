@@ -761,6 +761,8 @@ struct SlotHead
     struct SlotMove *move;
 };
 
+/* The state byte of a sprite entry (SpriteEntry.state, PoolObj.flags76): its mode in bits 1-2
+   (2 and 4 are counted in gWorld), its kind in bits 3-5. */
 struct StateBits
 {
     u8 bit0 : 1;

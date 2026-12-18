@@ -14,9 +14,8 @@
 #include "struct/cell.h"
 #include "struct/bit2_byte.h"
 #include "struct/bits33_e.h"
-#include "struct/flag_bits.h"
+#include "struct/byte_bits.h"
 #include "struct/behavior.h"
-#include "struct/state_bits.h"
 #include "system/ram_routines.h"
 #include "actor/companion_ai.h"
 #include "field/obj_flags.h"
@@ -2797,7 +2796,7 @@ void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *s
    and goes on to ai_choose_move_target. */
 void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot)
 {
-    struct FlagBits *done;
+    struct ByteBits *done;
     u8 moving;
     u8 doneFlags;
     u32 doneA;
@@ -2810,11 +2809,11 @@ void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot)
         obj->flags1D6.bits.bit2 = 1;
     }
     moving = obj_flags_2b5_c0_set((struct FieldObj *)obj);
-    done = (struct FlagBits *)&obj->flags1D6.byte;
+    done = (struct ByteBits *)&obj->flags1D6.byte;
     if (moving == 0)
     {
         obj_clear_flags_2b5_c0((struct FieldObj *)obj);
-        done->bit3 = 1;
+        done->b3 = 1;
     }
     doneFlags = obj->flags1D6.byte;
     doneA = ((u32)doneFlags << 29) >> 31;
@@ -2825,8 +2824,8 @@ void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot)
         obj->flags20C.bits.bit6 = 1;
         obj->flags20C.bits.bit7 = 1;
         obj->flags20D.bits.bit2 = 1;
-        done->bit3 = 0;
-        done->bit2 = 0;
+        done->b3 = 0;
+        done->b2 = 0;
         obj->size272 = 0xE00;
         obj->size274 = 0x100;
         obj->size276 = 0x800;

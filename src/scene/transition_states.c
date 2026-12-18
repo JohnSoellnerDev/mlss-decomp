@@ -2236,7 +2236,7 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileObj *view, 
         goto call_fn3c;
     }
     obj_state_load_step((struct StateObj *)obj);
-    obj_track_char_a((struct TrackObj *)obj);
+    obj_track_char_a((struct CharTracker *)obj);
     obj->unk14.half = obj->unk14.half + obj->unk1C.uhalf;
     step = (s16)speed;
     obj->unk18.half = step + obj->unk18.half;

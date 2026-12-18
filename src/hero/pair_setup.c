@@ -892,18 +892,19 @@ void follow_focus_x(struct Actor *body)
     }
 }
 
+/* Actor.flags as follow_focus_wait sees it: bit 5 is set once the hop's progress is done. */
+struct FollowFlagBits
+{
+    u8 unk0 : 5;
+    u8 progressDone : 1;
+    u8 unk6 : 2;
+};
+
 // Hero state when a push is knocked back: frees the hero's parts, plays the knock-back action 3 and
 // starts the hop's progress window (0 to 0x4000 in data->unk108 + 100 - level frames, or at once when
 // that is 0). Picks 2-4 falling particles for follow_focus_wait, which runs the hop.
 void prepare_follow_focus(struct Actor *body)
 {
-    struct FollowFlagBits
-    {
-        u8 unk0 : 5;
-        u8 progressDone : 1;
-        u8 unk6 : 2;
-    };
-
     obj_free_parts((struct SpriteObj *)body);
     if (body == &gWorld->slots[HERO_SLOT_A]->body)
     {
@@ -1000,13 +1001,6 @@ void follow_focus_wait(struct Actor *body)
  * to follow_focus_end. */
 void set_follow_handle(struct Actor *body)
 {
-    struct FollowFlagBits
-    {
-        u8 unk0 : 5;
-        u8 bit5 : 1;
-        u8 unk6 : 2;
-    };
-
     if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
     {
         s32 target = ((struct HeroData *)body->part)->unk108 + 0x64;
@@ -1015,7 +1009,7 @@ void set_follow_handle(struct Actor *body)
             ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, target - (s16)body->unk1E)
             : 0x4000;
         body->progress = 0;
-        ((struct FollowFlagBits *)&body->flags)->bit5 = 0;
+        ((struct FollowFlagBits *)&body->flags)->progressDone = 0;
     }
     body->state = (void (*)(struct Actor *))follow_focus_end;
 }

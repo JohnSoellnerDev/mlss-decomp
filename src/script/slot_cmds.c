@@ -1957,7 +1957,7 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
  * A negative length is made positive; the frames per swing are length / amplitude. */
 u32 cmd_set_ctx_fields(struct Owner *owner, u8 *unused, s32 *args)
 {
-    owner->unk2C->shakeCtrl.vertical = *args++;
+    owner->unk2C->shakeCtrl.bits.vertical = *args++;
     if (*args < 0)
     {
         *args = -*args;
@@ -1965,8 +1965,8 @@ u32 cmd_set_ctx_fields(struct Owner *owner, u8 *unused, s32 *args)
     owner->unk2C->shake.timer = owner->unk2C->shake.period = args[0] / args[1];
     args++;
     owner->unk2C->shake.amplitude = *args++;
-    owner->unk2C->shakeCtrl.swings = *args;
-    owner->unk2C->shakeCtrl.stop = 2;
+    owner->unk2C->shakeCtrl.bits.swings = *args;
+    owner->unk2C->shakeCtrl.bits.stop = 2;
     return 1;
 }
 

@@ -35,16 +35,7 @@
 #include "struct/world_slot_table.h"
 #include "struct/work_rec.h"
 #include "struct/level_exp.h"
-
-struct OwnerState
-{
-    u8 filler0[0x1788];
-    u32 flags1788;
-    u8 filler178C[0x1798 - 0x178C];
-    u32 flags1798;
-    u8 filler179C[0x179D - 0x179C];
-    u8 state179D;
-};
+#include "struct/owner_state.h"
 
 struct RingEntry
 {
@@ -1108,9 +1099,9 @@ u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
 
 u32 owner_state_copy(struct Owner *owner, struct CopyNode *node)
 {
-    /* Copy step: while the owner's state is busy (low 7 bits of state179D set), the node takes its saved
+    /* Copy step: while the owner's state is busy (low 7 bits of shakeCtrl set), the node takes its saved
      * value (unk14) and the copy waits (returns 0); otherwise returns 1 to go on. */
-    if ((owner->unk2C->state179D & 0x7F) != 0)
+    if ((owner->unk2C->shakeCtrl.byte & 0x7F) != 0)
     {
         node->unk0 = node->unk14;
         return 0;
@@ -1118,16 +1109,10 @@ u32 owner_state_copy(struct Owner *owner, struct CopyNode *node)
     return 1;
 }
 
-struct StateBits
-{
-    u8 lo2 : 2;
-    u8 hi6 : 6;
-};
-
-/* Marks the owner's state as busy: sets the low 2 bits of state179D to 1, which owner_state_copy waits on. Returns 1. */
+/* Marks the owner's state as busy: sets shakeCtrl.stop to 1, which owner_state_copy waits on. Returns 1. */
 u32 owner_state_set(struct Owner *owner)
 {
-    ((struct StateBits *)&owner->unk2C->state179D)->lo2 = 1;
+    owner->unk2C->shakeCtrl.bits.stop = 1;
     return 1;
 }
 /* Script command: spawns effect args[1] at the position of slot args[0] plus the offsets args[2..4] (in pixels).

@@ -72,7 +72,8 @@ struct WorldFlagsBits
 {
     u8 bit0 : 1;
     u8 bit1 : 1;
-    u8 : 6;
+    u8 heroDone : 2; /* a bit per hero (1: A, 2: B) whose part has run this frame (update_active_objs) */
+    u8 : 4;
 } __attribute__((packed));
 
 union WorldFlagsByte

@@ -14,7 +14,7 @@ struct Attr1F
     u8 f6 : 2;
 } __attribute__((packed));
 
-/* SpriteObj.flags1F as bits */
+/* SpriteObj.flags1F as bits; lo2 and b23 are two 2-bit layer levels (sync_levels_with_list) */
 struct SpriteObjFlags1FBits
 {
     u8 lo2 : 2;

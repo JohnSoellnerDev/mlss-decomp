@@ -26,6 +26,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "struct/byte_bits.h"
 
 
 struct FramePos
@@ -1811,19 +1812,6 @@ struct SaveTextbox
     u32 rest3E : 16;
 };
 
-/* One flag byte, bit by bit (gSys 0x88A-0x88C, TextboxObj.unk1C, the window byte at unk40) */
-struct FlagBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
-
 extern const u8 gTagSceneKind[];
 /* One frame of a text box: state 0 is the open box (A or left/right answers the prompt), 1 is the answer box, 2 writes the save block and moves the window, 3-4 wait and close, 5 frees the box and starts the next scene. */
 void textbox_step(struct TextboxObj *obj)
@@ -1841,7 +1829,7 @@ void textbox_step(struct TextboxObj *obj)
             {
                 dma_copy_or_queue((u8 *)obj->unk24 + CHANNEL_SLICE, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
                 dma_copy_or_queue((u8 *)obj->unk28 + MAP_BYTES, (void *)0x06002000, MAP_BYTES, 0, 0x20);
-                ((struct FlagBits *)&obj->unk1C)->b0 = 1;
+                ((struct ByteBits *)&obj->unk1C)->b0 = 1;
                 textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 2], gLangBoxSize[gSys.lang * 10 + 3]);
                 ((u16 *)*(void **)obj->unk48)[1] = 0x62;
                 obj->state = 1;
@@ -1850,7 +1838,7 @@ void textbox_step(struct TextboxObj *obj)
         else if (gSys.keys[0].pressed & KEY_A)
         {
             gBgRequestPtr->win0On = 1;
-            ((struct FlagBits *)&obj->unk40)->b0 = 1;
+            ((struct ByteBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
             if (obj->unk1C & 1)
@@ -1858,7 +1846,7 @@ void textbox_step(struct TextboxObj *obj)
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
-            ((struct FlagBits *)&obj->unk1C)->b0 ^= 1;
+            ((struct ByteBits *)&obj->unk1C)->b0 ^= 1;
             set_slot_value(0x5F, 0xFFFFFFFF);
         }
         spriteAttr = *(u16 **)obj->unk48;
@@ -1887,7 +1875,7 @@ void textbox_step(struct TextboxObj *obj)
         else if (gSys.keys[0].pressed & KEY_A)
         {
             gBgRequestPtr->win0On = 1;
-            ((struct FlagBits *)&obj->unk40)->b0 = 1;
+            ((struct ByteBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
             set_slot_value(0x60, 0xFFFFFFFF);
             if (obj->unk1C & 1)
@@ -1895,7 +1883,7 @@ void textbox_step(struct TextboxObj *obj)
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
-            ((struct FlagBits *)&obj->unk1C)->b0 ^= 1;
+            ((struct ByteBits *)&obj->unk1C)->b0 ^= 1;
             set_slot_value(0x5F, 0xFFFFFFFF);
         }
         spriteAttr = *(u16 **)obj->unk48;
@@ -1979,7 +1967,7 @@ void textbox_step(struct TextboxObj *obj)
             gBgRequestPtr->outBg0 = 0;
             gBgRequestPtr->outBg1 = 0;
             gBgRequestPtr->outBg2 = 0;
-            ((struct FlagBits *)&obj->unk40)->b0 = 1;
+            ((struct ByteBits *)&obj->unk40)->b0 = 1;
             ((s8 *)&obj->unk40)[1] = 7;
             obj->state = 5;
         }

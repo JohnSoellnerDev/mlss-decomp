@@ -1488,7 +1488,7 @@ struct WorldView
     u8 filler27C[0x2BD - 0x27C];
     u8 mode2BD;
     u8 b2BE; /* bit 6: the command was confirmed */
-    u8 b2BF; /* bits 6-7: the level picked for sel348 (struct LevelBits) */
+    u8 b2BF; /* bits 6-7: the level picked for sel348 */
     u8 b2C0;
     u8 flags2C1;
     u8 cmd2C2[2][3]; /* the command being chosen, per mode346 column */

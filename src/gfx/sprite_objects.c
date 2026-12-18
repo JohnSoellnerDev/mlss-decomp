@@ -85,13 +85,6 @@ struct PartIndexBits
     u8 high : 5;
 } __attribute__((packed));
 
-struct LevelBits
-{
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 hi4 : 4;
-} __attribute__((packed));
-
 /* SpriteObj + 0x78 (draw_obj_pose): bit 0 blocks the number popup, bit 2 the pose; bits 1 and 3
    are copied down into them at the end of each draw. */
 struct ObjDrawBits
@@ -1165,7 +1158,7 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
                 levelBit = 1;
             else
                 levelBit = 2;
-            if (((struct LevelBits *)&gWorld->flags.byte)->mid2 & levelBit)
+            if (gWorld->flags.bits.heroDone & levelBit)
                 return;
             handlerResult = handler(owner, part, frames);
             if (handlerResult == -1)
@@ -1196,7 +1189,7 @@ void obj_run_part(struct SpriteObj *obj, struct SpritePart *part)
                         cur = next;
                     } while (cur != NULL);
                 }
-                ((struct LevelBits *)&gWorld->flags.byte)->mid2 |= levelBit;
+                gWorld->flags.bits.heroDone |= levelBit;
             }
             if (handlerResult <= 0)
             {
@@ -1280,7 +1273,7 @@ none:
     return 0;
 }
 
-/* Clears World.levelD's middle bits, then runs every object on the active list against slot A's
+/* Clears World.flags' heroDone bits, then runs every object on the active list against slot A's
  * and slot B's part while that slot is in play (mode 1): through the slot's linked object when it
  * is in play too and obj_try_run_part takes it, else on the slot's own part. */
 void update_active_objs(void)
@@ -1290,7 +1283,7 @@ void update_active_objs(void)
     struct ObjSlot *slot;
     struct SpriteObj *link;
 
-    ((struct LevelBits *)&gWorld->flags.byte)->mid2 = 0;
+    gWorld->flags.bits.heroDone = 0;
     obj = gWorld->objs;
     while (obj != NULL)
     {

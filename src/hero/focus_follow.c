@@ -25,6 +25,7 @@
 #include "globals.h"
 #include "struct/child_node.h"
 #include "struct/child_list.h"
+#include "struct/hero_data.h"
 
 
 
@@ -37,20 +38,6 @@ struct TileNode
     s32 x;
     s32 y;
     s32 z;
-};
-
-struct HeroData
-{
-    struct ActorPart *first;
-    u8 filler4[0xD8 - 0x04];
-    s32 unkD8; /* drop_to_focus: the x it flies back in to and stops at */
-    s32 unkDC; /* drop_to_focus: the y it flies back in at */
-    u8 filler0E0[0x106 - 0xE0];
-    s16 unk106;
-    s16 unk108;
-    u8 filler10A[0x110 - 0x10A];
-    u8 unk110 : 5;
-    u8 unk110_5 : 3;
 };
 
 struct HeroFlag0Bits
@@ -700,7 +687,7 @@ void drop_to_focus(struct Actor *body)
     if ((s16)body->sprite->x < -0x30)
     {
         body->posX = ((s32)(s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
-        body->posY = ((struct HeroData *)body->part)->unkDC;
+        body->posY = ((struct HeroData *)body->part)->targetY;
         /* the parts form a ring that ends at the body's own record */
         node = ((struct HeroData *)body->part)->first;
         zero = 0;
@@ -721,9 +708,9 @@ void drop_to_focus(struct Actor *body)
             node = node->link;
         }
     }
-    if (body->baseX >= ((struct HeroData *)body->part)->unkD8)
+    if (body->baseX >= ((struct HeroData *)body->part)->targetX)
     {
-        stopX = ((struct HeroData *)body->part)->unkD8;
+        stopX = ((struct HeroData *)body->part)->targetX;
         if (stopX >= body->posX)
         {
             body->posX = stopX;
@@ -862,7 +849,7 @@ void drop_to_focus_b(struct Actor *body)
     if ((s16)body->sprite->x < -0x30)
     {
         body->posX = ((s32)(s16)obj_last_x(gWorld->focus24C) << 8) + (0x120 << 8);
-        body->posY = ((struct HeroData *)body->part)->unkDC;
+        body->posY = ((struct HeroData *)body->part)->targetY;
         /* the parts form a ring that ends at the body's own record */
         node = ((struct HeroData *)body->part)->first;
         zero = 0;
@@ -883,9 +870,9 @@ void drop_to_focus_b(struct Actor *body)
             node = node->link;
         }
     }
-    if (body->baseX >= ((struct HeroData *)body->part)->unkD8)
+    if (body->baseX >= ((struct HeroData *)body->part)->targetX)
     {
-        stopX = ((struct HeroData *)body->part)->unkD8;
+        stopX = ((struct HeroData *)body->part)->targetX;
         if (stopX >= body->posX)
         {
             body->posX = stopX;

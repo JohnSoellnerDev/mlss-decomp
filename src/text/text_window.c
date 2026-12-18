@@ -377,12 +377,6 @@ struct TextPair
     void *unkC;
 };
 
-struct TextLevels
-{
-    u8 base : 4;
-    s8 hi : 4;
-} __attribute__((packed));
-
 #define TEXT_FLAGS(p) ((struct TextFlags *)&(p)->flags)
 
 
@@ -545,7 +539,7 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
         if (!TEXT_FLAGS(&printer)->bit5)
         {
             printer.x = 0;
-            printer.y += ((struct TextLevels *)&printer.unk10)->hi + lineHeight;
+            printer.y += ((struct TextSpacing *)&printer.unk10)->lineGap + lineHeight;
             lineHeight = (**(u32 **)printer.font & 0xF) << 2;
             TEXT_FLAGS(&printer)->bit5 = 1;
         }
@@ -616,7 +610,7 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
                     glyphH = (glyphHeader & 0xF) << 3;
                 if (lineHeight < glyphH)
                     lineHeight = glyphH;
-                printer.x += ((struct TextLevels *)&printer.unk10)->base;
+                printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
                 if (TEXT_FLAGS(&printer)->bit4)
                     printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << TEXT_FLAGS(&printer)->bit1;
                 else

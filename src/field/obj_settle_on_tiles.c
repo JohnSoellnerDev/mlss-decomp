@@ -12,6 +12,7 @@
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_entry_update.h"
 #include "struct/tile.h"
+#include "struct/byte_bits.h"
 
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
@@ -42,18 +43,6 @@ struct LedgeObj
     u8 *seqPtr;
     u8 seqTimer;
 };
-
-struct ByteBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-} __attribute__((packed));
 
 struct SettleObj
 {

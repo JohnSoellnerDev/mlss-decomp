@@ -9,7 +9,7 @@
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/flag_bits.h"
+#include "struct/byte_bits.h"
 #include "struct/flag_bits5.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
@@ -150,7 +150,7 @@ void spawn_child_4046(struct Actor *obj)
                           ((u32)obj->sprite->mirror << 25) >> 31, 1);
         child->child = obj->child;
         obj->child = child;
-        ((struct FlagBits *)&child->flags)->b0 = 1;
+        ((struct ByteBits *)&child->flags)->b0 = 1;
         set_slot_value(0x9D, -1);
         obj->state = (void (*)(struct Actor *))step_start_child_anim;
     }

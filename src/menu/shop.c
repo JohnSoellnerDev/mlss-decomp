@@ -11,6 +11,7 @@
 #include "struct/menu_obj.h"
 #include "struct/menu_sprite.h"
 #include "struct/bro_stats.h"
+#include "struct/menu_parent.h"
 #include "system/link_window.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
@@ -686,12 +687,6 @@ void menu_screen_state_step(struct MenuObj *obj)
 
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */
-struct MenuParent
-{
-    u8 filler0[0x208];
-    u8 flags208; /* bit 2: the bro in front (0 Mario, 1 Luigi); bits 4 and 6: a bro is missing */
-};
-
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH, u8 flipV);
 u32 draw_decimal_sprites(u8 flags, u32 value, u32 oam, s16 x, u16 y, u8 width, s8 palette, s8 spacing);
 u32 draw_party_stats(u32 oam, u8 bro, u8 prevGear, u8 gear, u8 force);
@@ -1065,7 +1060,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             {
                 if (obj->unkC0 & 0x7F)
                 {
-                    u8 flags = parent->flags208;
+                    u8 flags = parent->flags208.byte;
 
                     if (!(flags & 0x50))
                     {
@@ -1081,7 +1076,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 }
                 else
                 {
-                    u8 flags = parent->flags208;
+                    u8 flags = parent->flags208.byte;
 
                     if (!(flags & 0x50))
                     {
@@ -1159,7 +1154,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             {
                 if (obj->unkC0 & 0x7F)
                 {
-                    if (!(parent->flags208 & 0x50))
+                    if (!(parent->flags208.byte & 0x50))
                     {
                         if ((obj->unkC6 & 0x7F) != 1)
                         {
@@ -1175,7 +1170,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 }
                 else
                 {
-                    u8 flags = parent->flags208;
+                    u8 flags = parent->flags208.byte;
 
                     if (!(flags & 0x50)
                         && (gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 >> ((u32)(flags << 29) >> 31)) & 1)
@@ -1224,7 +1219,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 }
                 else
                 {
-                    u8 flags = parent->flags208;
+                    u8 flags = parent->flags208.byte;
 
                     if (!(flags & 0x50) && !(obj->unkC0 & 0x7F)
                         && !((gRowTable[obj->unk40[obj->cursorC4 & 0x7F] & 0x7F].wearers11 >> ((u32)(flags << 29) >> 31)) & 1))

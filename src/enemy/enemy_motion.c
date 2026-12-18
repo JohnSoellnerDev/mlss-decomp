@@ -10,7 +10,7 @@
 #include "struct/record.h"
 #include "struct/obj.h"
 #include "struct/mode_bits.h"
-#include "struct/flag_bits.h"
+#include "struct/byte_bits.h"
 #include "struct/vec3.h"
 #include "struct/sensor_box.h"
 #include "struct/behavior.h"

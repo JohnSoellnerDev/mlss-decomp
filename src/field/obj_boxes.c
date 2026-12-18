@@ -31,15 +31,6 @@ struct Lo4Hi2Byte
     u8 rest : 2;
 };
 
-/* SpriteObj.flags1F as sync_levels_with_list reads it: two 2-bit layer levels, byte-wide. */
-struct LevelBits
-{
-    u8 lo : 2;
-    u8 hi : 2;
-    u8 rest : 4;
-} __attribute__((packed));
-#define SPRITE_LEVELS(sprite) ((struct LevelBits *)&(sprite)->flags1F)
-
 extern u8 *gAttachedSpriteCodePtrTable[];
 
 /* UnitObj.flags20C: bit 0 set while the unit takes part in contacts, bit 5 when it pushes the
@@ -178,17 +169,17 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
              || obj->unk14 + obj->unk18 >= other->unk14 + other->unk18 + other->unk274)
             && !(obj->flags352 & 0x40))
         {
-            if (y - 0x10 < (s16)other->sub->attr1 && SPRITE_LEVELS(obj->sub)->hi > SPRITE_LEVELS(other->sub)->hi)
-                SPRITE_LEVELS(obj->sub)->hi = SPRITE_LEVELS(other->sub)->hi;
+            if (y - 0x10 < (s16)other->sub->attr1 && obj->sub->flags1F.bits.b23 > other->sub->flags1F.bits.b23)
+                obj->sub->flags1F.bits.b23 = other->sub->flags1F.bits.b23;
             if ((s16)obj->sub->attr1 - obj->depth283 < (s16)other->sub->attr1 - 0x10
-                && SPRITE_LEVELS(obj->sub)->lo > SPRITE_LEVELS(other->sub)->lo)
-                SPRITE_LEVELS(obj->sub)->lo = SPRITE_LEVELS(other->sub)->lo;
+                && obj->sub->flags1F.bits.lo2 > other->sub->flags1F.bits.lo2)
+                obj->sub->flags1F.bits.lo2 = other->sub->flags1F.bits.lo2;
             if ((s16)obj->sub->attr1 - 0x10 > (s16)other->sub->attr1
-                && SPRITE_LEVELS(obj->sub)->lo > SPRITE_LEVELS(other->sub)->hi)
-                SPRITE_LEVELS(obj->sub)->lo = SPRITE_LEVELS(other->sub)->hi;
+                && obj->sub->flags1F.bits.lo2 > other->sub->flags1F.bits.b23)
+                obj->sub->flags1F.bits.lo2 = other->sub->flags1F.bits.b23;
             if ((s16)obj->sub->attr1 < (s16)other->sub->attr1
-                && SPRITE_LEVELS(obj->sub)->hi > SPRITE_LEVELS(other->sub)->lo)
-                SPRITE_LEVELS(obj->sub)->hi = SPRITE_LEVELS(other->sub)->lo;
+                && obj->sub->flags1F.bits.b23 > other->sub->flags1F.bits.lo2)
+                obj->sub->flags1F.bits.b23 = other->sub->flags1F.bits.lo2;
             if ((*(u32 *)&obj->bits214 & 0x1E000) == (*(u32 *)&other->bits214 & 0x1E000)
                 && obj->sub->unkE >= other->sub->unkE)
                 obj->sub->unkE = other->sub->unkE - 1;
@@ -196,27 +187,27 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
         else
         {
             if ((s16)other->sub->attr1 - 0x10 < (s16)obj->sub->attr1
-                && SPRITE_LEVELS(other->sub)->hi > SPRITE_LEVELS(obj->sub)->hi)
+                && other->sub->flags1F.bits.b23 > obj->sub->flags1F.bits.b23)
             {
-                SPRITE_LEVELS(other->sub)->hi = SPRITE_LEVELS(obj->sub)->hi;
+                other->sub->flags1F.bits.b23 = obj->sub->flags1F.bits.b23;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((s16)other->sub->attr1 - other->depth283 < (s16)obj->sub->attr1 - 0x10
-                && SPRITE_LEVELS(other->sub)->lo > SPRITE_LEVELS(obj->sub)->lo)
+                && other->sub->flags1F.bits.lo2 > obj->sub->flags1F.bits.lo2)
             {
-                SPRITE_LEVELS(other->sub)->lo = SPRITE_LEVELS(obj->sub)->lo;
+                other->sub->flags1F.bits.lo2 = obj->sub->flags1F.bits.lo2;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((s16)other->sub->attr1 - 0x10 > (s16)obj->sub->attr1
-                && SPRITE_LEVELS(other->sub)->lo > SPRITE_LEVELS(obj->sub)->hi)
+                && other->sub->flags1F.bits.lo2 > obj->sub->flags1F.bits.b23)
             {
-                SPRITE_LEVELS(other->sub)->lo = SPRITE_LEVELS(obj->sub)->hi;
+                other->sub->flags1F.bits.lo2 = obj->sub->flags1F.bits.b23;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((s16)other->sub->attr1 < (s16)obj->sub->attr1
-                && SPRITE_LEVELS(other->sub)->hi > SPRITE_LEVELS(obj->sub)->lo)
+                && other->sub->flags1F.bits.b23 > obj->sub->flags1F.bits.lo2)
             {
-                SPRITE_LEVELS(other->sub)->hi = SPRITE_LEVELS(obj->sub)->lo;
+                other->sub->flags1F.bits.b23 = obj->sub->flags1F.bits.lo2;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((*(u32 *)&other->bits214 & 0x1E000) == (*(u32 *)&obj->bits214 & 0x1E000)

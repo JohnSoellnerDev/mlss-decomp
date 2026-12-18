@@ -291,7 +291,7 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
                 }
             }
         }
-        if (*obj->keys & ((struct PairFrames *)obj->subs[1]->frames)->half4)
+        if (*obj->keys & ((struct PairFrames *)obj->subs[1]->frames)->keys)
             break;
         slotB = &obj->subs[1];
         if (obj->field26E < 0x3C)
@@ -449,8 +449,8 @@ void pair_b_state_90_9f_step(struct PairObj *obj)
             framesB = (struct PairFrames *)(*slotB2)->frames;
             slotA = &obj->subs[0];
             framesA = (struct PairFrames *)(*slotA)->frames;
-            framesA->byte0 = 0;
-            framesB->byte0 = 0;
+            framesA->count = 0;
+            framesB->count = 0;
             subB = *slotB2;
             subA = *slotA;
             subA->state4 = 0;

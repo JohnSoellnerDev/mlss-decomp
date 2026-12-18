@@ -21,13 +21,6 @@ struct SoundVoiceFlags
     u8 hi2 : 2;
 };
 
-/* TextPrinter.levels: command 0x2n sets cur = base + n (at most 14). */
-struct TextLevels
-{
-    u8 base : 4;
-    u8 cur : 4;
-} __attribute__((packed));
-
 /* TextPrinter.flags and .width as one u16 */
 struct TextFlags16
 {
@@ -204,7 +197,7 @@ u32 text_print_char(struct TextPrinter *printer)
             x = (u8)(x + (wadv - adv) / 2);
         glyph_draw((u32 *)printer->unk0, printer->width >> 2, x, printer->y, glyphs, ch, printer->levels >> 4,
                    TEXT_FLAGS(printer)->bit0 | (TEXT_FLAGS(printer)->bit1 << 1));
-        printer->x += ((struct TextLevels *)&printer->unk10)->base;
+        printer->x += ((struct TextSpacing *)&printer->unk10)->charGap;
         if (TEXT_FLAGS(printer)->bit4)
             printer->x += adv << TEXT_FLAGS(printer)->bit1;
         else
@@ -359,7 +352,7 @@ u32 text_measure_line(struct TextPrinter printer)
                 glyphH = (glyphHeader & 0xF) << 3;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
-            printer.x += ((struct TextLevels *)&printer.unk10)->base;
+            printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
             if (TEXT_FLAGS(&printer)->bit4)
             {
                 u32 adv = ((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1;
@@ -456,7 +449,7 @@ u32 text_measure_block(struct TextPrinter printer)
                 glyphH = (hdr & 0xF) << 3;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
-            printer.x += ((struct TextLevels *)&printer.unk10)->base;
+            printer.x += ((struct TextSpacing *)&printer.unk10)->charGap;
             if (TEXT_FLAGS(&printer)->bit4)
                 printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << TEXT_FLAGS(&printer)->bit1;
             else

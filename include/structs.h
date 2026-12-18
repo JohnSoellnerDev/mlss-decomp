@@ -598,6 +598,14 @@ struct Input24Bits
     u32 hi : 15;
 };
 
+/* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */
+struct Input24Half
+{
+    u32 lo : 7;
+    u32 b7 : 2;
+    u32 hi : 7;
+} __attribute__((packed, aligned(2)));
+
 /* The item counts in gParty, indexed by item id. */
 struct ItemCounts
 {
