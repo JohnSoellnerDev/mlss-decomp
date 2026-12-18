@@ -719,7 +719,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     struct FieldVtable *vt;
     u8 *facingTable;
 
-    if ((*(u32 *)((u8 *)obj + 0x20C) & (u32)gUnk_02000001) == (u32)gUnk_02000001)
+    if ((*(u32 *)((u8 *)obj + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
     {
         flags216 = obj->flags216;
         if (!(flags216 & FIELD_FLAG216_NO_UPDATE))
@@ -1023,7 +1023,7 @@ static inline s32 contact_base_z(struct ContactObj *obj)
 }
 
 
-extern u8 gUnk_02001000[];
+extern u8 gFieldObjFlagMask[];
 
 void obj_update_cell_levels(struct ContactObj *obj)
 {
@@ -1041,7 +1041,7 @@ void obj_update_cell_levels(struct ContactObj *obj)
     s32 v;
     u8 *tile;
 
-    if ((*(u32 *)&obj->flags20C & (u32)gUnk_02001000) != (u32)gUnk_02001000)
+    if ((*(u32 *)&obj->flags20C & (u32)gFieldObjFlagMask) != (u32)gFieldObjFlagMask)
         return;
     if (obj->flags216 & 0x20)
         return;
@@ -1148,7 +1148,7 @@ struct OamNode *obj_emit_entry(struct ContactObj *obj, struct OamNode *oam, stru
     s32 prio;
 
     flags = *(u32 *)&obj->flags20C;
-    if ((flags & (u32)gUnk_02000001) != (u32)gUnk_02000001 || (obj->flags216 & 0x20))
+    if ((flags & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow || (obj->flags216 & 0x20))
         return oam;
 
     if ((flags & 0x38000) && (obj->flags20F & 4)

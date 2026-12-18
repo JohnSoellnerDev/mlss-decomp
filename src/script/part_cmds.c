@@ -51,7 +51,7 @@ extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 extern u8 *gCurObj;
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 struct CurFlags28
 {
@@ -406,7 +406,7 @@ u32 cmd_node_stream(struct OwnerObj *obj, u8 *rec)
     }
     while ((u8)node_step((u8 *)obj, rec) == 0)
     {
-        decode_stream_run(rec, args, gUnk_03000FC0, obj->state + 0x1700, obj->state + 0x1794, (u32)(rec + 0xA8));
+        decode_stream_run(rec, args, gSaveData, obj->state + 0x1700, obj->state + 0x1794, (u32)(rec + 0xA8));
         if ((u8)run_node_command((u8 *)obj, rec, args) == 0)
         {
             return 1;

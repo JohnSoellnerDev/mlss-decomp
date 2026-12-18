@@ -14,8 +14,8 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-extern u8 *gUnk_03000FB8;
-extern u8 *gUnk_03000FBC;
+extern u8 *gTextBoxState;
+extern u8 *gTextInsertState;
 extern const u8 gTextObjTag[];
 extern const u8 gTextTableTag[];
 extern const u8 gTextBlockTag[];
@@ -24,7 +24,7 @@ struct FreeListState *build_record_chain(struct FreeListState *state, u32 start,
 void free_text_pair(struct TextPair *pair, u32 flags);
 extern const u16 gTextModeTable[];
 
-/* gUnk_03000FB8: the choice cursor of the text boxes. Its first 6 bytes are the cursor sprite
+/* gTextBoxState: the choice cursor of the text boxes. Its first 6 bytes are the cursor sprite
    emit_box_oam draws (struct BoxEnt in this file). */
 struct TextScratch
 {
@@ -47,9 +47,9 @@ struct TextScratch
     u8 unk32;
 };
 
-#define TEXT_BOX ((struct TextScratch *)gUnk_03000FB8)
+#define TEXT_BOX ((struct TextScratch *)gTextBoxState)
 
-/* gUnk_03000FBC: what the text's insert codes print (flags_vars_setup_bg_layer sets them). */
+/* gTextInsertState: what the text's insert codes print (flags_vars_setup_bg_layer sets them). */
 struct TextVars
 {
     u32 *number;        /* code 0x0F, 0x10: the number */
@@ -57,7 +57,7 @@ struct TextVars
     u32 *compare;       /* code 0x0D: compared with the code's argument */
 };
 
-#define TEXT_VARS ((struct TextVars *)gUnk_03000FBC)
+#define TEXT_VARS ((struct TextVars *)gTextInsertState)
 
 /* One of the 5 text boxes of a TextObj (draw_text_box sets it up); starts with its text printer. */
 struct TextSlot
@@ -125,7 +125,7 @@ struct TextHolder
     struct TextObj *obj;
 };
 
-/* Sets up a text object: clears both 0x34-byte text states (gUnk_03000FB8 gets its defaults),
+/* Sets up a text object: clears both 0x34-byte text states (gTextBoxState gets its defaults),
    allocates and clears the TextObj, builds a chain of recordCount records over the region
    [regionBase, regionBase + regionSize), and allocates textBlock, a 32-byte aligned buffer of
    regionSize bytes that mirrors the region (bufferOffset converts region addresses to it). */
@@ -136,9 +136,9 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
     u32 block;
     u32 aligned;
 
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000FB8, 0x34);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000FBC, 0x34);
-    state = (struct TextScratch *)gUnk_03000FB8;
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gTextBoxState, 0x34);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gTextInsertState, 0x34);
+    state = (struct TextScratch *)gTextBoxState;
     state->unk28 = 1;
     state->unk2A = 1;
     state->unk2C = 2;
@@ -229,7 +229,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     }
     holder->obj->unk1B4 = 0;
     holder->obj->unk1B7_hi = a4;
-    vars = (u32 *)gUnk_03000FBC;
+    vars = (u32 *)gTextInsertState;
     vars[0] = a6;
     vars[1] = a7;
     vars[2] = a8;
@@ -1082,7 +1082,7 @@ void copy_map_rects(struct ObjWithState *obj, u8 mask)
     }
 }
 
-extern u16 gUnk_02000048[];
+extern u16 gWinInShadow[];
 /* Sets the state's velocity and wall position from (x, y) and speed, and when the box is not
    set up yet, sizes the box to the active slot rectangles and turns on the window. mode bit 0:
    x and y are in tiles (shifted to 1/16 units); mode bits 1-2 == 1: (x, y) is a direction and
@@ -1149,7 +1149,7 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 spee
         *(u16 *)0x02000040 = (state->boxX0 << 8) | state->boxX1;
         *(u16 *)0x02000044 = (state->boxY0 << 8) | state->boxY1;
         {
-            register vu16 *win asm("r1") = (vu16 *)gUnk_02000048;
+            register vu16 *win asm("r1") = (vu16 *)gWinInShadow;
             *win = 0x3F;
             win++;
             *win = 0x3E;
@@ -1157,9 +1157,9 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, u16 x, u16 y, u16 spee
     }
 }
 
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000012;
-extern u16 gUnk_02000040[];
+extern u16 gBg0HOfsShadow;
+extern u16 gBg0VOfsShadow;
+extern u16 gWin0HShadow[];
 /* While the box is moving (flag 4): advances its position and velocity, stops each axis at its wall,
    keeps the box edges on screen (240x160), and sets the scroll registers and the box window registers
    to follow the box. */
@@ -1232,12 +1232,12 @@ void update_box_and_scroll(struct ObjWithState *obj)
         scrollX = (s16)obj->state->posX / 16;
         obj->state->prevX = scrollX;
         scrollX = -scrollX;
-        gUnk_02000010 = scrollX;
+        gBg0HOfsShadow = scrollX;
         scrollY = (s16)obj->state->posY / 16;
         obj->state->prevY = scrollY;
         scrollY = -scrollY;
-        gUnk_02000012 = scrollY;
-        boxWin = gUnk_02000040;
+        gBg0VOfsShadow = scrollY;
+        boxWin = gWin0HShadow;
         *boxWin = (obj->state->boxX0 << 8) | obj->state->boxX1;
         boxWin += 2;
         *boxWin = (obj->state->boxY0 << 8) | obj->state->boxY1;

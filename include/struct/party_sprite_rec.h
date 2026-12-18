@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* A bro's sprite in the party block (gParty + 0x78, two of them; gUnk_03000FF8 points at them) */
+/* A bro's sprite in the party block (gParty + 0x78, two of them; gPartySpriteRecs points at them) */
 struct PartySpriteRec
 {
     u16 spriteId; /* bits 12-15: bank + 1, bits 0-11: index in that bank (decode_coord_mode) */

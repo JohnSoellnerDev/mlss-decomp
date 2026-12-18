@@ -126,13 +126,13 @@ struct TilemapObj
 extern const u8 gHeapTagTilemapBuf[];
 extern const u8 gHeapTagTilemapExtra[];
 extern const u8 gHeapTagTilemapTable[];
-extern const u32 gUnk_08213BE0[];
-extern u16 gUnk_0200000A;
-extern u16 gUnk_0200000C;
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000014;
-extern u16 gUnk_02000018;
-extern u16 gUnk_0200001C;
+extern const u32 gJumpRopeFillTile[];
+extern u16 gBg1CntShadow;
+extern u16 gBg2CntShadow;
+extern u16 gBg0HOfsShadow;
+extern u16 gBg1HOfsShadow;
+extern u16 gBg2HOfsShadow;
+extern u16 gBg3HOfsShadow;
 extern u8 fill_rect_4bpp_clip[];
 extern void frame_9slice_tiles(void);
 
@@ -183,31 +183,31 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
     palette_fade16((u8 *)obj, 0x1F, 0x1F, 0x1F);
-    cpu_fast_set((void *)gUnk_08213BE0, obj->charBase + 0x2000, 8);
+    cpu_fast_set((void *)gJumpRopeFillTile, obj->charBase + 0x2000, 8);
     cpu_fast_set(obj->tiles, obj->charBase, 0x800);
     obj->unk24 = -0x38;
     obj->unk28 = -0x10;
     switch (layer)
     {
     case 0:
-        gUnk_02000008 = (screenBlock << 8) | (charBlock << 2);
-        obj->hofs = &gUnk_02000010;
-        obj->vofs = &gUnk_02000010 + 1;
+        gBg0CntShadow = (screenBlock << 8) | (charBlock << 2);
+        obj->hofs = &gBg0HOfsShadow;
+        obj->vofs = &gBg0HOfsShadow + 1;
         break;
     case 1:
-        gUnk_0200000A = (screenBlock << 8) | (charBlock << 2) | 1;
-        obj->hofs = &gUnk_02000014;
-        obj->vofs = &gUnk_02000014 + 1;
+        gBg1CntShadow = (screenBlock << 8) | (charBlock << 2) | 1;
+        obj->hofs = &gBg1HOfsShadow;
+        obj->vofs = &gBg1HOfsShadow + 1;
         break;
     case 2:
-        gUnk_0200000C = (screenBlock << 8) | (charBlock << 2) | 2;
-        obj->hofs = &gUnk_02000018;
-        obj->vofs = &gUnk_02000018 + 1;
+        gBg2CntShadow = (screenBlock << 8) | (charBlock << 2) | 2;
+        obj->hofs = &gBg2HOfsShadow;
+        obj->vofs = &gBg2HOfsShadow + 1;
         break;
     case 3:
-        gUnk_0200000E = (screenBlock << 8) | (charBlock << 2) | 3;
-        obj->hofs = &gUnk_0200001C;
-        obj->vofs = &gUnk_0200001C + 1;
+        gBg3CntShadow = (screenBlock << 8) | (charBlock << 2) | 3;
+        obj->hofs = &gBg3HOfsShadow;
+        obj->vofs = &gBg3HOfsShadow + 1;
         break;
     }
     size = (u32)frame_9slice_tiles - (u32)fill_rect_4bpp_clip;
@@ -293,28 +293,28 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
             map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
     cpu_fast_set(tiles, charBase, 0xC00);
-    cpu_fast_set((void *)gUnk_08213BE0, (u8 *)win[14] + 0x3000, 8);
+    cpu_fast_set((void *)gJumpRopeFillTile, (u8 *)win[14] + 0x3000, 8);
     switch (layer)
     {
     case 0:
-        gUnk_02000008 = (screenBlock << 8) | (charBlock << 2);
-        win[20] = (s32)&gUnk_02000010;
-        win[21] = (s32)(&gUnk_02000010 + 1);
+        gBg0CntShadow = (screenBlock << 8) | (charBlock << 2);
+        win[20] = (s32)&gBg0HOfsShadow;
+        win[21] = (s32)(&gBg0HOfsShadow + 1);
         break;
     case 1:
-        gUnk_0200000A = (screenBlock << 8) | (charBlock << 2) | 1;
-        win[20] = (s32)&gUnk_02000014;
-        win[21] = (s32)(&gUnk_02000014 + 1);
+        gBg1CntShadow = (screenBlock << 8) | (charBlock << 2) | 1;
+        win[20] = (s32)&gBg1HOfsShadow;
+        win[21] = (s32)(&gBg1HOfsShadow + 1);
         break;
     case 2:
-        gUnk_0200000C = (screenBlock << 8) | (charBlock << 2) | 2;
-        win[20] = (s32)&gUnk_02000018;
-        win[21] = (s32)(&gUnk_02000018 + 1);
+        gBg2CntShadow = (screenBlock << 8) | (charBlock << 2) | 2;
+        win[20] = (s32)&gBg2HOfsShadow;
+        win[21] = (s32)(&gBg2HOfsShadow + 1);
         break;
     case 3:
-        gUnk_0200000E = (screenBlock << 8) | (charBlock << 2) | 3;
-        win[20] = (s32)&gUnk_0200001C;
-        win[21] = (s32)(&gUnk_0200001C + 1);
+        gBg3CntShadow = (screenBlock << 8) | (charBlock << 2) | 3;
+        win[20] = (s32)&gBg3HOfsShadow;
+        win[21] = (s32)(&gBg3HOfsShadow + 1);
         break;
     }
     size = (u32)umull_high - (u32)iwram_overlay;
@@ -323,7 +323,7 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
     cpu_fast_set(&zero, (void *)win[17], 0x01000000 | ((size / 4) & 0x1FFFFF));
     text_printer_init((void *)win[17], gDriverParams);
     text_set_control_handler(text_stream_step);
-    codeSize = (u32)gUnk_08002D2C - (u32)frame_9slice_tiles;
+    codeSize = (u32)gSceneBgGfxPack - (u32)frame_9slice_tiles;
     win[18] = (s32)heap_alloc_raw(0, codeSize + 3, gHeapTagWindowTiles);
     if (win[18] == 0)
         return win;
@@ -688,7 +688,7 @@ struct DlgInput
 #define DLG_KEYS_PREVIOUS  0x60 // left, up
 #define DLG_KEYS_NEXT      0x90 // right, down
 
-extern u16 gUnk_03000374[];
+extern u16 gKeyStates[];
 extern const u8 *gDialogJumpTargetFlagNonzero;
 extern const u8 *gDialogJumpTargetFlagZero;
 u32 layout_text_run(struct TextPrinter printer, u32 mode);
@@ -699,7 +699,7 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode);
    first) or DIALOG_CANCEL for B. */
 u32 obj_dialog_step(struct DialogObj *win)
 {
-    struct DlgInput *input = (struct DlgInput *)gUnk_03000374;
+    struct DlgInput *input = (struct DlgInput *)gKeyStates;
     s32 c; /* the character or text code, then a code's byte argument */
 
     while (1)
@@ -934,9 +934,9 @@ u32 obj_dialog_step(struct DialogObj *win)
 }
 extern u8 span_fill_rows[];
 extern u8 span_extents_line[];
-extern u8 gUnk_08002BE8[];
+extern u8 gFillRectHelperRoutine[];
 extern u8 dot2x2_4bpp_clip[];
-extern u8 gUnk_080026F0[];
+extern u8 gFillRect4bppRoutine[];
 extern u8 dot3x3_4bpp_clip[];
 extern u8 line_3px_4bpp[];
 extern u8 line_1px_4bpp[];
@@ -947,7 +947,7 @@ void free_if_bit0(void *ptr, u32 flags);
 void obj_run_children3_free(struct Obj *group, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 extern const u8 gClassEaf8[];
-extern u16 gUnk_02000050[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
+extern u16 gBldCntShadow[]; // REG_BUF_BLDCNT; [2] is the copy of REG_BLDY
 struct Timer;
 u8 timer_tick(struct Timer *timer);
 void palette_fill(u16 color);
@@ -1172,7 +1172,7 @@ void rom_offset_call_b(u8 *obj, u32 base)
     }
 }
 
-/* If the object's flag byte at 0x34 is set, calls the routine at gUnk_08002BE8 in the object's copy of the
+/* If the object's flag byte at 0x34 is set, calls the routine at gFillRectHelperRoutine in the object's copy of the
    4bpp drawing block (the copy's base is at 0x20) with the object's pointer from 0xC and the arguments
    10000 and -10000. */
 void rom_offset_call_c(u8 *obj)
@@ -1181,7 +1181,7 @@ void rom_offset_call_c(u8 *obj)
 
     if (*(u8 *)(obj + 0x34) != 0)
     {
-        fn = (void (*)(void *, u32, s32))(*(u8 **)(obj + 0x20) + ((u32)gUnk_08002BE8 - (u32)fill_rect_4bpp_clip));
+        fn = (void (*)(void *, u32, s32))(*(u8 **)(obj + 0x20) + ((u32)gFillRectHelperRoutine - (u32)fill_rect_4bpp_clip));
         fn(*(void **)(obj + 0xc), 10000, -10000);
     }
 }
@@ -1279,14 +1279,14 @@ void rom_offset_call_e(u8 *obj, u32 a, u32 b, u16 c)
     fn(*(void **)(obj + 4), a, b, c);
 }
 
-/* Calls the 4bpp drawing routine gUnk_080026F0 (not named yet) with obj's drawing context (obj + 4) and
+/* Calls the 4bpp drawing routine gFillRect4bppRoutine (not named yet) with obj's drawing context (obj + 4) and
    a, b, c. The routine is found at its offset from fill_rect_4bpp_clip, the start of this code block, so
    the call still works where the block is loaded. */
 void rom_offset_call_f(u8 *obj, u32 a, u32 b, u16 c)
 {
     void (*fn)(void *, u32, u32, u32);
 
-    fn = (void (*)(void *, u32, u32, u32))(*(u8 **)(obj + 0x20) + ((u32)gUnk_080026F0 - (u32)fill_rect_4bpp_clip));
+    fn = (void (*)(void *, u32, u32, u32))(*(u8 **)(obj + 0x20) + ((u32)gFillRect4bppRoutine - (u32)fill_rect_4bpp_clip));
     fn(*(void **)(obj + 4), a, b, c);
 }
 
@@ -1496,7 +1496,7 @@ extern const u8 gClassEb38[];
 extern const u8 gClassEb48[];
 extern const u8 gAnimData[];
 extern const u8 gHeapTagRaw[];
-extern u16 gUnk_02000080[];
+extern u16 gBgPaletteShadow[];
 
 // init_vt_08cdeb38, inlined: a rope turner.
 static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *table)
@@ -1627,9 +1627,9 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     vram_load_packed(gBuildingArchitectureTiles, (void *)0x06000000);
     vram_load_packed(gUnknownNoiseTiles, (void *)0x06007000);
     if (gSys.linkMode == 1)
-        vram_load_packed(gUnidentifiedDitherStrip082151f9, gUnk_02000080);
+        vram_load_packed(gUnidentifiedDitherStrip082151f9, gBgPaletteShadow);
     else
-        vram_load_packed(gUnidentifiedDitherStrip08215106, gUnk_02000080);
+        vram_load_packed(gUnidentifiedDitherStrip08215106, gBgPaletteShadow);
     obj->unk1C = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagList, 0));
     {
         void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindow, 0), 1, 2, 0x17, 0xD);
@@ -1657,7 +1657,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
     obj->unk3C = obj_clear(heap_alloc2(0x30, 0, gHeapTagCam, 0), 8);
     obj_set_pos(obj->unk3C, 0x800, 0x2000);
     obj_tween_step(obj->unk3C);
-    reg = &gUnk_0200000E;
+    reg = &gBg3CntShadow;
     *reg = 0xE03;
     reg -= 7;
     *reg = 0x1E40;
@@ -1759,7 +1759,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
         }
         obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
     }
-    gUnk_02000080[0] = 0;
+    gBgPaletteShadow[0] = 0;
     reg = (u16 *)&gSys;
     ((struct { u16 unk0; u16 unk2; } *)reg)->unk2 = 0xFFFF;
     return obj;
@@ -1862,7 +1862,7 @@ void obj_state_machine(struct Phase4Obj *obj)
     case ROPE_JUMP_PHASE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = gUnk_02000050;
+        blend = gBldCntShadow;
         *blend = 0; // BLDCNT
         blend += 2;
         *blend = 0; // BLDY
@@ -2025,7 +2025,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
             child->flags--;
         if (obj->flags & ROPE_JUMP_JUMP_INPUT)
         {
-            if (((gUnk_03000374[1] & A_BUTTON) && brother == 0) || ((gUnk_03000374[1] & B_BUTTON) && brother == 1))
+            if (((gKeyStates[1] & A_BUTTON) && brother == 0) || ((gKeyStates[1] & B_BUTTON) && brother == 1))
             {
                 if (obj_is_done((struct Obj *)child))
                     obj_set_table_fields((struct Obj *)child, (void *)gObjScript08215556);
@@ -2335,8 +2335,8 @@ extern const s8 gDirTab[];
 extern const u8 gLoadRecordIds[];
 extern const u8 gObjScript08216806[];
 extern const u32 gPhase4ChildETable[];
-extern u32 (*gUnk_03000D48)();
-extern u32 (*gUnk_03000D4C)();
+extern u32 (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
 extern void path_step_main_routine(void);
 
 
@@ -2346,7 +2346,7 @@ struct RopePath
 };
 
 
-extern struct ObjLists gUnk_0203FFB8;
+extern struct ObjLists gObjLists;
 
 struct SpriteAttrBits
 {
@@ -2447,7 +2447,7 @@ extern const u8 gObjScript08215852[];
  * Each text is drawn at the turner it belongs to. */
 void obj_key_state_update(struct Phase4Obj *obj)
 {
-    u16 *keys = gUnk_03000374;
+    u16 *keys = gKeyStates;
     s32 turner_a_pos[2];
     s32 turner_b_pos[2];
 
@@ -2956,10 +2956,10 @@ void obj_frame_update(struct GridObj *obj)
     u32 (**listFn)();
 
     obj_list_pass_0a8c();
-    listFn = &gUnk_03000D48;
-    root = gUnk_0203FFB8.root;
+    listFn = &gSpriteSortRoutine;
+    root = gObjLists.root;
     (*listFn)((void *)root, (void *)(root + 0xA14));
-    gSys.oamCur = (u16 *)gUnk_03000D4C((void *)gUnk_0203FFB8.root, gSys.oamCur);
+    gSys.oamCur = (u16 *)gSpriteEmitRoutine((void *)gObjLists.root, gSys.oamCur);
     grid_lines_obj_draw_grid(child);
 }
 
@@ -3545,7 +3545,7 @@ struct ChildStatesObj
     u8 filler40[0x6C - 0x40];
     void *group500B;                // create_obj_group_500b
     s32 timer;                      // timer_tick: fade-in (state 1) and fade-out (state 6)
-    s16 scroll[0x100][2];           // BG3 HBlank scroll rows (x, y) for start_hblank_scroll_dma (gUnk_03001030)
+    s16 scroll[0x100][2];           // BG3 HBlank scroll rows (x, y) for start_hblank_scroll_dma (gHBlankScrollRows)
     u32 state;                      // 0-7, see child_states_obj_run_state
     s32 unk478;
     s32 unk47C;
@@ -3678,7 +3678,7 @@ static inline void part_clear_flag(struct GridPart *p, u32 mask)
    region, the parts' scripts run and obj_place_pair lays them out (moved: anything changed). */
 void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *list)
 {
-    u16 *keys = gUnk_03000374; /* [0] held, [1] newly pressed */
+    u16 *keys = gKeyStates; /* [0] held, [1] newly pressed */
     u32 moved;
     s32 stepY;
     u32 turn;
@@ -4600,7 +4600,7 @@ extern const u8 gGridScreenMap7000[];
 extern const u8 gGridScreenMap7800[];
 extern const u8 gUnidentifiedGlyphStrip08217acd[];
 extern const u8 gUnidentifiedGlyphStrip08217a77[];
-extern void *gUnk_03001030;
+extern void *gHBlankScrollRows;
 struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, const void *tag)
 {
     u32 slots;
@@ -4663,10 +4663,10 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
     vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
     vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
     if (gSys.linkMode == 1)
-        vram_load_packed(gUnidentifiedGlyphStrip08217acd, gUnk_02000080);
+        vram_load_packed(gUnidentifiedGlyphStrip08217acd, gBgPaletteShadow);
     else
-        vram_load_packed(gUnidentifiedGlyphStrip08217a77, gUnk_02000080);
-    reg = &gUnk_0200000C;
+        vram_load_packed(gUnidentifiedGlyphStrip08217a77, gBgPaletteShadow);
+    reg = &gBg2CntShadow;
     *reg = 0x2E02;
     reg++;
     *reg = 0x2F03;
@@ -4692,9 +4692,9 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
         screen->scroll[i][0] = (value >> 6) + 8;
         screen->scroll[i][1] = (sinValue >> 7) + 0x30;
     }
-    gUnk_03001030 = screen->scroll;
+    gHBlankScrollRows = screen->scroll;
     set_irq_callback(2, start_hblank_scroll_dma);
-    reg = gUnk_02000080;
+    reg = gBgPaletteShadow;
     *reg = 0;
     sys = &gSys;
     sys->bgPalDirty = 0xFFFF;
@@ -4815,7 +4815,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
         slot_reset(0);
         write_var(0x1CE1, screen->result);
         {
-            u16 *blend = gUnk_02000050; /* shadow of REG_BLDCNT */
+            u16 *blend = gBldCntShadow; /* shadow of REG_BLDCNT */
             *blend = 0;
             blend += 2;                 /* shadow of REG_BLDY */
             *blend = 0;
@@ -5485,7 +5485,7 @@ struct ListElem
  * clamped to 0..0x1000 / 0..0x6000; every child in the list (obj+0x1C) is drawn relative to the
  * camera with a depth (sprite+0xE) by its state; flag 8 at obj+0x490 reloads the scaled anims.
  * Last, the wave phase (obj+0x48C) advances and the BG3 HBlank scroll table that
- * start_hblank_scroll_dma reads (gUnk_03001030) starts at row 2..0x1F of obj+0x74, by its sine. */
+ * start_hblank_scroll_dma reads (gHBlankScrollRows) starts at row 2..0x1F of obj+0x74, by its sine. */
 void obj_update_children(u8 *obj)
 {
     u8 *tracked;
@@ -5562,7 +5562,7 @@ void obj_update_children(u8 *obj)
     if (row < 0)
         row += 0x3F;
     row = (row >> 10) + 0x10;
-    scrollTable = (u8 **)&gUnk_03001030;
+    scrollTable = (u8 **)&gHBlankScrollRows;
     if (row > 1)
     {
         if (row > 0x1F)
@@ -5574,8 +5574,8 @@ void obj_update_children(u8 *obj)
     *scrollTable = rows;
 }
 
-/* Sorts the object list with the copied sort routine (gUnk_03000D48), then has the copied emit
- * routine (gUnk_03000D4C) write its sprites into the OAM buffer, and keeps its result in gSys + 0x880. */
+/* Sorts the object list with the copied sort routine (gSpriteSortRoutine), then has the copied emit
+ * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys + 0x880. */
 void child_states_obj_list_pass_store(void)
 {
     struct ObjLists *objList;
@@ -5584,9 +5584,9 @@ void child_states_obj_list_pass_store(void)
     u32 listHead;
 
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-    objList = &gUnk_0203FFB8;
-    emitFn = &gUnk_03000D4C;
+    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    objList = &gObjLists;
+    emitFn = &gSpriteEmitRoutine;
     listHead = objList->root;
     sys = &gSys;
     *(u32 *)&sys->oamCur = (*emitFn)(listHead, *(u32 *)&sys->oamCur);
@@ -5877,16 +5877,16 @@ u8 *init_vt_08cdebc8(u8 *obj, u32 a, u32 b, u32 c)
     return obj;
 }
 
-/* HBlank IRQ handler: copies the first row of the BG3 scroll table (gUnk_03001030, rows of x, y) into
+/* HBlank IRQ handler: copies the first row of the BG3 scroll table (gHBlankScrollRows, rows of x, y) into
  * BG3HOFS/BG3VOFS, then starts DMA channel 0 to feed the remaining rows to BG3HOFS on each scanline. */
 void start_hblank_scroll_dma(void)
 {
     u16 *rows;
     vu32 *dma;
 
-    *(vu16 *)REG_ADDR_BG3HOFS = ((u16 *)gUnk_03001030)[0];
-    *(vu16 *)REG_ADDR_BG3VOFS = ((u16 *)gUnk_03001030)[1];
-    rows = (u16 *)gUnk_03001030;
+    *(vu16 *)REG_ADDR_BG3HOFS = ((u16 *)gHBlankScrollRows)[0];
+    *(vu16 *)REG_ADDR_BG3VOFS = ((u16 *)gHBlankScrollRows)[1];
+    rows = (u16 *)gHBlankScrollRows;
     dma = (vu32 *)(REG_ADDR_BG3VOFS + 0x92);
     REG_DMA0CNT_H = 0;
     dma[0] = (u32)(rows + 2);

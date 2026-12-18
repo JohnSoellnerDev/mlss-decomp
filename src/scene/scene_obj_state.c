@@ -230,7 +230,7 @@ struct FcHalfBits
     u16 unk11 : 5;
 };
 
-extern void (*gUnk_03000D80[])(void);
+extern void (*gFrameHandlerSlots[])(void);
 
 struct EntryProc
 {
@@ -253,17 +253,17 @@ struct SpriteEntry
 /* Load mode of table_register: decompress_routine_tail (the end of the RAM decompress routine) queues the
    blocks it gets for loading later; 0 decompresses each one at once. */
 void decompress_routine_tail(void);
-extern u8 gUnk_02000080[];
+extern u8 gBgPaletteShadow[];
 extern const u16 gLookup13b4Ids[];
-extern u32 gUnk_03000E00;
-extern u32 gUnk_03000E04;
+extern u32 gBg3GradientColors;
+extern u32 gBg3GradientLines;
 void obj_draw_desc_entries(void *a0, u8 *p1, u32 p2, u32 p3, u32 x5, u32 p6, ByteArg p7, ByteArg p8);
 extern void *gSlotInitPtrPairs[];
 extern const u16 gLookup14b8Ids[];
 
 /* Unloads the scene in obj: disables the serial link, resets slot 0, tears down the object and its
  * text window, releases its resource parts, clears the IRQ callback, and switches the decompression
- * unpack mode (gUnk_03000C78) back to queuing jobs. The object is left in state 1; scene_setup is
+ * unpack mode (gUnpackTailRoutine) back to queuing jobs. The object is left in state 1; scene_setup is
  * given its old slot, then the slot is cleared to -1. */
 void unload_scene(struct SceneObj *obj)
 {
@@ -278,8 +278,8 @@ void unload_scene(struct SceneObj *obj)
     }
     set_irq_callback(2, 0);
     obj->state = 1;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = decompress_routine_tail;
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = decompress_routine_tail;
     scene_setup(obj->slot);
     obj->slot = -1;
 }
@@ -318,15 +318,15 @@ void set_obj_flags_12c_bit0(struct SceneObj *obj)
 }
 
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
- * gFlowState 2, makes sure block loads are queued (gUnk_03000C78 = decompress_routine_tail), opens the menu
+ * gFlowState 2, makes sure block loads are queued (gUnpackTailRoutine = decompress_routine_tail), opens the menu
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
 void enter_scene_mode2(struct SceneObj *obj)
 {
     set_flag_2_2((u8 *)obj);
     obj->state = 2;
     gFlowState = 2;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = decompress_routine_tail;
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = decompress_routine_tail;
     create_menu_object((s8)obj->state12C >> 2, 0);
     obj->state12C = (obj->state12C & 3) | 0xF8;
 }
@@ -344,7 +344,7 @@ void flush_dirty_blocks(struct SceneObj *obj)
     if (obj->dirtyMask != 0)
     {
         u8 *block = obj->blocks;
-        u8 *shadow = gUnk_02000080;
+        u8 *shadow = gBgPaletteShadow;
 
         do
         {
@@ -358,7 +358,7 @@ void flush_dirty_blocks(struct SceneObj *obj)
 }
 
 /* Copies each 32-byte block whose bit is set in the 32-bit mask (maskLo | maskHi << 16) from the palette shadow
- * (gUnk_02000080) into obj->blocks, and marks that block dirty in obj->dirtyMask. */
+ * (gBgPaletteShadow) into obj->blocks, and marks that block dirty in obj->dirtyMask. */
 void load_dirty_blocks(struct SceneObj *obj, u32 maskHi, u16 maskLo)
 {
     u32 mask = maskLo;
@@ -367,7 +367,7 @@ void load_dirty_blocks(struct SceneObj *obj, u32 maskHi, u16 maskLo)
     u32 bit;
 
     mask |= maskHi << 16;
-    shadow = gUnk_02000080;
+    shadow = gBgPaletteShadow;
     blocks = obj->blocks;
     bit = 1;
 
@@ -422,7 +422,7 @@ void call_7380_for_state(struct SceneObj *obj)
 /*
  * Syncs the object's dirty blocks and draws its child. The two halves of p5 and p6 go into the palette-control word in
  * gSys (+0x884) and into unkF4 / unkF6. load != 0 loads the dirty blocks, otherwise they are flushed when any is
- * marked. The child gets the pair gUnk_03000E00 / E04 when p5 is odd.
+ * marked. The child gets the pair gBg3GradientColors / E04 when p5 is odd.
  */
 void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5, u16 p6)
 {
@@ -443,7 +443,7 @@ void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16
     obj->unkF4 = p5;
     obj->unkF6 = p6;
     display_start_fade(obj->child, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
-        (p5 & 1) ? gUnk_03000E00 : 0, (p5 & 1) ? gUnk_03000E04 : 0);
+        (p5 & 1) ? gBg3GradientColors : 0, (p5 & 1) ? gBg3GradientLines : 0);
 }
 
 struct BdObj
@@ -463,7 +463,7 @@ void clear_bd4_bit6(struct BdObj *obj)
     if (obj->unk6 == 6)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x0600C000, 0x20);
-        gUnk_02000008 = 0x1508;
+        gBg0CntShadow = 0x1508;
     }
 }
 
@@ -533,11 +533,11 @@ void load_id_table_13b4(struct SceneObj *obj, u16 bank)
     s32 i;
 
     obj->idTable = (u16 *)bank_data_6bit(bank, &obj->idCount);
-    gUnk_03000C78 = 0;
+    gUnpackTailRoutine = 0;
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
         obj->table->ids5C[i] = (void *)lookup_or_alloc_13b4(0, *idPtr, -1, 1);
-    gUnk_03000C78 = decompress_routine_tail;
+    gUnpackTailRoutine = decompress_routine_tail;
 }
 
 
@@ -562,14 +562,14 @@ void load_table_14b8(struct SceneObj *obj)
 
 /* Finds or makes the tile blocks of the 11 ids in gLookup13b4Ids (bank 0, reused when already
  * there) and keeps them as the first 11 pointers of obj->table. table_register decompresses them
- * at once meanwhile (gUnk_03000C78 = 0), then goes back to queuing loads. */
+ * at once meanwhile (gUnpackTailRoutine = 0), then goes back to queuing loads. */
 void load_table_13b4(struct SceneObj *obj)
 {
     const u16 *id;
     s32 i;
     u8 *table;
 
-    gUnk_03000C78 = 0;
+    gUnpackTailRoutine = 0;
     id = gLookup13b4Ids;
     for (i = 0; i < 11; id++, i++)
     {
@@ -578,7 +578,7 @@ void load_table_13b4(struct SceneObj *obj)
         table = (u8 *)obj->table;
         *(void **)(table + (i << 2)) = block;
     }
-    gUnk_03000C78 = decompress_routine_tail;
+    gUnpackTailRoutine = decompress_routine_tail;
 }
 
 /* Moves the scene's four entry sprites that are still on the sprite list to their map positions
@@ -675,24 +675,24 @@ void reset_slot_50(struct SceneObj *obj)
     set_slot_value(0x50, -1);
 }
 
-/* Stores handler in frame-handler slot `slot` of gUnk_03000D80 (run each frame by call_0d80_handlers),
+/* Stores handler in frame-handler slot `slot` of gFrameHandlerSlots (run each frame by call_0d80_handlers),
  * with interrupts off. Nothing is written when the slot already holds that handler. */
 void set_0d80_slot(void (*handler)(void), u32 slot)
 {
-    if (gUnk_03000D80[slot] != handler)
+    if (gFrameHandlerSlots[slot] != handler)
     {
         REG_IME = 0;
-        gUnk_03000D80[slot] = handler;
+        gFrameHandlerSlots[slot] = handler;
         REG_IME = 1;
     }
 }
 
-/* Clears the two per-frame handler slots in gUnk_03000D80, then points IRQ slot 2 at
+/* Clears the two per-frame handler slots in gFrameHandlerSlots, then points IRQ slot 2 at
  * call_0d80_handlers so the slots run on each frame. */
 void reset_0d80_table(void)
 {
     void (*frameHandler)(void) = call_0d80_handlers;
-    void (**slots)(void) = gUnk_03000D80;
+    void (**slots)(void) = gFrameHandlerSlots;
     s32 i;
 
     for (i = 0; i < 2; i++)
@@ -700,13 +700,13 @@ void reset_0d80_table(void)
     set_irq_callback(2, frameHandler);
 }
 
-/* Per-frame IRQ callback: runs each frame-handler slot of gUnk_03000D80 (0, then 1) that is set. */
+/* Per-frame IRQ callback: runs each frame-handler slot of gFrameHandlerSlots (0, then 1) that is set. */
 void call_0d80_handlers(void)
 {
-    if (gUnk_03000D80[0] != 0)
-        gUnk_03000D80[0]();
-    if (gUnk_03000D80[1] != 0)
-        gUnk_03000D80[1]();
+    if (gFrameHandlerSlots[0] != 0)
+        gFrameHandlerSlots[0]();
+    if (gFrameHandlerSlots[1] != 0)
+        gFrameHandlerSlots[1]();
 }
 
 /* Clears the scene's object slot table, then sets up its two slots: each takes its pointer pair from

@@ -2,7 +2,7 @@
 @ voices into a double-buffered pair of 8-bit output buffers that DMA 1 and 2 feed to the sound
 @ FIFOs, sample rate 15768 Hz (timer 0).
 @
-@ Voice (0x10 bytes, eight of them at gUnk_03001B50):
+@ Voice (0x10 bytes, eight of them at gSndVoiceSlots):
 @   +0x00 envelope state (0 off, 0x80 start, 0x81 attack, 0x82 decay, 0x83 sustain, else release)
 @   +0x01 envelope level      +0x02 tone (index into gToneTable; bit 15: key 60, no tuning)
 @   +0x04 position in the sample, 22.10 fixed point
@@ -355,7 +355,7 @@
 @ buffers, two halves of 0x108 bytes each.
 	.align 2, 0
 .Lvoices:
-	.4byte gUnk_03001B50
+	.4byte gSndVoiceSlots
 .Lmix_output:
 	.4byte sub_0300117c_0
 .Ltones:
@@ -367,7 +367,7 @@
 .Lmixer_code:
 	.4byte sub_03001080_1
 .Lvoices_init:
-	.4byte gUnk_03001B50
+	.4byte gSndVoiceSlots
 .Lbuf_flags_init:
 	.4byte 0x030011D8
 .Lsound_regs:

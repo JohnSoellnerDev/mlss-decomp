@@ -28,7 +28,7 @@ struct MapStateScroll
     u16 scroll;
 };
 
-/* gUnk_03000DD0 (the area entry map_obj_draw_load_map_state copies) as map_obj_start reads it. */
+/* gAreaLayerCfg (the area entry map_obj_draw_load_map_state copies) as map_obj_start reads it. */
 struct AreaLayerCfg
 {
     u8 filler0[2];
@@ -43,7 +43,7 @@ extern const u8 gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
 extern const u8 gHeapTagObjBgLayers[];
-extern u8 gUnk_0200000A[];
+extern u8 gBg1CntShadow[];
 extern const u16 gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const u32 gLayer3Sets[];
@@ -111,61 +111,61 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
   obj->baseX[2] = 0;
   obj->baseY[2] = 0;
   obj->layerFlags[2] = 0;
-  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x80)
+  if (((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x80)
   {
-    obj->baseX[1] = (-((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x70) >> 4)) * 480;
+    obj->baseX[1] = (-((((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x70) >> 4)) * 480;
   }
   else
   {
-    obj->baseX[1] = (((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x70) >> 3) >> 1) * 480;
+    obj->baseX[1] = (((((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x70) >> 3) >> 1) * 480;
   }
-  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 8)
+  if (((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 8)
   {
-    obj->baseY[1] = (-(((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 7)) * 320;
+    obj->baseY[1] = (-(((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 7)) * 320;
   }
   else
   {
-    obj->baseY[1] = (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 7) * 320;
+    obj->baseY[1] = (((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 7) * 320;
   }
   obj->layerFlags[1] = 0;
-  if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x3000) == 0x1000)
+  if ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x3000) == 0x1000)
   {
     u8 follow = 0x80;
-    obj->layerFlags[1] = follow | (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 7);
+    obj->layerFlags[1] = follow | (((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 7);
   }
-  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x400)
+  if (((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x400)
   {
     obj->layerFlags[1] |= 0x40;
   }
-  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x8000)
+  if (((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x8000)
   {
-    obj->baseX[0] = (-((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x7000) >> 12)) * 480;
+    obj->baseX[0] = (-((((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x7000) >> 12)) * 480;
   }
   else
   {
-    obj->baseX[0] = ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x7000) >> 12) * 480;
+    obj->baseX[0] = ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x7000) >> 12) * 480;
   }
-  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x800)
+  if (((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x800)
   {
-    obj->baseY[0] = (-((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x700) >> 8)) * 320;
+    obj->baseY[0] = (-((((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x700) >> 8)) * 320;
   }
   else
   {
-    obj->baseY[0] = ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerOfs & 0x700) >> 8) * 320;
+    obj->baseY[0] = ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerOfs & 0x700) >> 8) * 320;
   }
   obj->layerFlags[0] = 0;
-  if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0xC000) == 0x4000)
+  if ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0xC000) == 0x4000)
   {
     u8 follow = 0x80;
-    obj->layerFlags[0] = follow | ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x38) >> 3);
+    obj->layerFlags[0] = follow | ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x38) >> 3);
   }
-  if (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x800)
+  if (((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x800)
   {
     obj->layerFlags[0] |= 0x40;
   }
   obj->scaleY[2] = 4;
   obj->scaleX[2] = 4;
-  switch (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x300)
+  switch (((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x300)
   {
     case 0:
       obj->scaleX[0] = 4;
@@ -188,16 +188,16 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
       obj->rate[0] = 8;
       break;
   }
-  if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x38) == 8)
+  if ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x38) == 8)
   {
     obj->scaleY[0] = 4;
   }
   else
-    if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0x38) == 0x10)
+    if ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0x38) == 0x10)
   {
     obj->scaleX[0] = 4;
   }
-  switch (((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 0xC0)
+  switch (((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 0xC0)
   {
     case 0:
       obj->scaleX[1] = 4;
@@ -220,12 +220,12 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
       obj->rate[1] = 8;
       break;
   }
-  if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 7) == 1)
+  if ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 7) == 1)
   {
     obj->scaleY[1] = 4;
   }
   else
-    if ((((struct AreaLayerCfg *) gUnk_03000DD0)->layerMode & 7) == 2)
+    if ((((struct AreaLayerCfg *) gAreaLayerCfg)->layerMode & 7) == 2)
   {
     obj->scaleX[1] = 4;
   }
@@ -266,7 +266,7 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
     obj->stepX[i] = 0;
     obj->stepY[i] = 0;
   }
-  layerOrder = ((struct AreaLayerCfg *) gUnk_03000DD0)->layerOrder & 0x60;
+  layerOrder = ((struct AreaLayerCfg *) gAreaLayerCfg)->layerOrder & 0x60;
   bg1Priority = 0;
   bg2Priority = 0;
   bg3Priority = 0;
@@ -289,7 +289,7 @@ struct MapLayers *map_obj_start(obj, kind, data, selector, x, y, extra)
       break;
   }
   {
-    register vu16 *bgCnt asm("r1") = (vu16 *) gUnk_0200000A;
+    register vu16 *bgCnt asm("r1") = (vu16 *) gBg1CntShadow;
     *(bgCnt++) = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
     *(bgCnt++) = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
     *bgCnt = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
@@ -337,9 +337,9 @@ void obj_release_parts(struct MapObj *obj, u32 mode)
 
 /*
  * Sets the map scene's BG layers up: allocates and clears its 8 KiB layer buffer (obj+0xA4) and
- * writes the BG1-BG3 control shadows (gUnk_0200000A, mirrors of REG_BG1CNT..REG_BG3CNT): 512x256
+ * writes the BG1-BG3 control shadows (gBg1CntShadow, mirrors of REG_BG1CNT..REG_BG3CNT): 512x256
  * text BGs with tiles in char block 1 and maps at screen blocks 0, 2 and 4. Their priorities come
- * from bits 5-6 of the current area entry's byte 2 (gUnk_03000DD0[2]); an unknown order leaves all 0.
+ * from bits 5-6 of the current area entry's byte 2 (gAreaLayerCfg[2]); an unknown order leaves all 0.
  */
 void init_obj_bg_layers(u8 *obj)
 {
@@ -363,7 +363,7 @@ void init_obj_bg_layers(u8 *obj)
         // Fill 0x800 words (8 KiB) with 0.
         cpu_fast_set(&fill, buf, 0x1000800);
     }
-    layerOrder = gUnk_03000DD0[2] & 0x60;
+    layerOrder = gAreaLayerCfg[2] & 0x60;
     bg1Priority = 0;
     bg2Priority = 0;
     bg3Priority = 0;
@@ -386,7 +386,7 @@ void init_obj_bg_layers(u8 *obj)
         break;
     }
     {
-        register vu16 *bgCnt asm("r1") = (vu16 *)gUnk_0200000A;
+        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
 
         *bgCnt++ = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
         *bgCnt++ = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
@@ -435,7 +435,7 @@ u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y)
 
 extern const u8 gTbase[];
 extern const u8 gLoadList[];
-extern u32 gUnk_03000DC0[];
+extern u32 gTileUnpackJob[];
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the
  * current tileset (one per DMA slot at 0x06004000, 0x06006000, 0x06008000), phase 4 sets up the
  * map's sprites, layer and scroll state, and later phases run the per-frame map updates.
@@ -450,7 +450,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
   u32 i;
   tileGfx = gTbase;
   tileOffsets = (const u32 *) tileGfx;
-  tileset = gUnk_03000DD0[3];
+  tileset = gAreaLayerCfg[3];
   obj->layer3Flag599 = 0;
   switch ((s16) (obj->phase + 5))
   {
@@ -458,30 +458,30 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
       ((u8 *) obj)[0x579] = 1;
       copy_rom_block_fixed_dst(obj);
       zero = 0;
-      gUnk_03000DC0[0] = zero;
+      gTileUnpackJob[0] = zero;
     {
       register const u8 *list asm("r1") = gLoadList;
  do { i = tileset * 4; entry = *((const u8 *) (i + ((u32) list))); } while (0);
     }
       if (entry != 0xFF)
     {
-      gUnk_03000DC0[1] = (u32) (tileGfx + tileOffsets[entry]);
-      gUnk_03000DC0[2] = (u32) obj->tileBuf;
-      gUnk_03000DC0[3] = zero;
-      table_register((struct UnpackJob *)gUnk_03000DC0);
+      gTileUnpackJob[1] = (u32) (tileGfx + tileOffsets[entry]);
+      gTileUnpackJob[2] = (u32) obj->tileBuf;
+      gTileUnpackJob[3] = zero;
+      table_register((struct UnpackJob *)gTileUnpackJob);
     }
       obj->phase++;
       break;
 
     case 1:
     {
-      u32 state = gUnk_03000DC0[0];
+      u32 state = gTileUnpackJob[0];
       if (state != 0)
       {
         break;
       }
       cpu_fast_set(obj->tileBuf, (void *) 0x06004000, 0x800);
-      gUnk_03000DC0[0] = state;
+      gTileUnpackJob[0] = state;
       {
         register const u8 *list asm("r1") = gLoadList;
         i = (tileset * 4) + 1;
@@ -489,10 +489,10 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
       }
       if (entry != 0xFF)
       {
-        gUnk_03000DC0[1] = (u32) (tileGfx + tileOffsets[entry]);
-        gUnk_03000DC0[2] = (u32) obj->tileBuf;
-        gUnk_03000DC0[3] = state;
-        table_register((struct UnpackJob *)gUnk_03000DC0);
+        gTileUnpackJob[1] = (u32) (tileGfx + tileOffsets[entry]);
+        gTileUnpackJob[2] = (u32) obj->tileBuf;
+        gTileUnpackJob[3] = state;
+        table_register((struct UnpackJob *)gTileUnpackJob);
       }
       obj->phase++;
       break;
@@ -500,13 +500,13 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
 
     case 2:
     {
-      u32 state = gUnk_03000DC0[0];
+      u32 state = gTileUnpackJob[0];
       if (state != 0)
       {
         break;
       }
       cpu_fast_set(obj->tileBuf, (void *) 0x06006000, 0x800);
-      gUnk_03000DC0[0] = state;
+      gTileUnpackJob[0] = state;
       {
         register const u8 *list asm("r1") = gLoadList;
         i = (tileset * 4) + 2;
@@ -514,10 +514,10 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
       }
       if (entry != 0xFF)
       {
-        gUnk_03000DC0[1] = (u32) (tileGfx + tileOffsets[entry]);
-        gUnk_03000DC0[2] = (u32) obj->tileBuf;
-        gUnk_03000DC0[3] = state;
-        table_register((struct UnpackJob *)gUnk_03000DC0);
+        gTileUnpackJob[1] = (u32) (tileGfx + tileOffsets[entry]);
+        gTileUnpackJob[2] = (u32) obj->tileBuf;
+        gTileUnpackJob[3] = state;
+        table_register((struct UnpackJob *)gTileUnpackJob);
         obj->phase++;
       }
       else
@@ -528,7 +528,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
     }
 
     case 3:
-      if (gUnk_03000DC0[0] != 0)
+      if (gTileUnpackJob[0] != 0)
     {
       break;
     }
@@ -582,7 +582,7 @@ void offset_obj_pos_by_mode(struct TrackObj *obj, u8 layer, s16 dx, s16 dy)
     switch (layer)
     {
     case 0:
-        if ((((struct MapStateScroll *)gUnk_03000DD0)->scroll & 0xC000) != 0x8000)
+        if ((((struct MapStateScroll *)gAreaLayerCfg)->scroll & 0xC000) != 0x8000)
             return;
         pos = &obj->baseA[0];
         *pos = dx + *pos;
@@ -590,7 +590,7 @@ void offset_obj_pos_by_mode(struct TrackObj *obj, u8 layer, s16 dx, s16 dy)
         *pos = dy + *pos;
         break;
     case 1:
-        if ((((struct MapStateScroll *)gUnk_03000DD0)->scroll & 0x3000) != 0x2000)
+        if ((((struct MapStateScroll *)gAreaLayerCfg)->scroll & 0x3000) != 0x2000)
             return;
         pos = &obj->baseA[1];
         *pos = dx + *pos;
@@ -894,7 +894,7 @@ void load_map_tilemap_layers(struct MapObj *obj, u32 mode)
 
     base = (const u8 *)gLayerSets;
     sets = gLayerSets;
-    map = gUnk_03000DD0[4];
+    map = gAreaLayerCfg[4];
     layers = (const struct MapLayerPair *)gTblMapLayers;
     src = (const u16 *)(base + sets[layers[map].layer1]);
     for (i = 0; i <= 0x7FF; i++)
@@ -906,7 +906,7 @@ void load_map_tilemap_layers(struct MapObj *obj, u32 mode)
     {
         ((u16 *)obj->angle)[0x800 + i] = src[i];
     }
-    variant = gUnk_03000DD0[0xA];
+    variant = gAreaLayerCfg[0xA];
     if (variant != 0)
     {
         src = (const u16 *)((const u8 *)gLayer3Sets + gLayer3Sets[gLayer3Table[variant].set]);
@@ -1135,7 +1135,7 @@ extern const u8 gHeapTagObjBuf74[];
 extern const u8 gHeapTagObjBuf68[];
 extern const u8 gHeapTagObjBuf70[];
 extern const u8 gHeapTagObjBuf78[];
-extern u8 gUnk_03000DE8[];
+extern u8 gCurAreaEntry[];
 
 /* The track map object (redraw_track_tiles, obj_setup_track_layouts, obj_rebuild_map_tiles): it starts like
    struct MapLayers, and 0x6C and 0x74 hold its buffers. */
@@ -1164,7 +1164,7 @@ extern const struct SelRecord gSelTable[];
 extern const u8 gObjectPalettesA[];
 extern const u8 gObjectPalettesB[];
 extern const u8 gPalIndexTable[];
-extern u16 gUnk_02000010[];
+extern u16 gBg0HOfsShadow[];
 
 /* Redraws the part of one metatile layer's row that is on screen into the BG buffer: the 16-tile
  * block for column col (left or right half of the 32-tile map), two tile rows at row. Sets
@@ -1368,7 +1368,7 @@ void redraw_map_column(struct MapLayers *map, u16 layer, s16 col, s16 row, s16 d
     }
 }
 
-// Overwrites one field of the current area entry (gUnk_03000DD0, the IWRAM copy of a
+// Overwrites one field of the current area entry (gAreaLayerCfg, the IWRAM copy of a
 // gAreaEntryTable entry). Fields are numbered 0: byte 0x00, 1-10: bytes 0x02-0x0B,
 // 11-14: the u16 halves at 0x0C-0x12, 15: byte 0x14, 16: byte 0x01.
 void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
@@ -1376,61 +1376,61 @@ void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
     switch (field)
     {
     case 0:
-        gUnk_03000DD0[0] = value;
+        gAreaLayerCfg[0] = value;
         break;
     case 1:
-        gUnk_03000DD0[2] = value;
+        gAreaLayerCfg[2] = value;
         break;
     case 2:
-        gUnk_03000DD0[3] = value;
+        gAreaLayerCfg[3] = value;
         break;
     case 3:
-        gUnk_03000DD0[4] = value;
+        gAreaLayerCfg[4] = value;
         break;
     case 4:
-        gUnk_03000DD0[5] = value;
+        gAreaLayerCfg[5] = value;
         break;
     case 5:
-        gUnk_03000DD0[6] = value;
+        gAreaLayerCfg[6] = value;
         break;
     case 6:
-        gUnk_03000DD0[7] = value;
+        gAreaLayerCfg[7] = value;
         break;
     case 7:
-        gUnk_03000DD0[8] = value;
+        gAreaLayerCfg[8] = value;
         break;
     case 8:
-        gUnk_03000DD0[9] = value;
+        gAreaLayerCfg[9] = value;
         break;
     case 9:
-        gUnk_03000DD0[10] = value;
+        gAreaLayerCfg[10] = value;
         break;
     case 10:
-        gUnk_03000DD0[11] = value;
+        gAreaLayerCfg[11] = value;
         break;
     case 11:
-        ((struct MapStateDD0 *)gUnk_03000DD0)->half[0] = value;
+        ((struct MapStateDD0 *)gAreaLayerCfg)->half[0] = value;
         break;
     case 12:
-        ((struct MapStateDD0 *)gUnk_03000DD0)->half[1] = value;
+        ((struct MapStateDD0 *)gAreaLayerCfg)->half[1] = value;
         break;
     case 13:
-        ((struct MapStateDD0 *)gUnk_03000DD0)->half[2] = value;
+        ((struct MapStateDD0 *)gAreaLayerCfg)->half[2] = value;
         break;
     case 14:
-        ((struct MapStateDD0 *)gUnk_03000DD0)->half[3] = value;
+        ((struct MapStateDD0 *)gAreaLayerCfg)->half[3] = value;
         break;
     case 15:
-        gUnk_03000DD0[20] = value;
+        gAreaLayerCfg[20] = value;
         break;
     case 16:
-        gUnk_03000DD0[1] = value;
+        gAreaLayerCfg[1] = value;
     }
 }
 
-extern u16 gUnk_02000014[];
-extern u16 gUnk_02000016[];
-extern u16 gUnk_0200001C[];
+extern u16 gBg1HOfsShadow[];
+extern u16 gBg1VOfsShadow[];
+extern u16 gBg3HOfsShadow[];
 
 /* Sets the scroll target (x, y). The main layer (2) follows the target exactly; the other two
  * layers scroll at their own rate from their base position, clamped to their map size. Then the
@@ -1470,15 +1470,15 @@ void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y)
         obj->unk66[layer] = 0;
         obj->unk6C[layer] = 0;
     }
-    p = gUnk_02000014;
+    p = gBg1HOfsShadow;
     *p = 0x1FF & obj->scrollX[0];
     p += 2;
     *p = 0x1FF & obj->scrollX[1];
     {
-        register vu16 *bg3 asm("r2") = gUnk_0200001C;
+        register vu16 *bg3 asm("r2") = gBg3HOfsShadow;
         *bg3 = 0x1FF & obj->scrollX[2];
     }
-    q = gUnk_02000016;
+    q = gBg1VOfsShadow;
     *q = *(u8 *)&obj->scrollY[0];
     q += 2;
     *q = *(u8 *)&obj->scrollY[1];
@@ -1493,7 +1493,7 @@ void obj_set_scroll_target(struct ScrollObj *obj, u16 x, u16 y)
  * destructor). Inserts the task, starts the loading phase at -5 (see obj_load_step), keeps the
  * area index and the extra argument, allocates and clears its three buffers (0x3000 bytes at
  * obj + 0x68, 0x6000 for the tileset graphics at +0x70, 0x200 for the palette at +0x78), copies
- * the area's gAreaEntryTable entry to gUnk_03000DE8 (bit 15 of the index is a flag) and zeroes
+ * the area's gAreaEntryTable entry to gCurAreaEntry (bit 15 of the index is a flag) and zeroes
  * the layers' scroll positions at +0x4E..+0x64.
  */
 u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u8 *arg, u16 areaIndex, u16 extra)
@@ -1521,7 +1521,7 @@ u8 *obj_init_task_and_buffers(u8 *obj, u8 prio, u8 *arg, u16 areaIndex, u16 extr
     cpu_fast_set(&zero, *(void **)(obj + 0x70), 0x01000000 | (0x6000 / 4));
     zero = clear;
     cpu_fast_set(&zero, *(void **)(obj + 0x78), 0x01000000 | (0x200 / 4));
-    *(struct Block24 *)gUnk_03000DE8 = *(struct Block24 *)&gAreaEntryTable[*(u16 *)(obj + 0x1E) & 0x7FFF];
+    *(struct Block24 *)gCurAreaEntry = *(struct Block24 *)&gAreaEntryTable[*(u16 *)(obj + 0x1E) & 0x7FFF];
     *(u16 *)(obj + 0x52) = clear;
     *(u16 *)(obj + 0x50) = clear;
     *(u16 *)(obj + 0x4E) = clear;
@@ -1554,29 +1554,29 @@ void obj_load_step(u8 *obj)
 
     gfx = gTbase;
     offsets = (const u32 *)gfx;
-    tileset = gUnk_03000DE8[3];
+    tileset = gCurAreaEntry[3];
     switch ((s16)(*(u16 *)(obj + 0x1C) + 5))
     {
     case 0:
         obj_copy_rom_block(obj);
         zero = 0;
-        gUnk_03000DC0[0] = zero;
+        gTileUnpackJob[0] = zero;
         {
             register const u8 *list asm("r0") = gLoadList;
             entry = list[tileset * 4];
         }
         if (entry != 0xFF)
         {
-            gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
-            gUnk_03000DC0[2] = *(u32 *)(obj + 0x70);
-            gUnk_03000DC0[3] = zero;
-            table_register((struct UnpackJob *)gUnk_03000DC0);
+            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
+            gTileUnpackJob[2] = *(u32 *)(obj + 0x70);
+            gTileUnpackJob[3] = zero;
+            table_register((struct UnpackJob *)gTileUnpackJob);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
     case 1:
     {
-        u32 *req = gUnk_03000DC0;
+        u32 *req = gTileUnpackJob;
 
         state = req[0];
         if (state != 0)
@@ -1598,7 +1598,7 @@ void obj_load_step(u8 *obj)
     }
     case 2:
     {
-        u32 *req = gUnk_03000DC0;
+        u32 *req = gTileUnpackJob;
 
         state = req[0];
         if (state != 0)
@@ -1619,7 +1619,7 @@ void obj_load_step(u8 *obj)
         break;
     }
     case 3:
-        if (gUnk_03000DC0[0] != 0)
+        if (gTileUnpackJob[0] != 0)
             break;
         (*(u16 *)(obj + 0x1C))++;
         break;
@@ -1783,7 +1783,7 @@ void obj_setup_track_layouts(u8 *obj)
     }
 }
 
-/* Copies the two metatile layers of the current map (its gTblMapLayers pair, looked up by gUnk_03000DE8[4])
+/* Copies the two metatile layers of the current map (its gTblMapLayers pair, looked up by gCurAreaEntry[4])
  * into the object's tilemap buffer: layer 1 at the start, layer 2 in the second 0x800 halfwords. */
 void copy_map_layers_12(u8 *obj, u32 unused)
 {
@@ -1796,7 +1796,7 @@ void copy_map_layers_12(u8 *obj, u32 unused)
 
     setBase = (const u8 *)gLayerSets;
     setOffsets = gLayerSets;
-    mapId = gUnk_03000DE8[4];
+    mapId = gCurAreaEntry[4];
     layerPairs = (const struct MapLayerPair *)gTblMapLayers;
     layer = (const u16 *)(setBase + setOffsets[layerPairs[mapId].layer1]);
     for (i = 0; i <= 0x7FF; i++)
@@ -1826,7 +1826,7 @@ void obj_copy_rom_block(u8 *obj)
 use_default:
     src = gMapPalettesA;
 copy:
-    cpu_fast_set(src + ((const u32 *)src)[gRomBlockTable[gUnk_03000DE8[5]]], *(void **)(obj + 0x78), 0x78);
+    cpu_fast_set(src + ((const u32 *)src)[gRomBlockTable[gCurAreaEntry[5]]], *(void **)(obj + 0x78), 0x78);
 }
 
 /* Rebuilds the map's track and metatile tile buffers: allocates both, clears them to zero, sets up the
@@ -1894,10 +1894,10 @@ u8 area_table_lookup_0805A6EC(u32 unused, u16 idx)
 }
 
 /* Loads the current area: copies the 24-byte gAreaEntryTable entry areaIdx (the map's index, flag bit
- * cleared) into the IWRAM copy gUnk_03000DD0, which the map code reads for the area's settings. */
+ * cleared) into the IWRAM copy gAreaLayerCfg, which the map code reads for the area's settings. */
 void map_obj_draw_load_map_state(struct MapLayers *obj, u16 areaIdx)
 {
-    *(struct Block24 *)gUnk_03000DD0 = *(struct Block24 *)&gAreaEntryTable[areaIdx];
+    *(struct Block24 *)gAreaLayerCfg = *(struct Block24 *)&gAreaEntryTable[areaIdx];
 }
 
 /* Returns entry index of the scene data pointer table (gSceneDataPtrTable). */
@@ -1927,12 +1927,12 @@ void write_scroll_shadows(u8 *obj)
     vu16 *hofs;
     register vu16 *vofs asm("r1");
 
-    hofs = gUnk_02000014;
+    hofs = gBg1HOfsShadow;
     *hofs = 0x1FF & *(u16 *)(obj + 0x5A);
     hofs += 2;
     *hofs = 0x1FF & *(u16 *)(obj + 0x5C);
-    *(vu16 *)gUnk_0200001C = 0x1FF & *(u16 *)(obj + 0x5E);
-    vofs = gUnk_02000016;
+    *(vu16 *)gBg3HOfsShadow = 0x1FF & *(u16 *)(obj + 0x5E);
+    vofs = gBg1VOfsShadow;
     *vofs = obj[0x60];
     vofs += 2;
     *vofs = obj[0x62];
@@ -1940,7 +1940,7 @@ void write_scroll_shadows(u8 *obj)
     *vofs = obj[0x64];
 }
 
-extern u8 gUnk_02000080[];
+extern u8 gBgPaletteShadow[];
 static inline struct SysWords *sys_words(void)
 {
     return (struct SysWords *)&gSys;
@@ -1959,7 +1959,7 @@ void copy_rom_block_fixed_dst(struct MapLoaderObj *obj)
 use_default:
     palettes = gMapPalettesA;
 copy:
-    cpu_fast_set(palettes + ((const u32 *)palettes)[gRomBlockTable[gUnk_03000DD0[5]]], gUnk_02000080, 0x78);
+    cpu_fast_set(palettes + ((const u32 *)palettes)[gRomBlockTable[gAreaLayerCfg[5]]], gBgPaletteShadow, 0x78);
     gSys.bgPalDirty = 0x7FFF;
 }
 
@@ -1998,10 +1998,10 @@ void obj_blit_tile_rows(u8 *obj)
 
 extern const u32 *const gRomPtrTableA0[];
 /* Copies the map's 256-entry pointer list from ROM into the object's list at +0xA0 (read by
-   obj_list_entry). The ROM block is gRomPtrTableA0 entry gUnk_03000DD0[6], the current area's. */
+   obj_list_entry). The ROM block is gRomPtrTableA0 entry gAreaLayerCfg[6], the current area's. */
 void obj_load_rom_block_a0(u8 *obj)
 {
-    u8 index = gUnk_03000DD0[6];
+    u8 index = gAreaLayerCfg[6];
     const u32 *const *table = gRomPtrTableA0;
     const u32 *const *entry = &table[index];
     s32 i = 0;
@@ -2189,7 +2189,7 @@ struct MapLoaderObj *obj_setup_map_object(obj, kind, data, selector, x, y, sprit
     bgIndex0 = gSelTable[obj->selector].bgBits >> 4;
     bgIndex1 = gSelTable[obj->selector].bgBits & 0xF;
     {
-        register vu16 *bgCnt asm("r4") = &gUnk_02000008;
+        register vu16 *bgCnt asm("r4") = &gBg0CntShadow;
 
         *bgCnt++ = gBgShadowBits[bgIndex0] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
         *bgCnt = gBgShadowBits[bgIndex1] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
@@ -2197,8 +2197,8 @@ struct MapLoaderObj *obj_setup_map_object(obj, kind, data, selector, x, y, sprit
     return obj;
 }
 
-extern const u8 gUnk_089FDA28[];
-/* per gSelTable animIndex: the two parts of its graphics in gUnk_089FDA28 */
+extern const u8 gSelAnimGfxParts[];
+/* per gSelTable animIndex: the two parts of its graphics in gSelAnimGfxParts */
 struct AnimGfxParts
 {
     u8 part0;
@@ -2207,7 +2207,7 @@ struct AnimGfxParts
 };
 extern const struct AnimGfxParts gTblAnim[];
 /* Map loader object, one step per frame. The first phases DMA the object's graphics into VRAM
- * through the request block gUnk_03000DC0 (part0 of the animation's graphics, then part1), wait
+ * through the request block gTileUnpackJob (part0 of the animation's graphics, then part1), wait
  * for each transfer to finish, and set up its sprites and animation (phase -1). After that it
  * moves: the impulse is added to the acceleration, and the position follows either the wave
  * table (waveFlags bit 7) or acceleration times scale. Then the animation and the scroll are
@@ -2220,37 +2220,37 @@ void map_obj_update(struct MapLoaderObj *obj)
     u32 status;
     u32 part;
 
-    animGfx = gUnk_089FDA28;
+    animGfx = gSelAnimGfxParts;
     offsets = (const u32 *)animGfx;
     animIndex = gSelTable[obj->selector].animIndex;
     switch (obj->phase)
     {
     case -4:
-        gUnk_03000DC0[0] = 0;
+        gTileUnpackJob[0] = 0;
         part = gTblAnim[animIndex].part0;
         part = offsets[part];
-        gUnk_03000DC0[1] = (u32)(animGfx + part);
-        gUnk_03000DC0[2] = (u32)obj->gfx;
-        gUnk_03000DC0[3] = 0;
-        table_register((struct UnpackJob *)gUnk_03000DC0);
+        gTileUnpackJob[1] = (u32)(animGfx + part);
+        gTileUnpackJob[2] = (u32)obj->gfx;
+        gTileUnpackJob[3] = 0;
+        table_register((struct UnpackJob *)gTileUnpackJob);
         obj->phase++;
         break;
     case -3:
-        status = gUnk_03000DC0[0];
+        status = gTileUnpackJob[0];
         if (status != 0)
             break;
         cpu_fast_set(obj->gfx, (void *)0x06000000, 0x800);
         obj->phase++;
-        gUnk_03000DC0[0] = status;
+        gTileUnpackJob[0] = status;
         part = gTblAnim[animIndex].part1;
         part = offsets[part];
-        gUnk_03000DC0[1] = (u32)(animGfx + part);
-        gUnk_03000DC0[2] = (u32)obj->gfx;
-        gUnk_03000DC0[3] = status;
-        table_register((struct UnpackJob *)gUnk_03000DC0);
+        gTileUnpackJob[1] = (u32)(animGfx + part);
+        gTileUnpackJob[2] = (u32)obj->gfx;
+        gTileUnpackJob[3] = status;
+        table_register((struct UnpackJob *)gTileUnpackJob);
         break;
     case -2:
-        if (gUnk_03000DC0[0] != 0)
+        if (gTileUnpackJob[0] != 0)
             break;
         cpu_fast_set(obj->gfx, (void *)0x06002000, 0x800);
         obj->phase++;
@@ -2297,12 +2297,12 @@ void map_obj_draw(u8 *obj)
     register const u8 *palettes asm("r5");
     vu16 *bg0Scroll;
 
-    bg0Scroll = gUnk_02000010;
+    bg0Scroll = gBg0HOfsShadow;
     *bg0Scroll = 0x1FF & *(u16 *)(obj + 0x30);
-    *(vu16 *)gUnk_02000014 = 0x1FF & *(u16 *)(obj + 0x32);
+    *(vu16 *)gBg1HOfsShadow = 0x1FF & *(u16 *)(obj + 0x32);
     bg0Scroll += 1;
     *bg0Scroll = 0xFF & *(u16 *)(obj + 0x34);
-    *(vu16 *)gUnk_02000016 = 0xFF & *(u16 *)(obj + 0x36);
+    *(vu16 *)gBg1VOfsShadow = 0xFF & *(u16 *)(obj + 0x36);
     map_load_chunks((struct MapLoaderObj *)obj);
     map_load_metatiles((struct MapLoaderObj *)obj);
     map_blit_chunks((struct MapLoaderObj *)obj);
@@ -2315,7 +2315,7 @@ use_b:
     palettes = gObjectPalettesB;
 copy:
     /* each palette set starts with a table of offsets from its start */
-    cpu_fast_set(palettes + ((const u32 *)palettes)[gPalIndexTable[gSelTable[*(u16 *)(obj + 0x1E)].chunkIndex0]], gUnk_02000080, 0x40);
+    cpu_fast_set(palettes + ((const u32 *)palettes)[gPalIndexTable[gSelTable[*(u16 *)(obj + 0x1E)].chunkIndex0]], gBgPaletteShadow, 0x40);
     sys_words()->unk2 = 0x7FFF;
 }
 
@@ -2325,12 +2325,12 @@ struct MapLayerStrides
     u8 filler0[0x2A];
     u16 stride[3];
 };
-extern u16 gUnk_02000050;
+extern u16 gBldCntShadow;
 extern const u32 gObjectTilesets[];
 extern const u32 gMetatileSets[];
 extern const u32 gSpriteTable[];
-extern void *gUnk_03000E08;
-extern void *gUnk_03000E0C;
+extern void *gBg3LineBufA;
+extern void *gBg3LineBufB;
 extern const u8 gHeapTagDisplayBufA[];
 extern const u8 gHeapTagDisplayBufB[];
 
@@ -2341,9 +2341,9 @@ struct MenuTable;
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 extern const u16 gMetatileIndexTable[][2];
 extern const u16 gChunkSetTable[][2];
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
-/* A change to the map (gLayer3Table[gUnk_03000DD0[0xA]] lists the map's): tile rectangles put on BG
+/* A change to the map (gLayer3Table[gAreaLayerCfg[0xA]] lists the map's): tile rectangles put on BG
    layers 0-2 and on layer 3, kept once made by the event flag in the low 15 bits of flags. */
 struct Layer3Entry
 {
@@ -2401,7 +2401,7 @@ struct MapTileAnimDef
 };
 
 /* The maps' tile animation lists, picked by gSelTable[selector].filler4 (NULL: none). */
-extern const struct MapTileAnimDef *const gUnk_083B1A78[];
+extern const struct MapTileAnimDef *const gMapTileAnimTable[];
 
 /* One keyframe of a map's alpha-blend animation, packed in a word. */
 struct BlendKeyframe
@@ -2420,7 +2420,7 @@ struct BlendKeyframe
 /* bit of the keyframe's third byte that holds BlendKeyframe.last */
 #define BLEND_KEY_LAST_BIT   4
 
-/* gMapEntryTable[gUnk_03000DD0[9]]: the map's alpha-blend animation (map_refresh_entry). */
+/* gMapEntryTable[gAreaLayerCfg[9]]: the map's alpha-blend animation (map_refresh_entry). */
 struct MapBlendEntry
 {
     u16 target1 : 6; /* BLDCNT first-target layers */
@@ -2588,13 +2588,13 @@ void map_obj_set_impulse(struct MapLoaderObj *obj, s32 x, s32 y)
  * 0-255), BG1 x and y from accX and accY. */
 void map_obj_write_scroll(struct MapLoaderObj *obj)
 {
-    vu16 *p = gUnk_02000010;
+    vu16 *p = gBg0HOfsShadow;
 
     *p = obj->posX & 0x1FF;
-    gUnk_02000014[0] = obj->accX & 0x1FF;
+    gBg1HOfsShadow[0] = obj->accX & 0x1FF;
     p++;
     *p = obj->posY & 0xFF;
-    gUnk_02000016[0] = obj->accY & 0xFF;
+    gBg1VOfsShadow[0] = obj->accY & 0xFF;
 }
 
 /* Tears down a map object: detaches its descriptor, cancels its pending VRAM DMA, frees its
@@ -2620,7 +2620,7 @@ void map_loader_map_obj_destroy(struct MapLoaderObj *obj, u32 kind)
 void map_anim_slots_load(struct MapLoaderObj *obj)
 {
     u8 listIndex = gSelTable[obj->selector].filler4;
-    const struct MapTileAnimDef *list = gUnk_083B1A78[listIndex];
+    const struct MapTileAnimDef *list = gMapTileAnimTable[listIndex];
     const struct MapTileAnimFrameDef *frames;
     u16 i;
     u16 frame;
@@ -2974,7 +2974,7 @@ void map_anim2_update(struct MapLoaderObj *obj)
 }
 
 /* Clears the map's 16 tile animation slots, then loads the slots of the map's animation list
-   (gAnimListTable, chosen by gUnk_03000DD0[7]): each entry sets its slot's state, value, sub-index
+   (gAnimListTable, chosen by gAreaLayerCfg[7]): each entry sets its slot's state, value, sub-index
    and per-frame tile and timer lists. An entry with bit 6 set leaves its slot off, and the list ends
    at the entry with bit 7 set. */
 void map_anim2_init(struct MapLoaderObj *obj)
@@ -3001,7 +3001,7 @@ void map_anim2_init(struct MapLoaderObj *obj)
             obj->anim[i].offsets[j] = 0;
         }
     }
-    listIndex = gUnk_03000DD0[7];
+    listIndex = gAreaLayerCfg[7];
     entries = (const struct MapAnimEntry *)gAnimListTable[listIndex];
     if (entries != NULL)
     {
@@ -3039,7 +3039,7 @@ void map_anim2_init(struct MapLoaderObj *obj)
     }
 }
 
-/* Starts map tile animation animId, an entry of the map's list gAnimListTable[gUnk_03000DD0[7]], in
+/* Starts map tile animation animId, an entry of the map's list gAnimListTable[gAreaLayerCfg[7]], in
    the first free one of the 16 animation slots (none free: nothing happens). Copies its frames
    (pairs of tile and offset; bit 15 of the offset marks the last) and rewinds the slot. The
    original tests the "can start" bit (flag bit 6) of list[slot], not of list[animId]; the same
@@ -3062,7 +3062,7 @@ void map_anim2_start_0805BCCC(struct MapLoaderObj *obj, u16 animId)
 
     if (slot <= 0xF)
     {
-        u8 variant = gUnk_03000DD0[7];
+        u8 variant = gAreaLayerCfg[7];
         const struct MapAnimEntry *list = (const struct MapAnimEntry *)gAnimListTable[variant];
 
         if (list != NULL)
@@ -3109,7 +3109,7 @@ void map_check_layer3(struct MapLoaderObj *obj)
     u8 cur;
     u32 noFlag;
 
-    variant = gUnk_03000DD0[0xA];
+    variant = gAreaLayerCfg[0xA];
     if (variant != 0)
     {
         list = (struct Layer3Entry *)gLayer3Table[variant].list;
@@ -3123,7 +3123,7 @@ void map_check_layer3(struct MapLoaderObj *obj)
             {
                 u32 event = (u32)flags << 17;
 
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16) == 1)
+                if (test_flag(gSaveData + 0x38C, 0, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16) == 1)
                     map_layer3_entry(obj, i);
             }
             cur = i;
@@ -3145,7 +3145,7 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
     u32 event;
 
     entryIndex = index;
-    variant = gUnk_03000DD0[0xA];
+    variant = gAreaLayerCfg[0xA];
     if (variant != 0)
     {
         list = (struct Layer3Entry *)gLayer3Table[variant].list;
@@ -3164,7 +3164,7 @@ void map_layer3_entry(struct MapLoaderObj *obj, u32 index)
         {
             /* LAYER3_FLAG_BASE + (flags & 0x7FFF) */
             event = (u32)flags << 17;
-            set_flag(gUnk_03000FC0 + 0x38C, 0, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16, 1);
+            set_flag(gSaveData + 0x38C, 0, ((event >> 1) + (LAYER3_FLAG_BASE << 16)) >> 16, 1);
         }
         obj->layer3Flag599 = 1;
     }
@@ -3207,7 +3207,7 @@ void map_put_rect(struct MapLoaderObj *obj, u16 layer, u16 *rect)
 }
 
 /* Resets the map's alpha-blend animation and loads the one its map entry gives, if any: the first keyframe
-   goes into the BLDCNT (gUnk_02000050) and BLDALPHA (gUnk_02000052) shadow registers. */
+   goes into the BLDCNT (gBldCntShadow) and BLDALPHA (gBldAlphaShadow) shadow registers. */
 void map_refresh_entry(struct MapLoaderObj *obj)
 {
     u8 index;
@@ -3218,24 +3218,24 @@ void map_refresh_entry(struct MapLoaderObj *obj)
     obj->blendTimer = 0;
     obj->blendFrame = 0;
     obj->blendKeys = NULL;
-    gUnk_02000052 = 0;
-    gUnk_02000050 = 0;
-    index = gUnk_03000DD0[9];
+    gBldAlphaShadow = 0;
+    gBldCntShadow = 0;
+    index = gAreaLayerCfg[9];
     if (gMapEntryTable[index].keys != NULL)
     {
         obj->blendFlags = gMapEntryTable[index].mode + BLEND_ANIM_ACTIVE;
         obj->blendBldCnt = (gMapEntryTable[index].target2 << 8) + 0x40 + gMapEntryTable[index].target1;
         obj->blendKeys = gMapEntryTable[index].keys;
         obj->blendTimer = obj->blendKeys[0].duration;
-        gUnk_02000052 = (obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva;
-        gUnk_02000050 = obj->blendBldCnt;
+        gBldAlphaShadow = (obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva;
+        gBldCntShadow = obj->blendBldCnt;
     }
 }
 
 /*
  * Runs the map's alpha-blend animation once a frame: when the current keyframe's time is up, moves
  * to the next one (looping, or ping-ponging back and forth) and writes its EVA/EVB to the BLDALPHA
- * shadow (gUnk_02000052); the BLDCNT shadow (gUnk_02000050) gets blendBldCnt every frame.
+ * shadow (gBldAlphaShadow); the BLDCNT shadow (gBldCntShadow) gets blendBldCnt every frame.
  */
 void map_entry_step(struct MapLoaderObj *obj)
 {
@@ -3288,14 +3288,14 @@ void map_entry_step(struct MapLoaderObj *obj)
             }
 
             obj->blendTimer = obj->blendKeys[obj->blendFrame].duration;
-            gUnk_02000052 = ((obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva);
+            gBldAlphaShadow = ((obj->blendKeys[obj->blendFrame].evb << 8) + obj->blendKeys[obj->blendFrame].eva);
         }
-        gUnk_02000050 = obj->blendBldCnt;
+        gBldCntShadow = obj->blendBldCnt;
     }
 }
-extern const u16 gUnk_083B9384[]; /* per map, 3 scanlines: where the BG3 gradient's 3 colours sit */
-extern u16 *gUnk_03000E00;
-extern u16 *gUnk_03000E04;
+extern const u16 gMapGradientLineTable[]; /* per map, 3 scanlines: where the BG3 gradient's 3 colours sit */
+extern u16 *gBg3GradientColors;
+extern u16 *gBg3GradientLines;
 extern const u8 gMapBg3ScrollClass[];
 extern const u8 gTagGrds[];
 extern const u8 gTagGrdt[];
@@ -3308,7 +3308,7 @@ static inline s32 gradient_step(s32 from, s32 to, s32 step, s32 steps)
 
 /* Like map_loader_map_obj_setup_sprites for the state sprite slots: frees obj's 4 state sprite slots
  * (0xFF), then, when it has a state sprite context, allocates a sprite for each entry of sprite list
- * gSpriteTable[gUnk_03000DD0[8]] (the current map's) that isn't marked SPRITE_ENTRY_SKIP, up to the
+ * gSpriteTable[gAreaLayerCfg[8]] (the current map's) that isn't marked SPRITE_ENTRY_SKIP, up to the
  * entry marked SPRITE_ENTRY_LAST. */
 void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
 {
@@ -3326,7 +3326,7 @@ void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
 
     if (obj->stateSpriteCtx != NULL)
     {
-        listIndex = gUnk_03000DD0[8];
+        listIndex = gAreaLayerCfg[8];
         list = (struct SpriteEntry *)gSpriteTable[listIndex];
         if (list != NULL)
         {
@@ -3345,8 +3345,8 @@ void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
 }
 
 /* Sets up a BG3 gradient scroll object for a map. Builds the 160-line colour table for the BG3 band
-   (gUnk_03000E00, copied to gUnk_03000E04 for the HBlank effect): the map's three gradient colours
-   (from gMapPalettesA/B, at the scanlines in gUnk_083B9384) are blended line by line, and the rest of the
+   (gBg3GradientColors, copied to gBg3GradientLines for the HBlank effect): the map's three gradient colours
+   (from gMapPalettesA/B, at the scanlines in gMapGradientLineTable) are blended line by line, and the rest of the
    table repeats the last colour. Sets scroll[0x1C] to 1 when the map has a gradient (entry != 0xFF). */
 u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
 {
@@ -3377,11 +3377,11 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     *(const u8 **)(scroll + 0x18) = gMapBg3ScrollClass;
     scroll[0x1C] = 0;
     tableIdx = mapId * 3;
-    lineSrc = &gUnk_03000E00;
+    lineSrc = &gBg3GradientColors;
     *lineSrc = heap_alloc(0x280, 1, gTagGrds, 0);
-    lineDst = &gUnk_03000E04;
+    lineDst = &gBg3GradientLines;
     *lineDst = heap_alloc(0x280, 0, gTagGrdt, 0);
-    if (gUnk_083B9384[tableIdx] != 0xFF)
+    if (gMapGradientLineTable[tableIdx] != 0xFF)
     {
         if (gSys.linkMode == 1)
             paletteSet = gMapPalettesB;
@@ -3397,32 +3397,32 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
         r2c = palette[2] & 0x1F;
         g2c = palette[2] & 0x3E0;
         b2c = palette[2] & 0x7C00;
-        gradStart = gUnk_083B9384[tableIdx];
-        seg1Len = gUnk_083B9384[tableIdx + 1] - gradStart;
-        seg2Len = gUnk_083B9384[tableIdx + 2] - seg1Len;
+        gradStart = gMapGradientLineTable[tableIdx];
+        seg1Len = gMapGradientLineTable[tableIdx + 1] - gradStart;
+        seg2Len = gMapGradientLineTable[tableIdx + 2] - seg1Len;
         for (i = 0; i < (s16)gradStart; i++)
-            gUnk_03000E00[i] = palette[0];
+            gBg3GradientColors[i] = palette[0];
         for (i = 0; i < (s16)seg1Len; i++)
         {
             r = gradient_step(r0c, r1c, i, seg1Len) & 0x1F;
             g = gradient_step(g0c, g1c, i, seg1Len) & 0x3E0;
             b = gradient_step(b0c, b1c, i, seg1Len) & 0x7C00;
-            gUnk_03000E00[i + (s16)gradStart] = r | g | b;
+            gBg3GradientColors[i + (s16)gradStart] = r | g | b;
         }
         for (i = 0; i < (s16)seg2Len; i++)
         {
             r = gradient_step(r1c, r2c, i, seg2Len) & 0x1F;
             g = gradient_step(g1c, g2c, i, seg2Len) & 0x3E0;
             b = gradient_step(b1c, b2c, i, seg2Len) & 0x7C00;
-            gUnk_03000E00[i + (s16)seg1Len + (s16)gradStart] = r | g | b;
+            gBg3GradientColors[i + (s16)seg1Len + (s16)gradStart] = r | g | b;
         }
         if ((s16)seg1Len + i < 0xA0)
         {
             for (line = i + seg1Len; line < 0xA0; line++)
-                gUnk_03000E00[line] = r | g | b;
+                gBg3GradientColors[line] = r | g | b;
         }
         for (i = 0; i < 0xA0; i++)
-            gUnk_03000E04[i] = gUnk_03000E00[i];
+            gBg3GradientLines[i] = gBg3GradientColors[i];
         scroll[0x1C] = 1;
     }
     return scroll;
@@ -3435,7 +3435,7 @@ void line_scroll_init(struct MapLoaderObj *obj)
 
     if (flag == 0)
     {
-        u32 slot = gUnk_03000DD0[0xB];
+        u32 slot = gAreaLayerCfg[0xB];
         const struct BgSlotEntry *table;
         const struct BgSlotEntry *e;
         u16 i;
@@ -3454,14 +3454,14 @@ void line_scroll_init(struct MapLoaderObj *obj)
         obj->display597 = e->flag;
         obj->display58E = flag;
         *initFlag = 1;
-        lineBufA = &gUnk_03000E08;
+        lineBufA = &gBg3LineBufA;
         *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        lineBufB = &gUnk_03000E0C;
+        lineBufB = &gBg3LineBufB;
         *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
         for (i = 0; i <= 0x9F; i++)
         {
-            ((u16 *)gUnk_03000E08)[i * 2] = ((u16 *)gUnk_03000E0C)[i * 2] = obj->dstA[obj->displayIndex585];
-            ((u16 *)gUnk_03000E08)[i * 2 + 1] = ((u16 *)gUnk_03000E0C)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
+            ((u16 *)gBg3LineBufA)[i * 2] = ((u16 *)gBg3LineBufB)[i * 2] = obj->dstA[obj->displayIndex585];
+            ((u16 *)gBg3LineBufA)[i * 2 + 1] = ((u16 *)gBg3LineBufB)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
         }
         update_scanline_offsets((u8 *)obj);
         set_0d80_slot(line_scroll_frame_slot, 0);
@@ -3501,14 +3501,14 @@ void map_obj_init_display(struct MapLoaderObj *obj)
         obj->display597 = 3;
         *initFlag = 1;
         obj->display598 = zero;
-        lineBufA = &gUnk_03000E08;
+        lineBufA = &gBg3LineBufA;
         *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        lineBufB = &gUnk_03000E0C;
+        lineBufB = &gBg3LineBufB;
         *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
         for (i = 0; i <= 0x9F; i++)
         {
-            ((u16 *)gUnk_03000E08)[i * 2] = ((u16 *)gUnk_03000E0C)[i * 2] = obj->dstA[obj->displayIndex585];
-            ((u16 *)gUnk_03000E08)[i * 2 + 1] = ((u16 *)gUnk_03000E0C)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
+            ((u16 *)gBg3LineBufA)[i * 2] = ((u16 *)gBg3LineBufB)[i * 2] = obj->dstA[obj->displayIndex585];
+            ((u16 *)gBg3LineBufA)[i * 2 + 1] = ((u16 *)gBg3LineBufB)[i * 2 + 1] = obj->dstB[obj->displayIndex585];
         }
         update_scanline_offsets((u8 *)obj);
         set_0d80_slot(bg3_line_scroll_frame, 0);
@@ -3530,7 +3530,7 @@ extern const u8 gHeapTagBgViewSmall[];
 extern const u8 gHeapTagBgViewLarge[];
 
 /* Starts the object's line-scroll display the first time it runs: sets the scroll index and limits,
-   then fills both line-scroll buffers (gUnk_03000E08 / gUnk_03000E0C) from the per-layer scroll targets. */
+   then fills both line-scroll buffers (gBg3LineBufA / gBg3LineBufB) from the per-layer scroll targets. */
 void map_obj_init_display_b(u8 *obj)
 {
     struct MapLoaderObj *map = (struct MapLoaderObj *)obj;
@@ -3568,14 +3568,14 @@ void map_obj_init_display_b(u8 *obj)
             map->display586 = 0xA0;
             map->display587 = zero;
         }
-        lineBufA = &gUnk_03000E08;
+        lineBufA = &gBg3LineBufA;
         *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        lineBufB = &gUnk_03000E0C;
+        lineBufB = &gBg3LineBufB;
         *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
         for (i = 0; i <= 0x9F; i++)
         {
-            ((u16 *)gUnk_03000E08)[i * 2] = ((u16 *)gUnk_03000E0C)[i * 2] = map->dstA[map->displayIndex585];
-            ((u16 *)gUnk_03000E08)[i * 2 + 1] = ((u16 *)gUnk_03000E0C)[i * 2 + 1] = map->dstB[map->displayIndex585];
+            ((u16 *)gBg3LineBufA)[i * 2] = ((u16 *)gBg3LineBufB)[i * 2] = map->dstA[map->displayIndex585];
+            ((u16 *)gBg3LineBufA)[i * 2 + 1] = ((u16 *)gBg3LineBufB)[i * 2 + 1] = map->dstB[map->displayIndex585];
         }
         update_scanline_offsets((u8 *)map);
         set_0d80_slot(bg3_line_scroll_frame, 0);
@@ -3585,7 +3585,7 @@ void map_obj_init_display_b(u8 *obj)
 /* One scanline's wave offset: amp * sin((t * freq) & 0xFF), sine in 1/64 steps, result 1/256. */
 #define SCAN_WAVE(t, freq, amp) (((gSineTable[((t) * (freq)) & 0xFF] / 64) * (amp)) / 256)
 
-/* Fills the line-scroll buffer (gUnk_03000E08, one u32 per line: BG0 x in the low half, BG1 x in
+/* Fills the line-scroll buffer (gBg3LineBufA, one u32 per line: BG0 x in the low half, BG1 x in
    the high half) for the map's display. Each line gets the layer's base scroll plus a wave; the
    display mode (display597) picks which layers wave, and the last two modes also set the visible
    line range and grow the wave every few frames. The wave phases then advance for the next frame. */
@@ -3600,7 +3600,7 @@ void update_scanline_offsets(u8 *obj)
     u32 base;
 
     base = loader->dstA[loader->displayIndex585] + (loader->dstB[loader->displayIndex585] << 16);
-    scanlines = gUnk_03000E08;
+    scanlines = gBg3LineBufA;
     for (k = 0; k <= 0x9F; k++)
         scanlines[k] = base;
 
@@ -3610,7 +3610,7 @@ void update_scanline_offsets(u8 *obj)
     {
         for (i = loader->display586; i <= loader->display587; i++)
         {
-            ((u16 *)gUnk_03000E08)[i * 2] = loader->dstA[loader->displayIndex585]
+            ((u16 *)gBg3LineBufA)[i * 2] = loader->dstA[loader->displayIndex585]
                 + SCAN_WAVE(i + phaseA + loader->dstB[loader->displayIndex585], loader->display58A, loader->display58C);
         }
     }
@@ -3620,7 +3620,7 @@ void update_scanline_offsets(u8 *obj)
 
         for (j = loader->display586; j <= loader->display587; j++)
         {
-            ((u16 *)gUnk_03000E08)[j * 2 + 1] = loader->dstB[loader->displayIndex585]
+            ((u16 *)gBg3LineBufA)[j * 2 + 1] = loader->dstB[loader->displayIndex585]
                 + SCAN_WAVE(j + phaseA + loader->dstB[loader->displayIndex585], loader->display58A, loader->display58C);
         }
     }
@@ -3638,9 +3638,9 @@ void update_scanline_offsets(u8 *obj)
         }
         for (i = loader->display586; i <= loader->display587; i++)
         {
-            ((u16 *)gUnk_03000E08)[i * 2] = loader->dstA[loader->displayIndex585]
+            ((u16 *)gBg3LineBufA)[i * 2] = loader->dstA[loader->displayIndex585]
                 + SCAN_WAVE(i + phaseA + loader->dstB[loader->displayIndex585], loader->display58A, loader->display58C);
-            ((u16 *)gUnk_03000E08)[i * 2 + 1] = loader->dstB[loader->displayIndex585]
+            ((u16 *)gBg3LineBufA)[i * 2 + 1] = loader->dstB[loader->displayIndex585]
                 + SCAN_WAVE(i + phaseB + loader->dstB[loader->displayIndex585], loader->display590, loader->display592);
         }
     }
@@ -3666,9 +3666,9 @@ void update_scanline_offsets(u8 *obj)
         }
         for (i = loader->display586; i <= loader->display587; i++)
         {
-            ((u16 *)gUnk_03000E08)[i * 2] = loader->dstA[loader->displayIndex585]
+            ((u16 *)gBg3LineBufA)[i * 2] = loader->dstA[loader->displayIndex585]
                 + SCAN_WAVE(i + phaseA + loader->dstB[loader->displayIndex585], loader->display58A, loader->display58C);
-            ((u16 *)gUnk_03000E08)[i * 2 + 1] = loader->dstB[loader->displayIndex585]
+            ((u16 *)gBg3LineBufA)[i * 2 + 1] = loader->dstB[loader->displayIndex585]
                 + SCAN_WAVE(i + phaseB + loader->dstB[loader->displayIndex585], loader->display590, loader->display592);
         }
     }
@@ -3678,18 +3678,18 @@ void update_scanline_offsets(u8 *obj)
 }
 
 /* Per-frame BG3 line scroll: sets BG3's first-line offsets, copies the line-scroll buffer
-   gUnk_03000E08 into the buffer in gUnk_03000E0C, and starts HBlank DMA0 to feed BG3HOFS from it
+   gBg3LineBufA into the buffer in gBg3LineBufB, and starts HBlank DMA0 to feed BG3HOFS from it
    line by line. */
 void bg3_line_scroll_frame(void)
 {
     vu16 *bgOffsetRegs = (vu16 *)0x04000014;
     u32 bg3Hofs = (u32)&bgOffsetRegs[4];
-    void **lineBufSlot = &gUnk_03000E0C;
+    void **lineBufSlot = &gBg3LineBufB;
     u16 *lineBuf = *lineBufSlot;
 
     bgOffsetRegs[4] = lineBuf[0];
     bgOffsetRegs[5] = lineBuf[1];
-    cpu_fast_set(gUnk_03000E08, lineBuf, 0xA0);
+    cpu_fast_set(gBg3LineBufA, lineBuf, 0xA0);
     {
         vu32 *dma = (vu32 *)0x040000B0;
         vu16 *cnt = (vu16 *)0x040000BA;
@@ -3706,15 +3706,15 @@ void bg3_line_scroll_frame(void)
  * feed the scroll register from the buffer line by line. */
 void line_scroll_frame_slot(void)
 {
-    u32 index = gUnk_03000DD0[0xB] & 0x1F;
+    u32 index = gAreaLayerCfg[0xB] & 0x1F;
     u32 bgOffset = gBgSlotTable[index].index << 2;
     vu16 *bgHofs = (vu16 *)(0x04000014 + bgOffset);
-    void **slot = &gUnk_03000E0C;
+    void **slot = &gBg3LineBufB;
     u16 *lineTab = *slot;
 
     *bgHofs = lineTab[0];
     *(vu16 *)(bgOffset + 0x04000016) = lineTab[1];
-    cpu_fast_set(gUnk_03000E08, lineTab, 0xA0);
+    cpu_fast_set(gBg3LineBufA, lineTab, 0xA0);
     {
         vu32 *dma = (vu32 *)0x040000B0;
         vu16 *cnt = (vu16 *)0x040000BA;
@@ -3726,15 +3726,15 @@ void line_scroll_frame_slot(void)
 }
 
 /* Stops the line scroll: turns off HBlank DMA0 (DMA0CNT_H), drops its frame callback, frees both
-   line-scroll buffers (gUnk_03000E08 / gUnk_03000E0C) and clears the object's line-scroll flag. */
+   line-scroll buffers (gBg3LineBufA / gBg3LineBufB) and clears the object's line-scroll flag. */
 void obj_stop_line_scroll(u8 *obj)
 {
     *(vu16 *)0x040000BA = 0;
     set_0d80_slot(0, 0);
-    if (gUnk_03000E0C != NULL)
-        heap_free_a(gUnk_03000E0C);
-    if (gUnk_03000E08 != NULL)
-        heap_free_a(gUnk_03000E08);
+    if (gBg3LineBufB != NULL)
+        heap_free_a(gBg3LineBufB);
+    if (gBg3LineBufA != NULL)
+        heap_free_a(gBg3LineBufA);
     obj[0x584] = 0;
 }
 
@@ -3743,7 +3743,7 @@ void obj_stop_line_scroll(u8 *obj)
 void copy_palette_head_dma(void)
 {
     vu16 *bgPalette = (vu16 *)0x05000000;
-    u16 *lineColours = gUnk_03000E04;
+    u16 *lineColours = gBg3GradientLines;
 
     *bgPalette = *lineColours;
     {
@@ -3763,17 +3763,17 @@ void stub_nop_2_0805CF74(void)
 
 /* Destroys a BG3 gradient scroll object (see init_bg3_scroll_obj): clears its class pointer and
    gradient flag, turns off the HBlank DMA and its 0d80 callback slot, frees both gradient buffers
-   (the colour table gUnk_03000E00 and its HBlank copy gUnk_03000E04), then removes the object's task. */
+   (the colour table gBg3GradientColors and its HBlank copy gBg3GradientLines), then removes the object's task. */
 void map_view_map_obj_destroy(u8 *scroll, u32 taskKind)
 {
     *(void **)(scroll + 0x18) = (void *)gMapBg3ScrollClass;
     *(vu16 *)0x040000BA = 0;
     set_0d80_slot(0, 0);
     scroll[0x1C] = 0;
-    if (gUnk_03000E04 != NULL)
-        heap_free_a(gUnk_03000E04);
-    if (gUnk_03000E00 != NULL)
-        heap_free_a(gUnk_03000E00);
+    if (gBg3GradientLines != NULL)
+        heap_free_a(gBg3GradientLines);
+    if (gBg3GradientColors != NULL)
+        heap_free_a(gBg3GradientColors);
     task_remove((struct ListNode *)scroll, taskKind);
 }
 
@@ -3784,7 +3784,7 @@ void set_state_sprite_value(struct MapLoaderObj *obj, u8 slot, u8 value)
 }
 
 /* Allocates the state sprite for one slot of the current map's sprite list
-   (gSpriteTable, picked by gUnk_03000DD0[8]) when that slot's entry has bit 6 set.
+   (gSpriteTable, picked by gAreaLayerCfg[8]) when that slot's entry has bit 6 set.
    The sprite's tile is the entry's second byte with 0x5000 added. */
 void create_state_sprite(struct MapLoaderObj *obj, u8 slot)
 {
@@ -3792,7 +3792,7 @@ void create_state_sprite(struct MapLoaderObj *obj, u8 slot)
 
     if (spriteCtx != NULL)
     {
-        u8 listIndex = gUnk_03000DD0[8];
+        u8 listIndex = gAreaLayerCfg[8];
         const u8 *list = (const u8 *)gSpriteTable[listIndex];
 
         if (list != NULL)
@@ -3834,7 +3834,7 @@ void put_layer3_rect(u8 *obj, u8 *rect)
    the entry's groupBits) equals group. The list ends at the entry with bit 15 set. */
 void layer3_entries_by_group(u8 *obj, u16 group)
 {
-    u8 variant = gUnk_03000DD0[0xA];
+    u8 variant = gAreaLayerCfg[0xA];
 
     if (variant != 0)
     {
@@ -3857,7 +3857,7 @@ void layer3_entries_by_group(u8 *obj, u16 group)
    and the walk stops at the entry marked last (bit 7 of byte 0x13). */
 void layer3_entries_by_attr(u8 *obj, u16 attr)
 {
-    u8 variant = gUnk_03000DD0[0xA];
+    u8 variant = gAreaLayerCfg[0xA];
 
     if (variant != 0)
     {
@@ -3929,8 +3929,8 @@ u32 init_bg_view(u8 *obj, u8 mode)
         }
     }
     dma_copy_or_queue(*(void **)obj, (void *)0x06003000, 0x500, 0x20, 2);
-    gUnk_02000008 = 0x600;
-    scroll = gUnk_02000010;
+    gBg0CntShadow = 0x600;
+    scroll = gBg0HOfsShadow;
     *scroll = 0;
     scroll++;
     *scroll = 0;
@@ -3952,7 +3952,7 @@ static inline void map_view_free_bufs(u8 *obj)
     if (*(void **)obj != NULL)
         heap_free_a(*(void **)obj);
     if (gBgViewTable[obj[0xB]].unkC != 0)
-        gUnk_02000008 = 0x1508;
+        gBg0CntShadow = 0x1508;
 }
 
 u32 map_view_transition_step(u8 *obj)
@@ -4028,7 +4028,7 @@ void map_obj_free_bufs(u8 *view)
     if (*(void **)view != NULL)
         heap_free_a(*(void **)view);
     if (gBgViewTable[view[0xB]].unkC != 0)
-        gUnk_02000008 = 0x1508;
+        gBg0CntShadow = 0x1508;
 }
 
 /* Destructor helper: frees the heap block when bit 0 of the destroy flags is set. */
@@ -4051,7 +4051,7 @@ extern const u8 gHeapTagMapBufA8[];
 extern const u8 gHeapTagMapBufA4[];
 /* Sets up a map loader object: task node, four cleared buffers (heap blocks at +0x94, +0x98, +0xA4, +0xA8),
    the start phase and position, the map state for selector, and the BG0-BG2 control registers. The layer
-   order comes from bits 5-6 of gUnk_03000DD0[2]; it picks the priority of BG1, BG2 and BG3. */
+   order comes from bits 5-6 of gAreaLayerCfg[2]; it picks the priority of BG1, BG2 and BG3. */
 struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u16 selector, u16 y, u16 x, u32 extra)
 {
     void **buf94;
@@ -4091,7 +4091,7 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
     obj->baseX = x;
     map_view_load_map_state((struct MapObj *)obj, obj->selector);
     anim_slots_clear(obj);
-    layerOrder = gUnk_03000DD0[2] & 0x60;
+    layerOrder = gAreaLayerCfg[2] & 0x60;
     bg1Priority = 0;
     bg2Priority = 0;
     bg3Priority = 0;
@@ -4114,7 +4114,7 @@ struct MapLoaderObj *init_map_obj(struct MapLoaderObj *obj, u8 kind, u32 data, u
         break;
     }
     {
-        register vu16 *bgCnt asm("r1") = (vu16 *)gUnk_0200000A;
+        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
 
         *bgCnt++ = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
         *bgCnt++ = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
@@ -4133,14 +4133,14 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
 
     gfx = gTbase;
     offsets = (const u32 *)gfx;
-    tileset = gUnk_03000DD0[3];
+    tileset = gAreaLayerCfg[3];
     switch ((s16)(obj->phase + 5))
     {
     case 0:
         ((u8 *)obj)[0xA39] = 1;
         upload_map_palettes((u8 *)obj);
         zero = 0;
-        gUnk_03000DC0[0] = zero;
+        gTileUnpackJob[0] = zero;
         {
             register const u8 *list asm("r1") = gLoadList;
 
@@ -4152,16 +4152,16 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
-            gUnk_03000DC0[2] = *(u32 *)((u8 *)obj + 0xA4);
-            gUnk_03000DC0[3] = zero;
-            table_register((struct UnpackJob *)gUnk_03000DC0);
+            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
+            gTileUnpackJob[2] = *(u32 *)((u8 *)obj + 0xA4);
+            gTileUnpackJob[3] = zero;
+            table_register((struct UnpackJob *)gTileUnpackJob);
         }
         obj->phase++;
         break;
     case 1:
     {
-        u32 state = gUnk_03000DC0[0];
+        u32 state = gTileUnpackJob[0];
 
         if (state != 0)
             break;
@@ -4171,7 +4171,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             if (list[tileset * 4] != 0xFF)
                 cpu_fast_set(*(void **)((u8 *)obj + 0xA4), (void *)0x06004000, 0x800);
         }
-        gUnk_03000DC0[0] = state;
+        gTileUnpackJob[0] = state;
         i = tileset * 4 + 1;
         {
             register const u8 *p asm("r1") = &gLoadList[i];
@@ -4180,17 +4180,17 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
-            gUnk_03000DC0[2] = *(u32 *)((u8 *)obj + 0xA4);
-            gUnk_03000DC0[3] = state;
-            table_register((struct UnpackJob *)gUnk_03000DC0);
+            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
+            gTileUnpackJob[2] = *(u32 *)((u8 *)obj + 0xA4);
+            gTileUnpackJob[3] = state;
+            table_register((struct UnpackJob *)gTileUnpackJob);
         }
         obj->phase++;
         break;
     }
     case 2:
     {
-        u32 state = gUnk_03000DC0[0];
+        u32 state = gTileUnpackJob[0];
 
         if (state != 0)
             break;
@@ -4200,7 +4200,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             if (list[tileset * 4 + 1] != 0xFF)
                 cpu_fast_set(*(void **)((u8 *)obj + 0xA4), (void *)0x06006000, 0x800);
         }
-        gUnk_03000DC0[0] = state;
+        gTileUnpackJob[0] = state;
         i = tileset * 4 + 2;
         {
             register const u8 *p asm("r1") = &gLoadList[i];
@@ -4209,10 +4209,10 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gUnk_03000DC0[1] = (u32)(gfx + offsets[entry]);
-            gUnk_03000DC0[2] = *(u32 *)((u8 *)obj + 0xA4);
-            gUnk_03000DC0[3] = state;
-            table_register((struct UnpackJob *)gUnk_03000DC0);
+            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
+            gTileUnpackJob[2] = *(u32 *)((u8 *)obj + 0xA4);
+            gTileUnpackJob[3] = state;
+            table_register((struct UnpackJob *)gTileUnpackJob);
             obj->phase++;
         }
         else
@@ -4222,7 +4222,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         break;
     }
     case 3:
-        if (gUnk_03000DC0[0] != 0)
+        if (gTileUnpackJob[0] != 0)
             break;
         {
             const u8 *list = gLoadList;
@@ -4244,8 +4244,8 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
 }
 
 /* Loads the current map's BG palettes (from gMapPalettesB in link mode, else gMapPalettesA; the
-   set starts with a table of offsets, picked by gRomBlockTable[gUnk_03000DD0[5]]) into the BG
-   palette shadow gUnk_02000080. Each of palettes 0-14 is copied only if one of its colours 1-15
+   set starts with a table of offsets, picked by gRomBlockTable[gAreaLayerCfg[5]]) into the BG
+   palette shadow gBgPaletteShadow. Each of palettes 0-14 is copied only if one of its colours 1-15
    isn't black, so palettes the map leaves empty keep what's there. Then all 15 are marked dirty. */
 void upload_map_palettes(u8 *obj)
 {
@@ -4265,7 +4265,7 @@ single_player:
   set = gMapPalettesA;
 
 have_set:
-  palettes = set + ((const u32 *)set)[gRomBlockTable[gUnk_03000DD0[5]]];
+  palettes = set + ((const u32 *)set)[gRomBlockTable[gAreaLayerCfg[5]]];
 
   for (pal = 0; pal < 15; pal++)
   {
@@ -4282,7 +4282,7 @@ have_set:
     if (used != 0)
     {
       const u8 *src = palettes + (pal * 32);
-      register u8 *shadow asm("r2") = gUnk_02000080;
+      register u8 *shadow asm("r2") = gBgPaletteShadow;
       cpu_fast_set(src, (u8 *)((pal * 32) + (u32)shadow), 32 / 4);
     }
   }
@@ -4532,7 +4532,7 @@ void anim_slots_load(struct MapLoaderObj *obj)
             obj->anim[slot].offsets[j] = 0;
         }
     }
-    list = (const struct MapAnimEntry *)gAnimListTable[gUnk_03000DD0[7]];
+    list = (const struct MapAnimEntry *)gAnimListTable[gAreaLayerCfg[7]];
     if (list != NULL)
     {
         i = 0;
@@ -4566,7 +4566,7 @@ void anim_slots_load(struct MapLoaderObj *obj)
         } while (!((last = list[i++].flag) & 0x80));
     }
 }
-// Starts map tile animation entryId of the current map's list (gAnimListTable[gUnk_03000DD0[7]])
+// Starts map tile animation entryId of the current map's list (gAnimListTable[gAreaLayerCfg[7]])
 // in the first free one of the 16 slots: its VRAM tile, tile count, play mode and the frame list
 // (tileset index and duration per frame, the last one marked by bit 15). State 0x20 makes
 // map_anim_slots_update upload the first frame. The enable bit (0x40) is read from the entry at the
@@ -4589,7 +4589,7 @@ void map_anim2_start_0805E018(struct MapLoaderObj *obj, u16 entryId)
 
     if (slot <= 0xF)
     {
-        u8 mapAnims = gUnk_03000DD0[7];
+        u8 mapAnims = gAreaLayerCfg[7];
         const struct MapAnimEntry *list = (const struct MapAnimEntry *)gAnimListTable[mapAnims];
 
         if (list != NULL)
@@ -4629,10 +4629,10 @@ void map_anim_upload(struct MapObj *obj, u16 tileSlot, u8 tileCount, u16 tileset
 }
 
 /* Loads the current area: copies the 24-byte gAreaEntryTable entry areaIdx into the IWRAM copy
- * gUnk_03000DD0 (the settings the map code reads for the current area). obj is unused. */
+ * gAreaLayerCfg (the settings the map code reads for the current area). obj is unused. */
 void map_view_load_map_state(struct MapObj *obj, u16 areaIdx)
 {
-    *(struct Block24 *)gUnk_03000DD0 = *(struct Block24 *)&gAreaEntryTable[areaIdx];
+    *(struct Block24 *)gAreaLayerCfg = *(struct Block24 *)&gAreaEntryTable[areaIdx];
 }
 
 /* Copies the current map's two tile layers from gLayerSets into obj->layerBuf: layer 1 at
@@ -4648,7 +4648,7 @@ void load_layer12_tiles(struct MapObj *obj, u32 unused)
 
     set_base = (const u8 *)gLayerSets;
     set_offsets = gLayerSets;
-    map_id = gUnk_03000DD0[4];
+    map_id = gAreaLayerCfg[4];
     layer_pairs = (const struct MapLayerPair *)gTblMapLayers;
     tiles = (const u16 *)(set_base + set_offsets[layer_pairs[map_id].layer1]);
     for (i = 0; i <= 0x7FF; i++)

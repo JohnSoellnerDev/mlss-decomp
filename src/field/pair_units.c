@@ -144,25 +144,25 @@ struct PairObj
     void **slotRef31C;
 };
 
-extern const u8 gUnk_083A1538[];
-extern const u16 gUnk_083A1544[];
+extern const u8 gPairUnitStepTable[];
+extern const u16 gPairUnitSpriteTable[];
 
 /* One frame of a scripted pose on `unit`: field355 / 4 picks a step of the byte script
- * gUnk_083A1538. The step's low 7 bits index the (object id, sprite half6) pairs of gUnk_083A1544,
+ * gPairUnitStepTable. The step's low 7 bits index the (object id, sprite half6) pairs of gPairUnitSpriteTable,
  * moved on one pair for each step of field359's top 3 bits (the variant); the unit takes that id,
  * its sprite reloads its record and gets the half6 value. A step with bit 7 set is the last one:
  * it clears owner->byte290 and sets owner->byte246 bit 0; otherwise field355 counts on. */
 void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
 {
-    u8 step = gUnk_083A1538[unit->field355 / 4];
+    u8 step = gPairUnitStepTable[unit->field355 / 4];
     u32 last = step & 0x80;
     u8 recA = unit->sprite->byte21;
     u8 recB = unit->sprite->unk23;
     u32 entry = step & 0x7F;
-    u16 id = gUnk_083A1544[entry + ((unit->field359 >> 5) << 1)];
+    u16 id = gPairUnitSpriteTable[entry + ((unit->field359 >> 5) << 1)];
     obj_set_id((struct UnitObj *)unit, id);
     obj_load_record((struct RecObj *)unit->sprite, recA, recB, (void (*)(void *, s32))0, 0);
-    unit->sprite->half6 = gUnk_083A1544[(entry + ((unit->field359 >> 5) << 1)) + 1];
+    unit->sprite->half6 = gPairUnitSpriteTable[(entry + ((unit->field359 >> 5) << 1)) + 1];
     if (last != 0)
     {
         owner->byte290 = 0;

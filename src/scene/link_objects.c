@@ -73,7 +73,7 @@ struct SpreadPos
 extern const u32 gSlotMotion[];
 extern const u16 gModeStartX[];
 extern const u16 gModeStartY[];
-extern const u16 gUnk_08202218[];
+extern const u16 gSceneStartHeights[];
 extern const u32 gSlotAngle[];
 
 
@@ -337,7 +337,7 @@ void obj_begin_effect(struct Obj *obj)
 }
 
 /* Once obj's animation has finished (sprite flag 8): plays action 0x1F and spawns a linked piece
-   (0x4036) at the start point for the scene's mode (gModeStartX/gModeStartY, and gUnk_08202218 for
+   (0x4036) at the start point for the scene's mode (gModeStartX/gModeStartY, and gSceneStartHeights for
    the height), shown with effect 0x2AED, which goes on in obj_start_anim1_timer. obj then waits in
    obj_stop_anim; sound 0xD5 is stopped and slot 0x118 set to -1. */
 void obj_spawn_effect_part(struct Obj *obj)
@@ -352,7 +352,7 @@ void obj_spawn_effect_part(struct Obj *obj)
         piece = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x4036, (struct PoolObj *)0);
         piece->y = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
-        piece->dz = piece->posZ = gUnk_08202218[*sceneMode] << 8;
+        piece->dz = piece->posZ = gSceneStartHeights[*sceneMode] << 8;
         piece->callback = obj_start_anim1_timer;
         effect_spawn_at(0x2AED, piece->posX / 0x100, piece->posY / 0x100, piece->posZ / 0x100, (struct Actor *)piece);
         obj->callback = obj_stop_anim;

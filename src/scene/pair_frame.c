@@ -864,7 +864,7 @@ void update_sub_objects(struct SyncPair *pair)
     }
 }
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 u8 try_engage_pair(struct CtPair *room, struct CtObj *sub, ByteArg engage, u8 zoneFlag, ByteArg flag2);
 void pair_frame_update(struct CtPair *room)
 {
@@ -876,7 +876,7 @@ void pair_frame_update(struct CtPair *room)
     s32 link;
     struct CtObj **entries;
 
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x2A2))
+    if (test_flag(gSaveData + 0x38C, 0, 0x2A2))
     {
         anim_set_lo7(room->subs[0]->anim368, 0x7F);
         anim_set_lo7(room->subs[1]->anim368, 0x7F);

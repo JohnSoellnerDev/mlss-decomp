@@ -46,7 +46,7 @@ struct TileRing
 };
 
 extern const u8 gTileBufferTag[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 /* Sets up the tile ring for a packed map: unpacks the map into a heap buffer, allocates the per-column table, and fills the ring's 32x32 tiles from the map at the camera's tile position (x, y in pixels).
  * Takes the same arguments as obj_fill_tilemap32; unk80C goes unused, as the column table is allocated here. */
 void obj_setup_tiles(ring, packedMap, mapW, mapH, x, y, unk810, unk80C)
@@ -63,7 +63,7 @@ void obj_setup_tiles(ring, packedMap, mapW, mapH, x, y, unk810, unk80C)
     *pMapBuf = heap_alloc((s16)mapH * (s16)mapW * 2, 1, gTileBufferTag, 0);
     pColTable = &ring->unk80C;
     *pColTable = (s32)heap_alloc((s16)mapW * 4, 1, gTileBufferTag, 0);
-    gUnk_03000C84(packedMap, ring->mapBuf);
+    gRamDecompressRoutine(packedMap, ring->mapBuf);
     ring->srcMap = ring->mapBuf;
     ring->unk810 = unk810;
     ring->mapW = mapW;
@@ -305,16 +305,16 @@ extern u32 gFrameUpdateClass[];
 extern u32 gHeapTagListB[];
 extern u32 gHeapTagOtkdB[];
 extern u32 gHeapTagMt7p[];
-extern u16 gUnk_02000050[];
+extern u16 gBldCntShadow[];
 extern u32 gClassE980[];
-extern struct EffectWorld *gUnk_03001024;
+extern struct EffectWorld *gEffectWorld;
 void init_bg_gfx();
 struct EffectChild *obj_init_ex(struct EffectObj *obj, void *src, void *parent, s32 extra);
 void effect_dma_callback(void);
 extern const u16 gScenePaletteA[];
 extern const u8 gBgDecompBufferTag[];
-extern u8 gUnk_02000080[];
-extern u8 gUnk_0200000A[];
+extern u8 gBgPaletteShadow[];
+extern u8 gBg1CntShadow[];
 extern u32 gClassE9a0[];
 
 struct ChildVt4
@@ -362,7 +362,7 @@ extern u32 gEffectTilesATag[];
 extern u32 gEffectTilesBTag[];
 extern u32 gEffectChildTag[];
 extern u32 gEffectChildInit[];
-extern u16 gUnk_02000014[];
+extern u16 gBg1HOfsShadow[];
 
 /* Classifies the surface of a tile in map row `row`: solid for the solid tile codes, a slope (mirrored
    when the tile is flipped horizontally) for the slope codes. Any other tile is solid too, but with
@@ -800,9 +800,9 @@ void obj_task_update(struct EffectObj *obj)
     obj_task_teardown(obj);
 }
 
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+extern u8 gObjLists[];
 /* Per-frame object pass: updates the object list, sorts its sprite nodes, emits their OAM entries
  * and keeps the OAM write position (gSys + 0x880, SysBlock.oamCur880) for the next frame. */
 void update_objects_frame(void)
@@ -817,10 +817,10 @@ void update_objects_frame(void)
     oam = *oamCur;
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
-        ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
-    list = (struct ListHeadX *)gUnk_0203FFB8;
-    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oam);
+    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHeadX *)gObjLists)->head3C,
+        ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
+    list = (struct ListHeadX *)gObjLists;
+    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(list->head3C, oam);
     *oamCur = oam;
 }
 
@@ -863,7 +863,7 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
     obj->unk40 = 0;
     obj->unk44 = 0;
     {
-        register vu16 *p asm("r1") = (vu16 *)gUnk_02000050;
+        register vu16 *p asm("r1") = (vu16 *)gBldCntShadow;
 
         *p = 0xdf;
         p += 2;
@@ -872,26 +872,26 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
     return obj;
 }
 
-/* Sets up the effect scene's backgrounds: decompresses the BG tiles (gUnk_08002D2C + 0x81F4) to
-   VRAM char block 0, loads the BG palettes into the shadow (gUnk_02000080) with a new backdrop
+/* Sets up the effect scene's backgrounds: decompresses the BG tiles (gSceneBgGfxPack + 0x81F4) to
+   VRAM char block 0, loads the BG palettes into the shadow (gBgPaletteShadow) with a new backdrop
    colour, points BG1 at screen block 23 and BG3 at block 29, turns both on in the DISPCNT shadow
-   and marks BG palettes 0-14 dirty. gUnk_03000C84 is the RAM copy of the decompressor. */
+   and marks BG palettes 0-14 dirty. gRamDecompressRoutine is the RAM copy of the decompressor. */
 void init_bg_gfx()
 {
-    const u8 *packed = gUnk_08002D2C + 0x81F4;
+    const u8 *packed = gSceneBgGfxPack + 0x81F4;
     u8 *tiles = heap_alloc(read_varlen_plus1((u8 *)packed), 1, gBgDecompBufferTag, 0);
 
-    gUnk_03000C84(packed, tiles);
+    gRamDecompressRoutine(packed, tiles);
     cpu_fast_set(tiles, (void *)VRAM, 0x8000 / 4);
     if (tiles != NULL)
     {
         heap_free_a(tiles);
     }
-    cpu_fast_set(gScenePaletteA, gUnk_02000080, 0x200 / 4);
-    *(u16 *)gUnk_02000080 = 0x190; /* backdrop colour */
+    cpu_fast_set(gScenePaletteA, gBgPaletteShadow, 0x200 / 4);
+    *(u16 *)gBgPaletteShadow = 0x190; /* backdrop colour */
     {
-        /* gUnk_0200000A: the BG1CNT shadow, followed by BG2CNT and BG3CNT */
-        register vu16 *bgCnt asm("r1") = (vu16 *)gUnk_0200000A;
+        /* gBg1CntShadow: the BG1CNT shadow, followed by BG2CNT and BG3CNT */
+        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
 
         *bgCnt = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
         bgCnt += 2;
@@ -1098,7 +1098,7 @@ struct EffectObj *effect_sub_init_cls9e8(struct EffectObj *obj, struct EffectHea
 }
 
 /* Steps the scene's effect task. State 0 sets the scene up: BG1's tilemap layer (tilesA, from
-   gUnk_08002D2C + 4 into screen block 23) and BG3's (tilesB, + 0x2F34 into block 29), their gfx,
+   gSceneBgGfxPack + 4 into screen block 23) and BG3's (tilesB, + 0x2F34 into block 29), their gfx,
    a child object (gravity 0x14) that lands on BG1's ground, the fade cleared (BLDCNT and BLDY
    shadows) and the DMA callback. State 1, every frame: runs the child's methods against the
    camera (scene->posX/posY, 24.8 fixed point) and scrolls BG1 and BG3 to it. */
@@ -1119,12 +1119,12 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         {
             register const u8 *tilemap asm("r1");
 
-            gUnk_03001024 = scene;
+            gEffectWorld = scene;
             scene->tilesA = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesATag, 0));
-            tilemap = gUnk_08002D2C + 4;
+            tilemap = gSceneBgGfxPack + 4;
             obj_setup_tiles((struct TileRing *)scene->tilesA, tilemap, 0xE0, 0x20, state, state, 0x0600B800, state);
             scene->tilesB = obj_clear_tile_ptrs(heap_alloc2(0x824, 1, (const u8 *)gEffectTilesBTag, 0));
-            tilemap = gUnk_08002D2C + 0x2F34;
+            tilemap = gSceneBgGfxPack + 0x2F34;
             obj_setup_tiles((struct TileRing *)scene->tilesB, tilemap, 0xE0, 0x20, state, state, 0x0600E800, state);
         }
         init_bg_gfx(scene);
@@ -1134,7 +1134,7 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         table = scene->child->table;
         table->fn2C((u8 *)scene->child + table->ofs28, 1);
         // BLDCNT and BLDY shadows: no fade
-        reg = gUnk_02000050;
+        reg = gBldCntShadow;
         *reg = state;
         reg += 2;
         *reg = state;
@@ -1155,7 +1155,7 @@ s32 effect_step(struct EffectObj *effect, struct EffectWorld *scene)
         obj_scroll_tile_ring((struct TileRing *)scene->tilesA, scrollX, scrollY);
         obj_scroll_tile_ring((struct TileRing *)scene->tilesB, scrollX, scrollY);
         // BG1HOFS/BG1VOFS, then BG3HOFS/BG3VOFS shadows
-        reg = gUnk_02000014;
+        reg = gBg1HOfsShadow;
         *reg = scrollX;
         reg++;
         *reg = scrollY;
@@ -1234,8 +1234,8 @@ void obj_init_class_ea60(struct EffectObj *obj)
 /* IRQ callback for the effect scene: copies both BG tilemap layers (tilesA, tilesB) to VRAM by DMA. */
 void effect_dma_callback(void)
 {
-    dma3_copy_tilemap(gUnk_03001024->tilesA);
-    dma3_copy_tilemap(gUnk_03001024->tilesB);
+    dma3_copy_tilemap(gEffectWorld->tilesA);
+    dma3_copy_tilemap(gEffectWorld->tilesB);
 }
 
 /* Switches the effect to the gClassEa78 class: asks its child (if any) to

@@ -185,7 +185,7 @@ struct BinaryOpArgs
     u32 operand;
 };
 
-extern u8 *gUnk_03000FB8;
+extern u8 *gTextBoxState;
 extern u8 *gCurObj;
 extern u8 *gParty;
 struct TextHolder;
@@ -861,7 +861,7 @@ u32 random_obj_placement(void *ctx, struct ScriptObj *obj, struct VarCmd *cmd, u
     return 1;
 }
 
-/* Script command 61: sets the link key mask (gUnk_03000D3C, see set_link_slot_mask) from the halfword rec points
+/* Script command 61: sets the link key mask (gLinkKeyMask, see set_link_slot_mask) from the halfword rec points
  * to. Returns 1. */
 u32 call_b0c0(void *ctx, void *unused, u16 *rec)
 {
@@ -1243,18 +1243,18 @@ u32 clear_list_entry(void *ctx, struct ListEntry **list, u32 *unused, u32 *id)
 }
 
 /* Sets script variable *varIndex (in the object's variable block) to the text box's selected choice
- * (the cursor byte at +0x30 of gUnk_03000FB8). */
+ * (the cursor byte at +0x30 of gTextBoxState). */
 u32 set_var_from_text_byte(void *ctx, struct ScriptObj *obj, s16 *varIndex, u32 midSlot)
 {
-    set_var((u8 *)midSlot, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *varIndex, gUnk_03000FB8[0x30]);
+    set_var((u8 *)midSlot, (u8 *)obj + 0x18, (u8 *)0, (u8 *)0, *varIndex, gTextBoxState[0x30]);
     return 1;
 }
 
-/* Text script command: if the text box's selected choice (the byte at +0x30 of gUnk_03000FB8) equals
+/* Text script command: if the text box's selected choice (the byte at +0x30 of gTextBoxState) equals
    args[0], stores args[1] to *dst. Always returns 1. */
 u32 store_if_text_byte(void *ctx, u32 *dst, u32 *args)
 {
-    if (gUnk_03000FB8[0x30] == args[0])
+    if (gTextBoxState[0x30] == args[0])
     {
         *dst = args[1];
     }
@@ -1402,10 +1402,10 @@ u32 slot_target_cmd(void *ctx, struct BranchState *state, u32 *args)
     return 1;
 }
 
-/* Script command: stores the argument in the text box state's unk32 byte (offset 0x32 of gUnk_03000FB8). */
+/* Script command: stores the argument in the text box state's unk32 byte (offset 0x32 of gTextBoxState). */
 u32 set_text_window_32(void *ctx, void *unused, u32 *arg)
 {
-    u8 *box = gUnk_03000FB8;
+    u8 *box = gTextBoxState;
     u32 value = *arg;
 
     box[0x32] = value;
@@ -1453,7 +1453,7 @@ u32 map_rects_cmd(void *ctx, struct ScriptObj *obj, void *unused, u32 *slotArg)
         clear_active_slot_rects(obj);
         copy_map_rects(obj, *((u8 *)obj->word4 + 0x1B3));
     }
-    gUnk_03000FB8[0x31] = 0;
+    gTextBoxState[0x31] = 0;
     return 1;
 }
 
@@ -1553,7 +1553,7 @@ u32 reset_cursor(void *ctx, struct ScriptObj *obj)
     return 1;
 }
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 /* Runs one frame for the objects in the owner's list (list at owner + 0x14, object count at + 0x10B,
    object pointers from + 0x28): first each object's effect stream, dispatching its commands until it
    finishes, then each object's axes and its motion, actor callback or sprite step, by its state flags. */
@@ -1581,14 +1581,14 @@ void update_owner_objects(u8 *owner)
         state = obj + 0x58;
         if (*(u16 *)(state + 0xA0) & 0x1B6)
             continue;
-        set_var((u8 *)(u32)(gEffectState + 0x4B0), obj + 0x70, gUnk_03000FC0 + 0x38C, (u8 *)0, 0x33, i);
+        set_var((u8 *)(u32)(gEffectState + 0x4B0), obj + 0x70, gSaveData + 0x38C, (u8 *)0, 0x33, i);
         objPtr = *objs;
         if ((state[0xA0] ^ 1) & 1)
             continue;
         done = (u8)step_effect_slot(owner, (u32)objPtr, state);
         while (done == 0)
         {
-            decode_stream_run(state, cmdArgs, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+            decode_stream_run(state, cmdArgs, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
             if ((u8)obj_command_dispatch(owner, objPtr, (struct ScriptThread *)state, cmdArgs) == 0)
                 break;
             done = (u8)step_effect_slot(owner, (u32)objPtr, state);
@@ -1952,7 +1952,7 @@ struct SceneObjList {
     u8 *objs[4];
 };
 struct FieldObj;
-extern u16 gUnk_02000050;
+extern u16 gBldCntShadow;
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 u32 unpack_and_set_flags();
 u32 probe_object_entry_plain();
@@ -2071,21 +2071,21 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 20:
         return (s8)reset_host_entry((struct OwnerObj *)owner, thread, args);
     case 21:
-        return (s8)draw_text_item_raw(owner + 0x1C, gUnk_03000FCC, thread, (struct TextItemRec *)args);
+        return (s8)draw_text_item_raw(owner + 0x1C, gEffectTextHolder, thread, (struct TextItemRec *)args);
     case 23:
         return (s8)place_list_text(owner, thread, args);
     case 22:
-        return (s8)draw_text_item(owner + 0x1C, gUnk_03000FCC, thread, args);
+        return (s8)draw_text_item(owner + 0x1C, gEffectTextHolder, thread, args);
     case 24:
-        return (s8)branch_if_state_bit(owner + 0x1C, (struct ScriptObj *)gUnk_03000FCC, (struct BranchState *)thread, args);
+        return (s8)branch_if_state_bit(owner + 0x1C, (struct ScriptObj *)gEffectTextHolder, (struct BranchState *)thread, args);
     case 25:
-        return (s8)map_rects_cmd(owner + 0x1C, (struct ScriptObj *)gUnk_03000FCC, thread, args);
+        return (s8)map_rects_cmd(owner + 0x1C, (struct ScriptObj *)gEffectTextHolder, thread, args);
     case 26:
-        return (s8)bump_or_branch_record(owner + 0x1C, (u32 *)gUnk_03000FCC, (u32 *)thread, args);
+        return (s8)bump_or_branch_record(owner + 0x1C, (u32 *)gEffectTextHolder, (u32 *)thread, args);
     case 31:
-        return (s8)set_text_window_32(owner + 0x1C, gUnk_03000FCC, args);
+        return (s8)set_text_window_32(owner + 0x1C, gEffectTextHolder, args);
     case 27:
-        set_box_and_flags(gUnk_03000FCC, (u8)args[0], (s16)args[1], (s16)args[2], (s16)args[3]);
+        set_box_and_flags(gEffectTextHolder, (u8)args[0], (s16)args[1], (s16)args[2], (s16)args[3]);
         break;
     case 35:
         return (s8)slot_target_cmd(owner + 0x1C, (struct BranchState *)thread, args);
@@ -2096,17 +2096,17 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 38:
         return (s8)set_ramp0_if_zero(owner + 0x1C, thread, args);
     case 28:
-        return (s8)copy_if_slot_bit(owner + 0x1C, (struct ScriptObj *)gUnk_03000FCC, (u32 *)thread, args);
+        return (s8)copy_if_slot_bit(owner + 0x1C, (struct ScriptObj *)gEffectTextHolder, (u32 *)thread, args);
     case 29:
         return (s8)store_if_text_byte(owner + 0x1C, (u32 *)thread, args);
     case 30:
         return (s8)set_var_from_text_byte(owner + 0x1C, (struct ScriptObj *)thread, (s16 *)args, (u32)(gEffectState + 0x4B0));
     case 32:
-        return (s8)clear_list_entry(owner + 0x1C, (struct ListEntry **)gUnk_03000FC8, (u32 *)thread, args);
+        return (s8)clear_list_entry(owner + 0x1C, (struct ListEntry **)gEffectSlotTable, (u32 *)thread, args);
     case 33:
         return (s8)claim_effect_slot(owner, thread, args);
     case 34:
-        return (s8)branch_if_list_entry(owner + 0x1C, (struct ListEntry **)gUnk_03000FC8, (struct BranchState *)thread, args);
+        return (s8)branch_if_list_entry(owner + 0x1C, (struct ListEntry **)gEffectSlotTable, (struct BranchState *)thread, args);
     case 39:
         return (s8)cur_obj_bbf8(owner + 0x1C, thread, args);
     case 40:
@@ -2138,7 +2138,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 53:
         return (s8)cmd_read_store(owner + 0x1C, (struct ScriptObj *)thread, args, (u32)(gEffectState + 0x4B0));
     case 54:
-        return (s8)binary_op_and_set_var(owner + 0x1C, (u8 *)thread, (struct BinaryOpArgs *)args, (u32)(gEffectState + 0x4B0), gUnk_03000FC0 + 0x38C, 0);
+        return (s8)binary_op_and_set_var(owner + 0x1C, (u8 *)thread, (struct BinaryOpArgs *)args, (u32)(gEffectState + 0x4B0), gSaveData + 0x38C, 0);
     case 55:
         return (s8)set_shadow_bits(owner + 0x1C, thread, args);
     case 57:
@@ -2403,7 +2403,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
     case 175:
         return (s8)process_list_if_idle(owner, thread, args);
     case 176:
-        gUnk_02000052 = (args[1] << 8) | args[0];
+        gBldAlphaShadow = (args[1] << 8) | args[0];
         return 1;
     case 177:
     {
@@ -2411,7 +2411,7 @@ u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *a
 
         if (args[1] != 0x10 && args[0] != 0x10)
             bld |= 0x40;
-        gUnk_02000050 = bld;
+        gBldCntShadow = bld;
         break;
     }
     case 178:

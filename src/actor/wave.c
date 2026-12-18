@@ -31,8 +31,8 @@ struct ObjBits78
     u8 top3 : 3;
 };
 
-extern u8 gUnk_03000E7C;
-extern u8 gUnk_03000E7D;
+extern u8 gWaveSeqRow;
+extern u8 gWaveSeqStep;
 extern const u8 gStepSequenceTable[];
 
 
@@ -214,8 +214,8 @@ void obj_countdown_place_and_setup(struct Actor *obj)
 }
 
 /*
- * One step of the attack sequence: gStepSequenceTable row gUnk_03000E7C (6 bytes a row), step
- * gUnk_03000E7D, names the target slot. Spawns object 0x40E8 at that target's position (4 pixels
+ * One step of the attack sequence: gStepSequenceTable row gWaveSeqRow (6 bytes a row), step
+ * gWaveSeqStep, names the target slot. Spawns object 0x40E8 at that target's position (4 pixels
  * lower) with no state of its own, plays action 0xA on a target above y 0x68 (else action 8) and
  * waits 18 frames in obj_timer_table_next, which moves on to the next step.
  */
@@ -226,7 +226,7 @@ void obj_spawn_child_from_table(struct Actor *obj)
     struct ActorPart *part;
     s32 slot;
 
-    slot = gStepSequenceTable[gUnk_03000E7D + gUnk_03000E7C * 6];
+    slot = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6];
     target = (struct Actor *)((u8 *)gWorld->slots[slot + 6] + 8);
     part = obj->part;
     child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x40E8, target->part->targetX / 0x100,
@@ -1384,15 +1384,15 @@ void obj_timer_to_f870(struct WaveObj *obj)
     }
 }
 
-/* Moves the attack sequence on by one step (gUnk_03000E7D). Past step 3, or at the 0xFF end of the current
- * gStepSequenceTable row (gUnk_03000E7C, 6 bytes a row), the wave is sent off with action 8 and goes idle;
+/* Moves the attack sequence on by one step (gWaveSeqStep). Past step 3, or at the 0xFF end of the current
+ * gStepSequenceTable row (gWaveSeqRow, 6 bytes a row), the wave is sent off with action 8 and goes idle;
  * otherwise the next entry is loaded. */
 void obj_table_step(struct WaveObj *obj)
 {
     void (*next)(struct WaveObj *);
 
-    gUnk_03000E7D++;
-    if (gUnk_03000E7D > 3 || gStepSequenceTable[gUnk_03000E7C * 6 + gUnk_03000E7D] == 0xFF)
+    gWaveSeqStep++;
+    if (gWaveSeqStep > 3 || gStepSequenceTable[gWaveSeqRow * 6 + gWaveSeqStep] == 0xFF)
     {
         sprite_set_action((struct SpriteObj *)obj, 8, 0, 0);
         next = 0;
@@ -1404,20 +1404,20 @@ void obj_table_step(struct WaveObj *obj)
     obj->state = next;
 }
 
-/* Loads the current step of the wave sequence into obj: gStepSequenceTable[row gUnk_03000E7C,
-   step gUnk_03000E7D] plus 1 becomes its counter, the object goes to obj_spawn_child_seq, and
+/* Loads the current step of the wave sequence into obj: gStepSequenceTable[row gWaveSeqRow,
+   step gWaveSeqStep] plus 1 becomes its counter, the object goes to obj_spawn_child_seq, and
    set_slot_value clears slot 0xD5 to -1. */
 void obj_load_table_entry(struct WaveObj *obj)
 {
     obj->param4 = 0;
     obj->select = 0;
-    obj->counter = gStepSequenceTable[gUnk_03000E7D + gUnk_03000E7C * 6] + 1;
+    obj->counter = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6] + 1;
     obj->state = (void (*)(struct WaveObj *))obj_spawn_child_seq;
     set_slot_value(0xD5, -1);
 }
 
 /* Counts the object's timer down. When it runs out, releases the linked object and steps through
- * gStepSequenceTable (row gUnk_03000E7C, 6 bytes a row, step gUnk_03000E7D): the next step's entry spawns
+ * gStepSequenceTable (row gWaveSeqRow, 6 bytes a row, step gWaveSeqStep): the next step's entry spawns
  * a child, while the end of the row (step past 3, or an 0xFF entry) restarts the step and loads the next table entry. */
 void obj_timer_table_next(struct WaveObj *obj)
 {
@@ -1427,10 +1427,10 @@ void obj_timer_table_next(struct WaveObj *obj)
     if (obj->timer <= 0)
     {
         obj_release((struct PoolObj *)obj->link);
-        gUnk_03000E7D++;
-        if (gUnk_03000E7D > 3 || gStepSequenceTable[gUnk_03000E7C * 6 + gUnk_03000E7D] == 0xFF)
+        gWaveSeqStep++;
+        if (gWaveSeqStep > 3 || gStepSequenceTable[gWaveSeqRow * 6 + gWaveSeqStep] == 0xFF)
         {
-            gUnk_03000E7D = 0;
+            gWaveSeqStep = 0;
             nextState = obj_load_table_entry;
         }
         else
@@ -1473,12 +1473,12 @@ void obj_pose_idle(struct WaveObj *obj)
 }
 
 /* Starts a wave's attack sequence: the object's counter picks the row of gStepSequenceTable
-   (gUnk_03000E7C, 6 bytes a row), the step (gUnk_03000E7D) goes back to the first entry, and the object
+   (gWaveSeqRow, 6 bytes a row), the step (gWaveSeqStep) goes back to the first entry, and the object
    moves to obj_spawn_child_from_table. Returns 1 (done). */
 u32 actor_wave_sequence_step(struct WaveObj *obj)
 {
-    gUnk_03000E7C = obj->counter;
-    gUnk_03000E7D = 0;
+    gWaveSeqRow = obj->counter;
+    gWaveSeqStep = 0;
     obj->state = (void (*)(struct WaveObj *))obj_spawn_child_from_table;
     return 1;
 }

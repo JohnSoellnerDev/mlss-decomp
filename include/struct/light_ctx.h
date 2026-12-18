@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The shading state of the 3D point models (gUnk_03000F90, 0x60 bytes): the light and the OBJ
+/* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
  * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and
  * the shade each was loaded with. */
 struct LightCtx
@@ -19,6 +19,6 @@ struct LightCtx
     s8 shade[16];
 };
 
-extern struct LightCtx *gUnk_03000F90;
+extern struct LightCtx *gLightShadeCtx;
 
 #endif // GUARD_STRUCT_LIGHT_CTX_H

@@ -1395,7 +1395,7 @@ void state_slide_back(struct Owner *owner)
     }
 }
 
-extern u16 gUnk_0200001C[]; /* BG3 scroll shadow (x, y) */
+extern u16 gBg3HOfsShadow[]; /* BG3 scroll shadow (x, y) */
 /* Level-up results, the step that builds the stat list: slides the panel and its digits in while the timer runs,
  * then, once it's done, draws the result map and creates one display entry per stat (new value, gain since
  * before the level-up), and moves on to state_map_copy_and_list. */
@@ -1416,7 +1416,7 @@ void state_create_result_entries(struct Owner *owner)
     world->menuObj->unk0 -= 3;
     world->digitObj->unk12 -= 3;
     world->obj36C->unk0 -= 3;
-    gUnk_0200001C[0] += 3;
+    gBg3HOfsShadow[0] += 3;
     owner->timer -= 3;
     overshoot = owner->timer - 0x18;
     if (overshoot > 0)
@@ -1427,11 +1427,11 @@ void state_create_result_entries(struct Owner *owner)
         world->menuObj->unk0 -= overshoot;
         world->digitObj->unk12 -= overshoot;
         world->obj36C->unk0 -= overshoot;
-        gUnk_0200001C[0] += overshoot;
+        gBg3HOfsShadow[0] += overshoot;
         owner->timer -= overshoot;
     }
     owner->timer = 0;
-    gUnk_0200001C[0] = 0;
+    gBg3HOfsShadow[0] = 0;
     clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
     if (fig->anim == -1)
         copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD,
@@ -3300,10 +3300,10 @@ void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
 void ensure_code_entry(u32 id);
 void alloc_code_entry(u32 id);
 struct TaskNode *task_create_list_4c(void *fn, void *obj);
-extern u8 gUnk_02000080;
-extern u8 gUnk_02000280;
-extern u16 gUnk_0200000C;
-extern u16 gUnk_0200001E;
+extern u8 gBgPaletteShadow;
+extern u8 gObjPaletteShadow;
+extern u16 gBg2CntShadow;
+extern u16 gBg3VOfsShadow;
 u32 sprite_node_release(struct SpriteNode *node);
 void noop_stub_080826AC(void);
 void run_sequence_of_obj_b(struct SpriteObj *obj);
@@ -3341,8 +3341,8 @@ void state_menu_scroll_wait(struct Owner *owner)
 void menu_init_clear(void)
 {
     gWorld->menu248->unk44 = 0;
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gUnk_02000080, 0x200);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gUnk_02000280, 0x200);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gBgPaletteShadow, 0x200);
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &gObjPaletteShadow, 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
     task_create_list_4c(state_clear_menu_flag_and_end, 0)->timer = 0x20;
@@ -3417,12 +3417,12 @@ void state_menu_scroll_begin(struct Owner *owner)
    frames in state_menu_scroll_wait with the scroll step reset. */
 void state_menu_clear_vram(struct Owner *owner)
 {
-    vu16 *bg = (vu16 *)&gUnk_0200000C;
+    vu16 *bg = (vu16 *)&gBg2CntShadow;
 
     *bg |= 1;
     bg += 8;
-    *(vu16 *)&gUnk_0200001E = 0;
-    *bg = *(vu16 *)&gUnk_0200001E;
+    *(vu16 *)&gBg3VOfsShadow = 0;
+    *bg = *(vu16 *)&gBg3VOfsShadow;
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x11111111, (void *)0x06008000, 0x20);
     owner->timer = 0x40;
     owner->scrollStep = 0;
@@ -3717,14 +3717,14 @@ void state_obj_anim_5_when_active(struct Owner *owner)
     }
 }
 
-// Clears the BG3 scroll shadow (gUnk_0200001C: the x, y scroll the map is drawn at), copies the
+// Clears the BG3 scroll shadow (gBg3HOfsShadow: the x, y scroll the map is drawn at), copies the
 // map's frame tile rows into the map source, adds the list task state_init_map_tiles, then moves
 // on to state_hero_entry_timeline and starts the song-slot 0x36 cue.
 void state_map_copy_and_list(struct Owner *owner)
 {
     void *mapSrc;
 
-    gUnk_0200001C[0] = 0;
+    gBg3HOfsShadow[0] = 0;
     mapSrc = gWorld->slot4;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC,
                       (void *)(*(u32 *)((gGlyphIndexTable[0x26] << 2) + (u32)gMapTable) + (u32)gMapTable), 0x9200);

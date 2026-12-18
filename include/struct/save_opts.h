@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* Byte 8 of the EEPROM save image (gUnk_03000FFC): language and option bits. */
+/* Byte 8 of the EEPROM save image (gSaveImageBuf): language and option bits. */
 struct SaveOpts
 {
     u8 lang : 3; /* gSys.lang8C0 */

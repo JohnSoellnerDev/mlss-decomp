@@ -2377,7 +2377,7 @@ void hero_a_join_partner_next(struct Actor *joined)
         joined->part->unk111 = flags | 8;
         ((struct HeroCcBits *)&body_a->cc)->low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)joined, 0, 0, (s32)(gUnk_0800E210 + 0x237A));
+        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
         body_a->count++;
         if (joined->part->hp > 0 || (joined->part->unk111 & 2) != 0)
         {

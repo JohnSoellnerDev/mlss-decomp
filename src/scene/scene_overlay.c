@@ -40,10 +40,10 @@
 
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-extern u16 gUnk_02000050[];
+extern u16 gBldCntShadow[];
 extern const u8 gText[];
-extern u16 gUnk_02000080;
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern u16 gBgPaletteShadow;
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 
 /* One flag byte, bit by bit (gSys 0x88A-0x88C, TextboxObj.unk1C, the window byte at unk40) */
@@ -80,7 +80,7 @@ struct OverlayParty
     struct OverlayBroLook looks[2]; /* 0x78: Mario, Luigi */
 };
 
-/* The save image gUnk_03000FFC points to: OverlayObj.save40 is &slots[n].data[4]. */
+/* The save image gSaveImageBuf points to: OverlayObj.save40 is &slots[n].data[4]. */
 struct OverlaySaveSlot
 {
     u8 data[0x6F8];
@@ -102,8 +102,8 @@ struct OverlayXY
 extern const u8 gOverlayVtable[];
 extern const u8 gChildVtable[];
 extern struct OverlayChoice *gStyleRecordPtrs[];
-extern u32 gUnk_03000FFC;
-extern u32 gUnk_03000D40;
+extern u32 gSaveImageBuf;
+extern u32 gSaveSlotCtl;
 extern const u8 gTagGodr[];
 extern const u8 gTagDstw[];
 extern const u8 gGameOverTextEnEs[];
@@ -114,9 +114,9 @@ extern const u8 gTagBbwi[];
 extern const u8 gTagBbww[];
 extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
-extern u16 gUnk_02000400[];
-extern vu16 gUnk_02000018;
-extern vu16 gUnk_0200001C;
+extern u16 gObjPalette12Shadow[];
+extern vu16 gBg2HOfsShadow;
+extern vu16 gBg3HOfsShadow;
 void decompress_routine_tail(void);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
@@ -142,13 +142,13 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     void *text;
     u8 *lang;
     u8 *sys;
-    u16 *pal = &gUnk_02000080;
+    u16 *pal = &gBgPaletteShadow;
     u32 zero;
 
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = (void *)gOverlayVtable;
     {
-        register vu16 *p asm("r1") = gUnk_02000050;
+        register vu16 *p asm("r1") = gBldCntShadow;
 
         *p = 0xFF;
         p += 2;
@@ -161,7 +161,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     sys = (u8 *)&gSys;
     ((struct FlagBits *)&sys[0x889])->b0 = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
-    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].data[4] : NULL;
+    obj->save40 = obj->flags34.bits.hasSave ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl << 28) >> 30].data[4] : NULL;
     obj->style35 = style;
     obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
@@ -178,10 +178,10 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     gfx = heap_alloc(0x8000, 1, gTagDstw, 0);
     slots = 0;
     src = (void *)rom_table_entry(0x25, NULL);
-    gUnk_03000C84(src, gfx);
+    gRamDecompressRoutine(src, gfx);
     cpu_fast_set(gfx, (void *)0x06004000, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
     src = (void *)rom_table_entry(0x2D, NULL);
-    gUnk_03000C84(src, gfx);
+    gRamDecompressRoutine(src, gfx);
     cpu_fast_set(gfx, (void *)0x0600C800, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
     src = (void *)rom_table_entry(gSys.linkMode == 0 ? 0x2B : 0x2C, &size);
     {
@@ -190,13 +190,13 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
         cpu_fast_set(src, pal, n);
     }
     gSys.bgPalDirty = 0xFFFF;
-    gUnk_03000C84(gGameOverTextEnEs, gfx);
+    gRamDecompressRoutine(gGameOverTextEnEs, gfx);
     cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1((u8 *)gGameOverTextEnEs) / 4) & 0x1FFFFF);
     src = (void *)rom_table_entry(6, NULL);
-    gUnk_03000C84(src, gfx);
+    gRamDecompressRoutine(src, gfx);
     refresh_hud_tiles(gfx);
     cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
-    gUnk_03000C78 = 0;
+    gUnpackTailRoutine = 0;
     if (gfx != NULL)
         heap_free_a(gfx);
     init_obj_09a8(0x4000, 0, 0, 0);
@@ -384,13 +384,13 @@ done:
         for (x = 0; x < 32; x++)
             *map++ = tile++;
     cpu_fast_set((u8 *)obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x20);
-    gUnk_03000C78 = decompress_routine_tail;
-    cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gUnk_02000400, 8);
+    gUnpackTailRoutine = decompress_routine_tail;
+    cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 8);
     gSys.objPalDirty = 0xFFFF;
-    gUnk_02000080 = 0;
+    gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
     {
-        register vu16 *q asm("r1") = gUnk_02000050;
+        register vu16 *q asm("r1") = gBldCntShadow;
 
         *q = 0xFF;
         q += 2;
@@ -400,16 +400,16 @@ done:
         q++;
         *q = 0x1906;
         q += 6;
-        *q = gUnk_02000018 = 0;
+        *q = gBg2HOfsShadow = 0;
         q += 2;
-        *q = gUnk_0200001C = 0;
+        *q = gBg3HOfsShadow = 0;
     }
     set_slot_target(1, 0x1E, -1);
     *(u16 *)0x02000000 = 0x1C40;
     return obj;
 }
-extern u16 gUnk_02000010[];
-extern void *gUnk_03000DA0; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
+extern u16 gBg0HOfsShadow[];
+extern void *gMapScrollBuf; /* map scroll buffer (gMapScrollTag): see struct HblankScroll */
 extern const u8 gScrollGroupEnd[]; /* last scanline of each scroll group */
 
 /* The map scroll buffer. groupPos[] are the layers' scroll positions (24.8 fixed point, the first four
@@ -456,7 +456,7 @@ struct SceneObj
     struct SpriteObj *unkE0;
 };
 
-/* gUnk_0203FFF8[7]: settings copied in by scene_create */
+/* gResetInfo[7]: settings copied in by scene_create */
 struct SaveFlags7
 {
     u8 lo2 : 2;
@@ -466,7 +466,7 @@ struct SaveFlags7
     u8 b7 : 1;
 } __attribute__((packed));
 
-/* byte 8 of the config gUnk_03000FFC points to */
+/* byte 8 of the config gSaveImageBuf points to */
 struct CfgFlags8
 {
     u8 lo3 : 3;
@@ -482,9 +482,9 @@ struct TextBoxObj
     u8 filler0[0x14];
     u8 *owner14;
 };
-extern u32 (*gUnk_03000D48)();
-extern u32 (*gUnk_03000D4C)();
-extern struct ObjLists gUnk_0203FFB8;
+extern u32 (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
+extern struct ObjLists gObjLists;
 extern u8 gMapSceneClass[];
 extern u8 gMapScrollTag[];
 extern u8 gDigitsObjTag[];
@@ -521,7 +521,7 @@ struct BgReqBlend
 };
 
 extern u8 *gBgRequestPtr;
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 /* overlay_free, inlined where the overlay deletes itself. */
 static inline void overlay_delete(struct OverlayObj *obj, u32 flags)
@@ -627,11 +627,11 @@ void overlay_update(struct OverlayObj *obj)
         }
         state_free();
         ((struct BgReqBlend *) gBgRequestPtr)->bldcnt.effect = 0;
-        ((struct SaveCtl *) (&gUnk_03000D40))->bit1 = 1;
-        ((void (*)(u32, void *, u32)) gMemRoutines)(0, gUnk_03000FC0, 0x570);
+        ((struct SaveCtl *) (&gSaveSlotCtl))->bit1 = 1;
+        ((void (*)(u32, void *, u32)) gMemRoutines)(0, gSaveData, 0x570);
         load_save_slot();
         state_load();
-        set_sys24_request(((struct SaveFile *) gUnk_03000FFC)->slots[(gUnk_03000D40 << 28) >> 30].playTime);
+        set_sys24_request(((struct SaveFile *) gSaveImageBuf)->slots[(gSaveSlotCtl << 28) >> 30].playTime);
         link_window_open(1);
         return;
       }
@@ -734,8 +734,8 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     oam = text_sprites_b(oam, (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
                          (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C), *(u16 *)(member + 0x88));
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-    oam = (u16 *)gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    oam = (u16 *)gSpriteEmitRoutine(gObjLists.root, oam);
     oam = draw_member_status(oam, statBytes[0], statBytes[1]);
     gSys.oamCur = oam;
 }
@@ -799,9 +799,9 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     *(const u8 **)(child + 0x18) = gSceneChildClass;
     obj->child3C = child;
     *(struct SceneObj **)(child + 0x14) = obj;
-    gUnk_03000C78 = 0;
+    gUnpackTailRoutine = 0;
     init_obj_09a8(0, 0, 0, 0x80);
-    ((struct { u8 lo2 : 2; u8 b2 : 1; u8 rest : 5; } *)&gUnk_0203FFB8)->b2 = 1;
+    ((struct { u8 lo2 : 2; u8 b2 : 1; u8 rest : 5; } *)&gObjLists)->b2 = 1;
     obj->sprite40 = (struct SpriteObj *)create_obj_de4(2, 0x1001, 1, -1, -1, -1, -1);
     obj_load_record((struct RecObj *)obj->sprite40, 0xC, -1, (void (*)(void *, s32))0, 0);
     obj->sprite40->x = 0x50;
@@ -822,29 +822,29 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     obj->unk28 = 0xA000;
     obj->unk30 = 0xFFFFDD00;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
-    gUnk_03000C84((void *)gNintendoLogo, block);
+    gRamDecompressRoutine((void *)gNintendoLogo, block);
     cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1((u8 *)gNintendoLogo) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapA, (void *)0x0600E000, 0x140);
     fill = 0;
     cpu_fast_set(&fill, (void *)0x0600E500, 0x010000C0);
-    gUnk_03000C84((void *)gDeveloperLogoCorporationMap, block);
+    gRamDecompressRoutine((void *)gDeveloperLogoCorporationMap, block);
     cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1((u8 *)gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
-    gUnk_03000C78 = decompress_routine_tail;
+    gUnpackTailRoutine = decompress_routine_tail;
     save = ptr_03000ffc_plus_1ff8();
-    *(u32 *)gUnk_0203FFF8 = *(u32 *)save;
-    gUnk_0203FFF8[4] = save[4];
-    flags = (struct SaveFlags7 *)&gUnk_0203FFF8[7];
+    *(u32 *)gResetInfo = *(u32 *)save;
+    gResetInfo[4] = save[4];
+    flags = (struct SaveFlags7 *)&gResetInfo[7];
     flags->lo2 = 0;
-    cfg = (struct CfgFlags8 *)((u8 *)gUnk_03000FFC + 8);
+    cfg = (struct CfgFlags8 *)((u8 *)gSaveImageBuf + 8);
     flags->b2 = cfg->b3;
     flags->b3 = cfg->b5;
     flags->b4 = cfg->lo3;
     flags->b7 = gSys.linkMode;
-    reg = &gUnk_02000008;
+    reg = &gBg0CntShadow;
     *reg = 0x1C08;
-    gUnk_02000010[0] = 0;
+    gBg0HOfsShadow[0] = 0;
     reg += 5;
     *reg = 99;
     obj->unk20 = 0x6300;
@@ -861,8 +861,8 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     return obj;
 }
 
-extern u16 gUnk_02000012;
-extern vu16 gUnk_02000054; /* shadow of REG_BLDY */
+extern u16 gBg0VOfsShadow;
+extern vu16 gBldYShadow; /* shadow of REG_BLDY */
 extern const u8 gTextboxScenePalette[];
 extern const u8 gSceneNextTaskTag[];
 extern const u8 gTextboxOpenTag[];
@@ -896,7 +896,7 @@ void scene_step(struct SceneObj *obj)
         if (--obj->unk1C == 0)
         {
             obj->unk1C = 100;
-            gUnk_02000012 = 0;
+            gBg0VOfsShadow = 0;
             obj->flags0 = 2;
         }
         break;
@@ -906,8 +906,8 @@ void scene_step(struct SceneObj *obj)
         if (--obj->unk1C == 0)
         {
             obj->unk1C = 0x10;
-            gUnk_02000050[0] = 0xBF;
-            gUnk_02000054 = 0;
+            gBldCntShadow[0] = 0xBF;
+            gBldYShadow = 0;
             obj->flags0 = 3;
         }
         break;
@@ -916,15 +916,15 @@ void scene_step(struct SceneObj *obj)
         s32 timer;
 
         obj->unk1C--;
-        gUnk_02000054 = 0x10 - obj->unk1C;
+        gBldYShadow = 0x10 - obj->unk1C;
         timer = obj->unk1C;
         if (timer == 0)
         {
             obj_release_slots((struct ObjNode *)obj->sprite40);
             obj_release_slots((struct ObjNode *)obj->sprite44);
-            cpu_fast_set(gTextboxScenePalette, &gUnk_02000080, 8);
+            cpu_fast_set(gTextboxScenePalette, &gBgPaletteShadow, 8);
             gSys.bgPalDirty = 0xFFFF;
-            gUnk_02000008 = 0x1D0C;
+            gBg0CntShadow = 0x1D0C;
             sprite_update_cd0((struct ObjNode *)obj->sprite48);
             obj->sprite48->unk12 |= 0x10;
             obj->unk1C = 0x10;
@@ -937,7 +937,7 @@ void scene_step(struct SceneObj *obj)
         s32 timer;
 
         obj->unk1C--;
-        gUnk_02000054 = obj->unk1C;
+        gBldYShadow = obj->unk1C;
         if (gSys.keys[0].pressed & 0xB)
         {
             u32 level = (u8)obj->unk1C;
@@ -967,7 +967,7 @@ void scene_step(struct SceneObj *obj)
         s32 timer;
 
         obj->unk1C--;
-        gUnk_02000054 = 0x10 - obj->unk1C;
+        gBldYShadow = 0x10 - obj->unk1C;
         timer = obj->unk1C;
         if (timer == 0)
         {
@@ -1021,7 +1021,7 @@ void scene_step(struct SceneObj *obj)
             }
         }
         bgY = obj->unk20 / 256;
-        gUnk_02000012 = bgY;
+        gBg0VOfsShadow = bgY;
         obj->sprite40->x = obj->unk24 / 256;
         obj->sprite40->attr1 = obj->unk2C / 256;
         obj->sprite44->x = obj->unk28 / 256;
@@ -1053,25 +1053,25 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   u8 *palette;
   task_insert((struct ListNode *)obj, prio, tag);
   obj->vtable = gMapSceneClass;
-  gUnk_02000080 = 0x7FFF;
+  gBgPaletteShadow = 0x7FFF;
   sys = &gSys;
   sys->bgPalDirty = 1;
   *((u16 *) 0x02000000) = 0;
   frame_update();
   sys->keys[0].interval = 8;
   save = ptr_03000ffc_plus_1ff8();
-  *((u32 *) gUnk_0203FFF8) = *((u32 *) save);
-  gUnk_0203FFF8[4] = save[4];
-  flags = (struct SaveFlags7 *) (&gUnk_0203FFF8[7]);
+  *((u32 *) gResetInfo) = *((u32 *) save);
+  gResetInfo[4] = save[4];
+  flags = (struct SaveFlags7 *) (&gResetInfo[7]);
   flags->lo2 = 0;
-  cfg = (struct CfgFlags8 *) (((u8 *) gUnk_03000FFC) + 8);
+  cfg = (struct CfgFlags8 *) (((u8 *) gSaveImageBuf) + 8);
   flags->b2 = cfg->b3;
   flags->b3 = cfg->b5;
   flags->b4 = cfg->lo3;
   flags->b7 = sys->linkMode;
-  gUnk_03000DA0 = (u8 *) heap_alloc2(0x154, 0, gMapScrollTag, 1);
+  gMapScrollBuf = (u8 *) heap_alloc2(0x154, 0, gMapScrollTag, 1);
   digitsSlot = (void **) (((u8 *) obj) + 0xB8);
-  *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, (u8 *)gDigitsObjTag, *((u32 *) gUnk_0203FFF8), gUnk_0203FFF8[4]);
+  *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, (u8 *)gDigitsObjTag, *((u32 *) gResetInfo), gResetInfo[4]);
   ((struct TextBoxObj *) (*digitsSlot))->owner14 = (u8 *) obj;
   obj->unkBC = (mode != 0) ? (mode - 1) : (0);
   ((struct Bits1D *) (&obj->flags1D))->lo2 = 0;
@@ -1085,11 +1085,11 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
     register u8 ff asm("r0") = 0xFF;
     *fill = ff;
   }
-  gUnk_03000C78 = 0;
+  gUnpackTailRoutine = 0;
   block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
-  gUnk_03000C84(gTitleSkyCopyright, block);
+  gRamDecompressRoutine(gTitleSkyCopyright, block);
   cpu_fast_set(block, (void *) 0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
-  gUnk_03000C84(gSharedBg083a61ec, block);
+  gRamDecompressRoutine(gSharedBg083a61ec, block);
   cpu_fast_set(block, (void *) 0x06004000, (read_varlen_plus1(gSharedBg083a61ec) >> 2) & 0x1FFFFF);
   cpu_fast_set(gMapStartBg0Map, (void *) 0x0600C000, 0x140);
   cpu_fast_set(gMapStartBg1Map, (void *) 0x0600D000, 0x400);
@@ -1127,9 +1127,9 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   {
     map_obj_draw_obj_setup_sprites(obj, mode);
   }
-  gUnk_03000C78 = decompress_routine_tail;
+  gUnpackTailRoutine = decompress_routine_tail;
   {
-    register vu16 *bg asm("r1") = gUnk_02000050;
+    register vu16 *bg asm("r1") = gBldCntShadow;
     *bg = 0xBF;
     bg += 2;
     *bg = 0x10;
@@ -1141,7 +1141,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
     *bg = 0x5984;
   }
   {
-    vu16 *ofs = gUnk_02000010;
+    vu16 *ofs = gBg0HOfsShadow;
     *ofs = 0;
     ofs++;
     *ofs = 0;
@@ -1158,8 +1158,8 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   {
     palette = gMapPaletteA;
   }
-  cpu_fast_set(palette, &gUnk_02000080, 0x70);
-  gUnk_02000080 = 0x7FFF;
+  cpu_fast_set(palette, &gBgPaletteShadow, 0x70);
+  gBgPaletteShadow = 0x7FFF;
   gSys.bgPalDirty = 0xFFFF;
   ((struct 
   {
@@ -1216,7 +1216,7 @@ void scene_reset_sprites(struct SceneObj *obj)
     *(u16 *)0x02000026 = 0x100;
     *(u32 *)0x02000028 = 0;
     *(u32 *)0x0200002C = 0;
-    gUnk_02000008 = 0x1802;
+    gBg0CntShadow = 0x1802;
     *(u16 *)0x02000010 = 0;
     *(u16 *)0x02000012 = 0;
     *(u16 *)0x02000000 |= 0x100;
@@ -1340,7 +1340,7 @@ struct BgAffineDst
     s32 dy;
 };
 
-/* gUnk_0203FFF8 (scene_create copies the save header there) */
+/* gResetInfo (scene_create copies the save header there) */
 struct SaveHeader
 {
     u8 filler0[7];
@@ -1406,7 +1406,7 @@ void hblank_scroll_table_dma(void)
     vu16 *bg1Hofs;
     vu32 *dma;
 
-    scroll = gUnk_03000DA0;
+    scroll = gMapScrollBuf;
     scroll->groupPos[0] -= 0x40;
     scroll->groupPos[1] -= 0x80;
     scroll->groupPos[2] -= 0x40;
@@ -1418,7 +1418,7 @@ void hblank_scroll_table_dma(void)
     {
         do
         {
-            u8 *tbl = gUnk_03000DA0;
+            u8 *tbl = gMapScrollBuf;
 
             hofs = *(s32 *)(tbl + (group << 2)) / 0x100;
             lastLine = gScrollGroupEnd[group];
@@ -1432,7 +1432,7 @@ void hblank_scroll_table_dma(void)
         }
     } while (group <= 4);
     bg1Hofs = (vu16 *)0x04000014;
-    base = gUnk_03000DA0;
+    base = gMapScrollBuf;
     *bg1Hofs = *(u16 *)(base + 0x14);
     dma = (vu32 *)0x040000B0;
     *(vu16 *)0x040000BA = 0;
@@ -1447,7 +1447,7 @@ extern u8 gFadeNextStateTable[];
 extern const s16 gMapZoomTweenTable[];
 extern const s16 gObjTweenSlot2[];
 extern const s16 gObjTweenSlot3[];
-extern u16 gUnk_0200000C;
+extern u16 gBg2CntShadow;
 extern const u8 gMapFadeOpenScreenTag[];
 void map_scene_update(struct MapScene *obj)
 {
@@ -1459,7 +1459,7 @@ void map_scene_update(struct MapScene *obj)
         s32 t;
 
         obj->timer--;
-        gUnk_02000054 = obj->timer;
+        gBldYShadow = obj->timer;
         t = obj->timer;
         if (t == 0)
         {
@@ -1580,8 +1580,8 @@ void map_scene_update(struct MapScene *obj)
                         ((struct SpriteFlags12 *)&obj->sprites[5]->unk12)->bit4 = 1;
                         obj_release_slots((struct ObjNode *)obj->sprites[6]);
                         obj->parts[0] = -1;
-                        gUnk_02000008 = 0x1802;
-                        bg = gUnk_02000010;
+                        gBg0CntShadow = 0x1802;
+                        bg = gBg0HOfsShadow;
                         *bg = 0;
                         bg++;
                         *bg = 0;
@@ -1608,7 +1608,7 @@ void map_scene_update(struct MapScene *obj)
                     obj->tweens[0].scaleY = obj->tweens[0].scaleX;
                     if (obj->tweens[0].scaleX > 0xFF)
                     {
-                        gUnk_0200000C = 0x5985;
+                        gBg2CntShadow = 0x5985;
                         obj->tweens[0].scaleX = 0x100;
                         obj->parts[1] = 1;
                         obj->tweens[0].t = 0;
@@ -1712,7 +1712,7 @@ void map_scene_update(struct MapScene *obj)
             s32 t;
 
             obj->timer--;
-            /* a plain address (not gUnk_02000054): this store makes CSE forget the flags byte */
+            /* a plain address (not gBldYShadow): this store makes CSE forget the flags byte */
             *(vu16 *)0x02000054 = 0x10 - obj->timer;
             t = obj->timer;
             if (t == 0)
@@ -1932,7 +1932,7 @@ void map_scene_update(struct MapScene *obj)
         s32 t;
 
         obj->timer--;
-        gUnk_02000054 = 0x10 - obj->timer;
+        gBldYShadow = 0x10 - obj->timer;
         t = obj->timer;
         if (t != 0)
             break;
@@ -1943,9 +1943,9 @@ void map_scene_update(struct MapScene *obj)
             set_irq_callback(2, NULL);
             if (obj->digits != NULL)
                 task_remove(obj->digits, 3);
-            heap_free_b(gUnk_03000DA0);
+            heap_free_b(gMapScrollBuf);
             run_pending_obj_callbacks();
-            gUnk_02000080 = 0x7FFF;
+            gBgPaletteShadow = 0x7FFF;
             gSys.bgPalDirty |= 1;
             *(u16 *)0x02000000 = 0;
             gSys.keys[0].interval = 2;
@@ -1957,12 +1957,12 @@ void map_scene_update(struct MapScene *obj)
         case 0:
             sio_reset_and_ack();
             serial_alloc_buffers(0);
-            gUnk_02000050[0] = 0;
+            gBldCntShadow[0] = 0;
             open_screen(heap_alloc2(0x164, 0, gMapFadeOpenScreenTag, 0), 8, (u8 *)gMapFadeOpenScreenTag, 0xFFFF);
             break;
         case 1:
-            ((struct SaveHeader *)gUnk_0203FFF8)->flags7.lo2 = 1;
-            gUnk_02000050[0] = 0;
+            ((struct SaveHeader *)gResetInfo)->flags7.lo2 = 1;
+            gBldCntShadow[0] = 0;
             soft_reset(0x40);
             break;
         case 2:
@@ -2020,7 +2020,7 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
   obj_list_pass_0a8c();
   sys = (u8 *)&gSys;
   oam = *((u32 *) (sys + 0x880));
-  lists = &gUnk_0203FFB8;
+  lists = &gObjLists;
   if (((u8) ((*((u8 **) (parent + 0xDC)))[0x21] - 3)) <= 2)
   {
     node = lists->oamCur;
@@ -2048,8 +2048,8 @@ void oam_draw_unit_markers(struct DigitsObj *obj)
 
     lists->oamCur = node;
   }
-  gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-  oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+  gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+  oam = gSpriteEmitRoutine(gObjLists.root, oam);
   i = 0x880;
   sys = (u8 *)&gSys;
   *((u32 *) (sys + i)) = oam;
@@ -2077,7 +2077,7 @@ u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
 }
 
 /* Tears the map scene down: stops DMA0 and the line IRQ callback, removes the scene's child task
- * (unkB8), frees the scene's buffer (gUnk_03000DA0), resets the backdrop colour to white, sets the
+ * (unkB8), frees the scene's buffer (gMapScrollBuf), resets the backdrop colour to white, sets the
  * system flag bit that asks for a palette update, marks the system state, and removes the object
  * from its task list. */
 void map_scene_free(struct MapObj *obj, u32 kind)
@@ -2098,9 +2098,9 @@ void map_scene_free(struct MapObj *obj, u32 kind)
     {
         task_remove(obj->unkB8, 3);
     }
-    heap_free_b(gUnk_03000DA0);
+    heap_free_b(gMapScrollBuf);
     run_pending_obj_callbacks();
-    gUnk_02000080 = 0x7FFF;
+    gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     oldFlags = sys->bgPalDirty;
     bits = 1;
@@ -2122,8 +2122,8 @@ void flip_oam_buffer(void)
     u32 oam = *oamWritePtr;
 
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-    oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.root, oam);
     *oamWritePtr = oam;
 }
 
@@ -2184,7 +2184,7 @@ void sio_multi_setup(void)
     REG_IME = 1;
 }
 
-/* Copies the reset-surviving counter (gUnk_0203FFF8, 20000 and 3 at start-up) into the EEPROM reset record when
+/* Copies the reset-surviving counter (gResetInfo, 20000 and 3 at start-up) into the EEPROM reset record when
    it is higher, and saves the EEPROM if anything changed. On a successful save the record is reset to 20000 and 3
    in both places. Returns 1 when nothing changed, else the save result. */
 u32 check_warm_reset_counter(void)
@@ -2200,15 +2200,15 @@ u32 check_warm_reset_counter(void)
     savedCount = *(u32 *)save;
     savedFlag = save[4];
     changed = 0;
-    if (*(u32 *)gUnk_0203FFF8 > savedCount)
+    if (*(u32 *)gResetInfo > savedCount)
     {
         changed = 1;
-        *(u32 *)save = *(u32 *)gUnk_0203FFF8;
+        *(u32 *)save = *(u32 *)gResetInfo;
     }
-    if (gUnk_0203FFF8[4] > savedFlag)
+    if (gResetInfo[4] > savedFlag)
     {
         changed = 1;
-        save[4] = gUnk_0203FFF8[4];
+        save[4] = gResetInfo[4];
     }
     if (changed != 0)
     {
@@ -2218,8 +2218,8 @@ u32 check_warm_reset_counter(void)
             fresh = ptr_03000ffc_plus_1ff8();
             *(u32 *)fresh = 0x4E20;
             fresh[4] = 3;
-            *(u32 *)gUnk_0203FFF8 = 0x4E20;
-            gUnk_0203FFF8[4] = fresh[4];
+            *(u32 *)gResetInfo = 0x4E20;
+            gResetInfo[4] = fresh[4];
         }
         return result;
     }

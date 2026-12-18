@@ -48,9 +48,9 @@ extern const u8 gUnknownObjInitTableA[];
 extern const u8 gUnknownObjInitTableB[];
 extern const u16 gBldcntModeTable[];
 extern const s32 gZoneTable[];
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+extern u8 gObjLists[];
 
 struct ListOwner
 {
@@ -573,8 +573,8 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
 }
 
 /* One frame of the scene's object list: runs every object's update (its vt40 slot 10 function), updates
-   the list, sorts it with the copied sort routine (gUnk_03000D48), then calls the copied emit routine
-   (gUnk_03000D4C) to write the objects' OAM entries and keeps the pointer it returns in sys + 0x880. */
+   the list, sorts it with the copied sort routine (gSpriteSortRoutine), then calls the copied emit routine
+   (gSpriteEmitRoutine) to write the objects' OAM entries and keeps the pointer it returns in sys + 0x880. */
 void scene_obj_list_pass(struct ObjList *head)
 {
     struct ListObj *obj;
@@ -589,9 +589,9 @@ void scene_obj_list_pass(struct ObjList *head)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gUnk_03000D48)((list = (struct ListOwner *)gUnk_0203FFB8)->owner,
+    ((void (*)(u32, u32))gSpriteSortRoutine)((list = (struct ListOwner *)gObjLists)->owner,
         list->owner + 0xA14);
-    emitHook = (void **)&gUnk_03000D4C;
+    emitHook = (void **)&gSpriteEmitRoutine;
     owner = list->owner;
     sys = &gSys;
     *(u32 *)&sys->oamCur = ((u32 (*)(u32, u32))*emitHook)(owner, *(u32 *)&sys->oamCur);

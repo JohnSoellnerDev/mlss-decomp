@@ -24,7 +24,7 @@
 u16 *draw_sprite(u16 *oam, s32 x, s32 y, s32 mode, s32 shape, s32 size, s32 tile, s32 prio, s32 palette, s32 flipH, s32 flipV);
 
 u32 draw_decimal_sprites(u32 flags, u32 value, u32 oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 extern struct Party *gParty;
 
@@ -160,12 +160,12 @@ u32 obj_draw_scroll_list(struct ScrollWindow *obj, u32 oam)
     {
         /* raised by 8 with flag 0x222 and by 16 more with flag 0x220 */
         oam = (u32)draw_sprite((u16 *)oam, 0x60,
-                          0x20 - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x220) * 16
-                              - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x222) * 8,
+                          0x20 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x220) * 16
+                              - test_flag(gSaveData + 0x38C, (u8 *)0, 0x222) * 8,
                           0, 2, 2, 0x260, 2, 2, 0, 0);
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220))
-            oam = (u32)draw_sprite((u16 *)oam, 0x60, 0x30 - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222))
+        if (test_flag(gSaveData + 0x38C, 0, 0x220))
+            oam = (u32)draw_sprite((u16 *)oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
+        if (test_flag(gSaveData + 0x38C, 0, 0x222))
             oam = (u32)draw_sprite((u16 *)oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
     }
 
@@ -286,14 +286,14 @@ u32 draw_member_status_page(struct StatusScreen *screen, u32 oam)
 {
     oam = (u32)draw_sprite((u16 *)oam, 0x10, 0x80, 0, 0, 2, 0x1E0, 2, 5, 0, 0);
     oam = (u32)draw_sprite((u16 *)oam, 0x18, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203))
+    if (test_flag(gSaveData + 0x38C, 0, 0x203))
     {
-        u8 palette = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) + (u8)(test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205) + 5);
+        u8 palette = test_flag(gSaveData + 0x38C, 0, 0x204) + (u8)(test_flag(gSaveData + 0x38C, 0, 0x205) + 5);
 
         oam = (u32)draw_sprite((u16 *)oam, 0x30, 0x80, 0, 0, 2, 0x1F0, 2, palette, 0, 0);
         oam = (u32)draw_sprite((u16 *)oam, 0x38, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
     }
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x208 + screen->member))
+    if (test_flag(gSaveData + 0x38C, 0, 0x208 + screen->member))
     {
         oam = (u32)draw_sprite((u16 *)oam, 0x50, 0x80, 0, 0, 2, (u16)(screen->member * 16 + 0x200), 2, 5, 0, 0);
         oam = (u32)draw_sprite((u16 *)oam, 0x58, 0x8D, 0, 0, 1, 0x68, 2, 5, 0, 0);
@@ -329,13 +329,13 @@ u32 draw_member_status_page(struct StatusScreen *screen, u32 oam)
     if (gParty->bros[screen->member].gear[1] != 0xFF)
     {
         /* raised by 6 with flag 0x222 and by 5 more with flag 0x220 */
-        s32 y = 0x6C - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 5 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 6;
+        s32 y = 0x6C - test_flag(gSaveData + 0x38C, 0, 0x220) * 5 - test_flag(gSaveData + 0x38C, 0, 0x222) * 6;
 
         oam = (u32)draw_sprite((u16 *)oam, 0xD, y, 0, 0, 0, (u16)(0x1DA + gRowTable[gParty->bros[screen->member].gear[1]].wearers11), 2, 2, 0, 0);
     }
     if (gParty->bros[screen->member].gear[0] != 0xFF)
     {
-        u8 f222 = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222);
+        u8 f222 = test_flag(gSaveData + 0x38C, 0, 0x222);
         s32 y = 0x72 - f222 * 6;
 
         oam = (u32)draw_sprite((u16 *)oam, 0xD, y, 0, 0, 0, 0x1DA, 2, 2, 0, 0);
@@ -493,12 +493,12 @@ extern const struct TileInfo gTileInfoTbl[];
 #define MEM_FILL(dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, dst, size)
 
 /* Shadows of the display registers, copied to the hardware each frame. */
-extern u16 gUnk_02000004; /* DISPSTAT */
-extern u16 gUnk_0200000C; /* BG2CNT */
-extern u16 gUnk_02000010; /* BG0HOFS, followed by the other scroll registers */
-extern u16 gUnk_02000014; /* BG1HOFS */
-extern u16 gUnk_02000040; /* WIN0H, followed by WIN1H, WIN0V, WIN1V, WININ, WINOUT */
-extern u16 gUnk_02000044; /* WIN0V */
+extern u16 gDispStatShadow; /* DISPSTAT */
+extern u16 gBg2CntShadow; /* BG2CNT */
+extern u16 gBg0HOfsShadow; /* BG0HOFS, followed by the other scroll registers */
+extern u16 gBg1HOfsShadow; /* BG1HOFS */
+extern u16 gWin0HShadow; /* WIN0H, followed by WIN1H, WIN0V, WIN1V, WININ, WINOUT */
+extern u16 gWin0VShadow; /* WIN0V */
 extern u8 window_irq_callback[];
 
 
@@ -644,9 +644,9 @@ static inline void win0v_follow_layer(struct MenuScreen *obj)
     u16 h = pos < 0 ? -pos : pos;
 
     if (pos <= 0)
-        gUnk_02000044 = h;
+        gWin0VShadow = h;
     else
-        gUnk_02000044 = ((0xA0 - h) << 8) | 0xA0;
+        gWin0VShadow = ((0xA0 - h) << 8) | 0xA0;
 }
 
 /* The transition state machine of a menu screen (state transState): slides the slider and the
@@ -668,13 +668,13 @@ void menu_transition_step(struct MenuScreen *obj)
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0x60;
     {
-        vu16 *cnt = (vu16 *)&gUnk_0200000E;
+        vu16 *cnt = (vu16 *)&gBg3CntShadow;
 
         *cnt = ((obj->bg3Base >> 11) << 8) | 3;
         cnt--;
         *cnt = ((obj->bg2Base >> 11) << 8) | 2;
     }
-        gUnk_02000008 = 0x1A08;
+        gBg0CntShadow = 0x1A08;
         obj->dispcnt = 0x1D40;
         obj->transActive = 0;
         break;
@@ -719,7 +719,7 @@ void menu_transition_step(struct MenuScreen *obj)
         {
         case 1:
             obj->transState = 2;
-            win = (vu16 *)&gUnk_02000040;
+            win = (vu16 *)&gWin0HShadow;
             *win = 0x849;
             win += 2;
             *win = 0x1051;
@@ -734,7 +734,7 @@ void menu_transition_step(struct MenuScreen *obj)
             obj->dispcnt = 0x7F40;
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
-            gUnk_02000004 |= 8;
+            gDispStatShadow |= 8;
             REG_IE |= 1;
             REG_IF |= 1;
             REG_IME = 1;
@@ -755,7 +755,7 @@ void menu_transition_step(struct MenuScreen *obj)
         {
         case 1:
             obj->transState = 3;
-            win = (vu16 *)&gUnk_02000040;
+            win = (vu16 *)&gWin0HShadow;
             *win = 0x849;
             win += 2;
             *win = 0x1051;
@@ -770,7 +770,7 @@ void menu_transition_step(struct MenuScreen *obj)
             obj->dispcnt = 0x7F40;
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
-            gUnk_02000004 |= 8;
+            gDispStatShadow |= 8;
             REG_IE |= 1;
             REG_IF |= 1;
             REG_IME = 1;
@@ -800,14 +800,14 @@ void menu_transition_step(struct MenuScreen *obj)
         slide = obj_slide_step(obj);
         bg_layer_step(obj, &obj->layers[1], 2);
         bg_layer_step(obj, &obj->layers[2], 1);
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+        if (test_flag(gSaveData + 0x38C, 0, 0x226))
             bg_layer_step(obj, &obj->layers[3], 0);
         win0v_follow_layer(obj);
         switch (slide)
         {
         case 1:
             obj->transState = 4;
-            if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+            if (test_flag(gSaveData + 0x38C, 0, 0x226))
                 obj->dispcnt = 0x1F40;
             else
                 obj->dispcnt = 0x1E40;
@@ -830,14 +830,14 @@ void menu_transition_step(struct MenuScreen *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        *(vu16 *)&gUnk_0200000E = ((obj->bg3Base >> 11) << 8) | 3;
-        cnt = (vu16 *)&gUnk_0200000C;
+        *(vu16 *)&gBg3CntShadow = ((obj->bg3Base >> 11) << 8) | 3;
+        cnt = (vu16 *)&gBg2CntShadow;
         *cnt = ((obj->layers[1].charBase >> 11) << 8) | 0xA;
         cnt--;
         *cnt = (((obj->layers[2].charBase >> 11) & 0x1F) << 8) | 0xA;
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+        if (test_flag(gSaveData + 0x38C, 0, 0x226))
         {
-            gUnk_02000008 = (((obj->layers[3].charBase >> 11) & 0x1F) << 8) | 0xA;
+            gBg0CntShadow = (((obj->layers[3].charBase >> 11) & 0x1F) << 8) | 0xA;
             obj->dispcnt = 0x1F40;
         }
         else
@@ -849,14 +849,14 @@ void menu_transition_step(struct MenuScreen *obj)
     }
     }
 
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+    if (test_flag(gSaveData + 0x38C, 0, 0x226))
     {
-        ofs = (vu16 *)&gUnk_02000010;
+        ofs = (vu16 *)&gBg0HOfsShadow;
         *ofs = (u8)(u16)obj->layers[3].x;
         ofs++;
         *ofs = (u8)(u16)obj->layers[3].pos;
     }
-    ofs = (vu16 *)&gUnk_02000014;
+    ofs = (vu16 *)&gBg1HOfsShadow;
     *ofs = (u8)(u16)obj->layers[2].x;
     ofs++;
     *ofs = (u8)(u16)obj->layers[2].pos;
@@ -896,7 +896,7 @@ void screen_pending_redraw(struct MenuScreen *screen)
             struct ScreenTextList *texts = gScreenRedrawLangList[gSys.lang];
 
             MEM_FILL(screen->textA, 0xA20);
-            if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && screen->textIndex == screen->textIndexB)
+            if (!test_flag(gSaveData + 0x38C, 0, 0x225) && screen->textIndex == screen->textIndexB)
                 draw_text(screen->textA, 0x1B, 0, 6, texts->text[screen->textIndex + step], step);
             else
                 draw_text(screen->textA, 0x1B, 0, 6, texts->text[screen->textIndex], 1);
@@ -1185,13 +1185,13 @@ void screen_pending_redraw(struct MenuScreen *screen)
                 {
                     if (!(gParty->bros[screen->member].gear[1] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20,
-                            0x27 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 16
-                                 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 8,
+                            0x27 - test_flag(gSaveData + 0x38C, 0, 0x220) * 16
+                                 - test_flag(gSaveData + 0x38C, 0, 0x222) * 8,
                             gRowTable[gParty->bros[screen->member].gear[1]].names[gSys.lang][0], 5);
-                    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) && !(gParty->bros[screen->member].gear[0] & 0x80))
-                        draw_text(screen->textB, 0x11, 0x20, 0x37 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 16,
+                    if (test_flag(gSaveData + 0x38C, 0, 0x220) && !(gParty->bros[screen->member].gear[0] & 0x80))
+                        draw_text(screen->textB, 0x11, 0x20, 0x37 - test_flag(gSaveData + 0x38C, 0, 0x222) * 16,
                             gRowTableC[gParty->bros[screen->member].gear[0]].names[gSys.lang][0], 5);
-                    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) && !(gParty->bros[screen->member].gear[2] & 0x80))
+                    if (test_flag(gSaveData + 0x38C, 0, 0x222) && !(gParty->bros[screen->member].gear[2] & 0x80))
                         draw_text(screen->textB, 0x11, 0x20, 0x3F,
                             gRowTable8[gParty->bros[screen->member].gear[2]].names[gSys.lang][0], 5);
                 }
@@ -1301,11 +1301,11 @@ void screen_pending_redraw(struct MenuScreen *screen)
             MEM_FILL(screen->textB, 0xB40);
             if (gParty->bros[screen->statusMember].gear[1] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10,
-                    0x12 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220) * 5
-                         - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222) * 6,
+                    0x12 - test_flag(gSaveData + 0x38C, 0, 0x220) * 5
+                         - test_flag(gSaveData + 0x38C, 0, 0x222) * 6,
                     gRowTable[gParty->bros[screen->statusMember].gear[1]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusMember].gear[0] != 0xFF)
-                draw_text(screen->textB, 0xF, 0x10, 0x12 - status_row_shift(test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222)),
+                draw_text(screen->textB, 0xF, 0x10, 0x12 - status_row_shift(test_flag(gSaveData + 0x38C, 0, 0x222)),
                     gRowTableC[gParty->bros[screen->statusMember].gear[0]].names[gSys.lang][0], 5);
             if (gParty->bros[screen->statusMember].gear[2] != 0xFF)
                 draw_text(screen->textB, 0xF, 0x10, 0x1D,

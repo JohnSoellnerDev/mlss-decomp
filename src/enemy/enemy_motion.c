@@ -6916,7 +6916,7 @@ void enemy_state_run_move(struct Owner *owner, struct Enemy *ent)
             ((struct Bits1 *)&sibling->unk33C)->bit0 = 0;
             ((struct Byte56 *)&sibling->unk1D6)->bit5 = 0;
         }
-        else if ((*(u32 *)&sibling->unk20C & (u32)gUnk_02000001) == (u32)gUnk_02000001
+        else if ((*(u32 *)&sibling->unk20C & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow
                  && ((sibling->unk216 & 0x20) || ((struct HalfBits7 *)&sibling->unk212)->mid2 == 2))
         {
             sibling->unk198 = (EnemyFn)enemy_sibling_noop_state;
@@ -7052,7 +7052,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
     for (k = 1; k < limit; k++)
     {
         cand = ((struct Enemy **)((u8 *)owner + ent->unk54 * 4 + 0x28))[k];
-        if (*(u32 *)&cand->unk20C & (u32)gUnk_02000001)
+        if (*(u32 *)&cand->unk20C & (u32)gDispCntHiShadow)
             continue;
         if ((*(u16 *)&cand->unk212 & 0x180) == 0x80)
             continue;

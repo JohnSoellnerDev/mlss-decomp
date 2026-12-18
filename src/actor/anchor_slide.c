@@ -31,8 +31,8 @@
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
-extern u16 gUnk_03000E80[];
-extern u16 gUnk_03000E98[];
+extern u16 gChainNodeProgressA[];
+extern u16 gChainNodeProgressB[];
 
 
 
@@ -376,7 +376,7 @@ void settle_to_data_target(struct Actor *obj)
 }
 
 /* Moves obj's chain of sprite nodes (the list at +0x0C) along the line from its target to
-   (dx, dy, dh + 8) px. Node i sits at gUnk_03000E80[i] / 256 of the way and advances 12/256 a
+   (dx, dy, dh + 8) px. Node i sits at gChainNodeProgressA[i] / 256 of the way and advances 12/256 a
    frame; past the end its progress goes back to 0 and obj->timer is set to 1. Nodes with no
    progress are parked off screen (0x100 px). */
 void step_child_chain(struct Actor *obj)
@@ -390,18 +390,18 @@ void step_child_chain(struct Actor *obj)
 
     while (node != 0)
     {
-        if (gUnk_03000E80[i] != 0)
+        if (gChainNodeProgressA[i] != 0)
         {
             s32 progress;
 
-            node->x = obj->targetX + (gUnk_03000E80[i] * dX) / unit;
-            node->y = obj->targetY + (gUnk_03000E80[i] * dY) / unit;
-            node->h = obj->targetZ + (gUnk_03000E80[i] * dH) / unit;
-            progress = gUnk_03000E80[i] + 0xC;
-            gUnk_03000E80[i] = progress;
+            node->x = obj->targetX + (gChainNodeProgressA[i] * dX) / unit;
+            node->y = obj->targetY + (gChainNodeProgressA[i] * dY) / unit;
+            node->h = obj->targetZ + (gChainNodeProgressA[i] * dH) / unit;
+            progress = gChainNodeProgressA[i] + 0xC;
+            gChainNodeProgressA[i] = progress;
             if ((u16)progress > 0xFF)
             {
-                gUnk_03000E80[i] = 0;
+                gChainNodeProgressA[i] = 0;
                 obj->timer = 1;
             }
         }
@@ -418,7 +418,7 @@ void step_child_chain(struct Actor *obj)
 
 /* Like step_child_chain, with the second progress table: moves obj's chain of sprite nodes (the
    list at +0x0C) along the line from its target to (dx, dy, dh + 8) px. Node i sits at
-   gUnk_03000E98[i] / 256 of the way and advances 12/256 a frame; past the end its progress goes
+   gChainNodeProgressB[i] / 256 of the way and advances 12/256 a frame; past the end its progress goes
    back to 0 and obj->timer is set to 1. Nodes with no progress are parked off screen (0x100 px). */
 void step_child_chain_b(struct Actor *obj)
 {
@@ -431,18 +431,18 @@ void step_child_chain_b(struct Actor *obj)
 
     while (node != 0)
     {
-        if (gUnk_03000E98[i] != 0)
+        if (gChainNodeProgressB[i] != 0)
         {
             s32 progress;
 
-            node->x = obj->targetX + (gUnk_03000E98[i] * dX) / unit;
-            node->y = obj->targetY + (gUnk_03000E98[i] * dY) / unit;
-            node->h = obj->targetZ + (gUnk_03000E98[i] * dH) / unit;
-            progress = gUnk_03000E98[i] + 0xC;
-            gUnk_03000E98[i] = progress;
+            node->x = obj->targetX + (gChainNodeProgressB[i] * dX) / unit;
+            node->y = obj->targetY + (gChainNodeProgressB[i] * dY) / unit;
+            node->h = obj->targetZ + (gChainNodeProgressB[i] * dH) / unit;
+            progress = gChainNodeProgressB[i] + 0xC;
+            gChainNodeProgressB[i] = progress;
             if ((u16)progress > 0xFF)
             {
-                gUnk_03000E98[i] = 0;
+                gChainNodeProgressB[i] = 0;
                 obj->timer = 1;
             }
         }
@@ -521,7 +521,7 @@ void spawn_orbit_chain(struct Actor *obj)
         node = sprite_node_alloc(c->posX, c->posY, c->posZ);
         *link = node;
         link = &node->next;
-        gUnk_03000E80[i] = 0;
+        gChainNodeProgressA[i] = 0;
     }
     node->next = 0;
     c->state = 0;
@@ -554,7 +554,7 @@ void spawn_orbit_chain(struct Actor *obj)
         node = sprite_node_alloc(d->posX, d->posY, d->posZ);
         *link = node;
         link = &node->next;
-        gUnk_03000E98[j] = 0;
+        gChainNodeProgressB[j] = 0;
     }
     node->next = 0;
     d->state = 0;
@@ -712,14 +712,14 @@ void rotate_duo_step(struct Actor *obj)
     obj->timer++;
     if ((obj->timer & 1) == 0)
     {
-        for (i = 0; gUnk_03000E80[i] != 0 && i < 12; i++)
+        for (i = 0; gChainNodeProgressA[i] != 0 && i < 12; i++)
             ;
         if (i < 12)
-            gUnk_03000E80[i] = 1;
-        for (i = 0; gUnk_03000E98[i] != 0 && i < 12; i++)
+            gChainNodeProgressA[i] = 1;
+        for (i = 0; gChainNodeProgressB[i] != 0 && i < 12; i++)
             ;
         if (i < 12)
-            gUnk_03000E98[i] = 1;
+            gChainNodeProgressB[i] = 1;
     }
     step_child_chain(armA);
     step_child_chain_b(armB);
@@ -1073,7 +1073,7 @@ void count_frames_then_timer(struct Actor *obj)
     }
 }
 
-/* Steps both child chains (gUnk_03000E80 / gUnk_03000E98 hold each node's progress, 0 = idle);
+/* Steps both child chains (gChainNodeProgressA / gChainNodeProgressB hold each node's progress, 0 = idle);
  * once every progress counter in both chains has run out, the object moves to finish_child_chain. */
 void chain_then_wait_counters(struct Actor *obj)
 {
@@ -1087,9 +1087,9 @@ void chain_then_wait_counters(struct Actor *obj)
     activeCount = 0;
     for (i = 0; i < 12; i++)
     {
-        if (gUnk_03000E80[i] != 0)
+        if (gChainNodeProgressA[i] != 0)
             activeCount++;
-        if (gUnk_03000E98[i] != 0)
+        if (gChainNodeProgressB[i] != 0)
             activeCount++;
     }
     if (activeCount == 0)

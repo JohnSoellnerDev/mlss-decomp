@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* An EEPROM size the save code can drive (gUnk_03001BD0 points at the one in use) */
+/* An EEPROM size the save code can drive (gSaveLayoutCurrent points at the one in use) */
 struct EepromType
 {
     u32 size;     // +0x00

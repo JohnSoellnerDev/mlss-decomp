@@ -788,7 +788,7 @@ struct ActionHero
 };
 
 extern const u16 gActionCodes[][18];
-extern u8 *gUnk_03000FC0; /* the save block: game flags at +0x38C */
+extern u8 *gSaveData; /* the save block: game flags at +0x38C */
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
@@ -1533,10 +1533,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             mult = 0x66;
             break;
         case 0x102:
-            mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) * (1 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204))
+            mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) * (1 - test_flag(gSaveData + 0x38C, 0, 0x204))
                     + ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8)
-                          * (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
-                    + ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
+                          * (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205))
+                    + ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205))
                    * 256.0;
             break;
         case 0x202:
@@ -1546,10 +1546,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             mult = 0x66;
             break;
         case 0x103:
-            mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) * (1 - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204))
+            mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) * (1 - test_flag(gSaveData + 0x38C, 0, 0x204))
                     + ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9)
-                          * (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) - test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
-                    + ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205))
+                          * (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205))
+                    + ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205))
                    * 256.0;
             break;
         case 0x203:

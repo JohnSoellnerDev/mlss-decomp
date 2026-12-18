@@ -169,11 +169,11 @@ struct Obj
 
 extern u8 gGameMode;
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 struct TileObj;
 void obj_free_tiles(struct TileObj *obj, u32 flags);
 extern const u8 gSceneTable08cdde80[];
-extern u16 gUnk_02000004;
+extern u16 gDispStatShadow;
 extern const u8 gHeapTagSceneKind0[];
 extern const u8 gHeapTagSceneKind1[];
 extern const u8 gHeapTagSceneKind2[];
@@ -232,10 +232,10 @@ void scene_setup(s32 scene)
     }
 }
 
-/* Stores value at byte index of the 0x53C area in the save block (gUnk_03000FC0). */
+/* Stores value at byte index of the 0x53C area in the save block (gSaveData). */
 void store_byte_base_53c(s32 index, u8 value)
 {
-    u8 *area = gUnk_03000FC0 + 0x53C;
+    u8 *area = gSaveData + 0x53C;
 
     area[index] = value;
 }
@@ -332,7 +332,7 @@ void cam_update(struct Obj *cam, u32 mode)
                 cam->base = 0;
         }
         evb = cam->base / 0x1000 + 1;
-        gUnk_02000052 = evb << 8 | 8;
+        gBldAlphaShadow = evb << 8 | 8;
     }
 }
 
@@ -346,7 +346,7 @@ struct CamXY
 /* Keeps the iris circle's centre (camera + offset, 8.8 fixed point) inside the 240x160 screen,
  * runs the wobble obj_set_vy_if_free started (count steps 12 per frame through a cosine until it
  * passes 0xFF), then rebuilds the window's scanline rows and queues their copy into the HBlank
- * buffer at gUnk_03001014. */
+ * buffer at gIrisHblankBuf. */
 void obj_place_on_screen(struct Obj *obj, struct CamXY *cam)
 {
     s32 screenX;
@@ -407,7 +407,7 @@ void obj_place_on_screen(struct Obj *obj, struct CamXY *cam)
     obj->posX = -(cam->x + obj->x);
     obj->posY = -(camY + obj->y);
     obj_build_iris_rows(obj, (s32 *)cam);
-    dma_copy_or_queue(obj->rows, gUnk_03001014 + 4, 228 * sizeof(u16), 0x10, 1);
+    dma_copy_or_queue(obj->rows, gIrisHblankBuf + 4, 228 * sizeof(u16), 0x10, 1);
 }
 
 /* Builds the window table of an iris (circle) wipe, one u16 per screen line (228 lines): the left
@@ -666,7 +666,7 @@ void sync_script_vars(void)
     game_var_write(0x1C, gGamePtr->sceneState);
 }
 
-/* One entry per screen line of the iris window, in the HBlank buffer (gUnk_03001014) that
+/* One entry per screen line of the iris window, in the HBlank buffer (gIrisHblankBuf) that
  * hblank_iris_window reads. */
 struct IrisBuf
 {
@@ -687,7 +687,7 @@ void hblank_iris_window(void)
 
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - line;
-    buf = (struct IrisBuf *)gUnk_03001014;
+    buf = (struct IrisBuf *)gIrisHblankBuf;
     if (line <= buf->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_BG2
@@ -712,7 +712,7 @@ void hblank_iris_window(void)
     }
     if ((gGamePtr->flags & 4) == 0)
     {
-        *(u16 *)BG_PLTT = ((struct IrisBuf *)gUnk_03001014)->color[line];
+        *(u16 *)BG_PLTT = ((struct IrisBuf *)gIrisHblankBuf)->color[line];
     }
 }
 
@@ -752,11 +752,11 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
 
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
-extern u16 gUnk_02000050;
-extern u16 gUnk_0200000A;
-extern u16 gUnk_02000080;
+extern u16 gBldCntShadow;
+extern u16 gBg1CntShadow;
+extern u16 gBgPaletteShadow;
 
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gScenePaletteA[];
 extern const u8 gScenePaletteB[];
 extern const u8 gHeapTagSceneTask[];
@@ -832,7 +832,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         vu16 *reg;
         register vu16 *shadow asm("r2");
 
-        shadow = (vu16 *)&gUnk_02000050;
+        shadow = (vu16 *)&gBldCntShadow;
         *shadow = 0xDF;
         reg = (vu16 *)0x04000050;
         *reg = *shadow;
@@ -843,7 +843,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     }
     *(u16 *)0x04000000 = *(u16 *)0x02000000 & 0xFBFF;
     {
-        register vu16 *p asm("r1") = &gUnk_0200000A;
+        register vu16 *p asm("r1") = &gBg1CntShadow;
 
         *p = 0x1701;
         p++;
@@ -852,18 +852,18 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         *p = 0x1D02;
     }
 
-    packedGfx = gUnk_08002D2C + 0x81F4;
+    packedGfx = gSceneBgGfxPack + 0x81F4;
     unpacked = heap_alloc(read_varlen_plus1((u8 *)packedGfx), 1, gHeapTagSceneUnpack, 0);
-    gUnk_03000C84(packedGfx, unpacked);
+    gRamDecompressRoutine(packedGfx, unpacked);
     cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
     if (unpacked != 0)
         heap_free_a(unpacked);
 
     if (gSys.linkMode == 1)
-        cpu_fast_set(gScenePaletteB, &gUnk_02000080, 0x80);
+        cpu_fast_set(gScenePaletteB, &gBgPaletteShadow, 0x80);
     else
-        cpu_fast_set(gScenePaletteA, &gUnk_02000080, 0x80);
-    gUnk_02000080 = 0x190;
+        cpu_fast_set(gScenePaletteA, &gBgPaletteShadow, 0x80);
+    gBgPaletteShadow = 0x190;
 
     for (pal = 0; pal <= 15; pal++)
     {
@@ -871,7 +871,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         {
             for (i = 0; i <= 15; i++)
             {
-                u16 *p = (u16 *)((i << 1) + (pal << 5) + (u32)&gUnk_02000080);
+                u16 *p = (u16 *)((i << 1) + (pal << 5) + (u32)&gBgPaletteShadow);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -891,7 +891,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         {
             for (j = 0; j <= 15; j++)
             {
-                u16 *p = (u16 *)((j << 1) + (pal << 5) + (u32)&gUnk_02000080);
+                u16 *p = (u16 *)((j << 1) + (pal << 5) + (u32)&gBgPaletteShadow);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -915,7 +915,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     {
         s32 mask = 0x1F;
         u16 *dst = scene->dimPalette;
-        u16 *src = &gUnk_02000080;
+        u16 *src = &gBgPaletteShadow;
 
         for (n = 0x3F; n >= 0; n--)
         {
@@ -937,7 +937,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         }
     }
 
-    gUnk_03001014 = heap_alloc_raw(0, 0x560, gHeapTagScrollBuf);
+    gIrisHblankBuf = heap_alloc_raw(0, 0x560, gHeapTagScrollBuf);
     {
         void **slot = &scene->iris;
 
@@ -958,7 +958,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
 
 /* Ends the scene: turns off the HBlank interrupt (shadow of REG_DISPSTAT at 0x02000004, REG_IE,
    pending REG_IF) and its callbacks, releases the scene's objects, game task and iris, stops the
-   HBlank DMA from the scanline buffer gUnk_03001014 and frees it, resets the display (shadow of
+   HBlank DMA from the scanline buffer gIrisHblankBuf and frees it, resets the display (shadow of
    REG_DISPCNT at 0x02000000) to OBJ 1D mapping only, frees the tile sets and removes the task. */
 void scene_teardown(struct SceneState *state, u32 task)
 {
@@ -969,7 +969,7 @@ void scene_teardown(struct SceneState *state, u32 task)
     slot_reset(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
-    gUnk_02000004 = gUnk_02000004 & (u16)~DISPSTAT_HBLANK_IRQ;
+    gDispStatShadow = gDispStatShadow & (u16)~DISPSTAT_HBLANK_IRQ;
     REG_IE = REG_IE & (u16)~IRQ_HBLANK;
     REG_IF = REG_IF | IRQ_HBLANK;
     REG_IME = 1;
@@ -979,12 +979,12 @@ void scene_teardown(struct SceneState *state, u32 task)
     {
         task_remove(state->gameTask, 3);
     }
-    dma_cancel_request((u32)(gUnk_03001014 + 4));
+    dma_cancel_request((u32)(gIrisHblankBuf + 4));
     if (state->iris != NULL)
     {
         obj_destroy_iris((struct Obj *)state->iris, 3);
     }
-    heap_free(gUnk_03001014);
+    heap_free(gIrisHblankBuf);
     gSys.bgPalDirty = 0xFFFF;
     flagsByte = *(u8 *)(((u8 *)&gSys) + 0x888);
     mask = ~0x20;
@@ -1039,12 +1039,12 @@ void scene_build_state(struct SceneState *scene)
     irisGreenStep = 0x1A;
     for (i = 0, bg0Tiles = scene->bg0; i < 228; i++)
     {
-        ((struct IrisBuf *)gUnk_03001014)->color[i] = (irisRed >> 8) | ((irisGreen >> 8) << 5);
+        ((struct IrisBuf *)gIrisHblankBuf)->color[i] = (irisRed >> 8) | ((irisGreen >> 8) << 5);
         irisRed -= irisRedStep;
         irisGreen -= irisGreenStep;
     }
     for (j = 0; j < 228; j++)
-        ((struct IrisBuf *)gUnk_03001014)->win0h[j] = 0;
+        ((struct IrisBuf *)gIrisHblankBuf)->win0h[j] = 0;
 
     scene->unk1888 = 0;
     scene->unk188C = 0;
@@ -1081,7 +1081,7 @@ void scene_build_state(struct SceneState *scene)
     }
     else
     {
-        gUnk_02000008 = 0x1C03;
+        gBg0CntShadow = 0x1C03;
         obj_setup_tiles((struct TileRing *)scene->bg2, gSceneStateTable_083CCAC0[scene->stateIndex].tilemap,
                         0x60, 0x20, 0, 0, 0x0600E000, 0);
     }
@@ -1104,7 +1104,7 @@ void scene_build_state(struct SceneState *scene)
     scene->obj1C9C = scene->objs[1];
 }
 
-/* Per-scanline horizontal scroll of the heat-wave effect (gUnk_03001014). */
+/* Per-scanline horizontal scroll of the heat-wave effect (gIrisHblankBuf). */
 struct WaveRows
 {
     s16 start; /* first wavy scanline */
@@ -1832,15 +1832,15 @@ void game_set_chars_active(struct GameState *game, u32 active)
     }
 }
 
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000012;
-extern u16 gUnk_02000014;
-extern u16 gUnk_02000018;
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+extern u8 gObjLists[];
+extern u16 gBg0HOfsShadow;
+extern u16 gBg0VOfsShadow;
+extern u16 gBg1HOfsShadow;
+extern u16 gBg2HOfsShadow;
 /* the heat-wave view of the scanline buffer */
-#define WAVE_ROWS ((struct WaveRows *)gUnk_03001014)
+#define WAVE_ROWS ((struct WaveRows *)gIrisHblankBuf)
 /* Per-frame screen update of the scene: refreshes the object lists and the OAM, scrolls the background
    tile rings to the camera (BG1, BG3, and BG3 at quarter speed when flag 4 is set), writes the BG scroll
    registers, and builds the wave table for the horizontal wobble when the game has a wave amplitude. */
@@ -1864,9 +1864,9 @@ void scene_update_screen(void *node)
     base = &gSys;
     oamSlot = (u32 *)&base->oamCur;
     oam = *oamSlot;
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHead *)gUnk_0203FFB8)->head3C,
-        ((struct ListHead *)gUnk_0203FFB8)->head3C + 0xA14);
-    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(((struct ListHead *)gUnk_0203FFB8)->head3C, oam);
+    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHead *)gObjLists)->head3C,
+        ((struct ListHead *)gObjLists)->head3C + 0xA14);
+    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(((struct ListHead *)gObjLists)->head3C, oam);
     *oamSlot = oam;
 
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8,
@@ -1878,15 +1878,15 @@ void scene_update_screen(void *node)
         obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8,
                              (game->bg3OffsetY + *(vs32 *)&game->camY) / 4 >> 8);
         x = (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8;
-        gUnk_02000010 = x;
+        gBg0HOfsShadow = x;
         y = (game->bg3OffsetY + *(vs32 *)&game->camY) / 4 >> 8;
-        gUnk_02000012 = y;
+        gBg0VOfsShadow = y;
     }
 
-    dst = &gUnk_02000014;
+    dst = &gBg1HOfsShadow;
     *dst++ = (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8;
     *dst = (game->bg1OffsetY + *(vs32 *)&game->camY) >> 8;
-    bg2 = &gUnk_02000018;
+    bg2 = &gBg2HOfsShadow;
     *bg2++ = 0;
     *bg2 = 0;
     dst += 3;

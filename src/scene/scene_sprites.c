@@ -259,11 +259,11 @@ struct SceneObj
     void *child314;
 };
 
-extern u32 gUnk_03000FFC;
-extern u32 gUnk_03000D40;
+extern u32 gSaveImageBuf;
+extern u32 gSaveSlotCtl;
 void obj_fill_sprite_entry(struct Obj *obj)
 {
-    u8 *base = (u8 *)gUnk_03000FFC + (((gUnk_03000D40 << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+    u8 *base = (u8 *)gSaveImageBuf + (((gSaveSlotCtl << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     struct SaveField *field = (struct SaveField *)(base + 4);
     struct SaveBro *lead;
     struct SaveBro *partner;
@@ -279,7 +279,7 @@ void obj_fill_sprite_entry(struct Obj *obj)
     field->midFA = obj->mid5FA;
     field->bit208_6 = obj->bit208_6;
     field->bit208_7 = obj->bit208_7;
-    field->keys = gUnk_03000D3C;
+    field->keys = gLinkKeyMask;
 
     lead = &field->bros[obj->bit208_2];
     lead->room = obj->room;

@@ -229,8 +229,8 @@ void map_obj_count_down(struct MapObj *obj)
 #define POSE_FLAG_ANIM_DONE 0x08 // MapPose.flags: the current animation has finished
 
 
-extern u8 gUnk_03000E14;
-extern u8 gUnk_03000E15;
+extern u8 gOrbitCurAction;
+extern u8 gOrbitRequestedAction;
 
 
 static inline void map_obj_release_chain(struct MapObj *obj)
@@ -266,8 +266,8 @@ void map_obj_action5_spawn(struct MapObj *obj)
         head = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         sprite_set_action((struct SpriteObj *)head, 1, 0, 0);
-        gUnk_03000E14 = 1;
-        gUnk_03000E15 = 0;
+        gOrbitCurAction = 1;
+        gOrbitRequestedAction = 0;
         obj->sprite = head;
         ((struct Flags79Bit0 *)&head->flags79)->bit0 = 1;
         ((struct ObjFlags77 *)head)->bit6 = ((struct ObjFlags77 *)obj)->bit6;
@@ -638,7 +638,7 @@ void map_obj_orbit_dh_reset(struct MapObj *obj)
 
 /* The chain head's last slide: it moves on by angle each frame and drops along the line from its
    start height to the end point (endX, endY), with the chain drawn trailing behind it. Near the end
-   it sets sprite action 2 (gUnk_03000E15), raises the head and shortens the chain dh to nothing, then
+   it sets sprite action 2 (gOrbitRequestedAction), raises the head and shortens the chain dh to nothing, then
    releases the chain; past the end point the chain is released at once. */
 void map_obj_slide_drop(struct MapObj *obj)
 {
@@ -666,7 +666,7 @@ void map_obj_slide_drop(struct MapObj *obj)
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX > (((s16)obj->dx - 0x18) << 8))
     {
-        gUnk_03000E15 = 2;
+        gOrbitRequestedAction = 2;
         obj->targetH -= 0x120;
         if (obj->dh > 0)
         {
@@ -836,7 +836,7 @@ void map_obj_drift_x(struct Actor *obj)
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX > obj->paramA0 - 0x3000)
     {
-        gUnk_03000E15 = 2;
+        gOrbitRequestedAction = 2;
         if (obj->dy > 0)
         {
             obj->dy--;
@@ -853,7 +853,7 @@ void map_obj_drift_x(struct Actor *obj)
 }
 /* Places obj on an orbit around the centre (cx, cy, ch): the angle sets how high it is and how far
  * round it swings, and the tilt sets the direction. Each trail node follows the same orbit, a little
- * further round than the one before it. A changed sprite action (gUnk_03000E15) is applied first. */
+ * further round than the one before it. A changed sprite action (gOrbitRequestedAction) is applied first. */
 void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt)
 {
     s32 screen[3];
@@ -868,10 +868,10 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
 
     if (obj->sprite->flags.byte & 8)
     {
-        if (gUnk_03000E14 != gUnk_03000E15)
+        if (gOrbitCurAction != gOrbitRequestedAction)
         {
-            sprite_set_action((struct SpriteObj *)obj, gUnk_03000E15, 0, 0);
-            if ((gUnk_03000E14 = gUnk_03000E15) == 2)
+            sprite_set_action((struct SpriteObj *)obj, gOrbitRequestedAction, 0, 0);
+            if ((gOrbitCurAction = gOrbitRequestedAction) == 2)
                 obj->sprite->flags.bits.mode = 1;
         }
     }

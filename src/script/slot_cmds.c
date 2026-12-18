@@ -835,7 +835,7 @@ u32 cmd_slot_mode_cmd(struct Owner *owner, void *unused, s32 *args)
     }
     return 1;
 }
-extern u8 gUnk_02000280[];
+extern u8 gObjPaletteShadow[];
 u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
 {
     struct Entry *entry;
@@ -862,8 +862,8 @@ u32 cmd_slot_copy_tile(struct Owner *owner, struct Obj *dst, struct Cmd *cmd)
     args++;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     archiveEntry = gTileHalfTable[*args + (gSys.linkMode != 0)];
-    src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
-    copy(src, gUnk_02000280 + (palette << 5), 0x20);
+    src = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2));
+    copy(src, gObjPaletteShadow + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;
     return 1;
 }
@@ -1145,7 +1145,7 @@ static inline void slot_entry_place_sprite(u8 **table, u8 idx)
     sprite->y = y;
     sprite->depth = 0x7FFF - y;
 }
-extern u8 gUnk_02000080[];
+extern u8 gBgPaletteShadow[];
 extern u8 gClaimKindTable[];
 s32 cmd_spawn_obj(u8 *table, u32 art, u32 sub, u32 width, s32 a, s32 b, s32 c);
 extern const struct PartTemplate gPartTemplates[];
@@ -2124,7 +2124,7 @@ u32 cmd_flags_show(u32 unused0, u32 unused1, u32 *cmd)
     {
         if ((flags & 4) != 0 || gWorld->unk4 != 0)
         {
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000080, gWorkBuf + 0x3AF0, 0x400);
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gBgPaletteShadow, gWorkBuf + 0x3AF0, 0x400);
             gWorld->flags2BF.bits.bit3 = 1;
             fader = (u8 *)gWorld->menu248;
             if ((*cmd & 2) != 0)

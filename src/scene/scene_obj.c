@@ -88,7 +88,7 @@ struct SceneObj
     void *taskSlot;             /* task slot (gTagTask) */
 };
 
-extern struct ObjListHeadX gUnk_0203FFB8;
+extern struct ObjListHeadX gObjLists;
 extern u8 *gModelCtx;
 extern const u8 gSceneObjClass[];
 void *heap_free_a(void *p);
@@ -109,13 +109,13 @@ extern const u8 gHeapTagObjBuf1c[];
 extern const u8 gHeapTagObjBuf20[];
 extern const u8 gHeapTagObjBuf23c[];
 extern const u8 gHeapTagObjBuf24[];
-extern void *gUnk_03000D7C;
-extern void *gUnk_03000D78;
+extern void *gSpawnedSceneObj;
+extern void *gSpawnedEffect;
 
 /* Frees the object list's buffer (buf3C), hands the result to release_timers_0908, and clears the model context. */
 void run_pending_obj_callbacks(void)
 {
-    void *buf = gUnk_0203FFB8.buf3C;
+    void *buf = gObjLists.buf3C;
     void *timers = buf;
 
     if (buf != 0)
@@ -414,8 +414,8 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
 
     sys = &gSys;
     mt19937_seed(sys->mt, sys->frameCount1C);
-    gUnk_03000D7C = obj;
-    gUnk_03000D78 = *slot;
+    gSpawnedSceneObj = obj;
+    gSpawnedEffect = *slot;
     *(u16 *)0x02000000 = 0;
     *(u8 **)(o + 0xD0) = ((u8 *)&gSys) + 0x3C;
 
@@ -620,9 +620,9 @@ u32 sys_table_898(u32 slot);
 void set_slot_target(u32 slot, u32 song, s32 volume);
 void set_slot_fields(u32 idx, u8 level, u8 period);
 void serial_link_enable(void);
-extern u16 gUnk_02000080[];
-extern u32 gUnk_03000FFC;
-extern u32 gUnk_03000D40;
+extern u16 gBgPaletteShadow[];
+extern u32 gSaveImageBuf;
+extern u32 gSaveSlotCtl;
 extern const u8 gAreaEntryTable[];
 void decompress_routine_tail(void);
 extern const u8 gHeapTagMenuObj[];
@@ -631,10 +631,10 @@ extern const u8 gHeapTagSceneView[];
 extern const u8 gHeapTagSceneGfx[];
 extern const u8 gHeapTagPartA[];
 extern const u8 gHeapTagPartB[];
-extern u8 gUnk_03000C80;
+extern u8 gUnpackQueueCount;
 extern const u8 gOtherBg083a07c0[];
 extern const u8 gSceneObjState13Tilemap[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gScript08220949[];
 
 /* Distance in the ground plane between two units (square root from gMathRoutines) */
@@ -685,7 +685,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
     {
         struct Sys *sys;
 
-        *gUnk_02000080 = SCENE_FIELD(obj, 0x128, u16);
+        *gBgPaletteShadow = SCENE_FIELD(obj, 0x128, u16);
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         *(u16 *)0x02000000 = 0;
         sys = &gSys;
@@ -706,7 +706,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         SCENE_MEMBER(obj, 0x20B, SceneBits).b3 = 0;
         if (SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
-            u8 *base = (u8 *)gUnk_03000FFC + (((gUnk_03000D40 << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+            u8 *base = (u8 *)gSaveImageBuf + (((gSaveSlotCtl << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
             struct SaveField *field = (struct SaveField *)(base + 4);
             struct SaveBro *bro;
             u8 *eff;
@@ -750,7 +750,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         build_scene_children(obj, obj->unk126);
         if (SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
-            struct SaveField *field = (struct SaveField *)((u8 *)gUnk_03000FFC + (((gUnk_03000D40 << 0x1C) >> 0x1E) * 0x6F8 + 0x10) + 4);
+            struct SaveField *field = (struct SaveField *)((u8 *)gSaveImageBuf + (((gSaveSlotCtl << 0x1C) >> 0x1E) * 0x6F8 + 0x10) + 4);
             struct SaveBro *bro = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2];
             struct SaveBro *partner;
 
@@ -860,8 +860,8 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         SCENE_MEMBER(obj, 0x121, SceneBits121).mid2 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b4 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b5 = 0;
-        if (gUnk_03000C78 == 0)
-            gUnk_03000C78 = decompress_routine_tail;
+        if (gUnpackTailRoutine == 0)
+            gUnpackTailRoutine = decompress_routine_tail;
         if (obj->parts != NULL)
         {
             init_obj_bg_layers(obj->parts);
@@ -893,7 +893,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         obj->state = 6;
         break;
     case 6:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
         load_table_14b8(obj);
         queue_tile_dmas(obj);
@@ -904,7 +904,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         obj->state = 8;
         break;
     case 8:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
         resolve_ids_14b8(obj);
         obj->state = 9;
@@ -924,7 +924,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         obj->state = 12;
         break;
     case 12:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
         obj->state = 13;
         break;
@@ -933,12 +933,12 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         {
             void *buf = heap_alloc(read_varlen_plus1(gOtherBg083a07c0), 1, gHeapTagSceneGfx, 0);
 
-            gUnk_03000C84(gOtherBg083a07c0, buf);
+            gRamDecompressRoutine(gOtherBg083a07c0, buf);
             cpu_fast_set(buf, (void *)0x0600C000, (read_varlen_plus1(gOtherBg083a07c0) << 9) >> 11);
             if (buf != NULL)
                 heap_free_a(buf);
             dma_copy_or_queue(gSceneObjState13Tilemap, (void *)0x0600F000, 0x500, 0x20, 0);
-            gUnk_02000008 = 0x1E0C;
+            gBg0CntShadow = 0x1E0C;
             SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b2 = 1;
         }
         else
@@ -1247,7 +1247,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         SCENE_MEMBER(obj, 0x12C, SceneBits12C).hi6 = 0x3E;
         release_obj_resource_if_idle(obj);
         serial_link_enable();
-        gUnk_03000C78 = 0;
+        gUnpackTailRoutine = 0;
         gFlowState = 0;
         break;
     case 14:

@@ -307,7 +307,7 @@ void obj_apply_state_b(struct FieldObj *obj)
     ((struct SlotBits *)&obj->flags215)->has1 = 0;
 }
 
-/* Points obj at the sprite set in object-slot table entry `slot` (gUnk_0203FFC4: kind in bits 10-13, id in
+/* Points obj at the sprite set in object-slot table entry `slot` (gObjSlotTable: kind in bits 10-13, id in
    bits 0-9), and marks the table entries of its sprite as used, from `slot` on. */
 void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
 {
@@ -316,7 +316,7 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     u16 id;
     u32 i;
 
-    key = *(slot + gUnk_0203FFC4);
+    key = *(slot + gObjSlotTable);
     kind = (key >> 10) & 0xf;
     id = key & 0x3ff;
     obj->extra21E = ((kind + 1) << 12) | id;

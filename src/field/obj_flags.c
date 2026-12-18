@@ -490,7 +490,7 @@ u8 obj_flags_2b5_07_set(struct FieldObj *obj)
     return anySet;
 }
 
-extern const u8 gUnk_083A1E72[];
+extern const u8 gObjMoveTableMode1[];
 /* Sets the object's motion mode. Copies the sub-object's two motion bits into flags213, stores mode in
    flags212, points moveTable at the matching move list (mode 1 uses the other one), loads the first
    move entry into unk2B4 and re-links the sprite. */
@@ -500,7 +500,7 @@ void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
 
     ((struct FieldBits213 *)&obj->flags213)->hi = subMode;
     ((struct FieldBits212 *)&obj->flags212)->mode = mode;
-    obj->moveTable = mode == 1 ? (u8 *)(gUnk_083A1E72 + 1) : (u8 *)(gFrameAttrTable + 0x31);
+    obj->moveTable = mode == 1 ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)(gFrameAttrTable + 0x31);
     obj->unk2B4 = *obj->moveTable;
     obj_set_sprite_link(obj, 0);
 }

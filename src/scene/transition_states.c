@@ -142,10 +142,10 @@ void obj_create_sprite_record(struct RecObj *obj)
     obj->unk08 = 1;
 }
 
-extern vu16 gUnk_02000004;
-extern u16 gUnk_02000040;
-extern u16 gUnk_02000048[];
-extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
+extern vu16 gDispStatShadow;
+extern u16 gWin0HShadow;
+extern u16 gWinInShadow[];
+extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
 extern const u8 gHeapTagTransitionSprite[];
 extern const u8 gHeapTagTransitionBasic[];
 struct TransObj;
@@ -187,14 +187,14 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     obj_set_flag_01((struct Obj *)scene->camTarget);
     set_slot_target(0, 0x16, -1);
     REG_IME = 0;
-    gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+    gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(2, irq_copy_tilemaps);
     set_irq_callback(4, irq_hblank_line);
     REG_IME = 0;
-    gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+    gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
     REG_IE |= IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
@@ -209,7 +209,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
 
             *(vu16 *)0x02000000 |= 0x400;
             *(vu16 *)0x02000000 |= 0x2000;
-            p = (vu16 *)gUnk_02000048;
+            p = (vu16 *)gWinInShadow;
             *p = 0x3F;
             p++;
             *p = 0x1F;
@@ -217,14 +217,14 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
             *p = 0x3F44;
             p++;
             *p = 0x1008;
-            gUnk_02000040 = 0;
+            gWin0HShadow = 0;
             p -= 7;
             *p = 0xA0;
         } else {
             vu16 *p;
 
             *(vu16 *)0x02000000 &= 0xFBFF;
-            p = &gUnk_02000050;
+            p = &gBldCntShadow;
             *p = mode;
             p += 2;
             *p = mode;
@@ -237,7 +237,7 @@ s32 transition_setup_scene(struct SceneStep *step, struct GameState *scene)
     return 1;
 }
 
-extern u16 gUnk_0200000C;
+extern u16 gBg2CntShadow;
 extern const u8 gHeapTagTransitionRec[];
 extern const u8 gTransitionClassDf20[];
 struct GameState;
@@ -270,7 +270,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 
             *(vu16 *)0x02000000 |= 0x400;
             *(vu16 *)0x02000000 |= 0x2000;
-            p = (vu16 *)gUnk_02000048;
+            p = (vu16 *)gWinInShadow;
             *p = 0x3F;
             p++;
             *p = 0x1F;
@@ -288,7 +288,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
             vu16 *p;
 
             *(vu16 *)0x02000000 &= 0xFBFF;
-            p = &gUnk_02000050;
+            p = &gBldCntShadow;
             *p = skip_flag;
             p += 2;
             *p = skip_flag;
@@ -301,7 +301,7 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
     case 2:
         if (obj_anim_fall_step(*(void **)(game + 0x1CA0)) != 3)
             break;
-        obj->unk24 = gUnk_0200000C & 3;
+        obj->unk24 = gBg2CntShadow & 3;
         player = (u32 *)&gGamePtr->charB;
         obj->stepX = (*(s32 *)(*player + 4) - 0x7800) / 50;
         obj->stepY = (*(s32 *)(*player + 8) - 0x5000) / 50;
@@ -354,11 +354,11 @@ s32 transition_step_a(struct TransIris *obj, u8 *game)
 
 extern u8 gGameMode[];
 extern u8 gText[];
-extern u16 gUnk_02000004;
-extern u16 gUnk_02000080;
+extern u16 gDispStatShadow;
+extern u16 gBgPaletteShadow;
 extern const struct SceneStateEntry gSceneStateTable_083CCAC0[];
 
-/* gUnk_03001014: the iris window hblank_iris_window draws */
+/* gIrisHblankBuf: the iris window hblank_iris_window draws */
 struct IrisWindow
 {
     u32 unk0 : 16;
@@ -526,7 +526,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         obj_setup_tiles((struct TileRing *)(game + GAME_1064), gSceneStateTable_083CCAC0[game[GAME_STATE]].tilemap, 0x60, 0x20, 0, 0,
                         0x0600E000, 0);
         dma3_copy_tilemap((struct TileObj *)(game + GAME_1064));
-        *(vu16 *)&gUnk_02000008 = 0x1C03;
+        *(vu16 *)&gBg0CntShadow = 0x1C03;
         *(vu16 *)0x02000000 |= 0x100;
         ((struct GameFlagsView *)game)->flags |= 4;
         obj->state = 0;
@@ -537,15 +537,15 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
             window_destroy(*(void **)(game + GAME_1CA8), 3);
         *(void **)(game + GAME_1CA8) = NULL;
         obj->counter = 0;
-        ((struct IrisWindow *)gUnk_03001014)->size = 0;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
         REG_IME = 0;
-        gUnk_02000004 &= 0xFFEF;
+        gDispStatShadow &= 0xFFEF;
         REG_IE &= 0xFFFD;
         REG_IF |= 2;
         REG_IME = 1;
         set_irq_callback(4, hblank_iris_window);
         REG_IME = 0;
-        gUnk_02000004 |= 0x10;
+        gDispStatShadow |= 0x10;
         REG_IE |= 2;
         REG_IF |= 2;
         REG_IME = 1;
@@ -553,7 +553,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         break;
 
     case 11:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->counter >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->counter >> 8;
         obj->counter += 0x200;
         if (obj->counter <= 0x5000)
             break;
@@ -561,7 +561,7 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         skip = gGameMode[1] & 0x80;
         if (skip)
         {
-            vu16 *bld = &gUnk_02000050;
+            vu16 *bld = &gBldCntShadow;
 
             *bld = 0;
             bld += 2;
@@ -569,13 +569,13 @@ s32 transition_states_transition_step_b(struct TransStep *obj, u8 *game)
         }
         else
         {
-            reg = &gUnk_02000050;
+            reg = &gBldCntShadow;
             *reg = 0xDF;
             REG_BLDCNT = *reg;
             reg += 2;
             *reg = 0x1F;
             REG_BLDY = *reg;
-            gUnk_02000080 = skip;
+            gBgPaletteShadow = skip;
         }
         obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
         return 0;
@@ -733,13 +733,13 @@ static inline void ddf_counter_set(struct DdfCounter *c, s16 value)
 static inline void ddf_hblank_iris(void)
 {
     REG_IME = 0;
-    gUnk_02000004 &= 0xFFEF;
+    gDispStatShadow &= 0xFFEF;
     REG_IE &= 0xFFFD;
     REG_IF |= 2;
     REG_IME = 1;
     set_irq_callback(4, hblank_iris_window);
     REG_IME = 0;
-    gUnk_02000004 |= 0x10;
+    gDispStatShadow |= 0x10;
     REG_IE |= 2;
     REG_IF |= 2;
     REG_IME = 1;
@@ -749,13 +749,13 @@ static inline void ddf_hblank_iris(void)
 static inline void ddf_hblank_line(void)
 {
     REG_IME = 0;
-    gUnk_02000004 &= 0xFFEF;
+    gDispStatShadow &= 0xFFEF;
     REG_IE &= 0xFFFD;
     REG_IF |= 2;
     REG_IME = 1;
     set_irq_callback(4, irq_hblank_line);
     REG_IME = 0;
-    gUnk_02000004 |= 0x10;
+    gDispStatShadow |= 0x10;
     REG_IE |= 2;
     REG_IF |= 2;
     REG_IME = 1;
@@ -1058,12 +1058,12 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->iris = 0;
-        ((struct IrisWindow *)gUnk_03001014)->size = 0;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
         ddf_hblank_iris();
         obj->state = 0x72;
         break;
     case 0x72:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris += 0x200;
         if (obj->iris <= 0x5000)
             break;
@@ -1077,7 +1077,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x73;
         break;
     case 0x73:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris -= 0x200;
         if (obj->iris >= 0)
             break;
@@ -1126,12 +1126,12 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->iris = 0;
-        ((struct IrisWindow *)gUnk_03001014)->size = 0;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
         ddf_hblank_iris();
         obj->state++;
         break;
     case 0x7D:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris += 0x200;
         if (obj->iris <= 0x5000)
             break;
@@ -1145,7 +1145,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state++;
         break;
     case 0x7E:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris -= 0x200;
         if (obj->iris >= 0)
             break;
@@ -1196,12 +1196,12 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (obj_is_ready((struct TransObj *)obj) != 0)
             break;
         obj->iris = 0;
-        ((struct IrisWindow *)gUnk_03001014)->size = 0;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
         ddf_hblank_iris();
         obj->state++;
         break;
     case 0x87:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris += 0x200;
         if (obj->iris <= 0x5000)
             break;
@@ -1228,7 +1228,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state++;
         break;
     case 0x88:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris -= 0x200;
         if (obj->iris >= 0)
             break;
@@ -1274,12 +1274,12 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         if (obj_flush_anim(game->win) != 0)
             break;
         obj->iris = 0;
-        ((struct IrisWindow *)gUnk_03001014)->size = 0;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = 0;
         ddf_hblank_iris();
         obj->state++;
         break;
     case 0x90:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris += 0x200;
         if (obj->iris <= 0x5000)
             break;
@@ -1294,7 +1294,7 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         obj->state = 0x91;
         break;
     case 0x91:
-        ((struct IrisWindow *)gUnk_03001014)->size = obj->iris >> 8;
+        ((struct IrisWindow *)gIrisHblankBuf)->size = obj->iris >> 8;
         obj->iris -= 0x200;
         if (obj->iris >= 0)
             break;
@@ -1511,8 +1511,8 @@ struct SpriteBit12
     u8 bit5 : 1;
     u8 hi2 : 2;
 };
-extern vu16 gUnk_02000054; // shadow of REG_BLDY
-extern vu16 gUnk_02000080;
+extern vu16 gBldYShadow; // shadow of REG_BLDY
+extern vu16 gBgPaletteShadow;
 
 #define BLDCNT_DARKEN_ALL   0xDF // darken BG0-3 and sprites
 #define BLDY_BLACK          0x1F // as dark as it goes
@@ -1644,44 +1644,44 @@ u32 transition_state_step(struct TransRec *trans, struct TransGame *scene)
         trans->objB->klass->fn14((u8 *)trans->objB + trans->objB->klass->thisOffset10, scene->viewA, scene->speed, &scene->camX, 0);
         if (--trans->timer > 0)
             goto move;
-        reg = &gUnk_02000050;
+        reg = &gBldCntShadow;
         *reg = BLDCNT_DARKEN_ALL;
         reg += 2;
         *reg = BLDY_BLACK;
         trans->fade = 0;
-        ((struct LineScroll *)gUnk_03001014)->x = 0;
+        ((struct LineScroll *)gIrisHblankBuf)->x = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
-        gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(IRQ_SLOT_HBLANK, (void *)hblank_iris_window);
         REG_IME = 0;
-        gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         trans->state++;
         goto move;
     case 5:
-        ((struct LineScroll *)gUnk_03001014)->x = trans->fade >> 8;
+        ((struct LineScroll *)gIrisHblankBuf)->x = trans->fade >> 8;
         trans->fade += 0x200;
         if (trans->fade <= 0x5000)
             goto move;
-        gUnk_02000050 = BLDCNT_DARKEN_ALL;
-        REG_BLDCNT = gUnk_02000050;
-        gUnk_02000054 = BLDY_BLACK;
+        gBldCntShadow = BLDCNT_DARKEN_ALL;
+        REG_BLDCNT = gBldCntShadow;
+        gBldYShadow = BLDY_BLACK;
         reg = &REG_BLDY;
-        *reg = gUnk_02000054;
-        gUnk_02000080 = 0;
+        *reg = gBldYShadow;
+        gBgPaletteShadow = 0;
         scene_release_objects((struct GameState *)scene);
         slot_reset(0);
         scene->state++;
         if (scene->state > 5)
         {
             scene->state = 6;
-            gUnk_02000054 = 0;
+            gBldYShadow = 0;
             trans_table_call(trans);
             return 0;
         }
@@ -1801,28 +1801,28 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
             done = effect_step_b(scene->effect);
         if (done == 0)
             goto move;
-        reg = &gUnk_02000050;
+        reg = &gBldCntShadow;
         *reg = BLDCNT_DARKEN_ALL;
         reg += 2;
         *reg = BLDY_BLACK;
         trans->fade = 0;
-        ((struct LineScroll *)gUnk_03001014)->x = 0;
+        ((struct LineScroll *)gIrisHblankBuf)->x = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
-        gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(IRQ_SLOT_HBLANK, (void *)hblank_iris_window);
         REG_IME = 0;
-        gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         trans->state++;
         goto move;
     case 4:
-        ((struct LineScroll *)gUnk_03001014)->x = trans->fade >> 8;
+        ((struct LineScroll *)gIrisHblankBuf)->x = trans->fade >> 8;
         trans->fade += 0x400;
         if (trans->fade <= 0x5000)
             goto move;
@@ -1835,7 +1835,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
         keepBlend = ((struct GameModeBytes *)gGameMode)->flags1 & 0x80;
         if (keepBlend)
         {
-            vu16 *blend = &gUnk_02000050;
+            vu16 *blend = &gBldCntShadow;
 
             *blend = 0;
             blend += 2;
@@ -1844,7 +1844,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
         else
         {
             /* black screen: set the shadows and copy them to BLDCNT/BLDY */
-            shadow = &gUnk_02000050;
+            shadow = &gBldCntShadow;
             *shadow = BLDCNT_DARKEN_ALL;
             reg = &REG_BLDCNT;
             *reg = *shadow;
@@ -1852,7 +1852,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
             *shadow = BLDY_BLACK;
             reg += 2;
             *reg = *shadow;
-            gUnk_02000080 = keepBlend;
+            gBgPaletteShadow = keepBlend;
         }
         if (trans->aux != 0)
             obj_release_child_free_b(trans->aux, 3);
@@ -1933,23 +1933,23 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         if (done == 0)
             goto move;
         trans->fade = 0;
-        ((struct LineScroll *)gUnk_03001014)->x = 0;
+        ((struct LineScroll *)gIrisHblankBuf)->x = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
         REG_IME = 0;
-        gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(IRQ_SLOT_HBLANK, (void *)hblank_iris_window);
         REG_IME = 0;
-        gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         trans->state++;
         /* fall through */
     case 4:
-        ((struct LineScroll *)gUnk_03001014)->x = trans->fade >> 8;
+        ((struct LineScroll *)gIrisHblankBuf)->x = trans->fade >> 8;
         trans->fade += 0x400;
         if (trans->fade <= 0x5000)
             goto move;
@@ -1965,7 +1965,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         /* remove the HBlank handler again */
         set_irq_callback(IRQ_SLOT_HBLANK, 0);
         REG_IME = 0;
-        reg = &gUnk_02000004;
+        reg = &gDispStatShadow;
         *reg &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
@@ -1973,7 +1973,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         keepBlend = ((struct GameModeBytes *)gGameMode)->flags1 & 0x80;
         if (keepBlend)
         {
-            vu16 *blend = &gUnk_02000050;
+            vu16 *blend = &gBldCntShadow;
 
             *blend = 0;
             blend += 2;
@@ -1982,13 +1982,13 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         else
         {
             /* black screen: set the shadows and copy them to BLDCNT/BLDY */
-            reg = &gUnk_02000050;
+            reg = &gBldCntShadow;
             *reg = BLDCNT_DARKEN_ALL;
             REG_BLDCNT = *reg;
             reg += 2;
             *reg = BLDY_BLACK;
             REG_BLDY = *reg;
-            gUnk_02000080 = keepBlend;
+            gBgPaletteShadow = keepBlend;
         }
         trans_d_table_call(trans);
         return 0;
@@ -2476,7 +2476,7 @@ struct TransObj *set_class_e000_ex(struct TransObj *obj, u32 arg, u16 kind)
 }
 
 /* Places the object's sprite on screen: positions the object relative to the camera, then sets the sprite's
- * x from the object's 8.8 x position and its y from the scroll value in gUnk_03001014, both minus the camera. */
+ * x from the object's 8.8 x position and its y from the scroll value in gIrisHblankBuf, both minus the camera. */
 void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
 {
     struct SpriteObj *sprite;
@@ -2492,7 +2492,7 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
         {
             s32 camY = cam->y;
 
-            sprite->attr1 = (((s32)*(s16 *)gUnk_03001014 << 8) - camY) >> 8;
+            sprite->attr1 = (((s32)*(s16 *)gIrisHblankBuf << 8) - camY) >> 8;
         }
     }
 }
@@ -3344,15 +3344,15 @@ void game_set_1f28(struct GameState *game, s32 sound)
 void set_win_blend_shadow(void *unused, s32 mode)
 {
     /* Sets up the window and blend shadows for a shadow effect. With mode != 0, turns on BG2 and WIN0 in the
-       DISPCNT shadow (0x02000000), and writes the WININ/WINOUT shadows (gUnk_02000048). Otherwise turns BG2
-       off and writes mode into the BLDCNT and BLDALPHA shadows (gUnk_02000050). */
+       DISPCNT shadow (0x02000000), and writes the WININ/WINOUT shadows (gWinInShadow). Otherwise turns BG2
+       off and writes mode into the BLDCNT and BLDALPHA shadows (gBldCntShadow). */
     if (mode != 0)
     {
         register vu16 *p asm("r1");
 
         *(vu16 *)0x02000000 |= 0x400;
         *(vu16 *)0x02000000 |= 0x2000;
-        p = (vu16 *)gUnk_02000048;
+        p = (vu16 *)gWinInShadow;
         *p = 0x3F;
         p++;
         *p = 0x1F;
@@ -3370,7 +3370,7 @@ void set_win_blend_shadow(void *unused, s32 mode)
         vu16 *p;
 
         *(vu16 *)0x02000000 &= 0xFBFF;
-        p = &gUnk_02000050;
+        p = &gBldCntShadow;
         *p = mode;
         p += 2;
         *p = mode;
@@ -3500,10 +3500,10 @@ void irq_hblank_line(void)
     u16 scanline = REG_VCOUNT;
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - scanline;
-    REG_WIN0H = ((struct LineTables *)gUnk_03001014)->unk4[scanline];
+    REG_WIN0H = ((struct LineTables *)gIrisHblankBuf)->unk4[scanline];
     if ((gGamePtr->flags & 4) == 0)
     {
-        *(vu16 *)BG_PLTT = ((struct LineTables *)gUnk_03001014)->unk1CC[scanline];
+        *(vu16 *)BG_PLTT = ((struct LineTables *)gIrisHblankBuf)->unk1CC[scanline];
     }
 }
 
@@ -3512,7 +3512,7 @@ void irq_hblank_line(void)
    palettes dirty in the palette shadow. */
 void irq_copy_tilemaps(void)
 {
-    *(u16 *)0x04000040 = *(u16 *)(gUnk_03001014 + 4);
+    *(u16 *)0x04000040 = *(u16 *)(gIrisHblankBuf + 4);
     dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x1C));
     dma3_copy_tilemap((struct TileObj *)((u8 *)gGamePtr + 0x840));
     if ((gGamePtr->flags & 4) != 0)

@@ -181,8 +181,8 @@ enum SlideState
     SLIDE_MOVE_RIGHT = 3,
 };
 
-extern u8 gUnk_03000C80[];
-extern u32 gUnk_03000FE4;
+extern u8 gUnpackQueueCount[];
+extern u32 gWinLineTablePtr;
 
 
 // One OAM entry (attributes 0-2 and the affine parameter), as draw_number_tiles writes it
@@ -211,17 +211,17 @@ struct DigitTileBases
 extern const struct DigitTileBases gDigitTileBases;
 
 extern u8 *gParty;
-extern u16 gUnk_02000044[];
+extern u16 gWin0VShadow[];
 extern const u16 gScreenLangTileTable[];
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 struct ObjListRootX
 {
     u8 filler0[0x3C];
     u32 root;
 };
-extern struct ObjListRootX gUnk_0203FFB8;
-extern u32 (*gUnk_03000D48)();
-extern u32 (*gUnk_03000D4C)();
+extern struct ObjListRootX gObjLists;
+extern u32 (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
 
 u32 test_flag(u8 *table, u8 *tableB, u16 id);
 extern const u8 gTimeTemplate[];
@@ -250,13 +250,13 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
 }
 
 extern const u8 gWindowWaveTable[];
-extern u16 gUnk_02000050[];
-extern u16 gUnk_02000012;
+extern u16 gBldCntShadow[];
+extern u16 gBg0VOfsShadow;
 /* One frame of the screen's window wave (drawn while waveFlag is set). The I/O register shadows at
-   0x02000000 get: WIN0V (gUnk_02000044) top = gWindowWaveTable[frame of waveSrc] down to line 160;
-   every 5th frame BLDALPHA (gUnk_02000052) one more step of EVB (blendHi, up to 8); and BG0VOFS
-   (gUnk_02000012) 0xE0, which after 16 frames speeds up on a parabola. After 26 frames the wave
-   ends: BG0CNT (gUnk_02000008) = 0x1A08 and BLDCNT/BLDALPHA (gUnk_02000050) cleared. Returns the
+   0x02000000 get: WIN0V (gWin0VShadow) top = gWindowWaveTable[frame of waveSrc] down to line 160;
+   every 5th frame BLDALPHA (gBldAlphaShadow) one more step of EVB (blendHi, up to 8); and BG0VOFS
+   (gBg0VOfsShadow) 0xE0, which after 16 frames speeds up on a parabola. After 26 frames the wave
+   ends: BG0CNT (gBg0CntShadow) = 0x1A08 and BLDCNT/BLDALPHA (gBldCntShadow) cleared. Returns the
    frame mod 5. */
 u32 screen_wave_frame(struct ScreenView *screen)
 {
@@ -273,7 +273,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
     scroll_y = 0xE0;
     frame = screen->waveSrc + 0x23;
     win0v = (wave[*frame] << 8) | 0xA0;
-    *gUnk_02000044 = win0v;
+    *gWin0VShadow = win0v;
     step = *frame;
     step %= 5;
     phase = step;
@@ -282,7 +282,7 @@ u32 screen_wave_frame(struct ScreenView *screen)
         counter = &screen->blendHi;
         if (++*counter > 8)
             *counter = 8;
-        gUnk_02000052 = (*counter << 8) | screen->blendLo;
+        gBldAlphaShadow = (*counter << 8) | screen->blendLo;
     }
     counter = &screen->waveTimer;
     if (++*counter > 0x10)
@@ -291,14 +291,14 @@ u32 screen_wave_frame(struct ScreenView *screen)
         if (scroll_y > 0x60 && *counter > 0x1A)
         {
             screen->waveActive = 0;
-            gUnk_02000008 = 0x1A08;
+            gBg0CntShadow = 0x1A08;
             scroll_y = 0;
-            blend = gUnk_02000050;
+            blend = gBldCntShadow;
             *blend++ = 0;
             *blend = 0;
         }
     }
-    gUnk_02000012 = scroll_y;
+    gBg0VOfsShadow = scroll_y;
     return phase;
 }
 
@@ -563,9 +563,9 @@ void screen_view_update(struct ViewOwner *owner)
                 obj_load_record(screen->item, screen->page + 1, 0, 0, 0);
                 sprite_update_cd0(screen->item);
                 screen->cursor->oam0 = 0x68;
-                flag222a = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222);
-                flag220 = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220);
-                flag222b = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222);
+                flag222a = test_flag(gSaveData + 0x38C, 0, 0x222);
+                flag220 = test_flag(gSaveData + 0x38C, 0, 0x220);
+                flag222b = test_flag(gSaveData + 0x38C, 0, 0x222);
                 {
                     s32 left = 0x2C;
 
@@ -667,8 +667,8 @@ void screen_view_update(struct ViewOwner *owner)
 
         update_obj_list();
         obj_list_pass_0a8c();
-        gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-        oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+        gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+        oam = gSpriteEmitRoutine(gObjLists.root, oam);
         if (!(screen->slide->state % 2))
         {
             switch (screen->mode)
@@ -728,7 +728,7 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
 /* Returns the 4bpp tile number (0-1023, 32 bytes each) of VRAM address addr, relative to the char base block that BG0CNT selects. Same as vram_tile_index in system/save_game.c. */
 u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 {
-    return ((addr - ((gUnk_02000008 & 0xC) << 12)) << 17) >> 22;
+    return ((addr - ((gBg0CntShadow & 0xC) << 12)) << 17) >> 22;
 }
 
 /* Releases the object slots held by the stats screen's sprite (ctx->sprite30). */
@@ -774,10 +774,10 @@ void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId)
     }
 }
 
-/* Returns 1 when the unpack queue is empty (gUnk_03000C80 is the number of jobs waiting in it), else 0. */
+/* Returns 1 when the unpack queue is empty (gUnpackQueueCount is the number of jobs waiting in it), else 0. */
 u32 unpack_queue_empty(void)
 {
-    if (gUnk_03000C80[0] == 0)
+    if (gUnpackQueueCount[0] == 0)
     {
         return 1;
     }
@@ -829,7 +829,7 @@ void start_sub_obj_display(struct StatsCtx *ctx)
     ctx->flag156 = 1;
 }
 
-/* Sets one entry of the window-V shadow (gUnk_02000044, 16-bit per scanline index) from a signed value.
+/* Sets one entry of the window-V shadow (gWin0VShadow, 16-bit per scanline index) from a signed value.
  * Zero or negative stores the magnitude alone; positive packs the window edges as (0xA0 - magnitude) on top
  * and 0xA0 (the bottom of the 160-line screen) below. */
 void window_v_shadow_set(void *unused, s16 value, u8 index)
@@ -844,12 +844,12 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
     magnitude = absValue;
     if (value <= 0)
     {
-        ((u16 *)gUnk_02000044)[index] = magnitude;
+        ((u16 *)gWin0VShadow)[index] = magnitude;
     }
     else
     {
         u32 off = index << 1;
-        register u32 base asm("r1") = (u32)gUnk_02000044;
+        register u32 base asm("r1") = (u32)gWin0VShadow;
         u16 *p = (u16 *)(off + base);
         u32 w;
 
@@ -865,14 +865,14 @@ u32 draw_bro_levels(void *unused, u32 oam)
     return bro_levels_draw(oam);
 }
 
-/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gUnk_03000FE4 into WIN0H (0x04000040) on every line (repeat, destination fixed). */
+/* HBlank interrupt: stops DMA0, then restarts it to write the window value at gWinLineTablePtr into WIN0H (0x04000040) on every line (repeat, destination fixed). */
 void window_irq_callback(void)
 {
     vu32 *dma = (vu32 *)REG_ADDR_DMA0SAD;
     vu16 *cntH = (vu16 *)REG_ADDR_DMA0CNT_H;
 
     *cntH = 0;
-    dma[0] = gUnk_03000FE4;
+    dma[0] = gWinLineTablePtr;
     dma[1] = 0x04000040;
     dma[2] = 0xA2400001;
 }

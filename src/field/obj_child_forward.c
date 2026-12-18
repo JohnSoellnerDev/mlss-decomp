@@ -157,7 +157,7 @@ struct ObjSel353
     u8 hi2 : 2;
 } __attribute__((packed));
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern const u8 gObjForwardChildClass[];
 extern const u8 gObjInitChildTag[];
 extern const u8 gFacingTable[];
@@ -378,7 +378,7 @@ struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg)
     }
     ((struct Bits33C *)&obj->unk33C)->b0 = 1;
     ((struct Bits33C *)&obj->unk33C)->mid12 = 0;
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960) == 1) {
+    if (test_flag(gSaveData + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960) == 1) {
         ((struct Bit0 *)&obj->unk20C)->b0 = 0;
         ((struct Bit1Field *)&obj->unk20F)->b1 = 0;
         if (obj->child344 != NULL) {
@@ -410,7 +410,7 @@ void obj_reset_movement(struct Obj *obj)
 
 /*
  * Steps the spin-and-recover sequence obj_reset_movement starts (mode in the low 2 bits of
- * unk33E), while both bits of the mask gUnk_02000001 (0x02000001, an address used as a constant)
+ * unk33E), while both bits of the mask gDispCntHiShadow (0x02000001, an address used as a constant)
  * are set in the word at unk20C:
  *   1: spin (flags2's top bits are the facing, +0x10 a frame) until unk18 reaches 0, then face
  *      0x80 and wait 3 frames;
@@ -422,7 +422,7 @@ void obj_update_mode(struct Obj *obj)
 {
     u32 mode;
 
-    if ((*(u32 *)&obj->unk20C & (u32)gUnk_02000001) == (u32)gUnk_02000001) {
+    if ((*(u32 *)&obj->unk20C & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow) {
         mode = ((u32)obj->unk33E << 30) >> 30;
         switch (mode) {
         case 1:
@@ -510,7 +510,7 @@ void obj_refresh_child_sprite(struct Obj *obj)
         childRefresh = (struct VtEntry *)((u8 *)linked->vtable338 + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
-    set_flag(gUnk_03000FC0 + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960, 1);
+    set_flag(gSaveData + 0x38C, 0, ((obj->unk22C << 10) >> 20) + 0x960, 1);
 }
 
 struct Mid2At1
@@ -865,7 +865,7 @@ void obj_update_child(struct ChildObj *obj)
 {
     struct ObjVtable *vtable;
 
-    set_flag(gUnk_03000FC0 + 0x38C, 0, obj->unk22C_10 + 0x960, 0);
+    set_flag(gSaveData + 0x38C, 0, obj->unk22C_10 + 0x960, 0);
     if (obj->flags & 0x10)
     {
         ((u8 *)obj->child)[0x20C] |= 1;

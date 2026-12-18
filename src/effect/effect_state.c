@@ -53,7 +53,7 @@ extern u8 gTextWidthTable[];
 struct TextHolder;
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
 /* Places a text box for a list script command above (or beside) the speaking entity: picks the side
- * the tail points to, keeps the box inside the screen, then draws it in the text holder gUnk_03000FCC. */
+ * the tail points to, keeps the box inside the screen, then draws it in the text holder gEffectTextHolder. */
 u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
 {
     struct Entity *speaker;
@@ -174,7 +174,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     }
     tiles = ((s32)args[2] >> 8) & 0xFF;
     if (tiles == 0)
-        tiles = (lang_table_pair((u32)gUnk_03000FCC, (u8 **)args[5]) >> 16) & 0xFF;
+        tiles = (lang_table_pair((u32)gEffectTextHolder, (u8 **)args[5]) >> 16) & 0xFF;
     if ((flags & 3) == 2)
     {
         tiles = ((tiles + 2) / 3) * 3;
@@ -250,13 +250,13 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     left = boxX;
     span = (s16)tailX - left;
     flags = (u16)(flags - 0x100);
-    draw_text_prim((struct TextHolder *)gUnk_03000FCC, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
+    draw_text_prim((struct TextHolder *)gEffectTextHolder, (u8)args[0], (s16)left, (s16)boxY, width, boxH, (u16)span, flags,
                    (u8)args[4], (u8 **)args[5]);
     return 1;
 }
 
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern u8 *gCurObj;
 extern const u8 gEffectPoolTag[];
 extern u8 gTaskTemplate[];
@@ -337,14 +337,14 @@ void update_slot_bounds(u8 **table, u8 idx);
 void *init_slot_table(void **tablePtr);
 extern const u8 gBgLayerTag[];
 extern const u8 gBgBufferTag[];
-extern u16 gUnk_02000010[];
+extern u16 gBg0HOfsShadow[];
 struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount);
 void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8);
 u16 text_layer_step(struct TextHolder *holder);
 void update_box_and_scroll(u8 *owner);
 void update_owner_objects(u8 *owner);
 
-/* Script command: shows an overlay sprite in the effect slot table (gUnk_03000FC8). args[0] is an
+/* Script command: shows an overlay sprite in the effect slot table (gEffectSlotTable). args[0] is an
  * entity of the owner's scene, args[1] the sprite kind, args[2] nonzero to follow that entity
  * (offset by its camera position, raised by its +0x283 byte), args[3]/args[4] the x/y position and
  * args[5] the lifetime (0xFF: the kind's default from gClaimKindTable). Always returns 1 (done). */
@@ -368,12 +368,12 @@ u32 claim_effect_slot(u8 *owner, u32 unused, u32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = (u8)claim_table_slot(gUnk_03000FC8, (u8)args[0], (u8)args[1], (u8)args[2],
+    slot = (u8)claim_table_slot(gEffectSlotTable, (u8)args[0], (u8)args[1], (u8)args[2],
                                 *(s16 *)((u8 *)args + 0xC), *(s16 *)((u8 *)args + 0x10), (u8)args[5]);
     /* 0x3F: no free slot */
     if (slot != 0x3F)
     {
-        u8 *table = gUnk_03000FC8;
+        u8 *table = gEffectSlotTable;
         u8 *entry = *(u8 **)table + (slot << 4);
 
         *(s16 *)(entry + 8) = offsetX;
@@ -542,7 +542,7 @@ void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value);
 
 /* Script command (area, record, value): sets the "done" flag of one of an area's object records,
    flag 0x960 + the record's id, to value; only records of kind 3 (byte 0x12 bits 3-5) have one.
-   Area 0x3FF means every area: all 2048 of those flags (gUnk_03000FC0 + 0x14C..0x24C, which is
+   Area 0x3FF means every area: all 2048 of those flags (gSaveData + 0x14C..0x24C, which is
    flags 0x960..0x115F) are set (value != 0) or cleared. */
 u32 apply_record_setting(u32 unused0, u32 unused1, u32 *cmds)
 {
@@ -570,7 +570,7 @@ u32 apply_record_setting(u32 unused0, u32 unused1, u32 *cmds)
     }
     else
     {
-        register u8 *vars asm("r4") = gUnk_03000FC0;
+        register u8 *vars asm("r4") = gSaveData;
         u32 *flagWord;
         u32 fill;
 
@@ -673,19 +673,19 @@ u32 set_var_from_entry(u8 *owner, u8 *thread, s16 *cmd)
     switch (*(u32 *)((u8 *)cmd + 4))
     {
     case 0:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd[0], *(u16 *)(*(u8 **)(owner + 0x14) + 0x124));
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(u16 *)(*(u8 **)(owner + 0x14) + 0x124));
         break;
     case 1:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x27E));
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x27E));
         break;
     case 2:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x280));
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x280));
         break;
     case 3:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd[0], *(u8 *)(*(u8 **)(owner + 0x14) + 0x26B) >> 5);
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(u8 *)(*(u8 **)(owner + 0x14) + 0x26B) >> 5);
         break;
     case 4:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x26E));
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x26E));
         break;
     }
     return 1;
@@ -789,7 +789,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         value = obj_collision_mask((struct Obj *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     }
-    set_var(vars, dst + 0x18, gUnk_03000FC0 + 0x38C, 0, cmd->var, value);
+    set_var(vars, dst + 0x18, gSaveData + 0x38C, 0, cmd->var, value);
     return 1;
 }
 
@@ -920,7 +920,7 @@ void step_object_effects(u8 **obj)
   done = (u8) step_effect_slot(owner, 0, thread);
   while (done == 0)
   {
-    decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+    decode_stream_run(thread, cmd, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
     if (((u8) obj_command_dispatch(owner, (u8 *)0, (struct ScriptThread *)thread, cmd)) == 0)
     {
       break;
@@ -936,7 +936,7 @@ extern const u8 gEffectStateTag[];
  * gTaskTemplate as the task's handler table, or, when a derived constructor owns the base, a stack
  * copy whose offset (+8) is adjusted to this subobject. It allocates and clears gEffectState (0x560
  * bytes), selects the default text tables (entry 0) in the var block, and clears the text layer
- * (gUnk_03000FCC), the slot table (gUnk_03000FC8) and gCurObj bytes 0x26-0x27.
+ * (gEffectTextHolder), the slot table (gEffectSlotTable) and gCurObj bytes 0x26-0x27.
  */
 u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
 {
@@ -972,15 +972,15 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gEffectState, 0x560);
 
     /* the default text tables */
-    vars = gUnk_03000FC0;
+    vars = gSaveData;
     *(u32 *)(vars + 0x55C) = gTextExtraFlagPtrs[0];
     *(u32 *)(vars + 0x560) = gTextCountPtrs[0];
     *(u32 *)(vars + 0x564) = gTextKindPtrs[0];
     *(u32 *)(vars + 0x568) = gTextModePtrs[0];
     *(u32 *)(vars + 0x56C) = gTextHalfPtrs[0];
 
-    gUnk_03000FCC = 0;
-    gUnk_03000FC8 = 0;
+    gEffectTextHolder = 0;
+    gEffectSlotTable = 0;
     curObj = gCurObj;
     curObj[0x27] = 0;
     curObj[0x26] = 0;
@@ -1015,7 +1015,7 @@ void update_object_effects(u8 **obj)
                 done = (u8)step_effect_slot(owner, 0, thread);
                 while (done == 0)
                 {
-                    decode_stream_run(thread, cmd, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+                    decode_stream_run(thread, cmd, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
                     if ((u8)obj_command_dispatch(owner, (u8 *)0, (struct ScriptThread *)thread, cmd) == 0)
                     {
                         break;
@@ -1030,13 +1030,13 @@ void update_object_effects(u8 **obj)
     update_owner_objects(*obj);
     step_bobbing_offset(obj);
     advance_motion_slots(obj);
-    if (*(u8 *)(*(u8 **)(gUnk_03000FCC + 4) + 0x1B2) != 0)
+    if (*(u8 *)(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) != 0)
     {
-        *(u8 *)(*(u8 **)(gUnk_03000FCC + 4) + 0x1B2) = text_layer_step((struct TextHolder *)gUnk_03000FCC);
-        update_box_and_scroll(gUnk_03000FCC);
+        *(u8 *)(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) = text_layer_step((struct TextHolder *)gEffectTextHolder);
+        update_box_and_scroll(gEffectTextHolder);
     }
 }
-extern u8 gUnk_02000260[];
+extern u8 gBgPalette15Shadow[];
 
 struct SlotState;
 u32 text_run_layout(struct SlotState *state, void *data, u32 mode);
@@ -1050,7 +1050,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
 
     if (width == 0)
     {
-        width = (((text_run_layout((struct SlotState *)gUnk_03000FCC, text, 0) >> 16) & 0xFF) + 7) >> 3;
+        width = (((text_run_layout((struct SlotState *)gEffectTextHolder, text, 0) >> 16) & 0xFF) + 7) >> 3;
     }
     x = 0x70 - (width + 2) * 4;
     if (x < 0)
@@ -1074,9 +1074,9 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
     {
         pal += 0x20;
     }
-    cpu_fast_set(pal, gUnk_02000260, 8);
+    cpu_fast_set(pal, gBgPalette15Shadow, 8);
     gSys.bgPalDirty |= 0x8000;
-    draw_text_box(gUnk_03000FCC, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
+    draw_text_box(gEffectTextHolder, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 
 u32 slot_countdown(u8 **table, u32 idx);
@@ -1089,7 +1089,7 @@ struct EffectSlotPos
 };
 
 /*
- * Updates the four effect slots in gUnk_03000FC8. For each active slot whose follow flag is set, it
+ * Updates the four effect slots in gEffectSlotTable. For each active slot whose follow flag is set, it
  * places the slot at the screen position of its entity, raised by the entity's height, then updates
  * the slot's bounds.
  */
@@ -1103,10 +1103,10 @@ void update_effect_slots(u8 **task)
     struct EffectSlotPos *pos;
 
     i = 0;
-    slot = *(u8 **)gUnk_03000FC8;
+    slot = *(u8 **)gEffectSlotTable;
     for (; i <= 3; i++, slot += 0x10)
     {
-        if ((u8)slot_countdown((u8 **)gUnk_03000FC8, (idx = i)) != 0)
+        if ((u8)slot_countdown((u8 **)gEffectSlotTable, (idx = i)) != 0)
         {
             if (slot[0xE] != 0)
             {
@@ -1120,7 +1120,7 @@ void update_effect_slots(u8 **task)
                 pos->x = x;
                 pos->y = y;
             }
-            update_slot_bounds((u8 **)gUnk_03000FC8, idx);
+            update_slot_bounds((u8 **)gEffectSlotTable, idx);
         }
     }
 }
@@ -1204,7 +1204,7 @@ void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 va
     *(u16 *)(entry + 0x242) = zero;
     if (varArg != 0)
     {
-        set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x31, varArg + 7);
+        set_var(gEffectState + 0x4B0, 0, gSaveData + 0x38C, 0, 0x31, varArg + 7);
     }
     else
     {
@@ -1212,15 +1212,15 @@ void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 va
         {
             obj_set_stage((struct FieldObj *)entry, stage);
         }
-        set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x31, stage);
+        set_var(gEffectState + 0x4B0, 0, gSaveData + 0x38C, 0, 0x31, stage);
     }
-    set_var(gEffectState + 0x4B0, 0, gUnk_03000FC0 + 0x38C, 0, 0x2F, memberIdx);
+    set_var(gEffectState + 0x4B0, 0, gSaveData + 0x38C, 0, 0x2F, memberIdx);
     register_effect_slot((u8 *)(*owner), (u32)(gEffectState + 0xA8), startArgs);
     ((struct EffectState *)gEffectState)->scriptId = scriptId;
 }
 
 /* Sets BG0 up as the text layer: zeroes its scroll, points BG0CNT at the given screen and
-   character blocks (VRAM offsets), creates the text object (gUnk_03000FCC) on those tiles, fills
+   character blocks (VRAM offsets), creates the text object (gEffectTextHolder) on those tiles, fills
    the VRAM map and a new 0x800-byte map buffer (gEffectState + 0x4AC) with tile 0x180, clears the
    first tile and hands everything to flags_vars_setup_bg_layer. */
 void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
@@ -1228,7 +1228,7 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     u8 *state = gEffectState;
     u32 screen = screenOfs;
     u32 chars = charOfs;
-    u16 *reg = gUnk_02000010; /* BG0HOFS shadow */
+    u16 *reg = gBg0HOfsShadow; /* BG0HOFS shadow */
     u8 *mapBuf;
     u32 zero = 0;
 
@@ -1238,13 +1238,13 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     reg -= 5;
     /* BG0CNT shadow: screen base block in bits 8-12, character base block in bits 2-3 */
     *reg = (((screen >> 11) & 0x1F) << 8) | (((chars >> 14) & 3) << 2);
-    gUnk_03000FCC = (u8 *)init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + chars, 0x4AE0, 6);
+    gEffectTextHolder = (u8 *)init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + chars, 0x4AE0, 6);
     ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, (void *)(0x06000000 + screen), 0x800);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(0x06000000 + chars), 0x20);
     mapBuf = heap_alloc_raw(1, 0x800, gBgBufferTag);
     *(u8 **)(gEffectState + 0x4AC) = mapBuf;
     ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, mapBuf, 0x800);
-    flags_vars_setup_bg_layer((struct TextHolder *)gUnk_03000FCC, 0, 0xF, (u32)(*(u8 **)(gEffectState + 0x4AC)), 2, 0x180, (u32)(state + 0x540), (u32)(state + 0x538), (u32)(state + 0x528));
+    flags_vars_setup_bg_layer((struct TextHolder *)gEffectTextHolder, 0, 0xF, (u32)(*(u8 **)(gEffectState + 0x4AC)), 2, 0x180, (u32)(state + 0x540), (u32)(state + 0x538), (u32)(state + 0x528));
 }
 
 /* CpuSet control: fill `count` halfwords with the value at src (bit 24: fixed source). */
@@ -1272,9 +1272,9 @@ void reset_effect_state(void *effect)
     }
     zero = 0;
     cpu_set((void *)&zero, gEffectState + 0x544, CPU_SET_FILL_16(1));
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000FC0 + 0x38C, 8);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData + 0x38C, 8);
     zero = 0;
-    cpu_set((void *)&zero, gUnk_03000FC0 + 0x53C, CPU_SET_FILL_16(0x10));
+    cpu_set((void *)&zero, gSaveData + 0x53C, CPU_SET_FILL_16(0x10));
     ((s8 *)gEffectState)[0x55A] &= ~0x01;
     ((s8 *)gEffectState)[0x55A] &= 0x3F;
     {
@@ -1565,32 +1565,32 @@ void advance_motion_slots(u8 **task)
 }
 
 /* Frees what init_effect_state allocated: the buffer at gEffectState + 0x4AC, then the text layer
-   (gUnk_03000FCC) and the effect slot table (gUnk_03000FC8), clearing each pointer after freeing it. */
+   (gEffectTextHolder) and the effect slot table (gEffectSlotTable), clearing each pointer after freeing it. */
 void free_effect_state(void *p)
 {
     heap_free(*(u8 **)(gEffectState + 0x4AC));
     *(u32 *)(gEffectState + 0x4AC) = 0;
-    if (gUnk_03000FCC != 0)
+    if (gEffectTextHolder != 0)
     {
-        release_obj_parts(gUnk_03000FCC, 3);
-        gUnk_03000FCC = 0;
+        release_obj_parts(gEffectTextHolder, 3);
+        gEffectTextHolder = 0;
     }
-    if (gUnk_03000FC8 != 0)
+    if (gEffectSlotTable != 0)
     {
-        free_ptr_pair((void **)gUnk_03000FC8, 3);
-        gUnk_03000FC8 = 0;
+        free_ptr_pair((void **)gEffectSlotTable, 3);
+        gEffectSlotTable = 0;
     }
 }
 
 /* Sets up the effect pool of the current object: stores value at +0x20, the
-   mode bits at +0x28, and allocates the pool's slot table into gUnk_03000FC8. */
+   mode bits at +0x28, and allocates the pool's slot table into gEffectSlotTable. */
 void init_effect_pool(u32 unused, u16 value, u8 flags)
 {
     u8 *pool = gCurObj;
 
     *(u16 *)(pool + 0x20) = value;
     ((struct EffectPoolBits *)(pool + 0x28))->mode = flags;
-    gUnk_03000FC8 = init_slot_table(heap_alloc2(4, 0, gEffectPoolTag, 0));
+    gEffectSlotTable = init_slot_table(heap_alloc2(4, 0, gEffectPoolTag, 0));
 }
 
 /* Applies the pending flags of entry idx of owner's object table (flags at +0xF8): 0x02 finishes the
@@ -1648,17 +1648,17 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
     }
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = script;
-    set_var(state + EFFECT_SCRIPT_VARS, 0, gUnk_03000FC0 + 0x38C, 0, EFFECT_VAR_START_ARG, arg);
+    set_var(state + EFFECT_SCRIPT_VARS, 0, gSaveData + 0x38C, 0, EFFECT_VAR_START_ARG, arg);
     register_effect_slot((u8 *)(*owner), (u32)(*pstate + EFFECT_SLOT_SIZE), startArgs);
     *(u16 *)(*pstate + EFFECT_SCRIPT_ID) = scriptId;
 }
 
-/* Clears the background layer's slot rectangle 4 of the text holder (gUnk_03000FCC), then copies
+/* Clears the background layer's slot rectangle 4 of the text holder (gEffectTextHolder), then copies
    the map rectangles selected by mask 0x10 into it. */
 void refresh_bg_layer(u32 arg)
 {
-    clear_slot_rect(gUnk_03000FCC, 4);
-    copy_map_rects(gUnk_03000FCC, 0x10);
+    clear_slot_rect(gEffectTextHolder, 4);
+    copy_map_rects(gEffectTextHolder, 0x10);
 }
 
 void teardown_effect_task(u8 *handle, u32 flags)
@@ -1730,7 +1730,7 @@ struct ObjEntry
 };
 
 extern const struct TaskDesc gTaskDescA;
-extern void *gUnk_03000FD4;
+extern void *gLastTaskSlot;
 
 
 struct FieldObj;
@@ -1818,7 +1818,7 @@ void task_slot_release(u8 *slot, u32 flags)
 /* Attaches a task to a slot. With attach != 0 the slot holds a new node inside its own memory, linked to the
  * task list with the given kind and data. Either way the node takes descriptor A; without attach it gets a
  * stack copy of that descriptor, with its 16-bit offset field (index 4) rebased to the slot. Remembers the
- * slot in gUnk_03000FD4 and returns it. */
+ * slot in gLastTaskSlot and returns it. */
 void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
 {
     u8 kind_byte = kind;
@@ -1840,7 +1840,7 @@ void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
         node_base = (u8 *)*(struct TaskNode **)slot - 4;
         desc_words[4] = (slot - node_base + gTaskDescA.thisOffset);
     }
-    gUnk_03000FD4 = slot;
+    gLastTaskSlot = slot;
     return slot;
 }
 
@@ -1930,12 +1930,12 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
 }
 
 /* VM command helper: stores into the script variable named by the halfword args[0] (in the global
-   variable block gUnk_03000FC0 + 0x38C) through the thread's variable slot at dst + 0x18, taking the
+   variable block gSaveData + 0x38C) through the thread's variable slot at dst + 0x18, taking the
    value from the owner's list (+0x11E). Returns 1. */
 u32 set_var_from_halfwords(struct OwnerObj *owner, u8 *dst, s16 *args, u8 *value)
 {
     u8 *target = dst + 0x18;
-    u8 *vars = gUnk_03000FC0 + 0x38C;
+    u8 *vars = gSaveData + 0x38C;
     set_var(value, target, vars, (u8 *)0, args[0], *(u16 *)((u8 *)owner->list + 0x11E));
     return 1;
 }
@@ -1956,7 +1956,7 @@ u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u8 *state)
     }
     tile = (void *)tile_ptr_at(owner->list->table304, ((s16 *)args)[4], ((s16 *)args)[6]);
     slot = thread + 0x18;
-    vars = gUnk_03000FC0 + 0x38C;
+    vars = gSaveData + 0x38C;
     set_var(state, slot, vars, (u8 *)0, ((s16 *)args)[0], (u32)tile);
     return 1;
 }
@@ -1992,7 +1992,7 @@ u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd
         direction = (u8)direction_octant((u8 *)owner + 0x1C, from->x, from->y, to->x, to->y);
     }
     slot = dst + 0x18;
-    saveFlags = gUnk_03000FC0 + 0x38C;
+    saveFlags = gSaveData + 0x38C;
     set_var(var_mid, slot, saveFlags, (u8 *)0, cmd->var, direction);
     return 1;
 }
@@ -2358,7 +2358,7 @@ u32 obj_set_bit2_f9(struct OwnerObj *owner, u32 unused, u32 *args)
 }
 
 /* Script command: sets the event flag of row args[0] in the current map's layer 3 change list
-   (gLayer3Table, picked by map variant gUnk_03000DD0[0xA]) to the byte at args + 4. The flag is
+   (gLayer3Table, picked by map variant gAreaLayerCfg[0xA]) to the byte at args + 4. The flag is
    0x720 + the row's flags field (bits 0-14). Returns 1. */
 u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
 {
@@ -2368,7 +2368,7 @@ u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
     u32 index;
     u32 flags;
     u32 flag;
-    entry = (u8 *)layer3Table + (gUnk_03000DD0[0xA] << 3);
+    entry = (u8 *)layer3Table + (gAreaLayerCfg[0xA] << 3);
     index = args[0];
     row = *(u8 **)entry;
     flags = *(u16 *)(row + index * 20 + 0x10);

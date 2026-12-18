@@ -225,14 +225,14 @@ extern struct PartyCounts *gParty;
 extern u16 gScaleTable130c[];
 extern u16 gScaleTable132c[];
 extern s8 gSprite06Offsets[];
-extern s8 gUnk_083A0E88[];
+extern s8 gPairZoomStepTable[];
 
 /* PairObj.flagsFB bit 2: half gravity, slower jumps */
 #define PAIR_SLOW_JUMP 4
 /* the gravity of a pair jump, halved by PAIR_SLOW_JUMP */
 #define PAIR_JUMP_GRAVITY 0xEE
 /* the partner's zoom steps while the mover is lifted (17 entries at 0x083A0E89) */
-#define ZOOM_STEPS (gUnk_083A0E88 + 1)
+#define ZOOM_STEPS (gPairZoomStepTable + 1)
 
 /* Facing, slot shift and animation step for A at the start of a pair state. */
 static inline void pair_start_anim(struct PairObj *obj)

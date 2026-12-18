@@ -40,7 +40,7 @@ void obj_release_entry(struct FieldObj *obj, u8 restorePalette);
 void obj_entry_release(struct FieldObj *obj);
 void obj_entry_activate(struct FieldObj *obj);
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 
 typedef void (*ObjMethod)(void *self, u32 arg);
@@ -497,7 +497,7 @@ u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u8 *value)
         break;
     }
     target = dst + 0x18;
-    vars = gUnk_03000FC0 + 0x38C;
+    vars = gSaveData + 0x38C;
     set_var(value, target, vars, (u8 *)0, ((s16 *)args)[0], *(u16 *)(base + 0xA0) & 1);
     return 1;
 }
@@ -721,7 +721,7 @@ u32 script_thread_run_step(u8 *owner, u8 *arg, u8 *thread)
     done = step_effect_slot(owner, (u32)arg, thread);
     while (done == 0)
     {
-        decode_stream_run(thread, cmdArgs, gUnk_03000FC0, gEffectState + 0x4B0, gUnk_03000FC0 + 0x38C, done);
+        decode_stream_run(thread, cmdArgs, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
         if ((u8)obj_command_dispatch(owner, arg, (struct ScriptThread *)thread, cmdArgs) == 0)
         {
             return 1;

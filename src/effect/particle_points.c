@@ -1347,11 +1347,11 @@ void fx_obj_spawn(u32 a, u32 b, u32 c, u32 d, void *next, u32 key, u32 recArg, u
 }
 
 extern void (*const gEffectRoutineTable[])();
-extern const s16 gUnk_083910F0[];
+extern const s16 gEffectScriptTable[];
 /* Runs effect `type` at x, y, h for `owner` (may be 0). Type 0 does nothing; FX_OP_* codes
    detach or finish the owner or start a timed sprite; a type with the 0xF000 bits runs a
    routine from gEffectRoutineTable; any other type is an offset into the effect script table
-   gUnk_083910F0, whose commands start a stream routine (as a task that outlives the call),
+   gEffectScriptTable, whose commands start a stream routine (as a task that outlives the call),
    change the owner's sprite, or hand off to another effect. Returns the task started, or 0. */
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 {
@@ -1405,7 +1405,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             gEffectRoutineTable[type & 0xFFF](x, y - h, -y, mirror);
             break;
         }
-        cursor = (s16 *)&gUnk_083910F0[type];
+        cursor = (s16 *)&gEffectScriptTable[type];
         skipWords = *cursor++;
         cursor += skipWords;
         switch (*cursor++)
@@ -2036,7 +2036,7 @@ void start_obj_frame(struct FrameObj *obj)
     u32 palEntryOfs;
     s32 zero;
 
-    queue_display_entry(2, (void *)(gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (entries[rec->index] << 2))), (void *)0x06016800, 0x100, 0, 0);
+    queue_display_entry(2, (void *)(gPictureArchiveData + *(u32 *)(gPictureArchiveData + (entries[rec->index] << 2))), (void *)0x06016800, 0x100, 0, 0);
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     palEntry = rec->index + 1;
     if (gSys.linkMode != 0)
@@ -2047,8 +2047,8 @@ void start_obj_frame(struct FrameObj *obj)
     {
         palEntryOfs = palEntry << 1;
     }
-    /* gUnk_02000460: sprite palette 15 of the palette buffer */
-    copy((u8 *)(gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (*(u16 *)((u8 *)entries + palEntryOfs) << 2))), gUnk_02000460, 0x20);
+    /* gObjPalette15Shadow: sprite palette 15 of the palette buffer */
+    copy((u8 *)(gPictureArchiveData + *(u32 *)(gPictureArchiveData + (*(u16 *)((u8 *)entries + palEntryOfs) << 2))), gObjPalette15Shadow, 0x20);
     gSys.objPalDirty |= 1 << 15;
     zero = 0;
     ((struct { u8 filler0[9]; u8 lo4 : 4; u8 hi4 : 4; } *)((u8 *)gWorld))->lo4++;
@@ -2107,7 +2107,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = gPartListsB[7][1];
             else
                 pal = gPartListsA[7][1];
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gObjPalette15Shadow, 0x20);
             gSys.objPalDirty |= 1 << 15;
             if ((u8)display_fade_running((void *)gWorld->menu248))
                 MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
@@ -2218,7 +2218,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = gPartListsB[7][1];
         else
             pal = gPartListsA[7][1];
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 1 << 15;
         if ((u8)display_fade_running((void *)gWorld->menu248))
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
@@ -2245,11 +2245,11 @@ struct StripRec
     s16 first;
     s16 second;
 };
-extern u16 gUnk_02000018;
-extern u16 gUnk_0200001A;
-extern u16 gUnk_02000050;
-extern u16 gUnk_02000040;
-extern u16 gUnk_0200025C;
+extern u16 gBg2HOfsShadow;
+extern u16 gBg2VOfsShadow;
+extern u16 gBldCntShadow;
+extern u16 gWin0HShadow;
+extern u16 gBgPalette14Color14Shadow;
 
 struct ChainSpr
 {
@@ -2329,11 +2329,11 @@ struct DmaCtl0
 
 /*
  * Turns the iris (circle window) effect on, unless it already is (saved260 holds the replaced IRQ
- * callback while it's on): saves the BLDCNT (gUnk_02000050) and WINOUT (gUnk_0200004A) shadows
+ * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
  * in tile26C/tile26E and the type-2 callback (gSys + 0x8C4) in saved260, sets BLDCNT 0x3744,
- * WINOUT 0x3F3B and WIN0H (gUnk_02000040) 0, installs reset_display_step, clears the start of the
+ * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
  * window table (gWorkBuf + 0x3EF0), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
- * `mode` in gUnk_0200025C, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
+ * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
  * (flags0B bit 5). leave_special_mode undoes it.
  */
 void enter_special_mode(u32 mode)
@@ -2345,13 +2345,13 @@ void enter_special_mode(u32 mode)
 
     if (savedIrq == 0)
     {
-        world->tile26C = gUnk_02000050;
-        world->tile26E = gUnk_0200004A;
+        world->tile26C = gBldCntShadow;
+        world->tile26E = gWinOutShadow;
         sys = &gSys;
         world->saved260 = sys->irqCallback;
-        gUnk_02000050 = 0x3744;
-        gUnk_0200004A = 0x3F3B;
-        gUnk_02000040 = savedIrq; /* 0 */
+        gBldCntShadow = 0x3744;
+        gWinOutShadow = 0x3F3B;
+        gWin0HShadow = savedIrq; /* 0 */
         set_irq_callback(2, reset_display_step);
         ((void (*)(u32, u8 *, u32))gMemRoutines)(0, gWorkBuf + 0x3EF0, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
@@ -2362,7 +2362,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE8 = 0xEEEEEEEE;
         *(u32 *)0x06007FE4 = 0xEEEEEEEE;
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
-        gUnk_0200025C = irisMode;
+        gBgPalette14Color14Shadow = irisMode;
         sys->bgPalDirty |= 0x4000;
         gWorld->flags0B.bits.bit5 = 0;
     }
@@ -2378,7 +2378,7 @@ void leave_special_mode(void)
     register u16 *ram asm("r1");
     struct DmaCtl0 *dma;
     if (savedIrq != 0) {
-        ram = &gUnk_02000050;
+        ram = &gBldCntShadow;
         *ram = world->tile26C;
         ram -= 3;
         *ram = world->tile26E;
@@ -2752,10 +2752,10 @@ void advance_path(struct StreamObj *obj)
     }
 }
 
-/* Shows picture `index` of the picture archive gUnk_089F46B0 (u32 offsets to its entries, which
+/* Shows picture `index` of the picture archive gPictureArchiveData (u32 offsets to its entries, which
    gTileHalfTable numbers): entry [index] is the tile graphics, queued to BG VRAM at 0x06004000;
    [index+2] and [index+3] are two palettes of the same size (the second one when gSys[0x888] & 6),
-   loaded into BG palette banks 8 and up (gUnk_02000180) after the old colours are saved to
+   loaded into BG palette banks 8 and up (gBgPalette8Shadow) after the old colours are saved to
    gWorkBuf + 0x3DF0, with those banks marked for upload; copy_bg_block_flipped then writes the
    tilemap [index+1]. */
 void show_frame_pair(u32 index)
@@ -2773,24 +2773,24 @@ void show_frame_pair(u32 index)
     void (*loadCopy)(u8 *, u8 *, u32);
 
     gWorld->tile26C = index;
-    tiles = (u8 *)((u32)gUnk_089F46B0 + *(u32 *)((u32)gUnk_089F46B0 + gTileHalfTable[index] * 4));
+    tiles = (u8 *)((u32)gPictureArchiveData + *(u32 *)((u32)gPictureArchiveData + gTileHalfTable[index] * 4));
     queue_display_entry(2, tiles, (void *)0x06004000, -1, 0, 0);
     /* byte offsets into gTileHalfTable of entries index+3 and index+2 */
     altPalEntry = (index + 3) << 1;
-    palEndOfs = (u32 *)((u32)gUnk_089F46B0 + *(u16 *)((u32)gTileHalfTable + altPalEntry) * 4);
+    palEndOfs = (u32 *)((u32)gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + altPalEntry) * 4);
     palEntry = (index + 2) << 1;
-    palOfs = (u32 *)((u32)gUnk_089F46B0 + *(u16 *)((u32)gTileHalfTable + palEntry) * 4);
+    palOfs = (u32 *)((u32)gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + palEntry) * 4);
     palSize = *palEndOfs - *palOfs;
     saveCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    saveCopy(gUnk_02000180, gWorkBuf + 0x3DF0, palSize);
+    saveCopy(gBgPalette8Shadow, gWorkBuf + 0x3DF0, palSize);
     loadCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     srcEntry = palEntry;
     if (gSys.linkMode != 0)
     {
         srcEntry = altPalEntry;
     }
-    srcPalOfs = (u32 *)((u32)gUnk_089F46B0 + *(u16 *)((u32)gTileHalfTable + srcEntry) * 4);
-    loadCopy((u8 *)((u32)gUnk_089F46B0 + *srcPalOfs), gUnk_02000180, palSize);
+    srcPalOfs = (u32 *)((u32)gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + srcEntry) * 4);
+    loadCopy((u8 *)((u32)gPictureArchiveData + *srcPalOfs), gBgPalette8Shadow, palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     roundedSize = palSize;
     if (roundedSize < 0)
@@ -2802,8 +2802,8 @@ void show_frame_pair(u32 index)
 }
 
 /* Takes down the picture show_frame_pair put up (gWorld->tile26C): copies the colours it saved at
-   gWorkBuf + 0x3DF0 back into BG palette banks 8 and up (gUnk_02000180), marks those banks for
-   upload, stops the scroll task and zeroes the scroll offsets (gUnk_02000018/1A), and clears the
+   gWorkBuf + 0x3DF0 back into BG palette banks 8 and up (gBgPalette8Shadow), marks those banks for
+   upload, stops the scroll task and zeroes the scroll offsets (gBg2HOfsShadow/1A), and clears the
    picture's tilemap at 0x0600F000. */
 void frame_copy_fade_clear(void)
 {
@@ -2817,11 +2817,11 @@ void frame_copy_fade_clear(void)
     struct Sys *sys;
 
     index = gWorld->tile26C;
-    palEndOfs = (u32 *)((u32)gUnk_089F46B0 + gTileHalfTable[index + 3] * 4);
-    palOfs = (u32 *)((u32)gUnk_089F46B0 + gTileHalfTable[index + 2] * 4);
+    palEndOfs = (u32 *)((u32)gPictureArchiveData + gTileHalfTable[index + 3] * 4);
+    palOfs = (u32 *)((u32)gPictureArchiveData + gTileHalfTable[index + 2] * 4);
     palSize = *palEndOfs;
     palSize -= *palOfs;
-    bgPal = gUnk_02000180;
+    bgPal = gBgPalette8Shadow;
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3DF0, bgPal, palSize);
     sys = &gSys;
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
@@ -2835,7 +2835,7 @@ void frame_copy_fade_clear(void)
     {
         scroll->unk4 = 0;
         gWorld->scrollBlock = 0;
-        scrollOfs = &gUnk_02000018;
+        scrollOfs = &gBg2HOfsShadow;
         *scrollOfs = 0;
         scrollOfs += 1;
         *scrollOfs = 0;
@@ -2999,7 +2999,7 @@ void upload_obj_strip(struct ObjStripRec *obj)
 }
 
 /* Stores the scroll position x, y in the world's scroll block, creating the block and its update task on
- * first use. The block also takes the current BG2 scroll offsets (gUnk_02000018 / gUnk_0200001A), in 8.8. */
+ * first use. The block also takes the current BG2 scroll offsets (gBg2HOfsShadow / gBg2VOfsShadow), in 8.8. */
 void set_scroll_slot(s32 x, s32 y)
 {
     struct ScrollBlock *block = gWorld->scrollBlock;
@@ -3009,8 +3009,8 @@ void set_scroll_slot(s32 x, s32 y)
     }
     block->unk12 = x;
     block->unk14 = y;
-    block->unk10 = gUnk_02000018 << 8;
-    block->unk18 = gUnk_0200001A << 8;
+    block->unk10 = gBg2HOfsShadow << 8;
+    block->unk18 = gBg2VOfsShadow << 8;
     gWorld->scrollBlock = block;
 }
 
@@ -3024,9 +3024,9 @@ void copy_bg_block_flipped(struct StreamObj *obj)
  u32 *dst;
  u32 remaining;
  register u32 flip asm("r3");
- u32 offset = *(u32 *)(gUnk_089F46B0 + (gTileHalfTable[tile + 1] << 2));
+ u32 offset = *(u32 *)(gPictureArchiveData + (gTileHalfTable[tile + 1] << 2));
  flip = 0x80008000;
- src = (u32 *)(gUnk_089F46B0 + offset);
+ src = (u32 *)(gPictureArchiveData + offset);
  dst = (u32 *)0x0600F000;
  remaining = 0x200;
 loop:
@@ -3251,7 +3251,7 @@ struct CellOamEntry
     u32 affine : 16;
 };
 extern const u8 gCellVtable[];
-extern u16 gUnk_0200000C;
+extern u16 gBg2CntShadow;
 extern u8 gPaletteGrayPink[];
 extern const u32 gTileBlock5x2Table[];
 extern void fx_spawn_list_step();
@@ -3424,11 +3424,11 @@ void count_down_then_stop(struct StreamObj *obj)
     }
 }
 
-/* Stores the s16 entry at index of the table gUnk_083910F0 in *value and returns the address just past
+/* Stores the s16 entry at index of the table gEffectScriptTable in *value and returns the address just past
  * that entry (the entry's address plus 2). */
 u32 load_table_value(s32 *value, u32 index)
 {
-    const u8 *table = (const u8 *)gUnk_083910F0;
+    const u8 *table = (const u8 *)gEffectScriptTable;
     u32 offset = index << 1;
     *value = *(s16 *)(table + offset);
     table += 2;
@@ -3436,7 +3436,7 @@ u32 load_table_value(s32 *value, u32 index)
 }
 
 /* Moves the scroll by its speed (8.8 fixed point), then copies the whole-pixel part of the position
- * into the BG2 scroll shadows: gUnk_02000018 (BG2HOFS) and gUnk_0200001A (BG2VOFS). */
+ * into the BG2 scroll shadows: gBg2HOfsShadow (BG2HOFS) and gBg2VOfsShadow (BG2VOFS). */
 void update_scroll_shadows(struct ScrollObj *obj)
 {
     s32 px;
@@ -3451,14 +3451,14 @@ void update_scroll_shadows(struct ScrollObj *obj)
         px += 0xFF;
     }
     hofs = px >> 8;
-    gUnk_02000018 = hofs;
+    gBg2HOfsShadow = hofs;
     py = (s16)obj->posY;
     if (py < 0)
     {
         py += 0xFF;
     }
     vofs = py >> 8;
-    gUnk_0200001A = vofs;
+    gBg2VOfsShadow = vofs;
 }
 
 /* Loads the window 0 registers (WIN0H/WIN0V) from the work buffer: the world's bank bit picks one of the
@@ -3724,7 +3724,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     u16 *paletteBuf;
     s32 pos[3];
 
-    paletteBuf = (u16 *)gUnk_02000280;
+    paletteBuf = (u16 *)gObjPaletteShadow;
     oam = *(struct OamOut **)(gModelCtx + 0x38);
     for (i = 0; i < model->countA; i++)
     {
@@ -3962,7 +3962,7 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
     u32 mat;
     vu16 *cell;
     struct Sys *sys = &gSys;
-    u8 *mats = gUnk_030003CC;
+    u8 *mats = gModelOamMatrices;
     s32 pos[3];
 
     out = *(struct OamOut **)(gModelCtx + 0x38);
@@ -4256,7 +4256,7 @@ struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 
 // palette for upload.
 void bg2_setup_text_layer(s32 n)
 {
-    // the shadows of BG2CNT (gUnk_0200000C), BG2HOFS and BG2VOFS
+    // the shadows of BG2CNT (gBg2CntShadow), BG2HOFS and BG2VOFS
     register vu16 *bgReg asm("r1");
     s32 i;
     struct Sys *sys;
@@ -4265,7 +4265,7 @@ void bg2_setup_text_layer(s32 n)
     u8 *map;
     u32 off;
 
-    bgReg = &gUnk_0200000C;
+    bgReg = &gBg2CntShadow;
     *bgReg = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     bgReg += 6;
     *bgReg = 0;
@@ -4280,7 +4280,7 @@ void bg2_setup_text_layer(s32 n)
         *(u32 *)(map + off) = gTileBlock5x2Table[i] + (((u32)TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
     }
     dma_copy_or_queue(gWorkBuf + 0x5470, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gPaletteGrayPink, gUnk_02000180, 0x20);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gPaletteGrayPink, gBgPalette8Shadow, 0x20);
     sys = &gSys;
     allBanks = 0xFFFF;
     sys->bgPalDirty = allBanks;
@@ -4341,19 +4341,19 @@ struct OamHalf
 
 extern u8 gShadowShapes083a16c8[];
 // RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000012;
-extern u16 gUnk_02000014;
-extern u16 gUnk_02000016;
-extern u16 gUnk_0200001C;
-extern u16 gUnk_0200001E;
+extern u16 gBg0HOfsShadow;
+extern u16 gBg0VOfsShadow;
+extern u16 gBg1HOfsShadow;
+extern u16 gBg1VOfsShadow;
+extern u16 gBg3HOfsShadow;
+extern u16 gBg3VOfsShadow;
 extern u8 rect_fill_routine[];
-extern u8 gUnk_02000080[];
+extern u8 gBgPaletteShadow[];
 /* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */
-extern void *gUnk_03000F8C;
-/* RAM copy of the var-block routines (base of the block starting at gUnk_08000AF0 + 0x80) */
-extern void *gUnk_03000F88;
-extern u8 gUnk_03000F78[];
+extern void *gRectFillRoutinePtr;
+/* RAM copy of the var-block routines (base of the block starting at gRamRoutinesRomEnd + 0x80) */
+extern void *gVarBlockRoutineBase;
+extern u8 gObjPaletteOwners[];
 extern const u8 gSpriteHalfSizes[];
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
@@ -4426,17 +4426,17 @@ void apply_bg_scroll_shadows(void)
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & (u16)~DMA_ENABLE;
     (void)*(vu16 *)(dma0 + 0xA);
     set_irq_callback(2, ((struct WorldRef *)gWorld)->unk260);
-    gUnk_0200001A = 0;
+    gBg2VOfsShadow = 0;
     load_vram_tiles(gWorld->slot4);
     ((struct WorldRef *)gWorld)->unk260 = 0;
-    REG_BG0HOFS = gUnk_02000010;
-    REG_BG1HOFS = gUnk_02000014;
-    REG_BG2HOFS = gUnk_02000018;
-    REG_BG3HOFS = gUnk_0200001C;
-    REG_BG0VOFS = gUnk_02000012;
-    REG_BG1VOFS = gUnk_02000016;
-    REG_BG2VOFS = gUnk_0200001A;
-    REG_BG3VOFS = gUnk_0200001E;
+    REG_BG0HOFS = gBg0HOfsShadow;
+    REG_BG1HOFS = gBg1HOfsShadow;
+    REG_BG2HOFS = gBg2HOfsShadow;
+    REG_BG3HOFS = gBg3HOfsShadow;
+    REG_BG0VOFS = gBg0VOfsShadow;
+    REG_BG1VOFS = gBg1VOfsShadow;
+    REG_BG2VOFS = gBg2VOfsShadow;
+    REG_BG3VOFS = gBg3VOfsShadow;
 }
 
 /* Per-frame task of the zoom spin: advances the angle by the speed and ends the effect once it passes
@@ -4495,14 +4495,14 @@ void zoom_spin_task(struct SpinTask *task)
     step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosv) - 0x100;
     workBuf = &gWorkBuf;
     dst = (u32 *)(*workBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE));
-    h0 = gUnk_02000010;
-    h1 = gUnk_02000014;
-    h2 = gUnk_02000018;
-    h3 = gUnk_0200001C;
-    v0 = gUnk_02000012;
-    v1 = gUnk_02000016;
-    v2 = gUnk_0200001A;
-    v3 = gUnk_0200001E;
+    h0 = gBg0HOfsShadow;
+    h1 = gBg1HOfsShadow;
+    h2 = gBg2HOfsShadow;
+    h3 = gBg3HOfsShadow;
+    v0 = gBg0VOfsShadow;
+    v1 = gBg1VOfsShadow;
+    v2 = gBg2VOfsShadow;
+    v3 = gBg3VOfsShadow;
     /* The line counter reuses the task variable: the task is not needed any more. */
     for (task = 0; (s32)task < rows; task = (struct SpinTask *)((s32)task + 1))
     {
@@ -4746,7 +4746,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     pal = tile0 >> 12;
     for (i = 0; i < 16; i++)
     {
-        if (((s8 *)gUnk_03000F78)[i] == pal)
+        if (((s8 *)gObjPaletteOwners)[i] == pal)
             goto found;
     }
     /* No slot holds this bank: take the highest free slot (owner byte -1) and blend the bank's
@@ -4759,7 +4759,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         u32 *dst;
         u32 *src;
 
-        for (i = 15; ((s8 *)gUnk_03000F78)[i] != -1; i--)
+        for (i = 15; ((s8 *)gObjPaletteOwners)[i] != -1; i--)
             ;
         ((struct PendingCtx *)gModelCtx)->pending[i] = 0x1FFF;
         dofs = i << 5;
@@ -4781,7 +4781,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
             src++;
         }
         gSys.objPalDirty |= 1 << i;
-        gUnk_03000F78[i] = pal;
+        gObjPaletteOwners[i] = pal;
     }
 found:
     ctx = (struct PendingCtx *)gModelCtx;
@@ -4795,7 +4795,7 @@ found:
     ((struct PendingCtx *)gModelCtx)->cursor = oam->next;
 }
 
-/* Marks each of the 16 OBJ palettes in gUnk_03000F78: 0xFF (-1) if its owner is 0xFFFF (free) or
+/* Marks each of the 16 OBJ palettes in gObjPaletteOwners: 0xFF (-1) if its owner is 0xFFFF (free) or
  * 0x1FFF (lent to place_layer_tile), 0xFE (-2) if something else uses it. */
 void refresh_slot_flags(void)
 {
@@ -4805,7 +4805,7 @@ void refresh_slot_flags(void)
 
     for (; palette < 16; palette++)
     {
-        u8 *mark = gUnk_03000F78 + palette;
+        u8 *mark = gObjPaletteOwners + palette;
         u16 owner = ((struct PendingCtx *)gModelCtx)->pending[palette];
         register s32 value asm("r1");
         register s32 out asm("r0");
@@ -4868,7 +4868,7 @@ u8 poll_flag_bd0(void)
     return 0;
 }
 
-/* Fills the shadow buffer gUnk_02000080 with the fill value of the obj2D8 object (0 when there is none):
+/* Fills the shadow buffer gBgPaletteShadow with the fill value of the obj2D8 object (0 when there is none):
    a fill of 0x200, then a fill of 0x400 with the value repeated in both halves of a word. Afterwards
    resets the sys block's unk2 and unk0 to 0xFFFF and -1, and its unk884 to -1. */
 void clear_ewram_from_obj(void)
@@ -4880,9 +4880,9 @@ void clear_ewram_from_obj(void)
     fillValue = 0;
     if (obj != 0)
         fillValue = obj->unkA;
-    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x200);
+    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x200);
     fillValue |= fillValue << 16;
-    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gUnk_02000080, 0x400);
+    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x400);
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;
@@ -4987,14 +4987,14 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s3
   {
     register u32 routine asm("r0");
     u32 blockStart;
-    ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gUnk_03000F88) + ((routine = (u32)(gUnk_08000AF0 + 0x1F8)) - (blockStart = (u32)(gUnk_08000AF0 + 0x80)))))(line, pitch, x, len, color, acc);
+    ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gVarBlockRoutineBase) + ((routine = (u32)(gRamRoutinesRomEnd + 0x1F8)) - (blockStart = (u32)(gRamRoutinesRomEnd + 0x80)))))(line, pitch, x, len, color, acc);
   }
   acc += len;
   goto draw_run;
 }
 
 /* Copies the rect fill routine (rect_fill_routine up to var_block_routine) from ROM into IWRAM at buf,
-   rounded up to a word, and points gUnk_03000F8C (the RAM rect fill routine) at the copy. Returns the first
+   rounded up to a word, and points gRectFillRoutinePtr (the RAM rect fill routine) at the copy. Returns the first
    free byte after it. With buf == 0 the pointer goes back to the ROM routine and it returns 0. */
 u8 *set_text_buffer(u8 *buf)
 {
@@ -5003,19 +5003,19 @@ u8 *set_text_buffer(u8 *buf)
     u8 *src;
     if (buf == 0)
     {
-        gUnk_03000F8C = rect_fill_routine;
+        gRectFillRoutinePtr = rect_fill_routine;
         return 0;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = rect_fill_routine;
     size = (u32)var_block_routine - (u32)src;
     cpu_set(src, dst, (size << 10) >> 11);
-    gUnk_03000F8C = dst;
+    gRectFillRoutinePtr = dst;
     return dst + size;
 }
 
-/* Copies the var-block routines from ROM into IWRAM at buf (rounded up to a word). gUnk_03000F88
-   then points at the copy and gUnk_03000F8C at the copy of rect_fill_routine; with buf == 0 they
+/* Copies the var-block routines from ROM into IWRAM at buf (rounded up to a word). gVarBlockRoutineBase
+   then points at the copy and gRectFillRoutinePtr at the copy of rect_fill_routine; with buf == 0 they
    point into ROM instead. Returns the first free byte after the copy. */
 u8 *iwram_copy_var_routines(u8 *buf)
 {
@@ -5026,15 +5026,15 @@ u8 *iwram_copy_var_routines(u8 *buf)
 
     if (buf == 0)
     {
-        gUnk_03000F88 = gUnk_08000AF0 + 0x80;
+        gVarBlockRoutineBase = gRamRoutinesRomEnd + 0x80;
         return 0;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
-    src = gUnk_08000AF0 + 0x80;
+    src = gRamRoutinesRomEnd + 0x80;
     size = (u32)var_block_routine - (u32)src;
     cpu_set(src, dst, (size << 10) >> 11);
-    gUnk_03000F88 = dst;
-    gUnk_03000F8C = dst + (off = (u32)rect_fill_routine - (u32)src);
+    gVarBlockRoutineBase = dst;
+    gRectFillRoutinePtr = dst + (off = (u32)rect_fill_routine - (u32)src);
     return dst + size;
 }
 
@@ -5304,7 +5304,7 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct Mesh
 /* The shading setup made by light_ctx_get_or_alloc (0x60 bytes). */
 
 extern const u8 gTagOb3l[];
-extern u8 gUnk_030003CC[];
+extern u8 gModelOamMatrices[];
 /* Draws a chain of meshes as affine objects. Each mesh position is moved through its chain of
  * transforms; meshes too near or too far are skipped. The vertices are rotated from their source
  * positions. The faces are walked back to front, and back faces are dropped by the sign of their
@@ -5317,9 +5317,9 @@ struct OamRec *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamRec *oam, s32
     struct SpinMesh *p;
     s32 i;
     struct Sys *sys = &gSys;
-    u8 *mats = gUnk_030003CC;
+    u8 *mats = gModelOamMatrices;
 
-    if (gUnk_03000F90 == 0)
+    if (gLightShadeCtx == 0)
         return oam;
     for (; mesh != NULL; mesh = mesh->next)
     {
@@ -5464,16 +5464,16 @@ struct OamRec *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamRec *oam, s32
 /* Returns the shading setup, allocating and clearing it on first use (shade range -16..16). */
 struct LightCtx *light_ctx_get_or_alloc(void)
 {
-    if (gUnk_03000F90 == NULL)
+    if (gLightShadeCtx == NULL)
     {
-        gUnk_03000F90 = heap_alloc_raw(1, 0x60, gTagOb3l);
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gUnk_03000F90, 0x60);
-        gUnk_03000F90->min = -0x10;
-        gUnk_03000F90->max = 0x10;
-        gUnk_03000F90->start = 0;
-        gUnk_03000F90->end = 0x10;
+        gLightShadeCtx = heap_alloc_raw(1, 0x60, gTagOb3l);
+        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gLightShadeCtx, 0x60);
+        gLightShadeCtx->min = -0x10;
+        gLightShadeCtx->max = 0x10;
+        gLightShadeCtx->start = 0;
+        gLightShadeCtx->end = 0x10;
     }
-    return gUnk_03000F90;
+    return gLightShadeCtx;
 }
 
 /* Shade of a face: the cosine between its normal (cross product of two edges) and the direction
@@ -5492,9 +5492,9 @@ s32 mesh_face_shade(struct MeshFace *face)
     s32 nx = (uy * vz - vy * uz) / 2;
     s32 ny = (uz * vx - ux * vz) / 2;
     s32 nz = (ux * vy - vx * uy) / 2;
-    s32 lx = (0x7800 - gUnk_03000F90->x) / 128;
-    s32 ly = (0x5000 - gUnk_03000F90->y) / 128;
-    s32 lz = -gUnk_03000F90->z / 128;
+    s32 lx = (0x7800 - gLightShadeCtx->x) / 128;
+    s32 ly = (0x5000 - gLightShadeCtx->y) / 128;
+    s32 lz = -gLightShadeCtx->z / 128;
     s32 len;
     s32 lo;
     s32 d;
@@ -5508,27 +5508,27 @@ s32 mesh_face_shade(struct MeshFace *face)
     /* The dot product is computed before the division routine's address. */
     dot = nx * lx + ny * ly + nz * lz;
     d = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dot, len);
-    lo = gUnk_03000F90->min;
-    hi = gUnk_03000F90->max;
+    lo = gLightShadeCtx->min;
+    hi = gLightShadeCtx->max;
     return (d + 256) * (hi - lo) / 512 + lo;
 }
 
 /* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
 extern const u8 gTagYwav[];
-extern u8 *gUnk_03000FA4;
-extern void *gUnk_03000F9C;     /* the VBlank callback start_dma_window replaced (and calls first) */
-extern void *gUnk_03000F94;     /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
-extern s32 gUnk_03000FA0;       /* DMA channel (0-3) that streams the line table to the window registers */
-extern u8 gUnk_02000280[];
+extern u8 *gLineScrollBuf;
+extern void *gPrevVBlankCallback;     /* the VBlank callback start_dma_window replaced (and calls first) */
+extern void *gWindowLineTable;     /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
+extern s32 gLineScrollDmaChannel;       /* DMA channel (0-3) that streams the line table to the window registers */
+extern u8 gObjPaletteShadow[];
 extern const u8 gWindowBufTag[];
-extern u16 gUnk_02000048;       /* shadow WININ, then WINOUT (copied to 0x04000048) */
-extern u8 gUnk_02000044[];      /* shadow WIN0V, then WIN1V (copied to 0x04000044) */
-extern u32 gUnk_03000F98;       /* bank of gUnk_03000F94 being drawn into (0 or 1); the other one is shown */
+extern u16 gWinInShadow;       /* shadow WININ, then WINOUT (copied to 0x04000048) */
+extern u8 gWin0VShadow[];      /* shadow WIN0V, then WIN1V (copied to 0x04000044) */
+extern u32 gWindowLineBank;       /* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
 extern u8 menu_obj_routine[];
 extern const u8 gEngineBlockTag[];
-extern s32 gUnk_03000FAC;
-extern s32 gUnk_03000FB0;
-extern u32 gUnk_03000FA8;
+extern s32 gLineScrollFirstCol;
+extern s32 gLineScrollColCount;
+extern u32 gLineScrollBank;
 
 struct ListNode
 {
@@ -5559,22 +5559,22 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     u32 g;
     s32 n;
 
-    i = gUnk_03000F90->end;
-    while (i-- != gUnk_03000F90->start)
+    i = gLightShadeCtx->end;
+    while (i-- != gLightShadeCtx->start)
     {
-        if (gUnk_03000F90->src[i] == 0)
+        if (gLightShadeCtx->src[i] == 0)
             slot = i;
-        else if (gUnk_03000F90->src[i] == pal && gUnk_03000F90->shade[i] == shade)
+        else if (gLightShadeCtx->src[i] == pal && gLightShadeCtx->shade[i] == shade)
             return i;
     }
     if (slot < 0)
         return -1;
     {
         register u32 offset asm("r0") = slot * 32;
-        dst = (u16 *)(gUnk_02000280 + offset);
+        dst = (u16 *)(gObjPaletteShadow + offset);
     }
-    gUnk_03000F90->src[slot] = pal;
-    gUnk_03000F90->shade[slot] = shade;
+    gLightShadeCtx->src[slot] = pal;
+    gLightShadeCtx->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
     if (shade == 0)
     {
@@ -5605,17 +5605,17 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     return slot;
 }
 
-/* Frees the OBJ palette slot table (gUnk_03000F90, struct LightCtx) and clears the pointer. */
+/* Frees the OBJ palette slot table (gLightShadeCtx, struct LightCtx) and clears the pointer. */
 void light_ctx_free(void)
 {
-    heap_free(gUnk_03000F90);
-    gUnk_03000F90 = 0;
+    heap_free(gLightShadeCtx);
+    gLightShadeCtx = 0;
 }
 
 /* Clears the 16 source-palette pointers (src) of the PalSlots table, so every OBJ palette slot is free. */
 void light_ctx_clear_pal_slots(void)
 {
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000F90->src, sizeof(gUnk_03000F90->src));
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gLightShadeCtx->src, sizeof(gLightShadeCtx->src));
 }
 
 /* Removes key from the list along with the nodes it owns (unk8), directly or through other owned
@@ -5701,15 +5701,15 @@ static inline void dma_ctrl_stop(u8 *base)
     *(vu16 *)(base + 0xA);
 }
 
-/* Stops the DMA that streams the window line table (channel gUnk_03000FA0), frees the table, and
+/* Stops the DMA that streams the window line table (channel gLineScrollDmaChannel), frees the table, and
  * restores the interrupt callback that start_dma_window replaced. */
 void stop_dma_channel(void)
 {
     s32 channel;
 
-    heap_free(gUnk_03000F94);
-    gUnk_03000F94 = 0;
-    channel = gUnk_03000FA0;
+    heap_free(gWindowLineTable);
+    gWindowLineTable = 0;
+    channel = gLineScrollDmaChannel;
     switch (channel)
     {
         case 0:
@@ -5725,7 +5725,7 @@ void stop_dma_channel(void)
             dma_ctrl_stop((u8 *)REG_ADDR_DMA3SAD);
             break;
     }
-    set_irq_callback(2, gUnk_03000F9C);
+    set_irq_callback(2, gPrevVBlankCallback);
     *(vu16 *)0x02000000 &= 0x9FFF;
 }
 
@@ -5734,7 +5734,7 @@ static inline void dma_window_start(u8 *base)
     *(vu16 *)(base + 0xA) &= 0xC5FF;
     *(vu16 *)(base + 0xA) &= 0x7FFF;
     *(vu16 *)(base + 0xA);
-    *(vu32 *)base = (u32)gUnk_03000F94 + ((gUnk_03000F98 * 5) << 7);
+    *(vu32 *)base = (u32)gWindowLineTable + ((gWindowLineBank * 5) << 7);
     *(vu32 *)(base + 4) = 0x04000040;
     *(vu32 *)(base + 8) = 0xA6600001;
     *(vu32 *)(base + 8);
@@ -5749,8 +5749,8 @@ void start_dma_window(void)
     u32 bank;
     u32 lineTable;
 
-    ((void (*)(void))gUnk_03000F9C)();
-    switch (gUnk_03000FA0)
+    ((void (*)(void))gPrevVBlankCallback)();
+    switch (gLineScrollDmaChannel)
     {
         case 0:
             dma_window_start((u8 *)REG_ADDR_DMA0SAD);
@@ -5766,10 +5766,10 @@ void start_dma_window(void)
             break;
     }
     winRegs = (vu32 *)REG_ADDR_WIN0H;
-    bank = gUnk_03000F98;
-    lineTable = (u32)gUnk_03000F94;
+    bank = gWindowLineBank;
+    lineTable = (u32)gWindowLineTable;
     *winRegs = *(u32 *)(((bank * 5) << 7) + lineTable);
-    gUnk_03000F98 = bank ^ 1;
+    gWindowLineBank = bank ^ 1;
 }
 
 void clip_edges_to_lines(struct EdgePoint *pts, s32 count)
@@ -5790,7 +5790,7 @@ void clip_edges_to_lines(struct EdgePoint *pts, s32 count)
     u32 v;
     u8 left;
 
-    line = (u8 *)gUnk_03000F94 + ((gUnk_03000F98 * 5) << 7);
+    line = (u8 *)gWindowLineTable + ((gWindowLineBank * 5) << 7);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0xFFFFFFFF, line, 0x280);
     prev = pts + count - 1;
     while (--count != -1)
@@ -5889,7 +5889,7 @@ void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
     s32 right;
     u8 *line;
 
-    line = (u8 *)gUnk_03000F94 + ((gUnk_03000F98 * 5) << 7);
+    line = (u8 *)gWindowLineTable + ((gWindowLineBank * 5) << 7);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0xFFFFFFFF, line, 0x280);
     midY = cy;
     radSq = radius * radius;
@@ -5930,7 +5930,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     void *lineTable;
     u32 vblankCbOffset;
 
-    lineTable = gUnk_03000F94;
+    lineTable = gWindowLineTable;
     if (lineTable != 0)
     {
         started = 0;
@@ -5938,18 +5938,18 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     else
     {
         *(vu16 *)0x02000000 |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
-        winIn = (vu16 *)&gUnk_02000048;
+        winIn = (vu16 *)&gWinInShadow;
         *winIn = (layers << 8) | layers;
         winIn++;
         *winIn = layers ^ 0x3F;
-        winV = (vu16 *)gUnk_02000044;
+        winV = (vu16 *)gWin0VShadow;
         *winV = 0xA0;
         winV++;
         *winV = 0xA0;
-        gUnk_03000F94 = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
-        gUnk_03000F98 = (u32)lineTable;
+        gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
+        gWindowLineBank = (u32)lineTable;
         vblankCbOffset = 0x8C4;
-        gUnk_03000F9C = *(void **)(((u8 *)&gSys) + vblankCbOffset);
+        gPrevVBlankCallback = *(void **)(((u8 *)&gSys) + vblankCbOffset);
         set_irq_callback(2, start_dma_window);
         if (dmaChannel > 3)
         {
@@ -5959,13 +5959,13 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
         {
             dmaChannel = 0;
         }
-        gUnk_03000FA0 = dmaChannel;
+        gLineScrollDmaChannel = dmaChannel;
         started = 1;
     }
     return started;
 }
 
-/* Fills buffer gUnk_03000FA8 of the line-scroll table gUnk_03000FA4 (one HOFS/VOFS pair per layer
+/* Fills buffer gLineScrollBank of the line-scroll table gLineScrollBuf (one HOFS/VOFS pair per layer
  * and line): the first `lines` lines copy the BG scroll shadows, the lines below subtract a sine wave
  * from the vertical offsets. Window 0 covers the waving lines and darkens them slightly. */
 void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
@@ -5978,13 +5978,13 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     s32 end;
     s32 off;
 
-    dst = (u16 *)(gUnk_03000FA4 + ((gUnk_03000FB0 * 5) << 7) * gUnk_03000FA8);
+    dst = (u16 *)(gLineScrollBuf + ((gLineScrollColCount * 5) << 7) * gLineScrollBank);
     if (lines > 0xA0)
         lines = 0xA0;
     for (i = 0; i < lines; i++)
     {
-        s32 last = gUnk_03000FAC + gUnk_03000FB0;
-        s32 col = gUnk_03000FAC;
+        s32 last = gLineScrollFirstCol + gLineScrollColCount;
+        s32 col = gLineScrollFirstCol;
 
         for (; col < last; col++)
         {
@@ -5997,8 +5997,8 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
         off = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(freq << 8, k + start);
         off = k * 2 + amp * (k + start) * (gSineTable[(off + phase) & 0xFF] / 64 + 0x100) / 0x10000;
         k++;
-        end = gUnk_03000FAC + gUnk_03000FB0;
-        for (j = gUnk_03000FAC; j < end; j++)
+        end = gLineScrollFirstCol + gLineScrollColCount;
+        for (j = gLineScrollFirstCol; j < end; j++)
         {
             src = (u16 *)0x02000010 + j * 2;
             *dst = *src;
@@ -6017,16 +6017,16 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     *(u16 *)0x02000054 = 2;
 }
 
-/* Stops the line-scroll effect: frees its line buffer (gUnk_03000FA4) and clears the IRQ 2 callback. */
+/* Stops the line-scroll effect: frees its line buffer (gLineScrollBuf) and clears the IRQ 2 callback. */
 void line_scroll_stop(void)
 {
-    heap_free(gUnk_03000FA4);
+    heap_free(gLineScrollBuf);
     set_irq_callback(2, 0);
 }
 
 /* Starts the per-column scroll effect: clamps the first and last of the four
- * columns to 0..3 (last is never below first), sets gUnk_03000FAC (first column)
- * and gUnk_03000FB0 (column count), allocates a double-buffered line buffer of
+ * columns to 0..3 (last is never below first), sets gLineScrollFirstCol (first column)
+ * and gLineScrollColCount (column count), allocates a double-buffered line buffer of
  * count * 5 * 256 bytes, clears it, and hooks start_dma0_line_copy to the IRQ
  * that streams it to the BG0 horizontal offsets every line. */
 void line_scroll_start(s32 first, s32 last)
@@ -6051,11 +6051,11 @@ void line_scroll_start(s32 first, s32 last)
     {
         last = first;
     }
-    gUnk_03000FAC = first;
-    gUnk_03000FB0 = last - first + 1;
-    gUnk_03000FA4 = heap_alloc_raw(1, (gUnk_03000FB0 * 5) << 8, gTagYwav);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000FA4, (gUnk_03000FB0 * 5) << 8);
-    gUnk_03000FA8 = 0;
+    gLineScrollFirstCol = first;
+    gLineScrollColCount = last - first + 1;
+    gLineScrollBuf = heap_alloc_raw(1, (gLineScrollColCount * 5) << 8, gTagYwav);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gLineScrollBuf, (gLineScrollColCount * 5) << 8);
+    gLineScrollBank = 0;
     set_irq_callback(2, start_dma0_line_copy);
 }
 
@@ -6066,9 +6066,9 @@ struct DmaChannel
     vu32 cnt;
 };
 
-/* IRQ callback: streams the current bank of the line-scroll buffer (gUnk_03000FA4,
-   gUnk_03000FB0 columns of 5 * 256 bytes each) into BG scroll registers from column
-   gUnk_03000FAC on DMA0, then flips to the other bank for the next frame. */
+/* IRQ callback: streams the current bank of the line-scroll buffer (gLineScrollBuf,
+   gLineScrollColCount columns of 5 * 256 bytes each) into BG scroll registers from column
+   gLineScrollFirstCol on DMA0, then flips to the other bank for the next frame. */
 void start_dma0_line_copy(void)
 {
     struct DmaChannel *dma = (struct DmaChannel *)0x040000B0;
@@ -6079,8 +6079,8 @@ void start_dma0_line_copy(void)
     *(vu16 *)((u8 *)dma + 0xA) &= 0xC5FF;
     *(vu16 *)((u8 *)dma + 0xA) &= 0x7FFF;
     *(vu16 *)((u8 *)dma + 0xA);
-    sad = (u32)gUnk_03000FA4 + ((((rows4 = gUnk_03000FB0 << 2) + gUnk_03000FB0) << 7) * gUnk_03000FA8);
-    dad = (gUnk_03000FAC << 2) + REG_ADDR_BG0HOFS;
+    sad = (u32)gLineScrollBuf + ((((rows4 = gLineScrollColCount << 2) + gLineScrollColCount) << 7) * gLineScrollBank);
+    dad = (gLineScrollFirstCol << 2) + REG_ADDR_BG0HOFS;
     dma->sad = sad;
     dma->dad = dad;
     if (rows4 < 0)
@@ -6089,14 +6089,14 @@ void start_dma0_line_copy(void)
     }
     dma->cnt = ((rows4 >> 2) | 0xA6600000);
     dma->cnt;
-    gUnk_03000FA8 ^= 1;
+    gLineScrollBank ^= 1;
 }
 
 /* Frees the engine block that load_engine_block allocated (the overlay code, the driver tables and
  * the text buffer that follow it). */
 void free_engine_block(void)
 {
-    heap_free(gUnk_03000FB4);
+    heap_free(gTileShiftCodeRam);
 }
 
 /* Allocates the engine block (the overlay code copied from tile_shift_copy to menu_obj_routine, then the driver
@@ -6109,7 +6109,7 @@ void load_engine_block(void)
     u32 size;
     u8 **block;
 
-    block = &gUnk_03000FB4;
+    block = &gTileShiftCodeRam;
     driverOff = (u32)menu_obj_routine - (u32)tile_shift_copy;
     textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
     size = textOff + ((u32)var_block_routine - (u32)rect_fill_routine);

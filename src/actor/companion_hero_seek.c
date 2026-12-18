@@ -252,7 +252,7 @@ void seek_hero(struct Actor *body)
         link->x = body->sprite->x;
         link->y = body->sprite->y;
         link->unkE = heroBody->sprite->unkE - 1;
-        gUnk_02000052 = 0x1000;
+        gBldAlphaShadow = 0x1000;
         body->owner = heroBody;
         heroBody->owner = body;
         heroBody->motionSpeed = body->motionSpeed;
@@ -332,7 +332,7 @@ void fall_and_release(struct Actor *body)
     }
 }
 
-/* Waits until the partner's child is gone, then sets BLDALPHA (gUnk_02000052) to an even 8/8 blend,
+/* Waits until the partner's child is gone, then sets BLDALPHA (gBldAlphaShadow) to an even 8/8 blend,
    starts the body's idle action (gActionCodes row 1 when World.unkC bit 7, the two-hero mode, is set),
    lifts the body to the focus object's y plus its data height and, while it has HP, aims it at its
    current target before moving on to update_pair_link. */
@@ -344,7 +344,7 @@ void place_at_focus_y(struct Actor *body)
 
     if ((body->owner)->child == NULL)
     {
-        gUnk_02000052 = 0x808; /* EVB 8, EVA 8 */
+        gBldAlphaShadow = 0x808; /* EVB 8, EVA 8 */
         sprite_set_action((struct SpriteObj *)body, 0, gActionCodes[(world->flagsC.byte >> 7) * 18] + ~(body->part)->slot, 0);
         spriteFlags = body->sprite->flags.byte;
         body->sprite->flags.byte = spriteFlags | 0x10;
@@ -402,7 +402,7 @@ void follow_focus_then_pose(struct Actor *body)
 }
 
 /* If the body's sprite has flag bit 3 set, it gets action 1 (code 0x40C0) and its mode is
-   cleared, slot 0x8C is set to -1, the window shadow gUnk_0200004A (WINOUT) becomes 0xC0FF,
+   cleared, slot 0x8C is set to -1, the window shadow gWinOutShadow (WINOUT) becomes 0xC0FF,
    and the body goes on to follow_focus_then_pose. */
 void hide_and_reset_slot(struct Actor *body)
 {
@@ -411,7 +411,7 @@ void hide_and_reset_slot(struct Actor *body)
         sprite_set_action((struct SpriteObj *)body, 1, 0x40C0, 0);
         body->sprite->flags.bits.mode = 0;
         set_slot_value(0x8C, -1);
-        gUnk_0200004A = 0xC0FF;
+        gWinOutShadow = 0xC0FF;
         body->state = (void (*)(struct Actor *))follow_focus_then_pose;
     }
 }

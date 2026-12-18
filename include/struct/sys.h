@@ -32,7 +32,7 @@ struct OamSlot
    double-buffered shadow OAM, system flags, sound fades and the IWRAM routine buffers. */
 struct Sys
 {
-    /* Palettes changed in the shadow (gUnk_02000080) since the last flush: bit n is palette n. */
+    /* Palettes changed in the shadow (gBgPaletteShadow) since the last flush: bit n is palette n. */
     u16 objPalDirty;
     u16 bgPalDirty;
     struct DmaQueueEntry *volatile dmaQueue;

@@ -104,8 +104,8 @@ struct NodeCopy
     u16 unk4;
 };
 
-extern struct ObjListHead gUnk_0203FFB8;
-extern struct BlockRec gUnk_0203FFA8;
+extern struct ObjListHead gObjLists;
+extern struct BlockRec gSpriteBlockRecs;
 extern u8 *gModelCtx;
 extern const u8 gHeapTagSpriteNodes[];
 
@@ -229,12 +229,12 @@ void init_node_list(struct NodeRec *node, u32 count)
     }
     (node - 1)->next = NULL;
 }
-/* The object-list routines copied into a heap block: gUnk_03000D48 is the block itself and its
- * first routine (sorts the object list, called with (head, head + 0xA14)), gUnk_03000D4C writes
- * the objects to OAM and returns the next OAM entry, gUnk_03000D50 a third routine. */
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-/* Bit i set: sprite-command handler i (gUnk_03000D58[i]) has been loaded into its own heap block. */
+/* The object-list routines copied into a heap block: gSpriteSortRoutine is the block itself and its
+ * first routine (sorts the object list, called with (head, head + 0xA14)), gSpriteEmitRoutine writes
+ * the objects to OAM and returns the next OAM entry, gSpriteThirdRoutine a third routine. */
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+/* Bit i set: sprite-command handler i (gSpriteCmdHandlers[i]) has been loaded into its own heap block. */
 /* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
  * the sprite script interpreter in gfx/line_draw.c. */
 
@@ -261,29 +261,29 @@ void fill_record_08f4(struct RecordSource *src)
 }
 
 /* Frees the routines copied into RAM for drawing objects: the object-list routine block
- * (gUnk_03000D48, with its entry points gUnk_03000D4C / gUnk_03000D50) and every loaded
- * sprite-command handler (gUnk_03000D58[i] where bit i of gUnk_03000D70 is set, its Thumb bit
+ * (gSpriteSortRoutine, with its entry points gSpriteEmitRoutine / gSpriteThirdRoutine) and every loaded
+ * sprite-command handler (gSpriteCmdHandlers[i] where bit i of gSpriteHandlerMask is set, its Thumb bit
  * removed to get the block back), then marks them all unloaded. */
 void release_timers_0908(void *arg)
 {
     s32 i;
     u32 *handler;
 
-    heap_free((void *)gUnk_03000D48);
-    gUnk_03000D48 = 0;
-    gUnk_03000D4C = 0;
-    gUnk_03000D50 = 0;
+    heap_free((void *)gSpriteSortRoutine);
+    gSpriteSortRoutine = 0;
+    gSpriteEmitRoutine = 0;
+    gSpriteThirdRoutine = 0;
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
-        if ((gUnk_03000D70 >> i) & 1)
+        if ((gSpriteHandlerMask >> i) & 1)
         {
-            handler = &gUnk_03000D58[i];
+            handler = &gSpriteCmdHandlers[i];
             *handler = *handler - THUMB_BIT;
             heap_free((void *)*handler);
             *handler = 0;
         }
     }
-    gUnk_03000D70 = 0;
+    gSpriteHandlerMask = 0;
 }
 
 /* Stores v into a byte start value and into the cursor that begins at it. */
@@ -296,8 +296,8 @@ void release_timers_0908(void *arg)
    and filled with 0x82 free nodes after the sprite buffers are set up from a3. */
 void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
 {
-    struct ObjListHead *obj = &gUnk_0203FFB8;
-    struct BlockRec *aux = &gUnk_0203FFA8;
+    struct ObjListHead *obj = &gObjLists;
+    struct BlockRec *aux = &gSpriteBlockRecs;
     s32 i;
 
     gModelCtx = (u8 *)obj;
@@ -322,7 +322,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
    else the next free palette and range; then the object's graphics are stepped into the OAM. */
 void obj_list_pass_0a8c(void)
 {
-    struct ObjListHead *list = &gUnk_0203FFB8;
+    struct ObjListHead *list = &gObjLists;
     struct ObjNode *obj = list->first;
     struct ObjNode *earlier;
     u16 rangeNext;
@@ -332,7 +332,7 @@ void obj_list_pass_0a8c(void)
     s32 rangeShared;
 
     list->unk02 = 0;
-    ((void (*)(void *, u32))gUnk_03000D50)(list->buf3C, 0x82);
+    ((void (*)(void *, u32))gSpriteThirdRoutine)(list->buf3C, 0x82);
     if (obj != NULL)
     {
         rangeNext = list->rangeEnd;

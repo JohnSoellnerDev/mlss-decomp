@@ -97,10 +97,10 @@ struct AnimFrameRec
 };
 
 
-extern u16 gUnk_02000050;
-extern u16 gUnk_02000054;
-extern u8 gUnk_03000D40;
-extern u32 gUnk_03000FB8;
+extern u16 gBldCntShadow;
+extern u16 gBldYShadow;
+extern u8 gSaveSlotCtl;
+extern u32 gTextBoxState;
 extern struct AnimTask *gCurObj;
 extern const u8 gAnimDescA[];
 extern const u8 gClassD758[];
@@ -121,7 +121,7 @@ typedef union __attribute__((packed)) { struct SceneByte b; u8 value; } SceneByt
 void init_scene_obj();
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 struct AnimGfx
 {
@@ -131,7 +131,7 @@ struct AnimGfx
     u16 vramOfs;
     u16 unkE;
     u8 unk10;
-    void *tableA; /* RAM copy of serial_routine_a .. gUnk_08000AF0 */
+    void *tableA; /* RAM copy of serial_routine_a .. gRamRoutinesRomEnd */
     void *tableB; /* RAM copy of serial_routine_b .. serial_routine_a */
 };
 
@@ -157,42 +157,42 @@ void link_window_open(u32 mode)
 }
 
 /* Frees the serial buffers set up by the save session: the var block, the flag block and the
- * anim object. Runs only while bit 0 of gUnk_03000D40 (save/session state) says they are
+ * anim object. Runs only while bit 0 of gSaveSlotCtl (save/session state) says they are
  * allocated, and clears that bit so a second call does nothing. */
 void serial_free_buffers(void)
 {
     u32 zero;
 
-    if ((gUnk_03000D40 & 1) != 0)
+    if ((gSaveSlotCtl & 1) != 0)
     {
         free_var_block();
         free_flag_block();
         anim_global_free();
         zero = 0;
-        cpu_set(&zero, &gUnk_03000D40, 0x05000001);
-        ((struct Bits40 *)&gUnk_03000D40)->lo1 = 0;
+        cpu_set(&zero, &gSaveSlotCtl, 0x05000001);
+        ((struct Bits40 *)&gSaveSlotCtl)->lo1 = 0;
     }
 }
 
-/* Sets up the anim global and the flag and variable blocks, once. Bit 0 of gUnk_03000D40 marks
+/* Sets up the anim global and the flag and variable blocks, once. Bit 0 of gSaveSlotCtl marks
  * them as allocated. */
 void serial_alloc_buffers(u32 unused)
 {
-    if ((gUnk_03000D40 & 1) == 0)
+    if ((gSaveSlotCtl & 1) == 0)
     {
         anim_global_create(1);
         alloc_flag_block();
         alloc_var_block();
-        gUnk_03000D40 |= 1;
+        gSaveSlotCtl |= 1;
     }
 }
 
 /* Reallocates the serial buffers: frees them, closes the text window first if one is open
- * (gUnk_03000FB8 set), then allocates them again. */
+ * (gTextBoxState set), then allocates them again. */
 void serial_realloc_buffers(void)
 {
     serial_free_buffers();
-    if (gUnk_03000FB8 != 0)
+    if (gTextBoxState != 0)
     {
         text_window_close();
     }
@@ -218,20 +218,20 @@ void start_scene_or_textbox(void)
     }
 }
 
-/* Link slot 0x50 is set to -1 while any key in gUnk_03000D3C (the link key mask, set by
+/* Link slot 0x50 is set to -1 while any key in gLinkKeyMask (the link key mask, set by
  * set_link_slot_mask) is held. */
 void update_link_slot(void)
 {
-    if ((gSys.keys[0].pressed & gUnk_03000D3C) != 0)
+    if ((gSys.keys[0].pressed & gLinkKeyMask) != 0)
     {
         set_slot_value(0x50, -1);
     }
 }
 
-/* Stores the link key mask (gUnk_03000D3C) that link slot 0x50 checks. */
+/* Stores the link key mask (gLinkKeyMask) that link slot 0x50 checks. */
 void set_link_slot_mask(u32 mask)
 {
-    gUnk_03000D3C = mask;
+    gLinkKeyMask = mask;
 }
 
 /* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
@@ -527,20 +527,20 @@ void set_blend_shadow(u32 unused, s32 mode, u32 elapsed, u32 total)
     switch (mode)
     {
     case 0:
-        gUnk_02000050 = 0xFF;
-        gUnk_02000054 = 0x10 - (s32)(elapsed << 4) / (s32)total;
+        gBldCntShadow = 0xFF;
+        gBldYShadow = 0x10 - (s32)(elapsed << 4) / (s32)total;
         break;
     case 1:
-        gUnk_02000050 = 0xFF;
-        gUnk_02000054 = (s32)(elapsed << 4) / (s32)total;
+        gBldCntShadow = 0xFF;
+        gBldYShadow = (s32)(elapsed << 4) / (s32)total;
         break;
     case 2:
-        gUnk_02000050 = 0xBF;
-        gUnk_02000054 = 0x10 - (s32)(elapsed << 4) / (s32)total;
+        gBldCntShadow = 0xBF;
+        gBldYShadow = 0x10 - (s32)(elapsed << 4) / (s32)total;
         break;
     case 3:
-        gUnk_02000050 = 0xBF;
-        gUnk_02000054 = (s32)(elapsed << 4) / (s32)total;
+        gBldCntShadow = 0xBF;
+        gBldYShadow = (s32)(elapsed << 4) / (s32)total;
         break;
     }
 }
@@ -784,7 +784,7 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
     task->unk18 = gTimerDesc;
     glyphs = heap_alloc(read_varlen_plus1((u8 *)gFontGlyphParts), 1, gHeapTagAnimTask, 0);
     task->unk1C = glyphs;
-    gUnk_03000C84(gFontGlyphParts, glyphs);
+    gRamDecompressRoutine(gFontGlyphParts, glyphs);
     task->unk20 = 0;
     task->filler22[0] = 0;
     task->filler22[1] = 0;
@@ -830,7 +830,7 @@ struct AnimGfx *anim_load_gfx(struct AnimGfx *obj, u16 vramOfs, u16 b, u8 c)
     obj->gfxHalf = obj->gfx + 0x5000;
     obj->buf8 = heap_alloc(0x280, 0, gHeapTagAnimGfxMid, 1);
     {
-        u32 size = gUnk_08000AF0 - serial_routine_a;
+        u32 size = gRamRoutinesRomEnd - serial_routine_a;
         buf = heap_alloc(size, 0, gHeapTagAnimTableA, 0);
         obj->tableA = buf;
         size >>= 2;

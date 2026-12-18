@@ -39,7 +39,7 @@ struct Obj
     u8 filler5C[0x64 - 0x5C];
     void *unk64;
 };
-extern u32 gUnk_03001028;
+extern u32 gLerpRandSeed;
 
 /* Linear interpolation between from and to in steps: returns from + (to - from) * step / steps, with
    steps at least 1 and step clamped to 0..steps. */
@@ -96,7 +96,7 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     return second + first + start;
 }
 
-/* Pseudo-random value from the game's LCG (gUnk_03001028 is its seed), scaled by the
+/* Pseudo-random value from the game's LCG (gLerpRandSeed is its seed), scaled by the
    IWRAM math routine: returns a value starting at lo, spread over about span. */
 u32 rand_scaled(u32 lo, u32 span)
 {
@@ -105,8 +105,8 @@ u32 rand_scaled(u32 lo, u32 span)
     u32 last;
     u32 (*scale)(u32, u32, u32);
 
-    seed = gUnk_03001028 * 0x41c64e6d + 0x3039;
-    gUnk_03001028 = seed;
+    seed = gLerpRandSeed * 0x41c64e6d + 0x3039;
+    gLerpRandSeed = seed;
     scale = MATH_ROUTINE(u32 (*)(u32, u32, u32), iwram_math_08199424);
     rnd = (seed & 0x7fffffff) >> 16;
     last = lo - 1;

@@ -35,9 +35,9 @@ struct ActiveMgr
 
 extern struct ActiveMgr *gModelCtx;
 extern const s16 gOffsetRows[];
-extern u8 gUnk_02000420[];
-extern const u8 gUnk_083BA8A0[];
-extern const u8 gUnk_083BA8AC[];
+extern u8 gObjPalette13Shadow[];
+extern const u8 gModelPartWidthTable[];
+extern const u8 gModelPartHeightTable[];
 
 /* The pose an actor shows (obj->pose): its frame-box scale and which frame table it uses. */
 struct FramePose
@@ -76,8 +76,8 @@ void part_set_screen_position(struct PartObj *obj, s32 x, s32 y)
     s32 xMask;
     s32 yMask;
 
-    w = gUnk_083BA8A0[(obj->unk2 >> 14) + ((obj->unk0 >> 14) << 2)];
-    h = gUnk_083BA8AC[(obj->unk2 >> 14) + ((obj->unk0 >> 14) << 2)];
+    w = gModelPartWidthTable[(obj->unk2 >> 14) + ((obj->unk0 >> 14) << 2)];
+    h = gModelPartHeightTable[(obj->unk2 >> 14) + ((obj->unk0 >> 14) << 2)];
     if (x < -w || x > 0xEF || y < -h || y > 0x9F)
     {
         obj->unk6 = 1;
@@ -253,7 +253,7 @@ s32 find_frame_entry(struct FrameObj *obj, s32 index)
     return -1;
 }
 
-extern u8 gUnk_02000280[];
+extern u8 gObjPaletteShadow[];
 void refresh_sprite_state(void)
 {
     s32 i;
@@ -274,7 +274,7 @@ void refresh_sprite_state(void)
         if (i >= 1 && i <= 12)
         {
             gModelCtx->palSlots[i] = gModelCtx->unk26;
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gUnk_02000280 + i * 0x20, 0x20);
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow, gObjPaletteShadow + i * 0x20, 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->head; obj != NULL; obj = obj->next)
                 if (!(obj->flags12 & 0x20) && (obj->unk14 & 0x2000))
@@ -291,17 +291,17 @@ void refresh_sprite_state(void)
             }
         }
         gModelCtx->unk26 = gModelCtx->unk24;
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gUnk_02000280 + 13 * 0x20, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gObjPaletteShadow + 13 * 0x20, 0x20);
         gSys.objPalDirty |= 0x2000;
     }
 }
 
 /* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf + 0x3C90) into
-   gUnk_02000420, clears the pending palette key (unk26) and sets the refresh bit in gWorld[0xC], which
+   gObjPalette13Shadow, clears the pending palette key (unk26) and sets the refresh bit in gWorld[0xC], which
    refresh_sprite_state acts on. */
 void sprite_refresh_display(void)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000420, gWorkBuf + 0x3C90, 0x20);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow, gWorkBuf + 0x3C90, 0x20);
     gModelCtx->unk26 = 0xFFFF;
     ((u8 *)gWorld)[0xC] |= 1;
 }

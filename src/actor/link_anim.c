@@ -69,16 +69,16 @@ struct LinkBlock
 
 // While link_actor_pair_start holds both heroes (until unlink_actor_pair): the states of hero
 // A and hero B, the states of their child chains (16 each), and how many of those are saved.
-extern void *gUnk_03000ED4;
-extern void *gUnk_03000ED8;
-extern void *gUnk_03000EDC[];
-extern void *gUnk_03000F1C[];
-extern u8 gUnk_03000F5C;
-extern u8 gUnk_03000F5D;
+extern void *gBodyACallbackSave;
+extern void *gBodyBCallbackSave;
+extern void *gChildCallbackStackA[];
+extern void *gChildCallbackStackB[];
+extern u8 gChildCallbackCountA;
+extern u8 gChildCallbackCountB;
 // Per shot: OAM affine PA/PD and PB/-PC bases of its impact sprite
 // (see ramp_values_then_remove).
-extern s16 gUnk_03000EC8[];
-extern s16 gUnk_03000ECC[];
+extern s16 gShotDirCos[];
+extern s16 gShotDirSin[];
 
 static inline struct SpriteNode *alloc_node_at(struct Actor *obj)
 {
@@ -113,14 +113,14 @@ void link_actor_pair_start(struct Actor *obj)
         bodyB = &heroB->body;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroA)->flags)->bit7 = 0;
         ((struct ByteBit7 *)&((struct LinkBlock *)heroB)->flags)->bit7 = 0;
-        gUnk_03000ED4 = bodyA->state;
-        gUnk_03000ED8 = bodyB->state;
+        gBodyACallbackSave = bodyA->state;
+        gBodyBCallbackSave = bodyB->state;
         bodyA->sprite->flags.bits.bit4 = 1;
         bodyB->sprite->flags.bits.bit4 = 1;
         bodyA->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
         bodyB->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
-        gUnk_03000F5C = 0;
-        gUnk_03000F5D = 0;
+        gChildCallbackCountA = 0;
+        gChildCallbackCountB = 0;
 
         child = bodyA->child;
         if (child != NULL)
@@ -128,7 +128,7 @@ void link_actor_pair_start(struct Actor *obj)
             do
             {
                 child->sprite->flags.bits.bit4 = 1;
-                gUnk_03000EDC[gUnk_03000F5C++] = child->state;
+                gChildCallbackStackA[gChildCallbackCountA++] = child->state;
                 child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
             } while (child != NULL);
@@ -140,7 +140,7 @@ void link_actor_pair_start(struct Actor *obj)
             do
             {
                 child->sprite->flags.bits.bit4 = 1;
-                gUnk_03000F1C[gUnk_03000F5D++] = child->state;
+                gChildCallbackStackB[gChildCallbackCountB++] = child->state;
                 child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))actor_link_anim_steps;
                 child = child->child;
             } while (child != NULL);
@@ -200,7 +200,7 @@ static inline void attach_sprite(struct Actor *child, struct SpriteNode **list)
 
 // Counts down to the attack (sound 0x54 every 10 frames). Then fires two linked shots,
 // one at each hero: two 0x4026 muzzle parts, and two 0x4025 shots with an 11-node
-// trail each, whose targets go into gUnk_03000EB0/EB8/EC0; param9C (PairShotPattern)
+// trail each, whose targets go into gPairShotTargetX/EB8/EC0; param9C (PairShotPattern)
 // picks which shots fly past their hero instead of hitting.
 void countdown_spawn_pair_link(struct Actor *obj)
 {
@@ -255,36 +255,36 @@ void countdown_spawn_pair_link(struct Actor *obj)
         switch (obj->param9C)
         {
         case PAIR_SHOT_PAST_A:
-            gUnk_03000EB0[0] = -0x1000;
-            gUnk_03000EB8[0] = edgeYA;
-            gUnk_03000EC0[0] = 0x800;
-            gUnk_03000EB0[1] = heroB->part->targetX;
-            gUnk_03000EB8[1] = heroB->part->targetY;
-            gUnk_03000EC0[1] = heroB->part->targetH;
+            gPairShotTargetX[0] = -0x1000;
+            gPairShotTargetY[0] = edgeYA;
+            gPairShotTargetH[0] = 0x800;
+            gPairShotTargetX[1] = heroB->part->targetX;
+            gPairShotTargetY[1] = heroB->part->targetY;
+            gPairShotTargetH[1] = heroB->part->targetH;
             break;
         case PAIR_SHOT_PAST_B:
-            gUnk_03000EB0[0] = heroA->part->targetX;
-            gUnk_03000EB8[0] = heroA->part->targetY;
-            gUnk_03000EC0[0] = heroA->part->targetH;
-            gUnk_03000EB0[1] = -0x1000;
-            gUnk_03000EB8[1] = edgeYB;
-            gUnk_03000EC0[1] = 0x1000;
+            gPairShotTargetX[0] = heroA->part->targetX;
+            gPairShotTargetY[0] = heroA->part->targetY;
+            gPairShotTargetH[0] = heroA->part->targetH;
+            gPairShotTargetX[1] = -0x1000;
+            gPairShotTargetY[1] = edgeYB;
+            gPairShotTargetH[1] = 0x1000;
             break;
         case PAIR_SHOT_PAST_BOTH:
-            gUnk_03000EB0[0] = -0x1000;
-            gUnk_03000EB8[0] = edgeYA;
-            gUnk_03000EC0[0] = 0x800;
-            gUnk_03000EB0[1] = -0x1000;
-            gUnk_03000EB8[1] = edgeYB;
-            gUnk_03000EC0[1] = 0x1000;
+            gPairShotTargetX[0] = -0x1000;
+            gPairShotTargetY[0] = edgeYA;
+            gPairShotTargetH[0] = 0x800;
+            gPairShotTargetX[1] = -0x1000;
+            gPairShotTargetY[1] = edgeYB;
+            gPairShotTargetH[1] = 0x1000;
             break;
         default:
-            gUnk_03000EB0[0] = heroA->part->targetX;
-            gUnk_03000EB8[0] = heroA->part->targetY;
-            gUnk_03000EC0[0] = heroA->part->targetH;
-            gUnk_03000EB0[1] = heroB->part->targetX;
-            gUnk_03000EB8[1] = heroB->part->targetY;
-            gUnk_03000EC0[1] = heroB->part->targetH;
+            gPairShotTargetX[0] = heroA->part->targetX;
+            gPairShotTargetY[0] = heroA->part->targetY;
+            gPairShotTargetH[0] = heroA->part->targetH;
+            gPairShotTargetX[1] = heroB->part->targetX;
+            gPairShotTargetY[1] = heroB->part->targetY;
+            gPairShotTargetH[1] = heroB->part->targetH;
             break;
         }
 
@@ -336,10 +336,10 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotB->paramA0 = obj->param9C;
         shotB->state = (void (*)(struct Actor *))spawn_child_4025_adopt;
 
-        gUnk_03000EC8[1] = 0;
-        gUnk_03000EC8[0] = 0;
-        gUnk_03000ECC[1] = 0;
-        gUnk_03000ECC[0] = 0;
+        gShotDirCos[1] = 0;
+        gShotDirCos[0] = 0;
+        gShotDirSin[1] = 0;
+        gShotDirSin[0] = 0;
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))timer2_anim_d;
     }
 }
@@ -374,11 +374,11 @@ struct EntryBit4
     u8 high3 : 3;
 };
 
-extern u8 gUnk_03000ED0;
-extern u32 gUnk_03000F6C;
-extern u8 gUnk_03000F68;
-extern struct LinkShot *gUnk_03000F60;
-extern u32 gUnk_03000F64;
+extern u8 gModeCounter;
+extern u32 gSpotSide;
+extern u8 gPartnerSlotIndex;
+extern struct LinkShot *gLinkShotTarget;
+extern u32 gPartnerShotPtr;
 extern s32 gLinkOffsetX[];
 extern s32 gLinkOffsetH[];
 
@@ -413,23 +413,23 @@ void unlink_actor_pair(struct LinkShot *shot)
     bodyB = (struct LinkShot *)((u8 *)((struct LinkShot *)gWorld->slots[HERO_SLOT_B]) + 8);
     if (bodyA->callback == actor_link_anim_steps)
     {
-        bodyA->callback = gUnk_03000ED4;
+        bodyA->callback = gBodyACallbackSave;
         ((struct EntryBit4 *)&bodyA->entry->flags)->bit4 = 0;
     }
     if (bodyB->callback == actor_link_anim_steps)
     {
-        bodyB->callback = gUnk_03000ED8;
+        bodyB->callback = gBodyBCallbackSave;
         ((struct EntryBit4 *)&bodyB->entry->flags)->bit4 = 0;
     }
-    gUnk_03000F5C = zero;
-    gUnk_03000F5D = zero;
+    gChildCallbackCountA = zero;
+    gChildCallbackCountB = zero;
     child = bodyA->child;
     while (child != 0)
     {
         if (child->callback == actor_link_anim_steps)
         {
             ((struct EntryBit4 *)&child->entry->flags)->bit4 = 0;
-            child->callback = gUnk_03000EDC[gUnk_03000F5C++];
+            child->callback = gChildCallbackStackA[gChildCallbackCountA++];
         }
         child = child->child;
     }
@@ -439,7 +439,7 @@ void unlink_actor_pair(struct LinkShot *shot)
         if (child->callback == actor_link_anim_steps)
         {
             ((struct EntryBit4 *)&child->entry->flags)->bit4 = 0;
-            child->callback = gUnk_03000F1C[gUnk_03000F5D++];
+            child->callback = gChildCallbackStackB[gChildCallbackCountB++];
         }
         child = child->child;
     }
@@ -461,8 +461,8 @@ void spawn_child_4025_adopt(struct LinkShot *obj)
     update_positions_to_target(obj);
     parent = obj->mainObj;
     parentBody = (struct LinkShot *)&parent->body;
-    hitCheck = (struct LinkShot *)obj_spawn((struct PoolObj *)parent, 0x4025, gUnk_03000EB0[obj->mode] / 0x100, gUnk_03000EB8[obj->mode] / 0x100,
-                         gUnk_03000EC0[obj->mode] / 0x100, 0, 1);
+    hitCheck = (struct LinkShot *)obj_spawn((struct PoolObj *)parent, 0x4025, gPairShotTargetX[obj->mode] / 0x100, gPairShotTargetY[obj->mode] / 0x100,
+                         gPairShotTargetH[obj->mode] / 0x100, 0, 1);
     sprite_set_action((struct SpriteObj *)hitCheck, 1, 0, 0);
     hitCheck->unk74 = 0xFF;
     {
@@ -513,8 +513,8 @@ static inline s32 scale_by_18(s32 h)
 
 /* State of a pair shot after it hit: keeps moving it on and counts its timer down; over the last
  * 18 frames it shrinks the impact sprite to nothing by writing its OAM affine matrix (in the
- * current half of the shadow OAM at gSys + 0x80) as the shot's base matrix (gUnk_03000EC8:
- * PA/PD, gUnk_03000ECC: PB/-PC) times 18 / timer, and releases the shot on its last frame. */
+ * current half of the shadow OAM at gSys + 0x80) as the shot's base matrix (gShotDirCos:
+ * PA/PD, gShotDirSin: PB/-PC) times 18 / timer, and releases the shot on its last frame. */
 void ramp_values_then_remove(struct LinkShot *obj)
 {
     s32 left;
@@ -529,8 +529,8 @@ void ramp_values_then_remove(struct LinkShot *obj)
     obj->timer = left;
     if ((s16)left <= 18)
     {
-        pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gUnk_03000EC8[obj->mode]), (s16)obj->timer);
-        pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gUnk_03000ECC[obj->mode]), (s16)obj->timer);
+        pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gShotDirCos[obj->mode]), (s16)obj->timer);
+        pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale_by_18(gShotDirSin[obj->mode]), (s16)obj->timer);
         /* gSys[0x888] bit 3 picks the shadow OAM half; each affine group is 0x20 bytes */
         bufOffset = gSys.oamBank << 10;
         oam = (u16 *)(((u8 *)&gSys) + 0x80 + bufOffset + (((u32)obj->desc->order << 27) >> 22));
@@ -602,8 +602,8 @@ count_down:
         obj_release((struct PoolObj *)obj);
 }
 
-/* Aims a pair shot at its target (gUnk_03000EB0/EB8/EC0, 1/256 px, indexed by mode): stores the unit
- * direction to it (cos and sin scaled by 256) in gUnk_03000EC8/ECC and in the shot's affine group in
+/* Aims a pair shot at its target (gPairShotTargetX/EB8/EC0, 1/256 px, indexed by mode): stores the unit
+ * direction to it (cos and sin scaled by 256) in gShotDirCos/ECC and in the shot's affine group in
  * the shadow OAM, then spreads the shot's path nodes evenly along the line to the target. A node
  * left of the screen edge (x < -8 px) is parked at x = 0x10000. The return value is never set. */
 s32 update_positions_to_target(struct LinkShot *obj)
@@ -633,15 +633,15 @@ s32 update_positions_to_target(struct LinkShot *obj)
     fromH = obj->unk8C / 0x100;
     if (obj->child != NULL)
     {
-        toX = gUnk_03000EB0[obj->mode] / 0x100;
-        toY = gUnk_03000EB8[obj->mode] / 0x100;
-        toH = gUnk_03000EC0[obj->mode] / 0x100;
+        toX = gPairShotTargetX[obj->mode] / 0x100;
+        toY = gPairShotTargetY[obj->mode] / 0x100;
+        toH = gPairShotTargetH[obj->mode] / 0x100;
     }
     else
     {
-        toX = gUnk_03000EB0[obj->mode] / 0x100;
-        toY = gUnk_03000EB8[obj->mode] / 0x100;
-        toH = gUnk_03000EC0[obj->mode] / 0x100;
+        toX = gPairShotTargetX[obj->mode] / 0x100;
+        toY = gPairShotTargetY[obj->mode] / 0x100;
+        toH = gPairShotTargetH[obj->mode] / 0x100;
     }
     offset_three_words_camera(&fromX, &fromY, &fromH, 0);
     offset_three_words_camera(&toX, &toY, &toH, 0);
@@ -650,8 +650,8 @@ s32 update_positions_to_target(struct LinkShot *obj)
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, dist);
     sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, dist);
-    gUnk_03000EC8[obj->mode] = cosScaled;
-    gUnk_03000ECC[obj->mode] = sinScaled;
+    gShotDirCos[obj->mode] = cosScaled;
+    gShotDirSin[obj->mode] = sinScaled;
     oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (((u32)obj->desc->order << 27) >> 22));
     (void)*(volatile u16 *)&oam[3];
     oam[3] = cosScaled;
@@ -667,9 +667,9 @@ s32 update_positions_to_target(struct LinkShot *obj)
     startY = obj->unk88;
     startH = obj->unk8C;
     {
-        s32 endX = gUnk_03000EB0[obj->mode];
-        s32 endY = gUnk_03000EB8[obj->mode];
-        s32 endH = gUnk_03000EC0[obj->mode];
+        s32 endX = gPairShotTargetX[obj->mode];
+        s32 endY = gPairShotTargetY[obj->mode];
+        s32 endH = gPairShotTargetH[obj->mode];
         s32 ofsX = endX - startX;
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
@@ -955,7 +955,7 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
 
 /* Starts a link shot from obj: once the shot is in the list (lookup_slot), it's removed from the
    previous shot's children, placed at the main object's position and aimed at a sprite picked at
-   random from the other slots (gUnk_03000F60). Its callback flies it there. */
+   random from the other slots (gLinkShotTarget). Its callback flies it there. */
 u32 slot_place_and_move(struct LinkShot *obj, u32 other)
 {
     s32 speed = 0x200;
@@ -982,11 +982,11 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
     found = lookup_slot(obj, (struct Actor *)other);
     if (found != 0)
         return found;
-    gUnk_03000F64 = other;
+    gPartnerShotPtr = other;
     if (((struct LinkShot *)other)->mainObj->slot == -1)
-        gUnk_03000F68 = found;
+        gPartnerSlotIndex = found;
     else
-        gUnk_03000F68 = 1;
+        gPartnerSlotIndex = 1;
     child = (struct LinkShot *)obj->mainObj->body.child;
     posX = &obj->unk84;
     posY = &obj->unk88;
@@ -1004,7 +1004,7 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
     effect_spawn_at(0x2A6E, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     rnd = mt19937_next();
     pick = rnd & 3;
-    gUnk_03000F60 = 0;
+    gLinkShotTarget = 0;
     walk = obj->mainObj->link;
     slotBase = obj->mainObj->slot;
     for (i = 0; i < pick + 1; i++)
@@ -1016,7 +1016,7 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
             walkActive = walk->hp;
         } while (walkActive == 0 || walkSlot == slotBase + 1);
     }
-    gUnk_03000F60 = (struct LinkShot *)&walk->body;
+    gLinkShotTarget = (struct LinkShot *)&walk->body;
     idx = ((u32)(walkSlot - slotBase) << 24) >> 22;
     part = obj->mainObj;
     *posX = part->targetX + (gLinkOffsetX[idx >> 2] << 8);
@@ -1033,7 +1033,7 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
 }
 
 /*
- * Each frame of the shot's flight (slot_place_and_move aimed it at gUnk_03000F60): leaves trail
+ * Each frame of the shot's flight (slot_place_and_move aimed it at gLinkShotTarget): leaves trail
  * effect 0x2A86 every 8 frames and spins the sprite. When the move ends it hits the target
  * (resolve_contact_action, code 0x13 or 0x12 depending on the shooter's slot), plays sound 0xCC,
  * spawns impact effect 0x2A76 and removes itself.
@@ -1052,10 +1052,10 @@ void set_pose_halfword_and_link(struct LinkShot *obj)
     obj->entry->rotation += 0x1200;
     if (obj->target == 0)
     {
-        shooter = (u8 *)gWorld->slots[gUnk_03000F68 + 6] + 8;
-        if (gUnk_03000F60 != NULL)
+        shooter = (u8 *)gWorld->slots[gPartnerSlotIndex + 6] + 8;
+        if (gLinkShotTarget != NULL)
         {
-            target = gUnk_03000F60;
+            target = gLinkShotTarget;
             resolve_contact_action((struct PartnerObj *)shooter, (struct PartnerObj *)target, target->unk10 / 0x100, target->unk18 / 0x100,
                                    (((struct LinkShot *)shooter)->mainObj->slot != -1) ? 0x13 : 0x12);
         }
@@ -1068,7 +1068,7 @@ void set_pose_halfword_and_link(struct LinkShot *obj)
 /*
  * Once the current animation ends (entry flag 8): action 0x10, sound 0x114 and effect 0x2A94, then
  * spawns object 0x4028 16 px left of, 2 px behind and 64 px above this one as its first child. The
- * child moves (speed 0x300) to one of two spots picked at random; the pick stays in gUnk_03000F6C
+ * child moves (speed 0x300) to one of two spots picked at random; the pick stays in gSpotSide
  * (0: 120,128 / 1: 112,96, both at height 40) and chooses the animations that follow.
  */
 void set_anim_10_spawn_child_random(struct LinkShot *obj)
@@ -1094,7 +1094,7 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
         child->unk6C = obj->unk6C;
         child->owner = obj->owner;
         side = mt19937_next() & 1;
-        gUnk_03000F6C = side;
+        gSpotSide = side;
         if (side == 0)
         {
             child->unk84 = 0x7800;
@@ -1118,7 +1118,7 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
 /*
  * Once the object has lost its target (target == 0): plays effect 0x2A9D at its position,
  * switches to action 0 (sprite 0x4029) and clears its callback. Sets its height to 0x1800 (the
- * same on both sides of the gUnk_03000F6C spot check), sets the global gUnk_03000ED0 (a mode
+ * same on both sides of the gSpotSide spot check), sets the global gModeCounter (a mode
  * counter, see mode_counter_tick) to 1 and plays slot 0x55.
  */
 void finish_when_no_target(struct LinkShot *obj)
@@ -1129,12 +1129,12 @@ void finish_when_no_target(struct LinkShot *obj)
         sprite_set_action((struct SpriteObj *)obj, 0, 0x4029, 0);
         ((struct Flags79Bit0 *)&obj->flags79)->bit0 = 0;
         obj->flags78 = (obj->flags78 & 0x1F) | 0x20;
-        if (gUnk_03000F6C == 0)
+        if (gSpotSide == 0)
             obj->unk18 = 0x1800;
         else
             obj->unk18 = 0x1800;
         obj->callback = 0;
-        gUnk_03000ED0 = 1;
+        gModeCounter = 1;
         set_slot_value(0x55, -1);
     }
 }
@@ -1184,7 +1184,7 @@ void toggle_mode_until_timer_done(struct LinkShot *obj)
 /*
  * Spawns object 0x4059 16 px left of, 4 px behind and 56 px above this one as its first child and
  * sends it (speed 0x400) to the ground at spot `phase` of a line of spots from (64, 80) px, each
- * 4.8 px further left and 11.2 px further down; on side 1 (gUnk_03000F6C) the line runs backwards
+ * 4.8 px further left and 11.2 px further down; on side 1 (gSpotSide) the line runs backwards
  * (5 - phase). On arrival the child plays action 1 (start_anim1_if_no_target).
  */
 void spawn_child_4059_moving(struct LinkShot *obj)
@@ -1197,7 +1197,7 @@ void spawn_child_4059_moving(struct LinkShot *obj)
     struct LinkShot *child;
 
     spot = obj->phase;
-    if (gUnk_03000F6C != 0)
+    if (gSpotSide != 0)
     {
         spot = 5 - spot;
     }
@@ -1272,7 +1272,7 @@ void start_child_at_main(struct LinkShot *obj)
 
 /* After `timer` more animation loops at the owner's main object: leaves the active object list,
  * goes back to action 0 and flies (speed 0x300) back to the side spot it came from, 24 px up
- * (side gUnk_03000F6C: 0 = (120, 128) px, 1 = (112, 96) px); end_without_target waits for the arrival. */
+ * (side gSpotSide: 0 = (120, 128) px, 1 = (112, 96) px); end_without_target waits for the arrival. */
 void timer_reset_pos_and_cb(struct LinkShot *obj)
 {
     if (obj->entry->flags & 8)
@@ -1282,7 +1282,7 @@ void timer_reset_pos_and_cb(struct LinkShot *obj)
         {
             obj_list_remove((struct SpriteObj *)obj);
             sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
-            if (gUnk_03000F6C == 0)
+            if (gSpotSide == 0)
             {
                 obj->unk84 = 0x7800;
                 obj->unk88 = 0x8000;
@@ -1334,16 +1334,16 @@ void start_timer_anim4(struct LinkShot *obj)
     }
 }
 
-/* While the object's mode is set, advances the mode counter gUnk_03000ED0: mode 1 resets it to 0,
+/* While the object's mode is set, advances the mode counter gModeCounter: mode 1 resets it to 0,
    any other mode counts it up. Then the object's callback is cleared. */
 void mode_counter_tick(struct LinkShot *obj)
 {
     if (obj->mode != 0)
     {
         if (obj->mode == 1)
-            gUnk_03000ED0 = 0;
+            gModeCounter = 0;
         else
-            gUnk_03000ED0++;
+            gModeCounter++;
         obj->callback = 0;
     }
 }
@@ -1370,11 +1370,11 @@ void set_cb_if_no_target(struct LinkShot *obj)
     }
 }
 
-/* Picks the animation by the side gUnk_03000F6C (chosen at random): action 2 on side 0, action 7 on
+/* Picks the animation by the side gSpotSide (chosen at random): action 2 on side 0, action 7 on
  * side 1, both with sprite 0x4029. Then set_anim_3_or_8 runs as the callback. */
 void set_anim_by_alt_flag(struct LinkShot *obj)
 {
-    if (gUnk_03000F6C == 0)
+    if (gSpotSide == 0)
         sprite_set_action((struct SpriteObj *)obj, 2, 0x4029, 0);
     else
         sprite_set_action((struct SpriteObj *)obj, 7, 0x4029, 0);
@@ -1674,7 +1674,7 @@ u32 check_and_place(struct LinkShot *obj, struct Actor *slot)
     return -1;
 }
 
-/* Plays effect 0x2AA6 at the child's position, releases the child, clears the object's callback, plays slot 0x55 off, and clears the mode counter gUnk_03000ED0 (see mode_counter_tick). */
+/* Plays effect 0x2AA6 at the child's position, releases the child, clears the object's callback, plays slot 0x55 off, and clears the mode counter gModeCounter (see mode_counter_tick). */
 void place_child_and_clear(struct LinkShot *obj)
 {
     struct LinkShot *child = obj->child;
@@ -1683,7 +1683,7 @@ void place_child_and_clear(struct LinkShot *obj)
     obj_release((struct PoolObj *)obj->child);
     obj->callback = NULL;
     set_slot_value(0x55, -1);
-    gUnk_03000ED0 = 0;
+    gModeCounter = 0;
 }
 
 /* Releases the sprite object when its entry has flag 8 (active); otherwise leaves it alone. */
@@ -1696,13 +1696,13 @@ void remove_if_active(struct LinkShot *obj)
 }
 
 /* If the sprite's entry has flag 8, start its animation for the side picked at random
- * (gUnk_03000F6C: 0 gives animation 3, 1 gives animation 8), with a 6-frame timer after which
+ * (gSpotSide: 0 gives animation 3, 1 gives animation 8), with a 6-frame timer after which
  * timer_anim_5_or_9 chooses the next animation. */
 void set_anim_3_or_8(struct LinkShot *obj)
 {
     if (obj->entry->flags & 8)
     {
-        if (gUnk_03000F6C == 0)
+        if (gSpotSide == 0)
         {
             sprite_set_action((struct SpriteObj *)obj, 3, 0x4029, 0);
         }
@@ -1823,7 +1823,7 @@ void random_anim_by_mode(struct LinkShot *obj)
 }
 
 /* While the sprite's entry has flag 8 set, counts its timer down; when it runs out, switches the
-   sprite to animation 9 if the side picked at random (gUnk_03000F6C, 0 or 1) is 1, else to animation 5,
+   sprite to animation 9 if the side picked at random (gSpotSide, 0 or 1) is 1, else to animation 5,
    and hands over to anim_d_flagged. */
 void timer_anim_5_or_9(struct LinkShot *obj)
 {
@@ -1835,7 +1835,7 @@ void timer_anim_5_or_9(struct LinkShot *obj)
         obj->timer = timer;
         if ((timer << 16) <= 0)
         {
-            if (gUnk_03000F6C == 0)
+            if (gSpotSide == 0)
             {
                 sprite_set_action((struct SpriteObj *)obj, 5, 0x4029, 0);
             }
@@ -1886,12 +1886,12 @@ void anim_d_flagged(struct LinkShot *obj)
 void anim0_count(struct LinkShot *obj)
 {
     /* Once the entry's active flag is set, plays sprite action 0 and clears the callback.
-       Also bumps the mode counter gUnk_03000ED0 (see mode_counter_tick). */
+       Also bumps the mode counter gModeCounter (see mode_counter_tick). */
     if (obj->entry->flags & 8)
     {
         sprite_set_action((struct SpriteObj *)obj, 0, 0, 0);
         obj->callback = NULL;
-        gUnk_03000ED0++;
+        gModeCounter++;
     }
 }
 
@@ -1909,7 +1909,7 @@ void start_phase_anim_d(struct LinkShot *obj)
  * Callback of the phase animation (anim 0xD). phaseTimer counts down; each time it runs out, a moving
  * child is spawned, the sound slot 0x86 is set and phase advances. After the sixth phase a sprite
  * with entry flag 8 switches to toggle_mode_until_timer_done, using anim 0xA or 6 by the side in
- * gUnk_03000F6C.
+ * gSpotSide.
  */
 void phase_step(struct LinkShot *obj)
 {
@@ -1929,7 +1929,7 @@ void phase_step(struct LinkShot *obj)
         {
             if (obj->entry->flags & 8)
             {
-                if (gUnk_03000F6C == 0)
+                if (gSpotSide == 0)
                 {
                     sprite_set_action((struct SpriteObj *)obj, 6, 0x4029, 0);
                 }

@@ -19,7 +19,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern const u8 gObjTaskHandler[];
 extern const u8 gOwnerStateTag[];
 
@@ -43,7 +43,7 @@ struct ObjTask
 
 /* Sets up an object task (the counterpart of free_task_state): inserts it into the task list, gives
    it gObjTaskHandler and a zeroed 0x17A0-byte state block, points the text tables at
-   gUnk_03000FC0 + 0x55C at their second set and clears its two object parts and its slot table. */
+   gSaveData + 0x55C at their second set and clears its two object parts and its slot table. */
 struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u8 *data)
 {
     u8 *state;
@@ -58,7 +58,7 @@ struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u8 *data)
     state = heap_alloc_raw(1, size, gOwnerStateTag);
     task->state = state;
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, state, size);
-    text = gUnk_03000FC0;
+    text = gSaveData;
     *(u32 *)(text + 0x55C) = gTextExtraFlagPtrs[1];
     *(u32 *)(text + 0x560) = gTextCountPtrs[1];
     *(u32 *)(text + 0x564) = gTextKindPtrs[1];
@@ -77,7 +77,7 @@ struct ObjTask *owner_init_state(struct ObjTask *task, u8 prio, u8 *data)
 }
 
 /* Tears down a task set up by owner_init_state: releases its two object parts, frees its slot table
-   and its state block, points the text tables at gUnk_03000FC0 + 0x55C back at their first set
+   and its state block, points the text tables at gSaveData + 0x55C back at their first set
    (owner_init_state picks the second) and removes the task (task_remove with `kind`). */
 void free_task_state(struct ObjTask *task, u32 kind)
 {
@@ -111,7 +111,7 @@ void free_task_state(struct ObjTask *task, u32 kind)
         task->state = NULL;
     }
     task->unk30 = 0;
-    text = gUnk_03000FC0;
+    text = gSaveData;
     *(u32 *)(text + 0x55C) = gTextExtraFlagPtrs[0];
     *(u32 *)(text + 0x560) = gTextCountPtrs[0];
     *(u32 *)(text + 0x564) = gTextKindPtrs[0];

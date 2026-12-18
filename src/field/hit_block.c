@@ -150,9 +150,9 @@ struct ObjInitS
 /* the object's pending sprite (ObjInitS.unk34C), built in the background and swapped in later */
 #define OBJ_PENDING_SPRITE(obj) (*(struct SpriteObj **)((obj) + 0x34C))
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 /* the game's flags (test_flag, set_flag) */
-#define GAME_FLAGS (gUnk_03000FC0 + 0x38C)
+#define GAME_FLAGS (gSaveData + 0x38C)
 /* game flag set once the map's hit block `id` has been hit */
 #define BLOCK_HIT_FLAG(id) ((u16)((id) + 0x1360))
 extern const u16 gSpriteSelectAnimTable[];

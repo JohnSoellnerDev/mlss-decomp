@@ -110,7 +110,7 @@ struct LayerTileTask
 };
 
 extern struct ModelCtx *gModelCtx;
-extern u8 gUnk_02000280[];         /* OBJ palette shadow: 16 palettes of 0x20 bytes */
+extern u8 gObjPaletteShadow[];         /* OBJ palette shadow: 16 palettes of 0x20 bytes */
 
 static inline void push_sprite_node(struct Actor *child)
 {
@@ -763,8 +763,8 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     palette += entry;
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     archiveEntry = gTileHalfTable[gSys.linkMode != 0 ? picture + 1 : picture];
-    src = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (archiveEntry << 2));
-    copy(src, gUnk_02000280 + (palette << 5), 0x20);
+    src = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (archiveEntry << 2));
+    copy(src, gObjPaletteShadow + (palette << 5), 0x20);
     gSys.objPalDirty |= 1 << palette;
 }
 
@@ -911,7 +911,7 @@ void drop_to_focus_b(struct Actor *body)
  * Task started by begin_tile_update. While the owner has its trail object (owner->child),
  * redraws the background under the trail object and under each of its trail nodes as
  * sprites (place_layer_tile, two tiles each from tile 0x200). Once the trail is gone, it
- * restores OBJ palette 15 (gUnk_02000460, saved in gWorkBuf + 0x3CD0) and the palette
+ * restores OBJ palette 15 (gObjPalette15Shadow, saved in gWorkBuf + 0x3CD0) and the palette
  * owners begin_tile_update changed, frees the palettes place_layer_tile borrowed, and ends.
  */
 void update_layer_tiles(struct LayerTileTask *task)
@@ -936,7 +936,7 @@ void update_layer_tiles(struct LayerTileTask *task)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gUnk_02000460, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->cells[15] = gModelCtx->cells[14];
         gModelCtx->cells[14] = gModelCtx->cells[13];
@@ -1074,7 +1074,7 @@ void trail_follow_partner(struct Actor *body)
  * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct Actor *body)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000460, gWorkBuf + 0x3CD0, 0x20);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow, gWorkBuf + 0x3CD0, 0x20);
     gModelCtx->cells[14] = gModelCtx->cells[15];
     gModelCtx->cells[15] |= 0xFFFF;
     task_create_list_48(update_layer_tiles, body);

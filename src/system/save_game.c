@@ -55,8 +55,8 @@
 #include "globals.h"
 
 
-/* The selected save slot, from gUnk_03000D40. */
-#define CUR_SAVE_SLOT (((struct SaveCtl *)&gUnk_03000D40)->slot)
+/* The selected save slot, from gSaveSlotCtl. */
+#define CUR_SAVE_SLOT (((struct SaveCtl *)&gSaveSlotCtl)->slot)
 
 static inline u32 save_checksum(u8 *data, s32 size)
 {
@@ -69,9 +69,9 @@ static inline u32 save_checksum(u8 *data, s32 size)
 }
 
 extern u8 *gParty;
-extern u32 gUnk_03000D40;
-extern struct PartySpriteRec *gUnk_03000FF8;
-extern u8 *gUnk_03000FFC;
+extern u32 gSaveSlotCtl;
+extern struct PartySpriteRec *gPartySpriteRecs;
+extern u8 *gSaveImageBuf;
 extern const u8 gPartyStateTag[];
 extern const u32 gAreaPtrTable[];
 extern const struct AreaEntry gAreaEntryTable[];
@@ -110,14 +110,14 @@ void state_free(void)
 }
 
 /* Loads the party for the selected save slot: allocates gParty (0x1BC bytes) and copies the
-   slot's party block into it, then points gUnk_03000FF8 at gParty's unk78 table. */
+   slot's party block into it, then points gPartySpriteRecs at gParty's unk78 table. */
 void state_load(void)
 {
-    struct SaveFile *saveFile = (struct SaveFile *)gUnk_03000FFC;
+    struct SaveFile *saveFile = (struct SaveFile *)gSaveImageBuf;
 
     gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
     cpu_set(&saveFile->slots[CUR_SAVE_SLOT].data.fields.party, gParty, 0xDE);
-    gUnk_03000FF8 = (struct PartySpriteRec *)(gParty + 0x78);
+    gPartySpriteRecs = (struct PartySpriteRec *)(gParty + 0x78);
 }
 
 extern const u8 gSaveHeapTag[];
@@ -136,16 +136,16 @@ u8 save_data_verify(void)
   {
     return 0;
   }
-  if (gUnk_03000FFC != 0)
+  if (gSaveImageBuf != 0)
   {
     return 0;
   }
-  gUnk_03000FFC = (u8 *) heap_alloc(0x2000, 1, gSaveHeapTag, 1);
+  gSaveImageBuf = (u8 *) heap_alloc(0x2000, 1, gSaveHeapTag, 1);
   savedIe = REG_IE;
   REG_IME = 0;
   REG_IE = 0;
-  p = gUnk_03000FFC;
-  for (i = 0; i < gUnk_03001BD0->blocks; i++)
+  p = gSaveImageBuf;
+  for (i = 0; i < gSaveLayoutCurrent->blocks; i++)
   {
     for (tries = 0; tries < 5; tries++)
     {
@@ -162,7 +162,7 @@ u8 save_data_verify(void)
     p += 8;
   }
 
-  save = (struct SaveFile *) gUnk_03000FFC;
+  save = (struct SaveFile *) gSaveImageBuf;
   for (i = 0; i < 6; i++)
   {
     if (save->magic[i] != gDefaultHeaderPtr[i])
@@ -300,7 +300,7 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
     u8 *ptr;
     u16 res;
 
-    save = (struct SaveFile *)gUnk_03000FFC;
+    save = (struct SaveFile *)gSaveImageBuf;
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
@@ -335,11 +335,11 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
     while (attempt < 5)
     {
         res = 0;
-        for (ptr = gUnk_03000FFC, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
+        for (ptr = gSaveImageBuf, i = 0; i < wc && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
         {
-            for (ptr = gUnk_03000FFC, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
+            for (ptr = gSaveImageBuf, i = 0, n = vc; i < (short)n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
                 ptr += 8;
             if (res == 0)
                 break;
@@ -364,11 +364,11 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
     while (attempt < 5)
     {
         res = 0;
-        for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, vc = 0xDF; i < blocks && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
+        for (ptr = (u8 *)&((struct SaveFile *)gSaveImageBuf)->slots[CUR_SAVE_SLOT], i = 0, vc = 0xDF; i < blocks && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
             ptr += 8;
         if (res == 0)
         {
-            for (ptr = (u8 *)&((struct SaveFile *)gUnk_03000FFC)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
+            for (ptr = (u8 *)&((struct SaveFile *)gSaveImageBuf)->slots[CUR_SAVE_SLOT], i = 0, n = vc; i < n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
                 ptr += 8;
             if (res == 0)
                 break;
@@ -392,7 +392,7 @@ void save_slot(u32 mode)
     u32 zero;
     s32 i;
 
-    save = (struct SaveFile *)gUnk_03000FFC;
+    save = (struct SaveFile *)gSaveImageBuf;
     save->magic[0] = 'M';
     save->magic[1] = 'A';
     save->magic[2] = 'L';
@@ -411,7 +411,7 @@ void save_slot(u32 mode)
         }
         save->valid |= 1 << CUR_SAVE_SLOT;
         {
-            register u32 bits asm("r2") = gUnk_03000D40 << 0x1C;
+            register u32 bits asm("r2") = gSaveSlotCtl << 0x1C;
             register u32 slot asm("r1") = bits >> 0x1E;
             save->slots[slot].index = bits = slot;
         }
@@ -430,7 +430,7 @@ void save_slot(u32 mode)
     }
 }
 
-/* Writes sizeBytes of the save buffer (gUnk_03000FFC, 8-byte blocks) to EEPROM from block firstBlock,
+/* Writes sizeBytes of the save buffer (gSaveImageBuf, 8-byte blocks) to EEPROM from block firstBlock,
  * then reads each written block back and checks it. Block 0 is the 8-byte header. Interrupts, DMA and
  * timers are paused meanwhile, and each block gets up to 5 tries. A write stops at the end of the
  * current save slot. Returns the next block to write, or 0xFFFF if a block never verified. */
@@ -462,7 +462,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     REG_KEYCNT &= 0xBFFF;
     REG_JOYCNT &= 0xFFBF;
     REG_IF = savedIe;
-    src = gUnk_03000FFC + firstBlock * 8;
+    src = gSaveImageBuf + firstBlock * 8;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
     {
         for (tries = 0; tries < 5; tries++)
@@ -474,7 +474,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
         if (tries == 5)
             break;
         src += 8;
-        if (blk + firstBlock + 1 == (((gUnk_03000D40 << 28) >> 30) + 1) * 223 + 2)
+        if (blk + firstBlock + 1 == (((gSaveSlotCtl << 28) >> 30) + 1) * 223 + 2)
         {
             stop = blk + 1;
             break;
@@ -484,7 +484,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     {
         s32 vblk;
 
-        src = gUnk_03000FFC + firstBlock * 8;
+        src = gSaveImageBuf + firstBlock * 8;
         for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
         {
             for (tries = 0; tries < 5; tries++)
@@ -496,7 +496,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
             if (tries == 5)
                 break;
             src += 8;
-            if (vblk + firstBlock + 1 == (((gUnk_03000D40 << 28) >> 30) + 1) * 223 + 2)
+            if (vblk + firstBlock + 1 == (((gSaveSlotCtl << 28) >> 30) + 1) * 223 + 2)
                 break;
         }
     }
@@ -511,7 +511,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     }
     else if (firstBlock == 0)
     {
-        firstBlock = ((gUnk_03000D40 << 28) >> 30) * 223 + 2;
+        firstBlock = ((gSaveSlotCtl << 28) >> 30) * 223 + 2;
     }
     else if (stop != 0xFF)
     {
@@ -573,9 +573,9 @@ struct ScreenObj
     struct SlotSprite *cursor1C;
     struct SlotSprite *slotSprites20[6]; /* two per save slot */
     u8 filler38[0x48 - 0x38];
-    u8 *save48;         /* the EEPROM image (gUnk_03000FFC) */
+    u8 *save48;         /* the EEPROM image (gSaveImageBuf) */
     u32 palMask4C;
-    u8 *settings50;     /* gUnk_03000388: KEY_REPEAT_DELAY, KEY_REPEAT_RATE */
+    u8 *settings50;     /* gKeySettings: KEY_REPEAT_DELAY, KEY_REPEAT_RATE */
     void *heapBlock54;
     u8 *tiles58;
     u8 filler5C[0x60 - 0x5C];
@@ -619,15 +619,15 @@ struct ScreenObj
 extern const u8 gSaveScreenClass[];
 extern const u8 gOpenScreenTaskTag[];
 extern const u8 gOpenScreenObjTag[];
-/* Bytes of gUnk_03000388: frames before a held key repeats, and frames between repeats. */
+/* Bytes of gKeySettings: frames before a held key repeats, and frames between repeats. */
 #define KEY_REPEAT_DELAY 8
 #define KEY_REPEAT_RATE 9
 
 
 #define EEPROM_BLOCK_COUNT 0x400 // 8-byte blocks in the 8 KiB EEPROM
 
-extern u8 gUnk_03001004; // song slots playing (bit 0, bit 1) when an EEPROM erase started
-extern u8 gUnk_03001006[]; // both slots' song ids, saved when an EEPROM erase started
+extern u8 gEraseSongMask; // song slots playing (bit 0, bit 1) when an EEPROM erase started
+extern u8 gEraseSongIds[]; // both slots' song ids, saved when an EEPROM erase started
 
 /* Stops both song slots and the sound DMAs, saving their song ids in dst[0..1];
  * returns which slots were playing (bit 0, bit 1). Same as sound_slots_save_reset. */
@@ -646,7 +646,7 @@ static inline u32 stop_sound_slots(u8 *dst)
     return flags;
 }
 
-/* Starts a blank save: clears the 8 KiB EEPROM image at gUnk_03000FFC and writes its header
+/* Starts a blank save: clears the 8 KiB EEPROM image at gSaveImageBuf and writes its header
  * ("MALRPG", no save slots in use, the default option bits and their checksum at byte 15) and the
  * record in its last 8 bytes that check_warm_reset_counter uses (20000 and 3, checksummed in byte
  * 7). Then stops both song slots and the sound FIFO DMAs 1 and 2. */
@@ -661,7 +661,7 @@ void init_save_buffer(void)
     struct DmaChannel *dma1;
     struct DmaChannel *dma2;
 
-    save = gUnk_03000FFC;
+    save = gSaveImageBuf;
     zero = 0;
     cpu_fast_set(&zero, save, 0x01000800); /* fill 0x800 words */
     save[0] = 'M';
@@ -700,7 +700,7 @@ void init_save_buffer(void)
     dma2->cntH;
 }
 
-/* Writes sizeBytes of the save buffer (gUnk_03000FFC, 8-byte blocks) to EEPROM from firstBlock, then
+/* Writes sizeBytes of the save buffer (gSaveImageBuf, 8-byte blocks) to EEPROM from firstBlock, then
  * reads each written block back and checks it. Interrupts, DMA and timers are paused meanwhile, and
  * each block gets up to 5 tries. Returns the next block to write, or 0xFFFF if a block never verified. */
 u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
@@ -730,7 +730,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
     REG_KEYCNT &= 0xBFFF;
     REG_JOYCNT &= 0xFFBF;
     err = 0;
-    src = gUnk_03000FFC + firstBlock * 8;
+    src = gSaveImageBuf + firstBlock * 8;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
     {
         for (tries = 0; tries < 5; tries++)
@@ -747,7 +747,7 @@ u16 save_blocks_write(u16 firstBlock, u16 sizeBytes)
     }
     if (tries == 5)
     {
-        src = gUnk_03000FFC + firstBlock * 8;
+        src = gSaveImageBuf + firstBlock * 8;
         for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
         {
             for (tries = 0; tries < 5; tries++)
@@ -797,7 +797,7 @@ u32 save_to_eeprom(void)
     s32 tries;
     s32 checksum;
 
-    saveBuf = gUnk_03000FFC;
+    saveBuf = gSaveImageBuf;
     checksum = stop_sound_slots(soundSlots);
     savedIe = REG_IE;
     savedDispstat = REG_DISPSTAT;
@@ -820,7 +820,7 @@ u32 save_to_eeprom(void)
         checksum += saveBuf[i];
     saveBuf[0xF] = checksum;
     firstBlock = 1;
-    block = gUnk_03000FFC + 8;
+    block = gSaveImageBuf + 8;
     for (i = 0; i < 1; i++)
     {
         for (tries = 0; tries < 5; tries++)
@@ -834,7 +834,7 @@ u32 save_to_eeprom(void)
     }
     if (tries == 5)
     {
-        block = gUnk_03000FFC + 8;
+        block = gSaveImageBuf + 8;
         for (i = 0; i < 1; i++)
         {
             for (tries = 0; tries < 5; tries++)
@@ -989,7 +989,7 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
         break;
     case 1:
         start = 0;
-        count = gUnk_03001BD0->blocks;
+        count = gSaveLayoutCurrent->blocks;
         break;
     }
     for (tries = 0; tries < 5; tries++)
@@ -1020,7 +1020,7 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     if (tries != 5)
     {
         zero = 0;
-        cpu_set(&zero, (void *)gUnk_03000FFC, 0x05000800);
+        cpu_set(&zero, (void *)gSaveImageBuf, 0x05000800);
     }
     if (mask != 0)
     {
@@ -1065,13 +1065,13 @@ void save_game_flush_sound_off(u8 *buf, u16 offset)
     else
         first -= (offset >> 3);
     p = buf;
-    for (blk = first; blk < gUnk_03001BD0->blocks; blk++)
+    for (blk = first; blk < gSaveLayoutCurrent->blocks; blk++)
     {
         eeprom_write_block_wait(blk, (u16 *)p);
         p += 8;
     }
     p = buf;
-    for (blk = first; blk < gUnk_03001BD0->blocks; blk++)
+    for (blk = first; blk < gSaveLayoutCurrent->blocks; blk++)
     {
         eeprom_verify(blk, (u16 *)p);
         p += 8;
@@ -1111,7 +1111,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     {
         sys = &gSys;
         sys->cpuCopy = 1;
-        songs = gUnk_03001006;
+        songs = gEraseSongIds;
         playingMask = 0;
         if ((u8)slot_bit_test(0) == 1)
             playingMask = 1;
@@ -1122,7 +1122,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
         songs[1] = sys->songSlot[1];
         slot_reset(1);
         sound_dma_reset();
-        gUnk_03001004 = playingMask;
+        gEraseSongMask = playingMask;
     }
     fill = zeros;
     start = fill;
@@ -1136,7 +1136,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     if (nextBlock == EEPROM_BLOCK_COUNT)
     {
         gSys.cpuCopy = 0;
-        savedMask = gUnk_03001004;
+        savedMask = gEraseSongMask;
         mask = savedMask;
         if (mask != 0)
         {
@@ -1171,7 +1171,7 @@ u32 eeprom_read_slots_setup(u8 *buf)
     {
         err = 0;
         cursor = buf;
-        for (block = 0; block < gUnk_03001BD0->blocks; block++)
+        for (block = 0; block < gSaveLayoutCurrent->blocks; block++)
         {
             err = eeprom_read_block(block, (u16 *)cursor);
             if (err != 0)
@@ -1212,7 +1212,7 @@ u32 eeprom_write_slots_setup(u8 *buf)
     REG_IME = 0;
     REG_IE = 0;
     firstBlock = 0;
-    blockCount = gUnk_03001BD0->blocks;
+    blockCount = gSaveLayoutCurrent->blocks;
     for (attempt = 0; attempt < 5; attempt++)
     {
         err = 0;
@@ -1251,18 +1251,18 @@ u32 eeprom_write_slots_setup(u8 *buf)
     return 1;
 }
 
-/* Returns the save image's 8-byte trailer, the last block of the EEPROM save buffer at gUnk_03000FFC (+0x1FF8). */
+/* Returns the save image's 8-byte trailer, the last block of the EEPROM save buffer at gSaveImageBuf (+0x1FF8). */
 u8 *ptr_03000ffc_plus_1ff8(void)
 {
-    return gUnk_03000FFC + 0x1FF8;
+    return gSaveImageBuf + 0x1FF8;
 }
 
-/* Returns 1 when the selected save slot (gUnk_03000D40 bits 2-3) has its bit set in byte 6 of the
-   save image (gUnk_03000FFC), one bit per slot; 0 otherwise. */
+/* Returns 1 when the selected save slot (gSaveSlotCtl bits 2-3) has its bit set in byte 6 of the
+   save image (gSaveImageBuf), one bit per slot; 0 otherwise. */
 u8 save_slot_in_use(void)
 {
-    s32 flags = (gUnk_03000FFC)[6];
-    if (((flags >> ((gUnk_03000D40 << 0x1C) >> 0x1E)) & 1) != 0)
+    s32 flags = (gSaveImageBuf)[6];
+    if (((flags >> ((gSaveSlotCtl << 0x1C) >> 0x1E)) & 1) != 0)
         return 1;
     return 0;
 }
@@ -1327,7 +1327,7 @@ u32 checksum_bytes_sum(u8 *data, u16 len)
 
 /* Opens the save screen: inserts obj as a task of the given kind, saves the key repeat delay and rate
  * and sets them to 10 and 8 frames, creates its child task and menu object (both pointing back at obj),
- * then runs a frame and sets bits 5 and 6 of byte 0x84C of gUnk_03000388. */
+ * then runs a frame and sets bits 5 and 6 of byte 0x84C of gKeySettings. */
 struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u8 *arg, u16 flags)
 {
     struct ScreenObj *menu;
@@ -1337,8 +1337,8 @@ struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u8 *arg, u16 flags
     task_insert((struct ListNode *)obj, kind, arg);
     obj->cls18 = gSaveScreenClass;
     obj->flagsE4 = flags;
-    obj->settings50 = gUnk_03000388;
-    obj->unkF7 = gUnk_03000388[KEY_REPEAT_DELAY];
+    obj->settings50 = gKeySettings;
+    obj->unkF7 = gKeySettings[KEY_REPEAT_DELAY];
     obj->unkF8 = obj->settings50[KEY_REPEAT_RATE];
     obj->settings50[KEY_REPEAT_DELAY] = 10;
     obj->settings50[KEY_REPEAT_RATE] = 8;
@@ -1350,8 +1350,8 @@ struct ScreenObj *open_screen(struct ScreenObj *obj, u8 kind, u8 *arg, u16 flags
     (*taskSlot)->unk14 = obj;
     menu->unk14 = obj;
     frame_update();
-    gUnk_03000388[0x84C] |= 0x20;
-    gUnk_03000388[0x84C] |= 0x40;
+    gKeySettings[0x84C] |= 0x20;
+    gKeySettings[0x84C] |= 0x40;
     *(u16 *)0x02000000 = 0;
     return obj;
 }
@@ -1385,19 +1385,19 @@ extern const u8 gSaveTileBufTag[];
 extern const u8 gSaveUnpackBufTag[];
 extern const u8 gSaveScreenOwnerTag[];
 extern const u8 gSaveFinishSceneTag[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
-extern u8 gUnk_03000C80;
-extern u16 gUnk_02000080;
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
+extern u8 gUnpackQueueCount;
+extern u16 gBgPaletteShadow;
 void decompress_routine_tail(void);
 
 
 /* The tile heap base of the save screen's text owner. */
 #define OWNER_VRAM_BASE(obj) (*(u32 *)(*(u8 **)(*(u8 **)((u8 *)(obj)->auxObj160 + 0x28) + 4) + 0x194))
 
-extern u16 gUnk_0200000C;
-extern u16 gUnk_02000012;
-extern u16 gUnk_02000018;
-extern u16 gUnk_0200001E;
+extern u16 gBg2CntShadow;
+extern u16 gBg0VOfsShadow;
+extern u16 gBg2HOfsShadow;
+extern u16 gBg3VOfsShadow;
 void save_screen_task(struct ScreenObj *obj)
 {
     s32 i;
@@ -1406,7 +1406,7 @@ void save_screen_task(struct ScreenObj *obj)
     switch (obj->state)
     {
     case 0:
-        obj->save48 = gUnk_03000FFC;
+        obj->save48 = gSaveImageBuf;
         obj->unkF9 = 0;
         obj->slotFA = 0;
         obj->unkFB = 0;
@@ -1424,13 +1424,13 @@ void save_screen_task(struct ScreenObj *obj)
     {
         struct Sys *sys;
 
-        gUnk_03000C78 = 0;
+        gUnpackTailRoutine = 0;
         sys = &gSys;
         sys->palMask = 0;
         obj->dataC8 = (u8 *)rom_table_entry(6, 0);
         obj->sizeD0 = read_varlen_plus1(obj->dataC8);
         obj->bufCC = heap_alloc_raw(1, obj->sizeD0, gSaveUnpackBufTag);
-        gUnk_03000C84(obj->dataC8, obj->bufCC);
+        gRamDecompressRoutine(obj->dataC8, obj->bufCC);
         obj->state = 2;
         break;
     }
@@ -1456,7 +1456,7 @@ void save_screen_task(struct ScreenObj *obj)
         vu16 *ofs;
 
         obj->vramD8 = 0;
-        ofs = &gUnk_02000012;
+        ofs = &gBg0VOfsShadow;
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
@@ -1464,8 +1464,8 @@ void save_screen_task(struct ScreenObj *obj)
         *ofs = 0;
         ofs += 1;
         *ofs = 0;
-        *(vu16 *)&gUnk_02000018 = *(ofs += 2) = 0;
-        ofs = &gUnk_0200001E;
+        *(vu16 *)&gBg2HOfsShadow = *(ofs += 2) = 0;
+        ofs = &gBg3VOfsShadow;
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
@@ -1523,16 +1523,16 @@ void save_screen_task(struct ScreenObj *obj)
 
             sys2->bgPalDirty = all;
         }
-        bg = &gUnk_02000008;
+        bg = &gBg0CntShadow;
         *bg = 0x1A08;
         bg += 3;
         *bg = ((obj->vramDA >> 11) & 0x1F) << 8 | 2;
-        gUnk_0200000C = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
+        gBg2CntShadow = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
         if (!(obj->slotsUsedF1 & 1))
             obj->dispcntE6 = 0x1D40;
         else if (obj->unkF3 & 1)
         {
-            gUnk_0200000C = ((obj->vramDE >> 11) & 0x1F) << 8 | 2;
+            gBg2CntShadow = ((obj->vramDE >> 11) & 0x1F) << 8 | 2;
             obj->dispcntE6 = 0x1D40;
         }
         else
@@ -1562,7 +1562,7 @@ void save_screen_task(struct ScreenObj *obj)
         break;
     }
     case 10:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
         obj->state = 11;
         obj->unkEE = 1;
@@ -1614,11 +1614,11 @@ void save_screen_task(struct ScreenObj *obj)
                 }
                 if (obj->modeF0 == 2)
                 {
-                    ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->order154[obj->unkFB - 1];
+                    ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->order154[obj->unkFB - 1];
                     obj->slotFA = obj->order154[obj->unkFB - 1];
                     save_slot(1);
                 }
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = 0;
+                ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 ((struct SaveFile *)obj->save48)->slots[obj->slotFA].index = 0xFF;
                 obj->unkF9 = 0;
@@ -1636,7 +1636,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->state = 15;
                 break;
             }
-            if (obj->blockE8 != (((gUnk_03000D40 << 28) >> 30) + 1) * 0xDF + 2)
+            if (obj->blockE8 != (((gSaveSlotCtl << 28) >> 30) + 1) * 0xDF + 2)
                 break;
             if (obj->modeF0 == 3)
             {
@@ -1644,7 +1644,7 @@ void save_screen_task(struct ScreenObj *obj)
 
                 for (i = 0; i < 2; i++)
                     release_obj_131c((struct ObjNode *)obj->slotSprites20[obj->slotFA * 2 + i]);
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = 0;
+                ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
@@ -1653,7 +1653,7 @@ void save_screen_task(struct ScreenObj *obj)
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
                 update_entry_flags((struct SaveScreen *)obj);
-                gUnk_0200000C = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
+                gBg2CntShadow = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
                 obj->dispcntE6 = 0x1D40;
                 REG_BUF_DISPCNT = 0x1D40;
                 sound_driver_init();
@@ -1705,7 +1705,7 @@ void save_screen_task(struct ScreenObj *obj)
                     obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b1_29 = 0;
                     obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b5_29 = 0;
                 }
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = 0;
+                ((struct SaveCtl *)&gSaveSlotCtl)->slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
@@ -1733,7 +1733,7 @@ void save_screen_task(struct ScreenObj *obj)
             if (obj->modeF0 == 3)
             {
                 obj->timerEC |= 0xFFFF;
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->slotFA;
+                ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->slotFA;
                 save_slot(1);
                 obj->blockE8 = 0;
                 sound_dma_reset();
@@ -1741,7 +1741,7 @@ void save_screen_task(struct ScreenObj *obj)
             else if (obj->modeF0 == 2)
             {
                 obj->timerEC |= 0xFFFF;
-                ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->order154[obj->unkFB - 1];
+                ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->order154[obj->unkFB - 1];
                 cpu_set(((struct SaveFile *)obj->save48)->slots[obj->slotFA].data.bytes,
                     ((struct SaveFile *)obj->save48)->slots[obj->order154[obj->unkFB - 1]].data.bytes, 0x378);
                 save_slot(2);
@@ -1795,14 +1795,14 @@ void save_screen_task(struct ScreenObj *obj)
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
         free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
-        gUnk_02000080 = 0;
+        gBgPaletteShadow = 0;
         sys = &gSys;
         dirty = 1;
         sys->bgPalDirty = dirty;
         obj->settings50[KEY_REPEAT_DELAY] = obj->unkF7;
         obj->settings50[KEY_REPEAT_RATE] = obj->unkF8;
         text_window_close();
-        gUnk_03000C78 = decompress_routine_tail;
+        gUnpackTailRoutine = decompress_routine_tail;
         if (obj->modeF0 != 0)
         {
             if (obj != NULL)
@@ -1813,18 +1813,18 @@ void save_screen_task(struct ScreenObj *obj)
         }
         if ((obj->slotsUsedF1 >> obj->slotFA) & 1)
         {
-            ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->slotFA;
-            ((struct SaveCtl *)&gUnk_03000D40)->bit1 = 1;
+            ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->slotFA;
+            ((struct SaveCtl *)&gSaveSlotCtl)->bit1 = 1;
             if (obj != NULL)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_sys24_request(((struct SaveFile *)obj->save48)->slots[(gUnk_03000D40 << 28) >> 30].playTime);
+            set_sys24_request(((struct SaveFile *)obj->save48)->slots[(gSaveSlotCtl << 28) >> 30].playTime);
             link_window_open(1);
             break;
         }
-        ((struct SaveCtl *)&gUnk_03000D40)->slot = obj->slotFA;
-        ((struct SaveCtl *)&gUnk_03000D40)->bit1 = 0;
+        ((struct SaveCtl *)&gSaveSlotCtl)->slot = obj->slotFA;
+        ((struct SaveCtl *)&gSaveSlotCtl)->bit1 = 0;
         zero = 0;
         dma = (vu32 *)0x040000D4;
         dma[0] = (u32)&zero;
@@ -1901,9 +1901,9 @@ static inline struct Bits29 *bits29(void *p)
 extern const struct Quad gSetupTable;
 extern const struct Quad gSetupTableB;
 extern const u8 gSaveScreenChildClass[];
-extern u8 gUnk_0203FFB8[];
-extern void *gUnk_03000D48;
-extern void *gUnk_03000D4C;
+extern u8 gObjLists[];
+extern void *gSpriteSortRoutine;
+extern void *gSpriteEmitRoutine;
 
 struct AnimKeys
 {
@@ -1950,12 +1950,12 @@ u8 obj_anim_step(struct AnimObj *obj)
     {
         if (((obj->unkF1 >> obj->unkFA) & 1) == 0)
         {
-            gUnk_0200000C = ((obj->unkDC >> 11) << 8) | 2;
+            gBg2CntShadow = ((obj->unkDC >> 11) << 8) | 2;
             obj->unkE6 = 0x1D40;
         }
         else if (((obj->unkF3 >> obj->unkFA) & 1) != 0)
         {
-            gUnk_0200000C = ((obj->unkDE >> 11) << 8) | 2;
+            gBg2CntShadow = ((obj->unkDE >> 11) << 8) | 2;
             obj->unkE6 = 0x1D40;
         }
         else
@@ -2349,8 +2349,8 @@ void obj_build_sprite_list(struct SpriteListObj *obj)
         zero = 0;
         update_obj_list();
         obj_list_pass_0a8c();
-        ((void (*)(void *, void *))gUnk_03000D48)(((struct ObjList *)gUnk_0203FFB8)->unk3C,
-            (u8 *)((struct ObjList *)gUnk_0203FFB8)->unk3C + 0xA14);
+        ((void (*)(void *, void *))gSpriteSortRoutine)(((struct ObjList *)gObjLists)->unk3C,
+            (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
         obj->unkF2 = zero;
         obj->unkEC = zero;
     }
@@ -2626,9 +2626,9 @@ void update_screen(struct SaveScreen *obj)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        ((void (*)(void *, void *))gUnk_03000D48)(((struct ObjList *)gUnk_0203FFB8)->unk3C,
-            (u8 *)((struct ObjList *)gUnk_0203FFB8)->unk3C + 0xA14);
-        oam = ((u32 (*)(void *, u32))gUnk_03000D4C)(((struct ObjList *)gUnk_0203FFB8)->unk3C, oam);
+        ((void (*)(void *, void *))gSpriteSortRoutine)(((struct ObjList *)gObjLists)->unk3C,
+            (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
+        oam = ((u32 (*)(void *, u32))gSpriteEmitRoutine)(((struct ObjList *)gObjLists)->unk3C, oam);
         oam = draw_list_rows(menu, oam);
         *oamCursor = oam;
     }
@@ -2697,7 +2697,7 @@ u32 draw_slot_two_values(struct SaveScreen *obj, void *oam)
    to 99:59), the slot's bit 0 as a field, and a status code. */
 void save_slot_info(void *info, u8 slotIndex)
 {
-    u8 *base = gUnk_03000FFC;
+    u8 *base = gSaveImageBuf;
     u32 off = slotIndex * 0x6F8;
     u8 *saved = base + off;
     u32 t;
@@ -2882,15 +2882,15 @@ struct MenuVtbl
     u8 filler0[8];
     struct MenuVtSlot step8;
 };
-extern u16 gUnk_02000040; /* WIN0H shadow */
-extern u16 gUnk_02000044; /* WIN0V shadow */
-extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
+extern u16 gWin0HShadow; /* WIN0H shadow */
+extern u16 gWin0VShadow; /* WIN0V shadow */
+extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
 
 /* The area entry the selected save slot was written in. */
 static inline u16 save_area_entry(u8 *image)
 {
     struct SaveFile *file = (struct SaveFile *)image;
-    register u32 bits asm("r2") = gUnk_03000D40 << 28;
+    register u32 bits asm("r2") = gSaveSlotCtl << 28;
 
     return file->slots[bits >> 30].data.fields.areas[file->slots[bits >> 30].data.fields.area].entry;
 }
@@ -2921,13 +2921,13 @@ struct SaveMenuSpriteFlags
     u8 filler13[0x23 - 0x13];
     u8 unk23;
 } __attribute__((packed));
-extern const u8 gUnk_08A59364[];
+extern const u8 gRomUnpackOffsetTable[];
 extern const u8 gUnpackTag[];
 extern const u8 gSaveMenuClass[];
 extern const u8 gSaveMenuChildClass[];
 extern const u8 gMenuChildTaskTag[];
 extern const u8 gMenuChildObjTag[];
-#define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
+#define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gKeySettings */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
 
 /* Fills the tiles from (x, y) in pixels, width by height tiles, of a BG map (32 tiles per row).
@@ -2970,7 +2970,7 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
    selected by bits 2-3 of the BG0CNT shadow), counted from the block's start. */
 u32 vram_tile_index(u32 addr)
 {
-    u32 charBase = (gUnk_02000008 & 0xC) << 12;
+    u32 charBase = (gBg0CntShadow & 0xC) << 12;
     return ((addr - charBase) << 17) >> 22;
 }
 
@@ -2984,13 +2984,13 @@ s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
     if (direct != 0)
     {
         dst = heap_alloc_raw(1, size, gUnpackTag);
-        gUnk_03000C84(src, dst);
+        gRamDecompressRoutine(src, dst);
         return size;
     }
     else
     {
         void *unpacked = heap_alloc_raw(1, size, gUnpackTag);
-        gUnk_03000C84(src, unpacked);
+        gRamDecompressRoutine(src, unpacked);
         {
             u32 copyBytes = size;
             if (size < 0)
@@ -3002,12 +3002,12 @@ s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
     return size;
 }
 
-/* Returns the ROM data for entry idx of the offset table gUnk_08A59364 (u32 offsets from the table's
+/* Returns the ROM data for entry idx of the offset table gRomUnpackOffsetTable (u32 offsets from the table's
  * start; each entry runs up to the next one). When len_out is given, stores the entry's length. */
 u32 rom_table_entry(u32 idx, u32 *len_out)
 {
     u32 off = idx << 2;
-    u32 base = (u32)gUnk_08A59364;
+    u32 base = (u32)gRomUnpackOffsetTable;
     u32 entry = *(u32 *)(base + off) + base;
     if (len_out != 0)
     {
@@ -3019,7 +3019,7 @@ u32 rom_table_entry(u32 idx, u32 *len_out)
 
 /* Constructor of the save menu: inserts obj as a task, saves the enabled keys and key repeat delay/rate
  * and switches to all keys with repeat 10/8, blanks the display, runs a frame, sets bits 5 and 6 of
- * byte 0x84C of gUnk_03000388, then creates its child task and menu object. screen_obj_free undoes it. */
+ * byte 0x84C of gKeySettings, then creates its child task and menu object. screen_obj_free undoes it. */
 void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
 {
     u32 enabledKeys;
@@ -3030,10 +3030,10 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
 
     task_insert((struct ListNode *)obj, kind, arg);
     obj->vtable = (void *)gSaveMenuClass;
-    obj->keys = gUnk_03000388;
-    enabledKeys = *(u16 *)(gUnk_03000388 + KEY_INPUT_ENABLED_KEYS);
+    obj->keys = gKeySettings;
+    enabledKeys = *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS);
     obj->unkA6 = (enabledKeys << 22) >> 22;
-    *(u16 *)(gUnk_03000388 + KEY_INPUT_ENABLED_KEYS) = enabledKeys | KEYS_ALL;
+    *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS) = enabledKeys | KEYS_ALL;
     obj->unkA8 = obj->keys[KEY_REPEAT_DELAY];
     obj->unkA9 = obj->keys[KEY_REPEAT_RATE];
     obj->keys[KEY_REPEAT_DELAY] = 10;
@@ -3041,7 +3041,7 @@ void *menu_obj_open(struct MenuHost *obj, u32 kind, void *arg, s32 b)
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     frame_update();
-    sysFlags = gUnk_03000388 + 0x84C;
+    sysFlags = gKeySettings + 0x84C;
     *sysFlags |= 0x20;
     *sysFlags |= 0x40;
     child = heap_alloc2(0x1C, 0, gMenuChildTaskTag, 1);
@@ -3099,11 +3099,11 @@ void save_menu_step(struct SaveMenu *obj)
         s32 i;
 
         tracks = gLangTracksB[gSys.lang];
-        obj->saveFile = gUnk_03000FFC;
+        obj->saveFile = gSaveImageBuf;
         obj->unkAF = 0;
         obj->width2 = 0;
         obj->width1 = 0;
-        if (((obj->saveFile[6] >> ((gUnk_03000D40 << 28) >> 30)) & 1) == 0)
+        if (((obj->saveFile[6] >> ((gSaveSlotCtl << 28) >> 30)) & 1) == 0)
         {
             obj->unkB0 = 1;
             ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk70, 0x1C);
@@ -3114,7 +3114,7 @@ void save_menu_step(struct SaveMenu *obj)
             fonts = (u32 **)table_085213b8(3);
             {
                 struct SaveFile *file = (struct SaveFile *)obj->saveFile;
-                register u32 raw asm("r0") = gUnk_03000D40;
+                register u32 raw asm("r0") = gSaveSlotCtl;
                 register u32 bits asm("r3") = raw << 28;
 
                 if (file->slots[bits >> 30].index == 0xFF)
@@ -3207,13 +3207,13 @@ void save_menu_step(struct SaveMenu *obj)
     {
         u8 *sys;
 
-        gUnk_03000C78 = 0;
+        gUnpackTailRoutine = 0;
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->unk94 = (const u8 *)rom_table_entry(6, 0);
         obj->unk90 = read_varlen_plus1((u8 *)obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk90, gSaveMenuGfxTag);
-        gUnk_03000C84(obj->unk94, obj->unk98);
+        gRamDecompressRoutine(obj->unk94, obj->unk98);
         refresh_hud_tiles(obj->unk98);
         obj->state = 2;
         break;
@@ -3250,7 +3250,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unk94 = (const u8 *)rom_table_entry(0x25, 0);
         obj->unk9C = read_varlen_plus1((u8 *)obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk9C, gSaveMenuGfxTag);
-        gUnk_03000C84(obj->unk94, obj->unk98);
+        gRamDecompressRoutine(obj->unk94, obj->unk98);
         obj->unk94 = (const u8 *)rom_table_entry(gSys.lang + 0x26, 0);
         unpack_to_block(obj->unk94, (u8 *)obj->unk98 + 0x1400, 0);
         obj->state = 7;
@@ -3310,7 +3310,7 @@ void save_menu_step(struct SaveMenu *obj)
             *(u16 *)(sys + 2) = all;
         }
         {
-            vu16 *ofs = &gUnk_02000012;
+            vu16 *ofs = &gBg0VOfsShadow;
 
             *ofs = 0;
             ofs -= 1;
@@ -3325,7 +3325,7 @@ void save_menu_step(struct SaveMenu *obj)
             *ofs = 0;
         }
         {
-            vu16 *bg = &gUnk_02000008;
+            vu16 *bg = &gBg0CntShadow;
 
             *bg = 0x1A08;
             bg += 3;
@@ -3337,15 +3337,15 @@ void save_menu_step(struct SaveMenu *obj)
             bg += 2;
             *bg = 0x1E;
         }
-        gUnk_0200004A = 0x1F;
+        gWinOutShadow = 0x1F;
         if (obj->unkB0 != 0)
         {
-            gUnk_0200000C = (((obj->unkC0[1] >> 11) & 0x1F) << 8) | 2;
+            gBg2CntShadow = (((obj->unkC0[1] >> 11) & 0x1F) << 8) | 2;
             obj->unkA2 = 0x3D40;
         }
         else if (obj->unkAF != 0)
         {
-            gUnk_0200000C = (((obj->unkC0[2] >> 11) & 0x1F) << 8) | 2;
+            gBg2CntShadow = (((obj->unkC0[2] >> 11) & 0x1F) << 8) | 2;
             obj->unkA2 = 0x3D40;
         }
         else
@@ -3356,7 +3356,7 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     }
     case 10:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
         obj->unk67 = 1;
         obj->unk68 = 0;
@@ -3412,7 +3412,7 @@ void save_menu_step(struct SaveMenu *obj)
                 {
                     if (obj->unkAF & 2)
                     {
-                        gUnk_0200000C = ((obj->unkC0[2] >> 11) << 8) | 2;
+                        gBg2CntShadow = ((obj->unkC0[2] >> 11) << 8) | 2;
                         obj->unkA2 = 0x1D40;
                         REG_BUF_DISPCNT = 0x1D40;
                     }
@@ -3427,7 +3427,7 @@ void save_menu_step(struct SaveMenu *obj)
                 {
                     if (obj->unkAF & 2)
                     {
-                        gUnk_0200000C = ((obj->unkC0[2] >> 11) << 8) | 2;
+                        gBg2CntShadow = ((obj->unkC0[2] >> 11) << 8) | 2;
                         obj->unkA2 = 0x1D40;
                         REG_BUF_DISPCNT = 0x1D40;
                     }
@@ -3476,7 +3476,7 @@ void save_menu_step(struct SaveMenu *obj)
             if (obj->unkBA == 0xFFFF)
             {
                 sound_driver_init();
-                ((struct SaveFile *)obj->saveFile)->slots[(gUnk_03000D40 << 28) >> 30].index = 0xFF;
+                ((struct SaveFile *)obj->saveFile)->slots[(gSaveSlotCtl << 28) >> 30].index = 0xFF;
                 sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
@@ -3484,11 +3484,11 @@ void save_menu_step(struct SaveMenu *obj)
                 obj->unk68 = 0;
                 obj->unkBC = zero;
                 obj->unkA4 = zero;
-                gUnk_02000040 = zero;
+                gWin0HShadow = zero;
                 obj->state = 15;
                 break;
             }
-            if (obj->unkBA == (((gUnk_03000D40 << 28) >> 30) + 1) * 0xDF + 2)
+            if (obj->unkBA == (((gSaveSlotCtl << 28) >> 30) + 1) * 0xDF + 2)
             {
                 sound_driver_init();
                 obj->unkA4 = zero;
@@ -3543,13 +3543,13 @@ void save_menu_step(struct SaveMenu *obj)
         if (save_menu_fade_poll((struct SaveScreen *)obj) != 0)
             break;
         row = obj->row & 0x7F;
-        gUnk_02000080 = 0;
+        gBgPaletteShadow = 0;
         sys = (u8 *)&gSys;
         *(u16 *)(sys + 2) = 1;
         ((struct SysKeys78 *)sys)->keyEnable = obj->unkA6;
         ((u8 *)obj->keys)[KEY_REPEAT_DELAY] = obj->unkA8;
         ((u8 *)obj->keys)[KEY_REPEAT_RATE] = obj->unkA9;
-        gUnk_03000C78 = decompress_routine_tail;
+        gUnpackTailRoutine = decompress_routine_tail;
         if (obj != NULL)
             screen_obj_free((struct MenuHost *)obj, 3);
         if (row == 1)
@@ -3593,10 +3593,10 @@ u32 save_menu_update(struct SaveMenu *menu)
         fontTables = (u32 **) table_085213b8(3);
         {
           s32 valid = menu->saveFile[6];
-          register u32 bits asm("r2") = gUnk_03000D40 << 28;
+          register u32 bits asm("r2") = gSaveSlotCtl << 28;
           if ((valid >> (bits >> 30)) & 1)
           {
-            menu->unkBA = (((gUnk_03000D40 << 28) >> 30) * 0xDF) + 2;
+            menu->unkBA = (((gSaveSlotCtl << 28) >> 30) * 0xDF) + 2;
           }
         }
         obj_fill_sprite_entry(sprite);
@@ -3738,20 +3738,20 @@ u32 save_menu_update(struct SaveMenu *menu)
           if (menu->unk82 == 0xFFFF)
           {
             menu->unk82 = 0;
-            gUnk_02000040 = (0x20 << 8) | (menu->unkB4 + 0x20);
-            gUnk_02000044 = 0x8090;
+            gWin0HShadow = (0x20 << 8) | (menu->unkB4 + 0x20);
+            gWin0VShadow = 0x8090;
             REG_WIN0H = (0x20 << 8) | (menu->unkB4 + 0x20);
             REG_WIN0V = 0x8090;
           }
           else
           {
-            gUnk_02000040 = (0x20 << 8) | (menu->width2 + 0x20);
-            gUnk_02000044 = 0x8090;
+            gWin0HShadow = (0x20 << 8) | (menu->width2 + 0x20);
+            gWin0VShadow = 0x8090;
             REG_WIN0H = (0x20 << 8) | (menu->width2 + 0x20);
             REG_WIN0V = 0x8090;
           }
           {
-            register vu16 *win asm("r1") = (vu16 *) (&gUnk_02000048);
+            register vu16 *win asm("r1") = (vu16 *) (&gWinInShadow);
             *win = 0x1E;
             win++;
             *win = 0x1F;
@@ -3762,9 +3762,9 @@ u32 save_menu_update(struct SaveMenu *menu)
         else
           if (menu->unkB0 & 6)
         {
-          gUnk_02000040 = ((menu->unkB4 + 0x20) << 8) | (menu->unkB4 + 0x20);
+          gWin0HShadow = ((menu->unkB4 + 0x20) << 8) | (menu->unkB4 + 0x20);
           {
-            register vu16 *win asm("r1") = (vu16 *) (&gUnk_02000044);
+            register vu16 *win asm("r1") = (vu16 *) (&gWin0VShadow);
             *win = 0x8090;
             win += 2;
             *win = 0x1E;
@@ -3878,7 +3878,7 @@ u32 save_menu_update(struct SaveMenu *menu)
     return 0;
 }
 
-/* Byte 0x208 of the save menu's state (obj->unk14): bit 2 picks the shown row of gUnk_03000FF8. */
+/* Byte 0x208 of the save menu's state (obj->unk14): bit 2 picks the shown row of gPartySpriteRecs. */
 struct SaveStateBits208
 {
     u8 b0_1 : 2;
@@ -4048,7 +4048,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
 
         for (k = 0; k < 2; k++)
         {
-            if (gUnk_03000FF8[k].spriteId == 0
+            if (gPartySpriteRecs[k].spriteId == 0
                 || ((saveState[0x208] & 0x50) == 0 && ((struct SaveStateBits208 *)&saveState[0x208])->row != k))
             {
                 find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, (u8 *)obj + 0x60, -1);
@@ -4068,10 +4068,10 @@ void screen_setup_sprites(struct SaveMenu *obj)
             }
             else
             {
-                find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, gUnk_03000FF8[k].spriteId))->tiles, 0, 0, 0, (u8 *)obj + 0x60, -1);
-                obj->unk34[k] = create_obj_de4(0, gUnk_03000FF8[k].spriteId, 1, -1, -1, -1, -1);
-                obj_load_record(obj->unk34[k], gUnk_03000FF8[k].record, -1, 0, 0);
-                obj_load_record(obj->unk34[k], gUnk_03000FF8[k].record, gUnk_03000FF8[k].frame, 0, 0);
+                find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0, 0, (u8 *)obj + 0x60, -1);
+                obj->unk34[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
+                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, -1, 0, 0);
+                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, 0, 0);
                 sprite_update_cd0(obj->unk34[k]);
                 ((struct SpriteObj *)obj->unk34[k])->attr0 = 0xBC - k * 0x28;
                 ((struct SpriteObj *)obj->unk34[k])->attr1 = 0xB4;
@@ -4090,11 +4090,11 @@ void screen_setup_sprites(struct SaveMenu *obj)
     }
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(void *, void *))gUnk_03000D48)(((struct ObjList *)gUnk_0203FFB8)->unk3C,
-        (u8 *)((struct ObjList *)gUnk_0203FFB8)->unk3C + 0xA14);
+    ((void (*)(void *, void *))gSpriteSortRoutine)(((struct ObjList *)gObjLists)->unk3C,
+        (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
 }
 
-/* Key input settings at gUnk_03000388 (also used as a byte array by other files). */
+/* Key input settings at gKeySettings (also used as a byte array by other files). */
 struct KeyBlock
 {
     u8 filler0[8];
@@ -4266,7 +4266,7 @@ void *member_panel_draw(struct StatusView *view, void *oam)
         u32 t;
 
         t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
-            ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].playTime, 216000);
+            ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].playTime, 216000);
         if (t > 0x63)
         {
             minutes = 0x3B;
@@ -4276,13 +4276,13 @@ void *member_panel_draw(struct StatusView *view, void *oam)
         {
             hoursCl = t;
             t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(
-                ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].playTime, 0xE10);
+                ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].playTime, 0xE10);
             minutes = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 0x3C);
         }
         oam = text_sprites_b(oam, hoursCl, minutes,
-                             ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.coins);
-        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.sprites[0].hud,
-                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gUnk_03000D40)->slot].data.fields.party.sprites[1].hud);
+                             ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].data.fields.party.coins);
+        oam = draw_member_status(oam, ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].data.fields.party.sprites[0].hud,
+                                 ((struct SaveFile *)view->owner5C)->slots[((struct SaveCtl *)&gSaveSlotCtl)->slot].data.fields.party.sprites[1].hud);
     }
     else
     {
@@ -4424,7 +4424,7 @@ void status_view_redraw(struct StatusView *view)
         {
             if (view->unkBE != 0)
             {
-                gUnk_02000040 = view->unkBE;
+                gWin0HShadow = view->unkBE;
                 view->unkBE = 0;
                 view->unkB2 = 1;
             }
@@ -4519,11 +4519,11 @@ void window_state_update(struct StatusView *view)
       view->spr3C->x += 1;
       if (((s16) view->spr3C->x) < (view->unkB5 + 0x20))
       {
-        gUnk_02000040 = (view->spr3C->x << 8) | (view->unkB5 + 0x20);
+        gWin0HShadow = (view->spr3C->x << 8) | (view->unkB5 + 0x20);
       }
       else
       {
-        gUnk_02000040 = ((view->unkB5 + 0x20) << 8) | (view->unkB5 + 0x20);
+        gWin0HShadow = ((view->unkB5 + 0x20) << 8) | (view->unkB5 + 0x20);
       }
       break;
     }
@@ -4592,7 +4592,7 @@ void window_state_update(struct StatusView *view)
       if ((view->unkB6 + 0x20) < ((s16) view->spr40->x))
       {
         view->spr40->x--;
-        gUnk_02000040 = (view->spr40->x << 8) | (view->unkB4 + 0x20);
+        gWin0HShadow = (view->spr40->x << 8) | (view->unkB4 + 0x20);
       }
       else
         if (((s16) view->spr40->x) <= (view->unkB6 + 0x20))
@@ -4608,7 +4608,7 @@ void window_state_update(struct StatusView *view)
       if (((s16) view->spr40->x) > 0x20)
       {
         view->spr40->x--;
-        gUnk_02000040 = (view->spr40->x << 8) | (view->unkB4 + 0x20);
+        gWin0HShadow = (view->spr40->x << 8) | (view->unkB4 + 0x20);
       }
       else
       {
@@ -4635,12 +4635,12 @@ void window_state_update(struct StatusView *view)
       if (view->unkB4 < view->unkB5)
       {
         REG_WIN0H = ((view->unkB6 + 0x20) << 8) | (view->unkB5 + 0x20);
-        gUnk_02000040 = ((view->unkB6 + 0x20) << 8) | (view->unkB5 + 0x20);
+        gWin0HShadow = ((view->unkB6 + 0x20) << 8) | (view->unkB5 + 0x20);
       }
       else
       {
         REG_WIN0H = ((view->unkB6 + 0x20) << 8) | (view->unkB4 + 0x20);
-        gUnk_02000040 = ((view->unkB6 + 0x20) << 8) | (view->unkB4 + 0x20);
+        gWin0HShadow = ((view->unkB6 + 0x20) << 8) | (view->unkB4 + 0x20);
       }
     }
     else
@@ -4649,12 +4649,12 @@ void window_state_update(struct StatusView *view)
       if (view->unkB4 < view->unkB5)
       {
         REG_WIN0H = (0x20 << 8) | (view->unkB5 + 0x20);
-        gUnk_02000040 = (0x20 << 8) | (view->unkB5 + 0x20);
+        gWin0HShadow = (0x20 << 8) | (view->unkB5 + 0x20);
       }
       else
       {
         REG_WIN0H = (0x20 << 8) | (view->unkB4 + 0x20);
-        gUnk_02000040 = (0x20 << 8) | (view->unkB4 + 0x20);
+        gWin0HShadow = (0x20 << 8) | (view->unkB4 + 0x20);
       }
     }
 
@@ -4672,7 +4672,7 @@ void window_state_update(struct StatusView *view)
 /* Per-frame draw of the status screen once its view is past state 4: redraws the view when
  * unk67 asks for it and, unless gSys flags888 bit 4 holds drawing back, draws the two values
  * (the party's when unkB1 is set, else the view's own; skipped when flagsB0 bit 0 is set),
- * the object list (through the IWRAM routines at gUnk_03000D48 and gUnk_03000D4C) and the
+ * the object list (through the IWRAM routines at gSpriteSortRoutine and gSpriteEmitRoutine) and the
  * member panel into OAM, then stores the new OAM write position in gSys. */
 void status_screen_update(struct StatusCtx *ctx)
 {
@@ -4707,9 +4707,9 @@ void status_screen_update(struct StatusCtx *ctx)
             }
             update_obj_list();
             obj_list_pass_0a8c();
-            ((void (*)(void *, void *))gUnk_03000D48)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root),
-                (u8 *)((struct ObjLists *)gUnk_0203FFB8)->root + 0xA14);
-            oam = ((void *(*)(void *, void *))gUnk_03000D4C)(((void *)((struct ObjLists *)gUnk_0203FFB8)->root), oam);
+            ((void (*)(void *, void *))gSpriteSortRoutine)(((void *)((struct ObjLists *)gObjLists)->root),
+                (u8 *)((struct ObjLists *)gObjLists)->root + 0xA14);
+            oam = ((void *(*)(void *, void *))gSpriteEmitRoutine)(((void *)((struct ObjLists *)gObjLists)->root), oam);
             oam = member_panel_draw(view, oam);
             ((struct SysView *)&gSys)->oam880 = (u32)oam;
         }

@@ -16,7 +16,7 @@
 #define PARTY ((struct PartyState *)gParty)
 
 extern u8 *gParty;
-extern u32 gUnk_03000FF8;
+extern u32 gPartySpriteRecs;
 extern const struct PartyMember gPartyDefaultRecords[];
 extern const struct RowEntry gRowTable[];
 extern const struct RowEntry gRowTableC[];
@@ -30,7 +30,7 @@ extern const struct RowEntry gRowTableC[];
  * records (0x1E halfwords each), and for each member whose id (unk32) is set
  * (bit 7 clear) takes two bytes from that id's gRowTable row and recalculates
  * the member's stats. Then clears the 8 halfwords at unk78 (and points
- * gUnk_03000FF8 at them), marks every slot of the party's tables empty
+ * gPartySpriteRecs at them), marks every slot of the party's tables empty
  * (0xFF, unkB2 zero), flags both member ids in unkF2 and lists them first in
  * unk172.
  */
@@ -61,7 +61,7 @@ void init_party_state(void)
     /* fill mode (bit 24), 8 halfwords */
     zero = 0;
     cpu_set((void *)&zero, PARTY->unk78, 0x1000008);
-    gUnk_03000FF8 = (u32)PARTY->unk78;
+    gPartySpriteRecs = (u32)PARTY->unk78;
     PARTY->unk88 = 0;
 
     /* every table entry starts empty */

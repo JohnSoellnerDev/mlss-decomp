@@ -2448,7 +2448,7 @@ void ai_dash_step(struct Enemy *parent, struct Enemy *obj, u32 *slot)
         method = (struct VtblEntry *)((u8 *)shot->methods + 0x68);
         hit = ((u8 (*)(void *))method->fn)((u8 *)shot + method->off);
         /* 0x20C: the layers it is on */
-        if (!hit && !(*(u32 *)&shot->unk24 & 0x18000) && (*(u32 *)((u8 *)shot + 0x20C) & (u32)gUnk_02000001) == (u32)gUnk_02000001)
+        if (!hit && !(*(u32 *)&shot->unk24 & 0x18000) && (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
         {
             return;
         }
@@ -2552,7 +2552,7 @@ void ai_airborne(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     /* 0x20C: the layers it is on, 0x52: its screen y */
     if ((shot->unk216 & 0x20)
         || (((u8 *)shot)[0x25] & 0x78)
-        || (*(u32 *)((u8 *)shot + 0x20C) & (u32)gUnk_02000001) != (u32)gUnk_02000001
+        || (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow
         || shot->posZ + shot->unk18 >= higher->posZ + higher->unk18 + 0xF000
         || *(s16 *)((u8 *)shot + 0x52) < 0
         || *(s16 *)((u8 *)shot + 0x52) > 0x9F)

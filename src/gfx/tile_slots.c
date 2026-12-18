@@ -57,7 +57,7 @@ struct PartObj *init_sprite_object(struct PartObj *obj)
 /* Clears BG VRAM (0x06004000-0x0600CFFF and the tilemap at 0x0600F000), queues gMapTable
  * archive entry gGlyphIndexTable[0] (0x2C0 bytes of tiles) to 0x06008000, copies the six
  * palettes of entry [9] (or [10] when the alternate palettes are on) into BG palette banks
- * 8-13 (gUnk_02000180) and marks those banks for upload. */
+ * 8-13 (gBgPalette8Shadow) and marks those banks for upload. */
 void load_vram_tiles(void *p)
 {
     u32 archiveIndex;
@@ -83,14 +83,14 @@ void load_vram_tiles(void *p)
         indexOfs = 0x14;
     archiveIndex = *(u16 *)(gGlyphIndexTable + indexOfs);
     entryOfs = gMapTable + archiveIndex;
-    copy((u8 *)gMapTable + *entryOfs, gUnk_02000180, 0xC0);
+    copy((u8 *)gMapTable + *entryOfs, gBgPalette8Shadow, 0xC0);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 
 #define DISPCNT_SHADOW 0x02000000
 
 extern u32 gSavedDispcnt;
-extern u16 gUnk_02000018;
+extern u16 gBg2HOfsShadow;
 
 
 static inline struct TileSlot *slot_at(u8 *obj, u32 idx)
@@ -678,7 +678,7 @@ void reset_display(u32 a)
     REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(30);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
-    reg = (vu16 *)&gUnk_02000018;
+    reg = (vu16 *)&gBg2HOfsShadow;
     *reg = 0; // BG2HOFS
     reg++;
     *reg = 0; // BG2VOFS

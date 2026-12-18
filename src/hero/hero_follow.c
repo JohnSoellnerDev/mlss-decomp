@@ -1806,7 +1806,7 @@ void setup_obj_rates(struct SceneObj *obj)
     obj->subB->unk4 = obj->subA->unk4 = SUB_MODE_FOLLOW;
 }
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 /* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and
    keeps its unk14 + unk18 level equal to A's. Once flags209 bit 5 is clear, B's current frame
    entry (1 or 2) and the pair's mode (flags246 bits 2-4) choose the next state; in modes 0 and 8
@@ -1838,7 +1838,7 @@ void dispatch_sub_state(struct SceneObj *obj)
         {
             if (obj->subB->unk54 == 0)
             {
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x206))
+                if (test_flag(gSaveData + 0x38C, 0, 0x206))
                 {
                     pair_start_state_3b((struct PairObj *)obj);
                     break;
@@ -1846,7 +1846,7 @@ void dispatch_sub_state(struct SceneObj *obj)
             }
             else
             {
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x207))
+                if (test_flag(gSaveData + 0x38C, 0, 0x207))
                 {
                     pair_ab_jump_start((struct PairObj *)obj);
                     break;
@@ -1867,14 +1867,14 @@ void dispatch_sub_state(struct SceneObj *obj)
         {
             if (obj->subB->unk54 == 0)
             {
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x20A))
+                if (test_flag(gSaveData + 0x38C, 0, 0x20A))
                     pair_begin_state_6c((struct PairObj *)obj);
                 else
                     pair_state_90_start((struct PairObj *)obj);
             }
             else
             {
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x20B))
+                if (test_flag(gSaveData + 0x38C, 0, 0x20B))
                     pair_state_77_start((struct PairObj *)obj);
                 else
                     pair_start_linked_parts((struct PairObj *)obj);
@@ -1969,7 +1969,7 @@ void advance_anim_frame(struct SceneObj *obj, struct SubPart *sub, u32 part, u32
     prevFrame = frames->cur;
     advanced = FALSE;
     if ((sub->flags2B5 & 0xF) == 0 && animate != 0 && obj_test_mode((struct Obj *)obj, ((sub->flags352 >> 7) ^ 1) + 2)
-        && test_flag(gUnk_03000FC0 + 0x38C, 0, gRomTestTable[sub->unk54 * 2 + part]))
+        && test_flag(gSaveData + 0x38C, 0, gRomTestTable[sub->unk54 * 2 + part]))
     {
         do
         {
@@ -1981,7 +1981,7 @@ void advance_anim_frame(struct SceneObj *obj, struct SubPart *sub, u32 part, u32
                 frameId = seq[0];
             }
             slotFlag = gRomSlotTable[sub->unk54 * 28 + part * 14 + (s8)frameId];
-        } while (slotFlag != 0 && !test_flag(gUnk_03000FC0 + 0x38C, 0, slotFlag));
+        } while (slotFlag != 0 && !test_flag(gSaveData + 0x38C, 0, slotFlag));
         advanced = TRUE;
     }
     frames->cur = seq[(s8)frames->pos[part]];
@@ -2502,8 +2502,8 @@ void start_sub_pair_step(struct SceneObj *obj, s32 mode)
     }
 }
 extern u8 *gModelCtx;
-extern u16 gUnk_02000282; /* OBJ palette 0, colour 1 (palette shadow) */
-extern u16 gUnk_020002A2; /* OBJ palette 1, colour 1 (palette shadow) */
+extern u16 gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 (palette shadow) */
+extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
 
 u32 find_zone_offset(void *sub, u32 e0, void *p1, void *p2, ByteArg flagB, ByteArg stackFlag);
@@ -3102,11 +3102,11 @@ void update_sub_bounds(struct PairObj *obj)
 static inline u32 test_flag_level(void)
 {
     u32 level;
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
+    if (test_flag(gSaveData + 0x38C, 0, 0x205) == 0)
     {
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x204) == 0)
+        if (test_flag(gSaveData + 0x38C, 0, 0x204) == 0)
         {
-            level = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203) != 0;
+            level = test_flag(gSaveData + 0x38C, 0, 0x203) != 0;
         }
         else
         {
@@ -3145,14 +3145,14 @@ void apply_test_level(struct SceneObj *obj)
         entry = *(u16 *)(ctx + 0xC);
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
-            u16 *color = &gUnk_02000282; /* OBJ palette 0, colour 1 */
+            u16 *color = &gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 */
             *color = gRomLevelTable[(gSys.linkMode * 3) + index];
             gSys.objPalDirty = pal0Bit | gSys.objPalDirty;
         }
         entry = *(u16 *)(ctx + 0xE);
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
-            u16 *color = &gUnk_020002A2; /* OBJ palette 1, colour 1 */
+            u16 *color = &gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 */
             *color = gRomLevelTable[(gSys.linkMode * 3) + index];
             gSys.objPalDirty = pal1Bit | gSys.objPalDirty;
         }

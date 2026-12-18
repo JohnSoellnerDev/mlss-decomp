@@ -171,23 +171,23 @@ struct SysRam
 };
 
 extern u8 *gBgRequestPtr;
-extern struct AnimGfx *gUnk_03000D88; /* the point model's bitmap */
-extern s16 (*gUnk_03000D8C)[3];   /* its 20 vertices, x y z */
-extern u8 *gUnk_03000D90;         /* its 26 faces, sorted by depth */
-extern s16 *gUnk_03000D94;        /* the depth of each face */
-extern u8 gUnk_03000D98;          /* rotation angles about x, y and z */
-extern u8 gUnk_03000D99;
-extern u8 gUnk_03000D9A;
-extern s16 gUnk_03000D9C;         /* scale */
-extern u8 gUnk_03000D9E;
+extern struct AnimGfx *gPointModelGfx; /* the point model's bitmap */
+extern s16 (*gPointModelVerts)[3];   /* its 20 vertices, x y z */
+extern u8 *gPointModelFaceOrder;         /* its 26 faces, sorted by depth */
+extern s16 *gPointModelFaceDepth;        /* the depth of each face */
+extern u8 gPointModelAngleX;          /* rotation angles about x, y and z */
+extern u8 gPointModelAngleY;
+extern u8 gPointModelAngleZ;
+extern s16 gPointModelScale;         /* scale */
+extern u8 gPointModelVblankSnap;
 extern const u8 gPointModelAnimTag[];
 extern const u8 gPointModelVertsTag[];
 extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
 extern const u16 gGradientPaletteTable[];
-extern u16 gUnk_02000260[];
+extern u16 gBgPalette15Shadow[];
 extern const u16 gSlotValueTable[]; /* rows of 6 */
-extern u8 gUnk_02000080[];
+extern u8 gBgPaletteShadow[];
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
 void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
@@ -261,22 +261,22 @@ void update_obj_gfx_state(struct PairObj *obj)
             run_pending_obj_callbacks();
             ((struct ByteBits *)&obj->flagsF8)->b0 = 0;
         }
-        gUnk_03000D88 = anim_load_gfx(heap_alloc2(0x1C, 0, gPointModelAnimTag, 1), 0xB000, 0xA800, 0xF);
-        gUnk_03000D8C = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
-        gUnk_03000D90 = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
-        gUnk_03000D94 = heap_alloc(0x34, 0, gPointModelDepthTag, 1);
-        gUnk_03000D98 = 0;
-        gUnk_03000D99 = 0;
-        gUnk_03000D9A = 0;
-        gUnk_03000D9C = 0;
+        gPointModelGfx = anim_load_gfx(heap_alloc2(0x1C, 0, gPointModelAnimTag, 1), 0xB000, 0xA800, 0xF);
+        gPointModelVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
+        gPointModelFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
+        gPointModelFaceDepth = heap_alloc(0x34, 0, gPointModelDepthTag, 1);
+        gPointModelAngleX = 0;
+        gPointModelAngleY = 0;
+        gPointModelAngleZ = 0;
+        gPointModelScale = 0;
         obj->gfxState++;
         break;
     case 2:
-        build_gradient_table((struct GradObj *)gUnk_03000D88);
+        build_gradient_table((struct GradObj *)gPointModelGfx);
         ((struct Ofs9 *)(gBgRequestPtr + 0x12))->ofs = 0;
         ((struct Ofs9 *)(gBgRequestPtr + 0x10))->ofs = 0;
-        gUnk_02000008 = 0x1508;
-        cpu_set(gGradientPaletteTable, gUnk_02000260, 0x04000008);
+        gBg0CntShadow = 0x1508;
+        cpu_set(gGradientPaletteTable, gBgPalette15Shadow, 0x04000008);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr[1] |= 1;
         if (*(u8 *)&obj->word208 & 0x50)
@@ -290,52 +290,52 @@ void update_obj_gfx_state(struct PairObj *obj)
         obj->gfxState++;
         break;
     case 3:
-        if (gUnk_03000D9C > 0xEF)
+        if (gPointModelScale > 0xEF)
         {
             gSys.palMask = 0;
-            ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, gUnk_02000080, 0x400);
+            ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, gBgPaletteShadow, 0x400);
             ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, (void *)0x05000000, 0x400);
             obj->gfxState++;
-            gUnk_03000D9C = 0;
-            gUnk_03000D98 = 0;
-            gUnk_03000D99 = 0;
-            gUnk_03000D9A = 0;
+            gPointModelScale = 0;
+            gPointModelAngleX = 0;
+            gPointModelAngleY = 0;
+            gPointModelAngleZ = 0;
         }
         else
         {
-            fill_block_word((void **)gUnk_03000D88, 0);
-            cpu_set(gPointModelVertices, gUnk_03000D8C, 0x3C);
-            v = gUnk_03000D8C[0];
+            fill_block_word((void **)gPointModelGfx, 0);
+            cpu_set(gPointModelVertices, gPointModelVerts, 0x3C);
+            v = gPointModelVerts[0];
             for (vtx = 0; vtx < 20; vtx++)
             {
-                v[1] = (gCosineTable[gUnk_03000D98] * (a = v[1]) + gSineTable[gUnk_03000D98] * (b = v[2])) / 0x4000;
-                v[2] = (gSineTable[gUnk_03000D98] * -a + gCosineTable[gUnk_03000D98] * b) / 0x4000;
-                v[0] = (gCosineTable[gUnk_03000D99] * (a = v[0]) - gSineTable[gUnk_03000D99] * (b = v[2])) / 0x4000;
-                v[2] = (gSineTable[gUnk_03000D99] * a + gCosineTable[gUnk_03000D99] * b) / 0x4000;
-                v[0] = (gCosineTable[gUnk_03000D9A] * (a = v[0]) - gSineTable[gUnk_03000D9A] * (b = v[1])) / 0x4000;
-                v[1] = (gSineTable[gUnk_03000D9A] * a + gCosineTable[gUnk_03000D9A] * b) / 0x4000;
+                v[1] = (gCosineTable[gPointModelAngleX] * (a = v[1]) + gSineTable[gPointModelAngleX] * (b = v[2])) / 0x4000;
+                v[2] = (gSineTable[gPointModelAngleX] * -a + gCosineTable[gPointModelAngleX] * b) / 0x4000;
+                v[0] = (gCosineTable[gPointModelAngleY] * (a = v[0]) - gSineTable[gPointModelAngleY] * (b = v[2])) / 0x4000;
+                v[2] = (gSineTable[gPointModelAngleY] * a + gCosineTable[gPointModelAngleY] * b) / 0x4000;
+                v[0] = (gCosineTable[gPointModelAngleZ] * (a = v[0]) - gSineTable[gPointModelAngleZ] * (b = v[1])) / 0x4000;
+                v[1] = (gSineTable[gPointModelAngleZ] * a + gCosineTable[gPointModelAngleZ] * b) / 0x4000;
                 v[2] -= 0x800;
-                v[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[0] << 11), v[2]) * gUnk_03000D9C / 16;
-                v[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[1] << 11), v[2]) * gUnk_03000D9C / 16;
+                v[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[0] << 11), v[2]) * gPointModelScale / 16;
+                v[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[1] << 11), v[2]) * gPointModelScale / 16;
                 v[0] += 0x78;
                 v[1] += 0x50;
                 v += 3;
             }
-            order = gUnk_03000D90;
-            depth = gUnk_03000D94;
+            order = gPointModelFaceOrder;
+            depth = gPointModelFaceDepth;
             face = gFaceTable[0];
             for (fc = 0; fc < 26; fc++)
             {
                 *order++ = fc;
                 if (face[0] == 0)
                 {
-                    *depth++ = (gUnk_03000D8C[face[1]][2] + gUnk_03000D8C[face[2]][2] + gUnk_03000D8C[face[3]][2]) / 3;
+                    *depth++ = (gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] + gPointModelVerts[face[3]][2]) / 3;
                 }
                 else
                 {
                     s16 *d = depth;
-                    s32 sum = gUnk_03000D8C[face[1]][2] + gUnk_03000D8C[face[2]][2] + gUnk_03000D8C[face[3]][2]
-                            + gUnk_03000D8C[face[4]][2];
+                    s32 sum = gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] + gPointModelVerts[face[3]][2]
+                            + gPointModelVerts[face[4]][2];
 
                     depth = d + 1;
                     if (sum < 0)
@@ -347,10 +347,10 @@ void update_obj_gfx_state(struct PairObj *obj)
             do
             {
                 swapped = FALSE;
-                order = gUnk_03000D90;
+                order = gPointModelFaceOrder;
                 for (pos = 0; pos < 25; pos++)
                 {
-                    if (gUnk_03000D94[order[0]] > gUnk_03000D94[order[1]])
+                    if (gPointModelFaceDepth[order[0]] > gPointModelFaceDepth[order[1]])
                     {
                         u8 tmp = order[0];
 
@@ -361,7 +361,7 @@ void update_obj_gfx_state(struct PairObj *obj)
                     order++;
                 }
             } while (swapped);
-            order = gUnk_03000D90;
+            order = gPointModelFaceOrder;
             cnt = 0;
         draw:
             idx = *order++;
@@ -372,33 +372,33 @@ void update_obj_gfx_state(struct PairObj *obj)
             if (face[0] == 0)
             {
                 cull2.enabled = FALSE;
-                draw_triangle_checked(gUnk_03000D88,
-                                      gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
-                                      gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
-                                      gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1], 0xF, cull);
+                draw_triangle_checked(gPointModelGfx,
+                                      gPointModelVerts[face[1]][0], gPointModelVerts[face[1]][1],
+                                      gPointModelVerts[face[2]][0], gPointModelVerts[face[2]][1],
+                                      gPointModelVerts[face[3]][0], gPointModelVerts[face[3]][1], 0xF, cull);
             }
             else
-                draw_quad_face(gUnk_03000D88,
-                               gUnk_03000D8C[face[1]][0], gUnk_03000D8C[face[1]][1],
-                               gUnk_03000D8C[face[2]][0], gUnk_03000D8C[face[2]][1],
-                               gUnk_03000D8C[face[3]][0], gUnk_03000D8C[face[3]][1],
-                               gUnk_03000D8C[face[4]][0], gUnk_03000D8C[face[4]][1], 8, cull2);
+                draw_quad_face(gPointModelGfx,
+                               gPointModelVerts[face[1]][0], gPointModelVerts[face[1]][1],
+                               gPointModelVerts[face[2]][0], gPointModelVerts[face[2]][1],
+                               gPointModelVerts[face[3]][0], gPointModelVerts[face[3]][1],
+                               gPointModelVerts[face[4]][0], gPointModelVerts[face[4]][1], 8, cull2);
             if (++cnt < 26)
                 goto draw;
-            obj_call_hook_14((struct HookObj14 *)gUnk_03000D88);
-            anim_dma_upload((struct DmaObj *)gUnk_03000D88);
-            gUnk_03000D9E = gSys.vblankCount;
-            gUnk_03000D9C += gUnk_03000D9E * 4;
-            gUnk_03000D99 += gUnk_03000D9E * 4;
-            gUnk_03000D9A += gUnk_03000D9E * 4;
+            obj_call_hook_14((struct HookObj14 *)gPointModelGfx);
+            anim_dma_upload((struct DmaObj *)gPointModelGfx);
+            gPointModelVblankSnap = gSys.vblankCount;
+            gPointModelScale += gPointModelVblankSnap * 4;
+            gPointModelAngleY += gPointModelVblankSnap * 4;
+            gPointModelAngleZ += gPointModelVblankSnap * 4;
         }
         break;
     case 4:
-        heap_free_b(gUnk_03000D94);
-        heap_free_b(gUnk_03000D90);
-        heap_free_b(gUnk_03000D8C);
-        if (gUnk_03000D88 != NULL)
-            obj_dma_cancel_and_free((struct DmaObj *)gUnk_03000D88, 3);
+        heap_free_b(gPointModelFaceDepth);
+        heap_free_b(gPointModelFaceOrder);
+        heap_free_b(gPointModelVerts);
+        if (gPointModelGfx != NULL)
+            obj_dma_cancel_and_free((struct DmaObj *)gPointModelGfx, 3);
         ((struct ByteBits *)&obj->flags291)->b0 = 0;
         gSys.oamHold = 0;
         obj->half2B6 = 0x3DE;
@@ -466,7 +466,7 @@ void apply_anim_state(void *actor, void *obj, void *src);
 void draw_desc_with_offset(void *a0, void *p1, u32 p2, ByteArg p3, s32 p5, ByteArg p6);
 void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
 extern u8 *gParty;
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 void obj_update_entry(u8 *task)
 {
     u8 *obj;
@@ -733,7 +733,7 @@ void obj_update_entry(u8 *task)
                 obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
                 ((struct SpriteMode12 *)(*(u8 **)(ent + 0x294) + 0x12))->mode = 2;
                 obj_set_active((struct FieldObj *)ent, 0);
-                set_flag(gUnk_03000FC0 + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
+                set_flag(gSaveData + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
                 break;
             case 4:
                 if (*(s8 *)(unit + 0x342) != 0)
@@ -773,10 +773,10 @@ tail:
 }
 
 
-extern u8 gUnk_0203FFB8[];
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_02000110[];
+extern u8 gObjLists[];
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+extern u8 gBgPalette4Color8Shadow[];
 extern const u8 gCarrierTrackStepTable[];
 
 struct SysKeysOam
@@ -841,7 +841,7 @@ void obj_update_oam(u8 *ent)
         for (i = 0; i < parts; i++)
         {
             flip = 0;
-            if (i == 1 && (*(u32 *)(obj + 0x208) & (u32)gUnk_02000110) == 0x02000000)
+            if (i == 1 && (*(u32 *)(obj + 0x208) & (u32)gBgPalette4Color8Shadow) == 0x02000000)
                 flip = 1;
             oam = build_sprite_oam(ent, oam, idx, flip);
             idx ^= 1;
@@ -913,7 +913,7 @@ void obj_update_oam(u8 *ent)
         }
     }
     {
-        register struct OamListHead *head asm("r10") = (struct OamListHead *)gUnk_0203FFB8;
+        register struct OamListHead *head asm("r10") = (struct OamListHead *)gObjLists;
         register u32 list asm("r5") = head->list38;
         u8 **slot = (u8 **)(obj + 0x28);
         s32 j;
@@ -931,8 +931,8 @@ void obj_update_oam(u8 *ent)
         }
         head->list38 = list;
     }
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct OamListHead *)gUnk_0203FFB8)->head3C, ((struct OamListHead *)gUnk_0203FFB8)->head3C + 0xA14);
-    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(((struct OamListHead *)gUnk_0203FFB8)->head3C, oam);
+    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct OamListHead *)gObjLists)->head3C, ((struct OamListHead *)gObjLists)->head3C + 0xA14);
+    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(((struct OamListHead *)gObjLists)->head3C, oam);
     ((struct SysKeysOam *)&gSys)->oamCur = oam;
 }
 

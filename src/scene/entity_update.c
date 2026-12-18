@@ -471,7 +471,7 @@ u32 obj_collision_mask(struct Obj *owner, u32 idx)
     return mask;
 }
 
-extern u8 gUnk_02000100[];
+extern u8 gBgPalette4Shadow[];
 
 /* A bro's key table (SubObj.table) */
 struct BroKeyTable
@@ -552,7 +552,7 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
         if ((*(u32 *)obj->record & 0x01000200) == 0x01000200)
             return 1;
         /* pressed L with R held: the mask 0x02000100 comes through a symbol at that address */
-        if ((*(u32 *)obj->record & (u32)gUnk_02000100) == (u32)gUnk_02000100)
+        if ((*(u32 *)obj->record & (u32)gBgPalette4Shadow) == (u32)gBgPalette4Shadow)
             return 1;
         break;
     case 7:

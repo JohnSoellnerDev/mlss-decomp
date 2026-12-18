@@ -67,7 +67,7 @@ struct WinHead
     u32 class18;
 };
 
-extern u8 gUnk_03000C80[];
+extern u8 gUnpackQueueCount[];
 extern struct FramePos gWindowSpritePoints[];
 extern s8 gWindowScrollTable[];
 void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
@@ -75,9 +75,9 @@ struct MenuTable;
 struct MapObj;
 void obj_release_parts(struct MapObj *obj, u32 mode);
 
-extern u32 (*gUnk_03000D48)();
-extern u32 (*gUnk_03000D4C)();
-extern struct ObjLists gUnk_0203FFB8;
+extern u32 (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
+extern struct ObjLists gObjLists;
 
 extern u8 gWindowStateClass[];
 extern u8 gWindowSubBlockClass[];
@@ -177,7 +177,7 @@ void window_state_step(struct MapWindow *window)
         ((struct WinHead *)window)->state = 1;
         break;
     case 1:
-        if (gUnk_03000C80[0] != 0)
+        if (gUnpackQueueCount[0] != 0)
         {
             break;
         }
@@ -301,8 +301,8 @@ void scene_update_sprites(u8 *obj)
 }
 
 /* Builds this frame's OAM: runs the object list's pass, sorts the list with the sort routine in the
-   copied heap block (gUnk_03000D48), then writes its sprites into the OAM shadow with the emit
-   routine (gUnk_03000D4C). The OAM write pointer lives in gSys at +0x880. */
+   copied heap block (gSpriteSortRoutine), then writes its sprites into the OAM shadow with the emit
+   routine (gSpriteEmitRoutine). The OAM write pointer lives in gSys at +0x880. */
 void obj_emit_oam(void)
 {
     struct Sys *base;
@@ -313,8 +313,8 @@ void obj_emit_oam(void)
     oamPtr = (u32 *)&base->oamCur;
     oam = *oamPtr;
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-    oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.root, oam);
     *oamPtr = oam;
 }
 
@@ -328,8 +328,8 @@ extern u8 **gRowPtrTable[];
 extern u16 gBoxTileTable[];
 extern const u8 gTagSceneObj[];
 extern u16 gBoxWidthTable[];
-extern u8 *gUnk_03000FFC;
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern u8 *gSaveImageBuf;
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gDescTextbox[];
 extern const u8 gDescChild[];
 extern const u8 gTagOtdr[];
@@ -346,11 +346,11 @@ extern const u8 gTextboxObjPaletteA[];
 extern const u8 gTextboxObjPaletteB[];
 extern const u8 gPaletteRomA[];
 extern const u8 gPaletteRomB[];
-extern u8 gUnk_02000280[];
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000050;
-extern u16 gUnk_02000054;
-extern u16 gUnk_02000080;
+extern u8 gObjPaletteShadow[];
+extern u16 gBg0HOfsShadow;
+extern u16 gBldCntShadow;
+extern u16 gBldYShadow;
+extern u16 gBgPaletteShadow;
 
 struct BoxFlags
 {
@@ -662,9 +662,9 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   u32 zeroWord;
   task_insert((struct ListNode *)tb, prio, tag);
   tb->unk18 = gDescTextbox;
-  gUnk_02000050 = 0xBF;
-  gUnk_02000054 = 0x10;
-  *((u16 *) (((u8 *) (&gUnk_02000054)) - 0x54)) = 0;
+  gBldCntShadow = 0xBF;
+  gBldYShadow = 0x10;
+  *((u16 *) (((u8 *) (&gBldYShadow)) - 0x54)) = 0;
   frame_update();
   gSys.keys[0].interval = 8;
   ((struct BoxOpts *) (&tb->unk3C))->mode = mode;
@@ -678,13 +678,13 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   tb->unk1C = 0x10;
   tb->unk40 = heap_alloc(0x800, 1, gTagWinMap, 0);
   ((struct BoxOpts *) (&tb->unk3C))->lang = gSys.lang;
-  ((struct BoxOpts *) (&tb->unk3C))->opts = (gSys.optA | (gSys.optB << 1)) | (((((u32) gUnk_03000FFC[8]) << 26) >> 31) << 2);
+  ((struct BoxOpts *) (&tb->unk3C))->opts = (gSys.optA | (gSys.optB << 1)) | (((((u32) gSaveImageBuf[8]) << 26) >> 31) << 2);
   tb->unk1D = 0;
   ((void (*)(u32, u8 *, u32)) gMemRoutines)(0, tb->unk48, 8);
   buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
-  gUnk_03000C84(gSharedBg083a26d4, buf);
+  gRamDecompressRoutine(gSharedBg083a26d4, buf);
   cpu_fast_set(buf, (void *) 0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) >> 2) & 0x1FFFFF);
-  gUnk_03000C84(gOptionsMenuSheet, buf);
+  gRamDecompressRoutine(gOptionsMenuSheet, buf);
   cpu_fast_set(buf, (void *) 0x06010000, (read_varlen_plus1((u8 *)gOptionsMenuSheet) >> 2) & 0x1FFFFF);
   if (mode == 0)
   {
@@ -727,17 +727,17 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
   }
   if (gSys.linkMode == 0)
   {
-    cpu_fast_set(gTextboxObjPaletteA, gUnk_02000280, 0x10);
-    cpu_fast_set(gPaletteRomA, &gUnk_02000080, 0x78);
+    cpu_fast_set(gTextboxObjPaletteA, gObjPaletteShadow, 0x10);
+    cpu_fast_set(gPaletteRomA, &gBgPaletteShadow, 0x78);
   }
   else
   {
-    cpu_fast_set(gTextboxObjPaletteB, gUnk_02000280, 0x10);
-    cpu_fast_set(gPaletteRomB, &gUnk_02000080, 0x78);
+    cpu_fast_set(gTextboxObjPaletteB, gObjPaletteShadow, 0x10);
+    cpu_fast_set(gPaletteRomB, &gBgPaletteShadow, 0x78);
   }
   if (mode == 1)
   {
-    gUnk_02000080 = 0x7FFF;
+    gBgPaletteShadow = 0x7FFF;
   }
   {
     u16 *sys16 = (u16 *)&gSys;
@@ -803,12 +803,12 @@ struct TextBox *textbox_open(struct TextBox *tb, u8 prio, u8 *tag, u32 mode)
     tb->unk3E = (((u32) tb->unk3C) << 28) >> 29;
     tb->state = 2;
   }
-  bg = &gUnk_02000008;
+  bg = &gBg0CntShadow;
   *(bg++) = 0x1805;
   *(bg++) = 0x1901;
   *(bg++) = 0x1A03;
   *(bg++) = 0x1B03;
-  ofs = &gUnk_02000010;
+  ofs = &gBg0HOfsShadow;
   *(ofs++) = 0;
   *(ofs++) = 0;
   *(ofs++) = 0;
@@ -842,7 +842,7 @@ void textbox_task_step(struct TextBox *tb)
         s32 t;
 
         tb->unk1C--;
-        gUnk_02000054 = tb->unk1C;
+        gBldYShadow = tb->unk1C;
         t = tb->unk1C;
         if (t != 0)
             break;
@@ -1157,7 +1157,7 @@ void textbox_task_step(struct TextBox *tb)
             s32 t;
 
             tb->unk1C--;
-            gUnk_02000054 = 0x10 - tb->unk1C;
+            gBldYShadow = 0x10 - tb->unk1C;
             t = tb->unk1C;
             if (t != 0)
                 break;
@@ -1208,7 +1208,7 @@ void textbox_task_step(struct TextBox *tb)
                 serial_link_disable();
             gSys.keys[0].interval = 2;
             *(u16 *)0x02000000 = 0;
-            gUnk_02000050 = 0x10;
+            gBldCntShadow = 0x10;
             task_remove((struct ListNode *)tb, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
@@ -1219,7 +1219,7 @@ void textbox_task_step(struct TextBox *tb)
 
 /* Copies the option bits of a text box (its BoxOpts at unk3C) into the system settings
    (gSys: language at 0x8C0, opt0/opt1 at 0x88A/0x88B) and the EEPROM save image's byte 8
-   (gUnk_03000FFC + 8: language, opt0..opt2), then writes the save image to EEPROM. */
+   (gSaveImageBuf + 8: language, opt0..opt2), then writes the save image to EEPROM. */
 u32 apply_display_flags(struct TextBox *tb)
 {
     u32 bit;
@@ -1228,10 +1228,10 @@ u32 apply_display_flags(struct TextBox *tb)
     gSys.optA = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
     bit = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
     gSys.optB = bit;
-    ((struct SaveOpts *)(gUnk_03000FFC + 8))->lang = ((struct BoxOpts *)&tb->unk3C)->lang;
-    ((struct SaveOpts *)(gUnk_03000FFC + 8))->opt0 = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
-    ((struct SaveOpts *)(gUnk_03000FFC + 8))->opt1 = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
-    ((struct SaveOpts *)(gUnk_03000FFC + 8))->opt2 = (((struct BoxOpts *)&tb->unk3C)->opts >> 2) & 1;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->lang = ((struct BoxOpts *)&tb->unk3C)->lang;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->opt0 = ((struct BoxOpts *)&tb->unk3C)->opts & 1;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->opt1 = (((struct BoxOpts *)&tb->unk3C)->opts >> 1) & 1;
+    ((struct SaveOpts *)(gSaveImageBuf + 8))->opt2 = (((struct BoxOpts *)&tb->unk3C)->opts >> 2) & 1;
     return save_to_eeprom();
 }
 
@@ -1543,8 +1543,8 @@ void textbox_emit_oam(struct TextboxObj *task)
     }
   }
   obj_list_pass_0a8c();
-  gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-  oam = (u16 *) gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+  gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+  oam = (u16 *) gSpriteEmitRoutine(gObjLists.root, oam);
   if ((box->unk3C & 1) == 0)
   {
     oam[0] = 0x4028;
@@ -1634,9 +1634,9 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   s32 x;
   task_insert((struct ListNode *)obj, prio, data);
   obj->unk18 = gTaskDescrTextbox;
-  p = &gUnk_02000050;
+  p = &gBldCntShadow;
   *p = 0xBF;
-  gUnk_02000054 = 0x10;
+  gBldYShadow = 0x10;
   p -= 0x28;
   *p = 0;
   frame_update();
@@ -1659,7 +1659,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   obj->filler1D[0] = 0x10;
   obj->unk38 = heap_alloc(0x800, 1, gTagWinMap, 0);
   gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
-  gUnk_03000C84(gSharedBg083a26d4, gfx);
+  gRamDecompressRoutine(gSharedBg083a26d4, gfx);
   cpu_fast_set(gfx, (void *) 0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) << 9) >> 11);
   if (gfx != NULL)
   {
@@ -1688,13 +1688,13 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   ((u16 *) (*((void **) obj->unk48)))[1] = 0x5A;
   if (gSys.linkMode == 0)
   {
-    cpu_fast_set(gPaletteRomA, &gUnk_02000080, 0x78);
+    cpu_fast_set(gPaletteRomA, &gBgPaletteShadow, 0x78);
   }
   else
   {
-    cpu_fast_set(gPaletteRomB, &gUnk_02000080, 0x78);
+    cpu_fast_set(gPaletteRomB, &gBgPaletteShadow, 0x78);
   }
-  gUnk_02000080 = 0x7FFF;
+  gBgPaletteShadow = 0x7FFF;
   gSys.bgPalDirty = 0xFFFF;
   obj->unk2C = heap_alloc(((u32) umull_high) - ((u32) iwram_overlay), 0, gTagDriver081e37c4, 1);
   text_printer_init(obj->unk2C, gDriverParams);
@@ -1746,13 +1746,13 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   heap_free_a(track);
   cpu_fast_set(obj->unk24, (void *) 0x06004020, 0xF00);
   cpu_fast_set(obj->unk28, (void *) 0x06002000, 0x200);
-  p = &gUnk_02000008;
+  p = &gBg0CntShadow;
   *p = 0x406;
   p++;
   *p = 0x1C02;
   p++;
   *p = 0x1D01;
-  q = &gUnk_02000010;
+  q = &gBg0HOfsShadow;
   *q = 0;
   q++;
   *q = 0;
@@ -1765,9 +1765,9 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
   q++;
   *q = 0;
   textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
-  p = &gUnk_02000050;
+  p = &gBldCntShadow;
   *p = 0xBF;
-  gUnk_02000054 = 0;
+  gBldYShadow = 0;
   p -= 0x28;
   *p = 0x3340;
   return obj;
@@ -2050,7 +2050,7 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
 
     task_insert((struct ListNode *)obj, kind & 0xFF, (u8 *)tag);
     obj->unk18 = gTextboxTaskClass;
-    p = &gUnk_02000050;
+    p = &gBldCntShadow;
     *p = 0xBF;
     p += 2;
     *p = 0x10;
@@ -2060,19 +2060,19 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     obj->unk1C = 0xF0;
     obj->unk34 = heap_alloc(0x800, 1, gTagWinMap, 0);
     tiles = heap_alloc(0x8000, 1, gTagDecomp, 0);
-    gUnk_03000C84(gSharedBg083a26d4, tiles);
+    gRamDecompressRoutine(gSharedBg083a26d4, tiles);
     cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1((u8 *)gSharedBg083a26d4) << 9) >> 11);
     if (tiles != NULL)
         heap_free_a(tiles);
     if (gSys.linkMode == 0)
     {
-        cpu_fast_set(gPaletteRomA, &gUnk_02000080, 0x78);
+        cpu_fast_set(gPaletteRomA, &gBgPaletteShadow, 0x78);
     }
     else
     {
-        cpu_fast_set(gPaletteRomB, &gUnk_02000080, 0x78);
+        cpu_fast_set(gPaletteRomB, &gBgPaletteShadow, 0x78);
     }
-    gUnk_02000080 = 0x7FFF;
+    gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
     sys->bgPalDirty = 0xFFFF;
     obj->unk2C = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
@@ -2113,11 +2113,11 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     }
     cpu_fast_set(aligned_gfx, (void *)0x06004020, 0x1000);
     cpu_fast_set(obj->unk28, (void *)0x06002000, 0x200);
-    p = &gUnk_02000008;
+    p = &gBg0CntShadow;
     *p = 0x406;
     p++;
     *p = 0x1C02;
-    q = &gUnk_02000010;
+    q = &gBg0HOfsShadow;
     *q = 0;
     q++;
     *q = 0;
@@ -2126,9 +2126,9 @@ struct TextboxObj *textbox_create(struct TextboxObj *obj, u32 kind, const u8 *ta
     q++;
     *q = 0;
     textbox_place_style(obj);
-    p = &gUnk_02000050;
+    p = &gBldCntShadow;
     *p = 0xBF;
-    gUnk_02000054 = 0;
+    gBldYShadow = 0;
     p -= 0x28;
     *p = 0x3340;
     return obj;
@@ -2230,8 +2230,8 @@ void textbox_task_free(struct TextboxObj *obj, u32 kind)
     task_remove((struct ListNode *)obj, kind);
 }
 
-/* Draws the object list into OAM: sorts it with the copied routine gUnk_03000D48, writes its objects
-   with gUnk_03000D4C from the next free OAM entry, and keeps that entry in gSys + 0x880. */
+/* Draws the object list into OAM: sorts it with the copied routine gSpriteSortRoutine, writes its objects
+   with gSpriteEmitRoutine from the next free OAM entry, and keeps that entry in gSys + 0x880. */
 void oam_emit_objects(void)
 {
     struct Sys *sys;
@@ -2242,8 +2242,8 @@ void oam_emit_objects(void)
     oamNext = (u32 *)&sys->oamCur;
     oam = *oamNext;
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-    oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+    oam = gSpriteEmitRoutine(gObjLists.root, oam);
     *oamNext = oam;
 }
 
@@ -2281,7 +2281,7 @@ void textbox_place_anchor(struct TextboxObj *obj, s32 w, s32 h)
 
 /* Frees a textbox: clears its description, runs its pending callbacks, removes its task, and frees its
  * buffers. The serial link is turned off unless the box's flag bit 0 says it was never using it, and the
- * BLDCNT shadow (gUnk_02000050) is reset to its normal value. */
+ * BLDCNT shadow (gBldCntShadow) is reset to its normal value. */
 void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind)
 {
     obj->unk18 = gDescTextbox;
@@ -2301,7 +2301,7 @@ void textbox_free_disable_link(struct TextboxObj *obj, u32 taskKind)
         serial_link_disable();
     gSys.keys[0].interval = 2;
     *(u16 *)0x02000000 = 0;
-    gUnk_02000050 = 0x10;
+    gBldCntShadow = 0x10;
     task_remove((struct ListNode *)obj, taskKind);
 }
 

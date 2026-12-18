@@ -14,14 +14,14 @@
 
 
 extern struct Party *gParty;
-extern u8 *gUnk_03000FF8;
-extern u8 *gUnk_03000FC0;
+extern u8 *gPartySpriteRecs;
+extern u8 *gSaveData;
 
 /* Party overview screen: the play time (hours:minutes:seconds from the frame counter, or 99:59 once it is too big), the three party members' HP, BP and portraits, and the list of stored items, all as OAM sprites. Returns the next free OAM index. */
 u32 draw_party_overview(u8 *screen, u32 oam)
 {
-    u16 tiles[2] = { gUnk_03000FF8[4] ? 0x270 : 0x110, gUnk_03000FF8[0xC] ? 0x270 : 0x110 };
-    u8 pals[2] = { gUnk_03000FF8[4] ? 7 : 6, gUnk_03000FF8[0xC] ? 7 : 6 };
+    u16 tiles[2] = { gPartySpriteRecs[4] ? 0x270 : 0x110, gPartySpriteRecs[0xC] ? 0x270 : 0x110 };
+    u8 pals[2] = { gPartySpriteRecs[4] ? 7 : 6, gPartySpriteRecs[0xC] ? 7 : 6 };
     u32 frames;
     s32 time;
     s32 value;
@@ -67,7 +67,7 @@ u32 draw_party_overview(u8 *screen, u32 oam)
     row = 0;
     for (item = 0; item < screen[0x18A]; item++, row++)
     {
-        if (item == 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) == 0)
+        if (item == 0 && test_flag(gSaveData + 0x38C, 0, 0x225) == 0)
             row++;
         if (screen[0x189] != screen[0x18A] - (nextItem = item + 1))
             oam = (u32)draw_sprite((u16 *)oam, 8, (s16)(screen[0x18A] * 16 + 0x20 - item * 24), 0, 0, 2, (u16)(0xB0 - row * 16), 2, 3, 0, 0);
@@ -121,14 +121,14 @@ struct ListWindow
  * stat it raises with its new value, and the bro's two portrait sprites. */
 u32 draw_cursor_row(struct ListWindow *obj, u32 oam)
 {
-    u16 tileBases[2] = { gUnk_03000FF8[4] != 0 ? 0x270 : 0x110, gUnk_03000FF8[0xC] != 0 ? 0x270 : 0x110 };
+    u16 tileBases[2] = { gPartySpriteRecs[4] != 0 ? 0x270 : 0x110, gPartySpriteRecs[0xC] != 0 ? 0x270 : 0x110 };
     s32 slot;
     s32 idx;
     s32 i;
     s32 member;
 
     {
-        u8 palettes[2] = { gUnk_03000FF8[4] != 0 ? 7 : 6, gUnk_03000FF8[0xC] != 0 ? 7 : 6 };
+        u8 palettes[2] = { gPartySpriteRecs[4] != 0 ? 7 : 6, gPartySpriteRecs[0xC] != 0 ? 7 : 6 };
 
         if (obj->slotCount[obj->cursor] > 6)
         {

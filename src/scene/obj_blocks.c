@@ -88,7 +88,7 @@ struct BlockRec
     u16 id;                /* record index within that bank */
 };
 
-extern struct ObjListHead gUnk_0203FFB8;
+extern struct ObjListHead gObjLists;
 
 struct Flags13Bits
 {
@@ -121,7 +121,7 @@ struct ObjPlace
 /* ObjNode.flags bit 5: the object is queued for a sprite refresh (obj_queue_update). */
 #define OBJ_FLAG_REFRESH 0x20
 
-extern u16 gUnk_0203FFC0;
+extern u16 gObjTileBumpPtr;
 
 extern u16 **gBankRecordTablePtrs[];
 extern u8 *gWindowData[];
@@ -164,8 +164,8 @@ void sprite_update_cd0(struct ObjNode *obj)
     }
 }
 
-/* Removes an object from the object list (gUnk_0203FFB8) on its first release (flag 0x20 marks it done).
-   Unless another object still shares its slots (find_obj_1a2c), it also frees the slot entries in gUnk_0203FFC4 that
+/* Removes an object from the object list (gObjLists) on its first release (flag 0x20 marks it done).
+   Unless another object still shares its slots (find_obj_1a2c), it also frees the slot entries in gObjSlotTable that
    its slotMask covers. */
 void unlink_d54(struct ObjNode *obj)
 {
@@ -180,7 +180,7 @@ void unlink_d54(struct ObjNode *obj)
         obj->flags |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
-            slotTable = gUnk_0203FFC4;
+            slotTable = gObjSlotTable;
             slotMask = obj->slotMask;
             if (slotMask != 0)
             {
@@ -193,7 +193,7 @@ void unlink_d54(struct ObjNode *obj)
                 } while (slotMask != 0);
             }
         }
-        list = &gUnk_0203FFB8;
+        list = &gObjLists;
         prev = obj->prev;
         if (prev != NULL)
             prev->next = obj->next;
@@ -257,7 +257,7 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
         {
             struct Sys *sys = &gSys;
 
-            if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
+            if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
                 part = gPartListsB[bank2][index2];
             else
                 part = gPartListsA[bank2][index2];
@@ -326,7 +326,7 @@ struct ObjNode *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32
         ((struct ObjFlags12 *)&obj->flags)->bit5 = 1;
         obj->unk16 = 0xFFFF;
     }
-    list = &gUnk_0203FFB8;
+    list = &gObjLists;
     if (list->first == NULL)
         list->first = obj;
     else
@@ -363,7 +363,7 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
             obj->flags |= 0x20;
             if (find_obj_1a2c(obj, 2) == 0)
             {
-                u16 *slot = gUnk_0203FFC4;
+                u16 *slot = gObjSlotTable;
                 s32 mask = obj->slotMask;
 
                 if (mask != 0)
@@ -410,7 +410,7 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
     {
         struct Sys *sys = &gSys;
 
-        if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gUnk_0203FFB8.mode & 4))
+        if (sys->linkMode == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
             partList = gPartListsB[bank2][index2];
         else
             partList = gPartListsA[bank2][index2];
@@ -447,8 +447,8 @@ void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 
     obj_setup_blocks(obj, (u32)dataSrc, rec, partList, tiles, withSize == 1 ? size : 0, noData, 1);
 }
 
-/* Releases an object: on its first release, frees the object-slot entries it holds (gUnk_0203FFC4) unless another
-   object still shares them, then frees its blocks and unlinks it from the object list (gUnk_0203FFB8). */
+/* Releases an object: on its first release, frees the object-slot entries it holds (gObjSlotTable) unless another
+   object still shares them, then frees its blocks and unlinks it from the object list (gObjLists). */
 void release_obj_131c(struct ObjNode *obj)
 {
     u16 *slotTable;
@@ -462,7 +462,7 @@ void release_obj_131c(struct ObjNode *obj)
         obj->flags |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
-            slotTable = gUnk_0203FFC4;
+            slotTable = gObjSlotTable;
             slotMask = obj->slotMask;
             if (slotMask != 0)
             {
@@ -477,7 +477,7 @@ void release_obj_131c(struct ObjNode *obj)
         }
     }
     obj_release_blocks(obj);
-    list = &gUnk_0203FFB8;
+    list = &gObjLists;
     prev = obj->prev;
     if (prev != NULL)
         prev->next = obj->next;
@@ -617,7 +617,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     s32 n;
     u16 *slots;
 
-    list = &gUnk_0203FFB8;
+    list = &gObjLists;
     freeMask = 0;
     found = 0;
     if ((index & 0xF000) != 0)
@@ -733,7 +733,7 @@ u16 free_matching_slots_1930(u32 slotIndex)
     u32 id;
     u16 freedMask;
 
-    list = &gUnk_0203FFB8;
+    list = &gObjLists;
     slots = list->slots0C;
     freedMask = 0;
     if (slots[slotIndex] != OBJ_SLOT_FREE)
@@ -745,7 +745,7 @@ u16 free_matching_slots_1930(u32 slotIndex)
     return freedMask;
 }
 
-/* Looks for another object in the list (gUnk_0203FFB8) that shares something with `obj`, so a
+/* Looks for another object in the list (gObjLists) that shares something with `obj`, so a
  * resource is freed only when its last user goes. mode 2: a live object (flags bit 5 clear,
  * flags29 bit 4 clear) with the same key (the u32 at unk1C, masked to 0x00F0FFFF), which shares
  * obj's slots. Other modes need the same low nibble of unk1E too, and then: 0 the same unk18
@@ -755,7 +755,7 @@ u32 find_obj_1a2c(struct ObjNode *obj, u32 mode)
 {
     struct ObjNode *other;
 
-    other = gUnk_0203FFB8.first;
+    other = gObjLists.first;
     if (other == NULL)
         return 0;
     if (mode == 2)
@@ -786,7 +786,7 @@ u32 find_obj_1a2c(struct ObjNode *obj, u32 mode)
 
 static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
 {
-    struct BlockRec *rec = gUnk_0203FFB8.firstBlock;
+    struct BlockRec *rec = gObjLists.firstBlock;
 
     do
     {
@@ -800,7 +800,7 @@ static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
 /* Gives obj its data and link blocks: shares a block with another object that uses the same data
  * (find_block_kind) or allocates one, and points obj's data at it. A link block (kind 3) holds the
  * object's offset table, or table - w when the table carries one. Without a link block, obj takes
- * a range from the bump allocator (gUnk_0203FFC0), or the range of an object sharing its data. */
+ * a range from the bump allocator (gObjTileBumpPtr), or the range of an object sharing its data. */
 void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList, s32 tileBytes, s32 linkBytes, s32 inPlace, s32 noRange)
 {
     u8 *sharedBlk;
@@ -858,8 +858,8 @@ void obj_setup_blocks(struct ObjNode *obj, u32 dataSrc, u8 *table, s32 partList,
         sharer = (struct ObjNode *)find_obj_1a2c(obj, 4);
         if (sharer == NULL)
         {
-            obj->rangeStart = gUnk_0203FFC0;
-            gUnk_0203FFC0 += tileBytes;
+            obj->rangeStart = gObjTileBumpPtr;
+            gObjTileBumpPtr += tileBytes;
         }
         else
             obj->rangeStart = sharer->rangeStart;
@@ -900,7 +900,7 @@ void obj_release_blocks(struct ObjNode *obj)
     }
     else
     {
-        list = &gUnk_0203FFB8;
+        list = &gObjLists;
         if (obj->rangeStart + obj->rangeLen == list->rangeEnd)
         {
             if (find_obj_1a2c(obj, 3) == 0)
@@ -909,12 +909,12 @@ void obj_release_blocks(struct ObjNode *obj)
     }
 }
 
-/* First-fit allocator over the block list in gUnk_0203FFB8: finds a free block (kind 0) big enough for a
+/* First-fit allocator over the block list in gObjLists: finds a free block (kind 0) big enough for a
  * 16-byte-aligned payload plus its 0x10-byte header, splits off the rest when it is large enough, marks the
  * block as kind/sub/id and clears the start of the payload for kinds 2 and 3. Returns the payload, or NULL. */
 void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
 {
-    struct BlockRec *block = gUnk_0203FFB8.firstBlock;
+    struct BlockRec *block = gObjLists.firstBlock;
     struct BlockRec *freeBlk;
     struct BlockRec *nextBlk;
     u8 *payload;
@@ -1005,7 +1005,7 @@ void release_block(void *node)
    returns its payload, or NULL when there is none. The payload sits below the block's header. */
 void *find_list_entry(u32 kind, u8 sub, u16 id)
 {
-    struct BlockRec *block = gUnk_0203FFB8.firstBlock;
+    struct BlockRec *block = gObjLists.firstBlock;
 
     do
     {
@@ -1020,7 +1020,7 @@ void *find_list_entry(u32 kind, u8 sub, u16 id)
    the mask of the freed slots (bit i = slot i). */
 u16 obj_lists_fill_free(u32 kind, u32 id)
 {
-    return free_slots_matching(&gUnk_0203FFB8, kind, id);
+    return free_slots_matching(&gObjLists, kind, id);
 }
 
 /* Returns the address of entry `index` of ROM table `bank` (4-byte entries). An index with bits 12-15
@@ -1036,7 +1036,7 @@ u32 rom_table_ptr(u32 bank, u32 index)
     return gTableEntryRows[bank] + (index << 2);
 }
 /* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list
-   yet, it is appended to the end of gUnk_0203FFB8, then its sprite is refreshed (sprite_update_cd0). */
+   yet, it is appended to the end of gObjLists, then its sprite is refreshed (sprite_update_cd0). */
 void obj_queue_update(struct ObjNode *obj)
 {
     struct ObjListHead *list;
@@ -1045,7 +1045,7 @@ void obj_queue_update(struct ObjNode *obj)
     {
         if (obj->prev == obj->next)
         {
-            list = &gUnk_0203FFB8;
+            list = &gObjLists;
             if (list->first == NULL)
                 list->first = obj;
             else
@@ -1062,7 +1062,7 @@ void obj_queue_update(struct ObjNode *obj)
 }
 
 /* Releases an object: on its first release (flags bit 5 marks it), frees the object-slot entries it holds in
- * gUnk_0203FFC4. Nothing is freed while another object still shares the slots (find_obj_1a2c). Each entry under
+ * gObjSlotTable. Nothing is freed while another object still shares the slots (find_obj_1a2c). Each entry under
  * the object's slotMask that has bit 14 set is set to 0xFFFF. */
 void obj_release_slots(struct ObjNode *obj)
 {
@@ -1074,7 +1074,7 @@ void obj_release_slots(struct ObjNode *obj)
         obj->flags |= 0x20;
         if (find_obj_1a2c(obj, 2) == 0)
         {
-            slot = gUnk_0203FFC4;
+            slot = gObjSlotTable;
             mask = obj->slotMask;
             if (mask != 0)
             {
@@ -1095,7 +1095,7 @@ void obj_release_slots(struct ObjNode *obj)
    next pointer is read first, since the object may be freed. */
 void update_obj_list(void)
 {
-    struct ObjNode *obj = gUnk_0203FFB8.first;
+    struct ObjNode *obj = gObjLists.first;
     struct ObjNode *next;
     u32 kind;
 

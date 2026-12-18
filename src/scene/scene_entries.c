@@ -245,7 +245,7 @@ struct SceneObj
     void *child314;
 };
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern const u8 gHeapTagItemKind0[];
 extern const u8 gHeapTagItemKind1[];
 extern const u8 gHeapTagItemKind2[];
@@ -328,7 +328,7 @@ void build_scene_children(struct SceneObj *obj, u32 def)
         case 5:
             entry = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
             // Its story flag (0x1160 + id) set: start with these bits cleared.
-            if (test_flag(gUnk_03000FC0 + 0x38C, 0, entry->bits22C.id + 0x1160) == 1)
+            if (test_flag(gSaveData + 0x38C, 0, entry->bits22C.id + 0x1160) == 1)
             {
                 entry->bits20C.b0 = 0;
                 entry->bits20F.b1 = 0;
@@ -419,7 +419,7 @@ void build_object_table(struct Obj *obj)
         case 0xA0:
         case 0xC0:
             obj->hits[obj->entryCount].flags.solid = (type != 0xA0);
-            obj->hits[obj->entryCount].flags.blocked = test_flag(gUnk_03000FC0 + 0x38C, 0, blockId + 0x1360);
+            obj->hits[obj->entryCount].flags.blocked = test_flag(gSaveData + 0x38C, 0, blockId + 0x1360);
             obj->hits[obj->entryCount].gx = block[1];
             obj->hits[obj->entryCount].gy = block[2];
             obj->hits[obj->entryCount].tag = tag = (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (u8)(block[5] >> 1)) >> 3);

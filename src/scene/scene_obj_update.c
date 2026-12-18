@@ -50,7 +50,7 @@ struct PackObj
     struct AttrBits attrs;
 };
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 
 /* a sprite of a scene part (ScenePart.sprite294 / sprite368 / sprite36C) */
@@ -385,7 +385,7 @@ void scene_obj_update(struct SceneObj *obj)
     case 2:
         if ((obj->flagsFD & 8) && !object_mode_check(obj))
         {
-            gUnk_02000272 = obj->half0FE;
+            gBgPalette15Color9Shadow = obj->half0FE;
             MEMBER(obj, 0xFD, SceneBits8).b3 = 0;
             gSys.bgPalDirty |= 0x8000;
         }
@@ -642,7 +642,7 @@ void scene_obj_update(struct SceneObj *obj)
             else
                 reset_slot_50(obj);
         }
-        if (obj_test_mode((struct Obj *)obj, 5) && test_flag(gUnk_03000FC0 + 0x38C, NULL, 0x224))
+        if (obj_test_mode((struct Obj *)obj, 5) && test_flag(gSaveData + 0x38C, NULL, 0x224))
         {
             if (!(obj->flags20B & 0x80))
             {
@@ -880,12 +880,12 @@ void scene_obj_update(struct SceneObj *obj)
 }
 
 /* Saves the scene object's state into its save block (attrPtr): copies the 0x574-byte work buffer
-   at gUnk_03000FC0 (cpu_set, 0x15D words) to attrPtr + 4, puts attrs bits 0-4 into the block's
+   at gSaveData (cpu_set, 0x15D words) to attrPtr + 4, puts attrs bits 0-4 into the block's
    flag byte as bits 1-5 (bits 6 and 7 stay where they are) and sets bit 0 to mark the block as
    holding a copy. obj_pack_attrs does the reverse. */
 void scene_obj_return_copy(struct PackObj *obj)
 {
-    cpu_set(gUnk_03000FC0, obj->attrPtr + 4, 0x0400015D);
+    cpu_set(gSaveData, obj->attrPtr + 4, 0x0400015D);
     ((struct AttrBits *)obj->attrPtr)->b1 = ((u32)*(u8 *)&obj->attrs << 31) >> 31;
     ((struct AttrBits *)obj->attrPtr)->b2 = ((u32)*(u8 *)&obj->attrs << 30) >> 31;
     ((struct AttrBits *)obj->attrPtr)->b3 = ((u32)*(u8 *)&obj->attrs << 29) >> 31;
@@ -898,11 +898,11 @@ void scene_obj_return_copy(struct PackObj *obj)
 
 /* Restores the scene object's state from its save block (attrPtr), the reverse of
    scene_obj_return_copy: copies the 0x15D words at attrPtr + 4 back into the work buffer at
-   gUnk_03000FC0, takes the block's flag bits 1-5 back into attrs bits 0-4 and its bits 6-7 into
+   gSaveData, takes the block's flag bits 1-5 back into attrs bits 0-4 and its bits 6-7 into
    attrs bits 6-7, and clears bit 0: the block no longer holds a copy. */
 void obj_pack_attrs(struct PackObj *obj)
 {
-    cpu_set(obj->attrPtr + 4, gUnk_03000FC0, 0x0400015D); /* 32-bit words, 0x15D of them */
+    cpu_set(obj->attrPtr + 4, gSaveData, 0x0400015D); /* 32-bit words, 0x15D of them */
     obj->attrs.b0 = ((u32)*obj->attrPtr << 30) >> 31;
     obj->attrs.b1 = ((u32)*obj->attrPtr << 29) >> 31;
     obj->attrs.b2 = ((u32)*obj->attrPtr << 28) >> 31;

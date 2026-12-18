@@ -22,7 +22,7 @@ struct CamObj
     u16 unk520;
     u8 filler522[2];
     void *unk524;
-    s16 unk528; /* bit 0: the hblank handlers take BG2's scroll (and the blend) per line from gUnk_0300101C */
+    s16 unk528; /* bit 0: the hblank handlers take BG2's scroll (and the blend) per line from gHblankTablePtr */
     u8 filler52A[2];
     s32 unk52C; /* zoom factor, set by cam_set_factor */
     s32 unk530; /* window radius, scaled by the factor for the range test and the line table */

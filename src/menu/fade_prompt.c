@@ -10,8 +10,8 @@
 #include "globals.h"
 
 
-extern u16 gUnk_02000050[];
-extern u16 gUnk_02000054;
+extern u16 gBldCntShadow[];
+extern u16 gBldYShadow;
 extern const u8 gFadeClass[];
 extern const u8 gTaskRemoveClass[];
 extern const u8 gHeapTagHdrw[];
@@ -31,7 +31,7 @@ void fade_tick(struct Fade *obj)
     if (obj->unk2E != 0)
     {
         obj->unk2E -= 0x10;
-        gUnk_02000054 = *(vu16 *)&obj->unk2E >> 8;
+        gBldYShadow = *(vu16 *)&obj->unk2E >> 8;
     }
     newKeys = gSys.keys[0].pressed;
     up = newKeys & DPAD_UP;
@@ -104,7 +104,7 @@ void fade_end(struct Fade *fade)
 {
     register vu16 *shadow asm("r1");
 
-    shadow = gUnk_02000050;
+    shadow = gBldCntShadow;
     *shadow = fade->unk2C;
     shadow += 2;
     *shadow = fade->unk2A;
@@ -144,7 +144,7 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
     task->owner14 = obj;
     obj->unk28 = 0;
     obj->unk2E = 0x1000;
-    shadow = gUnk_02000050;
+    shadow = gBldCntShadow;
     obj->unk2C = *shadow;
     *shadow = 0xFF;
     shadow += 2;

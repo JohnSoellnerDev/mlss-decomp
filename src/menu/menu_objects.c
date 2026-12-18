@@ -72,8 +72,8 @@ struct MenuObj
 #define PALETTE_FADE_NO_BG  2 /* no BG rows to fade */
 #define PALETTE_FADE_OUT    4 /* fade from the colours to the fade colour (else from the colour back) */
 
-extern u8 gUnk_02000080[];
-extern u8 gUnk_02000280[];
+extern u8 gBgPaletteShadow[];
+extern u8 gObjPaletteShadow[];
 extern const u8 gMenuVtable[];
 extern const u8 gClassDd28[];
 extern const u8 gTagSdrw[];
@@ -94,7 +94,7 @@ struct EntryRef
 
 /* palette row obj->u4C of a 0x200-byte palette buffer */
 #define PAL_ROW(obj, base) ((u16 *)(base) + (obj)->u4C)
-/* the palette shadow (gUnk_02000080: BG rows, then OBJ rows) as a plain address */
+/* the palette shadow (gBgPaletteShadow: BG rows, then OBJ rows) as a plain address */
 #define PAL_SHADOW 0x02000080
 
 extern const struct EntryRef *const gEntryLookup0[];
@@ -359,8 +359,8 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
     e->tiles0C = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
   }
   obj->u4C = (((struct TableBits0Packed *) (&SLOT_AT(obj, slot).byte0))->bit2 << 8) + (((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->lo4 << 4);
-  cpu_set(gUnk_02000080 + (obj->u4C << 1), ((u8 *) obj->buf1C) + (obj->u4C << 1), 0x04000008);
-  cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
+  cpu_set(gBgPaletteShadow + (obj->u4C << 1), ((u8 *) obj->buf1C) + (obj->u4C << 1), 0x04000008);
+  cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
   {
     struct TableEntry *e = SLOT_PTR(obj, slot);
     u32 mid = ((struct TableBits0Packed *) (&e->byte0))->mid3;
@@ -405,13 +405,13 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
       {
         struct TableEntry *e3;
         obj->u4C = ((((u32) (bits << 29)) >> 31) << 8) + (((struct TableNibPacked *) (&e2->byte2))->lo4 << 4);
-        cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
+        cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
         e3 = SLOT_PTR(obj, slot);
         if (((e3->byte1 & 0xF0) != 0xF0) && (((struct TableNibPacked *) (&e3->byte1))->hi4 != ((struct TableNibPacked *) (&e3->byte1))->lo4))
         {
           e3->buf14 = heap_alloc(new_var, 0, gSpriteBufTagThird, 0);
           obj->u4C = (((struct TableBits0Packed *) (&SLOT_AT(obj, slot).byte0))->bit2 << 8) + (((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->hi4 << 4);
-          cpu_set(gUnk_02000080 + (obj->u4C << 1), SLOT_AT(obj, slot).buf14, 0x04000008);
+          cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).buf14, 0x04000008);
         }
         else
         {
@@ -459,7 +459,7 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
     /* first colour of the palette row: BG rows 0-15, OBJ rows 16-31 */
     obj->u4C = (((struct TableBits0Packed *)&slot->byte0)->bit2 << 8) + (((struct TableNibPacked *)&slot->byte1)->lo4 << 4);
     if (restorePalette != 0) {
-        cpu_set(menu_entry_at(obj, slotOffset)->tiles0C, gUnk_02000080 + (obj->u4C << 1), 0x04000008);
+        cpu_set(menu_entry_at(obj, slotOffset)->tiles0C, gBgPaletteShadow + (obj->u4C << 1), 0x04000008);
         slot = menu_entry_at(obj, slotOffset);
         if (((struct TableBits0Packed *)&slot->byte0)->bit2) {
             gSys.objPalDirty |= 1 << ((struct TableNibPacked *)&slot->byte1)->lo4;
@@ -507,7 +507,7 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
 /* Starts a palette fade on `obj` unless one is running: the BG rows in bgRows and the OBJ rows in
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
- * palette shadows (gUnk_02000080: BG rows, gUnk_02000280: OBJ rows) are saved in buf1C first. */
+ * palette shadows (gBgPaletteShadow: BG rows, gObjPaletteShadow: OBJ rows) are saved in buf1C first. */
 void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst)
 {
     u8 *flags;
@@ -546,13 +546,13 @@ void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, 
     obj->unk38 = objMask;
     obj->unk3C = extraSrc;
     obj->unk40 = extraDst;
-    cpu_set(gUnk_02000080, obj->buf1C, 0x04000100);
+    cpu_set(gBgPaletteShadow, obj->buf1C, 0x04000100);
     if ((*flags & PALETTE_FADE_OUT) != 0) {
         return;
     }
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gUnk_02000080, 0, obj->unk36, colour, 1);
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gUnk_02000280, 0, obj->unk38, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gBgPaletteShadow, 0, obj->unk36, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gObjPaletteShadow, 0, obj->unk38, colour, 1);
     gSys.bgPalDirty |= obj->unk36;
     gSys.objPalDirty |= obj->unk38;
 }
@@ -954,9 +954,9 @@ void menu_table_update(struct MenuTable *obj)
         return;
     obj->unk4A += *(s8 *)&obj->unk48;
     if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unk4A << 5, obj->unk34) == 0) {
-        obj_draw_tile_rows((struct PaletteFadeObj *)obj, obj->buf1C, gUnk_02000080,
+        obj_draw_tile_rows((struct PaletteFadeObj *)obj, obj->buf1C, gBgPaletteShadow,
             (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk36, obj->unk30, 0);
-        obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)((u32)obj->buf1C + 0x200), gUnk_02000280,
+        obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)((u32)obj->buf1C + 0x200), gObjPaletteShadow,
             (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk38, obj->unk30, 0);
         gSys.bgPalDirty |= obj->unk36;
         gSys.objPalDirty |= obj->unk38;
@@ -1037,9 +1037,9 @@ void menu_table_update(struct MenuTable *obj)
     }
 }
 
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+extern u8 gObjLists[];
 
 extern u8 gScreenObjClass[];
 extern u8 gScreenChildClass[];
@@ -1054,7 +1054,7 @@ extern const u8 gScreenMenuTag[];
 extern const u8 gScreenBgTilesBlock0[];
 extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
-extern u8 gUnk_0200000A[];
+extern u8 gBg1CntShadow[];
 
 /* A palette test screen (a task; screen_obj_setup, screen_obj_update). */
 struct ScreenObj
@@ -1312,10 +1312,10 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
     ((struct SprHead *)obj->unk1C)->w2 = 0x78;
     cpu_fast_set(gScreenBgTilesBlock0, (void *)0x06000000, 0x1E0);
     cpu_fast_set(gScreenBgTilesBlock1, (void *)0x06001000, 0x160);
-    cpu_set(gScreenBgPalette, gUnk_02000080, 0x04000008);
+    cpu_set(gScreenBgPalette, gBgPaletteShadow, 0x04000008);
     gSys.bgPalDirty = 0xFF;
     {
-        register vu16 *bgCnt asm("r1") = (vu16 *)gUnk_0200000A;
+        register vu16 *bgCnt asm("r1") = (vu16 *)gBg1CntShadow;
 
         *bgCnt = 0x201;
         bgCnt -= 5;
@@ -1403,7 +1403,7 @@ cursor_done:
 }
 
 // One frame of the object pass: updates the object list, sorts it (the sort routine copied to
-// gUnk_03000D48), then writes its sprites into the OAM buffer (gUnk_03000D4C). The OAM write
+// gSpriteSortRoutine), then writes its sprites into the OAM buffer (gSpriteEmitRoutine). The OAM write
 // pointer lives at gSys + 0x880 and is saved and restored around the pass.
 void run_frame_hooks(void)
 {
@@ -1417,10 +1417,10 @@ void run_frame_hooks(void)
     oam = *oam_slot;
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
-        ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
-    list = (struct ListHeadX *)gUnk_0203FFB8;
-    oam = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oam);
+    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHeadX *)gObjLists)->head3C,
+        ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
+    list = (struct ListHeadX *)gObjLists;
+    oam = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(list->head3C, oam);
     *oam_slot = oam;
 }
 

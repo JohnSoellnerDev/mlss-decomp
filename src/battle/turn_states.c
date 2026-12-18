@@ -1142,7 +1142,7 @@ struct PartyBits
 
 extern struct StatusRow gStatusRowA[];
 extern struct StatusRow gStatusRowB[];
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 void set_cur_flags_pending(u32 flags);
 
 /* Fills the target menus for the current battler: the two-entry status list (list0, with the
@@ -1189,25 +1189,25 @@ void state_select_targets(struct FigObj *obj)
     gWorld->figMode2C0.bits.bit3 = 0;
     i = 0;
     gWorld->table31C[i++] = 0;
-    if ((u8 *)gWorld->fig[0] != 0 && (u8 *)gWorld->fig[1] != 0 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x232))
+    if ((u8 *)gWorld->fig[0] != 0 && (u8 *)gWorld->fig[1] != 0 && test_flag(gSaveData + 0x38C, 0, 0x232))
         gWorld->table31C[i++] = 1;
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x234))
+    if (test_flag(gSaveData + 0x38C, 0, 0x234))
         gWorld->table31C[i++] = 3;
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x233))
+    if (test_flag(gSaveData + 0x38C, 0, 0x233))
         gWorld->table31C[i++] = 2;
     gWorld->cursorB33E = i;
     i = 0;
     gWorld->table320[i++] = 0;
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x203))
+    if (test_flag(gSaveData + 0x38C, 0, 0x203))
         gWorld->table320[i++] = 1;
     if (side == 0)
     {
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x208))
+        if (test_flag(gSaveData + 0x38C, 0, 0x208))
             gWorld->table320[i++] = 2;
     }
     else
     {
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x209))
+        if (test_flag(gSaveData + 0x38C, 0, 0x209))
             gWorld->table320[i++] = 2;
     }
     gWorld->hero33F = i;
@@ -1402,7 +1402,7 @@ void figure_status_enter(struct StateOwner *owner)
     }
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     paletteIndex = gGlyphIndexTable[gSys.linkMode ? 0x10 : 0xF];
-    copy((u8 *)gMapTable + *(gMapTable + paletteIndex), gUnk_02000440, 0x20);
+    copy((u8 *)gMapTable + *(gMapTable + paletteIndex), gObjPalette14Shadow, 0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
     create_status_objects();

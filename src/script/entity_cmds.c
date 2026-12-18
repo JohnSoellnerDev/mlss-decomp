@@ -897,7 +897,7 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, *(u8 *)&args->wait, args->flip);
 }
 
-/* One of the two 8-byte sprite records gUnk_03000FF8 points at (the party block's unk78). */
+/* One of the two 8-byte sprite records gPartySpriteRecs points at (the party block's unk78). */
 struct PartySpriteRec
 {
     u16 spriteId;    /* bits 12-15: bank + 1, bits 0-11: index in that bank (decode_coord_mode) */
@@ -909,7 +909,7 @@ struct PartySpriteRec
     u8 rest : 6;
 };
 
-extern u32 gUnk_03000FF8; /* -> struct PartySpriteRec[2] */
+extern u32 gPartySpriteRecs; /* -> struct PartySpriteRec[2] */
 
 /* gEffectState's key filters (+0x554) and the flag byte after them (+0x55A). */
 struct EffectKeyState
@@ -930,14 +930,14 @@ struct EffectKeyState
 
 
 /* Script command: args = { slot, entry, frame, unk3, unk4, flip }. Sets party sprite record `slot`
-   (gUnk_03000FF8) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
+   (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
    into that sprite's record and flip (decode_coord_mode) and flips it again when `flip` bit 0 is set.
    Always returns 1 (go on with the script). */
 u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
 {
     u8 record;
     u8 flipped;
-    u32 *recordsPtr = &gUnk_03000FF8;
+    u32 *recordsPtr = &gPartySpriteRecs;
     u32 slot = *args++;
     struct PartySpriteRec *rec = (struct PartySpriteRec *)(*recordsPtr + (slot << 3));
     u16 recordSet = *(u16 *)((u8 *)owner->list + 0x126);

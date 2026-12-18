@@ -1512,12 +1512,12 @@ extern u8 gSpawnStartZoomModel8Turn6cbc[];
 extern u8 gSpawnStartZoomModel8TurnRem62854[];
 extern u8 gSpawnStartZoomModel8TurnRem6F50c[];
 extern u8 gSpawnStartZoomModel8TurnRem6Fbd4[];
-extern u8 gUnk_08506D14[];
-extern u8 gUnk_08506D1C[];
-extern u8 gUnk_08506D24[];
-extern u8 gUnk_08506D2C[];
-extern u8 gUnk_08506D34[];
-extern u8 gUnk_08506D3C[];
+extern u8 gPointDecay45StartA[];
+extern u8 gPointDecay45StartB[];
+extern u8 gPointDecay45StartC[];
+extern u8 gPointDecay45StartD[];
+extern u8 gPointDecay45StartE[];
+extern u8 gPointDecay45StartF[];
 extern u8 gZoomModel6Params08506d44[];
 extern u8 gZoomModel6Rem140Params08506d64[];
 extern u8 gZoomModel6Rem168Params08506d70[];
@@ -2700,34 +2700,34 @@ void spawn_cb_08193ac4(u32 x, u32 y, u32 z, u32 flag)
 }
 
 // Spawns the point1 remainder-190 effect (obj_point1_rem190_39a4) at (x, y, z) with the start
-// data in gUnk_08506D3C. flags goes to both flag arguments of fx_obj_spawn.
+// data in gPointDecay45StartF. flags goes to both flag arguments of fx_obj_spawn.
 void spawn_cb_081939a4(u32 x, u32 y, u32 z, u32 flags)
 {
     fx_obj_spawn(x, y, z, 0x0, obj_point1_rem190_39a4, 0x207D, 13, 0,
-                 1, flags, flags, (u32 *)gUnk_08506D3C, 2);
+                 1, flags, flags, (u32 *)gPointDecay45StartF, 2);
 }
 
 // Spawns the point-1 remainder-190 effect (obj_point1_rem190_3884) at (x, y, z) with the start
-// data in gUnk_08506D34. flags goes to the first flag argument of fx_obj_spawn; the second is 0.
+// data in gPointDecay45StartE. flags goes to the first flag argument of fx_obj_spawn; the second is 0.
 void spawn_cb_08193884(u32 x, u32 y, u32 z, u32 flags)
 {
     fx_obj_spawn(x, y, z, 0x0, obj_point1_rem190_3884, 0x207D, 13, 0,
-                 1, flags, 0, (u32 *)gUnk_08506D34, 2);
+                 1, flags, 0, (u32 *)gPointDecay45StartE, 2);
 }
 
 // Spawns the point-1 shrink model (obj_point1_rem168_3764) at (x, y, z), starting from
-// gUnk_08506D2C. flags goes to both flag arguments of fx_obj_spawn.
+// gPointDecay45StartD. flags goes to both flag arguments of fx_obj_spawn.
 void spawn_cb_08193764(u32 x, u32 y, u32 z, u32 flags)
 {
     fx_obj_spawn(x, y, z, 0x0, obj_point1_rem168_3764, 0x207D, 13, 0,
-                 1, flags, flags, (u32 *)gUnk_08506D2C, 2);
+                 1, flags, flags, (u32 *)gPointDecay45StartD, 2);
 }
 
 // Spawns the point1 model (obj_point1_rem168_3644) at (x, y, z); flags sets its bit 7.
 void spawn_cb_08193644(u32 x, u32 y, u32 z, u32 flags)
 {
     fx_obj_spawn(x, y, z, 0x0, obj_point1_rem168_3644, 0x207D, 13, 0,
-                 1, flags, 0, (u32 *)gUnk_08506D24, 2);
+                 1, flags, 0, (u32 *)gPointDecay45StartC, 2);
 }
 
 /* Spawns a single-point object at (x, y, z) that runs obj_point1_rem140. The angle table is
@@ -2735,14 +2735,14 @@ void spawn_cb_08193644(u32 x, u32 y, u32 z, u32 flags)
 void spawn_cb_08193524(u32 x, u32 y, u32 z, u32 flags)
 {
     fx_obj_spawn(x, y, z, 0x0, obj_point1_rem140, 0x207D, 13, 0,
-                 1, flags, flags, (u32 *)gUnk_08506D1C, 2);
+                 1, flags, flags, (u32 *)gPointDecay45StartB, 2);
 }
 
-/* Spawns the one-point effect at (x, y, z) that uses the table gUnk_08506D14 (flags, second flag 0). */
+/* Spawns the one-point effect at (x, y, z) that uses the table gPointDecay45StartA (flags, second flag 0). */
 void spawn_cb_08193404(u32 x, u32 y, u32 z, u32 flags)
 {
     fx_obj_spawn(x, y, z, 0x0, obj_point1_rem140_3404, 0x207D, 13, 0,
-                 1, flags, 0, (u32 *)gUnk_08506D14, 2);
+                 1, flags, 0, (u32 *)gPointDecay45StartA, 2);
 }
 
 // Spawns the one-point zoom effect obj_point1_zoom_step35_32b8 (kind 0x25, id 0x20AC, start data

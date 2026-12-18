@@ -126,9 +126,9 @@ void obj_release_sprites(struct Obj *obj);
 void obj_update_sprites(struct Obj *obj);
 struct BigObj;
 struct BigObj *obj_init_big(struct BigObj *obj, u32 kind);
-extern void *gUnk_03000D48;
-extern void *gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern void *gSpriteSortRoutine;
+extern void *gSpriteEmitRoutine;
+extern u8 gObjLists[];
 void free_if_bit0(void *ptr, u32 flags);
 void free_if_bit0_b(void *ptr, u32 flags);
 void obj_copy_mode_fields(struct Obj *obj);
@@ -680,7 +680,7 @@ struct ListHead3C
 };
 
 /* Draws the object list into OAM: sorts it (obj_list_pass_0a8c, then the copied sprite pass
- * hook gUnk_03000D48), writes its entries through the copied emit hook gUnk_03000D4C, and keeps
+ * hook gSpriteSortRoutine), writes its entries through the copied emit hook gSpriteEmitRoutine, and keeps
  * the OAM write cursor in gSys + 0x880 for the next vblank DMA. */
 void slot_hud_obj_list_pass_store(void)
 {
@@ -690,10 +690,10 @@ void slot_hud_obj_list_pass_store(void)
     u32 listBuf;
 
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHead3C *)gUnk_0203FFB8)->head3C,
-        ((struct ListHead3C *)gUnk_0203FFB8)->head3C + 0xA14);
-    list = (struct ListHead3C *)gUnk_0203FFB8;
-    emitHook = &gUnk_03000D4C;
+    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHead3C *)gObjLists)->head3C,
+        ((struct ListHead3C *)gObjLists)->head3C + 0xA14);
+    list = (struct ListHead3C *)gObjLists;
+    emitHook = &gSpriteEmitRoutine;
     listBuf = list->head3C;
     sys = &gSys;
     *(u32 *)&sys->oamCur = ((u32 (*)(u32, u32))*emitHook)(listBuf, *(u32 *)&sys->oamCur);

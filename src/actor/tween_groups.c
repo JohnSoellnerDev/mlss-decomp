@@ -74,14 +74,14 @@ static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)
 #define BIGOBJ_JUMP_RISING 4  /* still before the top of the arc */
 #define BIGOBJ_JUMP_ONE_WAY 8 /* only half an arc: a rise that stays up, or a drop to the ground */
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern const u8 gClassEac8[];
 extern u8 gBigObjTag[];
 
-extern u16 gUnk_02000010[];
-extern u16 gUnk_02000014[];
-extern u16 gUnk_02000018[];
-extern u16 gUnk_0200001C[];
+extern u16 gBg0HOfsShadow[];
+extern u16 gBg1HOfsShadow[];
+extern u16 gBg2HOfsShadow[];
+extern u16 gBg3HOfsShadow[];
 extern u32 gObjGroup500bClasses[];
 extern u32 gObjGroup5001Classes[];
 extern u8 gTweenGroup5005Tag[];
@@ -257,7 +257,7 @@ static inline void triple_add(struct Triple *a, struct Triple *b)
 }
 
 
-extern s16 gUnk_0300102C;
+extern s16 gGateFlags;
 void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag);
 
 /* Eased (cubic) from `from` to `to` over n frames, at frame t: from + (to - from) * (3s^2 - 2s^3)
@@ -429,10 +429,10 @@ u32 obj_script_step(struct BigObj *obj)
                 next = 7;
                 goto set_state;
             case 11:
-                gUnk_0300102C |= ((s16 *)obj->unk44)[obj->unk48++];
+                gGateFlags |= ((s16 *)obj->unk44)[obj->unk48++];
                 break;
             case 12:
-                gUnk_0300102C &= ~((s16 *)obj->unk44)[obj->unk48++];
+                gGateFlags &= ~((s16 *)obj->unk44)[obj->unk48++];
                 break;
             case 13:
                 setup_obj_10bc((void *)obj->unk10, ((s16 *)obj->unk44)[obj->unk48], ((s16 *)obj->unk44)[obj->unk48 + 1],
@@ -533,7 +533,7 @@ u32 obj_script_step(struct BigObj *obj)
             return 0;
         case 7:
             /* wait until the flags in jumpLength are clear (next is then 0) */
-            if ((next = (s16)(gUnk_0300102C & obj->jumpLength)) != 0)
+            if ((next = (s16)(gGateFlags & obj->jumpLength)) != 0)
                 break;
             goto set_state;
         case 8:
@@ -980,19 +980,19 @@ u32 obj_tween_step(struct TweenObj *obj)
 }
 
 /* Returns the save-block word that holds save flag `flagId` (0x000-0x1B5F): the flag words sit at
- * gUnk_03000FC0 + 0x20, 32 flags each. */
+ * gSaveData + 0x20, 32 flags each. */
 u32 *flag_word_ptr(u16 flagId)
 {
-    return (u32 *)(gUnk_03000FC0 + 0x20 + ((flagId >> 5) << 2));
+    return (u32 *)(gSaveData + 0x20 + ((flagId >> 5) << 2));
 }
 
-/* Reads save flag `flagId` (0x000-0x1B5F) from the save block (gUnk_03000FC0, flag words at +0x20).
+/* Reads save flag `flagId` (0x000-0x1B5F) from the save block (gSaveData, flag words at +0x20).
  * Returns 0 or 1. */
 u8 get_flag_bit(u32 flagId)
 {
     u32 packed = flagId << 16;
     u32 bit = (packed & 0x1F0000) >> 16;
-    u8 *saveBlock = gUnk_03000FC0;
+    u8 *saveBlock = gSaveData;
     u32 index = (packed >> 21) << 2;
     u32 *word;
     saveBlock += 0x20;
@@ -1004,7 +1004,7 @@ u8 get_flag_bit(u32 flagId)
  * The same bits set_flag writes for flags below 0x1B60. */
 void tween_groups_set_flag_bit(u16 flag, u8 value)
 {
-    u32 *word = (u32 *)(gUnk_03000FC0 + 0x20 + ((flag >> 5) << 2));
+    u32 *word = (u32 *)(gSaveData + 0x20 + ((flag >> 5) << 2));
     u32 bit = flag & 0x1F;
 
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);
@@ -1018,25 +1018,25 @@ void obj_copy_pos_to_shadow(struct TweenObj *obj)
 
     if (obj->unk20 & 1)
     {
-        shadow = gUnk_02000010;
+        shadow = gBg0HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
     if (obj->unk20 & 2)
     {
-        shadow = gUnk_02000014;
+        shadow = gBg1HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
     if (obj->unk20 & 4)
     {
-        shadow = gUnk_02000018;
+        shadow = gBg2HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
     if (obj->unk20 & 8)
     {
-        shadow = gUnk_0200001C;
+        shadow = gBg3HOfsShadow;
         *shadow++ = obj->unk18;
         *shadow = obj->unk1C;
     }
@@ -1333,14 +1333,14 @@ struct Prio4Bits
 extern const u8 gTweenGroupVtable[];
 extern const u8 gClassEad8[];
 extern const u8 gClassEae8[];
-extern const u8 gUnk_082138FA[];
+extern const u8 gTweenDefaultData[];
 extern const u8 gObjScript08213a04[];
 extern const void *gChildTableByLang[];
 extern const u8 gObjScript08213936[];
 extern const u8 gObjScript08213b8a[];
 extern const s16 gAnimLangSingleChild[];
 extern const u8 gPackedGfxBufferTag[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 
 static inline void obj_run_behavior(struct Obj *child)
@@ -1709,13 +1709,13 @@ void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
     }
 }
 
-/* Switches the object to class `mode` and stores `offset`. Also resets unk44 (to gUnk_082138FA)
+/* Switches the object to class `mode` and stores `offset`. Also resets unk44 (to gTweenDefaultData)
  * and the two u16 fields unk48 and unk4C to 0. */
 void obj_set_class_38fa(struct Obj *obj, u32 mode, u32 offset)
 {
     obj->unk4C = 0;
     obj->unk4A = offset;
-    obj->unk44 = gUnk_082138FA;
+    obj->unk44 = gTweenDefaultData;
     obj->unk48 = 0;
     obj->unk40 = mode;
 }
@@ -1887,17 +1887,17 @@ void obj_destroy_sprites(struct Obj *obj, u32 flags)
     }
 }
 
-/* Returns 1 if any bit of mask is set in the gate flags (gUnk_0300102C), otherwise 0. */
+/* Returns 1 if any bit of mask is set in the gate flags (gGateFlags), otherwise 0. */
 u8 gate_flag_set(u16 mask)
 {
-    u32 bits = gUnk_0300102C & mask;
+    u32 bits = gGateFlags & mask;
     return (-bits | bits) >> 31;
 }
 
-/* Clears all the gate flags (gUnk_0300102C), so every gate_flag_set check reads 0 again. */
+/* Clears all the gate flags (gGateFlags), so every gate_flag_set check reads 0 again. */
 void clear_gate_flags(void)
 {
-    gUnk_0300102C = 0;
+    gGateFlags = 0;
 }
 
 /* Counts the objects in a list whose kind (unk0) equals the given kind. */
@@ -2117,14 +2117,14 @@ void palette_fill(u16 color)
 }
 
 /* Copies packed graphics from src to dst: the size is read from the packed header, the data is decompressed
-   into a temporary buffer (gUnk_03000C84 is the RAM copy of the decompressor), then copied to VRAM and the
+   into a temporary buffer (gRamDecompressRoutine is the RAM copy of the decompressor), then copied to VRAM and the
    buffer is freed. */
 void vram_load_packed(const u8 *src, void *dst)
 {
     u32 len = read_varlen_plus1((u8 *)src);
     void *buf = heap_alloc_raw(1, len, gPackedGfxBufferTag);
 
-    gUnk_03000C84(src, buf);
+    gRamDecompressRoutine(src, buf);
     dma_copy_or_queue(buf, dst, len, 0x10, 2);
     heap_free(buf);
 }

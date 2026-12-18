@@ -755,23 +755,23 @@ extern const u8 gStartObjZoomSpin5Size2006550[];
 extern const u8 gStartObjZoomSpin64a70[];
 extern const u8 gStartObjZoomTilt542d8[];
 extern const u8 gStartObjZoomTilt658c0[];
-extern const u8 gUnk_08506168[];
-extern const u8 gUnk_08506170[];
-extern const u8 gUnk_0850618C[];
-extern const u8 gUnk_08506190[];
-extern const u8 gUnk_08506194[];
-extern const u8 gUnk_08506198[];
-extern const u8 gUnk_085061E0[];
-extern const u8 gUnk_085061E4[];
-extern const u8 gUnk_085061E8[];
-extern const u8 gUnk_085061EC[];
-extern const u8 gUnk_085061F0[];
-extern const u8 gUnk_085061F4[];
-extern const u8 gUnk_085061F8[];
-extern const u8 gUnk_0850621C[];
-extern const u8 gUnk_08506220[];
-extern const u8 gUnk_08506224[];
-extern const u8 gUnk_08506228[];
+extern const u8 gPointShrinkStartData[];
+extern const u8 gPointShrinkPieceData[];
+extern const u8 gPointFixedStartData[];
+extern const u8 gPointFixed3fdStartData[];
+extern const u8 gPointFixedStartEntryB[];
+extern const u8 gPointFixedStartEntryA[];
+extern const u8 gPointShrinkStartEntryD[];
+extern const u8 gPointShrinkStartEntryC[];
+extern const u8 gPointShrinkStartEntryB[];
+extern const u8 gPointShrinkMidStartEntry[];
+extern const u8 gPointShrinkFastStartEntry[];
+extern const u8 gPointFixedSpinStartEntry[];
+extern const u8 gPointShrinkWideStartEntry[];
+extern const u8 gPointShrinkSlowStartEntry[];
+extern const u8 gPointShrink140StartEntry[];
+extern const u8 gPointShrink180StartEntryB[];
+extern const u8 gPointShrink1c0StartEntry[];
 
 // Effect update: five sprite pieces spin about the vertical axis, tilt and turn in 3D, and are drawn
 // around the object's position (mirrored in x with OBJ_FLAG_FLIP_X). The effect zooms out from a
@@ -1570,7 +1570,7 @@ void spawn_obj_zoom_spin5_size100_5f70(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink1c0_5e5c(u32 posX, u32 posY, u32 posZ, u32 flag)
 {
     fx_obj_spawn(posX, posY, posZ, 0, obj_point_shrink1c0_5e5c, 0x2080, 0, 0, 1, flag, flag,
-                 (u32 *)gUnk_08506228, 1);
+                 (u32 *)gPointShrink1c0StartEntry, 1);
 }
 
 /* Spawns a point effect at (x, y, z) that runs obj_point_shrink180_5d48 each frame; `flag` is passed
@@ -1578,21 +1578,21 @@ void spawn_obj_point_shrink1c0_5e5c(u32 posX, u32 posY, u32 posZ, u32 flag)
 void spawn_obj_point_shrink180_5d48(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_5d48, 0x2080, 0, 0, 1, flag, flag,
-                 (u32 *)gUnk_08506224, 1);
+                 (u32 *)gPointShrink180StartEntryB, 1);
 }
 
 /* Spawns the shrinking point effect (140 size) at (x, y, z). flag is passed on as both of the effect's flag arguments. */
 void spawn_obj_point_shrink140_5c34(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink140_5c34, 0x2080, 0, 0, 1, flag, flag,
-                 (u32 *)gUnk_08506220, 1);
+                 (u32 *)gPointShrink140StartEntry, 1);
 }
 
 /* Spawns the shrinking point effect obj_point_shrink_5b20 at (x, y, z). flag is passed on as both of the effect's flag arguments. */
 void spawn_obj_point_shrink_5b20(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_5b20, 0x2080, 0, 0, 1, flag, flag,
-                 (u32 *)gUnk_0850621C, 1);
+                 (u32 *)gPointShrinkSlowStartEntry, 1);
 }
 
 /* Spawns the zoom-and-tilt effect obj_zoom_tilt6_58c0 at (x, y, z). flag goes to both of
@@ -1611,12 +1611,12 @@ void spawn_obj_zoom_spin4_55d0(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gStartObjZoomSpin455d0, 5);
 }
 
-/* Spawns the wide point-shrink effect obj_point_shrink_wide_54b8 (1 point, start data gUnk_085061F8) at x, y, z.
+/* Spawns the wide point-shrink effect obj_point_shrink_wide_54b8 (1 point, start data gPointShrinkWideStartEntry) at x, y, z.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_point_shrink_wide_54b8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_wide_54b8, 0x207d, 9, 0, 1, flag, flag,
-                 (u32 *)gUnk_085061F8, 1);
+                 (u32 *)gPointShrinkWideStartEntry, 1);
 }
 
 /* Spawns the fixed-point effect obj_point_fixed_53c4 (one point, no start data) at x, y, z.
@@ -1628,51 +1628,51 @@ void spawn_obj_point_fixed_53c4(u32 x, u32 y, u32 z, u32 flag)
 }
 
 /* Spawns the shrinking point effect at (x, y, z): its update is obj_point_shrink200_52b0 (one sprite
- * piece, shrinking each frame), set up from gUnk_085061F4. flag goes to both flag arguments. */
+ * piece, shrinking each frame), set up from gPointFixedSpinStartEntry. flag goes to both flag arguments. */
 void spawn_obj_point_shrink200_52b0(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink200_52b0, 0x207f, 1, 0, 1, flag, flag,
-                 (u32 *)gUnk_085061F4, 1);
+                 (u32 *)gPointFixedSpinStartEntry, 1);
 }
 
-/* Spawns the point-shrink effect obj_point_shrink200_519c (1 point, start data gUnk_085061F0) at x, y, z.
+/* Spawns the point-shrink effect obj_point_shrink200_519c (1 point, start data gPointShrinkFastStartEntry) at x, y, z.
  * flag goes to fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_obj_point_shrink200_519c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink200_519c, 0x207e, 1, 0, 1, flag, 0,
-                 (u32 *)gUnk_085061F0, 1);
+                 (u32 *)gPointShrinkFastStartEntry, 1);
 }
 
-/* Spawns the shrinking point effect obj_point_shrink180_5088 (1 point, start data gUnk_085061EC) at x, y, z.
+/* Spawns the shrinking point effect obj_point_shrink180_5088 (1 point, start data gPointShrinkMidStartEntry) at x, y, z.
  * flag goes to both flag arguments of fx_obj_spawn. */
 void spawn_obj_point_shrink180_5088(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_5088, 0x207f, 1, 0, 1, flag, flag,
-                 (u32 *)gUnk_085061EC, 1);
+                 (u32 *)gPointShrinkMidStartEntry, 1);
 }
 
-/* Spawns the point-shrink effect obj_point_shrink180_4f74 (1 point, start data gUnk_085061E8) at x, y, z.
+/* Spawns the point-shrink effect obj_point_shrink180_4f74 (1 point, start data gPointShrinkStartEntryB) at x, y, z.
  * flag goes to fx_obj_spawn's first flag argument; the second flag argument is 0. */
 void spawn_obj_point_shrink180_4f74(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_4f74, 0x207f, 1, 0, 1, flag, 0,
-                 (u32 *)gUnk_085061E8, 1);
+                 (u32 *)gPointShrinkStartEntryB, 1);
 }
 
-/* Spawns the point-shrink effect obj_point_shrink_4e60 (1 point, start data gUnk_085061E4) at x, y, z.
+/* Spawns the point-shrink effect obj_point_shrink_4e60 (1 point, start data gPointShrinkStartEntryC) at x, y, z.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_point_shrink_4e60(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_4e60, 0x207f, 1, 0, 1, flag, flag,
-                 (u32 *)gUnk_085061E4, 1);
+                 (u32 *)gPointShrinkStartEntryC, 1);
 }
 
-/* Spawns the point-shrink effect obj_point_shrink_4d4c (1 point, start data gUnk_085061E0) at x, y, z.
+/* Spawns the point-shrink effect obj_point_shrink_4d4c (1 point, start data gPointShrinkStartEntryD) at x, y, z.
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_obj_point_shrink_4d4c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink_4d4c, 0x207f, 1, 0, 1, flag, 0,
-                 (u32 *)gUnk_085061E0, 1);
+                 (u32 *)gPointShrinkStartEntryD, 1);
 }
 
 /* Spawns the zoom-spin effect obj_zoom_spin6_4a70 (6 points, start data gStartObjZoomSpin64a70) at x, y, z.
@@ -1707,12 +1707,12 @@ void spawn_obj_zoom_tilt5_42d8(u32 x, u32 y, u32 z, u32 flag)
                  (u32 *)gStartObjZoomTilt542d8, 2);
 }
 
-/* Spawns the fixed point effect obj_point_fixed_41d8 (1 point, start data gUnk_08506198) at x, y, z.
+/* Spawns the fixed point effect obj_point_fixed_41d8 (1 point, start data gPointFixedStartEntryA) at x, y, z.
  * flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_point_fixed_41d8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_41d8, 0x208e, 1, 0, 1, flag, flag,
-                 (u32 *)gUnk_08506198, 1);
+                 (u32 *)gPointFixedStartEntryA, 1);
 }
 
 /* Spawns a fixed point effect (1 point, mode 2, key 0x207F) at x, y, z with obj_point_fixed_40d8 as its
@@ -1720,23 +1720,23 @@ void spawn_obj_point_fixed_41d8(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_fixed_40d8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_40d8, 0x207f, 2, 0, 1, flag, flag,
-                 (u32 *)gUnk_08506194, 1);
+                 (u32 *)gPointFixedStartEntryB, 1);
 }
 
-/* Spawns the fixed-point effect obj_point_fixed_3fd8 (1 point, start data gUnk_08506190) at x, y, z.
+/* Spawns the fixed-point effect obj_point_fixed_3fd8 (1 point, start data gPointFixed3fdStartData) at x, y, z.
  * flag goes to fx_obj_spawn's first flag argument; the second flag argument is 0. */
 void spawn_obj_point_fixed_3fd8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_3fd8, 0x207f, 2, 0, 1, flag, 0,
-                 (u32 *)gUnk_08506190, 1);
+                 (u32 *)gPointFixed3fdStartData, 1);
 }
 
 /* Spawns the fixed point effect at (x, y, z): its update is obj_point_fixed_3ed8 (one sprite piece
- * that stays put), set up from gUnk_0850618C. flag goes to both flag arguments. */
+ * that stays put), set up from gPointFixedStartData. flag goes to both flag arguments. */
 void spawn_obj_point_fixed_3ed8(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_fixed_3ed8, 0x2092, 0, 0, 1, flag, flag,
-                 (u32 *)gUnk_0850618C, 1);
+                 (u32 *)gPointFixedStartData, 1);
 }
 
 /* Spawns the zoom-grow2 effect obj_zoom_grow2_3d00 (2 points, start data gStartObjZoomGrow23d00) at x, y, z.
@@ -1756,11 +1756,11 @@ void spawn_obj_zoom_spin4_3a98(u32 x, u32 y, u32 z, u32 flag)
 }
 
 /* Spawns the shrinking point effect at (x, y, z): its update is obj_point_shrink180_3978 (sprite
- * pieces that shrink each frame), set up from gUnk_08506170. flag goes to both flag arguments. */
+ * pieces that shrink each frame), set up from gPointShrinkPieceData. flag goes to both flag arguments. */
 void spawn_obj_point_shrink180_3978(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_3978, 0x207d, 0, 0, 1, flag, flag,
-                 (u32 *)gUnk_08506170, 2);
+                 (u32 *)gPointShrinkPieceData, 2);
 }
 
 /* Spawns a shrinking point effect (1 point, mode 0, key 0x207D) at x, y, z with obj_point_shrink180_3858
@@ -1768,7 +1768,7 @@ void spawn_obj_point_shrink180_3978(u32 x, u32 y, u32 z, u32 flag)
 void spawn_obj_point_shrink180_3858(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_shrink180_3858, 0x207d, 0, 0, 1, flag, 0,
-                 (u32 *)gUnk_08506168, 2);
+                 (u32 *)gPointShrinkStartData, 2);
 }
 
 

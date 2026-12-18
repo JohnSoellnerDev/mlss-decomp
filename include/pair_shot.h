@@ -14,8 +14,8 @@ enum PairShotPattern
 };
 
 // Where each shot (0: at hero A, 1: at hero B) flies to: x, y and height, 1/256 px.
-extern s32 gUnk_03000EB0[];
-extern s32 gUnk_03000EB8[];
-extern s32 gUnk_03000EC0[];
+extern s32 gPairShotTargetX[];
+extern s32 gPairShotTargetY[];
+extern s32 gPairShotTargetH[];
 
 #endif // GUARD_PAIR_SHOT_H

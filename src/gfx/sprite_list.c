@@ -149,9 +149,9 @@ struct FrameRecTable
    until == -1 ends the table. */
 extern const s16 gAnimStepTable[];
 
-extern u32 gUnk_03000FC0;
+extern u32 gSaveData;
 extern u16 gGlyphIndexTable[];
-extern u8 gUnk_02000280[];
+extern u8 gObjPaletteShadow[];
 
 void sprite_frame_update(void)
 {
@@ -394,7 +394,7 @@ void sprite_frame_update(void)
 
 void update_slot_sprites(void)
 {
-    u32 palBase = (u32)gUnk_02000280;
+    u32 palBase = (u32)gObjPaletteShadow;
     u32 level;
     s32 i;
     struct SlotSprite *obj;
@@ -405,11 +405,11 @@ void update_slot_sprites(void)
     void (*copy)(u8 *, u8 *, u32);
     u32 idx;
 
-    if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
+    if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x205) == 0)
     {
-        if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x204) == 0)
+        if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x204) == 0)
         {
-            level = test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x203) != 0;
+            level = test_flag((u8 *)gSaveData + 0x38C, 0, 0x203) != 0;
         }
         else
         {

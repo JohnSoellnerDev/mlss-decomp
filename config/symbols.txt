@@ -1,181 +1,181 @@
 # Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N]
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable
-02000001 gUnk_02000001 ram
-02000004 gUnk_02000004 ram
-02000008 gUnk_02000008 ram
-0200000A gUnk_0200000A ram
-0200000C gUnk_0200000C ram
-0200000E gUnk_0200000E ram
-02000010 gUnk_02000010 ram
-02000012 gUnk_02000012 ram
-02000014 gUnk_02000014 ram
-02000016 gUnk_02000016 ram
-02000018 gUnk_02000018 ram
-0200001A gUnk_0200001A ram
-0200001C gUnk_0200001C ram
-0200001E gUnk_0200001E ram
+02000001 gDispCntHiShadow ram
+02000004 gDispStatShadow ram
+02000008 gBg0CntShadow ram
+0200000A gBg1CntShadow ram
+0200000C gBg2CntShadow ram
+0200000E gBg3CntShadow ram
+02000010 gBg0HOfsShadow ram
+02000012 gBg0VOfsShadow ram
+02000014 gBg1HOfsShadow ram
+02000016 gBg1VOfsShadow ram
+02000018 gBg2HOfsShadow ram
+0200001A gBg2VOfsShadow ram
+0200001C gBg3HOfsShadow ram
+0200001E gBg3VOfsShadow ram
 02000020 gUnk_02000020 ram
-02000040 gUnk_02000040 ram
-02000044 gUnk_02000044 ram
-02000048 gUnk_02000048 ram
-0200004A gUnk_0200004A ram
-02000050 gUnk_02000050 ram
-02000052 gUnk_02000052 ram
-02000054 gUnk_02000054 ram
-02000080 gUnk_02000080 ram
+02000040 gWin0HShadow ram
+02000044 gWin0VShadow ram
+02000048 gWinInShadow ram
+0200004A gWinOutShadow ram
+02000050 gBldCntShadow ram
+02000052 gBldAlphaShadow ram
+02000054 gBldYShadow ram
+02000080 gBgPaletteShadow ram
 02000082 gUnk_02000082 ram
-020000A0 gUnk_020000A0 ram
-02000100 gUnk_02000100 ram
-02000110 gUnk_02000110 ram
-02000160 gUnk_02000160 ram
-02000180 gUnk_02000180 ram
-0200025C gUnk_0200025C ram
-02000260 gUnk_02000260 ram
-02000272 gUnk_02000272 ram
-02000280 gUnk_02000280 ram
-02000282 gUnk_02000282 ram
-020002A2 gUnk_020002A2 ram
-020003C0 gUnk_020003C0 ram
-02000400 gUnk_02000400 ram
-02000420 gUnk_02000420 ram
-02000440 gUnk_02000440 ram
-02000460 gUnk_02000460 ram
-02000480 gUnk_02000480 ram
-02000C80 gUnk_02000C80 ram
-02000C8C gUnk_02000C8C ram
-02001000 gUnk_02001000 ram
-0203FFA8 gUnk_0203FFA8 ram
-0203FFB8 gUnk_0203FFB8 ram
-0203FFC0 gUnk_0203FFC0 ram
-0203FFC4 gUnk_0203FFC4 ram
-0203FFF8 gUnk_0203FFF8 ram
-03000014 gUnk_03000014 ram
-0300004C gUnk_0300004C ram
+020000A0 gBgPalette1Shadow ram
+02000100 gBgPalette4Shadow ram
+02000110 gBgPalette4Color8Shadow ram
+02000160 gBgPalette7Shadow ram
+02000180 gBgPalette8Shadow ram
+0200025C gBgPalette14Color14Shadow ram
+02000260 gBgPalette15Shadow ram
+02000272 gBgPalette15Color9Shadow ram
+02000280 gObjPaletteShadow ram
+02000282 gObjPalette0Color1Shadow ram
+020002A2 gObjPalette1Color1Shadow ram
+020003C0 gObjPalette10Shadow ram
+02000400 gObjPalette12Shadow ram
+02000420 gObjPalette13Shadow ram
+02000440 gObjPalette14Shadow ram
+02000460 gObjPalette15Shadow ram
+02000480 gSoundInfo ram
+02000C80 gHeapBase ram
+02000C8C gHeapInitTags ram
+02001000 gFieldObjFlagMask ram
+0203FFA8 gSpriteBlockRecs ram
+0203FFB8 gObjLists ram
+0203FFC0 gObjTileBumpPtr ram
+0203FFC4 gObjSlotTable ram
+0203FFF8 gResetInfo ram
+03000014 gIrqHandlerTable ram
+0300004C gIrqHandlerCode ram
 0300034C gSys ram
-03000374 gUnk_03000374 ram
-03000388 gUnk_03000388 ram
-030003CC gUnk_030003CC ram
-03000BD4 gUnk_03000BD4 ram
+03000374 gKeyStates ram
+03000388 gKeySettings ram
+030003CC gModelOamMatrices ram
+03000BD4 gSysLinkModeByte ram
 03000C0C gSysLang ram
 03000C24 gFlowState ram
-03000C28 gUnk_03000C28 ram
-03000C6C gUnk_03000C6C ram
-03000C78 gUnk_03000C78 ram
-03000C80 gUnk_03000C80 ram
-03000C84 gUnk_03000C84 ram
-03000C88 gUnk_03000C88 ram
-03000D08 gUnk_03000D08 ram
-03000D0C gUnk_03000D0C ram
-03000D10 gUnk_03000D10 ram
-03000D18 gUnk_03000D18 ram
-03000D28 gUnk_03000D28 ram
-03000D30 gUnk_03000D30 ram
-03000D3C gUnk_03000D3C ram
-03000D40 gUnk_03000D40 ram
+03000C28 gUnpackStatusFlag ram
+03000C6C gUnpackBootWord ram
+03000C78 gUnpackTailRoutine ram
+03000C80 gUnpackQueueCount ram
+03000C84 gRamDecompressRoutine ram
+03000C88 gUnpackQueue ram
+03000D08 gUnpackQueueHead ram
+03000D0C gSerialLinkState ram
+03000D10 gLinkTransferBuf ram
+03000D18 gSerialLinkBits ram
+03000D28 gLinkTimerSchedule ram
+03000D30 gSerialHandshake ram
+03000D3C gLinkKeyMask ram
+03000D40 gSaveSlotCtl ram
 03000D44 gCurObj ram
-03000D48 gUnk_03000D48 ram
-03000D4C gUnk_03000D4C ram
-03000D50 gUnk_03000D50 ram
-03000D58 gUnk_03000D58 ram
-03000D70 gUnk_03000D70 ram
+03000D48 gSpriteSortRoutine ram
+03000D4C gSpriteEmitRoutine ram
+03000D50 gSpriteThirdRoutine ram
+03000D58 gSpriteCmdHandlers ram
+03000D70 gSpriteHandlerMask ram
 03000D74 gModelCtx ram
-03000D78 gUnk_03000D78 ram
-03000D7C gUnk_03000D7C ram
-03000D80 gUnk_03000D80 ram
-03000D88 gUnk_03000D88 ram
-03000D8C gUnk_03000D8C ram
-03000D90 gUnk_03000D90 ram
-03000D94 gUnk_03000D94 ram
-03000D98 gUnk_03000D98 ram
-03000D99 gUnk_03000D99 ram
-03000D9A gUnk_03000D9A ram
-03000D9C gUnk_03000D9C ram
-03000D9E gUnk_03000D9E ram
-03000DA0 gUnk_03000DA0 ram
-03000DC0 gUnk_03000DC0 ram
-03000DD0 gUnk_03000DD0 ram
-03000DE8 gUnk_03000DE8 ram
-03000E00 gUnk_03000E00 ram
-03000E04 gUnk_03000E04 ram
-03000E08 gUnk_03000E08 ram
-03000E0C gUnk_03000E0C ram
-03000E14 gUnk_03000E14 ram
-03000E15 gUnk_03000E15 ram
-03000E18 gUnk_03000E18 ram
-03000E1C gUnk_03000E1C ram
-03000E20 gUnk_03000E20 ram
-03000E28 gUnk_03000E28 ram
+03000D78 gSpawnedEffect ram
+03000D7C gSpawnedSceneObj ram
+03000D80 gFrameHandlerSlots ram
+03000D88 gPointModelGfx ram
+03000D8C gPointModelVerts ram
+03000D90 gPointModelFaceOrder ram
+03000D94 gPointModelFaceDepth ram
+03000D98 gPointModelAngleX ram
+03000D99 gPointModelAngleY ram
+03000D9A gPointModelAngleZ ram
+03000D9C gPointModelScale ram
+03000D9E gPointModelVblankSnap ram
+03000DA0 gMapScrollBuf ram
+03000DC0 gTileUnpackJob ram
+03000DD0 gAreaLayerCfg ram
+03000DE8 gCurAreaEntry ram
+03000E00 gBg3GradientColors ram
+03000E04 gBg3GradientLines ram
+03000E08 gBg3LineBufA ram
+03000E0C gBg3LineBufB ram
+03000E14 gOrbitCurAction ram
+03000E15 gOrbitRequestedAction ram
+03000E18 gBuildAnimRecord ram
+03000E1C gSplinePathX ram
+03000E20 gSplinePathY ram
+03000E28 gBuildAnimPoints ram
 03000E3C gEffectFollower ram
-03000E40 gUnk_03000E40 ram
-03000E44 gUnk_03000E44 ram
-03000E48 gUnk_03000E48 ram
-03000E60 gUnk_03000E60 ram
-03000E64 gUnk_03000E64 ram
-03000E68 gUnk_03000E68 ram
-03000E7C gUnk_03000E7C ram
-03000E7D gUnk_03000E7D ram
-03000E80 gUnk_03000E80 ram
-03000E98 gUnk_03000E98 ram
-03000EB0 gUnk_03000EB0 ram
-03000EB8 gUnk_03000EB8 ram
-03000EC0 gUnk_03000EC0 ram
-03000EC8 gUnk_03000EC8 ram
-03000ECC gUnk_03000ECC ram
-03000ED0 gUnk_03000ED0 ram
-03000ED4 gUnk_03000ED4 ram
-03000ED8 gUnk_03000ED8 ram
-03000EDC gUnk_03000EDC ram
-03000F1C gUnk_03000F1C ram
-03000F5C gUnk_03000F5C ram
-03000F5D gUnk_03000F5D ram
-03000F60 gUnk_03000F60 ram
-03000F64 gUnk_03000F64 ram
-03000F68 gUnk_03000F68 ram
-03000F6C gUnk_03000F6C ram
+03000E40 gChainPathX ram
+03000E44 gChainPathY ram
+03000E48 gChainNodePosTable ram
+03000E60 gSplineTrackX ram
+03000E64 gSplineTrackZ ram
+03000E68 gPartsNodePosTable ram
+03000E7C gWaveSeqRow ram
+03000E7D gWaveSeqStep ram
+03000E80 gChainNodeProgressA ram
+03000E98 gChainNodeProgressB ram
+03000EB0 gPairShotTargetX ram
+03000EB8 gPairShotTargetY ram
+03000EC0 gPairShotTargetH ram
+03000EC8 gShotDirCos ram
+03000ECC gShotDirSin ram
+03000ED0 gModeCounter ram
+03000ED4 gBodyACallbackSave ram
+03000ED8 gBodyBCallbackSave ram
+03000EDC gChildCallbackStackA ram
+03000F1C gChildCallbackStackB ram
+03000F5C gChildCallbackCountA ram
+03000F5D gChildCallbackCountB ram
+03000F60 gLinkShotTarget ram
+03000F64 gPartnerShotPtr ram
+03000F68 gPartnerSlotIndex ram
+03000F6C gSpotSide ram
 03000F70 gSavedDispcnt ram
-03000F78 gUnk_03000F78 ram
-03000F88 gUnk_03000F88 ram
-03000F8C gUnk_03000F8C ram
-03000F90 gUnk_03000F90 ram
-03000F94 gUnk_03000F94 ram
-03000F98 gUnk_03000F98 ram
-03000F9C gUnk_03000F9C ram
-03000FA0 gUnk_03000FA0 ram
-03000FA4 gUnk_03000FA4 ram
-03000FA8 gUnk_03000FA8 ram
-03000FAC gUnk_03000FAC ram
-03000FB0 gUnk_03000FB0 ram
-03000FB4 gUnk_03000FB4 ram
-03000FB8 gUnk_03000FB8 ram
-03000FBC gUnk_03000FBC ram
-03000FC0 gUnk_03000FC0 ram
-03000FC4 gUnk_03000FC4 ram
-03000FC8 gUnk_03000FC8 ram
-03000FCC gUnk_03000FCC ram
+03000F78 gObjPaletteOwners ram
+03000F88 gVarBlockRoutineBase ram
+03000F8C gRectFillRoutinePtr ram
+03000F90 gLightShadeCtx ram
+03000F94 gWindowLineTable ram
+03000F98 gWindowLineBank ram
+03000F9C gPrevVBlankCallback ram
+03000FA0 gLineScrollDmaChannel ram
+03000FA4 gLineScrollBuf ram
+03000FA8 gLineScrollBank ram
+03000FAC gLineScrollFirstCol ram
+03000FB0 gLineScrollColCount ram
+03000FB4 gTileShiftCodeRam ram
+03000FB8 gTextBoxState ram
+03000FBC gTextInsertState ram
+03000FC0 gSaveData ram
+03000FC4 gVarBitsDecodeFn ram
+03000FC8 gEffectSlotTable ram
+03000FCC gEffectTextHolder ram
 03000FD0 gEffectState ram
-03000FD4 gUnk_03000FD4 ram
+03000FD4 gLastTaskSlot ram
 03000FD8 gWorld ram
 03000FDC gWorkBuf ram
-03000FE0 gUnk_03000FE0 ram
-03000FE4 gUnk_03000FE4 ram
-03000FE8 gUnk_03000FE8 ram
+03000FE0 gWorldFrameFunc ram
+03000FE4 gWinLineTablePtr ram
+03000FE8 gWinLineTableBase ram
 03000FF4 gParty ram
-03000FF8 gUnk_03000FF8 ram
-03000FFC gUnk_03000FFC ram
-03001004 gUnk_03001004 ram
-03001006 gUnk_03001006 ram
-03001008 gUnk_03001008 ram
-0300100C gUnk_0300100C ram
-0300100E gUnk_0300100E ram
+03000FF8 gPartySpriteRecs ram
+03000FFC gSaveImageBuf ram
+03001004 gEraseSongMask ram
+03001006 gEraseSongIds ram
+03001008 gStatusScrollObj ram
+0300100C gBandSlideCounter ram
+0300100E gBandSlideState ram
 03001010 gGameMode ram
-03001014 gUnk_03001014 ram
+03001014 gIrisHblankBuf ram
 03001018 gGamePtr ram
-0300101C gUnk_0300101C ram
-03001020 gUnk_03001020 ram
-03001024 gUnk_03001024 ram
-03001028 gUnk_03001028 ram
-0300102C gUnk_0300102C ram
-03001030 gUnk_03001030 ram
+0300101C gHblankTablePtr ram
+03001020 gHblankFxState ram
+03001024 gEffectWorld ram
+03001028 gLerpRandSeed ram
+0300102C gGateFlags ram
+03001030 gHBlankScrollRows ram
 03001034 gMemRoutines ram
 03001038 gMathRoutines ram
 03001040 gTextRoutines ram
@@ -195,9 +195,9 @@
 03001A70 monitor_stdout ram
 03001A74 monitor_stderr ram
 03001A78 openfiles ram
-03001B50 gUnk_03001B50 ram
-03001B5A gUnk_03001B5A ram
-03001BD0 gUnk_03001BD0 ram
+03001B50 gSndVoiceSlots ram
+03001B5A gSndVoicePitchBase ram
+03001BD0 gSaveLayoutCurrent ram
 03001BD4 errno ram
 03001BD8 end ram
 03001BE8 sub_03001be8_6 ram
@@ -245,7 +245,7 @@
 0800010C irq_handler data
 080003A4 irq_handler_2 data
 080003E8 irq_handler_3 data dup=irq_handler_2_end
-08000530 gUnk_08000530 data
+08000530 gIrqHandler3End data
 08000534 decompress_routine data
 0800063C decompress_routine_tail arm dup=decompress_routine_end
 08000688 sub_08000688 arm
@@ -261,7 +261,7 @@
 080008F0 sprite_hook_c data
 08000914 serial_routine_b arm
 0800098C serial_routine_a arm
-08000AF0 gUnk_08000AF0 data size=2C4
+08000AF0 gRamRoutinesRomEnd data size=2C4
 08000DB4 rect_fill_routine data
 08000F9C var_block_routine data
 08001010 tile_shift_copy data
@@ -282,20 +282,20 @@
 080024B4 dot3x3_4bpp arm
 080025D4 dot3x3_4bpp_clip arm
 0800261C line_3px_4bpp arm
-080026F0 gUnk_080026F0 data
+080026F0 gFillRect4bppRoutine data
 08002750 pixel_4bpp arm
 08002794 line_1px_4bpp arm
 0800285C dot2x2_4bpp arm
 08002934 dot2x2_4bpp_clip arm
 08002984 span_extents_line arm
 08002A84 span_fill_rows arm
-08002BE8 gUnk_08002BE8 data
+08002BE8 gFillRectHelperRoutine data
 08002C28 frame_9slice_tiles arm dup=frame_9slice_tiles_routine
-08002D2C gUnk_08002D2C data size=A0E4
+08002D2C gSceneBgGfxPack data size=A0E4
 0800CE10 gScenePaletteA data size=200
 0800D010 gScenePaletteB data size=200
 0800D210 gSceneTilemap data size=1000
-0800E210 gUnk_0800E210 data size=528C
+0800E210 gPairContactActionTable data size=528C
 0801349C gPartShapeRow00 data size=4A0
 0801393C gPartShapeRow02 data size=A10
 0801434C gPartShapeRow07 data size=978
@@ -7856,7 +7856,7 @@
 0820220A gGaugeTableD data size=3
 08202210 gModeStartX data size=4
 08202214 gModeStartY data size=4
-08202218 gUnk_08202218 data
+08202218 gSceneStartHeights data
 0820221C gSlotMotion data size=18
 08202234 gSlotAngle data size=18
 0820224C gTagSdrw data size=8
@@ -8045,7 +8045,7 @@
 082138E4 gTweenGroup5005Tag data size=8
 082138EC gTweenGroup5001Tag data size=8
 082138F4 gTweenGroup500bTag data size=6
-082138FA gUnk_082138FA data
+082138FA gTweenDefaultData data
 082138FC gBigObjTag data size=8
 08213904 gObjScript08213904 data size=32
 08213936 gObjScript08213936 data size=2E
@@ -8067,7 +8067,7 @@
 08213BC8 gHeapTagWindowText data size=8
 08213BD0 gHeapTagWindowTiles data size=8
 08213BD8 gHeapTagWindowBig data size=8
-08213BE0 gUnk_08213BE0 data
+08213BE0 gJumpRopeFillTile data
 08213C00 gWindowTileGraphics data size=60
 08213C60 gHeapTagRaw data size=8
 08213C68 gHeapTagFourChild0 data size=8
@@ -8224,8 +8224,8 @@
 0821B735 gUnidentifiedDitherStrip0821b735 data size=11C
 0821B851 gUnidentifiedDitherStrip0821b851 data size=11D
 0821B96E gSparkleStars data size=B2
-0821BA20 gUnk_0821BA20 data size=24
-0821BA44 gUnk_0821BA44 data size=26
+0821BA20 gSlotPuzzleGfxSolo data size=24
+0821BA44 gSlotPuzzleGfxLink data size=26
 0821BA6A gSpriteFrameBaseByMode data size=4
 0821BA6E gLanguageRowOffsets data size=A
 0821BA78 gPartBScriptAfterARelease data size=26
@@ -11155,7 +11155,7 @@
 08390C6A gRowsMode1 data size=26
 08390C90 gAnimIndexMode3 data size=32A
 08390FBA gAnimIndexMode1 data size=136
-083910F0 gUnk_083910F0 data
+083910F0 gEffectScriptTable data
 083910F2 gDeltaTable data size=2
 083910F4 gOffsetRows data size=32A4
 08394398 gAnimStepTable data size=36
@@ -11192,7 +11192,7 @@
 083A0E50 gSpriteKeyTable data size=10
 083A0E60 gRomFacingTable data size=10
 083A0E70 gHopCurveHeights data size=18
-083A0E88 gUnk_083A0E88 data size=12
+083A0E88 gPairZoomStepTable data size=12
 083A0E9A gSprite06Offsets data size=13
 083A0EAD gUnk_083A0EAD data size=61
 083A0F0E gRampTableGroupNonzero data size=62
@@ -11235,8 +11235,8 @@
 083A14B4 gIdTable14b4 data size=3C
 083A14F0 gPairSpriteCodeTable data size=C
 083A14FC gPairSpriteIdTable data size=3C
-083A1538 gUnk_083A1538 data size=C
-083A1544 gUnk_083A1544 data size=3C
+083A1538 gPairUnitStepTable data size=C
+083A1544 gPairUnitSpriteTable data size=3C
 083A1580 gUnitStatusIdTable data size=A
 083A158A gPointModelVertices data size=78
 083A1602 gFaceTable data size=82
@@ -11252,7 +11252,7 @@
 083A1E0E gOamPartOffsetTable data size=1E
 083A1E2C gFrameAttrTable data size=40
 083A1E6C gUnk_083A1E6C data size=6
-083A1E72 gUnk_083A1E72 data size=4
+083A1E72 gObjMoveTableMode1 data size=4
 083A1E76 gSpriteFacingTable data size=20
 083A1E96 gMovementModeYOffsetTable data size=6
 083A1E9C gOamEntryTemplateTable data size=40
@@ -11356,7 +11356,7 @@
 083B18D0 gChunkSetTable data size=9C
 083B196C gPalIndexTable data size=21
 083B198D gUnk_083B198D data size=EB
-083B1A78 gUnk_083B1A78 data size=2758
+083B1A78 gMapTileAnimTable data size=2758
 083B41D0 gAnimListTable data size=290
 083B4460 gUnk_083B4460 data size=463C
 083B8A9C gLayer3Table data size=748
@@ -11364,13 +11364,13 @@
 083B9240 gMapEntryTable data size=C8
 083B9308 gStateSpriteEntries data size=50
 083B9358 gSpriteTable data size=2C
-083B9384 gUnk_083B9384 data size=C68
+083B9384 gMapGradientLineTable data size=C68
 083B9FEC gBgSlotTable data size=14
 083BA000 gAnimOffsetTable data size=30
 083BA030 gParamTable data size=48
 083BA078 gAnimOffsetTableA data size=30
 083BA0A8 gAnimTableSpeed data size=6
-083BA0B0 gUnk_083BA0B0 data size=10
+083BA0B0 gPartsPointOffsets data size=10
 083BA0C0 gArcSpanX data size=8
 083BA0C8 gArcSpanY data size=8
 083BA0D0 gStepSequenceTable data size=30
@@ -11403,8 +11403,8 @@
 083BA3AC gEffectRoutineTable data size=4D4
 083BA880 gNodeSpawnFns data size=10
 083BA890 gNodeUpdateFns data size=10
-083BA8A0 gUnk_083BA8A0 data size=C
-083BA8AC gUnk_083BA8AC data size=C
+083BA8A0 gModelPartWidthTable data size=C
+083BA8AC gModelPartHeightTable data size=C
 083BA8B8 gRomPaletteStatus data size=40
 083BA8F8 gTextFrameTiles data size=5A0
 083BAE98 gStrNotEqual data size=4
@@ -11507,7 +11507,7 @@
 083C9CE0 gLangTileBytes data size=A
 083C9CEA gStatusVramDstTable data size=A
 083C9CF4 gRecordStepTable data size=22
-083C9D16 gUnk_083C9D16 data size=DC6
+083C9D16 gMenuGaugeBandTable data size=DC6
 083CAADC gEntryLookup0 data size=C0
 083CAB9C gSpriteRecords1 data size=528
 083CB0C4 gEntryLookup1 data size=68
@@ -11572,31 +11572,31 @@
 08506150 gStartSpriteListDrawCopy data size=8
 08506158 gStartObjZoomGrow23494 data size=8
 08506160 gStartObjZoomGrow23678 data size=8
-08506168 gUnk_08506168 data
-08506170 gUnk_08506170 data
+08506168 gPointShrinkStartData data
+08506170 gPointShrinkPieceData data
 08506178 gStartObjZoomSpin43a98 data size=C
 08506184 gStartObjZoomGrow23d00 data size=8
-0850618C gUnk_0850618C data
-08506190 gUnk_08506190 data
-08506194 gUnk_08506194 data
-08506198 gUnk_08506198 data
+0850618C gPointFixedStartData data
+08506190 gPointFixed3fdStartData data
+08506194 gPointFixedStartEntryB data
+08506198 gPointFixedStartEntryA data
 0850619C gStartObjZoomTilt542d8 data size=8
 085061A4 gStartObjZoomSpin544b8 data size=14
 085061B8 gStartObjZoomSpin54794 data size=14
 085061CC gStartObjZoomSpin64a70 data size=14
-085061E0 gUnk_085061E0 data
-085061E4 gUnk_085061E4 data
-085061E8 gUnk_085061E8 data
-085061EC gUnk_085061EC data
-085061F0 gUnk_085061F0 data
-085061F4 gUnk_085061F4 data
-085061F8 gUnk_085061F8 data
+085061E0 gPointShrinkStartEntryD data
+085061E4 gPointShrinkStartEntryC data
+085061E8 gPointShrinkStartEntryB data
+085061EC gPointShrinkMidStartEntry data
+085061F0 gPointShrinkFastStartEntry data
+085061F4 gPointFixedSpinStartEntry data
+085061F8 gPointShrinkWideStartEntry data
 085061FC gStartObjZoomSpin455d0 data size=14
 08506210 gStartObjZoomTilt658c0 data size=C
-0850621C gUnk_0850621C data
-08506220 gUnk_08506220 data
-08506224 gUnk_08506224 data
-08506228 gUnk_08506228 data
+0850621C gPointShrinkSlowStartEntry data
+08506220 gPointShrink140StartEntry data
+08506224 gPointShrink180StartEntryB data
+08506228 gPointShrink1c0StartEntry data
 0850622C gStartObjZoomSpin5Size1005f70 data size=14
 08506240 gStartObjZoomSpin5Size1c06260 data size=14
 08506254 gStartObjZoomSpin5Size2006550 data size=14
@@ -11606,7 +11606,7 @@
 085062A4 gStartDataObjZoomSpin57104 data size=C
 085062B0 gStartDataObjZoomSpin5736c data size=C
 085062BC gStartDataObjZoomSpin675d4 data size=C
-085062C8 gUnk_085062C8 data
+085062C8 gPointGrowStartEntry data
 085062CC gStartDataObjZoomFixed5Size1008254 data size=10
 085062DC gStartDataObjZoomSpin5Size20084cc data size=14
 085062F0 gStartDataObjZoomSpin6Shrink8754 data size=14
@@ -11641,8 +11641,8 @@
 08506480 gZoomModel8Oam190DataC664 data size=8
 08506488 gZoomModel8Oam180DataC85c data size=8
 08506490 gPointShrinkDataCb70 data size=4
-08506494 gUnk_08506494 data
-08506498 gUnk_08506498 data
+08506494 gPointSlideXStartEntryA data
+08506498 gPointSlideXStartEntryB data
 0850649C gDriftPointDataCeac data size=10
 085064AC gDriftPointDataCfe0 data size=10
 085064BC gDriftPointDataD114 data size=10
@@ -11667,7 +11667,7 @@
 085065DC gPointModelStartZoomTilt4F6dc data size=C
 085065E8 gPointModelStartGlideXF958 data size=8
 085065F0 gPointModelStartSinkOamFa68 data size=4
-085065F4 gUnk_085065F4 data
+085065F4 gRisingOamStartEntry data
 085065F8 gPointModelStartFallAccelFc78 data size=8
 08506600 gPointModelStartFallAccelFd84 data size=8
 08506608 gPointModelStartRecXDriftFe90 data size=8
@@ -11813,12 +11813,12 @@
 08506CF8 gSpawnStartPoint1Decay313064 data size=4
 08506CFC gSpawnStartPoint1ZoomStepHalf3170 data size=C
 08506D08 gPoint1ZoomStep35Params08506d08 data size=C
-08506D14 gUnk_08506D14 data
-08506D1C gUnk_08506D1C data
-08506D24 gUnk_08506D24 data
-08506D2C gUnk_08506D2C data
-08506D34 gUnk_08506D34 data
-08506D3C gUnk_08506D3C data
+08506D14 gPointDecay45StartA data
+08506D1C gPointDecay45StartB data
+08506D24 gPointDecay45StartC data
+08506D2C gPointDecay45StartD data
+08506D34 gPointDecay45StartE data
+08506D3C gPointDecay45StartF data
 08506D44 gZoomModel6Params08506d44 data size=8
 08506D4C gZoomModel8Params08506d4c data size=8
 08506D54 gPoint1PhaseParams08506d54 data size=8
@@ -16138,7 +16138,7 @@
 089F44B0 gUnplacedDiagonalPiece089f44b0 data size=80
 089F4530 gUnplacedRoundBlob089f4530 data size=80
 089F45B0 gUnplacedHillStrip089f45b0 data size=100
-089F46B0 gUnk_089F46B0 data size=E4
+089F46B0 gPictureArchiveData data size=E4
 089F4794 gUnk_089F4794 data size=4A
 089F47E0 gUnidentifiedObjPal089f47e0 data size=20
 089F4800 gUnidentifiedObjPal089f4800 data size=20
@@ -16253,7 +16253,7 @@
 089FD4E8 gUnidentifiedBgMap089fd4e8 data size=500
 089FD9E8 gUnidentifiedObjPal089fd9e8 data size=20
 089FDA08 gUnidentifiedObjPal089fda08 data size=20
-089FDA28 gUnk_089FDA28 data size=A8
+089FDA28 gSelAnimGfxParts data size=A8
 089FDAD0 gUiFrameCornerPieces089fdad0 data size=A3
 089FDB74 gUnplacedMixedTiles089fdb74 data size=1229
 089FEDA0 gStardustFieldsStarAndFaceTiles data size=E3E
@@ -16505,7 +16505,7 @@
 08A58DC4 gSet30_08A58DC4 data size=1E0
 08A58FA4 gSet31_08A58FA4 data size=1E0
 08A59184 gSet32_08A59184 data size=1E0
-08A59364 gUnk_08A59364 data size=F4
+08A59364 gRomUnpackOffsetTable data size=F4
 08A59458 gStatusMenuMixedSheet data size=217F
 08A5B5D8 gMenuStatLabelsEn data size=2C2
 08A5B89C gMenuStatLabelsFr data size=2AE

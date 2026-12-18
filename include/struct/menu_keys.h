@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* Key state of the menu (gUnk_03000388): pressed keys at +2, repeating keys at +6 */
+/* Key state of the menu (gKeySettings): pressed keys at +2, repeating keys at +6 */
 struct MenuKeys
 {
     u16 held;

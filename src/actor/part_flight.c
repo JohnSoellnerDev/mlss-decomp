@@ -770,7 +770,7 @@ void part_fly_drop(struct Part *obj)
 /* Task started by part_setup_render. While the part has chain objects (part->next list), redraws
    the background under each chain and under each of its trail nodes as sprites (place_layer_tile,
    two tiles each from tile 0x200). Once the chains are gone, it restores OBJ palette 15
-   (gUnk_02000460, saved in gWorkBuf + 0x3CD0) and the palette owners part_setup_render changed,
+   (gObjPalette15Shadow, saved in gWorkBuf + 0x3CD0) and the palette owners part_setup_render changed,
    frees the palettes place_layer_tile borrowed, and ends. */
 void part_refresh_tiles(struct PartTileTask *task)
 {
@@ -797,7 +797,7 @@ void part_refresh_tiles(struct PartTileTask *task)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gUnk_02000460, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->cells[15] = gModelCtx->cells[14];
         gModelCtx->cells[14] = gModelCtx->cells[13];
@@ -1012,7 +1012,7 @@ void enter_wait_index_state(struct AppearObj *obj)
 // part_refresh_tiles and hands the object over to part_spawn_timed.
 void part_setup_render(struct AppearObj *obj)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gUnk_02000460, gWorkBuf + 0x3CD0, 0x20);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow, gWorkBuf + 0x3CD0, 0x20);
     gModelCtx->cells[14] = gModelCtx->cells[15];
     gModelCtx->cells[15] |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);

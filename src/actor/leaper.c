@@ -188,7 +188,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
                 ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f2 = 2;
                 ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f4 = 2;
                 ((struct SubFlagBits *)&obj_get_sprite(obj)->unk1F)->f6 = 2;
-            } else if ((s32)(obj->posY >> 8) < *(s16 *)gUnk_03001014) {
+            } else if ((s32)(obj->posY >> 8) < *(s16 *)gIrisHblankBuf) {
                 if ((((u8)obj->flags ^ 1) & 1) != 0) {
                     /* first time above the surface: show the splash */
                     ((struct FlagBit5 *)&obj->splash->unk12)->bit5 = 0;

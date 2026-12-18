@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* gBgSlotTable[gUnk_03000DD0[0xB] & 0x1F]: the line-scroll display setup of a map (line_scroll_init). */
+/* gBgSlotTable[gAreaLayerCfg[0xB] & 0x1F]: the line-scroll display setup of a map (line_scroll_init). */
 struct BgSlotEntry
 {
     u16 index : 2;   /* -> displayIndex585 */

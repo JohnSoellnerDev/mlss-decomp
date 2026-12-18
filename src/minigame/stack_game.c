@@ -346,7 +346,7 @@ enum StackGameStage
 /* the minigame's music track, played on song slot 0 */
 #define STACK_GAME_SONG 5
 
-extern u16 gUnk_02000050[]; /* REG_BLDCNT shadow; [2] is the REG_BLDY shadow */
+extern u16 gBldCntShadow[]; /* REG_BLDCNT shadow; [2] is the REG_BLDY shadow */
 
 struct PlacedObj
 {
@@ -945,12 +945,12 @@ extern const u8 gStageClass[];
 extern const u8 gHeapTagListBlock[];
 extern const u8 gHeapTagWindow08217bbc[];
 extern const u8 gHeapTagTween[];
-extern vu16 gUnk_0200000C;
-extern vu16 gUnk_0200001A;
+extern vu16 gBg2CntShadow;
+extern vu16 gBg2VOfsShadow;
 extern const u8 gScoreLabelsMultilangMarioLuigiFaces[];
 extern const u8 gRingSceneScreenMap6800[];
 extern const u8 gUnidentifiedDitherStrip08219e45[];
-extern u16 gUnk_02000080[];
+extern u16 gBgPaletteShadow[];
 extern const u8 gUnidentifiedDitherStrip08219d34[];
 extern const u16 gTileSetSourceByLang[][6];
 extern const u8 gHeapTagTaskPart[];
@@ -1015,14 +1015,14 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->shadowSrc = obj_clear(heap_alloc2(0x30, 0, gHeapTagTween, 0), 8);
   obj_set_pos(obj->shadowSrc, 0, -0xA000);
   obj_tween_step(obj->shadowSrc);
-  reg = (u16 *) (&gUnk_0200000C);
+  reg = (u16 *) (&gBg2CntShadow);
   *reg = 0xD02;
   reg++;
   *reg = 0x8E00;
   reg -= 7;
   *reg = 0x1E40;
   reg += 12;
-  *((vu16 *) reg) = (gUnk_0200001A = 0);
+  *((vu16 *) reg) = (gBg2VOfsShadow = 0);
   vram_load_packed(gScoreLabelsMultilangMarioLuigiFaces, (void *) 0x06000000);
   vram_load_packed(gRingSceneScreenMap6800, (void *) 0x06006800);
   zero = 0;
@@ -1030,11 +1030,11 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   off = 0x888;
   if (((*(((u8 *) ((struct RawKeys *)&gSys)) + off)) & 6) == 2)
   {
-    vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = gUnk_02000080);
+    vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = gBgPaletteShadow);
   }
   else
   {
-    vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = gUnk_02000080);
+    vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = gBgPaletteShadow);
   }
   copy_lang_tiles(gTileSetSourceByLang[sys_lang()][0], gTileSetSourceByLang[sys_lang()][1], 0x6D);
   copy_lang_tiles(gTileSetSourceByLang[sys_lang()][2], gTileSetSourceByLang[sys_lang()][3], 0x12);
@@ -1089,7 +1089,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->unk6A = 0;
   obj->unk6C = 0;
   obj->tick = 0;
-  gUnk_02000080[0] = 0;
+  gBgPaletteShadow[0] = 0;
   gSys.bgPalDirty = 0xFFFF;
   return obj;
 }
@@ -1138,7 +1138,7 @@ void obj_step_stages(struct StageObj *game)
     case STACK_STAGE_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = (u16 *)gUnk_02000050;
+        blend = (u16 *)gBldCntShadow;
         *blend = 0;     /* BLDCNT */
         blend += 2;
         *blend = 0;     /* BLDY */
@@ -1707,9 +1707,9 @@ void obj_step_stage4(struct StageObj *obj)
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
-extern void *gUnk_03000D48;
-extern void *gUnk_03000D4C;
-extern u8 gUnk_0203FFB8[];
+extern void *gSpriteSortRoutine;
+extern void *gSpriteEmitRoutine;
+extern u8 gObjLists[];
 
 struct ClassA
 {
@@ -1777,8 +1777,8 @@ struct FrameList
     u32 owner;
 };
 
-/* Draws the frame object list into OAM: sorts it with the copied routine gUnk_03000D48 (called with the list head
- * and head + 0xA14), then writes its sprites with gUnk_03000D4C from the next free OAM entry, which is kept in
+/* Draws the frame object list into OAM: sorts it with the copied routine gSpriteSortRoutine (called with the list head
+ * and head + 0xA14), then writes its sprites with gSpriteEmitRoutine from the next free OAM entry, which is kept in
  * gSys + 0x880. */
 void obj_frame_callback(void)
 {
@@ -1788,9 +1788,9 @@ void obj_frame_callback(void)
     u32 head;
 
     obj_list_pass_0a8c();
-    ((void (*)(u32, u32))gUnk_03000D48)((list = (struct FrameList *)gUnk_0203FFB8)->owner,
+    ((void (*)(u32, u32))gSpriteSortRoutine)((list = (struct FrameList *)gObjLists)->owner,
         list->owner + 0xA14);
-    hook = &gUnk_03000D4C;
+    hook = &gSpriteEmitRoutine;
     head = list->owner;
     base = &gSys;
     *(u32 *)&base->oamCur = ((u32 (*)(u32, u32))*hook)(head, *(u32 *)&base->oamCur);

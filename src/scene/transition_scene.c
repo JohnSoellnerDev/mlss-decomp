@@ -56,7 +56,7 @@ struct Pair
 
 
 /* The transition scene (transition_scene_init builds it, transition_exit tears it down) and its
-   water effect (gUnk_03001020 points at the scene): below the water line the hblank handlers
+   water effect (gHblankFxState points at the scene): below the water line the hblank handlers
    swap in a darker palette and shift BG1 by a per-line wave offset. */
 struct HblankFxState
 {
@@ -112,11 +112,11 @@ struct HblankTable
     u16 unk2;               /* height of the black bars at the top and bottom of the screen, scanlines */
     struct HblankLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
 };
-extern u16 gUnk_02000004;
-extern u16 *gUnk_0300101C;
-extern u8 *gUnk_03001020;
+extern u16 gDispStatShadow;
+extern u16 *gHblankTablePtr;
+extern u8 *gHblankFxState;
 extern const u8 gClassE420[];
-extern vu16 gUnk_02000050; /* shadow of REG_BLDCNT */
+extern vu16 gBldCntShadow; /* shadow of REG_BLDCNT */
 
 extern u8 gGameMode;
 
@@ -140,7 +140,7 @@ extern const u8 gHeapTagScor[];
 extern const u8 gHeapTagHbwk[];
 extern const u8 gHeapTagPhaz[];
 extern const struct SceneStateEntry gSceneLayerSetupTable[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 /* Sets up a camera (struct CamObj) in a freshly allocated block: zeroes the scroll and
    wobble state, then fills the hblank line table (the block's first 0x500 bytes, one
@@ -358,7 +358,7 @@ void obj_clear_halfword_528_bit0(struct CamObj *cam)
 }
 
 /* Sets flag bit 0 of the camera's flags (unk528): the hblank handlers then take BG2's scroll and
-   the blend per scanline from gUnk_0300101C. */
+   the blend per scanline from gHblankTablePtr. */
 void cam_enable_scroll(struct CamObj *cam)
 {
     cam->unk528 |= 1;
@@ -449,22 +449,22 @@ void bg_update_wave(void)
     u16 phase;
     s32 line;
 
-    dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x1C));
-    dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x840));
-    dma3_copy_tilemap((struct TileObj *)(gUnk_03001020 + 0x1064));
+    dma3_copy_tilemap((struct TileObj *)(gHblankFxState + 0x1C));
+    dma3_copy_tilemap((struct TileObj *)(gHblankFxState + 0x840));
+    dma3_copy_tilemap((struct TileObj *)(gHblankFxState + 0x1064));
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
     gSys.bgPalDirty |= 0xF;
-    fx = (struct HblankFxState *)gUnk_03001020;
+    fx = (struct HblankFxState *)gHblankFxState;
     if (fx->unk1CC2 != 0)
     {
         fx->unk1E84 += 2;
-        table = (struct HblankTable *)gUnk_0300101C;
+        table = (struct HblankTable *)gHblankTablePtr;
         table->unk0 = ((gSineTable[(fx->unk1E84 / 2) & 0xFF] / 64) * 2 + (fx->unk1CC2 << 8)) >> 8;
         phase = fx->unk1E84;
         for (line = table->unk0; line < 0xA0; line++)
         {
-            ((struct HblankFxState *)gUnk_03001020)->unk1D44[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
+            ((struct HblankFxState *)gHblankFxState)->unk1D44[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
             phase++;
         }
     }
@@ -472,7 +472,7 @@ void bg_update_wave(void)
 /*
  * HBlank handler for the water scene: below the water line it DMAs the dark palette into BG
  * palette RAM and adds the line's wave offset to BG1's scroll. BG2 gets a flat scroll, or
- * (camera unk528 bit 0) its per-line scroll and blend from gUnk_0300101C. Like
+ * (camera unk528 bit 0) its per-line scroll and blend from gHblankTablePtr. Like
  * irq_hblank_fx_blend without the letterbox bars.
  */
 void irq_hblank_fx_bg(void)
@@ -481,9 +481,9 @@ void irq_hblank_fx_bg(void)
 
     if (scanline < 0xA0)
     {
-        struct HblankFxState *fx = (struct HblankFxState *)gUnk_03001020;
+        struct HblankFxState *fx = (struct HblankFxState *)gHblankFxState;
 
-        if (fx->unk1CC2 != 0 && scanline >= ((struct HblankTable *)gUnk_0300101C)->unk0)
+        if (fx->unk1CC2 != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
         {
             vu32 *dma = &REG_DMA0SAD;
             vu16 *hofs;
@@ -495,16 +495,16 @@ void irq_hblank_fx_bg(void)
             hofs = &REG_BG1HOFS;
             *hofs = (fx->unk1CA4 >> 8) + fx->unk1D44[scanline];
         }
-        if (((((struct HblankFxState *)gUnk_03001020)->unk1CBC[0x528] ^ 1) & 1) != 0)
+        if (((((struct HblankFxState *)gHblankFxState)->unk1CBC[0x528] ^ 1) & 1) != 0)
         {
             REG_BG2HOFS = 0;
             REG_BG2VOFS = 0x80 - scanline;
         }
         else
         {
-            REG_BG2HOFS = ((struct HblankTable *)gUnk_0300101C)->lines[scanline].unk0;
-            REG_BG2VOFS = ((struct HblankTable *)gUnk_0300101C)->lines[scanline].unk2;
-            REG_BLDALPHA = ((struct HblankTable *)gUnk_0300101C)->lines[scanline].unk4;
+            REG_BG2HOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk0;
+            REG_BG2VOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk2;
+            REG_BLDALPHA = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk4;
         }
     }
 }
@@ -512,7 +512,7 @@ void irq_hblank_fx_bg(void)
 /*
  * HBlank handler for the water scene with letterbox bars: below the water line it DMAs the dark
  * palette into BG palette RAM and adds the line's wave offset to BG1's scroll. The top and bottom
- * gUnk_0300101C->unk2 lines are blacked out (brightness decrease, full strength); in between, BG2
+ * gHblankTablePtr->unk2 lines are blacked out (brightness decrease, full strength); in between, BG2
  * gets a flat scroll, or (camera unk528 bit 0) its per-line scroll and an alpha blend over the rest.
  */
 void irq_hblank_fx_blend(void)
@@ -521,9 +521,9 @@ void irq_hblank_fx_blend(void)
 
     if (scanline < 0xA0)
     {
-        struct HblankFxState *fx = (struct HblankFxState *)gUnk_03001020;
+        struct HblankFxState *fx = (struct HblankFxState *)gHblankFxState;
 
-        if (fx->unk1CC2 != 0 && scanline >= ((struct HblankTable *)gUnk_0300101C)->unk0)
+        if (fx->unk1CC2 != 0 && scanline >= ((struct HblankTable *)gHblankTablePtr)->unk0)
         {
             vu32 *dma = &REG_DMA0SAD;
             vu16 *hofs;
@@ -535,26 +535,26 @@ void irq_hblank_fx_blend(void)
             hofs = &REG_BG1HOFS;
             *hofs = (fx->unk1CA4 >> 8) + fx->unk1D44[scanline];
         }
-        if (scanline <= (s16)((struct HblankTable *)gUnk_0300101C)->unk2)
+        if (scanline <= (s16)((struct HblankTable *)gHblankTablePtr)->unk2)
         {
             REG_BLDCNT = 0xDF; /* everything, brightness decrease */
             REG_BLDY = 0x1F;
         }
-        else if (scanline > 0xA0 - (s16)((struct HblankTable *)gUnk_0300101C)->unk2)
+        else if (scanline > 0xA0 - (s16)((struct HblankTable *)gHblankTablePtr)->unk2)
         {
             REG_BLDCNT = 0xDF;
             REG_BLDY = 0x1F;
         }
-        else if (((((struct HblankFxState *)gUnk_03001020)->unk1CBC[0x528] ^ 1) & 1) != 0)
+        else if (((((struct HblankFxState *)gHblankFxState)->unk1CBC[0x528] ^ 1) & 1) != 0)
         {
             REG_BG2HOFS = 0;
             REG_BG2VOFS = 0x80 - scanline;
         }
         else
         {
-            REG_BG2HOFS = ((struct HblankTable *)gUnk_0300101C)->lines[scanline].unk0;
-            REG_BG2VOFS = ((struct HblankTable *)gUnk_0300101C)->lines[scanline].unk2;
-            REG_BLDALPHA = ((struct HblankTable *)gUnk_0300101C)->lines[scanline].unk4;
+            REG_BG2HOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk0;
+            REG_BG2VOFS = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk2;
+            REG_BLDALPHA = ((struct HblankTable *)gHblankTablePtr)->lines[scanline].unk4;
             REG_BLDCNT = 0x1F44; /* BG2 alpha-blended over BG0-3 and OBJ */
         }
     }
@@ -694,10 +694,10 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     ((struct HblankFxState *)game)->unk1E8C = zero;
     ((struct HblankFxState *)game)->unk1CB4 = zero;
     transition_task_create(&((struct HblankFxState *)game)->unk1EA4, game);
-    gUnk_03001020 = (u8 *)game;
+    gHblankFxState = (u8 *)game;
 
     {
-        vu16 *p = &gUnk_02000050;
+        vu16 *p = &gBldCntShadow;
         *p = 0xDF;
         REG_BLDCNT = *p;
         p += 2;
@@ -712,9 +712,9 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     *(vu16 *)0x0200000C = 0x5201;
     *(vu16 *)0x0200000E = 0x1102;
 
-    src = gUnk_08002D2C + 0x81F4;
+    src = gSceneBgGfxPack + 0x81F4;
     buf = heap_alloc(read_varlen_plus1((u8 *)src), 1, gHeapTagWork, 0);
-    gUnk_03000C84(src, buf);
+    gRamDecompressRoutine(src, buf);
     cpu_fast_set(buf, (void *)0x06000000, 0x2000);
     if (buf != 0)
     {
@@ -742,13 +742,13 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     }
     ((struct SysPalBank *)&gSys)->bit5 = 1;
     transition_score_create(&((struct HblankFxState *)game)->unk1CB8);
-    gUnk_0300101C = heap_alloc_raw(1, 0x504, gHeapTagHbwk);
+    gHblankTablePtr = heap_alloc_raw(1, 0x504, gHeapTagHbwk);
     transition_phaz_create(&((struct HblankFxState *)game)->unk1E94);
     for (k = 0; k < 0xA0; k++)
     {
-        ((struct HblankTable *)gUnk_0300101C)->lines[k].unk0 = 0;
-        ((struct HblankTable *)gUnk_0300101C)->lines[k].unk2 = 0x80;
-        ((struct HblankTable *)gUnk_0300101C)->lines[k].unk4 = 0;
+        ((struct HblankTable *)gHblankTablePtr)->lines[k].unk0 = 0;
+        ((struct HblankTable *)gHblankTablePtr)->lines[k].unk2 = 0x80;
+        ((struct HblankTable *)gHblankTablePtr)->lines[k].unk4 = 0;
     }
     return game;
 }
@@ -766,7 +766,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     slot_reset(0);
     set_irq_callback(2, 0);
     REG_IME = 0;
-    gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+    gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
@@ -787,7 +787,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     {
         cam_free(cam, 3);
     }
-    heap_free(gUnk_0300101C);
+    heap_free(gHblankTablePtr);
     gSys.bgPalDirty = 0xFFFF;
     ((struct ObjBit5 *)((u8 *)&gSys + 0x888))->bit5 = 0;
     set_flags_2_3((u8 *)scene->unk14);
@@ -859,14 +859,14 @@ struct TransScene
 
 extern const u8 gClassE7a0[];
 extern const u8 gClassE7e0[];
-extern u8 gUnk_0203FFB8[];
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
-extern u16 gUnk_02000010;
-extern u16 gUnk_02000012;
-extern u16 gUnk_02000014;
-extern u16 gUnk_0200001C;
-extern u16 gUnk_02000050;
+extern u8 gObjLists[];
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
+extern u16 gBg0HOfsShadow;
+extern u16 gBg0VOfsShadow;
+extern u16 gBg1HOfsShadow;
+extern u16 gBg3HOfsShadow;
+extern u16 gBldCntShadow;
 struct TileRing;
 void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
 extern const u8 gSlotTable[];
@@ -1276,7 +1276,7 @@ s32 transition_scene_step(struct TransScene *game)
                 if (obj->table->update((u8 *)obj + obj->table->off10, game->tileBufs[0], game->unk1CA0, &game->scrollX, 0))
                 {
                     result = 1;
-                    obj_set_child_flag20(*(void **)(gUnk_03001020 + 0x1CB8));
+                    obj_set_child_flag20(*(void **)(gHblankFxState + 0x1CB8));
                 }
             }
             break;
@@ -1487,10 +1487,10 @@ void update_bg_scroll_shadows(void *node)
     sys = &gSys;
     oamCurSlot = (u32 *)&sys->oamCur;
     oamCur = *oamCurSlot;
-    ((void (*)(u32, u32))gUnk_03000D48)(((struct ListHeadX *)gUnk_0203FFB8)->head3C,
-        ((struct ListHeadX *)gUnk_0203FFB8)->head3C + 0xA14);
-    list = (struct ListHeadX *)gUnk_0203FFB8;
-    oamCur = ((u32 (*)(u32, u32))gUnk_03000D4C)(list->head3C, oamCur);
+    ((void (*)(u32, u32))gSpriteSortRoutine)(((struct ListHeadX *)gObjLists)->head3C,
+        ((struct ListHeadX *)gObjLists)->head3C + 0xA14);
+    list = (struct ListHeadX *)gObjLists;
+    oamCur = ((u32 (*)(u32, u32))gSpriteEmitRoutine)(list->head3C, oamCur);
     *oamCurSlot = oamCur;
 
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->scrollX) >> 8,
@@ -1500,17 +1500,17 @@ void update_bg_scroll_shadows(void *node)
     obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->scrollX) / 4 >> 8,
                          (game->bg3OffsetY + *(vs32 *)&game->scrollY) / 4 >> 8);
 
-    bg1Shadow = &gUnk_02000014;
+    bg1Shadow = &gBg1HOfsShadow;
     *bg1Shadow++ = (game->bg1OffsetX + *(vs32 *)&game->scrollX) >> 8;
     *bg1Shadow = (game->bg1OffsetY + *(vs32 *)&game->scrollY) >> 8;
-    bg3Shadow = &gUnk_0200001C;
+    bg3Shadow = &gBg3HOfsShadow;
     *bg3Shadow++ = (game->bg3OffsetX + *(vs32 *)&game->scrollX) >> 8;
     *bg3Shadow = (game->bg3OffsetY + *(vs32 *)&game->scrollY) >> 8;
     bg0ScrollX = (game->bg3OffsetX + *(vs32 *)&game->scrollX) / 4 >> 8;
-    gUnk_02000010 = bg0ScrollX;
+    gBg0HOfsShadow = bg0ScrollX;
     bg0ScrollY = (game->bg3OffsetY + *(vs32 *)&game->scrollY) / 4 >> 8;
-    gUnk_02000012 = bg0ScrollY;
-    gUnk_02000050 = 0x1F44;
+    gBg0VOfsShadow = bg0ScrollY;
+    gBldCntShadow = 0x1F44;
 }
 
 /* Runs one command on an object: 1 calls its class hook, 5 arms the timer and switches the
@@ -1543,7 +1543,7 @@ u32 obj_command(struct ClassObj *obj, u32 view, u16 speed, u32 cmd_arg, u8 cmd)
             u16 flag = 1;
             obj->timer = obj->timer | flag;
             *(u16 *)&obj->angle = 0x96;
-            obj_step_pos18(*(void **)(gUnk_03001020 + 0x1CB8), -3);
+            obj_step_pos18(*(void **)(gHblankFxState + 0x1CB8), -3);
             sprite = obj_get_sprite((struct TransObj *)obj);
             kind = sprite->unk21;
             *((u8 *)obj + 0x42) = kind;
@@ -1605,7 +1605,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
         if (obj->timer & 0x100)
         {
             set_slot_value(0x2F, -1);
-            obj->vy = -((struct TransScene *)gUnk_03001020)->jumpSpeed;
+            obj->vy = -((struct TransScene *)gHblankFxState)->jumpSpeed;
             obj->state = 3;
         }
         else if (obj->posY >= obj->floorY)
@@ -1624,7 +1624,7 @@ u32 obj_step_by_state(struct ClassObj *obj, u32 view, s16 speed, u32 cmd_arg)
 
             obj->timer &= ~0x100;
             if (obj->kind == 0)
-                cam_start_wobble(((struct TransScene *)gUnk_03001020)->cam, (s16)obj->vy);
+                cam_start_wobble(((struct TransScene *)gHblankFxState)->cam, (s16)obj->vy);
             slope = view_angle((struct TileObj *)view, obj->posX - 0x800, obj->posX + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
@@ -1779,7 +1779,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_WAIT:
-            dist_to_lead = obj->posX - ((struct CamChar *)*(u32 *)(gUnk_03001020 + 0x1C98))->x;
+            dist_to_lead = obj->posX - ((struct CamChar *)*(u32 *)(gHblankFxState + 0x1C98))->x;
             if (dist_to_lead <= 0x81FF)
             {
                 obj->timer = 0xF;
@@ -1812,7 +1812,7 @@ u32 obj_cmd_follow_a(struct ClassObj *obj, u32 ground, u16 gravity, u32 cmd_arg,
                 ((struct Attr1F *)&obj_get_sprite((struct TransObj *)obj)->flags1F)->f2 = *layer - 1;
                 ((struct Attr1F *)&obj_get_sprite((struct TransObj *)obj)->flags1F)->f4 = *layer - 1;
                 ((struct Bits12 *)obj->childB)->unk12 = 0;
-                cam_start_wobble(*(void **)(gUnk_03001020 + 0x1CBC), (s16)obj->vy);
+                cam_start_wobble(*(void **)(gHblankFxState + 0x1CBC), (s16)obj->vy);
                 obj->timer = 0x14;
                 obj->state = DROP_STATE_LANDED;
             }
@@ -1971,13 +1971,13 @@ enum HomingState
 };
 
 /* the character it chases */
-#define HOMING_TARGET (*(struct HomingObj **)(gUnk_03001020 + 0x1C98))
+#define HOMING_TARGET (*(struct HomingObj **)(gHblankFxState + 0x1C98))
 
 /* the scene's lead character, as a MotionObj (obj_cmd_fly) */
-#define LEAD_CHAR (*(struct MotionObj **)(gUnk_03001020 + 0x1C98))
+#define LEAD_CHAR (*(struct MotionObj **)(gHblankFxState + 0x1C98))
 
 /* the game's level: gGameMode & 0x1F, an index into gSceneLayerSetupTable */
-#define GAME_LEVEL (*(u8 *)(gUnk_03001020 + 0x1EA2))
+#define GAME_LEVEL (*(u8 *)(gHblankFxState + 0x1EA2))
 
 
 /* An object that drops when hero B comes near and lands on the ground (obj_cmd_follow_b).
@@ -2016,10 +2016,10 @@ enum FallState
 };
 
 /* the scene's second character, as a MotionObj */
-#define SECOND_CHAR (*(struct MotionObj **)(gUnk_03001020 + 0x1C9C))
+#define SECOND_CHAR (*(struct MotionObj **)(gHblankFxState + 0x1C9C))
 
 /* the camera that cam_target_within_range checks the lead character against */
-#define GAME_CAM1 (*(void **)(gUnk_03001020 + 0x1CBC))
+#define GAME_CAM1 (*(void **)(gHblankFxState + 0x1CBC))
 
 // Drives a FallObj by its mode: 3 arms it, 4 releases its sprite. In the default mode it tracks the
 // ground under it and runs the fall: armed until hero B comes near, then it shakes 15 frames, falls
@@ -2415,10 +2415,10 @@ struct PickupHero
     u16 velX;
 };
 
-#define PICKUP_HERO_A (*(struct PickupHero **)(gUnk_03001020 + 0x1C98))
-#define PICKUP_HERO_B (*(struct PickupHero **)(gUnk_03001020 + 0x1C9C))
+#define PICKUP_HERO_A (*(struct PickupHero **)(gHblankFxState + 0x1C98))
+#define PICKUP_HERO_B (*(struct PickupHero **)(gHblankFxState + 0x1C9C))
 // The counter a collected pickup adds one to (obj_step_pos18).
-#define PICKUP_COUNTER (*(void **)(gUnk_03001020 + 0x1CB8))
+#define PICKUP_COUNTER (*(void **)(gHblankFxState + 0x1CB8))
 
 /* An object that waits for both heroes to get past it (obj_cmd_follow). */
 struct FollowObj
@@ -2774,7 +2774,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         break;
     }
     case 6:
-        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) == 0)
+        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) == 0)
         {
             obj_set_sprite_kind((struct TransObj *)obj, 2);
             obj->unk24 = 2;
@@ -2808,7 +2808,7 @@ u32 obj_cmd_home(struct InitObj *obj, u32 ctx, u16 gravity, u32 arg3, u8 msg)
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (cam_target_within_range(*(void **)(gUnk_03001020 + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
+        if (cam_target_within_range(*(void **)(gHblankFxState + 0x1CBC), (struct Pair *)(&obj->x), (struct Pair *)(&LEAD_CHAR->x)) != 0)
         {
             obj->unk40 = 0;
             obj_set_sprite_kind((struct TransObj *)obj, 7);
@@ -2969,7 +2969,7 @@ u32 obj_cmd_follow(struct FollowObj *obj, struct TileObj *ctx, u32 arg2, u32 arg
             {
                 LEAD_CHAR->unk14 = 0;
                 hero = LEAD_CHAR;
-                if (hero->y >= (s32)(view_coord((struct TileObj *)(gUnk_03001020 + 0x1C), hero->x) << 16) >> 8)
+                if (hero->y >= (s32)(view_coord((struct TileObj *)(gHblankFxState + 0x1C), hero->x) << 16) >> 8)
                 {
                     obj->passed++;
                     LEAD_CHAR->cls30->slot10.fn((u8 *)LEAD_CHAR + LEAD_CHAR->cls30->slot10.offset, 0, 0, 0, 0xD);
@@ -2980,7 +2980,7 @@ u32 obj_cmd_follow(struct FollowObj *obj, struct TileObj *ctx, u32 arg2, u32 arg
             {
                 SECOND_CHAR->unk14 = 0;
                 hero = SECOND_CHAR;
-                if (hero->y >= (s32)(view_coord((struct TileObj *)(gUnk_03001020 + 0x840), hero->x) << 16) >> 8)
+                if (hero->y >= (s32)(view_coord((struct TileObj *)(gHblankFxState + 0x840), hero->x) << 16) >> 8)
                 {
                     obj->passed++;
                     SECOND_CHAR->cls30->slot10.fn((u8 *)SECOND_CHAR + SECOND_CHAR->cls30->slot10.offset, 0, 0, 0, 0xD);
@@ -3356,17 +3356,17 @@ struct TransIrisStep
     s32 bg2Priority;    /* BG2CNT priority before the iris */
 };
 
-#define BG2CNT_SHADOW (*(vu16 *)&gUnk_0200000C)
+#define BG2CNT_SHADOW (*(vu16 *)&gBg2CntShadow)
 #define DISPCNT_SHADOW (*(u16 *)EWRAM_START)
-extern u16 gUnk_0200000C;
+extern u16 gBg2CntShadow;
 
 
 static inline void trans_char_start(struct TransChar *obj)
 {
     if (obj->unk25 == 0)
-        obj->speedX = gSceneLayerSetupTable[*((u8 *)gUnk_03001020 + 0x1EA2)].unk1C;
+        obj->speedX = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C;
     else
-        obj->speedX = gSceneLayerSetupTable[*((u8 *)gUnk_03001020 + 0x1EA2)].unk1C - 0x64;
+        obj->speedX = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C - 0x64;
     obj->state = 2;
 }
 
@@ -3683,7 +3683,7 @@ s32 obj_timer_ea04(struct GrowGroup5 *group)
     return 0;
 }
 
-extern vu16 gUnk_02000004;
+extern vu16 gDispStatShadow;
 /* Sets up a scene transition: places both heroes on the ground of their views, aims the scene's
    iris camera from heroB to heroA's midpoint, turns on the hblank effects, ends the previous step
    (if any) and creates the iris step. */
@@ -3717,14 +3717,14 @@ s32 transition_setup(struct TransitionStep *prevStep, struct TransScene *scene)
     cam_enable_scroll(scene->cam);
     set_slot_target(0, 1, -1);
     REG_IME = 0;
-    gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+    gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(2, bg_update_wave);
     set_irq_callback(4, irq_hblank_fx_bg);
     REG_IME = 0;
-    gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+    gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
     REG_IE |= IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
@@ -3775,8 +3775,8 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         step->bg2Priority = BG2CNT_SHADOW & BGCNT_PRIORITY_MASK;
         if (((struct GameModeFlags *)&gGameMode)->sub7 == 3)
             BG2CNT_SHADOW &= ~BGCNT_PRIORITY_MASK;
-        step->stepX = (((struct TransScene *)gUnk_03001020)->heroB->posX - 0x7800) / 30;
-        step->stepY = (((struct TransScene *)gUnk_03001020)->heroB->posY - 0x5000) / 30;
+        step->stepX = (((struct TransScene *)gHblankFxState)->heroB->posX - 0x7800) / 30;
+        step->stepY = (((struct TransScene *)gHblankFxState)->heroB->posY - 0x5000) / 30;
         step->radius = 0x7E00;
         step->shrink = 0x288;
         step->timer = 30;
@@ -3925,7 +3925,7 @@ struct TransFadeStep
     s32 unk14;
     s32 fade;                   /* 8.8 */
 };
-extern vu16 gUnk_02000054; /* shadow of REG_BLDY */
+extern vu16 gBldYShadow; /* shadow of REG_BLDY */
 
 static inline void trans_track_view(struct TransChar *obj, void *view)
 {
@@ -4015,27 +4015,27 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
         step->objB->klass->fn14((u8 *)step->objB + step->objB->klass->thisOffset10, (u8 *)scene + 0x1C, scene->unk1CA0, &scene->scrollX, 0);
         if (--step->timer > 0)
             break;
-        bldReg = &gUnk_02000050;
+        bldReg = &gBldCntShadow;
         *bldReg = 0xDF;
         bldReg += 2;
         *bldReg = 0x1F;
         step->fade = 0;
-        ((struct LineScroll *)gUnk_0300101C)->x = 0;
+        ((struct LineScroll *)gHblankTablePtr)->x = 0;
         REG_IME = 0;
-        gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(4, irq_hblank_fx_blend);
         REG_IME = 0;
-        gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         step->state++;
         break;
     case 2:
-        ((struct LineScroll *)gUnk_0300101C)->x = step->fade >> 8;
+        ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
         step->fade += 0x200;
         if (step->fade <= 0x5000)
             break;
@@ -4043,7 +4043,7 @@ s32 transition_children_transition_step_d(struct TransFadeStep *step, struct Tra
         slot_reset(0);
         if (++scene->level > 4)
         {
-            bldReg = &gUnk_02000054;
+            bldReg = &gBldYShadow;
             *bldReg = 0;
             trans_fade_step_call(step);
             return 0;
@@ -4094,27 +4094,27 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         distB = scene->heroB->posX - scene->scrollX;
         if (distA <= 0x103FF || distB <= 0x103FF)
             break;
-        reg = &gUnk_02000050;
+        reg = &gBldCntShadow;
         *reg = 0xDF;
         reg += 2;
         *reg = 0x1F;
         step->fade = 0;
-        ((struct LineScroll *)gUnk_0300101C)->x = 0;
+        ((struct LineScroll *)gHblankTablePtr)->x = 0;
         REG_IME = 0;
-        gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(4, irq_hblank_fx_blend);
         REG_IME = 0;
-        gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         step->state++;
         break;
     case 1:
-        ((struct LineScroll *)gUnk_0300101C)->x = step->fade >> 8;
+        ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
         step->fade += 0x400;
         if (step->fade <= 0x5000)
             break;
@@ -4125,7 +4125,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             break;
         if (((struct GameModeFlags *)&gGameMode)->bit15)
         {
-            vu16 *blend = &gUnk_02000050;
+            vu16 *blend = &gBldCntShadow;
 
             *blend = 0;
             blend += 2;
@@ -4133,7 +4133,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         }
         else
         {
-            vu16 *shadow = &gUnk_02000050;
+            vu16 *shadow = &gBldCntShadow;
             vu16 *io;
 
             *shadow = 0xDF;
@@ -4154,20 +4154,20 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         transition_scene_step(scene);
         if (obj_timer_ea04(step->group) == 0)
             break;
-        reg = &gUnk_02000050;
+        reg = &gBldCntShadow;
         *reg = 0xDF;
         reg += 2;
         *reg = 0x1F;
         step->fade = 0;
-        ((struct LineScroll *)gUnk_0300101C)->x = 0;
+        ((struct LineScroll *)gHblankTablePtr)->x = 0;
         REG_IME = 0;
-        gUnk_02000004 &= ~DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
         REG_IE &= ~IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
         set_irq_callback(4, irq_hblank_fx_blend);
         REG_IME = 0;
-        gUnk_02000004 |= DISPSTAT_HBLANK_IRQ;
+        gDispStatShadow |= DISPSTAT_HBLANK_IRQ;
         REG_IE |= IRQ_HBLANK;
         REG_IF |= IRQ_HBLANK;
         REG_IME = 1;
@@ -4175,7 +4175,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         break;
     case 4:
         transition_scene_step(scene);
-        ((struct LineScroll *)gUnk_0300101C)->x = step->fade >> 8;
+        ((struct LineScroll *)gHblankTablePtr)->x = step->fade >> 8;
         step->fade += 0x400;
         if (step->fade > 0x5000)
         {
@@ -4780,13 +4780,13 @@ s32 obj_check_chars(struct TransObj *obj)
 
 phase_one:
     behind = 0;
-    other = *(struct TransObj **)(gUnk_03001020 + 0x1C98);
+    other = *(struct TransObj **)(gHblankFxState + 0x1C98);
     if (obj->posX - other->posX < 0)
     {
         behind = 1;
         other->state = 6;
     }
-    other = *(struct TransObj **)(gUnk_03001020 + 0x1C9C);
+    other = *(struct TransObj **)(gHblankFxState + 0x1C9C);
     if (obj->posX - other->posX < 0)
     {
         behind += 1;
@@ -5008,7 +5008,7 @@ void obj_set_dir_to_char_a(struct TransObj *obj)
         obj_set_sprite_kind(obj, 0x16);
         obj_get_sprite(obj)->unk0C = 0;
     }
-    leadChar = *(struct TransObj **)(gUnk_03001020 + 0x1C98);
+    leadChar = *(struct TransObj **)(gHblankFxState + 0x1C98);
     if (obj->posX > leadChar->posX)
     {
         obj->speedX = 0x200;
@@ -5133,11 +5133,11 @@ void trans_obj_set_speed_from_level(struct TransObj *obj)
 
     if (obj->filler25 == 0)
     {
-        speed = gSceneLayerSetupTable[*((u8 *)gUnk_03001020 + 0x1EA2)].unk1C;
+        speed = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C;
     }
     else
     {
-        speed = gSceneLayerSetupTable[*((u8 *)gUnk_03001020 + 0x1EA2)].unk1C - 0x64;
+        speed = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C - 0x64;
     }
     obj->speedX = speed;
     obj->state = 2;
@@ -5300,7 +5300,7 @@ s32 pool_first_free_slot_3(struct GameState *game)
 }
 /*
  * Runs once per frame for the scroll effect: DMA3 copies the hblank line table
- * (gUnk_0300101C, its lines start at +4) into the registers, then calls the scene's
+ * (gHblankTablePtr, its lines start at +4) into the registers, then calls the scene's
  * frame handler. If the handler returns 0, the transition is over and transition_exit tears it down.
  */
 void game_dma3_scroll(struct GameState *gv)
@@ -5312,7 +5312,7 @@ void game_dma3_scroll(struct GameState *gv)
 
     dma3 = (vu32 *)0x040000D4;
     dma3[0] = gv->camY;
-    dma3[1] = (u32)gUnk_0300101C + 4;
+    dma3[1] = (u32)gHblankTablePtr + 4;
     dma3[2] = 0x84000140;
     (void)dma3[2];
     scene = *(u8 **)((u8 *)gv + 0x1E94);

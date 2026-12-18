@@ -862,7 +862,7 @@ void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u3
 
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
-extern u16 gUnk_02000050[];
+extern u16 gBldCntShadow[];
 struct Timer;
 u8 timer_tick(struct Timer *timer);
 void palette_fill(u16 color);
@@ -1685,10 +1685,10 @@ extern const u8 gHudScreenMap6800[];
 extern const u8 gSparkleStars[];
 extern const u8 gUnidentifiedDitherStrip0821b851[];
 extern const u8 gUnidentifiedDitherStrip0821b735[];
-extern const u8 gUnk_0821BA20[];
-extern const u8 gUnk_0821BA44[];
-extern u8 gUnk_02000080[];
-extern u8 gUnk_02000260[];
+extern const u8 gSlotPuzzleGfxSolo[];
+extern const u8 gSlotPuzzleGfxLink[];
+extern u8 gBgPaletteShadow[];
+extern u8 gBgPalette15Shadow[];
 void timer_init_default(struct Timer *timer);
 void clear_gate_flags(void);
 void timer_set(struct Timer *timer, u32 frames);
@@ -1787,13 +1787,13 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     sys = &gSys;
     if (sys->linkMode == 1)
     {
-        vram_load_packed(gUnidentifiedDitherStrip0821b851, gUnk_02000080);
-        vram_load_packed(gUnk_0821BA44 + 1, gUnk_02000260);
+        vram_load_packed(gUnidentifiedDitherStrip0821b851, gBgPaletteShadow);
+        vram_load_packed(gSlotPuzzleGfxLink + 1, gBgPalette15Shadow);
     }
     else
     {
-        vram_load_packed(gUnidentifiedDitherStrip0821b735, gUnk_02000080);
-        vram_load_packed(gUnk_0821BA20, gUnk_02000260);
+        vram_load_packed(gUnidentifiedDitherStrip0821b735, gBgPaletteShadow);
+        vram_load_packed(gSlotPuzzleGfxSolo, gBgPalette15Shadow);
     }
     zero = 0;
     cpu_set(&zero, (void *)(VRAM + 0x7800), 0x05000200); // fill 0x200 words
@@ -1869,7 +1869,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     if (((struct HudCounterObj *)scene->hud)->value <= 8)
         ((struct HudCounterObj *)scene->hud)->value = 9;
     obj_list_update_pos(scene->list, 0, 0);
-    *(u16 *)gUnk_02000080 = 0;
+    *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty = 0xFFFF; // upload every palette
     return scene;
 }
@@ -1915,7 +1915,7 @@ void slot_hud_obj_run_state(struct SlotObj *obj)
     case 7:
         palette_fill(0);
         slot_reset(0);
-        blend = gUnk_02000050; /* BLDCNT shadow, then BLDY */
+        blend = gBldCntShadow; /* BLDCNT shadow, then BLDY */
         *blend = 0;
         blend += 2;
         *blend = 0;

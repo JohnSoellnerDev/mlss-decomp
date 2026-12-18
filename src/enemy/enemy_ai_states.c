@@ -2393,7 +2393,7 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
     {
         u32 flags20C = *(u32 *)&body->unk20C;
-        register u32 mask asm("r1") = (u32)gUnk_02000001;
+        register u32 mask asm("r1") = (u32)gDispCntHiShadow;
 
         if ((flags20C & mask) == 0
             || (*(u32 *)((u8 *)body + 0x24) & 0x1F800) != 0

@@ -925,14 +925,14 @@ void obj_arc_step_timer(struct Actor *obj)
     }
 }
 
-/* gUnk_03000E18: the anim record the build path is played from (gBuildAnimRecord). */
-/* gUnk_03000E28: the path's 5 points as (x, y) pixel pairs (gBuildAnimPoints). */
-extern s16 gUnk_03000E28[][2];
+/* gBuildAnimRecord: the anim record the build path is played from. */
+/* gBuildAnimPoints: the path's 5 points as (x, y) pixel pairs. */
+extern s16 gBuildAnimPoints[][2];
 extern const s16 gAnimOffsetTable[][4][2];
 extern const u8 gHeapTagAnimRecord[];
 /* Runs when the object's build timer runs out: sets up the 5-point path (its own base point, then four points
- * around its owner's target, offset by gAnimOffsetTable) in gUnk_03000E28, starts it on a new anim record in
- * gUnk_03000E18, and switches the object to polling that record. */
+ * around its owner's target, offset by gAnimOffsetTable) in gBuildAnimPoints, starts it on a new anim record in
+ * gBuildAnimRecord, and switches the object to polling that record. */
 void obj_timer_end_build_anim_record(struct Actor *obj)
 {
     s32 i;
@@ -942,21 +942,21 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->paramA4 = 0;
         set_slot_value(0xD8, -1);
-        gUnk_03000E18 = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
-        gUnk_03000E28[0][0] = obj->baseX / 0x100;
-        gUnk_03000E28[0][1] = obj->baseY / 0x100;
+        gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
+        gBuildAnimPoints[0][0] = obj->baseX / 0x100;
+        gBuildAnimPoints[0][1] = obj->baseY / 0x100;
         for (i = 1; i <= 4; i++)
         {
-            gUnk_03000E28[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
-            gUnk_03000E28[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
+            gBuildAnimPoints[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][0];
+            gBuildAnimPoints[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTable[obj->paramA8][i - 1][1];
         }
-        init_anim_record(gUnk_03000E18, gUnk_03000E28, 5, 0x100);
+        init_anim_record(gBuildAnimRecord, gBuildAnimPoints, 5, 0x100);
         obj->state = (void (*)(struct Actor *))obj_poll_anim_buffer;
     }
 }
 
-extern s32 gUnk_03000E1C;
-extern s32 gUnk_03000E20;
+extern s32 gSplinePathX;
+extern s32 gSplinePathY;
 
 /* State after obj_index_zero_action5_timer2: once the current animation has ended (pose flag 8) and
  * the timer runs out, plays action 6 and sound 0x11D and swoops at 3 px a frame toward the owner's
@@ -1015,23 +1015,23 @@ void obj_index_zero_set_motion(struct Actor *obj)
     }
 }
 
-/* Moves the object one frame along its spline path (the anim record in gUnk_03000E18, see poll_spline_path) and
- * copies the path's current position (gUnk_03000E1C / gUnk_03000E20) to the object. When the path has ended, the
+/* Moves the object one frame along its spline path (the anim record in gBuildAnimRecord, see poll_spline_path) and
+ * copies the path's current position (gSplinePathX / gSplinePathY) to the object. When the path has ended, the
  * record is freed and the object switches to obj_index_zero_action5_timer2. */
 void obj_poll_anim_buffer(struct Actor *obj)
 {
-    u8 running = poll_spline_path(gUnk_03000E18, &gUnk_03000E1C, &gUnk_03000E20);
+    u8 running = poll_spline_path(gBuildAnimRecord, &gSplinePathX, &gSplinePathY);
 
     if (running == 1)
     {
-        obj->posX = gUnk_03000E1C;
-        obj->posY = gUnk_03000E20;
+        obj->posX = gSplinePathX;
+        obj->posY = gSplinePathY;
     }
     else
     {
-        obj->posX = gUnk_03000E1C;
-        obj->posY = gUnk_03000E20;
-        heap_free_b(gUnk_03000E18);
+        obj->posX = gSplinePathX;
+        obj->posY = gSplinePathY;
+        heap_free_b(gBuildAnimRecord);
         obj->state = (void (*)(struct Actor *))obj_index_zero_action5_timer2;
     }
 }
@@ -1137,7 +1137,7 @@ void obj_wait_ready_setup_offsets(struct Actor *obj)
 }
 
 /* Looks up the object's slot. If it has one, returns it. Otherwise frees the anim record
-   (gUnk_03000E18), resolves the contact with the owner, and starts the timer that waits for the next try. */
+   (gBuildAnimRecord), resolves the contact with the owner, and starts the timer that waits for the next try. */
 s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner)
 {
     u32 found;
@@ -1148,7 +1148,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     {
         return found;
     }
-    heap_free_b(gUnk_03000E18);
+    heap_free_b(gBuildAnimRecord);
     owner = obj->owner;
     resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
                            (owner->part->slot != -1) ? 0x13 : 0x12);

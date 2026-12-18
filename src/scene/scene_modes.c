@@ -332,8 +332,8 @@ void decompress_routine_tail(void);
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
-extern u8 *gUnk_03000FC0;
-extern u8 gUnk_03000D40;
+extern u8 *gSaveData;
+extern u8 gSaveSlotCtl;
 
 
 extern u8 *const gBgRequestPtr;
@@ -381,7 +381,7 @@ void apply_display_state(struct SceneObj *obj)
                        | DISPCNT_BG0_ON | DISPCNT_OBJ_1D_MAP;
     if (obj->flags291 & 2)
     {
-        gUnk_02000008 = obj->half294; // REG_BG0CNT shadow
+        gBg0CntShadow = obj->half294; // REG_BG0CNT shadow
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600C000, 0x20);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600C800, 0x800);
         ((struct Bit1Of291 *)&obj->flags291)->b1 = 0;
@@ -442,7 +442,7 @@ struct FcModeBits
    1: restore the normal display setup, then as 2: sync and draw the object with the given
    32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
    4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
-   is none), flush them, restore the display, save gUnk_02000272 and set flagsFD bit 3; then as
+   is none), flush them, restore the display, save gBgPalette15Color9Shadow and set flagsFD bit 3; then as
    3 and 5: set up the background view (view mode = mode - 3). */
 void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
     struct SceneObj *obj;
@@ -476,7 +476,7 @@ void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
             gSys.palMask = 0xFFFFFFFF;
         }
         apply_display_state(obj);
-        obj->half0FE = gUnk_02000272;
+        obj->half0FE = gBgPalette15Color9Shadow;
         {
             u32 flags = obj->flagsFD;
 
@@ -486,7 +486,7 @@ void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi)
         /* fall through */
     case 3:
     case 5:
-        gUnk_02000272 = 0;
+        gBgPalette15Color9Shadow = 0;
         gSys.bgPalDirty |= 0x8000;
         init_bg_view(obj->sub1FC, (u8)(mode - 3));
         obj->half128 = 0;
@@ -532,7 +532,7 @@ void object_setup_wipe(obj, mode, duration, x, y)
             gSys.palMask = 0xFFFFFFFF;
         }
         apply_display_state(obj);
-        obj->half0FE = gUnk_02000272;
+        obj->half0FE = gBgPalette15Color9Shadow;
         {
             u32 flags = obj->flagsFD;
 
@@ -556,11 +556,11 @@ void object_setup_wipe(obj, mode, duration, x, y)
         obj->half128 = 0;
         break;
     }
-    gUnk_02000272 = 0;
+    gBgPalette15Color9Shadow = 0;
     gSys.bgPalDirty |= 0x8000;
     ((struct BgReqOfs *)gBgRequestPtr)->bg0Vofs = 0;
     ((struct BgReqOfs *)gBgRequestPtr)->bg0Hofs = 0;
-    gUnk_02000008 = 0x190C;
+    gBg0CntShadow = 0x190C;
     gBgRequestPtr[1] |= 1;
     ((struct FcModeBits *)&obj->flagsFC)->mode = mode;
 }
@@ -746,8 +746,8 @@ void object_start_kind(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 2;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     create_menu_object((s8)obj->state12C >> 2, 0);
 }
 
@@ -775,8 +775,8 @@ void object_start_flag(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 2;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail;
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
     create_menu_object(-1, 1);
 }
 
@@ -808,8 +808,8 @@ void object_start_sign(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 2;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
     window_create(window, 8, (u8 *)gTagSign, obj->half124);
 }
@@ -843,8 +843,8 @@ void obj_start_scene_mode2(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 2;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     request = obj->flags12D;
     menu_screen_open((request << 30) >> 31, (request << 28) >> 30);
 }
@@ -978,8 +978,8 @@ void obj_start_battle(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 2;
     gFlowState = 1;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail;
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
     effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
 }
 
@@ -1164,7 +1164,7 @@ void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f)
 
 // Leaves the scene after a defeat: tears down its parts if bit 4 of flags12D asks for it, then
 // opens the Game Over screen (overlay_init) when var 0x1BE5 holds its kind. Otherwise it frees the
-// game state and clears gUnk_03000FC0 (0x570 bytes), then reloads the current save slot if it holds
+// game state and clears gSaveData (0x570 bytes), then reloads the current save slot if it holds
 // a save, or opens the file screen (open_screen) if it doesn't.
 void scene_transition_step(struct SceneObj *obj)
 {
@@ -1196,10 +1196,10 @@ void scene_transition_step(struct SceneObj *obj)
         if (obj != 0)
             obj_teardown_subs(obj, 3);
         state_free();
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000FC0, 0x570);
+        ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
         if ((u8)save_slot_in_use() != 0)
         {
-            gUnk_03000D40 |= 2;
+            gSaveSlotCtl |= 2;
             load_save_slot();
             state_load();
             link_window_open(1);
@@ -1797,8 +1797,8 @@ void start_battle_block(struct SceneObj *obj)
     set_flag_2_2((u8 *)obj);
     obj->state = 2;
     gFlowState = 1;
-    if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail;
+    if (gUnpackTailRoutine == 0)
+        gUnpackTailRoutine = (void (*)(void))(u32)decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
         effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));

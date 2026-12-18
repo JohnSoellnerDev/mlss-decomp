@@ -434,7 +434,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
         set_slot_value(0x55, -1);
         ((struct HeroCcBits *)&body_b->cc)->low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gUnk_0800E210 + 0x1E7C));
+        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
         body_b->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -830,7 +830,7 @@ void hero_b_partner_link_fx(struct Actor *body)
         set_slot_value(0x63, -1); /* plays sound 0x63 */
         ((struct HeroCcBits *)&hero_b->body.cc)->low = 0;
         hero_b->body.scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gUnk_0800E210 + 0x1F7C));
+        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
         body_b->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {

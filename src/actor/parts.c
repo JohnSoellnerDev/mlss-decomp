@@ -554,43 +554,43 @@ void parts_obj_spawn_child_b(struct Actor *obj)
     }
 }
 
-extern s16 gUnk_03000E68[][2];
-extern const s16 gUnk_083BA0B0[][2];
+extern s16 gPartsNodePosTable[][2];
+extern const s16 gPartsPointOffsets[][2];
 extern const u8 gTagBtsl[];
 
-/* Starts the object's animation like obj_alloc_anim: a new anim record (gUnk_03000E18) with five points,
- * the base position and four points offset from the owner's part target along gUnk_083BA0B0, at speed
+/* Starts the object's animation like obj_alloc_anim: a new anim record (gBuildAnimRecord) with five points,
+ * the base position and four points offset from the owner's part target along gPartsPointOffsets, at speed
  * 0x300. The object then polls it in obj_poll_buffer_or_free. */
 void obj_setup_point_buffer(struct Actor *obj)
 {
     s32 i;
 
-    gUnk_03000E18 = clear_anim_record(heap_alloc2(0x10, 0, gTagBtsl, 0));
-    gUnk_03000E68[0][0] = obj->baseX / 0x100;
-    gUnk_03000E68[0][1] = obj->baseZ / 0x100;
+    gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gTagBtsl, 0));
+    gPartsNodePosTable[0][0] = obj->baseX / 0x100;
+    gPartsNodePosTable[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)
     {
-        gUnk_03000E68[i][0] = (obj->owner)->part->targetX / 0x100 + gUnk_083BA0B0[i - 1][0];
-        gUnk_03000E68[i][1] = (obj->owner)->part->targetH / 0x100 + gUnk_083BA0B0[i - 1][1];
+        gPartsNodePosTable[i][0] = (obj->owner)->part->targetX / 0x100 + gPartsPointOffsets[i - 1][0];
+        gPartsNodePosTable[i][1] = (obj->owner)->part->targetH / 0x100 + gPartsPointOffsets[i - 1][1];
     }
-    init_anim_record(gUnk_03000E18, gUnk_03000E68, 5, 0x300);
+    init_anim_record(gBuildAnimRecord, gPartsNodePosTable, 5, 0x300);
     obj->state = (void (*)(struct Actor *))obj_poll_buffer_or_free;
 }
-extern s32 gUnk_03000E60;
-extern s32 gUnk_03000E64;
+extern s32 gSplineTrackX;
+extern s32 gSplineTrackZ;
 
-/* Moves the object along its spline path: while poll_spline_path has a point (gUnk_03000E60/E64), takes it as the
-   object's position and offsets the camera-relative position; when the path is done, frees its record (gUnk_03000E18)
+/* Moves the object along its spline path: while poll_spline_path has a point (gSplineTrackX/E64), takes it as the
+   object's position and offsets the camera-relative position; when the path is done, frees its record (gBuildAnimRecord)
    and switches the object to its timer motion. */
 void obj_poll_buffer_or_free(struct Actor *obj)
 {
     s32 pos[3];
 
     obj->sprite->rotation += 0x1000;
-    if (poll_spline_path(gUnk_03000E18, &gUnk_03000E60, &gUnk_03000E64) == 1)
+    if (poll_spline_path(gBuildAnimRecord, &gSplineTrackX, &gSplineTrackZ) == 1)
     {
-        obj->posX = gUnk_03000E60;
-        obj->posZ = gUnk_03000E64;
+        obj->posX = gSplineTrackX;
+        obj->posZ = gSplineTrackZ;
         pos[0] = obj->posX / 0x100;
         pos[1] = obj->posY / 0x100;
         pos[2] = obj->posZ / 0x100 + 0x20;
@@ -598,7 +598,7 @@ void obj_poll_buffer_or_free(struct Actor *obj)
     }
     else
     {
-        heap_free_b(gUnk_03000E18);
+        heap_free_b(gBuildAnimRecord);
         obj->timer = 0;
         obj->state = (void (*)(struct Actor *))obj_timer_start_motion;
     }

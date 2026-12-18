@@ -44,7 +44,7 @@ struct ModeBits
 };
 u16 drop_roll(u32 item, u32 kind, u32 group);
 void obj_draw_desc_entries(void *obj, s32 x, s32 y, s32 z, s32 w, u32 amount, ByteArg flag, ByteArg one);
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct PairObj *obj, u32 which)
@@ -111,7 +111,7 @@ void pair_sub_jump_state_3e(struct PairObj *obj, struct PairSub *sub)
         obj_build_message((struct Obj *)obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
         if (dropGiven)
         {
-            set_flag(gUnk_03000FC0 + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);
+            set_flag(gSaveData + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);
             if (!(block->flags & 1))
             {
                 u32 *tile = (u32 *)tile_ptr_at(obj->world304, block->tileX, block->tileY);

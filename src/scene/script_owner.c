@@ -950,7 +950,7 @@ struct CmdRec
 /* CmdRec.flagsA0 bit: the script is waiting for a slot it started; its command returns 0. */
 #define CMD_FLAG_WAITING 4
 
-extern u8 gUnk_03000C80[];
+extern u8 gUnpackQueueCount[];
 extern u8 gClaimKindTable[];
 extern u8 gTextWidthTable[];
 
@@ -1554,7 +1554,7 @@ u32 cmd_set_mode_1(struct Owner *owner, u32 rec, u32 *args)
 }
 
 /*
- * Script command: goes on (returns 1) only when the unpack queue is empty (gUnk_03000C80, the
+ * Script command: goes on (returns 1) only when the unpack queue is empty (gUnpackQueueCount, the
  * number of jobs waiting) and the owner has no handles pending (OwnerState.busy9A2 bit 0). Otherwise
  * the script jumps back to the position saved in rec[5] and the command returns 0 to wait.
  */
@@ -1562,7 +1562,7 @@ u32 cmd_latch_when_free(struct Owner *owner, u32 *rec)
 {
     u32 handles_busy = ((u32)owner->unk24->busy9A2 << 31) >> 31;
 
-    if ((gUnk_03000C80[0] | handles_busy) != 0)
+    if ((gUnpackQueueCount[0] | handles_busy) != 0)
     {
         rec[0] = rec[5];
         return 0;
@@ -1730,7 +1730,7 @@ struct SlotTimer
     u16 halfA0;
 };
 
-/* The text tables in the var block gUnk_03000FC0: which of the sets in gText*Ptrs is in use */
+/* The text tables in the var block gSaveData: which of the sets in gText*Ptrs is in use */
 struct VarBlockText
 {
     u8 filler0[0x55C];
@@ -1741,7 +1741,7 @@ struct VarBlockText
     u32 half;       /* gTextHalfPtrs[set] */
 };
 
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern u8 gOwnerTypeCreateDestroy[]; /* handler table of the Owner task (Owner.type) */
 extern u8 gStateTag[];
 
@@ -1820,7 +1820,7 @@ u32 run_record(struct Owner *owner, u8 *rec)
         return 0;
     while ((advanced = (u8)record_advance(owner, (struct ScriptThread *)rec)) == 0)
     {
-        decode_stream_run(rec, words, gUnk_03000FC0, (u8 *)owner->unk24 + 0x908,
+        decode_stream_run(rec, words, gSaveData, (u8 *)owner->unk24 + 0x908,
                           (u8 *)owner->unk24 + 0x99C, advanced);
         if ((u8)record_dispatch((u8 *)owner, rec, words) == 0)
             break;
@@ -1897,14 +1897,14 @@ u8 state_mode(struct Owner *owner)
     return owner->unk24->mode9A1;
 }
 
-/* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save block (gUnk_03000FC0). */
+/* Stops the owner: resets it, releases its handles, and clears bit 0 of the word at +0x100 in the save block (gSaveData). */
 void owner_stop(struct Owner *owner)
 {
     u32 *word;
 
     owner_reset(owner);
     owner_release_handles(owner);
-    word = (u32 *)(gUnk_03000FC0 + 0x100);
+    word = (u32 *)(gSaveData + 0x100);
     *word &= -2;
 }
 
@@ -1971,7 +1971,7 @@ void owner_destroy(struct Owner *owner, u32 arg)
         owner->entry = 0;
     }
     heap_free((u8 *)owner->unk24);
-    vars = (struct VarBlockText *)gUnk_03000FC0;
+    vars = (struct VarBlockText *)gSaveData;
     vars->extraFlags = gTextExtraFlagPtrs[0];
     vars->count = gTextCountPtrs[0];
     vars->kind = gTextKindPtrs[0];
@@ -1995,7 +1995,7 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u8 *arg)
     state = heap_alloc_raw(1, 0x9A8, gStateTag);
     owner->unk24 = (struct OwnerState *)state;
     ((void (*)(u32, u8 *, u32))gMemRoutines)(0, state, 0x9A8);
-    vars = (struct VarBlockText *)gUnk_03000FC0;
+    vars = (struct VarBlockText *)gSaveData;
     vars->extraFlags = gTextExtraFlagPtrs[2];
     vars->count = gTextCountPtrs[2];
     vars->kind = gTextKindPtrs[2];

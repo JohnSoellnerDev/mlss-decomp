@@ -66,7 +66,7 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     obj->vtable = gScreenCallbacks;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    keys = (struct MenuKeys *)gUnk_03000388;
+    keys = (struct MenuKeys *)gKeySettings;
     obj->keys3C = keys;
     enabledKeys = keys->enableMask3C;
     obj->keyMask8E = ((u32)enabledKeys << 22) >> 22;
@@ -176,9 +176,9 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     task_remove((struct ListNode *)obj, mode);
 }
 
-extern u8 *gUnk_03000FC0;
-extern u8 gUnk_03000C80;
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern u8 *gSaveData;
+extern u8 gUnpackQueueCount;
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gMenuListBlockATag[];
 extern const u8 gMenuListBlockBTag[];
 extern const u8 gMenuListBlockCTag[];
@@ -199,14 +199,14 @@ extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
 void decompress_routine_tail(void);
 
-extern u16 gUnk_02000080;
-extern u16 gUnk_0200000A;
-extern u16 gUnk_0200000C;
-extern vu16 gUnk_02000012;
-extern vu16 gUnk_02000014;
-extern vu16 gUnk_02000018;
-extern vu16 gUnk_0200001C;
-extern vu16 gUnk_0200001E;
+extern u16 gBgPaletteShadow;
+extern u16 gBg1CntShadow;
+extern u16 gBg2CntShadow;
+extern vu16 gBg0VOfsShadow;
+extern vu16 gBg1HOfsShadow;
+extern vu16 gBg2HOfsShadow;
+extern vu16 gBg3HOfsShadow;
+extern vu16 gBg3VOfsShadow;
 void menu_screen_state_step(struct MenuObj *obj)
 {
     switch (obj->state0)
@@ -237,10 +237,10 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->rowC5 = 0;
         obj->priceB2 = 0;
         obj->amountC2 = 1;
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x237 + obj->flagsBE))
+        if (test_flag(gSaveData + 0x38C, 0, 0x237 + obj->flagsBE))
         {
             obj->newBF = 1;
-            set_flag(gUnk_03000FC0 + 0x38C, 0, 0x237 + obj->flagsBE, 0);
+            set_flag(gSaveData + 0x38C, 0, 0x237 + obj->flagsBE, 0);
         }
         else
         {
@@ -264,7 +264,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             tables = gMenuStageTables;
             for (k = 5; k > 0; k--)
             {
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x227 + k))
+                if (test_flag(gSaveData + 0x38C, 0, 0x227 + k))
                 {
                     if (k == 5)
                         stop = -100;
@@ -372,13 +372,13 @@ void menu_screen_state_step(struct MenuObj *obj)
     {
         u8 *sys;
 
-        gUnk_03000C78 = 0;
+        gUnpackTailRoutine = 0;
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
         obj->data98 = (const void *)rom_table_entry(0, 0);
         obj->size94 = read_varlen_plus1((u8 *)obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
-        gUnk_03000C84(obj->data98, obj->buf9C);
+        gRamDecompressRoutine(obj->data98, obj->buf9C);
         obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, 0);
         unpack_to_block(obj->data98, obj->buf9C + 0x1400, 0);
         obj->state0 = 2;
@@ -411,7 +411,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->data98 = (const void *)rom_table_entry(0x31, 0);
         obj->sizeA0 = read_varlen_plus1((u8 *)obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
-        gUnk_03000C84(obj->data98, obj->buf9C);
+        gRamDecompressRoutine(obj->data98, obj->buf9C);
         obj->state0 = 7;
         break;
     case 7:
@@ -465,16 +465,16 @@ void menu_screen_state_step(struct MenuObj *obj)
             *(u16 *)(sys + 2) = all;
         }
         {
-            register vu16 *ofs asm("r2") = &gUnk_02000012;
+            register vu16 *ofs asm("r2") = &gBg0VOfsShadow;
 
-            *ofs = gUnk_02000014 = 0;
+            *ofs = gBg1HOfsShadow = 0;
             ofs += 2;
-            *ofs = gUnk_02000018 = 0;
+            *ofs = gBg2HOfsShadow = 0;
             ofs += 2;
-            *ofs = gUnk_0200001C = 0;
-            gUnk_0200001E = gUnk_0200001E = 0;
+            *ofs = gBg3HOfsShadow = 0;
+            gBg3VOfsShadow = gBg3VOfsShadow = 0;
         }
-        bg = &gUnk_02000008;
+        bg = &gBg0CntShadow;
         *bg = 0x1A08;
         bg += 3;
         *bg = ((obj->vram7C[0] >> 11) & 0x1F) << 8 | 2;
@@ -486,7 +486,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->flagsBE & 1)
         {
-            bg = &gUnk_0200000C;
+            bg = &gBg2CntShadow;
             *bg = ((obj->vram7C[2] >> 11) & 0x1F) << 8 | 2;
             bg -= 1;
             *bg = ((obj->vram7C[6] >> 11) & 0x1F) << 8 | 2;
@@ -494,7 +494,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else
         {
-            gUnk_0200000C = ((obj->vram7C[1] >> 11) & 0x1F) << 8 | 2;
+            gBg2CntShadow = ((obj->vram7C[1] >> 11) & 0x1F) << 8 | 2;
             obj->dispcntA6 = 0x1D40;
         }
         REG_BUF_DISPCNT = obj->dispcntA6;
@@ -502,9 +502,9 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     }
     case 10:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
-        gUnk_03000C78 = decompress_routine_tail;
+        gUnpackTailRoutine = decompress_routine_tail;
         obj->flagB8 = 1;
         obj->state0 = 11;
         break;
@@ -650,7 +650,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             {
                 obj->unkC6 = 0;
                 obj->cursorC4 &= 0x7F;
-                gUnk_0200000A = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
+                gBg1CntShadow = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
                 obj->modeBB = 0;
                 sprite_update_cd0((struct ObjNode *)obj->cursor2C);
                 obj->cursor2C->x = 0x24;
@@ -681,7 +681,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         {
             u8 *sys;
 
-            gUnk_02000080 = busy;
+            gBgPaletteShadow = busy;
             sys = (u8 *)&gSys;
             *(u16 *)(sys + 2) = 1;
             ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;
@@ -696,8 +696,8 @@ void menu_screen_state_step(struct MenuObj *obj)
     }
 }
 
-extern struct ObjLists gUnk_0203FFB8;
-extern u32 (*gUnk_03000D48)();
+extern struct ObjLists gObjLists;
+extern u32 (*gSpriteSortRoutine)();
 
 /* A sprite of the menu screen (create_obj_de4): the cursor and the hand. */
 /* The screen that owns a menu (MenuObj.parent14). */
@@ -1218,7 +1218,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             if (keys & B_BUTTON)
             {
                 obj->cursorC4 &= 0x7F;
-                gUnk_0200000A = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
+                gBg1CntShadow = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
                 obj->cursor2C->x = 0x24;
                 obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
                 obj->flagB8 = 1;
@@ -1230,7 +1230,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 if (obj->unkC6 != 0)
                 {
                     obj->cursorC4 &= 0x7F;
-                    gUnk_0200000A = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
+                    gBg1CntShadow = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
                     obj->cursor2C->x = 0x24;
                     obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
                     obj->flagB8 = 1;
@@ -1296,8 +1296,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 obj->unkC0 &= 0x7F;
                 obj->cursor2C->x = 0x24;
                 obj->cursor2C->y = obj->unkC0 * 24 + 0x2B;
-                gUnk_0200000C = (obj->vram7C[2] >> 11) << 8 | 2;
-                gUnk_0200000A = (obj->vram7C[obj->unkC1 + 6] >> 11) << 8 | 2;
+                gBg2CntShadow = (obj->vram7C[2] >> 11) << 8 | 2;
+                gBg1CntShadow = (obj->vram7C[obj->unkC1 + 6] >> 11) << 8 | 2;
                 obj->flagB8 = 1;
                 obj->stepB9 = 1;
                 obj->unkBA = 1;
@@ -1313,7 +1313,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->cursorC4 |= 0x80;
                     obj->cursor2C->x = obj->unkC6 * 62 + 0x18;
                     obj->cursor2C->y = 0x7E;
-                    gUnk_0200000A = (obj->vram7C[obj->unkC1 + 6] >> 11) << 8 | 2;
+                    gBg1CntShadow = (obj->vram7C[obj->unkC1 + 6] >> 11) << 8 | 2;
                     obj->flagB8 = 1;
                     obj->stepB9 = 1;
                     set_slot_value(0x60, -1);
@@ -1401,8 +1401,8 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
             obj->unkC0 |= 0x80;
             obj->cursor2C->x = 0x24;
             obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
-            gUnk_0200000C = (obj->vram7C[3] >> 11) << 8 | 2;
-            gUnk_0200000A = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
+            gBg2CntShadow = (obj->vram7C[3] >> 11) << 8 | 2;
+            gBg1CntShadow = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
             if (obj->unkC0 & 0x7F)
             {
                 obj->kindB6 = 3;
@@ -1445,7 +1445,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
     if (!(obj->cursorC4 & 0x80) && (obj->keys3C->newKeys2 & (R_BUTTON | L_BUTTON)))
     {
         obj->unkC1 ^= 1;
-        gUnk_0200000A = (obj->vram7C[obj->unkC1 + 6 - (obj->unkC0 >> 7) * 2] >> 11) << 8 | 2;
+        gBg1CntShadow = (obj->vram7C[obj->unkC1 + 6 - (obj->unkC0 >> 7) * 2] >> 11) << 8 | 2;
         obj->flagB8 = 1;
         obj->stepB9 = 1;
     }
@@ -1494,7 +1494,7 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->hand30->flags12.bits.prio = 2;
     update_obj_list();
     obj_list_pass_0a8c();
-    gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
+    gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
 }
 
 /* Draws the shop panel's sprites and numbers: the hand with the icon of the entry it carries,

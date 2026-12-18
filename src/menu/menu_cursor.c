@@ -170,9 +170,9 @@ struct SpriteRecBits
     u8 bit3 : 1;
     u8 rest : 4;
 };
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
-extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
+extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
 
 static inline u8 menu_cancel(u32 se)
 {
@@ -289,7 +289,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         obj->redraw152 = 1;
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
+        if (!test_flag(gSaveData + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 2, 0, (void (*)(void *, s32))0, 0);
         else
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
@@ -304,7 +304,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         obj->redraw152 = 1;
         obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
         obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
+        if (!test_flag(gSaveData + 0x38C, 0, 0x225) && obj->cursor189 == obj->count18A)
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 2, 0, (void (*)(void *, s32))0, 0);
         else
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
@@ -320,7 +320,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[1], (void *)(obj->vram17C + 0x06000800), 0x800);
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[2], (void *)(obj->vram17C + 0x06001000), 0x800);
             obj->blend17E = 0x3C40;
-            gUnk_02000048 = 0x1B;
+            gWinInShadow = 0x1B;
             obj->byte154 = 1;
             obj->slide88->state = 1;
             obj->slide88->layers[0].tile = obj->vram17C;
@@ -361,7 +361,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->h1C8[5] = obj->vram17C + 0x1000;
             obj->h1C8[6] = obj->vram17C + 0x1800;
             obj->blend17E = 0x3C40;
-            gUnk_02000048 = 0x1B;
+            gWinInShadow = 0x1B;
             obj->byte154 = 1;
             obj->slide88->state = 1;
             obj->slide88->layers[0].tile = obj->h1C8[obj->side19F + 3];
@@ -402,7 +402,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->h1C8[5] = obj->vram17C + 0x1000;
             obj->h1C8[6] = obj->vram17C + 0x1800;
             obj->blend17E = 0x3C40;
-            gUnk_02000048 = 0x19;
+            gWinInShadow = 0x19;
             obj->byte154 = 1;
             obj->slide88->state = 1;
             obj->slide88->layers[0].tile = obj->h1C8[obj->b1BC * 2 + 4];
@@ -429,7 +429,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->slideStep14B = (obj->sprite34->y + 16) / 16;
             obj->slideMin14C = 0xF0;
         }
-        else if (obj->cursor189 == obj->count18A - 1 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225))
+        else if (obj->cursor189 == obj->count18A - 1 && test_flag(gSaveData + 0x38C, 0, 0x225))
         {
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
@@ -457,7 +457,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             obj->slide88->layers[1].y = 0xA0;
             obj->slide88->layers[1].dy = 0xEC;
             obj->slide88->layers[1].unkD = 0;
-            if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+            if (test_flag(gSaveData + 0x38C, 0, 0x226))
             {
                 obj->slide88->layers[2].tile = 0xE000;
                 obj->slide88->layers[2].on = 1;
@@ -467,7 +467,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
                 obj->slide88->layers[2].dy = 0xEC;
                 obj->slide88->layers[2].unkD = 0;
             }
-            gUnk_02000048 = 0x18;
+            gWinInShadow = 0x18;
             obj->unk164 = 1;
             obj->unk167 = 0;
             obj_load_record((struct RecObj *)obj->sprite34, obj->cursor189 + 1, 0, (void (*)(void *, s32))0, 0);
@@ -549,8 +549,8 @@ extern struct Party *gParty;
 extern const struct ItemEntry gItemTable[];
 extern const struct SymbolEntry gSymbolTable[];
 extern const struct IconPair gIconPtrs;
-extern u16 gUnk_0200000A;  /* BG1CNT shadow */
-extern u16 gUnk_0200000C;  /* BG2CNT shadow */
+extern u16 gBg1CntShadow;  /* BG1CNT shadow */
+extern u16 gBg2CntShadow;  /* BG2CNT shadow */
 
 struct ObjNode;
 void sprite_update_cd0(struct ObjNode *obj);
@@ -558,7 +558,7 @@ void obj_release_slots(struct ObjNode *obj);
 void setup_obj_10bc(struct ObjNode *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size, s32 index2);
 
 /* Reads one of the game flags of the save block */
-#define menu_flag(id) test_flag(gUnk_03000FC0 + 0x38C, 0, id)
+#define menu_flag(id) test_flag(gSaveData + 0x38C, 0, id)
 
 /* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
 #define place_category(obj) \
@@ -632,9 +632,9 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
         if ((obj)->place194 == 0)                                                                 \
         {                                                                                         \
             if ((u8)(REEL_ITEM_KIND(obj) - 4) <= 5)                                               \
-                gUnk_0200000C = reel_bg_scroll(obj);                                              \
+                gBg2CntShadow = reel_bg_scroll(obj);                                              \
             else                                                                                  \
-                gUnk_0200000C = (((obj)->vram17C / 0x800) << 8) | 2;                              \
+                gBg2CntShadow = (((obj)->vram17C / 0x800) << 8) | 2;                              \
         }                                                                                         \
         else if ((obj)->place194 == 1)                                                            \
         {                                                                                         \
@@ -667,9 +667,9 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
         if ((obj)->place194 == 1)                                                                 \
             sprite_update_cd0((obj)->icon40);                                                     \
         else if ((obj)->place194 == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9)         \
-            gUnk_0200000C = reel_bg_scroll(obj);                                                  \
+            gBg2CntShadow = reel_bg_scroll(obj);                                                  \
         else                                                                                      \
-            gUnk_0200000C = (((obj)->vram17C / 0x800) << 8) | 2;                                  \
+            gBg2CntShadow = (((obj)->vram17C / 0x800) << 8) | 2;                                  \
         set_slot_value(0x5F, -1);                                                                 \
         PLACE_MARKER(obj);                                                                        \
         (obj)->redraw152 = 1;                                                                     \
@@ -1072,7 +1072,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->side19F ^= 1;
                 obj_load_record((struct RecObj *)obj->page3C, obj->side19F + 1, -1, (void (*)(void *, s32))0, 0);
                 sprite_update_cd0((struct ObjNode *)obj->page3C);
-                gUnk_0200000C = ((obj->h1C8[obj->side19F + 3] >> 11) << 8) | 2;
+                gBg2CntShadow = ((obj->h1C8[obj->side19F + 3] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
             }
@@ -1117,7 +1117,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             else if ((u16)(obj->keys180->newKeys2 & 2))
             {
                 obj->sel19E = obj->sel19E & 0x7F;
-                gUnk_0200000A = ((obj->h1C8[6] >> 11) << 8) | 2;
+                gBg1CntShadow = ((obj->h1C8[6] >> 11) << 8) | 2;
                 place_category(obj);
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
@@ -1165,7 +1165,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 obj->column1A5 = 0;
                 obj->sel19E |= 0x80;
                 obj->sprite30->y = obj->column1A5 * 11 + 0x1C;
-                gUnk_0200000A = ((obj->h1C8[5] >> 11) << 8) | 2;
+                gBg1CntShadow = ((obj->h1C8[5] >> 11) << 8) | 2;
                 obj->redraw152 = 1;
                 obj->redraw153 = 1;
                 set_slot_value(0x5F, -1);
@@ -1284,7 +1284,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
     }
     return 0;
 }
-extern u8 *gUnk_03000FF8;
+extern u8 *gPartySpriteRecs;
 
 /* The object's second group of sprite slot lists (at +0x68: two words, then five lists). */
 struct SlotGroup
@@ -1292,7 +1292,7 @@ struct SlotGroup
     u8 filler0[8];
     void *lists[5];
 };
-extern u16 gUnk_02000040[];
+extern u16 gWin0HShadow[];
 
 u32 obj_sprite_state_step(u8 *obj)
 {
@@ -1317,7 +1317,7 @@ u32 obj_sprite_state_step(u8 *obj)
         u16 blend[1];
       } *) obj)->blend[0] = 0x3E40;
       {
-        vu16 *win = (vu16 *) gUnk_02000040;
+        vu16 *win = (vu16 *) gWin0HShadow;
         register u32 v asm("r0");
         v = 0xF0;
         *win = v;
@@ -1367,7 +1367,7 @@ u32 obj_sprite_state_step(u8 *obj)
         obj_load_record(*((void **) (obj + 0x3C)), (*form) + 1, -1, 0, 0);
         sprite_update_cd0(*((void **) (obj + 0x3C)));
         {
-          register u16 *reg asm("r3") = &gUnk_0200000C;
+          register u16 *reg asm("r3") = &gBg2CntShadow;
           *reg = ((((struct 
           {
             u8 filler0[0x1C8];
@@ -1489,7 +1489,7 @@ s32 obj_sprite_refresh(u8 *obj)
         display_start_fade((struct MenuTable *)(*(u32 *)(obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj[0x156] = 1;
         obj[0x14F] = 0xC;
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+        if (test_flag(gSaveData + 0x38C, 0, 0x226))
             ((struct { u8 filler0[0x17E]; u16 blend; } *)obj)->blend = 0x3F40;
         else
             ((struct { u8 filler0[0x17E]; u16 blend; } *)obj)->blend = 0x3E40;
@@ -1510,7 +1510,7 @@ s32 obj_sprite_refresh(u8 *obj)
         (*slide)->layers[1].y = 0;
         (*slide)->layers[1].dy = 0;
         (*slide)->layers[1].unkD = 1;
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
+        if (test_flag(gSaveData + 0x38C, 0, 0x226))
         {
             (*slide)->layers[2].tile = 0;
             (*slide)->layers[2].on = 1;
@@ -1580,7 +1580,7 @@ struct PartyBits208
     u8 rest : 5;
 } __attribute__((packed));
 
-/* The bros' sprites in gUnk_03000FF8 (as in system/save_game.c). */
+/* The bros' sprites in gPartySpriteRecs (as in system/save_game.c). */
 struct BroSprite
 {
     u16 kind;
@@ -1625,8 +1625,8 @@ struct SpriteWindow
 };
 
 extern const struct LayoutPos gLayoutTable[];
-extern u32 gUnk_03000D48;
-extern u8 gUnk_0203FFB8[];
+extern u32 gSpriteSortRoutine;
+extern u8 gObjLists[];
 
 // Creates the sprites of the save/status window: the cursor and page sprites, then (when the
 // save has the extra items on) the key marks, the beans and the item sprite, the brother
@@ -1707,7 +1707,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     bits29(obj->badge)->b5 = 0;
     bits12(obj->badge)->b12 = 2;
 
-    if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->mode151 == 0xFF && obj->form1BE != 0xFF)
+    if (test_flag(gSaveData + 0x38C, 0, 0x225) && obj->mode151 == 0xFF && obj->form1BE != 0xFF)
     {
         find_or_alloc_obj_slots(7, 0x80B2, 0, 0, 0, obj->slots, -1);
         for (i = 0; i < 2; i++)
@@ -1877,7 +1877,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
     for (k = 0; k < 2; k++)
     {
-        if (((struct BroSprite *)gUnk_03000FF8)[k].kind == 0
+        if (((struct BroSprite *)gPartySpriteRecs)[k].kind == 0
             || ((party[0x208] & 0x50) == 0 && ((struct PartyBits208 *)&party[0x208])->row != k))
         {
             find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, obj->slots, -1);
@@ -1897,10 +1897,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
         else
         {
-            find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, ((struct BroSprite *)gUnk_03000FF8)[k].kind))->tiles, 0, 0, 0, obj->slots, -1);
-            obj->bros[k] = (struct SpriteObj *)create_obj_de4(0, ((struct BroSprite *)gUnk_03000FF8)[k].kind, 1, -1, -1, -1, -1);
-            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gUnk_03000FF8)[k].record, -1, (void (*)(void *, s32))0, 0);
-            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gUnk_03000FF8)[k].record, ((struct BroSprite *)gUnk_03000FF8)[k].frame, (void (*)(void *, s32))0, 0);
+            find_or_alloc_obj_slots(0, ((struct RomTableEntry *)rom_table_ptr(0, ((struct BroSprite *)gPartySpriteRecs)[k].kind))->tiles, 0, 0, 0, obj->slots, -1);
+            obj->bros[k] = (struct SpriteObj *)create_obj_de4(0, ((struct BroSprite *)gPartySpriteRecs)[k].kind, 1, -1, -1, -1, -1);
+            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gPartySpriteRecs)[k].record, -1, (void (*)(void *, s32))0, 0);
+            obj_load_record((struct RecObj *)obj->bros[k], ((struct BroSprite *)gPartySpriteRecs)[k].record, ((struct BroSprite *)gPartySpriteRecs)[k].frame, (void (*)(void *, s32))0, 0);
             sprite_update_cd0((struct ObjNode *)obj->bros[k]);
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
@@ -1934,6 +1934,6 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     bits12(obj->title)->b4 = 1;
     update_obj_list();
     obj_list_pass_0a8c();
-    ((void (*)(void *, void *))gUnk_03000D48)(((struct ObjList *)gUnk_0203FFB8)->unk3C,
-        (u8 *)((struct ObjList *)gUnk_0203FFB8)->unk3C + 0xA14);
+    ((void (*)(void *, void *))gSpriteSortRoutine)(((struct ObjList *)gObjLists)->unk3C,
+        (u8 *)((struct ObjList *)gObjLists)->unk3C + 0xA14);
 }

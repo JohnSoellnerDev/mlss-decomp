@@ -126,9 +126,9 @@ extern struct MenuItemEntry gItemTable[];
 extern const struct MenuTableRow gRowTable[];
 extern const struct MenuTableRow gRowTableC[];
 extern const u8 gScreenTagOpen[];
-extern struct ObjLists gUnk_0203FFB8;
-extern u32 (*gUnk_03000D48)();
-extern u32 (*gUnk_03000D4C)();
+extern struct ObjLists gObjLists;
+extern u32 (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
 
 
 /* Stores the result of a call (an allocation) into a field, the field's address taken first. */
@@ -644,8 +644,8 @@ void obj_view_frame(struct ViewOwner *ctx)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        gUnk_03000D48(gUnk_0203FFB8.root, gUnk_0203FFB8.root + 0xA14);
-        oam = gUnk_03000D4C(gUnk_0203FFB8.root, oam);
+        gSpriteSortRoutine(gObjLists.root, gObjLists.root + 0xA14);
+        oam = gSpriteEmitRoutine(gObjLists.root, oam);
         oam = draw_party_panel((struct MenuObj *)view, oam);
         *oamSlot = oam;
     }
@@ -701,7 +701,7 @@ void menu_screen_open(u32 flags_bd, u32 flags_be)
 
 extern const u8 gClassStatusObj[];
 
-extern struct StatusScroll *gUnk_03001008;
+extern struct StatusScroll *gStatusScrollObj;
 extern const u8 gTagIwramPtr[];
 extern const u8 gTagDriver082135c4[];
 extern const u8 gTagSmall[];
@@ -709,7 +709,7 @@ extern const u8 gTagGfx288[];
 extern const u8 gTagTilemap[];
 extern u8 *gLangPackedPtrs[];
 extern const u8 gTagUnpack[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gTagBanks[];
 extern const u8 gRomGfxBank0[];
 extern const u8 gRomGfxBank1[];
@@ -725,8 +725,8 @@ extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
 extern const u8 gTagMap[];
-extern u16 gUnk_02000260[];
-extern u16 gUnk_0300100C;
+extern u16 gBgPalette15Shadow[];
+extern u16 gBandSlideCounter;
 extern const u8 gRomObjCurRec[];
 extern const s16 gRomObjPairs[];
 struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
@@ -758,8 +758,8 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     slot_reset(0);
     frame_update();
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
-    gUnk_03001008 = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
-    gUnk_03001008->flags.bits.on = 1;
+    gStatusScrollObj = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
+    gStatusScrollObj->flags.bits.on = 1;
     SET_FIELD(obj->driver, heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
     text_printer_init(obj->driver, gDriverParams);
     SET_FIELD(obj->small, heap_alloc2(0x14, 0, gTagSmall, 1));
@@ -780,11 +780,11 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         heap_free_a(tilemap);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x7800);
     init_obj_09a8(0, 0, 0, 0x80);
-    gUnk_03000C78 = 0;
+    gUnpackTailRoutine = 0;
 
     obj->packedSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
     SET_FIELD(obj->packed, heap_alloc(obj->packedSize, 1, gTagUnpack, 1));
-    gUnk_03000C84(gLangPackedPtrs[gSysLang], obj->packed);
+    gRamDecompressRoutine(gLangPackedPtrs[gSysLang], obj->packed);
 
     SET_FIELD(obj->banks[0], heap_alloc(0xA000, 1, gTagBanks, 1));
     SET_FIELD(obj->banks[1], obj->banks[0] + 0x2000);
@@ -824,7 +824,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         obj->objY[i] = gRomObjPairs[i * 2 + 1] << 8;
         obj->objBusy[i] = 0;
     }
-    gUnk_03000C78 = decompress_routine_tail;
+    gUnpackTailRoutine = decompress_routine_tail;
 
     slot = &obj->ptr2C0;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);
@@ -840,7 +840,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     pal = gRomPaletteStatus;
     if (gSys.linkMode)
         pal += 0x20;
-    copy(pal, gUnk_02000260, 0x20);
+    copy(pal, gBgPalette15Shadow, 0x20);
     gSys.bgPalDirty |= 0x8000;
     obj->flag0 = 0;
     obj->flag1 = 0;
@@ -853,7 +853,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     obj->unk22 = 0;
     obj->mode23 = 0;
     obj->timer24 = 0;
-    gUnk_0300100C = 0;
+    gBandSlideCounter = 0;
     obj->trackIdx = 0;
     obj->trackWait = 0;
     obj->tick = 0;
@@ -863,7 +863,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     obj->palCount[0] = 0;
     obj->palLen[1] = 0;
     obj->palLen[0] = 0;
-    gUnk_02000008 = 0x1F08;
+    gBg0CntShadow = 0x1F08;
     return obj;
 }
 
@@ -979,14 +979,14 @@ struct LinkMode
 };
 
 extern struct IoShadow *gBgRequestPtr;
-extern u8 *gUnk_03000FC0;
-extern u16 gUnk_0300100E;
-extern u16 gUnk_02000012;
-extern u16 gUnk_02000016;
-extern u16 gUnk_0200001A;
-extern u16 gUnk_0200001E;
-extern u16 gUnk_020000A0[];
-extern u8 gUnk_02000280[];
+extern u8 *gSaveData;
+extern u16 gBandSlideState;
+extern u16 gBg0VOfsShadow;
+extern u16 gBg1VOfsShadow;
+extern u16 gBg2VOfsShadow;
+extern u16 gBg3VOfsShadow;
+extern u16 gBgPalette1Shadow[];
+extern u8 gObjPaletteShadow[];
 extern const u8 gRecordStepTable[];
 extern const s16 gStatusAnimPathA[];
 extern const s16 gStatusAnimPathB[];
@@ -1190,7 +1190,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     u32 idx = obj->curRec->a;
 
                     if (idx == 0x11)
-                        obj_load_record((struct RecObj *)obj->objs[0x11], (1 - test_flag(gUnk_03000FC0 + 0x38C, (u8 *)0, 0x297)) * 3, 0, (void (*)(void *, s32))0, 0);
+                        obj_load_record((struct RecObj *)obj->objs[0x11], (1 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x297)) * 3, 0, (void (*)(void *, s32))0, 0);
                     sprite_update_cd0((struct ObjNode *)obj->objs[idx]);
                     obj->objs[idx]->shift14 <<= gRomObjRecords[idx * 6 + 5];
                     switch (idx)
@@ -1316,23 +1316,23 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     break;
                 case 9:
                     obj->flag1 = 1;
-                    gUnk_0300100E = 0;
+                    gBandSlideState = 0;
                     break;
                 case 10:
                     obj->flag1 = 0;
                     break;
                 case 11:
-                    gUnk_03001008->flags.bits.on = 1;
-                    gUnk_03001008->flags.bits.b1 = 0;
-                    gUnk_03001008->flags.bits.b2 = 1;
-                    gUnk_03001008->flags.bits.mode3 = 1;
+                    gStatusScrollObj->flags.bits.on = 1;
+                    gStatusScrollObj->flags.bits.b1 = 0;
+                    gStatusScrollObj->flags.bits.b2 = 1;
+                    gStatusScrollObj->flags.bits.mode3 = 1;
                     set_irq_callback(2, status_hblank_scroll_irq);
                     break;
                 case 12:
-                    ((struct StatusScrollFlags *)gUnk_03001008)->b1 ^= 1;
+                    ((struct StatusScrollFlags *)gStatusScrollObj)->b1 ^= 1;
                     break;
                 case 13:
-                    gUnk_03001008->flags.bits.on = 0;
+                    gStatusScrollObj->flags.bits.on = 0;
                     break;
                 case 14:
                     obj->flag0 = 1;
@@ -1375,7 +1375,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         u8 *sys;
 
                         /* gSys is only fetched inside the argument, after the routine address. */
-                        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(((struct LinkMode *)((sys = ((u8 *)&gSys)) + 0x888))->mode == 0 ? gStatusPaletteA : gStatusPaletteB, gUnk_020000A0, 0x20);
+                        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(((struct LinkMode *)((sys = ((u8 *)&gSys)) + 0x888))->mode == 0 ? gStatusPaletteA : gStatusPaletteB, gBgPalette1Shadow, 0x20);
                         ((struct PalDirty *)sys)->bg |= 2;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
@@ -1398,9 +1398,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     }
                     }
                     if (bg == 1)
-                        gUnk_03001008->flags.bits.b2 = 0;
+                        gStatusScrollObj->flags.bits.b2 = 0;
                     else if (bg == 2)
-                        gUnk_03001008->flags.bits.mode3 = 0;
+                        gStatusScrollObj->flags.bits.mode3 = 0;
                     ((u16 *)0x02000008)[bg] = gStatusBgSetupTable[obj->curRec->a * 4 + 3];
                     *(u16 *)0x02000000 |= 0x100 << bg;
                     break;
@@ -1445,7 +1445,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             n = obj->curRec->b & 0xFFF;
                             obj->palSrc[k] = (sys->linkMode == 1 && gPartListsA[bank] != NULL) ? gPartListsB[bank][n] : gPartListsA[bank][n];
                             obj->palCount[k] = obj->palLen[k] = obj->curRec->c;
-                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gUnk_02000280 + bit * 32, obj->palCur[k], 0x20);
+                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gObjPaletteShadow + bit * 32, obj->palCur[k], 0x20);
                             break;
                         }
                     }
@@ -1458,7 +1458,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                             struct Sys *sys;
 
                             obj->palSlot[j] = obj->curRec->a;
-                            /* sys is the start of gSys (gUnk_03000BD4 is its link-mode byte at +0x888). It is
+                            /* sys is the start of gSys (gSysLinkModeByte is its link-mode byte at +0x888). It is
                                set inside the condition, after the destination address, so the mode byte is
                                reached through sys + 0x888 as in command 24. */
                             obj->palSrc[j] = (sys = &gSys, sys->linkMode == 1)
@@ -1541,14 +1541,14 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
     update_obj_list();
 
-    tick = (gUnk_0300100C & 0x7FF) == 0;
+    tick = (gBandSlideCounter & 0x7FF) == 0;
     if (tick)
     {
         MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned + 0x3C0, obj->gfxAligned, 0x3C0);
         MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned + 0x780, obj->gfxAligned + 0x3C0, 0x3C0);
         MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned + 0xB40, obj->gfxAligned + 0x780, 0x3C0);
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->gfxAligned + 0xB40, 0x3C0);
-        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned, (void *)((gUnk_0300100C >> 11) * 0x3C0 + 0x06008000), 0x3C0);
+        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned, (void *)((gBandSlideCounter >> 11) * 0x3C0 + 0x06008000), 0x3C0);
     }
 
     if (obj->flag1 && obj->trackIdx <= 0x21B)
@@ -1562,7 +1562,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 switch (p[1])
                 {
                 case 1:
-                    gUnk_0300100E = 1;
+                    gBandSlideState = 1;
                     obj->trackWait = p[2] | (p[3] << 8);
                     break;
                 case 2:
@@ -1594,7 +1594,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
             }
             else
             {
-                u8 line = (gUnk_0300100C >> 8) & 7;
+                u8 line = (gBandSlideCounter >> 8) & 7;
                 u8 rows = 0;
 
                 do
@@ -1619,7 +1619,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         obj->trackWait--;
     }
 
-    if (gUnk_03001008->flags.bits.on && (*(u16 *)0x02000000 & 0x800))
+    if (gStatusScrollObj->flags.bits.on && (*(u16 *)0x02000000 & 0x800))
     {
         s32 v = obj->unk260;
 
@@ -1636,11 +1636,11 @@ void status_obj_step_0a54(struct StatusObj *obj)
         j = obj->unk25C + 0x100;
         obj->unk25C = j;
         q = j / 256;
-        gUnk_02000012 = q;
-        gUnk_02000016 = j / 256;
-        gUnk_0200001A = q;
-        gUnk_0200001E = q;
-        gUnk_03001008->top = j / 256;
+        gBg0VOfsShadow = q;
+        gBg1VOfsShadow = j / 256;
+        gBg2VOfsShadow = q;
+        gBg3VOfsShadow = q;
+        gStatusScrollObj->top = j / 256;
         if (obj->unk25C == 0xA000)
         {
             *(u16 *)0x040000BA = 0;
@@ -1767,7 +1767,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj->objs[i]->mode12 = 1;
                     break;
                 case 4:
-                    if (!gUnk_03001008->flags.bits.on)
+                    if (!gStatusScrollObj->flags.bits.on)
                         obj->objX[i] -= 0x80;
                     obj->objY[i] += 0x40;
                     if (obj->objY[i] > 0x77FF)
@@ -2059,9 +2059,9 @@ struct GaugeCtx
     u8 filler0[0x14];
     u8 *view;
 };
-extern u16 gUnk_02000014;
-extern u16 gUnk_02000018;
-extern u8 gUnk_083C9D16[];
+extern u16 gBg1HOfsShadow;
+extern u16 gBg2HOfsShadow;
+extern u8 gMenuGaugeBandTable[];
 
 /* Turns the gauge bars into sprites for this frame: every gauge slot with frames left gets one
  * sprite (position from the slot, frame from the countdown), the list is sorted and emitted to OAM,
@@ -2080,7 +2080,7 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
     sys = &gSys;
     oamPos = *(u32 *)&sys->oamCur;
     group = (struct GaugeGroup *)(view + 0x30C);
-    list = &gUnk_0203FFB8;
+    list = &gObjLists;
     sprite = list->oamCur;
     for (i = 0; i < 48; i++, group++)
     {
@@ -2096,14 +2096,14 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
         }
     }
     list->oamCur = sprite;
-    gUnk_03000D48(gUnk_0203FFB8.root, (u8 *)gUnk_0203FFB8.root + 0xA14);
-    oamPos = gUnk_03000D4C(gUnk_0203FFB8.root, oamPos);
+    gSpriteSortRoutine(gObjLists.root, (u8 *)gObjLists.root + 0xA14);
+    oamPos = gSpriteEmitRoutine(gObjLists.root, oamPos);
     sys = &gSys;
     *(u32 *)&sys->oamCur = oamPos;
 }
 
 /* HBlank interrupt of the status screen: advances the screen's scroll bands (when its flags say so),
-   fills the per-scanline BG1/BG2 offsets for all 160 lines in gUnk_03001008->lines, and starts the
+   fills the per-scanline BG1/BG2 offsets for all 160 lines in gStatusScrollObj->lines, and starts the
    HBlank DMA that writes them to the BG registers. */
 void status_hblank_scroll_irq(void)
 {
@@ -2116,58 +2116,58 @@ void status_hblank_scroll_irq(void)
     s16 bandEnd;
     vu32 *dma;
 
-    /* gUnk_0300100E == 0 runs the slide: the counter at gUnk_0300100C moves 0x80 per frame,
-     * and gUnk_02000012 (BG Y) follows its high byte. */
-    if (gUnk_0300100E == 0)
+    /* gBandSlideState == 0 runs the slide: the counter at gBandSlideCounter moves 0x80 per frame,
+     * and gBg0VOfsShadow (BG Y) follows its high byte. */
+    if (gBandSlideState == 0)
     {
-        *(vu16 *)&gUnk_0300100C += 0x80;
-        gUnk_02000012 = (*(vu16 *)&gUnk_0300100C >> 8) - 0x90;
+        *(vu16 *)&gBandSlideCounter += 0x80;
+        gBg0VOfsShadow = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;
-    if (gUnk_03001008->flags.byte & 1)
+    if (gStatusScrollObj->flags.byte & 1)
     {
-        if (!(gUnk_03001008->flags.byte & 2))
+        if (!(gStatusScrollObj->flags.byte & 2))
         {
-            gUnk_03001008->scroll[0] -= 0x40;
-            gUnk_03001008->scroll[1] -= 0x20;
+            gStatusScrollObj->scroll[0] -= 0x40;
+            gStatusScrollObj->scroll[1] -= 0x20;
         }
         else
         {
-            gUnk_03001008->scroll[0] -= 0x80;
-            gUnk_03001008->scroll[1] -= 0x40;
-            gUnk_03001008->scroll[2] -= 0x80;
-            gUnk_03001008->scroll[3] -= 0x100;
+            gStatusScrollObj->scroll[0] -= 0x80;
+            gStatusScrollObj->scroll[1] -= 0x40;
+            gStatusScrollObj->scroll[2] -= 0x80;
+            gStatusScrollObj->scroll[3] -= 0x100;
         }
     }
     scanline = 0;
-    row = gUnk_03001008->lines[0];
+    row = gStatusScrollObj->lines[0];
     for (band = 0; band < 4; band++)
     {
-        bandScroll = gUnk_03001008->scroll[band] / 256;
-        bg1Hofs = !(gUnk_03001008->flags.byte & 4) ? gUnk_02000014 : bandScroll;
-        bg2Hofs = !(gUnk_03001008->flags.byte & 0x18) ? gUnk_02000018 : bandScroll;
-        bandEnd = (gUnk_083C9D16 + 1)[band] - gUnk_03001008->top;
+        bandScroll = gStatusScrollObj->scroll[band] / 256;
+        bg1Hofs = !(gStatusScrollObj->flags.byte & 4) ? gBg1HOfsShadow : bandScroll;
+        bg2Hofs = !(gStatusScrollObj->flags.byte & 0x18) ? gBg2HOfsShadow : bandScroll;
+        bandEnd = (gMenuGaugeBandTable + 1)[band] - gStatusScrollObj->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
             row[0] = bg1Hofs;
-            row[1] = gUnk_02000016;
+            row[1] = gBg1VOfsShadow;
             row[2] = bg2Hofs;
-            row[3] = gUnk_0200001A;
+            row[3] = gBg2VOfsShadow;
         }
     }
     for (; scanline < 160; scanline++, row += 4)
     {
-        row[0] = gUnk_02000014;
-        row[1] = gUnk_02000016;
-        row[2] = gUnk_02000018;
-        row[3] = gUnk_0200001A;
+        row[0] = gBg1HOfsShadow;
+        row[1] = gBg1VOfsShadow;
+        row[2] = gBg2HOfsShadow;
+        row[3] = gBg2VOfsShadow;
     }
-    REG_BG1HOFS = gUnk_03001008->lines[0][0];
-    REG_BG1VOFS = gUnk_03001008->lines[0][1];
-    REG_BG2HOFS = gUnk_03001008->lines[0][2];
-    REG_BG2VOFS = gUnk_03001008->lines[0][3];
+    REG_BG1HOFS = gStatusScrollObj->lines[0][0];
+    REG_BG1VOFS = gStatusScrollObj->lines[0][1];
+    REG_BG2HOFS = gStatusScrollObj->lines[0][2];
+    REG_BG2VOFS = gStatusScrollObj->lines[0][3];
     dma = &REG_DMA0SAD;
-    dma[0] = (u32)gUnk_03001008->lines[1];
+    dma[0] = (u32)gStatusScrollObj->lines[1];
     dma[1] = (u32)&REG_BG1HOFS;
     dma[2] = 0xA6600002;
 }
@@ -2194,7 +2194,7 @@ void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
     {
         heap_free_a(obj->gfx);
     }
-    heap_free_b(gUnk_03001008);
+    heap_free_b(gStatusScrollObj);
     if (obj->menu != 0)
     {
         menu_obj_free(obj->menu, 3);

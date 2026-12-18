@@ -43,12 +43,12 @@ extern const u8 gTypeB[];
 extern const u8 gEffectIndexTable[];
 
 
-extern void (*gUnk_03000FE0)(void);
+extern void (*gWorldFrameFunc)(void);
 void run_task_list(void *list);
 void refresh_sprite_display(u8 mode);
 struct MapObj;
 void destroy_map_obj(struct MapObj *obj, u32 kind);
-extern u16 gUnk_02000010[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
+extern u16 gBg0HOfsShadow[]; // shadow copies of the BG0-3 scroll registers (HOFS, VOFS each)
 struct FlagBit6
 {
     u8 lo6 : 6;
@@ -206,7 +206,7 @@ struct TaskOwner *effect_start(struct TaskOwner *owner, u32 kind, void *tag, u8 
     ((struct Flags79Bits *)flags)->bit5 = 0;
     sys[0x44] = 10;
     sys[0x45] = 8;
-    gUnk_03000FE0 = world_init;
+    gWorldFrameFunc = world_init;
     if ((s8)params[2] <= 0)
     {
         {
@@ -264,7 +264,7 @@ void owner_release(u8 *owner, u32 mode)
             restore_display(gWorld->slot4, 3);
         if (WORLD->objHook != NULL)
             reset_obj_hook(WORLD->objHook, 3);
-        scroll = gUnk_02000010;
+        scroll = gBg0HOfsShadow;
         *scroll++ = 0;
         *scroll++ = 0;
         *scroll++ = 0;
@@ -288,7 +288,7 @@ void owner_release(u8 *owner, u32 mode)
     task_remove((struct ListNode *)owner, mode);
 }
 
-extern u8 gUnk_0203FFB8[];
+extern u8 gObjLists[];
 void task_init_sprites(u32 *task);
 extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
@@ -297,7 +297,7 @@ extern const u8 gEffectTag[];
  * sitting at the start of the old work buffer is kept as unk2D8 and its header values are
  * copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
  * new buffer, the state task (task_init_sprites) and per-frame tick are set, then init_obj_09a8
- * runs and two flag bits are set in gUnk_0203FFB8[0].
+ * runs and two flag bits are set in gObjLists[0].
  */
 void world_init(void)
 {
@@ -314,7 +314,7 @@ void world_init(void)
     for (i = 0; i < 8; i++)
         WORLD->parts[i] = (struct WorldPart *)(gWorkBuf + i * 0x130);
     WORLD->state = task_init_sprites;
-    gUnk_03000FE0 = world_tick;
+    gWorldFrameFunc = world_tick;
     hdr = (struct WorldUnk2D8 *)gWorld->oldEffect;
     gWorld->unk2B6 = hdr->unk0;
     gWorld->unk2B9 = hdr->unk5_2;
@@ -322,13 +322,13 @@ void world_init(void)
     gWorld->unk2BA = hdr->unk4;
     gWorld->status.bits.bit0 = hdr->unk5_4;
     init_obj_09a8(0x400, 0, 0, 0xAA);
-    gUnk_0203FFB8[0] |= 1;
-    gUnk_0203FFB8[0] |= 2;
+    gObjLists[0] |= 1;
+    gObjLists[0] |= 2;
 }
 
 extern u8 *gModelCtx;
-extern u32 (*gUnk_03000D48)();
-extern u32 (*gUnk_03000D4C)();
+extern u32 (*gSpriteSortRoutine)();
+extern u32 (*gSpriteEmitRoutine)();
 void sync_obj_impulse(void *mapObj);
 void update_active_objs(void);
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
@@ -368,7 +368,7 @@ void world_main_frame(void)
     run_task_list(&gWorld->taskList);
     draw_sprite_nodes();
     if (gModelCtx[2] != 0)
-        gUnk_03000D48(*(u32 *)(gModelCtx + 0x3C), *(u32 *)(gModelCtx + 0x38));
+        gSpriteSortRoutine(*(u32 *)(gModelCtx + 0x3C), *(u32 *)(gModelCtx + 0x38));
     oam_link_slot_entries();
     update_world_objects();
     if (gModelCtx[2] != 0)
@@ -376,7 +376,7 @@ void world_main_frame(void)
         // Unlink the model while its parts are emitted, then link it back.
         node = *(u8 **)(*(u8 **)(gModelCtx + 0x38) + 0xC);
         *(u32 *)(node + 0x10) = 0;
-        WORLD_SYS->oamCur = gUnk_03000D4C(((struct ObjListRoot *)gUnk_0203FFB8)->head3C, WORLD_SYS->oamCur);
+        WORLD_SYS->oamCur = gSpriteEmitRoutine(((struct ObjListRoot *)gObjLists)->head3C, WORLD_SYS->oamCur);
         *(u32 *)(node + 0x10) = *(u32 *)(gModelCtx + 0x38);
     }
     WORLD_SYS->oamCur = emit_active_parts_oam(WORLD_SYS->oamCur);
@@ -426,7 +426,7 @@ void world_main_frame(void)
     if (WORLD->state == NULL)
     {
         set_irq_callback(3, 0);
-        gUnk_03000FE0 = 0;
+        gWorldFrameFunc = 0;
     }
 }
 
@@ -448,16 +448,16 @@ void world_tick(void)
     refresh_sprite_display(vcount);
     if (*(u32 *)&gWorld->focus24C != 0)
     {
-        gUnk_03000FE0 = world_main_frame;
+        gWorldFrameFunc = world_main_frame;
     }
 }
 
-/* Frame hook of the world (gUnk_03000FE0, the callback world_init, world_tick or world_main_frame sets).
+/* Frame hook of the world (gWorldFrameFunc, the callback world_init, world_tick or world_main_frame sets).
  * Runs the current hook; when the hook has cleared itself (set to 0), releases the owner, if any, with mode 3. */
 void world_run_callback(u8 *owner)
 {
-    gUnk_03000FE0();
-    if (gUnk_03000FE0 == 0)
+    gWorldFrameFunc();
+    if (gWorldFrameFunc == 0)
     {
         if (owner != 0)
         {

@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* gUnk_03000D40: save/session state bits. */
+/* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
 {
     u8 serial : 1;

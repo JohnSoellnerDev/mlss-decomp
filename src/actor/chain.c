@@ -533,26 +533,26 @@ void obj_spawn_child_11c(struct Actor *obj)
     }
 }
 
-extern s16 gUnk_03000E48[][2];
+extern s16 gChainNodePosTable[][2];
 extern const s16 gAnimOffsetTableA[][4][2];
 extern const s16 gAnimTableSpeed[];
 extern const u8 gHeapTagAnimBuf[];
-/* Starts the object's animation: a new anim record (gUnk_03000E18) is set up with five points, the base
+/* Starts the object's animation: a new anim record (gBuildAnimRecord) is set up with five points, the base
  * position (in 1/256 units) and four points offset from the owner's part target, picked by paramA8. The
  * object then polls that record in obj_poll_anim. */
 void obj_alloc_anim(struct Actor *obj)
 {
     s32 i;
 
-    gUnk_03000E18 = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimBuf, 0));
-    gUnk_03000E48[0][0] = obj->baseX / 0x100;
-    gUnk_03000E48[0][1] = obj->baseY / 0x100;
+    gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimBuf, 0));
+    gChainNodePosTable[0][0] = obj->baseX / 0x100;
+    gChainNodePosTable[0][1] = obj->baseY / 0x100;
     for (i = 1; i <= 4; i++)
     {
-        gUnk_03000E48[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
-        gUnk_03000E48[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
+        gChainNodePosTable[i][0] = (obj->owner)->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
+        gChainNodePosTable[i][1] = (obj->owner)->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
     }
-    init_anim_record(gUnk_03000E18, gUnk_03000E48, 5, gAnimTableSpeed[obj->paramA8]);
+    init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->paramA8]);
     obj->state = (void (*)(struct Actor *))obj_poll_anim;
 }
 
@@ -564,8 +564,8 @@ static inline void set_motion_absolute(struct Actor *obj)
     *flags = *flags | 0x20;
 }
 
-extern s32 gUnk_03000E40;
-extern s32 gUnk_03000E44;
+extern s32 gChainPathX;
+extern s32 gChainPathY;
 
 void obj_poll_anim(struct Actor *obj)
 {
@@ -573,14 +573,14 @@ void obj_poll_anim(struct Actor *obj)
     s32 x;
     s32 y;
 
-    /* Each frame takes the next point of the object's path (gUnk_03000E18, the anim
+    /* Each frame takes the next point of the object's path (gBuildAnimRecord, the anim
        record) into the object's position and places it on screen; when the path is
        done, frees the record and releases the object. */
-    if (poll_spline_path(gUnk_03000E18, &gUnk_03000E40, &gUnk_03000E44) == 1)
+    if (poll_spline_path(gBuildAnimRecord, &gChainPathX, &gChainPathY) == 1)
     {
-        x = gUnk_03000E40;
+        x = gChainPathX;
         obj->posX = x;
-        y = gUnk_03000E44;
+        y = gChainPathY;
         obj->posY = y;
         screen[0] = x / 0x100;
         screen[1] = y / 0x100;
@@ -589,7 +589,7 @@ void obj_poll_anim(struct Actor *obj)
     }
     else
     {
-        heap_free_b(gUnk_03000E18);
+        heap_free_b(gBuildAnimRecord);
         obj_release((struct PoolObj *)obj);
     }
 }
@@ -649,21 +649,21 @@ u32 obj_random_action(struct Actor *obj)
 }
 
 /* Ends the object's path animation once it has reached its place: spawns effect 0x12CD at its base
- * position (in whole units, /0x100), frees the path's anim record (gUnk_03000E18) and releases the object. */
+ * position (in whole units, /0x100), frees the path's anim record (gBuildAnimRecord) and releases the object. */
 void obj_free_place_remove(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    heap_free_b(gUnk_03000E18);
+    heap_free_b(gBuildAnimRecord);
     obj_release((struct PoolObj *)obj);
 }
 
 /* Ends the object's path animation: spawns effect 0x12CD at its base position (in whole units, /0x100),
- * frees the path's anim record (gUnk_03000E18), and releases the object. */
+ * frees the path's anim record (gBuildAnimRecord), and releases the object. */
 void obj_free_clear_remove(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj->state = 0;
-    heap_free_b(gUnk_03000E18);
+    heap_free_b(gBuildAnimRecord);
     obj_release((struct PoolObj *)obj);
 }
 

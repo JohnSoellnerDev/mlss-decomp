@@ -2960,10 +2960,10 @@ extern const u8 gStartDataZoomTurnA2f8[];
 extern const u8 gStartDataZoomTurnA534[];
 extern const u8 gTiltModel5DataD5a0[];
 extern const u8 gTiltModel5DataD798[];
-extern const u8 gUnk_085062C8[];
-extern const u8 gUnk_08506494[];
-extern const u8 gUnk_08506498[];
-extern const u8 gUnk_085065F4[];
+extern const u8 gPointGrowStartEntry[];
+extern const u8 gPointSlideXStartEntryA[];
+extern const u8 gPointSlideXStartEntryB[];
+extern const u8 gRisingOamStartEntry[];
 extern const u8 gZoomFallModel5DataB0e0[];
 extern const u8 gZoomModel8DataC07c[];
 extern const u8 gZoomModel8DataC274[];
@@ -2988,12 +2988,12 @@ void spawn_tbl_65f8(u32 x, u32 y, u32 z, u32 flag)
                  flag, (u32 *)gPointModelStartFallAccelFc78, 2);
 }
 
-// Spawns the rising OAM effect (obj_rise_oam_fb70, 1 point, start data gUnk_085065F4, 1 entry) at x, y, z.
+// Spawns the rising OAM effect (obj_rise_oam_fb70, 1 point, start data gRisingOamStartEntry, 1 entry) at x, y, z.
 // flag goes to both of fx_obj_spawn's flag arguments.
 void spawn_tbl_65f4(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0x41, obj_rise_oam_fb70, 0x40DC, 0, 0, 1, flag,
-                 flag, (u32 *)gUnk_085065F4, 1);
+                 flag, (u32 *)gRisingOamStartEntry, 1);
 }
 
 /* Spawns obj_sink_oam_fa68 at (x, y, z) with one start entry from gPointModelStartSinkOamFa68.
@@ -3203,19 +3203,19 @@ void spawn_tbl_649c(u32 x, u32 y, u32 z, u32 flag)
                  0, (u32 *)gDriftPointDataCeac, 4);
 }
 
-/* Spawns obj_point_slide_x_oam_160_cd9c at (x, y, z) with the single start entry in gUnk_08506498.
+/* Spawns obj_point_slide_x_oam_160_cd9c at (x, y, z) with the single start entry in gPointSlideXStartEntryB.
  * flag goes to the first flag argument of fx_obj_spawn; the second is 0. */
 void spawn_tbl_6498(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_160_cd9c, 0x4159, 1, 0, 1, flag,
-                 0, (u32 *)gUnk_08506498, 1);
+                 0, (u32 *)gPointSlideXStartEntryB, 1);
 }
 
-/* Spawns the sliding point effect obj_point_slide_x_oam_a0_cc8c (mode 1, 1 point, start table gUnk_08506494 with 1 entry) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
+/* Spawns the sliding point effect obj_point_slide_x_oam_a0_cc8c (mode 1, 1 point, start table gPointSlideXStartEntryA with 1 entry) at (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_tbl_6494(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_a0_cc8c, 0x4159, 1, 0, 1, flag,
-                 0, (u32 *)gUnk_08506494, 1);
+                 0, (u32 *)gPointSlideXStartEntryA, 1);
 }
 
 // Spawns the point-shrink effect obj_point_shrink_cb70 (1 point, attr 0x416B, start data
@@ -3502,9 +3502,9 @@ void spawn_obj_zoom_fixed5_size100_8254(u32 x, u32 y, u32 z, u32 flag)
                  flag, (u32 *)gStartDataObjZoomFixed5Size1008254, 4);
 }
 
-/* Spawns the point-grow effect obj_point_grow_814c (one point, attr 0x4169, one start entry from gUnk_085062C8) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
+/* Spawns the point-grow effect obj_point_grow_814c (one point, attr 0x4169, one start entry from gPointGrowStartEntry) at (x, y, z). flag goes to both of fx_obj_spawn's flag arguments. */
 void spawn_obj_point_grow_814c(u32 x, u32 y, u32 z, u32 flag)
 {
     fx_obj_spawn(x, y, z, 5, obj_point_grow_814c, 0x4169, 0, 0, 1, flag,
-                 flag, (u32 *)gUnk_085062C8, 1);
+                 flag, (u32 *)gPointGrowStartEntry, 1);
 }

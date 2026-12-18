@@ -163,12 +163,12 @@ struct RasterNode
 };
 
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
-extern vu16 gUnk_02000004; // shadow of REG_DISPSTAT
+extern vu16 gDispStatShadow; // shadow of REG_DISPSTAT
 extern u8 gGlyphIndexTable[];
 
 /* OBJ palettes of the number popups (number_popup's kind) */
 #define POPUP_PAL_NUMBER 11
-#define POPUP_PAL_SPECIAL 14 /* gUnk_02000440, loaded before use */
+#define POPUP_PAL_SPECIAL 14 /* gObjPalette14Shadow, loaded before use */
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue. */
@@ -410,7 +410,7 @@ struct Task *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     table = gGlyphIndexTable;
     glyphIndex = (gSys.linkMode != 0) ? 0x1C : 0x1A;
     glyphTile = *(u16 *)(table + glyphIndex);
-    copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gUnk_02000440, 0x20);
+    copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (glyphTile << 2)), gObjPalette14Shadow, 0x20);
     gSys.objPalDirty |= 0x4000;
     zero = 0;
     pworld = &gWorld;
@@ -533,8 +533,8 @@ void *raster_line_add(void *handler, s32 line, void *frameFn)
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
-    gUnk_02000004 &= 0xFF; // clear the VCOUNT line setting
-    gUnk_02000004 |= DISPSTAT_VCOUNT_IRQ;
+    gDispStatShadow &= 0xFF; // clear the VCOUNT line setting
+    gDispStatShadow |= DISPSTAT_VCOUNT_IRQ;
     irqReg = (vu16 *)REG_ADDR_IE;
     *irqReg |= IRQ_VCOUNT;
     irqReg++; // REG_IF
@@ -699,7 +699,7 @@ void task_frame_update(void)
         {
             set_irq_callback(IRQ_SLOT_VCOUNT, NULL);
             REG_IME = 0;
-            gUnk_02000004 &= ~DISPSTAT_VCOUNT_IRQ;
+            gDispStatShadow &= ~DISPSTAT_VCOUNT_IRQ;
             REG_IE &= ~IRQ_VCOUNT;
             REG_IF |= IRQ_VCOUNT;
             REG_IME = 1;
@@ -784,7 +784,7 @@ void obj_draw_part(struct SpriteObj *obj, s32 value, s32 kind, s32 x, s32 y, s32
                   copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
         table = gGlyphIndexTable;
         paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
-        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(table + paletteEntry) << 2)), gUnk_02000440, 0x20);
+        copy((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(table + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
@@ -845,7 +845,7 @@ void draw_obj_pose(struct SpriteObj *obj)
             copyFn = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
             glyphTable = gGlyphIndexTable;
             paletteEntry = (gSys.linkMode != 0) ? 0x24 : 0x22;
-            copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(glyphTable + paletteEntry) << 2)), gUnk_02000440, 0x20);
+            copyFn((u8 *)gMapTable + *(u32 *)((u8 *)gMapTable + (*(u16 *)(glyphTable + paletteEntry) << 2)), gObjPalette14Shadow, 0x20);
             gSys.objPalDirty |= 0x4000;
             break;
         case 3:
@@ -1526,7 +1526,7 @@ struct DispObj
     u16 unk4A;
 };
 
-extern u8 gUnk_02000080[];
+extern u8 gBgPaletteShadow[];
 u32 display_fade_running(struct MenuTable *menu);
 struct PaletteFadeObj;
 void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
@@ -1556,7 +1556,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                          0xFF, zero, zero, zero);
         }
         ((struct DispObj *)((void *)gWorld->menu248))->unk4A = tileRow;
-        obj_draw_tile_rows((void *)gWorld->menu248, ((struct DispObj *)((void *)gWorld->menu248))->rows, gUnk_02000080,
+        obj_draw_tile_rows((void *)gWorld->menu248, ((struct DispObj *)((void *)gWorld->menu248))->rows, gBgPaletteShadow,
                            (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)((void *)gWorld->menu248))->unk4A << 5,
                                                                          ((struct DispObj *)((void *)gWorld->menu248))->unk34),
                            ((struct DispObj *)((void *)gWorld->menu248))->unk36, ((struct DispObj *)((void *)gWorld->menu248))->unk30, 0);
@@ -1910,7 +1910,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
 extern const u8 gHeroCounterTable[];
 extern const u8 gHeroThresholdTable[];
 extern const u8 gHeroIndexTable[];
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 
 /* The bits of `mask` that are set in a byte-sized flag set. */
 static inline u8 flags_test(u8 flags, u8 mask)
@@ -1970,7 +1970,7 @@ u32 hero_select_index(void)
             break;
         }
     }
-    if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x22F))
+    if (!test_flag(gSaveData + 0x38C, 0, 0x22F))
         return 0;
     if (*(s16 *)((u8 *)((void *)gWorld->active) + 0xEC) == -1)
     {
@@ -2750,7 +2750,7 @@ struct ObjBit2
     u8 b2 : 1;
     u8 rest : 5;
 };
-extern u8 gUnk_020003C0[];
+extern u8 gObjPalette10Shadow[];
 void queue_display_entry(u32 kind, void *text, void *dst, u32 size, u32 a, u32 b);
 void state_run_handler(struct SpriteTask *task);
 
@@ -3528,15 +3528,15 @@ void task_run_parts(struct TaskNode *task)
     gWorld->scene = (struct Scene *)lookup_or_alloc_13b4(0, 0x700A, -1, 1);
     task->fn = (void *)task_spawn_objects;
     task->timer = 0;
-    queue_display_entry(2, (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (gTileHalfTable[54] << 2)),
+    queue_display_entry(2, (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (gTileHalfTable[54] << 2)),
         (void *)0x06016800, 0x200, 0, 0);
     {
         void (*copy)(u8 *, u8 *, u32);
         u8 *paletteSrc;
 
         copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-        paletteSrc = (u8 *)gUnk_089F46B0 + *(u32 *)(gUnk_089F46B0 + (gTileHalfTable[gSys.linkMode != 0 ? 56 : 55] << 2));
-        copy(paletteSrc, gUnk_020003C0, 0x20);
+        paletteSrc = (u8 *)gPictureArchiveData + *(u32 *)(gPictureArchiveData + (gTileHalfTable[gSys.linkMode != 0 ? 56 : 55] << 2));
+        copy(paletteSrc, gObjPalette10Shadow, 0x20);
     }
     gSys.objPalDirty |= 0x400;
     next_fn = (void *)task_spawn_objects;
@@ -4017,8 +4017,8 @@ u32 load_table_value(s32 *value, u32 index);
 #define PRELOAD_LIST_END 0
 extern u16 gEffectCodeTable[];
 extern u16 gSpriteLoadList[];
-extern u8 gUnk_02000280[];
-extern u32 gUnk_03000C88[];
+extern u8 gObjPaletteShadow[];
+extern u32 gUnpackQueue[];
 
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
 static inline s32 party_gear_bonus(void)
@@ -4893,9 +4893,9 @@ void init_sprite_pools(void)
 
 /*
  * Once a frame: while the screen fader runs, copies the OBJ palettes it changed
- * into gUnk_02000280 (the OBJ palette shadow), then handles the top tile upload
+ * into gObjPaletteShadow (the OBJ palette shadow), then handles the top tile upload
  * (starts its decompression, or copies the unpacked tiles to VRAM and pops it),
- * and sets unpackBusy while gUnk_03000C88 still holds decompression jobs.
+ * and sets unpackBusy while gUnpackQueue still holds decompression jobs.
  */
 void refresh_sprite_display(void)
 {
@@ -4916,7 +4916,7 @@ void refresh_sprite_display(void)
         dirty = palMask[1];          /* OBJ half of the palette mask */
         dirty &= sys->objPalDirty;        /* OBJ palettes enabled */
         dirty &= gWorld->flags12;
-        palDst = gUnk_02000280;
+        palDst = gObjPaletteShadow;
         /* the fader's working palette: BG at +0, OBJ at +0x200 */
         palSrc = *(u8 **)((u8 *)((void *)gWorld->menu248) + 0x1C) + 0x200;
         if (dirty != 0)
@@ -4972,7 +4972,7 @@ void refresh_sprite_display(void)
     gWorld->flags0B.bits.unpackBusy = 0;
     for (i = 0; i < 0x20; i++)
     {
-        if (gUnk_03000C88[i] != 0)
+        if (gUnpackQueue[i] != 0)
         {
             gWorld->flags0B.bits.unpackBusy = 1;
             break;

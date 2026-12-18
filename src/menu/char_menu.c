@@ -373,7 +373,7 @@ struct WindowObj
     s32 size178;
     u16 vram17C;
     u16 blend17E;
-    u8 *settings180; /* gUnk_03000388: [8] key repeat delay, [9] repeat rate, +0x3C enabled keys (10 bits) */
+    u8 *settings180; /* gKeySettings: [8] key repeat delay, [9] repeat rate, +0x3C enabled keys (10 bits) */
     u16 shadow184;   /* enabled keys before the window opened */
     u8 unk186;       /* key repeat delay before the window opened */
     u8 unk187;       /* key repeat rate before the window opened */
@@ -452,17 +452,17 @@ struct SelEntry
 /* Stores through a pointer to the field, so its address is taken before the value is computed */
 #define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
 
-#define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gUnk_03000388 */
+#define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gKeySettings */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
-extern u8 *gUnk_03000FC0;
+extern u8 *gSaveData;
 extern const u8 gWindowObjClass[];
 extern const u8 gMenuChildTag[];
 extern const u8 gMenuObjTag[];
 extern const u8 gMenuBufTag[];
 
-extern u16 gUnk_02000048; /* WININ shadow, then WINOUT */
-extern u16 gUnk_02000012;   /* BG0VOFS shadow */
-extern u16 gUnk_02000040;   /* WIN0H shadow */
+extern u16 gWinInShadow; /* WININ shadow, then WINOUT */
+extern u16 gBg0VOfsShadow;   /* BG0VOFS shadow */
+extern u16 gWin0HShadow;   /* WIN0H shadow */
 
 /* Constructor of the window task: inserts it, saves the key input settings (enabled keys, repeat delay
  * and rate) and switches to all keys with repeat 10/8, blanks the display, and creates its child task,
@@ -475,10 +475,10 @@ struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 
     task_insert((struct ListNode *)obj, prio, arg);
     obj->cls18 = gWindowObjClass;
     obj->flags151 = flags;
-    obj->settings180 = gUnk_03000388;
-    enabledKeys = *(u16 *)(gUnk_03000388 + KEY_INPUT_ENABLED_KEYS);
+    obj->settings180 = gKeySettings;
+    enabledKeys = *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS);
     obj->shadow184 = ((u32)enabledKeys << 22) >> 22;
-    *(u16 *)(gUnk_03000388 + KEY_INPUT_ENABLED_KEYS) = enabledKeys | KEYS_ALL;
+    *(u16 *)(gKeySettings + KEY_INPUT_ENABLED_KEYS) = enabledKeys | KEYS_ALL;
     obj->unk186 = obj->settings180[8];
     obj->unk187 = obj->settings180[9];
     obj->settings180[8] = 10;
@@ -513,7 +513,7 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
         if (obj->p1E0[i] != NULL)
             heap_free_a(obj->p1E0[i]);
     }
-    if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x225) << 24 != 0)
+    if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x225) << 24 != 0)
     {
         if (obj->flags151 == 0xFF && obj->sub28 != NULL)
             obj_free_buffers_and_remove((u8 *)obj->sub28, 3);
@@ -543,8 +543,8 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
 }
 
 void decompress_routine_tail(void);
-extern u16 *gUnk_03000FE4;
-extern u16 *gUnk_03000FE8;
+extern u16 *gWinLineTablePtr;
+extern u16 *gWinLineTableBase;
 extern const u8 gTagMmsb[];
 extern const u8 gTagMrst[];
 extern const u8 gTagMbgw[];
@@ -557,11 +557,11 @@ extern const u8 gTagMscr[];
 extern const struct SelEntry gSelTableA[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct LayoutPos gLayoutTable[];
-extern void (*gUnk_03000C84)(const void *src, void *dst);
-extern u8 gUnk_03000C80;
+extern void (*gRamDecompressRoutine)(const void *src, void *dst);
+extern u8 gUnpackQueueCount;
 extern const u8 gWindowRowIds[];
-extern u8 gUnk_02000080[];
-extern u8 gUnk_02000160[];
+extern u8 gBgPaletteShadow[];
+extern u8 gBgPalette7Shadow[];
 /* Fills a menu tab's item list; the items tab (mode 0) accepts both item flags. */
 static inline u8 menu_items(u8 mode, u8 *out)
 {
@@ -577,8 +577,8 @@ static inline u8 *layout_text(u16 layout)
 /* Steps the menu window object through its states (obj->state): sets up its buffers, menu lists,
  * graphics and map labels, then runs the open menu.
  * The 0x02000080 / 0x02000014 pool words are plain numbers in the original
- *   (config/pool_numbers.txt): with gUnk_02000080 the palette address is loaded before the cpu_set arguments (+29 diff
- *   lines), and gUnk_02000014 is addressed with offsets instead of the adds #2 walk the
+ *   (config/pool_numbers.txt): with gBgPaletteShadow the palette address is loaded before the cpu_set arguments (+29 diff
+ *   lines), and gBg1HOfsShadow is addressed with offsets instead of the adds #2 walk the
  *   constant gets (1062 lines; walking a pointer over it: 290..350). */
 void window_obj_step(struct WindowObj *obj)
 {
@@ -593,7 +593,7 @@ void window_obj_step(struct WindowObj *obj)
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
         SET_FIELD(obj->p220, heap_alloc(0x800, 1, gTagMmsb, 1));
         SET_FIELD(obj->p144, heap_alloc(0x140, 1, gTagMrst, 1));
-        gUnk_03000FE8 = gUnk_03000FE4 = obj->p144;
+        gWinLineTableBase = gWinLineTablePtr = obj->p144;
         {
         s32 i;
         for (i = 0; i < 160; i++)
@@ -612,17 +612,17 @@ void window_obj_step(struct WindowObj *obj)
             win = 0;
             if (halfWidth < 40)
                 win = ((40 - halfWidth) << 8) | (40 + halfWidth);
-            gUnk_03000FE4[i] = win;
+            gWinLineTablePtr[i] = win;
         }
         }
-        gUnk_03000FE4 = gUnk_03000FE8;
+        gWinLineTablePtr = gWinLineTableBase;
         SET_FIELD(obj->p88, heap_alloc(0x40, 1, gTagMbgw, 1));
         SET_FIELD(obj->p158, heap_alloc(0x300, 1, gTagMevd, 1));
         if (obj->flags151 == 0xFF)
         {
             obj->state14F = 0;
             obj->cursor189 = 0;
-            obj->count18A = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) ? 4 : 3;
+            obj->count18A = test_flag(gSaveData + 0x38C, 0, 0x225) ? 4 : 3;
         }
         else
         {
@@ -636,7 +636,7 @@ void window_obj_step(struct WindowObj *obj)
                 obj->cursor189 = 0;
                 break;
             }
-            obj->count18A = test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) ? 4 : 3;
+            obj->count18A = test_flag(gSaveData + 0x38C, 0, 0x225) ? 4 : 3;
         }
         obj->unk164 = 1;
         obj->unk167 = 0;
@@ -685,7 +685,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->b1BD = 0;
         obj->sub156 = 0;
         obj->b1BE = 0;
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
+        if (test_flag(gSaveData + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
         {
             void **fonts = (void **)table_085213b8(1);
             u8 *text;
@@ -835,12 +835,12 @@ void window_obj_step(struct WindowObj *obj)
         obj->state = 1;
         break;
     case 1:
-        gUnk_03000C78 = NULL;
+        gUnpackTailRoutine = NULL;
         gSys.palMask = 0;
         obj->p170 = (void *)rom_table_entry(0, NULL);
         obj->size16C = read_varlen_plus1(obj->p170);
         obj->p174 = heap_alloc_raw(1, obj->size16C, gTagWork);
-        gUnk_03000C84(obj->p170, obj->p174);
+        gRamDecompressRoutine(obj->p170, obj->p174);
         obj->p170 = (void *)rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->p170, (u8 *)obj->p174 + 0x1400, 0);
         obj->state = 2;
@@ -868,7 +868,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->p15C = (void *)owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->p220, 0, 0x7000, 0xF, 0);
         obj->byte152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
-        if (!test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
+        if (!test_flag(gSaveData + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
             obj->state = 7;
         else
             obj->state = 6;
@@ -883,7 +883,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->p170 = (void *)rom_table_entry(0xD, NULL);
         obj->size178 = read_varlen_plus1(obj->p170);
         obj->p174 = heap_alloc_raw(1, obj->size178, gTagWork);
-        gUnk_03000C84(obj->p170, obj->p174);
+        gRamDecompressRoutine(obj->p170, obj->p174);
         obj->p170 = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
         unpack_to_block(obj->p170, (u8 *)obj->p174 + 0x3800, 0);
         obj->state = 8;
@@ -922,9 +922,9 @@ void window_obj_step(struct WindowObj *obj)
             *slot = heap_alloc(0x800, 1, gTagMscr, 1);
             if (i == 10)
             {
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x220))
+                if (test_flag(gSaveData + 0x38C, 0, 0x220))
                     i = 11;
-                if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x222))
+                if (test_flag(gSaveData + 0x38C, 0, 0x222))
                     i++;
             }
             obj->p170 = (void *)rom_table_entry(ids[i + 3], NULL);
@@ -942,18 +942,18 @@ void window_obj_step(struct WindowObj *obj)
             obj->p170 = (void *)rom_table_entry(0x14, &size);
         cpu_set(obj->p170, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
         gSys.bgPalDirty = 0xFFFF;
-        gUnk_02000012 = 0xE0;
+        gBg0VOfsShadow = 0xE0;
         ((vu16 *)0x02000014)[0] = ((u16 *)obj->p88)[0x10] = 0;
         ((vu16 *)0x02000014)[1] = ((u16 *)obj->p88)[0x11] = 0;
         ((vu16 *)0x02000014)[2] = ((u16 *)obj->p88)[0x8] = 0;
         ((vu16 *)0x02000014)[3] = ((u16 *)obj->p88)[0x9] = 0;
         ((vu16 *)0x02000014)[4] = ((u16 *)obj->p88)[0x0] = 0;
         ((vu16 *)0x02000014)[5] = ((u16 *)obj->p88)[0x1] = 0x60;
-        gUnk_02000008 = (obj->h1C8[2] >> 11) << 8;
-        gUnk_0200000E = ((obj->h1C8[0] >> 11) << 8) | 3;
-        (&gUnk_0200000E)[-1] = ((obj->h1C8[1] >> 11) << 8) | 2;
+        gBg0CntShadow = (obj->h1C8[2] >> 11) << 8;
+        gBg3CntShadow = ((obj->h1C8[0] >> 11) << 8) | 3;
+        (&gBg3CntShadow)[-1] = ((obj->h1C8[1] >> 11) << 8) | 2;
         obj->blend17E = 0x3D40;
-        io = &gUnk_02000040;
+        io = &gWin0HShadow;
         *io = 0xF0;
         io += 2;
         *io = 0x90A0;
@@ -963,21 +963,21 @@ void window_obj_step(struct WindowObj *obj)
         *io = 0x1F00;
         io += 3;
         *io = 0x1E41;
-        gUnk_02000052 = (obj->b14E << 8) | obj->b14D;
+        gBldAlphaShadow = (obj->b14E << 8) | obj->b14D;
         obj->state = 11;
         break;
     }
     case 11:
-        if (gUnk_03000C80 != 0)
+        if (gUnpackQueueCount != 0)
             break;
-        if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
+        if (test_flag(gSaveData + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
         {
             if (obj->sub28->busy1C != 0)
                 break;
-            cpu_set(obj->sub28->p78, gUnk_02000160, 0x04000028);
+            cpu_set(obj->sub28->p78, gBgPalette7Shadow, 0x04000028);
             gSys.bgPalDirty = 0xFFFF;
         }
-        gUnk_03000C78 = decompress_routine_tail;
+        gUnpackTailRoutine = decompress_routine_tail;
         obj->state = 14;
         obj->byte152 = 1;
         if (obj->flags151 != 0xFF)
@@ -1001,7 +1001,7 @@ void window_obj_step(struct WindowObj *obj)
         {
             obj_release_slots((struct ObjNode *)obj->sprite38);
             obj->b188 = 0;
-            io = &gUnk_02000048;
+            io = &gWinInShadow;
             *io = 0x1B;
             io++;
             *io = 0x1F;
@@ -1052,7 +1052,7 @@ void window_obj_step(struct WindowObj *obj)
                 dmaRegs[5] &= ~0x8000;
                 dmaRegs[5];
             }
-            *(u16 *)gUnk_02000080 = 0;
+            *(u16 *)gBgPaletteShadow = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->shadow184;
             obj->settings180[8] = obj->unk186;
@@ -1065,4 +1065,4 @@ void window_obj_step(struct WindowObj *obj)
     }
 }
 
-extern u16 gUnk_02000048;
+extern u16 gWinInShadow;

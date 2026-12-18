@@ -15,10 +15,10 @@
 
 
 
-/* The object-list routines copied into one heap block (gUnk_03000D48, entry points
-   gUnk_03000D4C / gUnk_03000D50) and the sprite-command handlers (gUnk_03000D58). */
-extern u32 gUnk_03000D48;
-extern u32 gUnk_03000D4C;
+/* The object-list routines copied into one heap block (gSpriteSortRoutine, entry points
+   gSpriteEmitRoutine / gSpriteThirdRoutine) and the sprite-command handlers (gSpriteCmdHandlers). */
+extern u32 gSpriteSortRoutine;
+extern u32 gSpriteEmitRoutine;
 extern u8 sprite_pass_hook[];
 extern u8 sprite_emit_hook[];
 extern u8 gHeapTagSpriteBuffers[];
@@ -31,7 +31,7 @@ extern u8 gHeapTagSpriteBuffers[];
    function doesn't otherwise use (so the compiler neither merges nor folds them) until
    config/symbols.txt gets dup= names for them. */
 #define SPRITE_PASS_HOOK_END (serial_routine_a - 0xD4) /* = sprite_emit_hook, 0x080008B8 */
-#define SPRITE_EMIT_HOOK_END (gUnk_08000AF0 - 0x200)  /* = sprite_hook_c, 0x080008F0 */
+#define SPRITE_EMIT_HOOK_END (gRamRoutinesRomEnd - 0x200)  /* = sprite_hook_c, 0x080008F0 */
 #define SPRITE_HOOK_C_END serial_routine_b             /* 0x08000914 */
 extern u32 gRomDefaults[];
 extern u16 gRomAllocSizes[];
@@ -40,43 +40,43 @@ extern const u8 *gRomAllocTags[];
 /* Sets up the sprite code: copies the three object-list routines (pass hook, emit hook and a
  * third hook) into one heap block, then fills the sprite-command handler table: for each ROM
  * handler bit set in mask it loads a fresh copy in the heap, otherwise it uses the ROM default.
- * mask is kept in gUnk_03000D70 for the teardown. */
+ * mask is kept in gSpriteHandlerMask for the teardown. */
 void setup_sprite_buffers(u8 mask)
 {
     u32 zeroWord;
     s32 i;
 
-    gUnk_03000D48 = (u32)heap_alloc_raw(0, ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END)
+    gSpriteSortRoutine = (u32)heap_alloc_raw(0, ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END)
                                                + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END)
                                                + ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END),
                                         gHeapTagSpriteBuffers);
-    cpu_set(sprite_pass_hook, (void *)gUnk_03000D48,
+    cpu_set(sprite_pass_hook, (void *)gSpriteSortRoutine,
             ((ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
-    gUnk_03000D4C = gUnk_03000D48 + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END);
-    cpu_set(sprite_emit_hook, (void *)gUnk_03000D4C,
+    gSpriteEmitRoutine = gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END);
+    cpu_set(sprite_emit_hook, (void *)gSpriteEmitRoutine,
             ((ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
-    gUnk_03000D50 = gUnk_03000D4C + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END);
-    cpu_set(sprite_hook_c, (void *)gUnk_03000D50,
+    gSpriteThirdRoutine = gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END);
+    cpu_set(sprite_hook_c, (void *)gSpriteThirdRoutine,
             ((ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END) / 4) & 0x1FFFFF) | 0x4000000);
     zeroWord = 0;
-    cpu_set(&zeroWord, gUnk_03000D58, 0x05000006);
+    cpu_set(&zeroWord, gSpriteCmdHandlers, 0x05000006);
     for (i = 0; i < 6; i++)
     {
         if ((mask >> i) & 1)
         {
-            gUnk_03000D58[i] = (u32)heap_alloc_raw(0, gRomAllocSizes[i], gRomAllocTags[i]);
-            cpu_set((void *)gRomDefaults[i], (void *)gUnk_03000D58[i], (gRomAllocSizes[i] / 4) | 0x4000000);
-            gUnk_03000D58[i] = gUnk_03000D58[i] + 1;
+            gSpriteCmdHandlers[i] = (u32)heap_alloc_raw(0, gRomAllocSizes[i], gRomAllocTags[i]);
+            cpu_set((void *)gRomDefaults[i], (void *)gSpriteCmdHandlers[i], (gRomAllocSizes[i] / 4) | 0x4000000);
+            gSpriteCmdHandlers[i] = gSpriteCmdHandlers[i] + 1;
         }
         else
         {
-            gUnk_03000D58[i] = gRomDefaults[i];
+            gSpriteCmdHandlers[i] = gRomDefaults[i];
         }
     }
-    gUnk_03000D70 = mask;
+    gSpriteHandlerMask = mask;
 }
 
-extern void (*gUnk_03000C84)(const void *src, void *dst); /* the RAM copy of the decompressor */
+extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM copy of the decompressor */
 void decompress_routine_tail(void);
 
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
@@ -140,7 +140,7 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
             decode_e400(src, tab);
         if (obj->data50 != NULL)
         {
-            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnk_03000C78 != decompress_routine_tail))
+            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnpackTailRoutine != decompress_routine_tail))
             {
                 s32 size;
                 s32 n;
@@ -154,7 +154,7 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
                     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->buf4C + n, d);
                     ((struct RecObjBits *)obj)->len28 = n / 0x20;
                 }
-                gUnk_03000C84((const void *)obj->ptr48[1], (void *)obj->ptr48[2]);
+                gRamDecompressRoutine((const void *)obj->ptr48[1], (void *)obj->ptr48[2]);
                 *obj->ptr48 = 0;
                 obj->data50 = NULL;
                 ((struct RecObjBits *)obj)->hi2_12 = gSys.oamSwap + 1;
@@ -672,7 +672,7 @@ u32 obj_gfx_step(struct GfxSprite *obj, u32 value, u32 ctr)
                 cmd = cur;
                 *(s32 *)slots = -1;
                 obj->value34 = value;
-                value = ((GfxSpriteCmdFn)gUnk_03000D58[op])(value, obj, &cmd, n, endp, (s32 *)slots, slot, ctr);
+                value = ((GfxSpriteCmdFn)gSpriteCmdHandlers[op])(value, obj, &cmd, n, endp, (s32 *)slots, slot, ctr);
                 cur = cmd;
             }
 

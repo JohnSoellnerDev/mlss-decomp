@@ -136,7 +136,7 @@ struct LfoPitchOwner
     void (*callback)(struct SndTrack *);
 };
 
-extern u8 gUnk_03001B50[];
+extern u8 gSndVoiceSlots[];
 extern const u8 gKeyValueTable[];
 extern const u8 gPsgWaveTable[];
 extern const u8 gWaveVolumeCodes[];
@@ -145,7 +145,7 @@ extern u8 *const gSongTableId[];
 extern void *const gReleaseTable[];
 extern const u16 gPsgFreqTable[];
 extern const u16 gToneProgramOffsets[];
-extern u8 gUnk_03001B5A[];
+extern u8 gSndVoicePitchBase[];
 extern u8 gTrackClassDefault[];
 
 
@@ -251,13 +251,13 @@ void voice_set_pitch(struct SndTrack *ch)
     pitch = (u16)(pitch + fine);
     if (ch->status & 0x100)
         pitch = (u16)(pitch + lfo_pitch_value(ch));
-    *(u16 *)(gUnk_03001B5A + (ch->voice << 4)) = pitch;
+    *(u16 *)(gSndVoicePitchBase + (ch->voice << 4)) = pitch;
 }
 
 /* Starts a note on the track's voice slot: the slot is cleared, then, if the track's program (unkC) has a tone for its key, the pitch is set, the tone's bytes go into the slot and the slot is marked active (0x80). */
 void track_note_on(struct SndTrack *ch)
 {
-    struct Voice *voice = (struct Voice *)(gUnk_03001B50 + (ch->voice << 4));
+    struct Voice *voice = (struct Voice *)(gSndVoiceSlots + (ch->voice << 4));
     struct ToneEntry *tone;
 
     voice->flags = 0;
@@ -312,15 +312,15 @@ void voice_set_volume(struct SndTrack *ch)
     scale = vol + 1;
     left = (panL * scale) >> 8;
     right = (panR * scale) >> 8;
-    base = gUnk_03001B50;
+    base = gSndVoiceSlots;
     ((struct Voice *)(base + (ch->voice << 4)))->volLeft = left;
-    ((struct Voice *)(gUnk_03001B50 + (ch->voice << 4)))->volRight = right;
+    ((struct Voice *)(gSndVoiceSlots + (ch->voice << 4)))->volRight = right;
 }
 
-/* Sets flag 0x40 on the voice slot (struct Voice, 16 bytes each, in gUnk_03001B50) that the track plays on. */
+/* Sets flag 0x40 on the voice slot (struct Voice, 16 bytes each, in gSndVoiceSlots) that the track plays on. */
 void voice_set_flag_40(struct SndTrack *track)
 {
-    u8 *base = gUnk_03001B50;
+    u8 *base = gSndVoiceSlots;
     struct Voice *voice = (struct Voice *)(base + (track->voice << 4));
     voice->flags |= 0x40;
 }

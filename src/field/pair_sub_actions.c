@@ -228,7 +228,7 @@ struct Flags291
     u8 rest : 2;
 };
 extern const u8 gEntryValueRemap[];
-extern u32 gUnk_03000FC0;
+extern u32 gSaveData;
 
 /* Sets both sub-objects of the pair (subA and subB) to state 0xB2. */
 void set_sub_pair_state_b2(struct PairObj *obj)
@@ -318,11 +318,11 @@ void call_faf8_pair(struct PairObj *pair, u32 phase)
 u32 test_flag_stage(void *obj)
 {
     u32 stage;
-    if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x205) == 0)
+    if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x205) == 0)
     {
-        if (test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x204) == 0)
+        if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x204) == 0)
         {
-            stage = test_flag((u8 *)gUnk_03000FC0 + 0x38C, 0, 0x203) != 0;
+            stage = test_flag((u8 *)gSaveData + 0x38C, 0, 0x203) != 0;
         }
         else
         {
