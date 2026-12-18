@@ -442,7 +442,7 @@ u32 owner_init_entry(u8 *owner, u8 layer, u8 pal, u32 vramAddr, u32 textSize, vo
     ((struct CurFlags28 *)(cur + 0x28))->mid4 = curMid4;
     holder = (u8 *)init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     *(u8 **)(owner + 0x28) = holder;
-    flags_vars_setup_bg_layer((struct TextHolder *)holder, layer, pal, (u32)gfx, 2, bgArg, (u32)(state + 0x998), (u32)(void *)zero, (u32)(void *)zero);
+    flags_vars_setup_bg_layer((struct TextHolder *)holder, layer, pal, gfx, 2, bgArg, (u32)(state + 0x998), (u32)(void *)zero, (u32)(void *)zero);
     ((struct Bit1Byte *)(*(u8 **)(*(u8 **)(owner + 0x28) + 4) + 0x1B8))->bit1 = 0;
     *(void **)(owner + 0x20) = init_slot_table(heap_alloc2(4, 0, gOwnerAuxTag, 0));
     {

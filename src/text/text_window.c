@@ -8,6 +8,7 @@
 #include "struct/obj_flags28.h"
 #include "struct/slot_state.h"
 #include "struct/text_printer.h"
+#include "struct/text_obj.h"
 #include "struct/sys.h"
 #include "system/agb_main.h"
 #include "structs.h"
@@ -361,18 +362,6 @@ void slot_tile_upload_draw_obj_tiles(struct ObjWithState *obj, struct SlotRec *r
 }
 
 
-
-/* What SlotState's unk4 points at (see struct TextObj in effect/particle_points.c). */
-struct TextObj
-{
-    u8 filler0[0x184];
-    u16 *tileMap;     /* 32 tiles a row */
-    u16 *unk188;
-    u8 filler18C[0x194 - 0x18C];
-    u32 bufferOffset; /* added to an address in the record region to get its copy in textBlock */
-    u8 filler198[0x1B7 - 0x198];
-    u8 unk1B7;
-};
 
 struct TextPair
 {
@@ -925,10 +914,10 @@ void free_ptr_pair(void **slot, u32 flags)
 }
 
 /* Returns the tile index (32 bytes each) of a text buffer address: its offset from the screen block
- * picked by bits 2-3 of the first halfword that TextObj.unk188 points at. Used by fill_tile_map_rect. */
+ * picked by bits 2-3 (the character base block) of the shadow BGxCNT that TextObj.bgCnt points at. Used by fill_tile_map_rect. */
 u32 slot_column(struct SlotState *st, u32 addr)
 {
-    u16 *block = ((struct TextObj *)st->unk4)->unk188;
+    u16 *block = ((struct TextObj *)st->unk4)->bgCnt;
 
     return ((addr - ((0xC & *block) << 12)) << 16) >> 21;
 }
@@ -979,7 +968,7 @@ void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u
     u16 row;
     u16 col;
 
-    tile = ((((u32)st->unk4[0x1B7] << 27) >> 28) << 12) | slot_column(st, *(u32 *)(obj + 0x2C) - ((struct TextObj *)st->unk4)->bufferOffset);
+    tile = (((struct TextObj *)st->unk4)->palette << 12) | slot_column(st, *(u32 *)(obj + 0x2C) - ((struct TextObj *)st->unk4)->bufferOffset);
     x >>= 3;
     y >>= 3;
     width += x;
@@ -1066,13 +1055,13 @@ u32 load_u32(u32 *p)
 }
 
 /* Sets up a text printer for the text run in data, with the font group from the text object
-   at state->unk4 (its unk1B7 >> 5), and returns the run's size packed as layout_text_run does. */
+   at state->unk4 (its unk1B7_hi), and returns the run's size packed as layout_text_run does. */
 u32 text_run_layout(struct SlotState *state, void *data, u32 mode)
 {
     struct TextPrinter voice[2];
 
     text_printer_setup(&voice[0], 0, 0x20, 0, 0, 0, 0, 6, 1,
-                       ((struct TextObj *)state->unk4)->unk1B7 >> 5);
+                       ((struct TextObj *)state->unk4)->unk1B7_hi);
     text_set_string(&voice[0], 0, 0, data);
     memcpy(&voice[1], &voice[0], 0x14);
     return layout_text_run(voice[1], mode);

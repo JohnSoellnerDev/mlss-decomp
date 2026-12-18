@@ -532,7 +532,7 @@ void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u
     entries = obj->textEntries;
     entry = *(u8 **)((u8 *)entries + off);
     obj->bgEntry = entry;
-    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, (u32)gfx, 2, bgArg, (u32)(state + 0x1790), (u32)(void *)zero, (u32)(void *)zero);
+    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, gfx, 2, bgArg, (u32)(state + 0x1790), (u32)(void *)zero, (u32)(void *)zero);
     mem = heap_alloc2(4, 0, gLayerEntryTag, 0);
     obj->slotTable = init_obj_slot_table((u8 **)mem);
 }

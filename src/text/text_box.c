@@ -5,6 +5,7 @@
 #include "global.h"
 #include "struct/sys.h"
 #include "struct/text_printer.h"
+#include "struct/text_obj.h"
 #include "struct/sprite_rec.h"
 #include "system/agb_main.h"
 #include "text/text_box.h"
@@ -59,66 +60,6 @@ struct TextVars
 };
 
 #define TEXT_VARS ((struct TextVars *)gTextInsertState)
-
-/* One of the 5 text boxes of a TextObj (draw_text_box sets it up); starts with its text printer. */
-struct TextSlot
-{
-    struct TextPrinter printer;
-    u8 insert[0x14];    /* an inserted string (item name, number) */
-    u8 *unk28;          /* where the text goes on after the inserted string; 0: none */
-    u32 buffer;         /* tile buffer (in textBlock) the box is drawn into */
-    u8 filler30[2];
-    u16 dirty;          /* buffer changed: copy it to VRAM */
-    u16 x;
-    u16 y;
-    u8 width;           /* in tiles */
-    u8 height;
-    u16 unk3A;
-    u16 flags;          /* bits 0-2: frame style */
-    u8 filler3E[3];
-    u8 unk41_lo : 3;
-    u8 unk41_b3 : 2;
-    u8 sound : 3;       /* index into gTextModeTable */
-    u16 unk42_b0 : 1;
-    u16 unk42_b1 : 1;
-    u16 unk42_b2 : 1;
-    u16 unk42_b3 : 4;
-    u16 unk42_b7 : 1;
-    u16 unk43_b0 : 1;
-    u16 unk43_b1 : 1;
-    u16 unk43_b2 : 1;
-    u16 unk43_hi : 5;
-    u32 unk44;
-    u32 unk48;
-};
-
-struct TextObj
-{
-    struct TextSlot slots[5];
-    u8 *textBlock;
-    void *frameTiles;
-    u32 unk184;
-    u16 *bgCnt;         /* shadow BGxCNT of its background layer */
-    u16 *bgHofs;        /* shadow BGxHOFS */
-    u16 *bgVofs;        /* shadow BGxVOFS */
-    u32 bufferOffset;   /* added to an address in the record region to get its copy in textBlock */
-    u8 filler198[0x1B0 - 0x198];
-    u16 unk1B0;
-    u8 flags1B2;
-    u8 unk1B3;
-    u8 unk1B4;
-    u8 unk1B5;          /* the slot whose text asked for a choice */
-    u16 unk1B6_b0 : 1;
-    u16 frame : 3;
-    u16 unk1B6_b4 : 1;
-    u16 unk1B6_b5 : 1;
-    u16 unk1B6_b6 : 1;
-    u16 bgLayer : 2;
-    u16 palette : 4;
-    u16 unk1B7_hi : 3;
-    u8 unk1B8;
-    u8 filler1B9[0x1BC - 0x1B9];
-};
 
 struct TextHolder
 {
@@ -202,7 +143,7 @@ do { if ((u8) sound_is_playing(songTable[(*partMode) >> 5])) { sound_stop_song(s
    shadow registers (plain EWRAM addresses), stores the layer, palette row, a3, a5 and the a4 flags,
    clears the counters at 0x1B2-0x1B4 and hands a6..a8 to the insert-code variables. A palette row
    below 16 is copied from ROM to the palette shadow and marked dirty in gSys + 2. */
-void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u32 a3, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8)
+void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, u16 *tileMap, u8 a4, u16 a5, u32 a6, u32 a7, u32 a8)
 {
     const u8 *src;
     u32 *vars;
@@ -219,7 +160,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     {
         struct TextObj *obj = holder->obj;
 
-        obj->unk184 = a3;
+        obj->tileMap = tileMap;
         obj->unk1B0 = a5;
     }
     {

@@ -1190,7 +1190,7 @@ void update_setup_bg_layer(u32 unused, u16 screenOfs, u16 charOfs)
     mapBuf = heap_alloc_raw(1, 0x800, gBgBufferTag);
     *(u8 **)(gEffectState + 0x4AC) = mapBuf;
     ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, mapBuf, 0x800);
-    flags_vars_setup_bg_layer((struct TextHolder *)gEffectTextHolder, 0, 0xF, (u32)(*(u8 **)(gEffectState + 0x4AC)), 2, 0x180, (u32)(state + 0x540), (u32)(state + 0x538), (u32)(state + 0x528));
+    flags_vars_setup_bg_layer((struct TextHolder *)gEffectTextHolder, 0, 0xF, *(u16 **)(gEffectState + 0x4AC), 2, 0x180, (u32)(state + 0x540), (u32)(state + 0x538), (u32)(state + 0x528));
 }
 
 /* CpuSet control: fill `count` halfwords with the value at src (bit 24: fixed source). */
