@@ -82,7 +82,6 @@ void obj_spawn_part_chain(struct ActionObj *obj)
 void obj_layout_node_chain(struct ActionObj *obj)
 {
     struct ActionPart *part;
-    register struct LayoutNode *start asm("r4");
     struct LayoutOffsets *anchor;
     s32 baseX;
     s32 baseY;
@@ -97,12 +96,12 @@ void obj_layout_node_chain(struct ActionObj *obj)
     s32 accZ;
 
     part = obj->part;
-    start = (struct LayoutNode *)&part->offs;
+    node = (struct LayoutNode *)&part->offs;
     anchor = (struct LayoutOffsets *)((u8 *)part->unk38 + 0xC);
-    baseX = start->x - 0xE00;
-    targetY = start->y;
+    baseX = node->x - 0xE00;
+    targetY = node->y;
     baseY = targetY - 0x100;
-    baseZ = start->z + 0x1000;
+    baseZ = node->z + 0x1000;
     stepX = anchor->unk4 - baseX;
     targetY += 0x100;
     stepY = anchor->unk8 - targetY;

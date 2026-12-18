@@ -419,8 +419,8 @@ struct SceneObj
     struct SpriteObj *sprite44;
     struct SpriteObj *sprite48;
     u8 filler4C[0x80 - 0x4C];
-    u8 flags80;
-    u8 filler81[0xBC - 0x81];
+    u8 unk80[6];
+    u8 filler86[0xBC - 0x86];
     s8 unkBC;
     u8 fillerBD[0xC0 - 0xBD];
     void *unkC0;
@@ -1027,13 +1027,9 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   obj->unk1C = 0x10;
   ((struct Bits1D *) (&obj->flags1D))->b4 = 0;
   ((struct Bits1D *) (&obj->flags1D))->b5 = 1;
-  obj->flags80 = 0;
-  for (i = 0; i < 5; i++)
-  {
-    register u8 *fill asm("r1") = &((u8 *) obj)[0x81 + i];
-    register u8 ff asm("r0") = 0xFF;
-    *fill = ff;
-  }
+  obj->unk80[0] = 0;
+  for (i = 1; i < 6; i++)
+    obj->unk80[i] = 0xFF;
   gUnpackTailRoutine = 0;
   block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
   gRamDecompressRoutine(gTitleSkyCopyright, block);
@@ -1172,7 +1168,7 @@ void scene_reset_sprites(struct SceneObj *obj)
     obj->unk30 = 0;
     obj->unk34 = 0x100;
     obj->unk38 = 0x100;
-    obj->flags80 = 0xFF;
+    obj->unk80[0] = 0xFF;
 }
 extern const u8 gAnimTable083a8e38[];
 void map_obj_draw_obj_setup_sprites(struct SceneObj *obj, u32 count)
