@@ -234,7 +234,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->motionSpeed = 0x400;
         ((struct FlagBits5 *)&child->flags)->bit5 = 1;
         child->motionStart = 0;
-        start_motion((struct MotionObj *)child);
+        start_motion(child);
         child->param9C = obj->param9C;
         child->paramA0 = 0;
 
@@ -336,7 +336,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->motionSpeed = 0xB3 << 2;
     ((struct FlagBits5 *)&child->flags)->bit5 = 1;
     child->motionStart = 0;
-    start_motion((struct MotionObj *)child);
+    start_motion(child);
     child->flags77.bits.unk77_6 = 0;
     child->flags77.bits.unk77_5 = 0;
     child->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;

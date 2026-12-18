@@ -53,7 +53,7 @@ struct Actor
     u8 flags;
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
-    s16 progress;
+    s16 progress; /* how much of motionLeft one frame of motion_step covers */
     s32 motionLeft; /* time of the move left, 8.8 frames (0: arrived) */
     s32 targetX; /* where start_motion moves the actor */
     s32 targetY;

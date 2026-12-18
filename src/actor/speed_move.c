@@ -66,7 +66,7 @@ void start_move_to_part_target(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         obj->timer = 8;
         obj->state = wait_timer_then_move;
     }
@@ -190,7 +190,7 @@ void handle_group_mode(struct WaveObj *obj)
             flags = &obj->flags;
             *flags |= 0x20;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion((struct Actor *)obj);
             obj->state = (void (*)(struct WaveObj *))wait_for_index;
         }
     }
@@ -244,7 +244,7 @@ void accelerate_height(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         obj->timer = 8;
         obj->state = wait_timer_then_place;
     }
@@ -317,7 +317,7 @@ void reset_height_motion(struct Actor *obj)
     flags |= MOTION_TARGET_ABSOLUTE;
     obj->flags = flags;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->timer = 8;
     obj->param9C = 2;
     obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_timer_then_place;
@@ -374,7 +374,7 @@ void place_and_move_fixed(struct Actor *obj)
         flags |= MOTION_TARGET_ABSOLUTE;
         obj->flags = flags;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         set_slot_value(0x69, -1);
         obj->state = (void (*)(struct Actor *))timer_30_when_idle;
     }
@@ -822,7 +822,7 @@ void remove_child_and_move(struct Actor *obj)
         flags |= 0x20;
         obj->flags = flags;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
     }
 }
@@ -895,7 +895,7 @@ void slot_follow_move(struct Actor *obj)
         flags |= 0x20;
         obj->flags = flags;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))action16_when_index_zero;
     }
 }
@@ -920,7 +920,7 @@ void slide_to_anchor_start(struct Actor *obj)
         flags |= 0x20;
         obj->flags = flags;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))begin_fx_wait;
     }
 }

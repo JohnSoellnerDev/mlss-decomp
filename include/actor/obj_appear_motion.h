@@ -6,7 +6,7 @@
 struct AnimSub;
 struct AppearObj;
 struct ListNode;
-struct MotionObj;
+struct Actor;
 struct ObjCallback8;
 struct ObjList;
 
@@ -17,7 +17,7 @@ void appear_motion_obj_fall_step(struct AppearObj *obj);
 void appear_motion_obj_orbit_step(struct AppearObj *obj);
 void obj_orbit_step_fixed(struct AppearObj *obj);
 s32 obj_step_toward_target_081350A0(struct AppearObj *obj);
-void obj_integrate_and_speed(struct MotionObj *m);
+void obj_integrate_and_speed(struct Actor *m);
 u32 obj_step_accum_clamp(struct AppearObj *obj);
 void appear_motion_obj_track_step(struct AppearObj *obj);
 void item_attach_sprite_8(struct AnimSub *sub, u32 bank, u32 index, u32 with_size, u32 anim, u32 prio);

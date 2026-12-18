@@ -2827,7 +2827,7 @@ void task_wait_idle(struct TaskNode *task)
     ((struct TwBit4 *)flags)->b4 = 0;
     if (obj->motionLeft != 0)
     {
-        if (motion_step((struct MotionObj *)obj) == 0)
+        if (motion_step(obj) == 0)
         {
             ((struct TwBit4 *)flags)->b4 = 1;
         }

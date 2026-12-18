@@ -610,7 +610,7 @@ void obj_land_random_target(struct Actor *obj)
         obj->motionSpeed = 0x280;
         *(u8 *)&obj->flags |= 0x20;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         set_slot_value(0xA7, -1);
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_setup_part_motion;
     }
@@ -782,7 +782,7 @@ void obj_count_down_exit(struct Actor *obj)
             obj->motionSpeed = 0x100;
             *(u8 *)&obj->flags |= 0x20;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_index_zero_count;
         }
     }
@@ -957,7 +957,7 @@ void obj_counter_next_target(struct WaveObj *obj)
                 flags = &obj->flags;
                 *flags |= 0x20; /* start_motion: targetX/Y/H are a position, not an offset */
                 obj->motionStart = 0;
-                start_motion((struct MotionObj *)obj);
+                start_motion((struct Actor *)obj);
                 next = obj_index_wait_end;
             }
             else
@@ -1089,7 +1089,7 @@ u32 obj_lookup_part_move(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = linkResult;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     obj->state = obj_idle_when_index_zero;
     return 0;
 }
@@ -1143,7 +1143,7 @@ void obj_setup_motion_slot(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     set_slot_value(0x11C, -1);
     obj->state = obj_index_action_1c;
 }
@@ -1183,7 +1183,7 @@ u32 obj_lookup_part_setup(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = result;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     obj->state = obj_index_action_18;
     return 0;
 }
@@ -1295,7 +1295,7 @@ void obj_setup_part_motion(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         obj->state = obj_motion_start_prep;
     }
 }
@@ -1535,7 +1535,7 @@ void obj_motion_start_23(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     obj->state = obj_motion_start_24;
     set_slot_value(0x11C, -1);
 }
@@ -1583,7 +1583,7 @@ void obj_motion_start_15(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     obj->state = start_anim_16_when_idle;
     set_slot_value(0x11C, -1);
 }
@@ -1608,7 +1608,7 @@ void obj_motion_start_prep(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         obj->state = release_part_when_idle;
     }
 }
@@ -1675,7 +1675,7 @@ void obj_motion_start_2(struct WaveObj *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     set_slot_value(0x11B, -1);
     obj->state = arm_slot_then_anim3;
 }
@@ -1714,7 +1714,7 @@ void obj_motion_start_24(struct WaveObj *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         obj->state = anim25_when_idle;
     }
 }

@@ -281,7 +281,7 @@ s32 obj_query_part_start_motion(struct Actor *obj)
     ((struct Flags79Bit5 *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x300;
     obj->motionStart = found;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
     obj->state = (void (*)(struct Actor *))obj_index_zero_reset_x;
     return 0;
@@ -460,7 +460,7 @@ void obj_pose_active_choose_motion(struct Actor *obj)
         ((struct Flags79Bit5 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         mode = obj->param9C;
         if (mode == 0)
@@ -592,7 +592,7 @@ void obj_pose_active_aim_part_action3(struct Actor *obj)
         ((struct Flags79Bit5 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))pose_steps_obj_index_zero_action4;
     }
 }
@@ -984,7 +984,7 @@ void obj_timer_expired_set_motion(struct Actor *obj)
             obj->flags = flags;
             obj->motionSpeed = 0x300;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = (void (*)(struct Actor *))obj_index_zero_set_motion;
             set_slot_value(0x11D, -1); /* plays sound 0x11D */
         }
@@ -1010,7 +1010,7 @@ void obj_index_zero_set_motion(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x100;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_zero_set_motion_b;
     }
 }
@@ -1102,7 +1102,7 @@ void obj_index_zero_set_motion_b(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_zero_action9_then_idle;
     }
 }

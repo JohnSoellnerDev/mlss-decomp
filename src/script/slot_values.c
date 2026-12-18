@@ -599,7 +599,7 @@ void slot_start_motion(s16 index, u8 refresh_ring)
         offset += (u32)*work;
         obj = (struct Actor *)(offset + 0x300);
     }
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     task_spawn_wait_idle(obj);
     if (obj->part != 0 && refresh_ring != 0)
     {

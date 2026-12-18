@@ -437,7 +437,7 @@ void obj_motion_fast_start(struct Actor *obj)
         set_rebuild_flag(obj);
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = (void (*)(struct Actor *))chain_obj_index_wait_action4;
     }
@@ -692,7 +692,7 @@ void obj_motion_slow_start(struct Actor *obj)
         set_motion_absolute(obj);
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_wait_action5;
     }
 }
@@ -752,7 +752,7 @@ void obj_motion_from_owner(struct Actor *obj)
         set_motion_absolute(obj);
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         if (obj->param9C == 0)
         {

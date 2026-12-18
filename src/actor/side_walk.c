@@ -569,7 +569,7 @@ void obj_fall_and_launch(struct Actor *obj)
             obj->motionSpeed = 0x200;
             ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
         }
         else
         {
@@ -580,7 +580,7 @@ void obj_fall_and_launch(struct Actor *obj)
             obj->motionSpeed = 0x200;
             ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
         }
         obj->state = (void (*)(struct Actor *))obj_index_zero_action4_exit;
         set_slot_value(0x81, -1);
@@ -718,7 +718,7 @@ void obj_fall_and_launch_b(struct Actor *obj)
             flags = &obj->flags;
             *flags |= ACTOR_FLAG_ABS_TARGET;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
         }
         else
         {
@@ -730,7 +730,7 @@ void obj_fall_and_launch_b(struct Actor *obj)
             flags = &obj->flags;
             *flags |= ACTOR_FLAG_ABS_TARGET;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
         }
         obj->state = (void (*)(struct Actor *))side_walk_obj_index_zero_action4;
         set_slot_value(0x81, -1);
@@ -767,7 +767,7 @@ void obj_start_motion_timer(struct Actor *obj)
         *flags |= ACTOR_FLAG_ABS_TARGET;
     }
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->timer = 10;
     obj->state = (void (*)(struct Actor *))obj_timer_sprite_move_1;
 }
@@ -803,7 +803,7 @@ void obj_timer_sprite_move_1(struct Actor *obj)
         flags = &obj->flags;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_timer_sprite_move_2;
     }
 }
@@ -846,7 +846,7 @@ void obj_timer_sprite_move_2(struct Actor *obj)
         flags = &obj->flags;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_timer_sprite_move_3;
     }
 }
@@ -882,7 +882,7 @@ void obj_timer_sprite_move_3(struct Actor *obj)
         flags = &obj->flags;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_timer_sprite_countdown;
     }
 }
@@ -1093,7 +1093,7 @@ void obj_init_pair_motion(struct Actor *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->state = (void (*)(struct Actor *))obj_wait_30_when_index_zero;
 }
 
@@ -1116,7 +1116,7 @@ void obj_timer_follow_owner(struct Actor *obj)
         flags = &obj->flags;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         set_slot_value(0x6C, -1);
         obj->state = (void (*)(struct Actor *))obj_anim5_when_index_zero;
     }
@@ -1152,7 +1152,7 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
             flags = &obj->flags;
             *flags |= ACTOR_FLAG_ABS_TARGET;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = (void (*)(struct Actor *))obj_effect_sync_bytes;
         }
     }
@@ -1203,7 +1203,7 @@ void obj_setup_partner_pose(struct Actor *obj)
         flags = &obj->flags;
         *flags |= 0x20;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_reset_when_index_zero;
         return;
     }
@@ -1312,7 +1312,7 @@ void obj_owner_release_motion(struct Actor *obj)
         flags = &obj->flags;
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_reset_when_index_zero;
     }
 }
@@ -1545,7 +1545,7 @@ void obj_arc_land(struct Actor *obj)
             obj->motionSpeed = 0x180;
             ((struct ActorModeBits *)&obj->flags)->bit5 = 1;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = (void (*)(struct Actor *))obj_sync_child_reset;
         }
     }
@@ -1682,7 +1682,7 @@ void obj_start_move_right(struct Actor *obj)
     flags = &obj->flags;
     *flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     set_slot_value(0x99, -1);
     obj->state = (void (*)(struct Actor *))obj_prepare_when_index_clear;
 }
@@ -1737,7 +1737,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         obj->motionSpeed = 0x199;
         ((struct ActorModeBits *)&obj->flags)->bit5 = 1;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         set_slot_value(0x98, -1);
         obj->state = (void (*)(struct Actor *))obj_idle_when_active;
     }
@@ -1824,7 +1824,7 @@ void obj_move_to_base_right(struct Actor *obj)
         obj->motionSpeed = 0x200;
         *(u8 *)&obj->flags |= 0x20;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         set_slot_value(0x6C, -1);
         obj->state = (void (*)(struct Actor *))obj_place_at_base_when_index_zero;
     }
@@ -1979,7 +1979,7 @@ void obj_move_to_part_x_offset(struct Actor *obj)
     obj->motionSpeed = 0x180;
     *(u8 *)&obj->flags |= 0x20;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->state = (void (*)(struct Actor *))obj_place_sprite_anim9;
 }
 

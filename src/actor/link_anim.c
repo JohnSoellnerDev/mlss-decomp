@@ -720,7 +720,7 @@ void set_anim_14_spawn_child(struct LinkShot *obj)
         child->flags79.bits.bit5 = 1;
         child->unk7C = 0x200;
         child->unk7A = 0;
-        start_motion((struct MotionObj *)child);
+        start_motion((struct Actor *)child);
         child->unk74 = obj->unk74;
         child->callback = init_timer_slot;
         child->timer2 = 0;
@@ -1026,7 +1026,7 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
     zero = 0;
     *velX = speed;
     *velY = zero;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     *wait = 8;
     obj->callback = set_pose_halfword_and_link;
     return 0;
@@ -1110,7 +1110,7 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
         child->flags79.bits.bit5 = 1;
         child->unk7C = 0x300;
         child->unk7A = 0;
-        start_motion((struct MotionObj *)child);
+        start_motion((struct Actor *)child);
         obj->callback = anim0_clear_cb_if_active;
     }
 }
@@ -1171,7 +1171,7 @@ void toggle_mode_until_timer_done(struct LinkShot *obj)
             obj->flags79.bits.bit5 = 1;
             obj->unk7C = 0x300; /* speed */
             obj->unk7A = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion((struct Actor *)obj);
             obj->callback = set_cb_if_no_target;
             set_slot_value(0xD7, -1);
         }
@@ -1219,7 +1219,7 @@ void spawn_child_4059_moving(struct LinkShot *obj)
     child->flags79.bits.bit5 = 1;
     child->unk7C = 0x400;
     child->unk7A = 0;
-    start_motion((struct MotionObj *)child);
+    start_motion((struct Actor *)child);
     ((struct ObjFlags77 *)child)->bit6 = 0;
     ((struct ObjFlags77 *)child)->bit5 = 0;
     child->unk68 = (void (*)(struct LinkShot *))on_arrive;
@@ -1260,7 +1260,7 @@ void start_child_at_main(struct LinkShot *obj)
             }
             child->unk7C = 0x300;
             child->unk7A = 0;
-            start_motion((struct MotionObj *)child);
+            start_motion((struct Actor *)child);
             if (obj->owner->mainObj->slot == -1)
                 child->timer2 = 0;
             else
@@ -1298,7 +1298,7 @@ void timer_reset_pos_and_cb(struct LinkShot *obj)
             obj->flags79.bits.bit5 = 1;
             obj->unk7C = 0x300; /* speed */
             obj->unk7A = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion((struct Actor *)obj);
             obj->callback = end_without_target;
         }
     }

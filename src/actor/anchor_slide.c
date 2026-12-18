@@ -68,7 +68,7 @@ void spawn_child_at_base(struct Actor *obj)
         ((struct Flags79Bit5 *)&child->flags)->bit5 = 1;
         child->motionSpeed = 0x400;
         child->motionStart = 0;
-        start_motion((struct MotionObj *)child);
+        start_motion(child);
         child->drawGroup = obj->drawGroup;
         child->state = (void (*)(struct Actor *))settle_to_owner_data;
         set_slot_value(0x10B, -1);
@@ -95,7 +95,7 @@ void timer_then_target_from_owner(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))finish_when_index_zero;
     }
 }
@@ -203,7 +203,7 @@ void wait_timer_then_settle(struct Actor *obj)
             obj->flags = flags79;
             obj->motionSpeed = 0x400;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             set_slot_value(0xD3, -1);
             obj->state = (void (*)(struct Actor *))notify_when_index_zero;
         }
@@ -369,7 +369,7 @@ void settle_to_data_target(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x500;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         set_slot_value(0x8B, -1);
         obj->state = (void (*)(struct Actor *))link_owner_then_wait;
     }
@@ -1131,7 +1131,7 @@ u32 lookup_then_slide(struct Actor *obj)
         ((struct ObjFlagBits *)&obj->flags)->switchA = 1;
         obj->motionSpeed = 0x500;
         obj->motionStart = lookup;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->timer = lookup;
         set_slot_value(0xA7, -1);
         obj->state = (void (*)(struct Actor *))(void (*))settle_to_data_target;
@@ -1213,7 +1213,7 @@ void settle_to_owner_data(struct Actor *obj)
         ((struct ObjFlagBits *)&obj->flags)->switchA = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))(void (*))wait_index_then_timer;
     }
 }

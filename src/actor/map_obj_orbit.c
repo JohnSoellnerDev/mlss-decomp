@@ -167,7 +167,7 @@ void map_obj_begin_move(struct MapObj *obj)
     *flags79 |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion((struct Actor *)obj);
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj->state = map_obj_wait_index;
     set_slot_value(0x11B, -1);

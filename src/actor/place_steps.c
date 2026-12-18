@@ -137,7 +137,7 @@ void spawn_phase_child(struct Actor *obj)
             ((struct ObjFlagBits *)&child->flags)->switchA = 1;
             child->motionSpeed = child->paramA0;
             child->motionStart = 0;
-            start_motion((struct MotionObj *)child);
+            start_motion(child);
             child->timer = 10;
         }
         if (obj->dx == 1 || obj->dx == 2)
@@ -177,7 +177,7 @@ void spawn_phase_child(struct Actor *obj)
             ((struct ObjFlagBits *)&child->flags)->switchA = 1;
             child->motionSpeed = child->paramA0;
             child->motionStart = 0;
-            start_motion((struct MotionObj *)child);
+            start_motion(child);
             child->timer = 10;
         }
         obj->state = (void (*)(struct Actor *))(void (*))stop_when_pose_active_d;
@@ -234,7 +234,7 @@ void approach_then_place_a(struct Actor *obj)
             obj->flags = flags;
             obj->motionSpeed = obj->paramA0;
             obj->motionStart = index;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = (void (*)(struct Actor *))place_then_wait_slide_a;
         }
     }
@@ -316,7 +316,7 @@ void approach_then_place_b(struct Actor *obj)
             obj->flags = flags;
             obj->motionSpeed = obj->paramA0;
             obj->motionStart = index;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = (void (*)(struct Actor *))place_then_wait_slide_b;
         }
     }
@@ -482,7 +482,7 @@ void slide_step_to_target(struct Actor *obj)
         ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))shrink_then_finish;
     }
 }
@@ -590,7 +590,7 @@ void start_move_then_wait_slot(struct Actor *obj)
         ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->timer = 8;
         set_slot_value(0x58, -1);
         obj->state = (void (*)(struct Actor *))timer_place_then_fire;
@@ -660,7 +660,7 @@ void pose_start_move_then_wait(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))timer_place_then_fire_b;
     }
 }
@@ -744,7 +744,7 @@ void loop_targets_then_move(struct Actor *obj)
             *flags |= 0x20;
             *motionSpeedPtr = moveSpeed;
             *motionStartPtr = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             *waitPtr = 8;
             obj->state = (void (*)(struct Actor *))timer_place_then_fire;
         }
@@ -774,7 +774,7 @@ void place_then_start_move(struct Actor *obj)
         ((struct ActorFlags79 *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*))unlink_then_move_end;
         obj->handler5C = (void (*))lookup_part_then_wait;
@@ -823,7 +823,7 @@ void move_speed280_then_wait(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->timer = 0xA;
         obj->state = (void (*)(struct Actor *))drift_back_then_index;
     }
@@ -873,7 +873,7 @@ void action_move_speed300_then_wait(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x300;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))keep_index_then_wait;
     }
 }

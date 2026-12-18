@@ -22,25 +22,8 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/appear_obj.h"
+#include "struct/actor.h"
 
-
-
-struct MotionObj
-{
-    u8 filler0[0x10];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x79 - 0x1C];
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s16 motionProgress; /* how much of index one frame of motion_step covers */
-    s32 index;          /* motion left to the target: 0 = arrived */
-    s32 tgtX;           /* where the motion ends */
-    s32 tgtY;
-    s32 tgtH;
-};
 
 
 extern const u8 gVtDe08[];
@@ -362,37 +345,37 @@ s32 obj_step_toward_target_081350A0(struct AppearObj *obj)
  * object's position. If no index was preset, the index comes from the distance to
  * the target (a quarter of the way there) divided by motionSpeed. Then the motion
  * is armed: speed and start cleared, progress at 1.0 (0x100). */
-void obj_integrate_and_speed(struct MotionObj *m)
+void obj_integrate_and_speed(struct Actor *m)
 {
     s32 motionIndex = m->motionStart << 8;
-    s32 tx = m->tgtX;
-    s32 ty = m->tgtY;
-    s32 th = m->tgtH;
+    s32 tx = m->targetX;
+    s32 ty = m->targetY;
+    s32 th = m->targetZ;
 
     if (!(m->flags & 0x20))
     {
-        tx += m->x;
-        ty += m->y;
-        th += m->h;
+        tx += m->posX;
+        ty += m->posY;
+        th += m->posZ;
     }
-    m->tgtX = tx;
-    m->tgtY = ty;
-    m->tgtH = th;
+    m->targetX = tx;
+    m->targetY = ty;
+    m->targetZ = th;
     if (motionIndex == 0)
     {
         s32 dist;
 
-        tx = (tx - m->x) / 4;
-        ty = (ty - m->y) / 4;
-        th = (th - m->h) / 4;
+        tx = (tx - m->posX) / 4;
+        ty = (ty - m->posY) / 4;
+        th = (th - m->posZ) / 4;
         dist = ((s32 (*)(s32))gMathRoutines)(tx * tx + ty * ty + th * th);
         motionIndex = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dist << 6, m->motionSpeed / 16);
     }
-    m->index = motionIndex;
+    m->motionLeft = motionIndex;
     *(s8 *)&m->flags &= ~0x20;
     m->motionSpeed = 0;
     m->motionStart = 0;
-    m->motionProgress = 0x100;
+    m->progress = 0x100;
 }
 
 /* Advances the object's height by one frame: the accumulator takes the

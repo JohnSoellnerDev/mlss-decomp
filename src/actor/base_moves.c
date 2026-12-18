@@ -54,7 +54,7 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -84,7 +84,7 @@ void obj_begin_approach(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -109,7 +109,7 @@ void obj_begin_idle_at_base(struct Actor *obj)
         obj->flags = bits;
         obj->motionSpeed = 0x280;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*))(s32 (*)(struct Actor *, u32))obj_unlink_reset;
@@ -151,7 +151,7 @@ void obj_begin_move_to_owner(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x380;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(0x1071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -180,7 +180,7 @@ void obj_begin_drop_to_base(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x280;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj->state = (void (*)(struct Actor *))obj_begin_move_to_params;
     }
@@ -210,7 +210,7 @@ void obj_begin_move_to_params(struct Actor *obj)
         obj->flags = f;
         obj->motionSpeed = 0x300;
         obj->motionStart = idx;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         ((struct PoseBit11 *)&obj->sprite->mirror)->bit6 = 0;
         obj->state = (void (*)(struct Actor *))obj_wait_action7;
@@ -275,7 +275,7 @@ void obj_begin_hover_at_base(struct Actor *obj)
         obj->flags = flags;
         obj->motionSpeed = 0x280;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj->state = (void (*)(struct Actor *))obj_action3_begin;
     }
@@ -399,7 +399,7 @@ void obj_begin_table_move(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = gParamTable[variant].speed;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->paramA0 = 0;
         obj->paramA4 = gParamTable[variant].duration;
@@ -436,7 +436,7 @@ void obj_begin_table_jump(struct Actor *obj)
         *flags |= 0x20; /* start_motion: targetX/Y/H are a position, not an offset */
         obj->motionSpeed = gParamTable[variant].unk18;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->state = (void (*)(struct Actor *))obj_tick_wait_table_timer;
@@ -1007,7 +1007,7 @@ void obj_begin_linked_wait(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         effect_spawn_at(0xED2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
@@ -1144,7 +1144,7 @@ void obj_begin_move_fixed_x(struct Actor *obj)
         set_rebuild_flag(obj);
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->state = obj_notify_action5_or_7;
         set_slot_value(0x81, -1);

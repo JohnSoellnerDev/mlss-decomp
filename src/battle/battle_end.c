@@ -190,7 +190,7 @@ u32 process_object_chain(void)
                 {
                     if (obj->anim28 != NULL && !(obj->flags79 & 0x10) && obj->handle80 != 0)
                     {
-                        motion_step((struct MotionObj *)obj);
+                        motion_step((struct Actor *)obj);
                     }
                     ((void (*)(struct WorldObj *))obj->state4C)(obj);
                     if (obj->state4C == 0)
@@ -218,7 +218,7 @@ u32 process_object_chain(void)
             }
             else if (obj->anim28 != NULL && !(obj->flags79 & 0x10) && obj->handle80 != 0)
             {
-                motion_step((struct MotionObj *)obj);
+                motion_step((struct Actor *)obj);
             }
             obj = obj->next;
         } while (obj != NULL);

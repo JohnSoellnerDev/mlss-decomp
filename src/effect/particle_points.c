@@ -113,7 +113,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
     ((struct ObjFlags79 *)obj)->bit5 = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     set_slot_value(0x11C, -1);
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj->state = (void (*)(struct Actor *))obj_partner_action_timer;
@@ -142,7 +142,7 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         set_slot_value(0x11C, -1);
         obj->state = (void (*)(struct Actor *))obj_action8_slot126_timer;
@@ -218,7 +218,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         /* flip the pose's mirror bit (byte11 bit 6) */
         pose = obj->sprite;
@@ -308,7 +308,7 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->state = (void (*)(struct Actor *))obj_arrive_toggle_pose;
     }
@@ -804,7 +804,7 @@ void obj_begin_move_pair(struct Actor *obj)
     ((struct ObjFlags79 *)obj)->bit5 = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     set_slot_value(0x11C, -1);
     sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
     obj->state = (void (*)(struct Actor *))obj_wait_link_then_timer;
@@ -831,7 +831,7 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
         ((struct ObjFlags79 *)obj)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 0x12, 0, 0);
         obj->timer = 0x30;
         obj->state = (void (*)(struct Actor *))obj_timer_release_move_pair;
@@ -902,7 +902,7 @@ void obj_timer_release_move_pair(struct Actor *obj)
             ((struct ObjFlags79 *)obj)->bit5 = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             sprite_set_action((struct SpriteObj *)obj, 0xD, 0, 0);
             obj->state = (void (*)(struct Actor *))obj_state_idle_if_unlinked;
         }

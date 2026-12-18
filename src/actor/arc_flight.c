@@ -277,7 +277,7 @@ void obj_begin_drop_motion(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = obj_wait_index_then_action;
     }
@@ -346,7 +346,7 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
         *flagsPtr |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj->state = obj_wait_slot_then_follow;
         set_slot_value(0x11C, -1);
@@ -371,7 +371,7 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         *flags |= 0x20; /* target is absolute, not relative to the current position */
         obj->motionSpeed = 0x200;
         obj->motionStart = framesLeft;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = actor_arc_flight_callback;
         obj->handler60 = obj_find_link_or_wait;
@@ -440,7 +440,7 @@ void obj_follow_owner_step(struct Actor *obj)
             *flagsPtr |= 0x20;
             obj->motionSpeed = 0x200;
             obj->motionStart = index;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = obj_restart_follow;
         }
     }
@@ -693,7 +693,7 @@ void obj_restart_follow(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = obj_follow_owner_step;
     }
 }
@@ -917,7 +917,7 @@ void obj_wait_free_action5(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = busy;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->timer = obj->param9C;
         set_slot_value(0x81, -1);
         obj->state = obj_wait_index_then_dx;
@@ -1062,7 +1062,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
-    if (other != (struct Actor *)((struct ActorPart *)other->part)->body.child)
+    if (other != ((struct ActorPart *)other->part)->body.child)
     {
         result = 1;
     }

@@ -2553,7 +2553,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         *((u8 *)obj + 0x79) |= 0x20;
         obj->speed = 0x1000;
         handle = *(s32 *)((u8 *)obj + 0x80);
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         if (handle == 0)
         {
             task_create_list_4c(release_sprite_state, obj);
@@ -4870,7 +4870,7 @@ void release_sprite_state(struct Obj *obj)
     ((struct Flags79 *)&sprite->unk79)->bit4 = 0;
     if (sprite->unk80 != 0)
     {
-        if (motion_step((struct MotionObj *)sprite) == 0)
+        if (motion_step((struct Actor *)sprite) == 0)
         {
             return;
         }

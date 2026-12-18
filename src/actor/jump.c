@@ -37,7 +37,7 @@ void actor_fly_then_land_ext(struct Actor *obj)
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*)(struct Actor *))obj_link_owner_then_wait;
         obj->handler5C = (void (*)(struct Actor *))obj_query_part_then_idle;
@@ -61,7 +61,7 @@ void actor_move_countdown_next(struct Actor *obj)
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         movesLeft = obj->param9C - 1;
         obj->param9C = movesLeft;
         obj->state = (void (*)(struct Actor *))(movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle);
@@ -717,7 +717,7 @@ void obj_counter_motion_to_owner(struct Actor *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_zero_timer;
     }
 }
@@ -749,7 +749,7 @@ void obj_pose_active_move_to_owner(struct Actor *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_zero_random_wait;
         set_slot_value(0x81, -1);
     }
@@ -772,7 +772,7 @@ void obj_timer_move_then_sprite(struct Actor *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
         obj->handler58 = (void (*)(struct Actor *))obj_link_other_then_idle;
         obj->handler5C = (void (*)(struct Actor *))obj_notify_lookup_part;
@@ -851,7 +851,7 @@ void obj_arc_descend(struct Actor *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_zero_clear_state;
         sound_stop_song(0x111);
     }
@@ -1016,7 +1016,7 @@ void obj_pose_active_move_to_base(struct Actor *obj)
         *(u8 *)&obj->flags |= 0x20;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_zero_timer30;
         set_slot_value(0x112, -1);
     }

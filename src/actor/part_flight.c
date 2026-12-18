@@ -22,7 +22,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 #include "struct/appear_obj.h"
-#include "struct/motion_obj.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Part *obj, struct Part *child)
@@ -690,7 +689,7 @@ void part_setup_sprite(struct Part *obj)
         *flags |= 0x20;
         obj->size7C = 0x180;
         obj->step7A = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         set_slot_value(0x6c, -1);
         obj->state = part_motion_wait;
@@ -1068,7 +1067,7 @@ void obj_start_motion_when_idle(struct AppearObj *obj)
         obj->unk79 = flags;
         obj->unk7C = 0x280;
         obj->unk7A = busy;
-        start_motion((struct MotionObj *)obj);
+        start_motion((struct Actor *)obj);
         sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
         obj->unk4C = obj_init_unindexed;
     }

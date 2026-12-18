@@ -138,33 +138,16 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     return gravity;
 }
 
-struct MotionObj
-{
-    u8 filler0[0x10];
-    s32 x;
-    s32 y;
-    s32 h;
-    u8 filler1C[0x79 - 0x1C];
-    u8 flags;
-    s16 motionStart;
-    s16 motionSpeed;
-    s16 motionProgress; /* how much of index one frame of motion_step covers */
-    s32 index;          /* motion left to the target: 0 = arrived */
-    s32 tgtX;           /* where the motion ends */
-    s32 tgtY;
-    s32 tgtH;
-};
-
-/* One frame of a straight-line motion: moves x, y and h the fraction step / index of the way to the
-   target (step = motionProgress, at most what's left) and takes step off index. Returns 1 once the
+/* One frame of a straight-line motion: moves x, y and h the fraction step / motionLeft of the way to the
+   target (step = progress, at most what's left) and takes step off motionLeft. Returns 1 once the
    target is reached, else 0. */
-u8 motion_step(struct MotionObj *m)
+u8 motion_step(struct Actor *m)
 {
-    s32 left = m->index;
-    s32 dx = m->tgtX - m->x;
-    s32 dy = m->tgtY - m->y;
-    s32 dh = m->tgtH - m->h;
-    s32 step = m->motionProgress;
+    s32 left = m->motionLeft;
+    s32 dx = m->targetX - m->posX;
+    s32 dy = m->targetY - m->posY;
+    s32 dh = m->targetZ - m->posZ;
+    s32 step = m->progress;
 
     if (left < step)
     {
@@ -172,18 +155,18 @@ u8 motion_step(struct MotionObj *m)
     }
     if (dx != 0)
     {
-        m->x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, left);
+        m->posX += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, left);
     }
     if (dy != 0)
     {
-        m->y += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, left);
+        m->posY += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, left);
     }
     if (dh != 0)
     {
-        m->h += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dh * step, left);
+        m->posZ += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dh * step, left);
     }
-    m->index -= step;
-    if (m->index != 0)
+    m->motionLeft -= step;
+    if (m->motionLeft != 0)
     {
         return 0;
     }
@@ -193,38 +176,38 @@ u8 motion_step(struct MotionObj *m)
 /* Starts a straight-line move of the motion object to its target. An offset target (flag 0x20 clear) is
    made absolute by adding the current position. With no preset duration (motionStart 0), the frame count
    is worked out from the distance and motionSpeed. Resets the speed and start, and the progress to 0x100. */
-void start_motion(struct MotionObj *m)
+void start_motion(struct Actor *m)
 {
     s32 index = m->motionStart << 8;
-    s32 tx = m->tgtX;
-    s32 ty = m->tgtY;
-    s32 th = m->tgtH;
+    s32 tx = m->targetX;
+    s32 ty = m->targetY;
+    s32 th = m->targetZ;
 
     if (!(m->flags & 0x20))
     {
-        tx += m->x;
-        ty += m->y;
-        th += m->h;
+        tx += m->posX;
+        ty += m->posY;
+        th += m->posZ;
     }
-    m->tgtX = tx;
-    m->tgtY = ty;
-    m->tgtH = th;
+    m->targetX = tx;
+    m->targetY = ty;
+    m->targetZ = th;
     if (index == 0)
     {
         s32 len;
 
         /* quarter of the per-axis distance, then its length */
-        tx = (tx - m->x) / 4;
-        ty = (ty - m->y) / 4;
-        th = (th - m->h) / 4;
+        tx = (tx - m->posX) / 4;
+        ty = (ty - m->posY) / 4;
+        th = (th - m->posZ) / 4;
         len = ((s32 (*)(s32))gMathRoutines)(tx * tx + ty * ty + th * th);
         index = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(len << 6, m->motionSpeed / 16);
     }
-    m->index = index;
+    m->motionLeft = index;
     *(s8 *)&m->flags &= ~0x20;
     m->motionSpeed = 0;
     m->motionStart = 0;
-    m->motionProgress = 0x100;
+    m->progress = 0x100;
 }
 
 static inline s32 move_obj_height(struct MoveObj *o, s32 tm)

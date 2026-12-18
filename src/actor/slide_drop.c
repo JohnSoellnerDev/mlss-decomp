@@ -86,7 +86,7 @@ void obj_wait_child_then_place(struct Actor *obj)
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         if (obj->paramA8 == 0)
             set_slot_value(0x11B, -1);
         else
@@ -257,7 +257,7 @@ void actor_wait_child_then_move(struct Actor *obj)
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x166;
         obj->motionStart = grandchild;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))actor_setup_part_wait;
     }
 }
@@ -412,7 +412,7 @@ void actor_drop_to_ground(struct Actor *obj)
     ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
     obj->motionSpeed = 0x199;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->timer = 0;
     obj->state = (void (*)(struct Actor *))actor_start_countdown;
     if (obj->paramA8 == 0)
@@ -666,7 +666,7 @@ void actor_land_and_move(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->timer = 20;
         obj->state = (void (*)(struct Actor *))actor_wait_index_action4;
         /* both aim modes use the same sound */
@@ -706,7 +706,7 @@ void actor_start_motion_wait(struct Actor *obj)
             obj->motionStart = 0;
             obj->targetZ = obj->baseZ;
             ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj_list_push_default((struct SpriteObj *)obj);
             obj->handler58 = 0;
             obj->timer = 15;

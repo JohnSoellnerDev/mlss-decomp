@@ -597,7 +597,7 @@ void move_between_poses(struct Actor *body)
     *((u8 *)body + 0x79) |= 0x20;
     body->motionSpeed = 0x600;
     body->motionStart = 0;
-    start_motion((struct MotionObj *)body);
+    start_motion(body);
     sprite_set_action((struct SpriteObj *)body, 0xF, 0, 0);
     body->state = (void (*))(u32)(void *)start_timed_motion_if_free;
 }
@@ -874,7 +874,7 @@ void counter_then_begin_motion(struct Actor *body)
             body->flags = flags;
             body->motionSpeed = 0x400;
             body->motionStart = spriteState;
-            start_motion((struct MotionObj *)body);
+            start_motion(body);
             body->dy = data->body.baseZ + 0x680;
             body->dh = spriteState;
             body->state = (void (*))(u32)(void *)fall_step_then_remove;

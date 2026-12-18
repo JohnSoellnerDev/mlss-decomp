@@ -41,7 +41,7 @@ void obj_active_move_to_owner(struct Actor *obj)
         *flags |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))glide_obj_index_wait_action4;
         set_slot_value(0x81, -1);
     }
@@ -149,7 +149,7 @@ void obj_respawn_child_7_move(struct Actor *obj)
         *flagsp |= ACTOR_FLAG_ABS_TARGET;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_wait_finish_child;
     }
 }
@@ -305,7 +305,7 @@ void obj_active_move_to_owner_action_d(struct Actor *obj)
         *flags |= MOTION_TARGET_ABSOLUTE;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_index_wait_slot_then_state;
         set_slot_value(0x81, -1);
     }
@@ -517,7 +517,7 @@ void obj_motion_to_owner_800(struct Actor *obj)
     *flags |= MOTION_TARGET_ABSOLUTE;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->state = (void (*)(struct Actor *))obj_init_timer_14;
 }
 
@@ -636,7 +636,7 @@ void obj_active_motion_14c(struct Actor *obj)
         *flags |= MOTION_TARGET_ABSOLUTE;
         obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = (void (*)(struct Actor *))obj_wait_slots_action;
         if (obj->paramA0 == 0)
         {
@@ -741,7 +741,7 @@ void obj_motion_init_600(struct Actor *obj)
     *flags |= ACTOR_FLAG_ABS_TARGET;
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);
     obj->state = obj_track_child_timer;
 }
@@ -765,7 +765,7 @@ void obj_child_timer_finish(struct Actor *obj)
         obj->anim = 0;
         if (partObj->part->hp == 0)
         {
-            obj_stop((struct Actor *)partObj);
+            obj_stop(partObj);
             obj_release((struct PoolObj *)obj->child);
             obj_release((struct PoolObj *)obj);
         }
@@ -778,7 +778,7 @@ void obj_child_timer_finish(struct Actor *obj)
             *flags |= ACTOR_FLAG_ABS_TARGET;
             obj->motionSpeed = 0x600;
             obj->motionStart = 0;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             obj->state = obj_track_child_then_finish;
         }
     }
@@ -1031,7 +1031,7 @@ void obj_active_motion_14c_b(struct Actor *obj)
         *flags |= 0x20;
         obj->motionSpeed = 0x14C;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = obj_index_wait_idle_action0;
     }
 }

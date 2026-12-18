@@ -79,7 +79,7 @@ void finish_child_and_move(struct Actor *obj)
         ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         ((struct PoseFacingBits *)&obj->sprite->mirror)->mirrored = 0;
@@ -123,7 +123,7 @@ void spawn_child_4059(struct Actor *obj)
         ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
-        start_motion((struct MotionObj *)shot);
+        start_motion(shot);
         shot->anim = (const u8 *)(s32)obj->anim;
         obj_list_push_arg((struct SpriteObj *)shot, 0);
         shot->state = (void (*)(struct Actor *))(void (*)(struct Actor *))remove_if_no_index;
@@ -164,7 +164,7 @@ void spawn_child_4059_b(struct Actor *obj)
         ((struct Flags79Bits *)&child->flags)->bit5 = 1;
         child->motionSpeed = 0x300;
         child->motionStart = 0;
-        start_motion((struct MotionObj *)child);
+        start_motion(child);
         child->anim = (const u8 *)(s32)obj->anim;
         obj_list_push_arg((struct SpriteObj *)child, 0);
         child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))remove_if_no_index;
@@ -192,7 +192,7 @@ void release_then_move(struct Actor *obj)
             ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
             obj->motionSpeed = 0x600;
             obj->motionStart = index;
-            start_motion((struct MotionObj *)obj);
+            start_motion(obj);
             sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
             obj->sprite->flags.bits.mode = 0;
             obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
@@ -316,7 +316,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
-        start_motion((struct MotionObj *)shot);
+        start_motion(shot);
 
         shot->anim = obj->anim;
         obj_list_push_arg((struct SpriteObj *)shot, 0);
@@ -365,7 +365,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
         shot->motionSpeed = 0x400;
         shot->motionStart = 0;
-        start_motion((struct MotionObj *)shot);
+        start_motion(shot);
 
         shot->anim = obj->anim;
         obj_list_push_arg((struct SpriteObj *)shot, 0);
@@ -415,7 +415,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
-        start_motion((struct MotionObj *)shot);
+        start_motion(shot);
 
         shot->anim = obj->anim;
         obj_list_push_arg((struct SpriteObj *)shot, 0);
@@ -465,7 +465,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         ((struct Flags79Bits *)&shot->flags)->bit5 = 1;
         shot->motionSpeed = 0x300;
         shot->motionStart = 0;
-        start_motion((struct MotionObj *)shot);
+        start_motion(shot);
 
         shot->anim = obj->anim;
         obj_list_push_arg((struct SpriteObj *)shot, 0);
@@ -889,7 +889,7 @@ void wait_then_start_motion(struct Actor *obj)
         ((struct Flags79Bits *)&obj->flags)->bit5 = 1;
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
-        start_motion((struct MotionObj *)obj);
+        start_motion(obj);
         obj->state = save_offset_from_base;
     }
 }
@@ -1315,7 +1315,7 @@ void wait_then_remove_part(struct Actor *obj)
     obj->timer = timer - 1;
     if ((s16)timer <= 0)
     {
-        v = (s32)(struct Actor *)obj->part->body.child;
+        v = (s32)obj->part->body.child;
         if (v == 0)
             obj->part->body.timer = v;
         sound_stop_song(0x5E);
@@ -1404,7 +1404,7 @@ void place_effect_and_remove(struct Actor *shot)
     if (shot->motionLeft == 0)
     {
         set_slot_value(0xAD, -1);
-        effect_spawn_at(0xC4B, shot->posX / 0x100, shot->posY / 0x100, shot->posZ / 0x100, (struct Actor *)shot);
+        effect_spawn_at(0xC4B, shot->posX / 0x100, shot->posY / 0x100, shot->posZ / 0x100, shot);
         obj_release((struct PoolObj *)shot);
     }
 }
@@ -1628,7 +1628,7 @@ void move_to_owner_base_3000(struct Actor *obj)
     *flags |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     set_slot_value(0x81, -1);
     ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
@@ -1694,7 +1694,7 @@ void start_move_to_owner(struct Actor *obj)
     *(u8 *)&obj->flags |= 0x20;
     obj->motionSpeed = 0x200; /* travel speed */
     obj->motionStart = 0;     /* travel start */
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
     obj->state = begin_motion_wait_b;
 }
@@ -1861,7 +1861,7 @@ void start_move_to_owner_b(struct Actor *obj)
     *flags |= 0x20;
     obj->motionSpeed = 0x200;
     obj->motionStart = 0;
-    start_motion((struct MotionObj *)obj);
+    start_motion(obj);
     obj->timer = 0xA;
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     ((struct PoseFlagBits *)&obj->sprite->flags.byte)->mode = 0;
