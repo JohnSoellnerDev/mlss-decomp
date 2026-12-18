@@ -46,7 +46,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         if (obj->param9C == 0)
         {
             set_slot_value(0x113, -1);
-            shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+            shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0xA, obj->sprite->mirror.bits.flip, 1);
             ((struct PoseScale *)shot->sprite)->scaleX = 0x80;
             ((struct PoseScale *)shot->sprite)->scaleY = 0x80;
@@ -61,7 +61,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         else
         {
             set_slot_value(0x114, -1);
-            shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+            shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
             ((struct PoseScale *)shot->sprite)->scaleX = 0x100;
             ((struct PoseScale *)shot->sprite)->scaleY = 0x100;
@@ -111,7 +111,7 @@ void obj_slide_step_then_cull(struct Actor *obj)
     if (xPixels < 0)
         xPixels += 0xFF;
     if ((xPixels >> 8) < -0x20)
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
 }
 
 /*
@@ -133,7 +133,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 7, 0, 0);
-        shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
+        shot = obj_spawn(obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
                          obj->baseZ / 0x100 + 0xF, obj->sprite->mirror.bits.flip, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 0x20);
@@ -199,7 +199,7 @@ void obj_update_position_timer(struct Actor *shot)
     shot->timer++;
     if (shot->posZ <= 0)
     {
-        obj_release((struct PoolObj *)shot);
+        obj_release(shot);
     }
 }
 
@@ -315,7 +315,7 @@ void obj_move_xh_then_cull(struct Actor *obj)
     obj->posZ -= 0x380;
     if (obj->posZ <= 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -376,7 +376,7 @@ void parts_obj_fall_step(struct Actor *obj)
             return;
         }
     }
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Last state of a placed sprite: spawns effect 0x1081 at its base point (the base is 8.8 fixed point, so
@@ -384,7 +384,7 @@ void parts_obj_fall_step(struct Actor *obj)
 void obj_place_sprite_and_finish(struct Actor *obj)
 {
     effect_spawn_at(0x1081, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Final state of a parts object: clears its state so the object's update does nothing further. */
@@ -515,7 +515,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         }
         obj->sprite->flags.bits.mode = 1;
         obj->timer = 0;
-        shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        shot = obj_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -663,7 +663,7 @@ void obj_wait_then_slide_and_finish(struct Actor *obj)
         if (obj->posX > obj->targetX)
         {
             obj->part->body.timer = 1;
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
         }
     }
 }
@@ -738,7 +738,7 @@ void obj_glide_step_finish(struct Actor *obj)
     if (obj->posX > obj->targetX)
     {
         obj->part->body.timer = 1;
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -749,7 +749,7 @@ void obj_wait_flag_then_cull(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj->part->body.timer = 1;
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -894,7 +894,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     if ((s16)--obj->timer > 0)
         return;
     sprite_set_action(obj, 4, 0, 0);
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40DC, (obj->owner)->part->targetX / 256 + 0x30, (obj->owner)->part->targetY / 256,
+    child = obj_spawn(obj->part, 0x40DC, (obj->owner)->part->targetX / 256 + 0x30, (obj->owner)->part->targetY / 256,
                       obj->baseZ / 256 + 0x48, obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x40);
@@ -921,7 +921,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
 
     if ((s16)--obj->timer > 0)
         return;
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40DD, (obj->owner)->part->targetX / 256, (obj->owner)->part->targetY / 256 + 2,
+    child = obj_spawn(obj->part, 0x40DD, (obj->owner)->part->targetX / 256, (obj->owner)->part->targetY / 256 + 2,
                       obj->baseZ / 256, obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     obj_child_flags(obj, child, 0x20);
@@ -964,7 +964,7 @@ u32 obj_lookup_place_cull(struct Actor *obj)
     if (contact == 0)
     {
         effect_spawn_at(0xF24, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         obj->state = (void (*)(struct Actor *))obj_pose_active_finish;
     }
     return contact;
@@ -975,7 +975,7 @@ void obj_pose_active_finish(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1029,7 +1029,7 @@ void obj_move_place_cull(struct Actor *obj)
     if (height <= 2047)
     {
         effect_spawn_at(0xF08, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1103,7 +1103,7 @@ void obj_place_sprite_finish_b(struct Actor *obj)
 {
     set_slot_value(0xAD, -1);
     effect_spawn_at(0xEFF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Chain step: once the object is no longer busy, plays animation action 2 and moves to obj_active_place_wait. */

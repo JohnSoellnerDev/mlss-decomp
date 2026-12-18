@@ -156,7 +156,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             sprite_set_action(obj, 0x16, 0, 0);
             effect_spawn_at(EFFECT_SHOT_FIRE, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
             /* the shot leaves from the actor's mouth, facing the way the pose faces */
-            shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
+            shot = obj_spawn(obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
                              obj->baseZ / 256 + 11, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             obj->child = shot;
             ((struct Flags78Bits *)&shot->flags78)->kind = 2;
@@ -216,7 +216,7 @@ void actor_random_partner_link(struct Actor *obj)
         if (((struct HeroModeBits *)((u8 *)baseB + 0x76))->mode != HERO_MODE_ON_FIELD
             && modeA->mode != HERO_MODE_ON_FIELD)
         {
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
             return;
         }
     } while (anyOnField == 0);
@@ -274,7 +274,7 @@ void actor_linear_wave_step(struct Actor *obj)
     }
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -287,7 +287,7 @@ u32 actor_vanish_if_slot_missing(struct Actor *obj, u32 slot)
     if (status == 0)
     {
         effect_spawn_at(0x1DF8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         return 0;
     }
     return status;
@@ -299,7 +299,7 @@ u32 actor_link_and_release(struct Actor *obj, struct PartnerObj *other)
 {
     effect_spawn_at(0x1E01, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     partner_link_update((struct PartnerObj *)obj, other, 0xFF);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
     return 0;
 }
 
@@ -1714,7 +1714,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         effect_spawn_at(0x1EC0, (obj->owner)->part->targetX / 0x100, (obj->owner)->part->targetY / 0x100,
                         (obj->owner)->part->targetH / 0x100, obj);
         /* pose->unk11 bit 6 is passed on as the spawn's facing */
-        companion = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4111, (obj->owner)->part->targetX / 0x100,
+        companion = obj_spawn(obj->part, 0x4111, (obj->owner)->part->targetX / 0x100,
                               (obj->owner)->part->targetY / 0x100, (obj->owner)->part->targetH / 0x100,
                               ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = companion;
@@ -1748,7 +1748,7 @@ void obj_finish_if_active(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -2034,7 +2034,7 @@ void obj_spawn_child_4115(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4115, (struct PoolObj *)0);
+    child = obj_spawn_linked(obj, 0x4115, (struct Actor *)0);
     *(u8 *)&child->flags |= 1;
     *(u8 *)&child->flags |= 8;
     child->drawDepth = obj->drawDepth + 1;
@@ -2049,7 +2049,7 @@ void obj_spawn_child_4113(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4113, (struct PoolObj *)0);
+    child = obj_spawn_linked(obj, 0x4113, (struct Actor *)0);
     *(u8 *)&child->flags |= 1;
     *(u8 *)&child->flags |= 8;
     child->drawDepth = obj->drawDepth + 1;

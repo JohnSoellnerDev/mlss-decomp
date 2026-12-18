@@ -46,7 +46,7 @@ void obj_spawn_part_start(struct Actor *obj)
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
+    child = obj_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100,
                       obj->posZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, one = 1);
     if (obj->child != NULL)
     {
@@ -143,7 +143,7 @@ void part_arc_move(struct Actor *obj)
         set_slot_value(0x7C, -1);
         if (base_to_px(obj->posX) < -0x20)
         {
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
         }
         else
         {
@@ -181,7 +181,7 @@ u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
     y = base_to_px(obj->baseY);
     h = base_to_px(obj->baseZ);
     effect_spawn_at(id, x, y, h, obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
     return 0;
 }
 
@@ -338,8 +338,8 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         u8 *flagsPtr;
-        obj->targetX = ((struct ActorPart *)obj->owner->part)->targetX + 0x3800;
-        obj->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+        obj->targetX = (obj->owner->part)->targetX + 0x3800;
+        obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
         flagsPtr = &obj->flags;
         *flagsPtr |= 0x20;
@@ -363,8 +363,8 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         u8 *flags;
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = ((struct ActorPart *)obj->owner->part)->targetX + 0x1600;
-        obj->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+        obj->targetX = (obj->owner->part)->targetX + 0x1600;
+        obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags;
         *flags |= 0x20; /* target is absolute, not relative to the current position */
@@ -399,8 +399,8 @@ void obj_follow_owner_step(struct Actor *obj)
 
             sprite_set_action(obj, 5, 0, 0);
             obj->targetZ = obj->param9C;
-            obj->targetX = ((struct ActorPart *)obj->owner->part)->targetX;
-            obj->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+            obj->targetX = (obj->owner->part)->targetX;
+            obj->targetY = (obj->owner->part)->targetY;
             obj->dx = base_to_px(obj->baseX);
             obj->dy = base_to_px(obj->baseY);
             obj->dh = base_to_px(obj->baseZ);
@@ -432,8 +432,8 @@ void obj_follow_owner_step(struct Actor *obj)
             u8 *flagsPtr;
 
             rnd = mt19937_next();
-            obj->targetX = ((struct ActorPart *)obj->owner->part)->targetX + 0x2600 + ((rnd & 0x1D) << 8);
-            obj->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+            obj->targetX = (obj->owner->part)->targetX + 0x2600 + ((rnd & 0x1D) << 8);
+            obj->targetY = (obj->owner->part)->targetY;
             obj->targetZ = obj->baseZ;
             flagsPtr = &obj->flags;
             *flagsPtr |= 0x20;
@@ -447,8 +447,8 @@ void obj_follow_owner_step(struct Actor *obj)
 
 static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart *ownerData, u32 kind, s32 sp8)
 {
-    struct ActorPart *part = (struct ActorPart *)obj->part;
-    return (struct Actor *)obj_spawn((struct PoolObj *)part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
+    struct ActorPart *part = obj->part;
+    return obj_spawn(part, kind, base_to_px(ownerData->targetX), base_to_px(ownerData->targetY),
                      base_to_px(ownerData->targetH), ((u32)obj->sprite->mirror.byte << 25) >> 31, sp8);
 }
 
@@ -490,7 +490,7 @@ void part_arc_land_spawn(struct Actor *obj)
             }
             owner = obj->owner;
             owner->state = actor_landing_idle;
-            ownerData = (struct ActorPart *)owner->part;
+            ownerData = owner->part;
             ownerAltMode = (ownerData->unk11E & 3) != 0;
             variant = obj->targetX;
             switch (variant)
@@ -651,7 +651,7 @@ void obj_timer_remove(struct Actor *obj)
     obj->timer--;
     if ((s16)obj->timer <= 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -685,8 +685,8 @@ void obj_restart_follow(struct Actor *obj)
     if (index == 0)
     {
         u8 *flags;
-        obj->targetX = ((struct ActorPart *)obj->owner->part)->targetX + 0x1600;
-        obj->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+        obj->targetX = (obj->owner->part)->targetX + 0x1600;
+        obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags;
         *flags |= 0x20;
@@ -703,7 +703,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
     obj->paramA0 = 2;
-    if (((struct ActorPart *)obj->owner->part)->slot == -1)
+    if ((obj->owner->part)->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -720,7 +720,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->paramA0 = 1;
-    if (((struct ActorPart *)obj->owner->part)->slot == -1)
+    if ((obj->owner->part)->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -737,7 +737,7 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->paramA0 = 0;
-    if (((struct ActorPart *)obj->owner->part)->slot == -1)
+    if ((obj->owner->part)->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -805,7 +805,7 @@ void obj_spawn_arc_child(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -819,8 +819,8 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->timer = 0;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
-        child->targetX = ((struct ActorPart *)obj->owner->part)->targetX + 0x3600;
-        child->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+        child->targetX = (obj->owner->part)->targetX + 0x3600;
+        child->targetY = (obj->owner->part)->targetY;
         child->targetZ = child->baseZ;
         child->dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
@@ -875,7 +875,7 @@ void obj_child_arc_land(struct Actor *obj)
     if (base_to_px(obj->posZ) <= 8)
     {
         obj->posZ = 8;
-        obj->posY = ((struct ActorPart *)obj->owner->part)->targetY + 2;
+        obj->posY = (obj->owner->part)->targetY + 2;
         effect = 0x10A5;
         px = base_to_px(obj->baseX);
         py = base_to_px(obj->baseY);
@@ -909,8 +909,8 @@ void obj_wait_free_action5(struct Actor *obj)
     {
         u8 *flags;
         sprite_set_action(obj, 5, 0, 0);
-        obj->targetX = ((struct ActorPart *)obj->owner->part)->targetX + 0x3800;
-        obj->targetY = ((struct ActorPart *)obj->owner->part)->targetY;
+        obj->targetX = (obj->owner->part)->targetX + 0x3800;
+        obj->targetY = (obj->owner->part)->targetY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags;
         *flags |= 0x20;
@@ -935,8 +935,8 @@ void obj_spawn_child_append(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        data = (struct ActorPart *)obj->part;
-        spawned = (struct Actor *)obj_spawn((struct PoolObj *)data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        data = obj->part;
+        spawned = obj_spawn(data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseZ / 0x100 + 4, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
@@ -1040,7 +1040,7 @@ void obj_drift_left_child(struct Actor *obj)
     oldX = x >> 8;
     if (oldX <= -0x20)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1061,7 +1061,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
 {
     u32 result;
-    if (other != ((struct ActorPart *)other->part)->body.child)
+    if (other != (other->part)->body.child)
     {
         result = 1;
     }
@@ -1090,7 +1090,7 @@ void obj_drift_by_target_x(struct Actor *obj)
     }
     if ((x >> 8) < -0x20)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1155,7 +1155,7 @@ void obj_fall_and_remove(struct Actor *obj)
             return;
         }
     }
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Spawns effect 0x10BE at the object's base position (in pixels), owned by the object, then
@@ -1168,7 +1168,7 @@ void obj_place_sprite_and_remove(struct Actor *obj)
     s32 h = base_to_px(obj->baseZ);
 
     effect_spawn_at(effect, x, y, h, obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 void obj_dx_timer_then_action7(struct Actor *obj)
@@ -1189,7 +1189,7 @@ void obj_dx_timer_then_action7(struct Actor *obj)
 /* State handler that releases the object (obj_release); set by obj_owner_check_place once the owner is gone. */
 void obj_remove_callback(struct Actor *obj)
 {
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Waits until the world is free (is_state_busy() is 0), then starts the ready action (2) and moves

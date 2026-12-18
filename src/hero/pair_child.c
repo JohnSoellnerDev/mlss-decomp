@@ -74,7 +74,7 @@ void hero_a_spawn_child(struct Actor *body)
             sprite_set_action(body_a, 0, 0x2036, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_a, 0x208A, (struct PoolObj *)0);
+        child = obj_spawn_linked(body_a, 0x208A, (struct Actor *)0);
         ((struct HeroChildFlagBits *)&child->flags)->bit0 = 1;
         ((struct HeroChildFlagBits *)&child->flags)->bit2 = 1;
         child->sprite->unkE = body_a->sprite->unkE + 3;
@@ -243,7 +243,7 @@ after_zero:
         if (a->paramA0 > 0)
         {
             b->paramA4 = 0;
-            obj_release((struct PoolObj *)a->child);
+            obj_release(a->child);
             if (HERO_MODE_ACTIVE(a->mode))
                 a->state = (void (*)(struct Actor *))hero_a_spawn_linked_child;
         }
@@ -429,7 +429,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
     if ((body_b->flags & 0x20) != 0)
     {
         set_slot_value(0x55, -1);
-        ((struct HeroCcBits *)&body_b->cc)->low = 0;
+        body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
         body_b->count++;
@@ -540,7 +540,7 @@ void hero_a_spawn_linked_child(struct Actor *body)
 
     ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
     body_a->paramA0 = body_a->paramA0 - 1;
-    child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_a, 0, (struct PoolObj *)0);
+    child = obj_spawn_linked(body_a, 0, (struct Actor *)0);
     /* drawn right above hero A, 14 px ahead and 16 px up */
     child->drawDepth = body_a->drawDepth + 1;
     child->posX += 0xE00;
@@ -825,7 +825,7 @@ void hero_b_partner_link_fx(struct Actor *body)
     {
         ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 0;
         set_slot_value(0x63, -1); /* plays sound 0x63 */
-        ((struct HeroCcBits *)&hero_b->body.cc)->low = 0;
+        hero_b->body.cc.bits.low = 0;
         hero_b->body.scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
         body_b->count++;
@@ -1118,13 +1118,13 @@ void hero_a_release_body_cf9f4(struct Actor *body)
         return;
 
     set_slot_value(0x63, -1);
-    ((struct HeroCcBits *)&body->cc)->low = 0x28;
+    body->cc.bits.low = 0x28;
     body->scale = 0x100;
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
     body->count++;
     if (partner->part->hp > 0 || (partner->part->unk111 & 2))
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY, 0, partner);
-    obj_release((struct PoolObj *)body);
+    obj_release(body);
     if (body_a->child != 0)
         return;
     if (body_a->paramA0 > 0)
@@ -1218,7 +1218,7 @@ void hero_body_blend_to_a(struct Actor *body)
     }
     if (body != node)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
         body = node;
     }
     else
@@ -1359,7 +1359,7 @@ void hero_a_spawn_child_counted(struct Actor *body)
     {
         set_slot_value(0x9C, -1);
         body_a->paramA0 = body_a->paramA0 - 1;
-        spawned = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_a, 0x208A, (struct PoolObj *)0);
+        spawned = obj_spawn_linked(body_a, 0x208A, (struct Actor *)0);
         spawned->posX += 0xE00;
         spawned->posZ += 0x1000;
         ((struct HeroChildFlagBits *)&spawned->flags)->bit0 = 0;
@@ -1566,7 +1566,7 @@ void hero_a_child_finish_place(struct Actor *body)
             sprite_set_action(body_b, 0, 0x204D, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
-        obj_release((struct PoolObj *)body_a->child);
+        obj_release(body_a->child);
         if (HERO_MODE_ACTIVE(body_a->child->mode))
         {
             s32 x = (body_a->baseX / 256) + body_a->ofsX;
@@ -1711,7 +1711,7 @@ void hero_a_child_link_partner_fx(struct Actor *body)
     {
         ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 0;
         set_slot_value(0x55, -1);
-        ((struct HeroCcBits *)&(body_a->child)->cc)->low = 0x46;
+        (body_a->child)->cc.bits.low = 0x46;
         (body_a->child)->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_a->child, (struct PartnerObj *)partner, 0, 0, 0x0413438C);
         (body_a->child)->count = (body_a->child)->count + 1;
@@ -1928,7 +1928,7 @@ after_zero:
         return;
 
     set_slot_value(0x63, -1);
-    ((struct HeroCcBits *)&body->cc)->low = 0x28;
+    body->cc.bits.low = 0x28;
     body->scale = 0x100;
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
     body->count++;
@@ -2554,7 +2554,7 @@ void body_link_partner_fx_slot55(struct Actor *body)
     {
         ((struct DataConnectBits *)&target->part->unk111)->connect = 0;
         set_slot_value(0x55, -1);
-        ((struct CcBits *)&body->cc)->lo7 = 0x19;
+        body->cc.bits.low = 0x19;
         body->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, 0x0423448C);
         body->count++;
@@ -2843,7 +2843,7 @@ void body_link_partner_fx_slot9d(struct Actor *body)
     {
         ((struct DataConnectBits *)&partner->part->unk111)->connect = 0;
         set_slot_value(0x9D, -1);
-        ((struct CcBits *)&body->cc)->lo7 = 0x5F;
+        body->cc.bits.low = 0x5F;
         body->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0423458C);
         body->count++;
@@ -2942,13 +2942,13 @@ void body_link_partner_fx_slot9d(struct Actor *body)
 /* Releases a body object once it has finished (tail-calls obj_release). */
 void body_finish_object(struct Actor *body)
 {
-    obj_release((struct PoolObj *)body);
+    obj_release(body);
 }
 
 /* Releases the child object of hero A (the state hero A's step sets when its child should go). */
 void hero_a_child_remove(void)
 {
-    obj_release((struct PoolObj *)gWorld->slots[HERO_SLOT_A]->body.child);
+    obj_release(gWorld->slots[HERO_SLOT_A]->body.child);
 }
 
 /* Advances the body's motion. Once that motion has finished (flags bit 5), clears the body's state so
@@ -3009,7 +3009,7 @@ void hero_b_finish_child_anim9(struct Actor *body)
 
     if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        obj_release((struct PoolObj *)body_a->child);
+        obj_release(body_a->child);
         set_slot_value(0x38, -1);
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {
@@ -3030,7 +3030,7 @@ void hero_b_finish_child_anim9_alt(struct Actor *body)
 
     if ((body_b->sprite->flags.byte & HERO_SPRITE_ANIM_DONE) != 0)
     {
-        obj_release((struct PoolObj *)body_a->child);
+        obj_release(body_a->child);
         set_slot_value(0x38, -1);
         if (HERO_MODE_ACTIVE(hero_b->body.mode))
         {

@@ -165,7 +165,7 @@ void owner_release(u8 *owner, u32 mode)
         {
             do
             {
-                obj_release((struct PoolObj *)obj);
+                obj_release((struct Actor *)obj);
                 obj = *(u8 **)obj;
             } while (obj != NULL);
         }

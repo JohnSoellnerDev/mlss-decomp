@@ -34,8 +34,8 @@ void obj_spawn_child_412b(struct Actor *obj)
     busy = is_state_busy();
     if (busy == 0)
     {
-        part = (struct ActorPart *)obj->part;
-        child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
+        part = obj->part;
+        child = obj_spawn(part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct ObjFlags79Bit0 *)child)->bit0 = 1;
@@ -158,7 +158,7 @@ void actor_start_pair(struct Actor *obj)
         {
             sprite_set_action(obj, 5, 0, 0);
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
-            shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+            shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             (obj->child)->child = shot;
             ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -175,7 +175,7 @@ void actor_start_pair(struct Actor *obj)
         {
             sprite_set_action(obj, 8, 0, 0);
             effect_spawn_at(0x1C7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-            shot = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
+            shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             (obj->child)->child = shot;
             ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -211,7 +211,7 @@ void sprite_drop_left(struct Actor *obj)
         }
     }
     if (obj->posX / 0x100 <= -0x20)
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
 }
 
 /* Moves the sprite 0x233 (8.8 fixed point) to the left each frame, and releases it once its
@@ -222,7 +222,7 @@ void sprite_slide_left(struct Actor *obj)
 
     obj->posX = x;
     if (x / 0x100 <= -0x20)
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
 }
 
 /* While the timer is 0, slides the object left by 0x200 a frame (posX is 8.8 fixed point). Once its
@@ -362,7 +362,7 @@ void part_drift_right(struct Actor *obj)
 
     obj->posX = newX;
     if (newX / 0x100 > 0xFF)
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
 }
 
 /* While the pose's flag 8 is set, counts the actor's timer down. When it runs out, plays action 0xD (or 0x10 if paramA8 is set) and moves to obj_timer_wave_state. */

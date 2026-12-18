@@ -168,15 +168,15 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     obj->paramA0 = slot->off10;
     /* low 15 bits, sign-extended */
     obj->paramA4 = ((s32)(slot->unk12 << 17)) >> 17;
-    held = obj->cc & 0x80;
+    held = obj->cc.byte & 0x80;
     if (held != 0)
     {
-        ((struct LinkBitsCC *)&obj->cc)->bit7 = 0;
+        obj->cc.bits.bit7 = 0;
     }
     else
     {
         obj->unkC8 = held;
-        ((struct LinkBitsCC *)&obj->cc)->low7 = 0;
+        obj->cc.bits.low = 0;
         obj->scale = held;
     }
     copy_obj_mode_to_world((struct Owner *)obj);
@@ -216,15 +216,15 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     obj->paramA0 = ent->off10;
     /* low 15 bits, sign-extended */
     obj->paramA4 = ((s32)(ent->unk12 << 17)) >> 17;
-    heldCC = obj->cc & 0x80;
+    heldCC = obj->cc.byte & 0x80;
     if (heldCC != 0)
     {
-        ((struct LinkBitsCC *)&obj->cc)->bit7 = 0;
+        obj->cc.bits.bit7 = 0;
     }
     else
     {
         obj->unkC8 = heldCC;
-        ((struct LinkBitsCC *)&obj->cc)->low7 = 0;
+        obj->cc.bits.low = 0;
         obj->scale = heldCC;
     }
     run_sequence_of_obj(obj);
@@ -441,7 +441,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     const u16 *header;
     struct Sprite *followerPose;
 
-    follower = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
+    follower = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     header = &((const u16 *)gOffsetRows)[row];
     ((struct HalfBit6 *)&follower->mode)->bit6 = 1;
     follower->boxMinX = header[0];
@@ -492,7 +492,7 @@ void effect_follow(struct Actor *obj)
     pose = obj->child->sprite;
     if (pose == NULL || pose->anim != obj->motionSpeed || (pose->flags.byte & POSE_FREE) != 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         return;
     }
     cur = (struct Rec *)gWorld->layers;
@@ -500,7 +500,7 @@ void effect_follow(struct Actor *obj)
     {
         if (cur == NULL)
         {
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
             return;
         }
         if (cur != (struct Rec *)obj && cur->state != NULL)
@@ -2259,7 +2259,7 @@ void spawn_pose_child(struct Actor *obj)
 
     /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
        pose's mirror bit (flags11 bit 6). */
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
+    child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseZ / 0x100 + 0xE, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -2532,7 +2532,7 @@ void spawn_child_with_offsets(struct Actor *obj)
                 spriteType--;
         }
         val = spriteType;
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0xD, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -2601,7 +2601,7 @@ void offset_and_move_child(struct Actor *obj)
         spawner->anim = (const u8 *)(s32)obj->anim;
         sprite_set_action(spawner, 6, 0, 0);
         obj->anim = 0;
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -3063,7 +3063,7 @@ void height_step_finish(struct Actor *obj)
         {
             obj_stop(partner);
         }
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -3347,11 +3347,11 @@ void fly_step_cull(struct Actor *obj)
     offset_three_words_camera(&camPos[0], &camPos[1], &camPos[2], 0);
     if (camPos[1] > 0x110)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
     else if (camPos[0] < -16)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -3385,7 +3385,7 @@ void slide_left_cull(struct Actor *obj)
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 

@@ -380,7 +380,7 @@ void sprite_frame_update(void)
                     ring->actor.spr->y += step[1];
                     for (child = ring->actor.link30; child != NULL; child = child->link30)
                     {
-                        if (child->flags79 & 8)
+                        if (child->flags & 8)
                         {
                             child->spr->x += step[0];
                             child->spr->y += step[1];
@@ -585,61 +585,11 @@ struct RecFlags13
     u8 rest : 4;
 };
 
-struct PoolObj
-{
-    struct PoolObj *next; /* in gWorld->list78, the live objects */
-    void *unk4;           /* partner object pointing back here; both links are cleared on release */
-    struct PoolRecord *record;
-    void *buffer;         /* chain of struct SpriteNode, given back on release */
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 filler1C[0x28 - 0x1C];
-    struct PoolObj *ring;    /* owner (obj_spawn's tmpl); the owner's own object sits at ring + 8 */
-    u32 unk2C;
-    struct PoolObj *sibling; /* next object of the same owner, chained from the owner's object */
-    struct OamNode *oamStart;
-    s32 posX;
-    s32 posY;
-    s32 posZ;
-    u8 filler44[0x4C - 0x44];
-    u32 unk4C;
-    u8 filler50[0x54 - 0x50];
-    u32 unk54;
-    u8 filler58[0x68 - 0x58];
-    u32 link68; /* callback run with the object when it is released (0: none) */
-    u32 unk6C;
-    u8 filler70[0x76 - 0x70];
-    u8 flags76;
-    u8 filler77;
-    u8 frame78;
-    u8 flags79; /* 8: released together with its owner's object */
-    u8 filler7A[0x7C - 0x7A];
-    u16 unk7C;
-    u8 filler7E[0x90 - 0x7E];
-    u16 unk90;
-    u8 filler92[0x9C - 0x92];
-    u32 unk9C;
-    u32 unkA0;
-    u32 unkA4;
-    u32 unkA8;
-    u8 fillerAC[0xC5 - 0xAC];
-    u8 unkC5; /* height of its top above posZ (s8): number popups and markers are raised by it */
-    u8 fillerC6;
-    s8 biasX;
-    u16 unkC8;   /* unkC8-unkCC: copied from the owner's object by obj_spawn */
-    u16 unkCA;
-    u8 unkCC : 7;
-    u8 bitCC7 : 1;
-    u8 fillerCD[0xD0 - 0xCD];
-};
-
-
-/* gWorkBuf + OBJ_POOL_OFFSET: the pool of OBJ_POOL_COUNT struct PoolObj slots obj_spawn takes from */
+/* gWorkBuf + OBJ_POOL_OFFSET: the pool of OBJ_POOL_COUNT struct Actor slots obj_spawn takes from */
 #define OBJ_POOL_OFFSET 0x1000
 #define OBJ_POOL_COUNT 16
 
-/* gWorkBuf + OBJ_FIXED_OFFSET: the 8 struct PoolObj slots scripts take by number (OBJ_FIXED_FIRST to
+/* gWorkBuf + OBJ_FIXED_OFFSET: the 8 struct Actor slots scripts take by number (OBJ_FIXED_FIRST to
    OBJ_FIXED_LAST), right before the spawn pool */
 #define OBJ_FIXED_OFFSET 0x980
 #define OBJ_FIXED_FIRST 8
@@ -679,7 +629,7 @@ struct SpriteWorld
     struct TaskNode *list4C;
     u8 unk50[0x58 - 0x50];
     struct SlotHead *slots[8];
-    struct PoolObj *list78;
+    struct Actor *list78;
     u8 unk7C[0x1C0 - 0x7C];
     u32 frames[8];
     u8 unk1E0[0x220 - 0x1E0];
@@ -707,7 +657,7 @@ struct SlotHead
     struct SlotMove *move;
 };
 
-/* The mode byte of an actor (Actor.mode, PoolObj.flags76): its mode in bits 1-2
+/* The mode byte of an actor (Actor.mode): its mode in bits 1-2
    (2 and 4 are counted in gWorld), its kind in bits 3-5. */
 struct StateBits
 {
@@ -997,8 +947,8 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             u32 kind;
             u32 pick;
 
-            h->link8 = (struct PoolObj *)gWorld->layers;
-            ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
+            h->link8 = gWorld->layers;
+            ((struct SpriteWorld *)gWorld)->list78 = (struct Actor *)&h->link8;
             ((struct PartSlotBits7E *)&h->state)->mode = 1;
             obj_setup_load((struct Sprite *)obj, *setup);
             obj_load_record((struct Sprite *)obj, 0, -1, NULL, 0);
@@ -1046,8 +996,8 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
     }
     else
     {
-        h->link8 = (struct PoolObj *)gWorld->layers;
-        ((struct SpriteWorld *)gWorld)->list78 = (struct PoolObj *)&h->link8;
+        h->link8 = gWorld->layers;
+        ((struct SpriteWorld *)gWorld)->list78 = (struct Actor *)&h->link8;
         entry = (u8 *)&gPartTemplates[mode];
         entrySp = *(u8 **)(entry + 8);
         ((struct PartSlotBits7E *)&h->state)->mode = 2;
@@ -1557,26 +1507,26 @@ void obj_bind_slots(struct PoolRecord *rec)
 /* Takes a free slot from the object pool (0xD0-byte objects after gWorkBuf + 0x1000), clears it, links it
    into the world's list and places it at x, y, z (pixels, stored as 8.8 fixed point). parent is the object
    it is spawned from, or NULL. A nonzero groupFlags also sets up the object's sprite record. */
-struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra)
+struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra)
 {
     struct PoolRecord *record;
-    struct PoolObj *obj;
+    struct Actor *obj;
     u16 group;
 
     group = groupFlags;
-    obj = (struct PoolObj *)(gWorkBuf + 0x1000);
-    if (obj->flags76 & 6)
+    obj = (struct Actor *)(gWorkBuf + 0x1000);
+    if (obj->mode & 6)
     {
         do
         {
-            obj = (struct PoolObj *)((u8 *)obj + 0xD0);
-        } while (obj->flags76 & 6);
+            obj = (struct Actor *)((u8 *)obj + 0xD0);
+        } while (obj->mode & 6);
     }
-    record = obj->record;
+    record = (struct PoolRecord *)obj->sprite;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
-    obj->record = record;
-    obj->ring = parent;
-    obj->next = (struct PoolObj *)gWorld->layers;
+    obj->sprite = (struct Sprite *)record;
+    obj->part = parent;
+    obj->next = gWorld->layers;
     ((struct SpriteWorld *)gWorld)->list78 = obj;
     if (group != 0)
     {
@@ -1600,23 +1550,23 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
         }
         ((struct RecFlags11 *)&record->flags11)->b6 = visible & 1;
     }
-    ((struct PoolFlags *)&obj->flags76)->mode = 2;
-    obj->unk10 = x << 8;
+    ((struct PoolFlags *)&obj->mode)->mode = 2;
     obj->posX = x << 8;
-    obj->unk14 = y << 8;
+    obj->baseX = x << 8;
     obj->posY = y << 8;
-    obj->unk18 = z << 8;
+    obj->baseY = y << 8;
     obj->posZ = z << 8;
+    obj->baseZ = z << 8;
     obj->unk90 = 0x100;
     if (parent != NULL)
     {
-        struct PoolObj *ownerObj = (struct PoolObj *)((u8 *)parent + 8);
+        struct Actor *ownerObj = (struct Actor *)((u8 *)parent + 8);
 
         obj->unkC8 = ownerObj->unkC8;
-        obj->unkCC = ownerObj->unkCC;
-        obj->unkCA = ownerObj->unkCA;
+        obj->cc.bits.low = ownerObj->cc.bits.low;
+        obj->scale = ownerObj->scale;
     }
-    obj->bitCC7 = 0;
+    obj->cc.bits.bit7 = 0;
     return obj;
 }
 
@@ -1626,30 +1576,30 @@ struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, 
  * and flag bits 5-6, unk6C, unk2C, unk7C and the four state parameters (unk9C-unkA8), and starts
  * with no state (unk4C) and no release callback.
  */
-struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at)
+struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
 {
-    struct PoolObj *child;
+    struct Actor *child;
 
     if (at == NULL)
     {
         at = src;
     }
-    child = obj_spawn(src->ring, type, at->posX / 0x100, at->posY / 0x100, at->posZ / 0x100,
-        ((u32)src->record->flags11 << 25) >> 31, 1);
-    child->sibling = src->sibling;
-    src->sibling = child;
+    child = obj_spawn(src->part, type, at->baseX / 0x100, at->baseY / 0x100, at->baseZ / 0x100,
+        ((u32)((struct PoolRecord *)src->sprite)->flags11 << 25) >> 31, 1);
+    child->child = src->child;
+    src->child = child;
     ((struct PoolBits76 *)child)->busy = ((struct PoolBits76 *)src)->busy;
     ((struct PoolBits77 *)child)->bit6 = ((struct PoolBits77 *)src)->bit6;
     ((struct PoolBits77 *)child)->bit5 = ((struct PoolBits77 *)src)->bit5;
-    child->unk6C = src->unk6C;
-    child->unk2C = src->unk2C;
-    child->unk4C = 0;
-    child->link68 = 0;
-    child->unk7C = src->unk7C;
-    child->unk9C = src->unk9C;
-    child->unkA0 = src->unkA0;
-    child->unkA4 = src->unkA4;
-    child->unkA8 = src->unkA8;
+    child->anim = (const u8 *)(u32)src->anim;
+    child->owner = (struct Actor *)(u32)src->owner;
+    child->state = 0;
+    child->handler68 = 0;
+    child->motionSpeed = (u16)src->motionSpeed;
+    child->param9C = (u32)src->param9C;
+    child->paramA0 = (u32)src->paramA0;
+    child->paramA4 = (u32)src->paramA4;
+    child->paramA8 = (u32)src->paramA8;
     return child;
 }
 
@@ -1658,9 +1608,9 @@ struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *
  * (keeping its sprite record), puts it on the live list as OBJ_MODE_FIXED and sets its record's
  * four flags1F fields to 2, as obj_spawn does. Sets its height unless it is OBJ_HEIGHT_NONE. NULL for a bad or already taken slot.
  */
-struct PoolObj *pool_slot_init(s32 slot, u32 height)
+struct Actor *pool_slot_init(s32 slot, u32 height)
 {
-    struct PoolObj *obj;
+    struct Actor *obj;
     struct PoolRecord *rec;
 
     if (slot <= OBJ_FIXED_FIRST - 1)
@@ -1673,19 +1623,19 @@ struct PoolObj *pool_slot_init(s32 slot, u32 height)
     }
     {
         u8 *base = gWorkBuf + (slot * 0xD0 + OBJ_FIXED_OFFSET);
-        obj = (struct PoolObj *)(base + (s32)-(OBJ_FIXED_FIRST * 0xD0));
+        obj = (struct Actor *)(base + (s32)-(OBJ_FIXED_FIRST * 0xD0));
     }
-    if (((struct PoolFlags *)&obj->flags76)->mode == OBJ_MODE_FIXED)
+    if (((struct PoolFlags *)&obj->mode)->mode == OBJ_MODE_FIXED)
     {
 none:
         return NULL;
     }
-    rec = obj->record;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct PoolObj));
-    obj->record = rec;
-    obj->next = (struct PoolObj *)gWorld->layers;
+    rec = (struct PoolRecord *)obj->sprite;
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct Actor));
+    obj->sprite = (struct Sprite *)rec;
+    obj->next = gWorld->layers;
     ((struct SpriteWorld *)gWorld)->list78 = obj;
-    ((struct PoolFlags *)&obj->flags76)->mode = OBJ_MODE_FIXED;
+    ((struct PoolFlags *)&obj->mode)->mode = OBJ_MODE_FIXED;
     obj->unk90 = 0x100;
     rec->unk20 = 0x10;
     {
@@ -1697,7 +1647,7 @@ none:
     }
     if (height != OBJ_HEIGHT_NONE)
     {
-        obj->unkC5 = height;
+        obj->ofsZ = height;
     }
     return obj;
 }
@@ -1706,34 +1656,34 @@ none:
    is its owner's own object (else unlinks it from the owner's chain), gives back its sprite nodes,
    breaks the partner link, resets its sprite record, takes it off the live list and frees its pool
    slot. */
-void obj_release(struct PoolObj *obj)
+void obj_release(struct Actor *obj)
 {
     if (obj != NULL)
     {
         u8 *stateFlags;
         u32 onRelease;
 
-        ((struct StateBits *)&obj->flags76)->kind = 0;
-        obj_list_remove((struct Actor *)obj);
-        onRelease = obj->link68;
-        stateFlags = &obj->flags76;
+        ((struct StateBits *)&obj->mode)->kind = 0;
+        obj_list_remove(obj);
+        onRelease = (u32)obj->handler68;
+        stateFlags = &obj->mode;
         if (onRelease != 0 && onRelease != (u32)obj_release)
         {
             ((void (*)(void *))onRelease)(obj);
         }
-        if (obj->ring != NULL)
+        if ((struct Actor *)obj->part != NULL)
         {
-            struct PoolObj *ownerObj = (struct PoolObj *)((u8 *)obj->ring + 8);
+            struct Actor *ownerObj = (struct Actor *)((u8 *)(struct Actor *)obj->part + 8);
 
             if (obj == ownerObj)
             {
-                struct PoolObj *child = obj->sibling;
+                struct Actor *child = obj->child;
 
                 if (child != NULL)
                 {
                     do
                     {
-                        struct PoolObj *next = child->sibling;
+                        struct Actor *next = child->child;
 
                         if (child->flags79 & 8)
                         {
@@ -1745,22 +1695,22 @@ void obj_release(struct PoolObj *obj)
             }
             else
             {
-                struct PoolObj *prev = ownerObj;
+                struct Actor *prev = ownerObj;
 
-                while (prev->sibling != NULL)
+                while (prev->child != NULL)
                 {
-                    if (obj == prev->sibling)
+                    if (obj == prev->child)
                     {
-                        prev->sibling = obj->sibling;
-                        obj->sibling = NULL;
+                        prev->child = obj->child;
+                        obj->child = (struct Actor *)NULL;
                         break;
                     }
-                    prev = prev->sibling;
+                    prev = prev->child;
                 }
             }
         }
         {
-            struct SpriteNode *node = obj->buffer;
+            struct SpriteNode *node = obj->nodes;
 
             if (node != NULL)
             {
@@ -1770,13 +1720,13 @@ void obj_release(struct PoolObj *obj)
                 } while (node != NULL);
             }
         }
-        if (obj->unk4 != NULL)
+        if (obj->node != NULL)
         {
-            ((struct PoolObj *)obj->unk4)->unk4 = NULL;
-            obj->unk4 = NULL;
+            ((struct Actor *)obj->node)->node = NULL;
+            obj->node = NULL;
         }
         {
-            struct PoolRecord *rec = obj->record;
+            struct PoolRecord *rec = (struct PoolRecord *)obj->sprite;
 
             rec->unk20 = 0x10;
             rec->unk4 = 0x100;
@@ -1797,8 +1747,8 @@ void obj_release(struct PoolObj *obj)
             list_remove_active((struct Sprite *)rec);
         }
         {
-            struct PoolObj *prev = NULL;
-            struct PoolObj *cur = (struct PoolObj *)gWorld->layers;
+            struct Actor *prev = NULL;
+            struct Actor *cur = gWorld->layers;
 
             for (;;)
             {
@@ -1821,12 +1771,12 @@ void obj_release(struct PoolObj *obj)
         {
             u32 poolOfs = (u32)obj - OBJ_POOL_OFFSET;
 
-            if (poolOfs - (u32)gWorkBuf <= OBJ_POOL_COUNT * sizeof(struct PoolObj) - 1)
+            if (poolOfs - (u32)gWorkBuf <= OBJ_POOL_COUNT * sizeof(struct Actor) - 1)
             {
                 ((struct PoolFlags *)stateFlags)->mode = 0;
             }
         }
-        obj->unk54 = 0;
+        obj->handler54 = 0;
     }
 }
 
@@ -2005,7 +1955,7 @@ u16 *emit_active_parts_oam(u16 *oam)
 {
     u16 *out = oam;
     u32 level;
-    struct PoolObj *obj;
+    struct Actor *obj;
     struct PartKids *kids;
     struct PartChild *child;
     u16 *frame;
@@ -2026,15 +1976,15 @@ u16 *emit_active_parts_oam(u16 *oam)
     if ((gWorld->mode.byte & 3) == 0)
         return out;
     level = ((u32)gWorld->affine.byte << 27) >> 27;
-    for (obj = (struct PoolObj *)gWorld->layers; obj != NULL; obj = obj->next)
+    for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
-        if (obj->record == NULL)
+        if ((struct PoolRecord *)obj->sprite == NULL)
             continue;
-        if (obj->record->flags12 & 0x20)
+        if (((struct PoolRecord *)obj->sprite)->flags12 & 0x20)
             continue;
-        if (obj->flags79 & 1)
+        if (obj->flags & 1)
             continue;
-        kids = (struct PartKids *)obj->unk4;
+        kids = (struct PartKids *)obj->node;
         if (kids != NULL)
         {
             if (kids->flags & 0x20)
@@ -2052,7 +2002,7 @@ u16 *emit_active_parts_oam(u16 *oam)
                 offset_three_words((u8 *)((s32 *)gWorld->focus24C), &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = gWorld->frames[obj->frame78 >> 5];
+                src = gWorld->frames[obj->flags78 >> 5];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -2068,17 +2018,17 @@ u16 *emit_active_parts_oam(u16 *oam)
             continue;
         }
 
-        if (obj->posZ < 0)
+        if (obj->baseZ < 0)
             continue;
-        entryX = obj->posX / 256 + obj->biasX;
-        entryY = obj->posY / 256;
+        entryX = obj->baseX / 256 + obj->biasX;
+        entryY = obj->baseY / 256;
         entryZ = 0;
         offset_three_words((u8 *)((s32 *)gWorld->focus24C), &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = gWorld->frames[obj->frame78 >> 5];
+        frame = gWorld->frames[obj->flags78 >> 5];
         quadCount = *frame++;
-        if (obj->posZ == 0 || (noScale = obj->flags79 & 2) != 0)
+        if (obj->baseZ == 0 || (noScale = obj->flags & 2) != 0)
         {
             for (quadCount--; quadCount != -1; quadCount--)
             {
@@ -2092,7 +2042,7 @@ u16 *emit_active_parts_oam(u16 *oam)
             }
             continue;
         }
-        scale = obj->posZ / 128 + 0x100;
+        scale = obj->baseZ / 128 + 0x100;
         if (scale > 0x200)
             scale = 0x200;
         affine = (struct OamAffineQuad *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (level << 5));

@@ -429,7 +429,7 @@ void hero_b_join_partner(struct Actor *body)
         else
         {
             set_slot_value(0x63, -1);
-            ((struct HeroCcBits *)&hero_b->body.cc)->low = 0;
+            hero_b->body.cc.bits.low = 0;
             body_b->scale = 0x100;
             result = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)target, 0, 0, 0x040210A8);
             body_b->count = body_b->count + 1;
@@ -639,7 +639,7 @@ void pair_regroup(struct Actor *body)
                 ((struct ObjFlags *)entry->obj)->flags = 0x10;
         }
     }
-    spawned = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_a, 0, (struct PoolObj *)0);
+    spawned = obj_spawn_linked(body_a, 0, (struct Actor *)0);
     ((struct HeroLowFlagBits *)&spawned->flags)->bit0 = 1;
     ((struct HeroLowFlagBits *)&spawned->flags)->bit2 = 1;
     last_place = partner->part->counter;
@@ -926,7 +926,7 @@ void pair_action_pick_partner(struct Actor *body)
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
     obj_free_parts(body_a);
     display_flush();
-    obj_release((struct PoolObj *)body_a->child);
+    obj_release(body_a->child);
     occupied = 0;
     for (i = 0; i < 6; i++)
     {
@@ -1176,8 +1176,8 @@ done:
     if ((body_b->flags & 0x20) == 0)
         return;
     set_slot_value(0x55, -1);
-    obj_release((struct PoolObj *)body_a->child);
-    ((struct CcBits *)&body_b->cc)->lo7 = 0;
+    obj_release(body_a->child);
+    body_b->cc.bits.low = 0;
     body_b->scale = 0x100;
     linked = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040211A8);
     body_b->count++;
@@ -1390,14 +1390,14 @@ after_zero:
 
         if (timer_mode != 0 && step_in_window(body_b, full_progress, end) && timer_mode == 2)
         {
-            obj_release((struct PoolObj *)body_a->child);
+            obj_release(body_a->child);
             if (HERO_MODE_ACTIVE(body_b->mode))
             {
                 sprite_set_action(body_b, 0xD, 0x2061, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
             ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
-            ((struct CcBits *)&body_b->cc)->lo7 = 0;
+            body_b->cc.bits.low = 0;
             body_b->scale = 0x100;
             resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040313A8);
             body_b->count++;
@@ -1418,7 +1418,7 @@ after_zero:
     if ((body_b->flags & 0x20) == 0)
         return;
     set_slot_value(0x63, -1);
-    obj_release((struct PoolObj *)body_a->child);
+    obj_release(body_a->child);
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         sprite_set_action(body_b, 6, 0x2061, 0);
@@ -1427,7 +1427,7 @@ after_zero:
     {
         s32 link_result;
 
-        ((struct CcBits *)&body_b->cc)->lo7 = 0;
+        body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
         link_result = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040212A8);
         body_b->count++;
@@ -1601,14 +1601,14 @@ after_zero:
 
         if (timer_mode != 0 && step_in_window(body_b, step_mid, step_end) && timer_mode == 2)
         {
-            obj_release((struct PoolObj *)body_a->child);
+            obj_release(body_a->child);
             if (HERO_MODE_ACTIVE(body_b->mode))
             {
                 sprite_set_action(body_b, 0xD, 0x2061, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
             ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
-            ((struct CcBits *)&body_b->cc)->lo7 = 0;
+            body_b->cc.bits.low = 0;
             body_b->scale = 0x100;
             resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040315A8);
             body_b->count++;
@@ -1629,13 +1629,13 @@ after_zero:
     if ((body_b->flags & 0x20) == 0)
         return;
     set_slot_value(0x63, -1);
-    obj_release((struct PoolObj *)body_a->child);
+    obj_release(body_a->child);
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         sprite_set_action(body_b, 6, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
-    ((struct CcBits *)&body_b->cc)->lo7 = 0;
+    body_b->cc.bits.low = 0;
     body_b->scale = 0x100;
     link_result = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040214A8);
     body_b->count++;
@@ -1820,14 +1820,14 @@ after_zero:
 
         if (tmode != 0 && step_in_window(body_b, full, end) && tmode == 2)
         {
-            obj_release((struct PoolObj *)body_a->child);
+            obj_release(body_a->child);
             if (HERO_MODE_ACTIVE(body_b->mode))
             {
                 sprite_set_action(body_b, 0xD, 0x2061, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
             ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
-            ((struct CcBits *)&body_b->cc)->lo7 = 0;
+            body_b->cc.bits.low = 0;
             body_b->scale = 0x100;
             resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040317A8);
             body_b->count++;
@@ -1848,13 +1848,13 @@ after_zero:
     if ((body_b->flags & 0x20) == 0)
         return;
     set_slot_value(0x63, -1);
-    obj_release((struct PoolObj *)body_a->child);
+    obj_release(body_a->child);
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
         sprite_set_action(body_b, 6, 0x2061, 0);
         body_b->sprite->flags.bits.mode = 1;
     }
-    ((struct CcBits *)&body_b->cc)->lo7 = 0;
+    body_b->cc.bits.low = 0;
     body_b->scale = 0x100;
     link = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040216A8);
     body_b->count++;

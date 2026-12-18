@@ -871,7 +871,7 @@ void hero_b_bind_partner_fx(struct Actor *body)
     {
         set_slot_value(0x63, -1);
         ((struct HeroFlag111Bits *)&partner->part->unk111)->bit1 = 0;
-        ((struct HeroCcBits *)&body_b->cc)->low = 0;
+        body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040308A8);
         body_b->count++;
@@ -1209,7 +1209,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             if (fx_id != 0)
             {
                 /* the item's effect object starts at the partner's position */
-                fx_obj = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_a, fx_id, (struct PoolObj *)0);
+                fx_obj = obj_spawn_linked(body_a, fx_id, (struct Actor *)0);
                 fx_obj->posX = partner->posX + (partner->ofsX << 8);
                 fx_obj->posY = partner->posY + (partner->ofsY << 8);
                 fx_obj->posZ = partner->posZ + (partner->ofsZ << 8);
@@ -1229,7 +1229,7 @@ void hero_pair_attach_2dac(struct Actor *body)
         obj_free_parts(body_b);
         display_flush();
         ((struct HeroFlag111Bits *)&partner->part->unk111)->bit1 = 0;
-        ((struct HeroCcBits *)&body_b->cc)->low = 0;
+        body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040308A8);
         body_b->count++;
@@ -1622,7 +1622,7 @@ void hero_pair_end_when_idle(struct Actor *body)
     if ((void (*)(struct Actor *))body_a->state == 0 && (void (*)(struct Actor *))body_b->state == 0)
     {
         release_slot4_tiles();
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 

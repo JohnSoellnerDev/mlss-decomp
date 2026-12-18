@@ -222,9 +222,9 @@ void countdown_spawn_pair_link(struct Actor *obj)
         set_slot_value(0x10B, -1);
         place_effect_at_base(obj, 0x29CA);
 
-        muzzleA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
+        muzzleA = obj_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 4,
                             obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
-        muzzleB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
+        muzzleB = obj_spawn(obj->part, 0x4026, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 5,
                             obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = muzzleA;
         muzzleA->child = muzzleB;
@@ -279,7 +279,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
             break;
         }
 
-        shotA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
+        shotA = obj_spawn(obj->part, 0x4025, obj->posX / 0x100 - 0x1A, obj->posY / 0x100 + 5,
                           obj->posZ / 0x100 + 0x57, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         muzzleB->child = shotA;
         shotA->dx = 0;
@@ -303,7 +303,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
         shotA->paramA0 = obj->param9C;
         shotA->state = (void (*)(struct Actor *))spawn_child_4025_adopt;
 
-        shotB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
+        shotB = obj_spawn(obj->part, 0x4025, obj->posX / 0x100 - 0xE, obj->posY / 0x100 + 6,
                           obj->posZ / 0x100 + 0x5A, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         shotA->child = shotB;
         shotB->dx = 0;
@@ -434,7 +434,7 @@ void spawn_child_4025_adopt(struct LinkShot *obj)
     update_positions_to_target(obj);
     parent = obj->mainObj;
     parentBody = (struct LinkShot *)&parent->body;
-    hitCheck = (struct LinkShot *)obj_spawn((struct PoolObj *)parent, 0x4025, gPairShotTargetX[obj->mode] / 0x100, gPairShotTargetY[obj->mode] / 0x100,
+    hitCheck = (struct LinkShot *)obj_spawn(parent, 0x4025, gPairShotTargetX[obj->mode] / 0x100, gPairShotTargetY[obj->mode] / 0x100,
                          gPairShotTargetH[obj->mode] / 0x100, 0, 1);
     sprite_set_action((struct Actor *)hitCheck, 1, 0, 0);
     hitCheck->unk74 = 0xFF;
@@ -517,7 +517,7 @@ void ramp_values_then_remove(struct LinkShot *obj)
         (void)*(volatile u16 *)&oam[15];
         oam[15] = pa;
         if ((s16)obj->timer == 1)
-            obj_release((struct PoolObj *)obj);
+            obj_release((struct Actor *)obj);
     }
 }
 /* State of the hit check a pair shot spawns (spawn_child_4025_adopt), for `timer` frames: hits
@@ -572,7 +572,7 @@ count_down:
     left = obj->timer;
     obj->timer = left - 1;
     if ((s16)left <= 0)
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
 }
 
 /* Aims a pair shot at its target (gPairShotTargetX/EB8/EC0, 1/256 px, indexed by mode): stores the unit
@@ -674,7 +674,7 @@ void set_anim_14_spawn_child(struct LinkShot *obj)
         sprite_set_action((struct Actor *)obj, 0x14, 0, 0);
         /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
         effect_spawn_at(0x29DB, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
-        child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x402B, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
+        child = (struct LinkShot *)obj_spawn(obj->mainObj, 0x402B, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
                           obj->unk40 / 0x100 + 0x50, obj->entry->mirror.bits.flip, 1);
         obj->child = child;
         ((struct EntryBit4 *)&child->flags78)->high3 = 4;
@@ -785,7 +785,7 @@ s32 slot_step_or_remove(struct LinkShot *shot, struct Actor *hero)
             break;
         default:
             effect_spawn_at(0x2A32, shot->unk38 / 0x100, shot->unk3C / 0x100, shot->unk40 / 0x100, (struct Actor *)shot);
-            obj_release((struct PoolObj *)shot);
+            obj_release((struct Actor *)shot);
             set_slot_value(0x3B, -1);
             return 0;
         }
@@ -822,7 +822,7 @@ void timer_spawn_child_402f(struct LinkShot *obj)
             set_slot_value(0xD5, -1);
             /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
             effect_spawn_at(0x2A61, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
-            child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x402F, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
+            child = (struct LinkShot *)obj_spawn(obj->mainObj, 0x402F, obj->unk38 / 0x100 - 0x10, obj->unk3C / 0x100 + 2,
                               obj->unk40 / 0x100 + 0x30, obj->entry->mirror.bits.flip, 1);
             child->child = obj->child;
             obj->child = child;
@@ -901,7 +901,7 @@ void spawn_child_4030_with_nodes(struct LinkShot *obj)
         obj_list_push_default((struct Actor *)obj);
         obj->unk58 = (void *)destroy_sprite_entry;
         obj->unk60 = (void (*)(struct LinkShot *))slot_place_and_move;
-        child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4030, obj->unk38 / 0x100, obj->unk3C / 0x100 - 2,
+        child = (struct LinkShot *)obj_spawn(obj->mainObj, 0x4030, obj->unk38 / 0x100, obj->unk3C / 0x100 - 2,
                           obj->unk40 / 0x100, obj->entry->mirror.bits.flip, 1);
         sprite_set_action((struct Actor *)child, obj->phase, 0, 0);
         child->child = obj->child;
@@ -971,7 +971,7 @@ u32 slot_place_and_move(struct LinkShot *obj, u32 other)
     while (child != 0)
     {
         if (child->unkB2 == 0x2222)
-            obj_release((struct PoolObj *)child);
+            obj_release((struct Actor *)child);
         child = child->child;
     }
     effect_spawn_at(0x2A6E, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
@@ -1054,7 +1054,7 @@ void set_anim_10_spawn_child_random(struct LinkShot *obj)
         sprite_set_action((struct Actor *)obj, 0x10, 0, 0);
         set_slot_value(0x114, -1);
         effect_spawn_at(0x2A94, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
-        child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4028, obj->unk38 / 0x100 - 16, obj->unk3C / 0x100 + 2,
+        child = (struct LinkShot *)obj_spawn(obj->mainObj, 0x4028, obj->unk38 / 0x100 - 16, obj->unk3C / 0x100 + 2,
                           obj->unk40 / 0x100 + 64, obj->entry->mirror.bits.flip, 1);
         child->child = obj->child;
         obj->child = child;
@@ -1179,7 +1179,7 @@ void spawn_child_4059_moving(struct LinkShot *obj)
     destX = (stepX * spot) + 0x4000;
     destY = spot;
     destY = (destY * stepY) + 0x5000;
-    child = (struct LinkShot *)obj_spawn((struct PoolObj *)obj->mainObj, 0x4059, (obj->unk38 / 0x100) - 16, (obj->unk3C / 0x100) + 4,
+    child = (struct LinkShot *)obj_spawn(obj->mainObj, 0x4059, (obj->unk38 / 0x100) - 16, (obj->unk3C / 0x100) + 4,
                       (obj->unk40 / 0x100) + 56, obj->entry->mirror.bits.flip, 1);
     child->child = obj->child;
     obj->child = child;
@@ -1368,7 +1368,7 @@ void anim0_clear_cb_if_active(struct LinkShot *obj)
 /* Removes a sprite object from the active object list by releasing it. */
 void remove_object(struct LinkShot *obj)
 {
-    obj_release((struct PoolObj *)obj);
+    obj_release((struct Actor *)obj);
 }
 
 /* Destroys a sprite entry: spawns effect 0x2A7E at its position (in whole pixels), links it to partner with
@@ -1381,12 +1381,12 @@ u32 destroy_sprite_entry(struct LinkShot *obj, void *partner)
     effect_spawn_at(0x2A7E, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
     partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
     obj_list_remove((struct Actor *)obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release((struct Actor *)obj);
     child = (struct LinkShot *)obj->mainObj->body.child;
     while (child != 0)
     {
         if (child->unkB2 == 0x2222)
-            obj_release((struct PoolObj *)child);
+            obj_release((struct Actor *)child);
         child = child->child;
     }
     return 0;
@@ -1419,7 +1419,7 @@ void scroll_queue_and_cull(struct LinkShot *obj)
             y += 0xFF;
         y >>= 8;
         if (y <= -0x28)
-            obj_release((struct PoolObj *)obj);
+            obj_release((struct Actor *)obj);
     }
 }
 
@@ -1431,7 +1431,7 @@ void scroll_and_cull(struct LinkShot *obj)
     obj->unk10 = posX;
     if (posX / 0x100 <= -0x20)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 
@@ -1513,7 +1513,7 @@ s32 actor_link_anim_minus1(void)
 /* Releases a sprite object through obj_release; used as the shot's callback to remove it when it's done. */
 void remove_object_b(struct LinkShot *obj)
 {
-    obj_release((struct PoolObj *)obj);
+    obj_release((struct Actor *)obj);
 }
 
 /* Timer hand-off, once the shot's target is 0: sets its mode and timer, then lets
@@ -1568,7 +1568,7 @@ void remove_if_no_child(struct LinkShot *obj)
 {
     if (obj->child == NULL)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 
@@ -1641,7 +1641,7 @@ u32 check_and_place(struct LinkShot *obj, struct Actor *slot)
     obj_list_remove((struct Actor *)obj);
     set_slot_value(0xE3, -1);
     effect_spawn_at(0x2AA6, obj->unk38 / 0x100, obj->unk3C / 0x100, obj->unk40 / 0x100, (struct Actor *)obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release((struct Actor *)obj);
     obj->mainObj->body.param9C = 1;
     obj->mainObj->heldItem = 1;
     return -1;
@@ -1653,7 +1653,7 @@ void place_child_and_clear(struct LinkShot *obj)
     struct LinkShot *child = obj->child;
 
     effect_spawn_at(0x2AA6, child->unk38 / 0x100, child->unk3C / 0x100, child->unk40 / 0x100, (struct Actor *)child);
-    obj_release((struct PoolObj *)obj->child);
+    obj_release((struct Actor *)obj->child);
     obj->callback = NULL;
     set_slot_value(0x55, -1);
     gModeCounter = 0;
@@ -1664,7 +1664,7 @@ void remove_if_active(struct LinkShot *obj)
 {
     if (obj->entry->flags.byte & 8)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 

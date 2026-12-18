@@ -68,14 +68,14 @@ void build_part_chain(struct Actor *body)
     {
         sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
-        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4032, (struct PoolObj *)0);
+        part = obj_spawn_linked(body, 0x4032, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
         part->state = (void *)arrange_group_on_ellipse;
-        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4031, (struct PoolObj *)0);
+        part = obj_spawn_linked(part, 0x4031, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
-        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
+        part = obj_spawn_linked(part, 0x4033, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
         obj_list_push_default(part);
@@ -92,7 +92,7 @@ void build_part_chain(struct Actor *body)
         }
         node->next = 0;
         part->state = (void *)place_chain_nodes;
-        part = (struct Actor *)obj_spawn_linked((struct PoolObj *)part, 0x4033, (struct PoolObj *)0);
+        part = obj_spawn_linked(part, 0x4033, (struct Actor *)0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         ((struct FlagBit1 *)&part->flags)->bit1 = 1;
         obj_list_push_default(part);
@@ -389,10 +389,10 @@ void land_group_with_effect(struct Actor *body)
         s32 flags;
         struct Sprite *sprite;
 
-        obj_release((struct PoolObj *)((body->child)->child)->child);
-        obj_release((struct PoolObj *)(body->child)->child);
-        obj_release((struct PoolObj *)body->child);
-        obj_release((struct PoolObj *)body);
+        obj_release(((body->child)->child)->child);
+        obj_release((body->child)->child);
+        obj_release(body->child);
+        obj_release(body);
         /* from here on `body` is the group's owner */
         body = (struct Actor *)((u8 *)body->part + 8);
         sprite_set_action(body, 0x18, 0, 0);
@@ -506,7 +506,7 @@ void build_twin_part_chain(struct Actor *body)
         body->sprite->flags.bits.mode = 1;
         set_slot_value(0x118, -1); /* plays sound 0x118 */
 
-        partA = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4034, (struct PoolObj *)0);
+        partA = obj_spawn_linked(body, 0x4034, (struct Actor *)0);
         ((struct BodyFlag0Bits *)&partA->flags)->bit0 = 1;
         angle = &partA->targetX;
         *angle = 0x4000;
@@ -521,7 +521,7 @@ void build_twin_part_chain(struct Actor *body)
         partA->state = (void (*))(u32)start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
-        partB = (struct Actor *)obj_spawn_linked((struct PoolObj *)partA, 0x4034, (struct PoolObj *)0);
+        partB = obj_spawn_linked(partA, 0x4034, (struct Actor *)0);
         ((struct BodyFlag0Bits *)&partB->flags)->bit0 = 1;
         partB->posX = 0x2F00 - (*radius * (gCosineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posY = 0x6C00 - (*radius * (gSineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
@@ -532,7 +532,7 @@ void build_twin_part_chain(struct Actor *body)
         partB->state = (void (*))(u32)place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
-        trail = (struct Actor *)obj_spawn_linked((struct PoolObj *)partB, 0x4034, (struct PoolObj *)0);
+        trail = obj_spawn_linked(partB, 0x4034, (struct Actor *)0);
         ((struct BodyFlag0Bits *)&trail->flags)->bit0 = 1;
         sprite = trail->sprite;
         sprite->scale = 4;
@@ -765,9 +765,9 @@ void swing_then_draw(struct Actor *body)
     }
     else
     {
-        obj_release((struct PoolObj *)body->child->child);
-        obj_release((struct PoolObj *)body->child);
-        obj_release((struct PoolObj *)body);
+        obj_release(body->child->child);
+        obj_release(body->child);
+        obj_release(body);
     }
 }
 

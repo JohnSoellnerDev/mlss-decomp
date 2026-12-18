@@ -112,7 +112,7 @@ void action_part_states_spawn_part_child(struct ActionObj *obj)
         /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
         x = owner->posX / 0x100;
         y = owner->posY / 0x100;
-        child = (struct ActionObj *)obj_spawn((struct PoolObj *)obj->part, childKind, x, y, 0, ((u32)obj->record->unk11 << 25) >> 31, 1);
+        child = (struct ActionObj *)obj_spawn((struct ActorPart *)obj->part, childKind, x, y, 0, ((u32)obj->record->unk11 << 25) >> 31, 1);
         obj->child = child;
         sprite_set_action((struct Actor *)child, 2, 0, 0);
         ((struct ActionFlagBits *)&child->record->flags)->mode = 1;
@@ -163,7 +163,7 @@ void wait_child_then_place(struct ActionObj *obj)
             z += 0xFF;
         z >>= 8;
         effect_spawn_at(effectId, x, y, z, (struct Actor *)child);
-        obj_release((struct PoolObj *)child);
+        obj_release((struct Actor *)child);
         sound_stop_song(0x10F);
         part = obj->part;
         t = part->targetX;
@@ -844,7 +844,7 @@ void timed_effect_then_step(struct ActionObj *obj)
         left = (s16)(--obj->effectCount);
         if (left == 0)
         {
-            trail = (struct ActionObj *)obj_spawn_linked((struct PoolObj *)obj, SPRITE_FLYER_TRAIL, (struct PoolObj *)0);
+            trail = (struct ActionObj *)obj_spawn_linked((struct Actor *)obj, SPRITE_FLYER_TRAIL, (struct Actor *)0);
             ((struct HalfBit0 *)&trail->childFlags)->bit0 = 1;
             trail->level = left;
             trail->timer = obj->timer + 1;
@@ -1035,7 +1035,7 @@ void wait_progress_then_return_or_destroy(struct ActionObj *obj)
         }
         else
         {
-            obj_release((struct PoolObj *)obj);
+            obj_release((struct Actor *)obj);
         }
     }
 }

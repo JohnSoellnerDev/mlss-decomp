@@ -35,7 +35,7 @@ void spawn_child_and_arm(struct WaveObj *obj)
 
     if (obj->pose->flags & 8)
     {
-        child = (struct WaveObj *)obj_spawn((struct PoolObj *)obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
+        child = (struct WaveObj *)obj_spawn((struct ActorPart *)obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, ((u32)obj->pose->unk11 << 25) >> 31, 1);
         obj->link = (struct WavePart *)child;
         child->unk74 = obj->unk74;
         child->unk75 = obj->unk75 - 1;
@@ -182,7 +182,7 @@ void handle_group_mode(struct WaveObj *obj)
         else
         {
             sprite_set_action((struct Actor *)obj, 2, 0x40B3, 0);
-            obj_release((struct PoolObj *)obj->link);
+            obj_release((struct Actor *)obj->link);
             obj->targetX = obj->part->targetX;
             obj->targetY = obj->part->targetY;
             obj->phase = obj->baseH;
@@ -338,7 +338,7 @@ void spawn_child_and_place(struct Actor *obj)
         partner = (struct Actor *)((u8 *)gWorld->slots[0] + 8);
         obj_detach_active(partner->sprite);
         /* bit 6 of pose->unk11: facing (mirrored) */
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
@@ -396,7 +396,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         obj->param9C = 0x66;
         obj->paramA0 = 0x33;
         /* bit 6 of pose->unk11: facing (mirrored) */
-        rider = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100,
+        rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         (obj->child)->child = rider;
         rider->drawGroup = obj->drawGroup;
@@ -426,14 +426,14 @@ void obj_fall_and_split(struct Actor *obj)
     {
         obj->posZ = 0;
         set_slot_value(0x40, -1);
-        obj_release((struct PoolObj *)(obj->child)->child);
+        obj_release((obj->child)->child);
         sprite_set_action(obj, 6, 0x40B7, 0);
         sprite_set_action(obj->child, 6, 0, 0);
         effect_spawn_at(0x2204, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         effect_spawn_at(0x220C, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         obj->timer = 0x14;
 
-        leftA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
+        leftA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                           obj->posZ / 0x100, 1, 1);
         (obj->child)->child = leftA;
         leftA->drawGroup = obj->drawGroup;
@@ -452,7 +452,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->timer = 0x3C;
         leftA->state = (void (*)(struct Actor *))timer_then_step_2b35;
 
-        rightA = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
+        rightA = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                            obj->posZ / 0x100, 0, 1);
         leftA->child = rightA;
         rightA->drawGroup = obj->drawGroup;
@@ -462,7 +462,7 @@ void obj_fall_and_split(struct Actor *obj)
         rightA->timer = 0x3C;
         rightA->state = (void (*)(struct Actor *))timer_then_step_2b35;
 
-        leftB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
+        leftB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                           obj->posZ / 0x100, 1, 1);
         rightA->child = leftB;
         leftB->drawGroup = obj->drawGroup;
@@ -481,7 +481,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->handlers[0] = (void (*))roll_action_chance;
         leftB->handlers[1] = 0;
 
-        rightB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
+        rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                            obj->posZ / 0x100, 0, 1);
         leftB->child = rightB;
         rightB->drawGroup = obj->drawGroup;
@@ -629,7 +629,7 @@ void move_by_speed_then_land(struct Actor *obj)
             obj->posZ = groundH;
             effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, groundH / 0x100, obj);
             sprite_set_action(obj, 0, 0x40B3, 0);
-            obj_release((struct PoolObj *)obj->child);
+            obj_release(obj->child);
             obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
         }
     }
@@ -673,7 +673,7 @@ void scroll_obj_out(struct Actor *obj)
             goto done;
         }
     }
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 done:;
 }
 
@@ -740,7 +740,7 @@ void scroll_obj_out_and_free(struct Actor *obj)
         }
     }
     obj_list_remove(obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 done:;
 }
 
@@ -813,7 +813,7 @@ void remove_child_and_move(struct Actor *obj)
         s32 flags;
 
         sprite_set_action(obj, 2, 0x40B3, 0);
-        obj_release((struct PoolObj *)obj->child);
+        obj_release(obj->child);
         obj->targetX = (part = obj->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetZ = obj->baseZ;

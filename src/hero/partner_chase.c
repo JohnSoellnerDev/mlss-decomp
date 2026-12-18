@@ -91,7 +91,7 @@ struct WorldInputBits
 
 
 struct Actor;
-struct PoolObj;
+struct Actor;
 
 /* Links the body to the partner that touched it (lookup_part sets body->partner first): flags the
  * world as moving, runs the body's leave callback (keeping its partner and anim), puts it back on the
@@ -555,7 +555,7 @@ void pair_choose_partner(struct Actor *body)
         modePtr = &body->mode;
         for (; spawned < 2; spawned++)
         {
-            child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4188 + gWorld->curEntry->kind, (struct PoolObj *)0);
+            child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, (struct Actor *)0);
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -913,7 +913,7 @@ void state_partner_action8(struct Actor *body)
             anim_chance_start((struct AnimObj *)target->part, 200);
             break;
         default:
-            obj_release((struct PoolObj *)body);
+            obj_release(body);
             break;
         }
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))release_partner_when_visible;
@@ -1068,7 +1068,7 @@ void child_launch(struct Actor *item)
         }
         sprite_set_action(target, 2, action, 0);
         target->sprite->flags.bits.mode = 1;
-        obj_release((struct PoolObj *)item);
+        obj_release(item);
         HERO_WORK(target)->step = 0x18;
         target->state = (void (*)(struct Actor *))menu_cursor_follow;
     }
@@ -1152,7 +1152,7 @@ void pair_partner_swap(struct Actor *body)
     {
         for (count = 0; count < 2; count++)
         {
-            child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0, (struct PoolObj *)0);
+            child = obj_spawn_linked(body, 0, (struct Actor *)0);
             ((struct Flags78Bits *)&child->flags78)->kind = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -1269,7 +1269,7 @@ void pair_children_end(struct Actor *obj)
         while (last->child != 0) {
             last = last->child;
         }
-        obj_release((struct PoolObj *)last);
+        obj_release(last);
         set_slot_value(0xAE, -1);
         child = obj->child;
         while (child != 0) {
@@ -1368,7 +1368,7 @@ void spawn_marker_child(struct Actor *obj)
         sprite_set_action(obj, 1, action, 0);
         obj->sprite->flags.bits.mode = 1;
     }
-    marker = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0, (struct PoolObj *)0);
+    marker = obj_spawn_linked(obj, 0, (struct Actor *)0);
     sprite_set_action(marker, 1, 0x208D, 0);
     marker->flags78 = (marker->flags78 & 0x1F) | 0x20;
     obj->state = (void (*)(struct Actor *))pair_partner_swap;
@@ -1408,7 +1408,7 @@ void pair_countdown_spawn(struct Actor *obj)
     if ((s16)(s16)obj->timer > 0) {
         obj->timer = frames - 1;
     } else {
-        obj_spawn_linked((struct PoolObj *)obj, 0x208C, (struct PoolObj *)0);
+        obj_spawn_linked(obj, 0x208C, (struct Actor *)0);
         obj->child->drawDepth = obj->drawDepth - 1;
         sprite_set_action(obj->child, 0, 0, 0);
         obj->state = (void (*)(struct Actor *))child_visible_check;
@@ -1428,7 +1428,7 @@ void release_partner_when_visible(struct Actor *obj)
             sprite_set_action(partner, -1, -1, 0);
             partner->sprite->flags.bits.mode = 0;
         }
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 

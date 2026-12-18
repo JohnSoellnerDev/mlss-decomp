@@ -45,23 +45,23 @@ void spawn_five_children(struct Actor *body)
 {
     struct Actor *part;
 
-    part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40EA, NULL);
+    part = obj_spawn_linked(body, 0x40EA, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->drawDepth = body->drawDepth - 1;
-    part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40EB, NULL);
+    part = obj_spawn_linked(body, 0x40EB, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->drawDepth = body->drawDepth - 2;
-    part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40EC, NULL);
+    part = obj_spawn_linked(body, 0x40EC, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->drawDepth = body->drawDepth - 3;
-    part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40ED, NULL);
+    part = obj_spawn_linked(body, 0x40ED, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->drawDepth = body->drawDepth - 4;
-    part = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40EE, NULL);
+    part = obj_spawn_linked(body, 0x40EE, NULL);
     part->flags |= 1;
     part->flags |= 8;
     part->drawDepth = body->drawDepth - 5;
@@ -216,7 +216,7 @@ void draw_while_group_busy(struct Actor *body)
             }
             member = member->child;
         }
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -343,7 +343,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1, body->baseZ / 0x100, 1, 1);
+        child = obj_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1, body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
         *((u8 *)child + 0x79) |= 1; /* child->flags */
@@ -461,7 +461,7 @@ void orbit_parts_falling(struct Actor *body)
     }
     if (on_screen == 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -491,7 +491,7 @@ void spawn_small_child(struct Actor *body)
         set_slot_value(0x8C, minusOne);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = (struct Actor *)obj_spawn((struct PoolObj *)body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
+        orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
                           body->baseZ / 0x100, 1, 1);
         orbit->child = body->child;
         body->child = orbit;
@@ -593,7 +593,7 @@ void orbit_parts_gentle(struct Actor *body)
     }
     if (on_screen == 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -661,7 +661,7 @@ void start_anim4_fx_b(struct Actor *body)
    body goes back to action 0 and clears its state. */
 void spawn_child_and_stop(struct Actor *body)
 {
-    struct Actor *child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4109, (struct PoolObj *)0);
+    struct Actor *child = obj_spawn_linked(body, 0x4109, (struct Actor *)0);
     u8 *flagsPtr;
     s32 flags;
 
@@ -806,7 +806,7 @@ void hero_helper_spawn(struct Actor *body)
             hero = (struct Actor *)((u8 *)gWorld->slots[slot] + 8);
             if (HERO_ON_FIELD(hero->mode))
             {
-                child = (struct Actor *)obj_spawn_linked((struct PoolObj *)hero, 0x208E, (struct PoolObj *)0);
+                child = obj_spawn_linked(hero, 0x208E, (struct Actor *)0);
                 flagsPtr = &child->flags;
                 flags = *flagsPtr;
                 flags |= 1;
@@ -873,7 +873,7 @@ void hero_pair_link(struct Actor *body)
                 }
                 if (hero->child != 0)
                 {
-                    obj_release((struct PoolObj *)hero->child);
+                    obj_release(hero->child);
                 }
             }
         }

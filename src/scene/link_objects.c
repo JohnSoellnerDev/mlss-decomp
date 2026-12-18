@@ -182,7 +182,7 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     s32 anim;
     s32 i;
 
-    link = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x4031, (struct PoolObj *)0);
+    link = (struct Obj *)obj_spawn_linked((struct Actor *)obj, 0x4031, (struct Actor *)0);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 - 0x1C;
@@ -197,7 +197,7 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
+    chainObj = (struct Obj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct Actor *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -245,7 +245,7 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     s32 anim;
     s32 i;
 
-    link = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x4032, (struct PoolObj *)0);
+    link = (struct Obj *)obj_spawn_linked((struct Actor *)obj, 0x4032, (struct Actor *)0);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 + 0x20;
@@ -260,7 +260,7 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct PoolObj *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
+    chainObj = (struct Obj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct Actor *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -329,7 +329,7 @@ void obj_spawn_effect_part(struct Obj *obj)
     {
         sprite_set_action((struct Actor *)obj, 0x1F, 0, 0);
         obj->pose->flags.bits.mode = 1;
-        piece = (struct Obj *)obj_spawn_linked((struct PoolObj *)obj, 0x4036, (struct PoolObj *)0);
+        piece = (struct Obj *)obj_spawn_linked((struct Actor *)obj, 0x4036, (struct Actor *)0);
         piece->y = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
         piece->dz = piece->posZ = gSceneStartHeights[*sceneMode] << 8;
@@ -363,7 +363,7 @@ void obj_circle_step(struct Obj *obj)
     {
         if ((obj->pose->flags.byte & 8) != 0)
         {
-            obj_release((struct PoolObj *)obj);
+            obj_release((struct Actor *)obj);
             sound_stop_song(0x10C);
             return;
         }
@@ -447,7 +447,7 @@ void obj_finish_motion(struct Obj *obj)
     {
         if ((obj->pose->flags.byte & 8) != 0)
         {
-            obj_release((struct PoolObj *)obj);
+            obj_release((struct Actor *)obj);
             sound_stop_song(0x10C);
             return;
         }
@@ -471,7 +471,7 @@ void obj_release_when_motion_done(struct Obj *obj)
 {
     if (step_motion((struct Actor *)obj) == 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
         sound_stop_song(0x10C);
     }
 }
@@ -983,7 +983,7 @@ void screen_helpers_obj_release_when_idle(struct MenuSpriteObj *obj)
 {
     if (step_motion((struct Actor *)obj) == 0 || (obj->task->flags12 & MENU_TASK_ANIM_DONE) != 0) {
         sound_stop_song(0x10C);
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 

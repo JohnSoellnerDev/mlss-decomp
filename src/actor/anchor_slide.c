@@ -49,7 +49,7 @@ void spawn_child_at_base(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x2266, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         /* the last argument but one: the pose's mirror bit (bit 6 of unk11) */
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 3;
@@ -484,21 +484,21 @@ void spawn_orbit_chain(struct Actor *obj)
     obj->state = (void (*)(struct Actor *))(void (*))rotate_duo_step;
     effect_spawn_at(0x22D4, obj->part->targetX / 0x100, obj->part->targetY / 0x100, obj->part->targetH / 0x100, obj);
 
-    a = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
+    a = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = a;
     a->drawGroup = obj->drawGroup;
     ((struct Flags79Bit0 *)&a->flags)->bit0 = 1;
     a->state = 0;
 
-    b = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
+    b = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     a->child = b;
     b->drawGroup = obj->drawGroup;
     ((struct Flags79Bit0 *)&b->flags)->bit0 = 1;
     b->state = 0;
 
-    c = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
+    c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     b->child = c;
     ((struct Flags78Bits *)&c->flags78)->kind = 1;
@@ -527,7 +527,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c->state = 0;
     c->timer = 0;
 
-    d = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8, obj->posZ / 0x100 + 0x24,
+    d = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8, obj->posZ / 0x100 + 0x24,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     c->child = d;
     ((struct Flags78Bits *)&d->flags78)->kind = 1;
@@ -561,7 +561,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->timer = 0;
     obj->timer = 0;
 
-    e = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+    e = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     d->child = e;
     ((struct Flags78Bits *)&e->flags78)->kind = 1;
     e->drawGroup = obj->drawGroup;
@@ -571,7 +571,7 @@ void spawn_orbit_chain(struct Actor *obj)
     e->handler68 = (void (*)(struct Actor *))(void (*))on_arrive;
     e->anim = (const u8 *)(s32)obj->anim;
 
-    f = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+    f = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     e->child = f;
     ((struct Flags78Bits *)&f->flags78)->kind = 1;
     f->drawGroup = obj->drawGroup;
@@ -730,8 +730,8 @@ void rotate_duo_step(struct Actor *obj)
     case 0:
         if (armB->param9C > 0x6C00)
         {
-            obj_release((struct PoolObj *)first);
-            obj_release((struct PoolObj *)second);
+            obj_release(first);
+            obj_release(second);
             sprite_set_action(obj, 0, 0, 0);
             obj->state = (void (*)(struct Actor *))(void (*))chain_then_wait_counters;
         }
@@ -739,8 +739,8 @@ void rotate_duo_step(struct Actor *obj)
     case 1:
         if (armB->param9C > 0x8E00)
         {
-            obj_release((struct PoolObj *)first);
-            obj_release((struct PoolObj *)second);
+            obj_release(first);
+            obj_release(second);
             sprite_set_action(obj, 0, 0, 0);
             obj->state = (void (*)(struct Actor *))(void (*))chain_then_wait_counters;
         }
@@ -748,8 +748,8 @@ void rotate_duo_step(struct Actor *obj)
     case 2:
         if (armB->param9C < 0x5000)
         {
-            obj_release((struct PoolObj *)first);
-            obj_release((struct PoolObj *)second);
+            obj_release(first);
+            obj_release(second);
             sprite_set_action(obj, 0, 0, 0);
             obj->state = (void (*)(struct Actor *))(void (*))chain_then_wait_counters;
         }
@@ -807,7 +807,7 @@ void spawn_child_chain(struct Actor *obj)
         chainLen = &obj->param9C;
 
         /* first link: hangs off obj */
-        link = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
+        link = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                          obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = link;
         ((struct Flags78Bits *)&link->flags78)->kind = 1;
@@ -827,7 +827,7 @@ void spawn_child_chain(struct Actor *obj)
 
         /* the rest: each hangs off the previous link */
         for (i = 1; i < *chainLen; i++) {
-            next = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
+            next = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                              obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             link->child = next;
             link = next;
@@ -1032,7 +1032,7 @@ void orbit_step_finish(struct Actor *obj)
     }
     *angle = nextAngle;
     if (obj->sprite->flags.byte & 8) {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1044,7 +1044,7 @@ u32 lookup_then_finish(struct Actor *obj)
     u32 found = lookup_slot(obj);
     if (found == 0) {
         effect_spawn_at(0x22F0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         return 0;
     }
     return found;
@@ -1176,7 +1176,7 @@ u32 notify_effect_unlink_finish(struct Actor *obj)
     effect_spawn_at(0x226E, part->targetX / 0x100, part->targetY / 0x100, part->targetH / 0x100, obj);
     partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
     obj->state = 0;
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
     return 0;
 }
 
@@ -1187,7 +1187,7 @@ void wait_counter_then_finish(struct Actor *obj)
     obj->targetX = framesLeft;
     if (framesLeft <= 0) {
         obj->state = 0;
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1195,7 +1195,7 @@ void wait_counter_then_finish(struct Actor *obj)
 void finish_when_index_zero(struct Actor *obj)
 {
     if (obj->motionLeft == 0) {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1310,10 +1310,10 @@ void finish_child_chain(struct Actor *obj)
     struct Actor *child1 = obj->child;
     struct Actor *child2 = child1->child;
     struct Actor *child3 = child2->child;
-    obj_release((struct PoolObj *)child3->child);
-    obj_release((struct PoolObj *)child3);
-    obj_release((struct PoolObj *)child2);
-    obj_release((struct PoolObj *)child1);
+    obj_release(child3->child);
+    obj_release(child3);
+    obj_release(child2);
+    obj_release(child1);
     sound_stop_song(0x5E);
     obj->state = 0;
 }

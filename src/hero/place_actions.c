@@ -364,7 +364,7 @@ void hero_pair_link_fx(struct Actor *self)
     {
         /* world flags bit 6 is set while the hit is being resolved */
         world->flagsC.bits.bit6 = 1;
-        ((struct HeroCcBits *)&hero_a->body.cc)->low = 0;
+        hero_a->body.cc.bits.low = 0;
         hero_a->body.scale = 0x100;
         result = resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x040A1689);
         a->count++;
@@ -578,13 +578,13 @@ after_zero:
             if (tmode > 1)
             {
                 cb = 0x040A1889;
-                ((struct HeroCcBits *)&b->cc)->low = 0;
+                b->cc.bits.low = 0;
                 b->scale = 0x100;
             }
             else
             {
                 cb = 0x040A1789;
-                ((struct HeroCcBits *)&b->cc)->low = 0;
+                b->cc.bits.low = 0;
                 b->scale = 0x100;
             }
             link = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)partner, 0, 0, cb);
@@ -950,13 +950,13 @@ after_zero:
             if (tmode > 1)
             {
                 cb = 0x040A1A89;
-                ((struct StepCcBits *)&a->cc)->low = 0;
+                a->cc.bits.low = 0;
                 a->scale = 0x100;
             }
             else
             {
                 cb = 0x040A1989;
-                ((struct StepCcBits *)&a->cc)->low = 0;
+                a->cc.bits.low = 0;
                 a->scale = 0x100;
             }
             link = resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)partner, 0, 0, cb);

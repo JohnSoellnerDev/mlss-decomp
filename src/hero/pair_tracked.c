@@ -194,7 +194,7 @@ void hero_b_spawn_child_chain(struct Actor *body)
         }
 
         /* first object: beside hero B, drawn just behind it (positions are 8.8 fixed point) */
-        spawned = (struct Actor *)obj_spawn_linked((struct PoolObj *)body_b, 0x208B, (struct PoolObj *)0);
+        spawned = obj_spawn_linked(body_b, 0x208B, (struct Actor *)0);
         spawned->flags |= 4;
         spawned->sprite->unkE = body_b->sprite->unkE - 3;
         spawned->flags |= 1;
@@ -202,7 +202,7 @@ void hero_b_spawn_child_chain(struct Actor *body)
         spawned->posZ += 0xE00;
 
         /* second object, linked to the first: drawn just in front of hero B */
-        spawned = (struct Actor *)obj_spawn_linked((struct PoolObj *)spawned, 0, (struct PoolObj *)0);
+        spawned = obj_spawn_linked(spawned, 0, (struct Actor *)0);
         sprite_set_action(spawned, 0, 0x20B9, 0);
         spawned->posZ += 0x1000;
         spawned->sprite->flags.bits.mode = 0;
@@ -351,8 +351,8 @@ finish:
     if ((body_b->flags & 0x20) == 0)
         return;
 
-    obj_release((struct PoolObj *)(body_b->child)->child);
-    obj_release((struct PoolObj *)body_b->child);
+    obj_release((body_b->child)->child);
+    obj_release(body_b->child);
     set_slot_value(0x9B, -1);
     modeBits = body_b->mode & 6;
     if (modeBits == 2 || modeBits == 4)
@@ -436,7 +436,7 @@ void hero_b_link_partner_step16(struct Actor *body)
     if ((hero_b->body.flags & 0x20) != 0)
     {
         set_slot_value(0x63, -1);
-        ((struct HeroCcBits *)&body_b->cc)->low = 0;
+        body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x0801808D);
         body_b->count = body_b->count + 1;
@@ -583,7 +583,7 @@ void hero_b_child_align_finish(struct Actor *body)
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
-    obj_release((struct PoolObj *)(body_b->child)->child);
+    obj_release((body_b->child)->child);
     (body_b->child)->posX = body_b->posX;
     (body_b->child)->posY = body_b->posY;
     (body_b->child)->posZ = body_b->posZ;
@@ -1037,9 +1037,9 @@ void hero_b_link_partner_after_a(struct Actor *owner)
     // Flag 0x20: B's motion has ended.
     if ((body_b->flags & 0x20) != 0)
     {
-        obj_release((struct PoolObj *)body_b->child);
+        obj_release(body_b->child);
         set_slot_value(0x55, -1);
-        ((struct HeroCcBits *)&body_b->cc)->low = 0;
+        body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x0483818D);
         body_b->count = body_b->count + 1;
@@ -1407,7 +1407,7 @@ void hero_b_link_ready_objs(struct Actor *owner)
     if ((bodyB->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
         set_slot_value(0x9B, -1);
-        obj_release((struct PoolObj *)bodyB->child);
+        obj_release(bodyB->child);
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
             sprite_set_action(bodyB, 0xB, 0x2066, 0);
@@ -1427,7 +1427,7 @@ void hero_b_link_ready_objs(struct Actor *owner)
             {
                 if ((targetBody->part->flags110 & 0x20) == 0)
                 {
-                    ((struct HeroCcBits *)&bodyB->cc)->low = 0x1E;
+                    bodyB->cc.bits.low = 0x1E;
                     bodyB->scale = 0xCC;
                     resolve_contact_action((struct PartnerObj *)bodyB, (struct PartnerObj *)targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
                     bodyB->count = bodyB->count + 1;
@@ -1544,7 +1544,7 @@ void hero_b_remove_child_fx(struct Actor *body)
         sprite_set_action(body_b->child, 8, 0x2095, 0);
         (body_b->child)->sprite->flags.bits.mode = 0;
     }
-    obj_release((struct PoolObj *)body_b->child);
+    obj_release(body_b->child);
     effect_spawn_at(0x69F, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
     body->state = (void (*)(struct Actor *))hero_b_start_step_14th;
 }
@@ -1587,7 +1587,7 @@ void hero_b_link_list_objs(struct Actor *body)
             {
                 if ((target->part->flags110 & 0x20) == 0)
                 {
-                    ((struct HeroCcBits *)&body_b->cc)->low = 0x55;
+                    body_b->cc.bits.low = 0x55;
                     body_b->scale = 0xC0;
                     resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
                     body_b->count++;

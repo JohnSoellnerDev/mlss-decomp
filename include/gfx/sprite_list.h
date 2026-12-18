@@ -5,7 +5,8 @@
 
 struct ActorPart;
 struct OamNode;
-struct PoolObj;
+struct Actor;
+struct ActorPart;
 struct PoolRecord;
 struct Sprite;
 struct SpriteNode;
@@ -24,10 +25,10 @@ void alloc_slot_refresh_for_node(struct TaskNode *task);
 void refresh_slots_for_mask(struct Sprite *ent, s32 mode);
 void sprite_entry_update(struct Sprite *ent);
 void obj_bind_slots(struct PoolRecord *rec);
-struct PoolObj *obj_spawn(struct PoolObj *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra);
-struct PoolObj *obj_spawn_linked(struct PoolObj *src, u16 type, struct PoolObj *at);
-struct PoolObj *pool_slot_init(s32 slot, u32 height);
-void obj_release(struct PoolObj *obj);
+struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra);
+struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at);
+struct Actor *pool_slot_init(s32 slot, u32 height);
+void obj_release(struct Actor *obj);
 void draw_sprite_nodes(void);
 void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX);
 u16 *emit_active_parts_oam(u16 *oam);

@@ -394,7 +394,7 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
     if ((body_a->flags & HERO_FLAG_MOTION_DONE) != 0)
     {
         set_slot_value(0x7D, -1);
-        ((struct HeroCcBits *)&body_a->cc)->low = 0;
+        body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x0403218A);
         body_a->count++;
@@ -861,7 +861,7 @@ void hero_a_z_cross_link_fx(struct Actor *body)
     hitZ = target->baseZ + ((s32)target->ofsZ << 8) - 0x400;
     if ((a->posZ - hitZ) * (a->baseZ - hitZ) < 0)
     {
-        ((struct HeroCcBits *)&heroA->body.cc)->low = 0;
+        heroA->body.cc.bits.low = 0;
         heroA->body.scale = 0x100;
         resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x0403228A);
         a->count++;
@@ -1299,7 +1299,7 @@ void hero_a_link_partner_fx(struct Actor *body)
     if ((heroA->body.flags & HERO_FLAG_MOTION_DONE) != 0)
     {
         set_slot_value(0x7E, -1);
-        ((struct HeroCcBits *)&heroA->body.cc)->low = 0;
+        heroA->body.cc.bits.low = 0;
         a->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x0403238A);
         a->count = a->count + 1;
@@ -1599,7 +1599,7 @@ void hero_a_link_partner_anim(struct Actor *owner)
     a = &heroA->body;
     target = owner->owner;
     ((struct HeroFlag111Bits *)&target->part->unk111)->bit1 = 1;
-    ((struct HeroCcBits *)&heroA->body.cc)->low = 0;
+    heroA->body.cc.bits.low = 0;
     a->scale = 0x100;
     resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x0403248A);
     a->count = a->count + 1;
@@ -1694,7 +1694,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
     if (((s16)bodyA->motionSpeed == 0x100 && bodyA->paramA4 > 0) || bodyA->paramA4 > 2)
     {
         body_set_pose(2, bodyA, -8, -0x24);
-        ((struct HeroCcBits *)&bodyA->cc)->low = 0;
+        bodyA->cc.bits.low = 0;
         bodyA->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)bodyA, (struct PartnerObj *)partner, 0, 0, 0x0403248A);
         bodyA->count++;
@@ -2375,7 +2375,7 @@ void hero_a_join_partner_next(struct Actor *joined)
         set_slot_value(0x114, -1);
         flags = joined->part->unk111;
         joined->part->unk111 = flags | 8;
-        ((struct HeroCcBits *)&body_a->cc)->low = 0;
+        body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
         body_a->count++;

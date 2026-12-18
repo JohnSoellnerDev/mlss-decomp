@@ -1304,7 +1304,7 @@ u32 buf_obj_call_if_state(void *unused0, void *unused1, s32 *p)
         u8 *pool = gWorkBuf + (slot * 0xD0 + 0x980);
         struct Actor *obj = (struct Actor *)(pool - 0x680);
         if ((obj->mode & 6) == 6)
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
     }
     return 1;
 }

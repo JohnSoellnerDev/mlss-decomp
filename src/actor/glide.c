@@ -63,7 +63,7 @@ void obj_active_spawn_child_5(struct Actor *obj)
         set_slot_value(0x116, -1);
         obj->param9C = 0;
         sprite_set_action(obj, 5, 0, 0);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
@@ -96,10 +96,10 @@ void obj_respawn_child_6(struct Actor *obj)
     }
     if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
     {
-        obj_release((struct PoolObj *)obj->child);
+        obj_release(obj->child);
         obj->param9C |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
@@ -131,11 +131,11 @@ void obj_respawn_child_7_move(struct Actor *obj)
     }
     if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
     {
-        obj_release((struct PoolObj *)obj->child);
+        obj_release(obj->child);
         obj_list_remove(obj);
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+        child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
                           ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         childFlagsp = &child->flags;
@@ -168,7 +168,7 @@ void obj_spawn_linked_child(struct Actor *obj)
     s32 halfFrames;
     s32 curve;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+    child = obj_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                       obj->baseZ / 0x100 + 0x20, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;
@@ -286,7 +286,7 @@ void obj_lift_step_finish(struct Actor *obj)
     if (obj->posZ <= 0x800)
     {
         effect_spawn_at(0x113D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -336,7 +336,7 @@ u32 obj_lookup_slot_or_finish(struct Actor *obj)
         return status;
     }
     effect_spawn_at(0x113D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
     return 0;
 }
 
@@ -351,7 +351,7 @@ u32 obj_link_lookup_action1(struct Actor *obj)
     }
     if (obj->child != NULL)
     {
-        obj_release((struct PoolObj *)obj->child);
+        obj_release(obj->child);
     }
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
@@ -365,7 +365,7 @@ void obj_index_wait_finish_child(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_release((struct PoolObj *)obj->child);
+        obj_release(obj->child);
         obj->timer = 3;
         obj->state = (void (*)(struct Actor *))glide_obj_timer_action8;
     }
@@ -669,10 +669,10 @@ void obj_spawn_pair_child(struct Actor *obj)
     else
         sprite_set_action(obj, 0xB, 0, 0);
     if (obj->param9C == 0)
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+        child = obj_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     else
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
+        child = obj_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     if (obj->paramA0 == 1)
         obj->child->child = child;
@@ -689,7 +689,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     child->drawGroup = obj->drawGroup;
     child->state = obj_motion_init_600;
 
-    tail = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
+    tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
                      obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     child->child = tail;
     ((struct ActorFlags78 *)&tail->flags78)->kind = 0;
@@ -767,8 +767,8 @@ void obj_child_timer_finish(struct Actor *obj)
         if (partObj->part->hp == 0)
         {
             obj_stop(partObj);
-            obj_release((struct PoolObj *)obj->child);
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj->child);
+            obj_release(obj);
         }
         else
         {
@@ -893,8 +893,8 @@ void obj_track_child_then_finish(struct Actor *obj)
     obj_set_target_xyh(obj->child, obj->posX, obj->posY, obj->posZ);
     if (obj->motionLeft == 0)
     {
-        obj_release((struct PoolObj *)obj->child);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj->child);
+        obj_release(obj);
     }
 }
 
@@ -1076,7 +1076,7 @@ void obj_idle_check_motion(struct Actor *obj)
    then sets obj's sprite action to 0 and clears its state. */
 void obj_spawn_effect_child(struct Actor *obj)
 {
-    struct Actor *child = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4095, (struct PoolObj *)0);
+    struct Actor *child = obj_spawn_linked(obj, 0x4095, (struct Actor *)0);
     u8 *childFlags;
     s32 flags;
     s32 count;

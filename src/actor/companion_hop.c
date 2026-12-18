@@ -59,9 +59,9 @@ void spawn_child_pose(struct Actor *body)
         spawnY = body->baseY / 0x100 + 1;
         spawnZ = body->baseZ / 0x100 + 0x1D;
         if (body->param9C < 0)
-            child = (struct Actor *)obj_spawn((struct PoolObj *)body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
+            child = obj_spawn(body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child = (struct Actor *)obj_spawn((struct PoolObj *)body->part, (body->param9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+            child = obj_spawn(body->part, (body->param9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->owner = body->owner;
         child->handler68 = (void (*)(struct Actor *))(BodyFunc)on_arrive;
@@ -215,7 +215,7 @@ void apply_velocity_step(struct Actor *body)
             body->state = (void (*)(struct Actor *))child_jump_to_pose;
         }
         else
-            obj_release((struct PoolObj *)body);
+            obj_release(body);
     }
 }
 
@@ -245,7 +245,7 @@ u32 finish_and_remove(struct Actor *body)
     effect_spawn_at(0xF93, body->baseX / 0x100, body->baseY / 0x100,
                     body->baseZ / 0x100, body);
     set_slot_value(0x152, -1);
-    obj_release((struct PoolObj *)body);
+    obj_release(body);
     return 0;
 }
 
@@ -299,9 +299,9 @@ void move_and_remove_offscreen(struct Actor *body)
     screen[2] = body->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     if (screen[1] > 0x110)
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     else if (screen[0] < -0x10)
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
 }
 
 /* Plays sprite action 2 on body, then moves body on to play_anim_by_flag1. */

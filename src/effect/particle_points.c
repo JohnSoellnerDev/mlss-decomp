@@ -276,7 +276,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         set_slot_value(0xA3, -1);
-        itemSprite = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
+        itemSprite = obj_spawn(obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
                                obj->baseZ / 0x100 + 0x27, (((u32)obj->sprite->mirror.byte << 25) >> 31), 1);
         obj->child = itemSprite;
         ((struct ObjFlags79Bit0 *)itemSprite)->bit0 = 1;
@@ -303,7 +303,7 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
     {
         if (obj->child != 0)
         {
-            obj_release((struct PoolObj *)obj->child);
+            obj_release(obj->child);
             obj->child = 0;
         }
         obj->targetX = (data = obj->part)->targetX;
@@ -387,7 +387,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     s32 heightSq;
 
     item = world->curEntry; /* the item being used */
-    itemObj = (struct Actor *)obj_spawn_linked((struct PoolObj *)obj, 0x4188 + item->kind, (struct PoolObj *)0);
+    itemObj = obj_spawn_linked(obj, 0x4188 + item->kind, (struct Actor *)0);
     itemObj->baseZ += (s8)obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -474,10 +474,10 @@ void obj_rebuild_after_motion(struct Actor *item)
             anim_chance_start((struct AnimObj *)owner->part, 0xC8);
             break;
         default:
-            obj_release((struct PoolObj *)item);
+            obj_release(item);
             break;
         }
-        obj_release((struct PoolObj *)item);
+        obj_release(item);
     }
 }
 
@@ -678,7 +678,7 @@ void obj_state_spawn_child(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = (struct Actor *)obj_spawn((struct PoolObj *)data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14,
+            item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14,
                              obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14,
                              ((u32)pose->mirror.byte << 25) >> 31, 1); /* bit 6: flipped */
             obj->child = item;
@@ -736,7 +736,7 @@ void obj_fall_settle_step(struct Actor *obj)
         if (height <= obj->ground)
         {
             obj->posZ = obj->ground;
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
         }
     }
 }
@@ -1115,7 +1115,7 @@ void obj_wait_not_busy_then_begin_pair(struct Actor *obj)
 /* Ends an actor object at once by releasing it. */
 void obj_finish_now(struct Actor *obj)
 {
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* If the object holds an item (heldItem bit 7 set and not 0xFF), points its codeId at that item's

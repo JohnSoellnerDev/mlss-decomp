@@ -2355,7 +2355,7 @@ void state_orbit_sprites(struct Owner *owner)
     }
     if (chain->scale > 159)
     {
-        obj_release((struct PoolObj *)chain);
+        obj_release((struct Actor *)chain);
         gWorld->spriteChain = 0;
         owner->timer = 0x28;
         owner->state = 0;
@@ -4104,7 +4104,7 @@ void state_scroll_clamp_then_finish(struct Owner *owner)
     if (screenX > 0x103)
     {
         release_marker_object();
-        obj_release((struct PoolObj *)arrows);
+        obj_release((struct Actor *)arrows);
         gWorld->scrollObj37C = 0;
         owner->state = 0;
     }

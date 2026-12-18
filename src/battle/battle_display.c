@@ -1518,7 +1518,7 @@ void status_slots_setup(struct StatusTask *task)
                 break;
         }
         if ((struct StatusSlot *)gWorld->table2FC[i] != NULL)
-            obj_release((struct PoolObj *)((struct StatusSlot *)gWorld->table2FC[i]));
+            obj_release((struct Actor *)((struct StatusSlot *)gWorld->table2FC[i]));
         ((struct WorldView *)gWorld)->slots[i] = (struct BattleObj *)picked;
         ((struct WorldView *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
         gWorld->affine.bits.hi3 = i + 1;
@@ -1547,7 +1547,7 @@ void status_slots_setup(struct StatusTask *task)
     for (i = count; i < 4; i++)
     {
         if ((struct StatusSlot *)gWorld->table2FC[i] != NULL)
-            obj_release((struct PoolObj *)((struct StatusSlot *)gWorld->table2FC[i]));
+            obj_release((struct Actor *)((struct StatusSlot *)gWorld->table2FC[i]));
         gWorld->table2FC[i] = NULL;
     }
     task->shown = count;
@@ -1739,7 +1739,7 @@ void state_status_release(struct Owner *owner)
             if (slot != 0)
             {
                 slot->owner->state = 0;
-                obj_release((struct PoolObj *)slot);
+                obj_release((struct Actor *)slot);
                 gWorld->table2FC[i] = 0;
             }
         }
@@ -4829,7 +4829,7 @@ void release_marker_object(void)
     if (marker != 0)
     {
         marker->unk80 = 0;
-        obj_release((struct PoolObj *)marker);
+        obj_release((struct Actor *)marker);
         gWorld->obj278 = 0;
     }
 }

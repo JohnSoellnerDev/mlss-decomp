@@ -71,7 +71,7 @@ void spawn_two_children(struct Actor *body)
         body->sprite->flags.bits.mode = 1;
         childArt = 0x40C0;
 
-        child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, childArt, (struct PoolObj *)0);
+        child = obj_spawn_linked(body, childArt, (struct Actor *)0);
         ((struct HalfBit0 *)&child->flags)->bit0 = 1;
         ((struct HalfBit2 *)&child->flags)->bit2 = 1;
         childInit = init_random_timer;
@@ -80,7 +80,7 @@ void spawn_two_children(struct Actor *body)
         child->link.heroNode = (struct HeroNode *)gPoseTable[0];          /* hero 0's first pose record */
         child->subTimer = 0;
 
-        child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, childArt, (struct PoolObj *)0);
+        child = obj_spawn_linked(body, childArt, (struct Actor *)0);
         ((struct HalfBit0 *)&child->flags)->bit0 = 1;
         ((struct HalfBit2 *)&child->flags)->bit2 = 1;
         child->state = (void (*)(struct Actor *))(void (*))childInit;
@@ -367,7 +367,7 @@ void update_pair_link(struct Actor *body)
 void draw_if_visible(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
 }
 
 /* Places the body by the focused hero: while the body still has HP it goes to the focus's last
@@ -574,7 +574,7 @@ void choose_hero_target(struct Actor *body)
             BodyFunc firstState;
 
             body->owner = target;
-            child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40C2, (struct PoolObj *)target);
+            child = obj_spawn_linked(body, 0x40C2, target);
             firstState = rise_stop;
             child->state = (void (*)(struct Actor *))(void (*))firstState;
             firstState(child);
@@ -625,7 +625,7 @@ void spawn_child_anim(struct Actor *body)
     state_stack_advance_progress(body);
     if (body->flags & 0x20)
     {
-        child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40C2, (struct PoolObj *)partner);
+        child = obj_spawn_linked(body, 0x40C2, partner);
         riseAnim = rise_anim1;
         child->state = (void (*))riseAnim;
         riseAnim(child);
@@ -783,7 +783,7 @@ void draw_if_visible_b(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & SPRITE_FLAG_ANIM_OVER)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -792,7 +792,7 @@ void draw_if_visible_c(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & 0x8)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -834,7 +834,7 @@ void attach_to_heroes(struct Actor *body)
         if ((heroA->body.mode & 6) == 2)
         {
             body->owner = bodyA;
-            strike = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, ART_HERO_STRIKE, (struct PoolObj *)bodyA);
+            strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyA);
             firstState = rise_stop_b;
             strike->state = (void (*))firstState;
             firstState(strike);
@@ -842,7 +842,7 @@ void attach_to_heroes(struct Actor *body)
         if ((heroB->body.mode & 6) == 2)
         {
             body->owner = bodyB;
-            strike = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, ART_HERO_STRIKE, (struct PoolObj *)bodyB);
+            strike = obj_spawn_linked(body, ART_HERO_STRIKE, bodyB);
             firstState = rise_stop_b;
             strike->state = (void (*))firstState;
             firstState(strike);
@@ -933,7 +933,7 @@ void draw_if_visible_d(struct Actor *body)
 {
     if (((struct ActorSprite *)body->sprite)->flags & SPRITE_FLAG_ANIM_OVER)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -1044,7 +1044,7 @@ void wander_step(struct Actor *body)
             delay = rand_below(15, mt19937_next()) + 35;
             body->subTimer = delay + body->subTimer;
             body->owner = heroA;
-            shot = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40C4, (struct PoolObj *)0);
+            shot = obj_spawn_linked(body, 0x40C4, (struct Actor *)0);
             launch = set_focus_pos_a;
             shot->state = (void (*))launch;
             launch(shot);
@@ -1061,7 +1061,7 @@ void wander_step(struct Actor *body)
             delay = rand_below(15, mt19937_next()) + 35;
             body->subTimer = delay + body->subTimer;
             body->owner = heroB;
-            shot = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40C4, (struct PoolObj *)0);
+            shot = obj_spawn_linked(body, 0x40C4, (struct Actor *)0);
             launch = set_focus_pos_b;
             shot->state = (void (*))launch;
             launch(shot);
@@ -1077,7 +1077,7 @@ void wander_step(struct Actor *body)
             delay = rand_below(15, mt19937_next()) + 35;
             body->subTimer = delay + body->subTimer;
             body->owner = NULL;
-            shot = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x40C4, (struct PoolObj *)0);
+            shot = obj_spawn_linked(body, 0x40C4, (struct Actor *)0);
             launch = set_focus_pos_c;
             shot->state = (void (*))launch;
             launch(shot);
@@ -1259,7 +1259,7 @@ void check_offscreen(struct Actor *body)
     step_motion_d(body);
     if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->boxMaxX <= 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -1292,7 +1292,7 @@ void check_offscreen_b(struct Actor *body)
     step_motion_d(body);
     if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->boxMaxX <= 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -1459,6 +1459,6 @@ void remove_when_expired(struct Actor *body)
     step_motion_d(body);
     if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->boxMaxX <= 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }

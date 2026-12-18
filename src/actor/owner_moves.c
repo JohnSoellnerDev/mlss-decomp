@@ -219,7 +219,7 @@ void obj_spawn_child_a(struct Actor *obj)
 
     if ((obj->sprite->flags.byte & 8) != 0)
     {
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -310,7 +310,7 @@ void obj_handoff_b(struct Actor *obj)
         spawned->body.posZ = obj->posZ;
         spawned->body.state = (void (*)(struct Actor *))owner_moves_obj_prepare_b;
         obj->part->body.paramA8 = 1;
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -395,7 +395,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
 
     if ((obj->sprite->flags.byte & 8) != 0)
     {
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0xC, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -511,7 +511,7 @@ void obj_place_finish(struct Actor *obj)
         obj->posZ = obj->ground;
         effect_spawn_at(0xC6E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj->owner);
         set_slot_value(0xAD, -1);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -661,7 +661,7 @@ void anim_steps_obj_move_step(struct Actor *obj)
     offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
     if (screenPos[0] < -16 || screenPos[1] > 272)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 

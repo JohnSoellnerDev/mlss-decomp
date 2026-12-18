@@ -312,8 +312,8 @@ void hero_b_link_partner_child_fx(struct Actor *body)
     if ((body_b->flags & 0x20) != 0)
     {
         set_slot_value(0x55, -1);
-        obj_release((struct PoolObj *)body_b->child);
-        ((struct HeroCcBits *)&body_b->cc)->low = 0;
+        obj_release(body_b->child);
+        body_b->cc.bits.low = 0;
         body_b->scale = 0xE6;
         resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gRoom149Layer1 + 0x40D));
         body_b->count++;
@@ -815,7 +815,7 @@ void hero_pair_active_finish_both(struct Actor *obj)
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     if (bodyB->sprite->flags.byte & 8)
     {
-        obj_release((struct PoolObj *)bodyB->child);
+        obj_release(bodyB->child);
         set_slot_value(0x53, -1);
 
         /* hero A */
@@ -916,7 +916,7 @@ void hero_b_link_a(struct Actor *obj)
     }
     ((struct Unk111Bit3 *)&obj->part->unk111)->b3 = 1;
     ((struct PartBits *)&obj->part->unk111)->b1 = 1;
-    ((struct HighBitByte *)&hero->body.cc)->low7 = 0x46;
+    hero->body.cc.bits.low = 0x46;
     hero->body.scale = 0xCC;
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)obj, 0, 0, (u32)(gRoom149Layer0 + 0x59));
     body->count++;
@@ -963,7 +963,7 @@ void hero_b_unlink_a(struct Actor *obj)
     u32 mode;
 
     set_slot_value(0x15E, -1);
-    obj_release((struct PoolObj *)heroB->child);
+    obj_release(heroB->child);
     mode = owner->mode & 6;
     if (mode == 2 || mode == 4)
     {
@@ -1174,7 +1174,7 @@ void hero_b_link_b(struct Actor *target)
 
     if (target->part->info->flags1D & 0x10)
     {
-        ((struct HighBitByte *)&hero->body.cc)->low7 = 0x48;
+        hero->body.cc.bits.low = 0x48;
         hero->body.scale = 0xF3;
         resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, (u32)(gText + 0x5F065));
         body->count++;
@@ -1189,7 +1189,7 @@ void hero_b_link_b(struct Actor *target)
         return;
     }
     ((struct PartBits *)&target->part->unk111)->b1 = 1;
-    ((struct HighBitByte *)&hero->body.cc)->low7 = 0x48;
+    hero->body.cc.bits.low = 0x48;
     hero->body.scale = 0xF3;
     resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, (u32)(gText + 0x5F065));
     body->count++;

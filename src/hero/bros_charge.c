@@ -132,7 +132,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     struct Actor *child;
     u8 *act;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
     act = (u8 *)&child->mode;
     *act = *act | 6; // action mode 3
@@ -377,7 +377,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     struct Actor *child;
     u8 *act;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
     act = (u8 *)&child->mode;
     *act = *act | 6; // action mode 3
@@ -1061,7 +1061,7 @@ void hold_orbit_spawn_orbit_child_b(struct Obj *obj)
     x = obj->baseX / 256;
     y = obj->baseY / 256;
     h = obj->baseH / 256;
-    child = (struct Obj *)obj_spawn((struct PoolObj *)data, 0, x, y, h, 0, 1);
+    child = (struct Obj *)obj_spawn(data, 0, x, y, h, 0, 1);
     obj->child = child;
     flags = &child->action;
     *flags = *flags | 6; /* action mode 3 */
@@ -1298,7 +1298,7 @@ void charge_release_spawn_orbit_child_a(struct Obj *obj)
     struct Obj *child;
     u8 *act;
 
-    child = (struct Obj *)obj_spawn((struct PoolObj *)obj->data, 0, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, 0, 1);
+    child = (struct Obj *)obj_spawn(obj->data, 0, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, 0, 1);
     obj->child = child;
     act = &child->action;
     *act = *act | 6; // action mode 3
@@ -1884,7 +1884,7 @@ void charge_release_spawn_orbit_child_c(struct Obj *obj)
     x = obj->baseX / 256;
     y = obj->baseY / 256;
     h = obj->baseH / 256;
-    child = (struct Obj *)obj_spawn((struct PoolObj *)data, 0, x, y, h, 0, 1);
+    child = (struct Obj *)obj_spawn(data, 0, x, y, h, 0, 1);
     obj->child = child;
     flags = &child->action;
     *flags = *flags | 6; /* action mode 3 */
@@ -2118,7 +2118,7 @@ void hold_decay_spawn_orbit_child(struct Obj *obj)
     struct Obj *child;
     u8 *act;
 
-    child = (struct Obj *)obj_spawn((struct PoolObj *)obj->data, 0, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, 0, 1);
+    child = (struct Obj *)obj_spawn(obj->data, 0, obj->baseX / 256, obj->baseY / 256, obj->baseH / 256, 0, 1);
     obj->child = child;
     act = &child->action;
     *act = *act | 6; // action mode 3

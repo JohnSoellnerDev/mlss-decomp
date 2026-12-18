@@ -108,7 +108,7 @@ void actor_spawn_child_4072(struct Actor *obj)
         {
             sprite_set_action(obj, 4, 0x204D, 0);
         }
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4072, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+        child = obj_spawn(obj->part, 0x4072, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
         ((struct ActorFlags79Bits *)&child->flags)->bit0 = 1;
@@ -145,7 +145,7 @@ void actor_aim_and_count(struct Actor *obj)
         obj->param9C = 0x300;
         obj->paramA0 = 0x66;
         obj->state = (void (*)(struct Actor *))jump_obj_fall_step;
-        obj_release((struct PoolObj *)child);
+        obj_release(child);
         return;
     }
     if (obj->sprite->flags.byte & 8)
@@ -206,7 +206,7 @@ void actor_jump_to_target_a(struct Actor *obj)
         obj->param9C = 0x300;
         obj->paramA0 = 0x66;
         obj->state = (void (*)(struct Actor *))jump_obj_fall_step;
-        obj_release((struct PoolObj *)child);
+        obj_release(child);
     }
     else
     {
@@ -261,7 +261,7 @@ void actor_jump_to_target_b(struct Actor *obj)
         obj->param9C = 0x300;
         obj->paramA0 = 0x66;
         obj->state = (void (*)(struct Actor *))jump_obj_fall_step;
-        obj_release((struct PoolObj *)child);
+        obj_release(child);
     }
     else
     {
@@ -309,7 +309,7 @@ void obj_jump_arc(struct Actor *obj)
         obj->param9C = 0x300;
         obj->paramA0 = 0x66;
         obj->state = (void (*)(struct Actor *))jump_obj_fall_step;
-        obj_release((struct PoolObj *)child);
+        obj_release(child);
     }
     else
     {
@@ -370,7 +370,7 @@ void obj_jump_arc_land(struct Actor *obj)
         obj->param9C = 0x300;
         obj->paramA0 = 0x66;
         obj->state = (void (*)(struct Actor *))jump_obj_fall_step;
-        obj_release((struct PoolObj *)child);
+        obj_release(child);
     }
     else
     {
@@ -398,7 +398,7 @@ void obj_jump_arc_land(struct Actor *obj)
         {
             register u32 variant asm("r2");
 
-            obj_release((struct PoolObj *)obj->child);
+            obj_release(obj->child);
             obj->timer = 10;
             obj->posY = (obj->owner)->part->targetY;
             obj->posX = (obj->owner)->part->targetX;

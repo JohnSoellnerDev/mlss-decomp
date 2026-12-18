@@ -269,13 +269,13 @@ after_zero:
             if (timer_mode > 1)
             {
                 contact_action = 0x040A1588;
-                ((struct HeroCcBits *)&body_a->cc)->low = 0;
+                body_a->cc.bits.low = 0;
                 body_a->scale = 0x100;
             }
             else
             {
                 contact_action = 0x040A1488;
-                ((struct HeroCcBits *)&body_a->cc)->low = 0;
+                body_a->cc.bits.low = 0;
                 body_a->scale = 0x100;
             }
             link_result = resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, contact_action);
@@ -798,7 +798,7 @@ void hero_a_link_to_partner_fx(struct Actor *body)
             sprite_set_action(body_b, 0, 0x204D, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
-        ((struct HeroCcBits *)&body_a->cc)->low = 0;
+        body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
         result = resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x040A1688);
         body_a->count++;
@@ -1087,7 +1087,7 @@ struct StepSpriteBits
 /* Reset the contact bits and scale, then start the contact action on the partner. */
 static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
 {
-    ((struct StepCcBits *)&a->cc)->low = 0;
+    a->cc.bits.low = 0;
     a->scale = 0x100;
     return resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)partner, 0, 0, cb);
 }

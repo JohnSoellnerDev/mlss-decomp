@@ -4,13 +4,28 @@
 #include "global.h"
 #include "struct/actor_flags77_byte.h"
 
+/* Actor.cc as bits */
+struct ActorCcBits
+{
+    u8 low : 7;
+    u8 bit7 : 1;
+} __attribute__((packed));
+
+union ActorCcByte
+{
+    u8 byte;
+    struct ActorCcBits bits;
+} __attribute__((packed));
+
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
+struct OamNode;
+
 struct Actor
 {
     struct Actor *next; /* next entry when listed in World.nodes */
     struct DrawNode *node; /* its entry in the draw list; actors placed by place_part_sprite keep their routine here */
     struct Sprite *sprite;
-    struct SpriteNode *nodes; /* list of extra sprite parts (each node starts with its next pointer) */
+    struct SpriteNode *nodes; /* list of extra sprite parts (each node starts with its next pointer); given back on release */
     s32 posX;
     s32 posY;
     s32 posZ; /* drawn height: baseZ + dh while an arc runs */
@@ -20,13 +35,14 @@ struct Actor
     s16 fxLife;
     u16 count;
     u16 timer2;
-    struct ActorPart *part;
+    struct ActorPart *part; /* pool objects: obj_spawn's parent; the owner's own object sits at part + 8 */
     struct Actor *owner;
-    struct Actor *child;
+    struct Actor *child; /* pool objects: the next object of the same owner, chained from the owner's object */
     union
     {
         struct Actor *activeNext; /* next object on the world's active list (gWorld->objs, obj_list_push_default) */
         struct HeroNode *heroNode; /* hero bodies: the sprite they carry; companion children: their pose record */
+        struct OamNode *oamStart; /* pool objects (obj_spawn): the first OAM node draw_sprite_nodes fills for it */
     } link;
     s32 baseX;
     s32 baseY;
@@ -42,7 +58,7 @@ struct Actor
     void (*savedState)(struct Actor *);
     void *handler54;
     void *handlers[4]; /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching part's index (obj_run_part) */
-    void (*handler68)(struct Actor *);
+    void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
     const u8 *anim;
     u16 unk70;
     u16 unk72;
@@ -51,7 +67,7 @@ struct Actor
     u8 mode;
     union ActorFlags77Byte flags77;
     u8 flags78;
-    u8 flags;
+    u8 flags; /* pool objects: 8 = released together with its owner's object */
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress; /* how much of motionLeft one frame of motion_step covers */
@@ -59,7 +75,7 @@ struct Actor
     s32 targetX; /* where start_motion moves the actor */
     s32 targetY;
     s32 targetZ;
-    u8 filler90[0x92 - 0x90];
+    u16 unk90;
     s16 arcHeight; /* height of a jump arc set up by place_targets / set_motion_offsets */
     s32 dhStep; /* vertical velocity, added to dh every step */
     s32 ground;
@@ -78,12 +94,12 @@ struct Actor
     u8 fillerBF[0xC3 - 0xBF];
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
-    s8 ofsZ;
+    s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */
     u8 defMode; /* the mode sprite_set_action uses when it is given none */
-    u8 fillerC7;
-    u16 unkC8;
+    s8 biasX;
+    u16 unkC8; /* unkC8-cc: copied from the owner's object by obj_spawn */
     u16 scale;
-    u8 cc;
+    union ActorCcByte cc;
     u8 fillerCD[0xD0 - 0xCD];
 };
 

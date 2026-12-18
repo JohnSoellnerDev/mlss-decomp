@@ -40,7 +40,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         sprite_set_action((struct Actor *)obj, 6, 0, 0);
         effect_spawn_at(0x10EE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
         obj->state = map_obj_hide_step;
-        upper = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
+        upper = (struct MapObj *)obj_spawn((struct ActorPart *)obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
         obj->sprite = upper;
         ((struct Flags78Bits *)&upper->mode78)->kind = 2;
@@ -59,7 +59,7 @@ void map_view_map_obj_setup_sprites(struct MapObj *obj)
         upper->tag = obj->tag;
         upper->pose->unk4 = 0x10;
         upper->pose->unk6 = 0x10;
-        lower = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
+        lower = (struct MapObj *)obj_spawn((struct ActorPart *)obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
                           obj->baseH / 0x100 + obj->radius, ((u32)obj->pose->flip << 25) >> 31, 1);
         upper->sprite = lower;
         ((struct Flags78Bits *)&lower->mode78)->kind = 2;
@@ -131,7 +131,7 @@ void slide_out_step(struct MapObj *obj)
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if (screenX < -0x10)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 
@@ -240,8 +240,8 @@ static inline void map_obj_release_chain(struct MapObj *obj)
 
     sub->param9C = 1;
     sub->sprite->param9C = 1;
-    obj_release((struct PoolObj *)sprite);
-    obj_release((struct PoolObj *)obj);
+    obj_release((struct Actor *)sprite);
+    obj_release((struct Actor *)obj);
 }
 
 // When the current animation ends: switches to action 5, plays effect 0x12E2 and
@@ -263,7 +263,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
     {
         sprite_set_action((struct Actor *)obj, 5, 0, 0);
         effect_spawn_at(0x12E2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseH / 0x100, (struct Actor *)obj);
-        head = (struct MapObj *)obj_spawn((struct PoolObj *)obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        head = (struct MapObj *)obj_spawn((struct ActorPart *)obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         sprite_set_action((struct Actor *)head, 1, 0, 0);
         gOrbitCurAction = 1;
@@ -333,7 +333,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         }
         tail->next = NULL;
 
-        holder = (struct MapObj *)obj_spawn((struct PoolObj *)head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
+        holder = (struct MapObj *)obj_spawn((struct ActorPart *)head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
                            ((u32)obj->pose->flip << 25) >> 31, 1);
         head->sprite = holder;
         ((struct Flags79Bit0 *)&holder->flags79)->bit0 = 1;
@@ -341,7 +341,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         holder->unk75 = 0x7F;
         holder->state = 0;
 
-        piece0 = (struct MapObj *)obj_spawn((struct PoolObj *)holder->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        piece0 = (struct MapObj *)obj_spawn((struct ActorPart *)holder->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                            obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         holder->sprite = piece0;
         ((struct Flags79Bit0 *)&piece0->flags79)->bit0 = 1;
@@ -359,7 +359,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         piece0->timer = 0;
         piece0->state = (void (*)(struct MapObj *))map_obj_place_from_offsets;
 
-        piece1 = (struct MapObj *)obj_spawn((struct PoolObj *)piece0->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        piece1 = (struct MapObj *)obj_spawn((struct ActorPart *)piece0->part, 0x412F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                            obj->baseH / 0x100 + 0x30, ((u32)obj->pose->flip << 25) >> 31, 1);
         piece0->sprite = piece1;
         ((struct Flags79Bit0 *)&piece1->flags79)->bit0 = 1;
@@ -819,8 +819,8 @@ static inline void obj_release_chain(struct Actor *obj)
 
     grandchild->param9C = 1;
     grandchild->child->param9C = 1;
-    obj_release((struct PoolObj *)child);
-    obj_release((struct PoolObj *)obj);
+    obj_release(child);
+    obj_release(obj);
 }
 
 /* Drifts a map object along x at its speed (dx) and places it on its orbit. Near its end point
@@ -917,7 +917,7 @@ void map_obj_place_from_offsets(struct Actor *obj)
     offset_three_words_camera(&screenPos[0], &screenPos[1], &screenPos[2], 0);
     if (obj->param9C != 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 

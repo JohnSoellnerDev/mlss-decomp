@@ -278,7 +278,7 @@ void spawn_child_on_visible(struct Actor *obj)
     u32 mode;
 
     if (obj->sprite->flags.bits.animDone) {
-        child = (struct Actor *)obj_spawn((struct PoolObj *)heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = obj_spawn(heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->flags78 = child->flags78 & 0x1F;
         obj->child = child;
@@ -633,7 +633,7 @@ void hero_motion_done(struct Actor *body)
 void child_release_when_empty(struct Actor *obj)
 {
     if (*obj->child->node->chain == NULL) {
-        obj_release((struct PoolObj *)obj->child);
+        obj_release(obj->child);
         obj->child = 0;
         obj->state = 0;
     }
@@ -790,7 +790,7 @@ void follow_spawn_child(struct Actor *body)
 
     if (body->sprite->flags.byte & 8)
     {
-        child = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->flags78 &= 0x1F;
         body->child = child;
@@ -1125,7 +1125,7 @@ void drop_child_when_empty(struct Actor *body)
 
     if (afterHead == 0)
     {
-        obj_release((struct PoolObj *)child);
+        obj_release(child);
         body->child = (struct Actor *)afterHead;
         body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))afterHead;
     }

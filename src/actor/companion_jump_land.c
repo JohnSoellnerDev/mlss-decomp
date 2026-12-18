@@ -69,7 +69,7 @@ void spawn_hero_children(struct Actor *body)
         hero = (struct Actor *)((u8 *)gWorld->slots[i] + 8);
         if (HERO_ON_FIELD(hero->mode))
         {
-            child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4147, (struct PoolObj *)0);
+            child = obj_spawn_linked(body, 0x4147, (struct Actor *)0);
             sprite_set_action(child, 2, 0, 0);
             ((struct SpriteFlagBits *)&((struct ActorSprite *)child->sprite)->flags)->mode = 0;
             flagsPtr = &child->flags;
@@ -103,7 +103,7 @@ void spawn_pending_child(struct Actor *body)
     childCount = body->part->body.paramA8;
     if (childCount == 0)
     {
-        child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x8031, (struct PoolObj *)0);
+        child = obj_spawn_linked(body, 0x8031, (struct Actor *)0);
         flagsPtr = &child->flags;
         flags = *flagsPtr;
         flags |= 1;
@@ -185,7 +185,7 @@ void spawn_twelve_parts(struct Actor *body)
         ((struct SpriteFlagBits *)&((struct ActorSprite *)child->sprite)->flags)->mode = 1;
         child->state = (void (*))start_pair_motion;
         set_slot_value(0xD2, -1);
-        child = (struct Actor *)obj_spawn_linked((struct PoolObj *)child, 0x4145, (struct PoolObj *)0);
+        child = obj_spawn_linked(child, 0x4145, (struct Actor *)0);
         flagsPtr = &child->flags;
         flags = *flagsPtr;
         flags |= 1;
@@ -319,7 +319,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter)
     {
         effect_spawn_at(0x22AB, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, 0);
         set_slot_value(0x55, -1); /* plays sound 0x55 */
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
         return -2;
     }
     body->dh = 0x300;
@@ -484,8 +484,8 @@ void arrange_child_or_remove(struct Actor *body)
     if (((struct ActorSprite *)(body->child)->sprite)->flags & ACTOR_SPRITE_ANIM_DONE)
     {
         sound_stop_song(0xD2);
-        obj_release((struct PoolObj *)body->child);
-        obj_release((struct PoolObj *)body);
+        obj_release(body->child);
+        obj_release(body);
     }
 }
 
@@ -511,7 +511,7 @@ void step_motion_or_remove(struct Actor *body)
 {
     if ((u8)step_motion(body) == 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -630,7 +630,7 @@ void spawn_child_part(struct Actor *body)
         {
             art--;
         }
-        child = (struct Actor *)obj_spawn((struct PoolObj *)body->part, art,
+        child = obj_spawn(body->part, art,
                           body->baseX / 0x100 - 0xA,
                           body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD,
@@ -703,7 +703,7 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
         owner->anim = (const u8 *)(u32)body->anim;
         sprite_set_action(owner, 0x13, 0, 0);
         body->anim = 0;
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -913,7 +913,7 @@ void fall_step_then_remove(struct Actor *body)
         {
             obj_stop(linked);
         }
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -1115,7 +1115,7 @@ void spawn_effect_child(struct Actor *body)
 
         effect_spawn_at(0x263A, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
-        shot = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, 0x4040, (struct PoolObj *)0);
+        shot = obj_spawn_linked(body, 0x4040, (struct Actor *)0);
         shot->posX += body->targetX << 8;
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
@@ -1181,7 +1181,7 @@ void remove_when_group_idle(struct Actor *body)
 {
     if (body->part->body.sprite->anim == 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -1191,7 +1191,7 @@ void step_then_remove_if_flagged(struct Actor *body)
     step_motion(body);
     if ((body->flags & BODY_FLAG_MOTION_DONE) != 0)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -1218,7 +1218,7 @@ s32 link_partner_effect_remove(struct Actor *body, struct PartnerObj *partner, u
 {
     s32 result = partner_link_update((struct PartnerObj *)body, partner, mode);
     effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-    obj_release((struct PoolObj *)body);
+    obj_release(body);
     return result;
 }
 

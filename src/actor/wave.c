@@ -62,7 +62,7 @@ void obj_spawn_child_arc(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x2041, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
+        child = obj_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
                           obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
@@ -229,7 +229,7 @@ void obj_spawn_child_from_table(struct Actor *obj)
     slot = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6];
     target = (struct Actor *)((u8 *)gWorld->slots[slot + 6] + 8);
     part = obj->part;
-    child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x40E8, target->part->targetX / 0x100,
+    child = obj_spawn(part, 0x40E8, target->part->targetX / 0x100,
                       target->part->targetY / 0x100 + 4, target->part->targetH / 0x100,
                       ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     obj->child = child;
@@ -288,7 +288,7 @@ void obj_spawn_child_seq(struct Actor *obj)
             partner_a = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_A] + 8);
             partner_b = (struct Actor *)((u8 *)gWorld->slots[HERO_SLOT_B] + 8);
             part = obj->part;
-            child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
+            child = obj_spawn(part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                               obj->baseZ / 0x100 + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
@@ -425,7 +425,7 @@ void obj_link_then_finish(struct Actor *obj)
     if ((s16)obj->timer <= 0)
     {
         effect_spawn_at(0x2071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -828,21 +828,21 @@ void random_launch_step(struct Actor *obj)
         switch (kind)
         {
         case 0:
-            launched = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+            launched = obj_spawn(obj->part, 0x4188, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->mirror.bits.flip, 1);
             break;
         case 1:
-            launched = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+            launched = obj_spawn(obj->part, 0x2089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->mirror.bits.flip, 1);
             break;
         case 2:
         case 4:
-            launched = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+            launched = obj_spawn(obj->part, 0x40B1, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->mirror.bits.flip, 1);
             break;
         case 3:
         case 5:
-            launched = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+            launched = obj_spawn(obj->part, 0x40B2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->mirror.bits.flip, 1);
             break;
         }
@@ -985,7 +985,7 @@ void obj_move_by_velocity_b(struct WaveObj *obj)
     obj->timer++;
     if (obj->x / 0x100 < -32)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
     else if (obj->timer >= obj->param0 / 2 && obj->h <= 0)
     {
@@ -1033,7 +1033,7 @@ s32 wave_obj_dispatch_by_mode(struct WaveObj *item, struct WaveObj *unit)
         obj_list_remove((struct Actor *)item);
         break;
     }
-    obj_release((struct PoolObj *)item);
+    obj_release((struct Actor *)item);
     return -1;
 }
 
@@ -1419,7 +1419,7 @@ void obj_timer_table_next(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        obj_release((struct PoolObj *)obj->link);
+        obj_release((struct Actor *)obj->link);
         gWaveSeqStep++;
         if (gWaveSeqStep > 3 || gStepSequenceTable[gWaveSeqRow * 6 + gWaveSeqStep] == 0xFF)
         {
@@ -1451,7 +1451,7 @@ void obj_timer_finish(struct WaveObj *obj)
     obj->timer--;
     if (obj->timer <= 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 

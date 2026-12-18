@@ -679,13 +679,13 @@ after_zero:
             if (timerMode > 1)
             {
                 actionCode = 0x040A1189;
-                ((struct HeroCcBits *)&bodyB->cc)->low = 0;
+                bodyB->cc.bits.low = 0;
                 bodyB->scale = 0x100;
             }
             else
             {
                 actionCode = 0x040A1089;
-                ((struct HeroCcBits *)&bodyB->cc)->low = 0;
+                bodyB->cc.bits.low = 0;
                 bodyB->scale = 0x100;
             }
             linkResult = resolve_contact_action((struct PartnerObj *)bodyB, (struct PartnerObj *)partner, 0, 0, actionCode);
@@ -1351,12 +1351,12 @@ after_zero:
             if (tmode > 1)
             {
                 cb = 0x040A1389;
-                ((struct HeroCcBits *)&b->cc)->low = 0;
+                b->cc.bits.low = 0;
             }
             else
             {
                 cb = 0x040A1289;
-                ((struct HeroCcBits *)&b->cc)->low = 0;
+                b->cc.bits.low = 0;
             }
             b->scale = 0x100;
             link = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)partner, 0, 0, cb);
@@ -1644,13 +1644,13 @@ after_zero:
             if (tmode > 1)
             {
                 cb = 0x040A1589;
-                ((struct HeroCcBits *)&b->cc)->low = 0;
+                b->cc.bits.low = 0;
                 b->scale = 0x100;
             }
             else
             {
                 cb = 0x040A1489;
-                ((struct HeroCcBits *)&b->cc)->low = 0;
+                b->cc.bits.low = 0;
                 b->scale = 0x100;
             }
             link = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)partner, 0, 0, cb);

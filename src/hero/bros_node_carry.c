@@ -704,7 +704,7 @@ void hero_a_link_partner_62f8(struct Actor *body)
     state_stack_advance_progress(hero);
     if ((hero->flags & 0x20) != 0)
     {
-        ((struct HeroCcBits *)&hero->cc)->low = 0;
+        hero->cc.bits.low = 0;
         hero->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)hero, (struct PartnerObj *)partner, 0, 0, (s32)(gPartShapeRow02 + 0x7C8));
         hero->count++;
@@ -723,7 +723,7 @@ void hero_a_link_partner_6364(struct Actor *body)
     state_stack_advance_progress(heroA);
     if ((heroA->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
-        ((struct HeroCcBits *)&heroA->cc)->low = 0;
+        heroA->cc.bits.low = 0;
         heroA->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)heroA, (struct PartnerObj *)partner, 0, 0, (s32)(gPartShapeRow02 + 0x6C8));
         heroA->count++;
@@ -1408,7 +1408,7 @@ void hero_b_active_link_to_partner(struct Actor *body)
     state_stack_advance_progress(heroB);
     if ((heroB->flags & HERO_FLAG_PROGRESS_DONE) != 0)
     {
-        ((struct HeroCcBits *)&heroB->cc)->low = 0;
+        heroB->cc.bits.low = 0;
         heroB->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)heroB, (struct PartnerObj *)partner, 0, 0, 0x08018105);
         heroB->count++;
@@ -1428,7 +1428,7 @@ void hero_b_active_link_to_partner_alt(struct Actor *body)
     state_stack_advance_progress(hero);
     if ((hero->flags & 0x20) != 0)
     {
-        ((struct HeroCcBits *)&hero->cc)->low = 0;
+        hero->cc.bits.low = 0;
         hero->scale = 0x100;
         resolve_contact_action((struct PartnerObj *)hero, (struct PartnerObj *)partner, 0, 0, 0x08018005);
         hero->count++;

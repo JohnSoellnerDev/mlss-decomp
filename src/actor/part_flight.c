@@ -110,7 +110,7 @@ void part_launch_a(struct Part *obj)
         sprite_set_action((struct Actor *)obj, 7, 0, 0);
         set_slot_value(0x85, -1);
         effect_spawn_at(0x2177, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct Actor *)obj);
-        shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
+        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4103, obj->baseA / 256 - 0x11, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x17, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -151,7 +151,7 @@ void part_launch_b(struct Part *obj)
         sprite_set_action((struct Actor *)obj, 0xB, 0, 0);
         set_slot_value(0x62, -1);
         effect_spawn_at(0x217F, obj->baseA / 256, obj->baseB / 256 + 2, obj->baseH / 256, (struct Actor *)obj);
-        shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
+        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4104, obj->baseA / 256 - 0x18, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x1D, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -264,7 +264,7 @@ void part_sink(struct Part *part)
         sprite_set_action((struct Actor *)((u8 *)part->owner + 8), 0xD, 0, 0);
         ((struct Flags11Bits *)((u8 *)part->owner->posA + 0x11))->bit6 = 0;
         part->owner->ownerState = part_rest_idle;
-        obj_release((struct PoolObj *)part);
+        obj_release((struct Actor *)part);
     }
 }
 
@@ -281,7 +281,7 @@ void part_settle(struct Part *obj)
     obj->height += (s16)obj->velH;
     if (obj->posA < -4096)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 
@@ -455,7 +455,7 @@ void part_launch_c(struct Part *obj)
             sprite_set_action((struct Actor *)obj, 6, 0, 0);
         else
             sprite_set_action((struct Actor *)obj, 9, 0, 0);
-        shot = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0x4135, obj->baseA / 256 - 0x20, obj->baseB / 256 + 5,
+        shot = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0x4135, obj->baseA / 256 - 0x20, obj->baseB / 256 + 5,
                          obj->baseH / 256 + 0x14, ((u32)obj->sprite->flags11 << 25) >> 31, 1);
         obj->next = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -557,7 +557,7 @@ void part_land_check(struct Part *part)
         sprite_set_action((struct Actor *)(&part->owner->sprite), 0xA, 0, 0);
         set_slot_value(0x2E, -1);
         part->owner->ownerState = part_owner_idle;
-        obj_release((struct PoolObj *)part);
+        obj_release((struct Actor *)part);
     }
 }
 
@@ -644,11 +644,11 @@ void part_offscreen(struct Part *obj)
     offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
     if (screenY > 0x110)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
     else if (screenX < -0x10)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 
@@ -740,7 +740,7 @@ void part_fly_drop(struct Part *obj)
         effect_spawn_at(0x273D, obj->baseA / 0x100, obj->baseB / 0x100 + 2, obj->baseH / 0x100, (struct Actor *)obj);
         set_slot_value(0x8B, -1);
 
-        chain = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
+        chain = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
                           obj->baseH / 0x100, 1, 1);
         chain->next = obj->next;
         obj->next = chain;
@@ -829,7 +829,7 @@ void part_spawn_timed(struct Part *obj)
         obj->timer += 1;
         if ((s16)obj->timer <= obj->flag9C)
         {
-            chain = (struct Part *)obj_spawn((struct PoolObj *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
+            chain = (struct Part *)obj_spawn((struct ActorPart *)obj->owner, 0, obj->baseA / 0x100 - 0x14, obj->baseB / 0x100 - 8,
                               obj->baseH / 0x100, 1, 1);
             chain->next = obj->next;
             obj->next = chain;
@@ -938,7 +938,7 @@ void part_update_nodes(struct Part *obj)
     }
     if (radius > 0xC7)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release((struct Actor *)obj);
     }
 }
 /* Once the object's pose shows (flag 8), plays action 0x10 and moves on to wait_for_index. */

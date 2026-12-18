@@ -96,7 +96,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0x14, 0, 0);
         effect_spawn_at(0x28DF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
+        orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         ((struct HeroFlag0Bits *)&orbit->flags)->bit0 = 1;
         orbit->param9C = 0;
@@ -210,7 +210,7 @@ void orbit_nodes_a(struct Actor *body)
     }
     if (radius > 0xC7)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -267,7 +267,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0x11, 0, 0);
         effect_spawn_at(0x28C6, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
+        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
@@ -371,7 +371,7 @@ void orbit_nodes_b(struct Actor *body)
     }
     if (radius > 0xC7)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -427,7 +427,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         set_slot_value(0x8C, -1);
         sprite_set_action(body, 0xE, 0, 0);
         effect_spawn_at(0x28AD, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        orbit = (struct Actor *)obj_spawn((struct PoolObj *)(struct HeroData *)body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
+        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100, body->baseZ / 0x100, 1, 1);
         body->child = orbit;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
@@ -531,7 +531,7 @@ void orbit_nodes_c(struct Actor *body)
     }
     if (radius > 0xC7)
     {
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 
@@ -927,7 +927,7 @@ void spawn_trail_part(struct Actor *body)
     if (body->sprite->flags.byte & 0x8) {
         sprite_set_action(body, 0xB, 0, 0);
         effect_spawn_at(0xD5F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
-        trail = (struct Actor *)obj_spawn((struct PoolObj *)body->part, 0, body->baseX / 0x100 - 0x14, body->baseY / 0x100 - 8,
+        trail = obj_spawn(body->part, 0, body->baseX / 0x100 - 0x14, body->baseY / 0x100 - 8,
                           body->baseZ / 0x100, 1, 1);
         body->child = trail;
         trail->param9C = 0;
@@ -1025,7 +1025,7 @@ void trail_follow_partner(struct Actor *body)
     if (radius > 0xC7)
     {
         sound_stop_song(0x8C);
-        obj_release((struct PoolObj *)body);
+        obj_release(body);
     }
 }
 

@@ -61,7 +61,7 @@ void obj_begin_chain(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0xC, 0, 0);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
+        child = obj_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
                           obj->posZ / 0x100 + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         child->dx = 0;
@@ -231,7 +231,7 @@ void chain_link_step(struct Actor *obj)
         return;
     part = obj->part;
     partObj = &part->body;
-    child = (struct Actor *)obj_spawn((struct PoolObj *)part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
+    child = obj_spawn(part, 0x40D9, part->body.targetX / 0x100, part->body.targetY / 0x100,
                       part->body.targetZ / 0x100, 0, 1);
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
@@ -273,7 +273,7 @@ void chain_link_end(struct Actor *obj)
         if ((s16)obj->timer == 1)
         {
             obj->part->body.timer = 0;
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
         }
     }
 }
@@ -308,7 +308,7 @@ void obj_chain_cull(struct Actor *obj)
         {
             obj->part->body.timer = 0;
         }
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -514,7 +514,7 @@ void obj_spawn_child_11c(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
+        child = obj_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 16, obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
         obj_child_flags(obj, child, 0x20);
@@ -590,7 +590,7 @@ void obj_poll_anim(struct Actor *obj)
     else
     {
         heap_free_b(gBuildAnimRecord);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -654,7 +654,7 @@ void obj_free_place_remove(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     heap_free_b(gBuildAnimRecord);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Ends the object's path animation: spawns effect 0x12CD at its base position (in whole units, /0x100),
@@ -664,7 +664,7 @@ void obj_free_clear_remove(struct Actor *obj)
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj->state = 0;
     heap_free_b(gBuildAnimRecord);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
 }
 
 /* Waits until the object is no longer busy, then plays its place-ready action and effect (0x12A3 at its
@@ -784,7 +784,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
         if (obj->param9C == 0)
         {
             effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-            child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
+            child = obj_spawn(obj->part, 0x40F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->mirror.bits.flip, 1);
             obj->child = child;
             obj_child_flags(obj, child, 0x20);
@@ -862,7 +862,7 @@ void obj_arc_motion_step(struct Actor *obj)
     {
         set_slot_value(0x45, -1);
         obj_list_remove(obj);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -969,7 +969,7 @@ void obj_counter_release(struct Actor *obj)
         else
         {
             obj_stop(sub);
-            obj_release((struct PoolObj *)obj);
+            obj_release(obj);
         }
     }
 }

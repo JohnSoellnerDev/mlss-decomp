@@ -2773,7 +2773,7 @@ void task_list_remove(struct RingNode *head)
             node->next = first;
             head->next = 0;
         }
-        obj_release((struct PoolObj *)payload);
+        obj_release((struct Actor *)payload);
     }
 }
 
@@ -4761,7 +4761,7 @@ void state_wait_mode_bit1(struct SpriteTask *task)
 
 /* Creates the sprite objects the object pools hand out and takes each one off the active list, so it
  * waits there until it is used: 8 parts of 0x130 bytes at gWorkBuf + 4 (their sprite at +0 and +0xC),
- * 8 fixed PoolObj slots at gWorkBuf + 0x980 and 16 spawn slots at gWorkBuf + 0x1000 (their sprite at +8). */
+ * 8 fixed Actor slots at gWorkBuf + 0x980 and 16 spawn slots at gWorkBuf + 0x1000 (their sprite at +8). */
 void init_sprite_pools(void)
 {
     u8 *partPool;

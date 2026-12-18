@@ -51,7 +51,7 @@ static inline void actor_end_action(struct Actor *obj)
             ((struct DataLockBits *)&obj->part->unk111)->locked = 0;
         if (obj->child != NULL)
         {
-            obj_release((struct PoolObj *)obj->child);
+            obj_release(obj->child);
             obj->child = NULL;
         }
         obj->sprite->mirror.bits.flip = 0;
@@ -232,7 +232,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     struct Actor *child;
     u8 *flags;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
     flags = &child->mode;
     *flags = *flags | 6; // ActBits.mode = 3
@@ -482,7 +482,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     struct Actor *child;
     u8 *flags;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
     flags = &child->mode;
     *flags = *flags | 6; /* ActBits.mode = 3 */
@@ -753,7 +753,7 @@ void finish_orbit_b(struct Actor *obj)
                     ((struct DataLockBits *)&obj->part->unk111)->locked = 0;
                 if (obj->child != NULL)
                 {
-                    obj_release((struct PoolObj *)obj->child);
+                    obj_release(obj->child);
                     obj->child = NULL;
                 }
                 finish_pose_and_action(obj);
@@ -942,7 +942,7 @@ void end_action(struct Actor *obj)
             ((struct DataLockBits *)&obj->part->unk111)->locked = 0;
         if (obj->child != NULL)
         {
-            obj_release((struct PoolObj *)obj->child);
+            obj_release(obj->child);
             obj->child = NULL;
         }
         obj->sprite->mirror.bits.flip = 0;
@@ -1145,7 +1145,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
     *(u8 *)&child->mode |= ACT_MODE_MASK; // ActBits.mode = 3
     child->boxMinX = 0xF6;
@@ -1372,7 +1372,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
     *(u8 *)&child->mode |= ACT_MODE_MASK; // ActBits.mode = 3
     child->boxMinX = -10;
@@ -1888,7 +1888,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
     ((struct ActionBits *)&child->mode)->mode = 3;
     child->boxMinX = -10;
@@ -2145,7 +2145,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
+    child = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
     ((struct ActionBits *)&child->mode)->mode = 3;
     child->boxMinX = -10;

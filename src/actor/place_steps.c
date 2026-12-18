@@ -109,13 +109,13 @@ void spawn_phase_child(struct Actor *obj)
             heightBias = 0;
             if (obj->dy != 0)
             {
-                child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
+                child = obj_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 1;
             }
             else
             {
-                child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
+                child = obj_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 0;
                 heightBias = 0xC00;
@@ -148,13 +148,13 @@ void spawn_phase_child(struct Actor *obj)
             heightBias = 0;
             if (obj->dy != 0)
             {
-                child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
+                child = obj_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 1;
             }
             else
             {
-                child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
+                child = obj_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
                 child->param9C = 0;
                 heightBias = 0xC00;
@@ -267,7 +267,7 @@ void slide_fire_then_finish(struct Actor *obj)
     if (obj->posX / 0x100 <= -32)
     {
         sound_stop_song(0x8C);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -348,7 +348,7 @@ void slide_finish_then_fire(struct Actor *obj)
     obj->posX -= obj->paramA0;
     if (obj->posX / 0x100 <= -32)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         sound_stop_song(0x8C);
     }
 }
@@ -411,13 +411,13 @@ void place_steps_spawn_random_child(struct Actor *obj)
     switch (kind)
     {
     case 0:
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = obj_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     case 1:
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
+        child = obj_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
         break;
     default:
-        child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = obj_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     }
 
@@ -562,12 +562,12 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
         popup_digit_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
         effect_spawn_at(0xF93, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseZ / 0x100, owner);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         return 1;
     case 1:
         anim_bit1_chance((struct AnimObj *)owner->part, 0xC8);
         effect_spawn_at(0x2396, owner->baseX / 0x100, owner->baseY / 0x100, owner->baseZ / 0x100, owner);
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
         return 1;
     default:
         partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
@@ -1042,7 +1042,7 @@ void shrink_then_finish(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        obj_release((struct PoolObj *)obj);
+        obj_release(obj);
     }
 }
 
@@ -1095,7 +1095,7 @@ u32 lookup_slot_place_finish(struct Actor *obj, struct Actor *slot)
         return found;
     }
     effect_spawn_at(0x2423, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    obj_release((struct PoolObj *)obj);
+    obj_release(obj);
     sound_stop_song(0x8C);
     return 0;
 }
