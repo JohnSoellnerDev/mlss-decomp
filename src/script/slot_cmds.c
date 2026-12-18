@@ -921,7 +921,7 @@ struct WorldView
     u8 *slots[8];
     u8 *unk78;
     u8 *curObj;
-    u8 *fig1; /* the two battle figures (SlotObj; hp at +0xF6, sprite object at +8) */
+    u8 *fig1; /* the two battle figures (WorldSlotObj; hp at +0xF6, sprite object at +8) */
     u8 *fig2;
     u8 filler88[0x248 - 0x88];
     u8 *unk248; /* the screen's palette fader (the object display_start_fade starts a fade on) */
@@ -955,7 +955,7 @@ struct WorldView
 
 
 /* The object in one of gWorld's slots (0x130 bytes; its sprite object starts at +8). */
-struct SlotObj
+struct WorldSlotObj
 {
     u8 filler0[0x10];
     u8 *sprite;
@@ -1009,7 +1009,7 @@ struct SlotObj
 };
 
 #define SLOT_STATUS_BUSY 2
-#define SLOT_LOCK_MASK 6 /* SlotObj.flags7E bits 1-2 */
+#define SLOT_LOCK_MASK 6 /* WorldSlotObj.flags7E bits 1-2 */
 
 /* Which field cmd_slot_set_field writes (cmd[2]). */
 enum SlotField
@@ -1024,7 +1024,7 @@ enum SlotField
     SLOT_FIELD_A8 = 19,
     SLOT_FIELD_AC = 20,
     SLOT_FIELD_10E = 24,
-    SLOT_FIELD_LOCK = 25,     /* SlotObj.flags7E bits 1-2 */
+    SLOT_FIELD_LOCK = 25,     /* WorldSlotObj.flags7E bits 1-2 */
     SLOT_FIELD_WORLD_18 = 0x1F /* gWorld->unk18, no slot */
 };
 
@@ -1173,7 +1173,7 @@ u32 cmd_set_var_from_slot_field(struct Owner *owner, u8 *dst, s32 *cmd, u8 *extr
  */
 u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
 {
-    struct SlotObj *slot;
+    struct WorldSlotObj *slot;
     s32 field;
     u8 *flags;
     u32 bits;
@@ -1186,7 +1186,7 @@ u32 cmd_slot_set_field(u32 unused0, u32 unused1, u32 *cmd)
         gWorld->unk18 = cmd[1];
         return 1;
     }
-    slot = (struct SlotObj *)gWorld->slots[cmd[0]];
+    slot = (struct WorldSlotObj *)gWorld->slots[cmd[0]];
     if ((slot->flags7E & SLOT_LOCK_MASK) == SLOT_LOCK_MASK)
     {
         return 1;
@@ -1353,7 +1353,7 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     }
     if (cmd[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 && (koState = gWorld->figMode2C0.byte & 3) != 0
         && (gWorld->flagsC.byte & 0x80) == 0
-        && ((((struct SlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct SlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
+        && ((((struct WorldSlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct WorldSlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
     {
         if (koState != 3)
         {
@@ -1397,11 +1397,11 @@ u32 cmd_slot_spawn_a(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         *flags = target;
     }
     if ((s32)cmd[3] > -0x10000)
-        ((struct SlotObj *)slot)->unkA4 = cmd[3];
+        ((struct WorldSlotObj *)slot)->unkA4 = cmd[3];
     if ((s32)cmd[4] > -0x10000)
-        ((struct SlotObj *)slot)->unkA8 = cmd[4];
+        ((struct WorldSlotObj *)slot)->unkA8 = cmd[4];
     if ((s32)cmd[5] > -0x10000)
-        ((struct SlotObj *)slot)->unkAC = cmd[5];
+        ((struct WorldSlotObj *)slot)->unkAC = cmd[5];
     world = (struct WorldView *)gWorld;
     if (world->callback24 != (void (*)(void))state_update_hero_markers)
     {
@@ -1440,7 +1440,7 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
     }
     if (args[6] != 0 && (gWorld->figMode2C0.byte & 0x10) == 0 && (koState = gWorld->figMode2C0.byte & 3) != 0
         && (gWorld->flagsC.byte & 0x80) == 0
-        && ((((struct SlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct SlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
+        && ((((struct WorldSlotObj *)((u8 *)gWorld->fig[0]))->motionFlags | ((struct WorldSlotObj *)((u8 *)gWorld->fig[1]))->motionFlags) & 0x300) == 0)
     {
         if (koState != 3)
         {
@@ -1484,11 +1484,11 @@ u32 cmd_slot_spawn_b(struct Owner *owner, struct ScriptThread *thread, u32 *cmd)
         *flags = target;
     }
     if ((s32)args[3] > -0x10000)
-        ((struct SlotObj *)slot)->unkA4 = args[3];
+        ((struct WorldSlotObj *)slot)->unkA4 = args[3];
     if ((s32)args[4] > -0x10000)
-        ((struct SlotObj *)slot)->unkA8 = args[4];
+        ((struct WorldSlotObj *)slot)->unkA8 = args[4];
     if ((s32)args[5] > -0x10000)
-        ((struct SlotObj *)slot)->unkAC = args[5];
+        ((struct WorldSlotObj *)slot)->unkAC = args[5];
     world = (struct WorldView *)gWorld;
     if (world->callback24 != (void (*)(void))state_update_hero_markers)
     {
@@ -1509,8 +1509,8 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
 {
     u32 *args;
     u32 action;
-    struct SlotObj *slot;
-    struct SlotObj *home;
+    struct WorldSlotObj *slot;
+    struct WorldSlotObj *home;
     u8 busy;
 
     args = cmd;
@@ -1518,14 +1518,14 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
     switch (action)
     {
     case 0:
-        home = (struct SlotObj *)gWorld->slots[args[0]];
+        home = (struct WorldSlotObj *)gWorld->slots[args[0]];
         place_part_in_slot(args[0], home->partId, home->homeX / 0x100, home->homeY / 0x100,
                            home->homeZ / 0x100, home->placeFlag, 0);
         run_slot_script(args[0]);
         sprite_entry_update((struct Sprite *)home->sprite);
         break;
     case 1:
-        slot = (struct SlotObj *)gWorld->slots[args[0]];
+        slot = (struct WorldSlotObj *)gWorld->slots[args[0]];
         busy = slot->status & SLOT_STATUS_BUSY;
         if (busy != 0)
         {
@@ -1539,7 +1539,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         release_object_data((struct ActorPart *)gWorld->slots[args[0]]);
         break;
     case 2:
-        slot = (struct SlotObj *)gWorld->slots[args[0]];
+        slot = (struct WorldSlotObj *)gWorld->slots[args[0]];
         release_object((struct SpriteEntry *)slot);
         task_list_remove((struct RingNode *)slot);
         break;
@@ -1547,7 +1547,7 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
         release_object((struct SpriteEntry *)gWorld->slots[args[0]]);
         break;
     case 5:
-        slot = (struct SlotObj *)gWorld->slots[args[0]];
+        slot = (struct WorldSlotObj *)gWorld->slots[args[0]];
         busy = slot->status & SLOT_STATUS_BUSY;
         if (busy != 0)
         {
@@ -1567,14 +1567,14 @@ u32 cmd_slot_release(u32 unused0, struct ScriptThread *thread, u32 *cmd)
    its sprite (kind 0: damage, 3: healing). Returns 0 while waiting, 1 when done. */
 u32 cmd_slot_move_step(u32 unused0, struct ScriptThread *thread, u32 *cmd)
 {
-    struct SlotObj *slot;
+    struct WorldSlotObj *slot;
     s32 op;
     s32 amount;
     s32 kind;
     s32 hp;
     s32 maxHp;
 
-    slot = (struct SlotObj *)gWorld->slots[*cmd++];
+    slot = (struct WorldSlotObj *)gWorld->slots[*cmd++];
     op = *cmd++;
     switch (op)
     {
@@ -1753,7 +1753,7 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
     s32 action;
     u32 old;
     u32 block;
-    struct SlotObj *home;
+    struct WorldSlotObj *home;
 
     args = cmd;
     action = *args++;
@@ -1781,7 +1781,7 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
         }
         break;
     case 2:
-        home = (struct SlotObj *)gWorld->slots[args[1]];
+        home = (struct WorldSlotObj *)gWorld->slots[args[1]];
         /* value: the place flag */
         place_part_in_slot(args[1], args[0], home->homeX / 0x100, home->homeY / 0x100,
                            home->homeZ / 0x100, 1, value = (args[2] == 0));
@@ -1802,9 +1802,9 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
 {
     u32 *args;
     s32 action;
-    struct SlotObj *a;
-    struct SlotObj *b;
-    struct SlotObj *obj;
+    struct WorldSlotObj *a;
+    struct WorldSlotObj *b;
+    struct WorldSlotObj *obj;
     u8 *spriteA;
     u8 *spriteB;
     u32 activeA;
@@ -1825,8 +1825,8 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         load_table_entries_typed(args[0]);
         break;
     case 2:
-        a = (struct SlotObj *)gWorld->slots[args[0]];
-        b = (struct SlotObj *)gWorld->slots[args[1]];
+        a = (struct WorldSlotObj *)gWorld->slots[args[0]];
+        b = (struct WorldSlotObj *)gWorld->slots[args[1]];
         tmp = (s32)a->partData;
         a->partData = b->partData;
         b->partData = (u8 *)tmp;
@@ -1880,7 +1880,7 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
         b->unk20 = pos;
         break;
     case 3:
-        obj = (struct SlotObj *)gWorld->slots[args[0]];
+        obj = (struct WorldSlotObj *)gWorld->slots[args[0]];
         obj->partData = (u8 *)gPartTemplates[args[1]].tiles;
         obj->unkCB = obj->partData[4];
         obj->unkCC = obj->partData[5];
@@ -1897,8 +1897,8 @@ u32 cmd_slot_table(u32 unused0, u32 unused1, u32 *cmd)
 u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
 {
     u8 srcIdx;
-    struct SlotObj *dst;
-    struct SlotObj *src;
+    struct WorldSlotObj *dst;
+    struct WorldSlotObj *src;
     struct SlotSprite *dstSprite;
     struct SlotSprite *srcSprite;
     s32 dist;
@@ -1914,9 +1914,9 @@ u32 slot_follow_source(struct Owner *owner, u8 *obj, u32 *cmd)
     {
         srcIdx = owner->unk2C->slotCode - 7;
     }
-    dst = (struct SlotObj *)gWorld->slots[*cmd];
+    dst = (struct WorldSlotObj *)gWorld->slots[*cmd];
     dstSprite = (struct SlotSprite *)((u8 *)dst + 8);
-    src = (struct SlotObj *)gWorld->slots[srcIdx];
+    src = (struct WorldSlotObj *)gWorld->slots[srcIdx];
     srcSprite = (struct SlotSprite *)((u8 *)src + 8);
     dst->unkBC = src->unkBC;
     v = src->unkC0;

@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/bits12.h"
 #include "struct/part_obj.h"
-#include "struct/bits11.h"
 #include "struct/frame_obj.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"

@@ -11,9 +11,7 @@
 #include "struct/status_obj.h"
 #include "struct/sys.h"
 #include "struct/battle_obj.h"
-#include "struct/bits12.h"
-#include "struct/bits1_f.h"
-#include "struct/bits11.h"
+#include "struct/sprite.h"
 #include "struct/bits7_e.h"
 #include "struct/fig.h"
 #include "structs.h"
@@ -2959,20 +2957,6 @@ struct PanelInfo
     s16 unk16;
 };
 
-struct SlotChild
-{
-    u16 unk0;
-    u16 unk2;
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x08];
-    u8 unk11;
-    u8 unk12;
-    u8 filler13[0x1F - 0x13];
-    u8 unk1F;
-};
-
-
 /* A figure's handle: the target pointer stored for it is its Fig record at +8. */
 static inline struct Fig *fig_handle(struct Fig *f)
 {
@@ -3895,7 +3879,7 @@ void update_slot_display(u32 index)
     struct Obj *created;
     struct WorldView *world;
     struct Fig *fig;
-    struct SlotChild *rec;
+    struct Sprite *rec;
     s32 frame;
     s32 lastFrame;
     s32 storedState;
@@ -3958,43 +3942,43 @@ void update_slot_display(u32 index)
     }
     if (obj->unk8 != 0)
     {
-        rec = (struct SlotChild *)obj->unk8;
+        rec = (struct Sprite *)obj->unk8;
     }
     else
     {
-        rec = (struct SlotChild *)spawn_obj_by_id(0x7001, 0, 2, 1);
+        rec = (struct Sprite *)spawn_obj_by_id(0x7001, 0, 2, 1);
         obj->unk8 = (struct Child *)rec;
     }
     obj_load_record((struct RecObj *)rec, frame, -1, (void (*)(void *, s32))0, 0);
-    rec->unk0 = fig->unkD8 / 0x100 - 0xE;
-    rec->unk2 = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
-    ((struct Bits1F *)&rec->unk1F)->top = 1;
-    ((struct Bits1F *)&rec->unk1F)->bits45 = 1;
-    ((struct Bits1F *)&rec->unk1F)->b23 = 1;
-    ((struct Bits1F *)&rec->unk1F)->b01 = 1;
+    rec->x = fig->unkD8 / 0x100 - 0xE;
+    rec->y = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
+    rec->unk1F.bits.prio3 = 1;
+    rec->unk1F.bits.prio2 = 1;
+    rec->unk1F.bits.prio1 = 1;
+    rec->unk1F.bits.prio0 = 1;
     if ((fig->h11E & 0x300) != 0)
     {
-        ((struct Bits11 *)&rec->unk11)->mode = 1;
+        rec->mirror.bits.mode = 1;
     }
     storedState = ((s32)((u32)obj->unk16 << 16) >> 17) & 0xF;
     if (storedState == gWorld->stateByte)
     {
-        if ((s16)rec->unk4 == 0x100)
+        if ((s16)rec->unk04 == 0x100)
         {
-            sprite_entry_update((struct Sprite *)rec);
+            sprite_entry_update(rec);
             obj->unk4 = clear_slot_entry;
         }
         else
         {
-            ((struct Bits12 *)&rec->unk12)->b4 = 1;
+            rec->flags.bits.hold = 1;
             obj->unk4 = step_slot_object;
         }
     }
     else
     {
-        rec->unk6 = 0x400;
-        rec->unk4 = 0x400;
-        ((struct Bits12 *)&rec->unk12)->b4 = 1;
+        rec->scale = 0x400;
+        rec->unk04 = 0x400;
+        rec->flags.bits.hold = 1;
         obj->unk4 = step_slot_object;
     }
     obj->unk16 = (state << 1) | index;
@@ -4005,7 +3989,7 @@ void update_slot_display(u32 index)
 // and frees the marker when the world is shutting slots down or the figure leaves marker mode 1.
 void clear_slot_entry(struct Obj *obj)
 {
-    struct SlotChild *sprite;
+    struct Sprite *sprite;
     struct Fig *fig;
     struct Obj *marker;
     s16 slot;
@@ -4030,7 +4014,7 @@ void clear_slot_entry(struct Obj *obj)
             return;
         }
         fig = (struct Fig *)gWorld->fig[slot];
-        sprite = (struct SlotChild *)obj->unk8;
+        sprite = (struct Sprite *)obj->unk8;
         if ((gWorld->flags2BF.byte & 1) == 0 || (fig->h11E & 0x300) != 0)
         {
             translucent = 1;
@@ -4039,7 +4023,7 @@ void clear_slot_entry(struct Obj *obj)
         {
             translucent = 0;
         }
-        ((struct Bits11 *)&sprite->unk11)->mode = translucent;
+        sprite->mirror.bits.mode = translucent;
         if (((struct Bits7E *)&fig->unk7E)->mode == 1)
         {
             return;
@@ -4060,7 +4044,7 @@ void clear_slot_entry(struct Obj *obj)
    0x100 = 1.0) down to 1.0, where it clears the flag bit and switches to clear_slot_entry, then updates the sprite. */
 void step_slot_object(struct Obj *obj)
 {
-    struct SlotChild *child;
+    struct Sprite *child;
     struct Obj *slotObj;
     s32 slot;
     s32 scale;
@@ -4078,18 +4062,18 @@ void step_slot_object(struct Obj *obj)
     }
     else
     {
-        child = (struct SlotChild *)obj->unk8;
-        scale = child->unk6 - 0x40;
-        child->unk6 = scale;
-        child->unk4 = scale;
+        child = (struct Sprite *)obj->unk8;
+        scale = child->scale - 0x40;
+        child->scale = scale;
+        child->unk04 = scale;
         if ((s16)scale <= 0x100)
         {
-            child->unk6 = 0x100;
-            child->unk4 = 0x100;
-            ((struct Bits12 *)&child->unk12)->b4 = 0;
+            child->scale = 0x100;
+            child->unk04 = 0x100;
+            child->flags.bits.hold = 0;
             obj->unk4 = clear_slot_entry;
         }
-        sprite_entry_update((struct Sprite *)child);
+        sprite_entry_update(child);
     }
 }
 

@@ -1004,7 +1004,7 @@ extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
 
 /* A palette test screen (a task; screen_obj_setup, screen_obj_update). */
-struct ScreenObj
+struct PalTestScreen
 {
     u8 filler0[0x18];
     void *unk18;                /* class: gScreenObjClass */
@@ -1023,7 +1023,7 @@ struct ScreenObj
 struct ScreenChild
 {
     u8 filler0[0x14];
-    struct ScreenObj *unk14;
+    struct PalTestScreen *unk14;
     void *unk18;
     u8 unk1C;
 };
@@ -1226,7 +1226,7 @@ struct SprHead { u16 w0; u16 w2; };
  * object) and its sprite (record 4, placed at 0x50,0x78, bit 3 cleared and bit 1 set in its attribute
  * byte), copies the screen's background tiles and palette into VRAM and sets the BG control
  * registers. Returns obj. */
-struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
+struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *arg)
 {
     struct ScreenChild *child;
     void *menu;
@@ -1270,7 +1270,7 @@ struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg)
    selected one into slot 0 of the screen's MenuTable (sprite_alloc) or frees it again
    (menu_entry_refresh), R fades the palettes to black over 8 frames, B toggles the child task and
    Start closes the screen (as screen_obj_release does). */
-void screen_obj_update(struct ScreenObj *screen)
+void screen_obj_update(struct PalTestScreen *screen)
 {
     u8 *cursor;
     s32 index;
@@ -1373,7 +1373,7 @@ void obj_toggle_1c(struct MenuSpriteObj *obj)
 
 /* Releases a palette test screen: resets its class, runs the pending object callbacks, then frees its
  * menu table and its child task (if any) and removes the screen's own task. */
-void screen_obj_release(struct ScreenObj *obj, u32 kind)
+void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 {
     obj->unk18 = gScreenObjClass;
     run_pending_obj_callbacks();

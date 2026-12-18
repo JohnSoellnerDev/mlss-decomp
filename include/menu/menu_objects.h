@@ -6,7 +6,7 @@
 struct MenuSpriteObj;
 struct MenuTable;
 struct PaletteFadeObj;
-struct ScreenObj;
+struct PalTestScreen;
 
 /* Menu object tasks: per-frame menu step, palette fades, sprite slots and the palette test screen. */
 
@@ -28,11 +28,11 @@ u32 display_fade_running(struct MenuTable *menu);
 void menu_entry_mark_1(struct MenuTable *obj, u8 index);
 void menu_entry_mark_2(struct MenuTable *obj, u8 index);
 void menu_obj_free(struct MenuTable *menu, u32 taskKind);
-struct ScreenObj *screen_obj_setup(struct ScreenObj *obj, u8 prio, u8 *arg);
-void screen_obj_update(struct ScreenObj *screen);
+struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *arg);
+void screen_obj_update(struct PalTestScreen *screen);
 void run_frame_hooks(void);
 void obj_toggle_1c(struct MenuSpriteObj *obj);
-void screen_obj_release(struct ScreenObj *obj, u32 kind);
+void screen_obj_release(struct PalTestScreen *obj, u32 kind);
 struct MenuSpriteObj *screen_child_init(struct MenuSpriteObj *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_MENU_MENU_OBJECTS_H */

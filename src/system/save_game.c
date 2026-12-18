@@ -528,43 +528,14 @@ struct SaveHdrBits
     u8 hi : 2;
 };
 
-/* A sprite of the save screen (the cursor and the party members shown per slot). */
-struct SlotSprite
-{
-    s16 x;
-    s16 y;
-    u8 filler4[0xE - 0x4];
-    u16 attr2;
-    u8 b0_10 : 1;
-    u8 b1_5_10 : 5;
-    u8 b6_7_10 : 2;
-    u8 filler11;
-    u8 b0_12 : 1;
-    u8 b1_2_12 : 2;
-    u8 b3_12 : 1;
-    u8 b4_12 : 1;
-    u8 b5_7_12 : 3;
-    u8 filler13[0x1F - 0x13];
-    u8 f0_1F : 2;
-    u8 f2_1F : 2;
-    u8 f4_1F : 2;
-    u8 f6_1F : 2;
-    u8 filler20[0x29 - 0x20];
-    u8 b0_29 : 1;
-    u8 b1_29 : 1;
-    u8 b2_4_29 : 3;
-    u8 b5_29 : 1;
-    u8 b6_7_29 : 2;
-};
-
 struct ScreenObj
 {
     u8 state;
     u8 filler1[0x14 - 0x1];
     struct ScreenObj *unk14;
     const void *cls18;
-    struct SlotSprite *cursor1C;
-    struct SlotSprite *slotSprites20[6]; /* two per save slot */
+    struct Sprite *cursor1C; /* the cursor */
+    struct Sprite *slotSprites20[6]; /* the party members shown, two per save slot */
     u8 filler38[0x48 - 0x38];
     u8 *save48;         /* the EEPROM image (gSaveImageBuf) */
     u32 palMask4C;
@@ -1596,7 +1567,7 @@ void save_screen_task(struct ScreenObj *obj)
                 if (obj->modeF0 == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        release_obj_131c((struct Sprite *)obj->slotSprites20[obj->slotFA * 2 + i]);
+                        release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
                 }
                 if (obj->modeF0 == 2)
                 {
@@ -1629,12 +1600,12 @@ void save_screen_task(struct ScreenObj *obj)
                 struct Sys *sys;
 
                 for (i = 0; i < 2; i++)
-                    release_obj_131c((struct Sprite *)obj->slotSprites20[obj->slotFA * 2 + i]);
+                    release_obj_131c(obj->slotSprites20[obj->slotFA * 2 + i]);
                 gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
-                sprite_update_cd0((struct Sprite *)obj->cursor1C);
+                sprite_update_cd0(obj->cursor1C);
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
@@ -1661,41 +1632,41 @@ void save_screen_task(struct ScreenObj *obj)
                             || obj->rows100[obj->order154[obj->unkFB - 1]].mode == i))
                     {
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]
-                            = (struct SlotSprite *)create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].kind, 1, -1, -1, -1, -1);
+                            = create_obj_de4(0, obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].kind, 1, -1, -1, -1, -1);
                         obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record, -1, (void (*)(void *, s32))0, 0);
                         obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i],
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].record,
                             obj->rows100[obj->order154[obj->unkFB - 1]].ent[i].frame, (void (*)(void *, s32))0, 0);
-                        sprite_update_cd0((struct Sprite *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
+                        sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b4_12 = 1;
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b1_2_12 = 1;
+                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags.bits.hold = 1;
+                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags.bits.mode = 1;
                     }
                     else
                     {
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
-                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = (struct SlotSprite *)create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
+                        obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
                         obj_load_record((struct RecObj *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i], i, -1, (void (*)(void *, s32))0, 0);
-                        sprite_update_cd0((struct Sprite *)obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
+                        sprite_update_cd0(obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]);
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
                     }
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->attr2 = 0xEFFF;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->f0_1F = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->f2_1F = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->f4_1F = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->f6_1F = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b1_5_10 = 0;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b1_29 = 0;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->b5_29 = 0;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unkE = 0xEFFF;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio0 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio1 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio2 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio3 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk10.bits.pal = 0;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags29.bits.bit1 = 0;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags29.bits.bit5 = 0;
                 }
                 gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
                 obj->unkF9 = 0;
                 obj->unkFB = 0;
-                sprite_update_cd0((struct Sprite *)obj->cursor1C);
+                sprite_update_cd0(obj->cursor1C);
                 obj->cursor1C->x = obj->slotFA * 32 + 32;
                 obj->cursor1C->y = 0x16;
                 obj->unkEE = 1;
@@ -1757,7 +1728,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->timerEC = 0;
         obj->modeF0 = 0;
         obj->unkEE = 1;
-        sprite_update_cd0((struct Sprite *)obj->cursor1C);
+        sprite_update_cd0(obj->cursor1C);
         obj->cursor1C->x = obj->slotFA * 32 + 32;
         obj->cursor1C->y = 0x16;
         obj->state = 13;
