@@ -6,39 +6,8 @@
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "math/vec3_lerp.h"
+#include "struct/group_obj.h"
 
-struct Obj
-{
-    u32 unk0;
-    struct Obj *unk4;
-    struct Obj *unk8;
-    const void *unkC;
-    void *unk10;
-    void *unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    u32 unk40;
-    const void *unk44;
-    u16 unk48;
-    u16 unk4A;
-    u16 unk4C;
-    u8 filler4E[0x52 - 0x4E];
-    u16 unk52;
-    u16 unk54;
-    u16 unk56;
-    u16 unk58;
-    u16 unk5A;
-    u8 filler5C[0x64 - 0x5C];
-    void *unk64;
-};
 extern u32 gLerpRandSeed;
 
 /* Linear interpolation between from and to in steps: returns from + (to - from) * step / steps, with
@@ -162,43 +131,43 @@ void triple_set(struct Triple *dst, s32 x, s32 y, s32 z)
 }
 
 /* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as obj_sum_unk1c_unk3c plus unk20). */
-s32 obj_field_getters(struct Obj *obj)
+s32 obj_field_getters(struct GroupObj *obj)
 {
     return obj->unk1C + obj->unk3C + obj->unk20;
 }
 
 /* Returns the object's unk20 word (its purpose is not known yet). */
-u32 obj_get_unk20(struct Obj *obj)
+u32 obj_get_unk20(struct GroupObj *obj)
 {
     return obj->unk20;
 }
 
 /* Returns the object's unk1C plus its unk3C (obj_field_getters adds unk20 to this sum). */
-s32 obj_sum_unk1c_unk3c(struct Obj *obj)
+s32 obj_sum_unk1c_unk3c(struct GroupObj *obj)
 {
     return obj->unk1C + obj->unk3C;
 }
 
 /* Returns the object's unk18 field (its 32-bit value at +0x18). */
-u32 obj_get_unk18(struct Obj *obj)
+u32 obj_get_unk18(struct GroupObj *obj)
 {
     return obj->unk18;
 }
 
 /* Returns the object's unk8 word (its purpose is not known yet). */
-u32 obj_get_unk8(struct Obj *obj)
+u32 obj_get_unk8(struct GroupObj *obj)
 {
     return (u32)obj->unk8;
 }
 
 /* Returns the object's unk4 pointer (another object it links to; its purpose is not known yet). */
-u32 obj_get_unk4(struct Obj *obj)
+u32 obj_get_unk4(struct GroupObj *obj)
 {
     return (u32)obj->unk4;
 }
 
 /* Returns the object's unk0 word (its purpose is not known yet). */
-u32 obj_get_unk0(struct Obj *obj)
+u32 obj_get_unk0(struct GroupObj *obj)
 {
     return obj->unk0;
 }

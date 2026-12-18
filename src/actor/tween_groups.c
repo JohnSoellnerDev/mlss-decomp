@@ -19,6 +19,7 @@
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "struct/group_obj.h"
 
 struct Timer
 {
@@ -357,7 +358,7 @@ u32 obj_script_step(struct BigObj *obj)
             case 0x15:
                 obj->unk56 = 1;
                 if (cmd == 0x15)
-                    obj_set_home_params((struct Obj *)obj, obj->unk18 + (((s16 *)obj->unk44)[obj->unk48] << 8),
+                    obj_set_home_params((struct GroupObj *)obj, obj->unk18 + (((s16 *)obj->unk44)[obj->unk48] << 8),
                                         obj->unk1C + (((s16 *)obj->unk44)[obj->unk48 + 1] << 8),
                                         obj->unk20 + (((s16 *)obj->unk44)[obj->unk48 + 2] << 8), (u8)1);
                 else
@@ -367,7 +368,7 @@ u32 obj_script_step(struct BigObj *obj)
                     s32 z = ((s16 *)obj->unk44)[obj->unk48 + 2] << 8;
                     u8 four = cmd == 4;
 
-                    obj_set_home_params((struct Obj *)obj, x, y, z, four);
+                    obj_set_home_params((struct GroupObj *)obj, x, y, z, four);
                 }
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48 + 3];
                 obj->unk48 += 4;
@@ -375,14 +376,14 @@ u32 obj_script_step(struct BigObj *obj)
                 goto set_state;
             case 0x14:
                 obj->unk56 = 1;
-                obj_set_home_params((struct Obj *)obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C, obj->unk20, (u8)1);
+                obj_set_home_params((struct GroupObj *)obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C, obj->unk20, (u8)1);
                 obj->jumpLength = ((s16 *)obj->unk44)[obj->unk48 + 1];
                 obj->unk48 += 2;
                 next = 3;
                 goto set_state;
             case 5:
             case 0x18:
-                obj_set_home_params((struct Obj *)obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C,
+                obj_set_home_params((struct GroupObj *)obj, ((s16 *)obj->unk44)[obj->unk48] << 8, obj->unk1C,
                                     ((s16 *)obj->unk44)[obj->unk48 + 1] << 8, (u8)0);
                 tween_groups_obj_start_move(obj, ((s16 *)obj->unk44)[obj->unk48 + 2],
                                             ((s16 *)obj->unk44)[obj->unk48 + 3], cmd == 0x18);
@@ -778,7 +779,7 @@ u32 *create_obj_group_5001(u32 *table)
 
   }
 
-  obj_refresh_triples((struct Obj *)table);
+  obj_refresh_triples((struct GroupObj *)table);
   return table;
 }
 
@@ -853,7 +854,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
   }
 
   obj_load_record((void *) ((struct BigObj *) obj->unkC)->unk10, gAnimLangChildC[gSys.lang], 0, 0, 0);
-  obj_refresh_children((struct Obj *)obj);
+  obj_refresh_children((struct GroupObj *)obj);
   return obj;
 }
 
@@ -886,7 +887,7 @@ void obj_init_children_classes(struct BigObj **children, u8 flagged)
         child->unk40 = 0;
         script = (u32)gObjScript08213b74;
         obj_script_step(children[i]);
-        obj_set_class_38fa((struct Obj *)children[i], 6, i * 8);
+        obj_set_class_38fa((struct GroupObj *)children[i], 6, i * 8);
         children[i]->unk44 = script;
         children[i]->unk48 = 0;
     }
@@ -1226,43 +1227,10 @@ set3:
     return 0;
 }
 
-struct Obj
-{
-    u32 unk0;
-    struct Obj *unk4;
-    struct Obj *unk8;
-    const void *unkC;
-    void *unk10;
-    void *unk14;
-    s32 unk18;
-    s32 unk1C;
-    s32 unk20;
-    s32 unk24;
-    s32 unk28;
-    s32 unk2C;
-    s32 unk30;
-    s32 unk34;
-    s32 unk38;
-    s32 unk3C;
-    u32 unk40;
-    const void *unk44;
-    u16 unk48;
-    u16 unk4A;
-    u16 unk4C;
-    u8 filler4E[0x52 - 0x4E];
-    u16 unk52;
-    u16 unk54;
-    u16 unk56;
-    u16 unk58;
-    u16 unk5A;
-    u8 filler5C[0x64 - 0x5C];
-    void *unk64;
-};
-
 struct ObjList
 {
-    struct Obj *head;
-    struct Obj *tail;
+    struct GroupObj *head;
+    struct GroupObj *tail;
     u32 count;
 };
 
@@ -1270,7 +1238,7 @@ struct ObjList
 struct Triples
 {
     u32 unk0;
-    struct Obj *kids[2][3];
+    struct GroupObj *kids[2][3];
 };
 
 /* The four 2-bit priority fields of a sprite's attribute byte (Sprite.unk1F). */
@@ -1295,7 +1263,7 @@ extern const u8 gPackedGfxBufferTag[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 
-static inline void obj_run_behavior(struct Obj *child)
+static inline void obj_run_behavior(struct GroupObj *child)
 {
     if (child != 0)
     {
@@ -1306,11 +1274,11 @@ static inline void obj_run_behavior(struct Obj *child)
 }
 
 /* Gives the object's child its class for the current language: the entry of gChildTableByLang at the language index in gSys (lang8C0), then clears the child's counters. */
-void obj_set_child_table(struct Obj *obj)
+void obj_set_child_table(struct GroupObj *obj)
 {
     const void **langTable = gChildTableByLang;
     const void **langEntry = langTable + gSys.lang;
-    struct Obj *child = (struct Obj *)obj->unkC;
+    struct GroupObj *child = (struct GroupObj *)obj->unkC;
 
     child->unk44 = *langEntry;
     child->unk48 = 0;
@@ -1319,7 +1287,7 @@ void obj_set_child_table(struct Obj *obj)
 
 /* Shows the last three decimal digits of value on three digit sprites: each digit (0-9) is
  * loaded as that sprite's animation, hundreds on obj->unk8, tens on obj->unk4, ones on obj->unk0. */
-void obj_load_scaled_anims(struct Obj *obj, u32 value)
+void obj_load_scaled_anims(struct GroupObj *obj, u32 value)
 {
     s32 (*div)(s32, s32);
     s32 (*mod)(s32, s32);
@@ -1333,15 +1301,15 @@ void obj_load_scaled_anims(struct Obj *obj, u32 value)
         MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(value, 100), 10);
     obj_load_record(obj->unk4->unk10, digit, 0, 0, 0);
     digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(value, 10);
-    obj_load_record(((struct Obj *)obj->unk0)->unk10, digit, 0, 0, 0);
+    obj_load_record(((struct GroupObj *)obj->unk0)->unk10, digit, 0, 0, 0);
 }
 
 /* Sets up the object's four child sprites (its first four words, each a child pointer). Each child is
  * placed in class 6 at offset 8 per child index, then gets the child script gObjScript08213b8a and its
  * unk48 cleared. */
-void obj_init_children_sprites(struct Obj *obj)
+void obj_init_children_sprites(struct GroupObj *obj)
 {
-    struct Obj **children = (struct Obj **)obj;
+    struct GroupObj **children = (struct GroupObj **)obj;
     u32 i = 0;
     const void *script = gObjScript08213b8a;
 
@@ -1363,9 +1331,9 @@ void obj_init_children_sprites(struct Obj *obj)
 }
 
 /* Runs one script step on each of a group's four children (pointers stored at the start of the group object), then updates each child's sprite position with no camera offset. */
-void obj_refresh_children(struct Obj *group)
+void obj_refresh_children(struct GroupObj *group)
 {
-    struct Obj **children = (struct Obj **)group;
+    struct GroupObj **children = (struct GroupObj **)group;
 
     obj_script_step((struct BigObj *)children[0]);
     update_obj_sprite_pos((struct BigObj *)children[0], 0, 0);
@@ -1378,12 +1346,12 @@ void obj_refresh_children(struct Obj *group)
 }
 
 /* Runs the behaviour of each of the group's four children, then frees the group if bit 0 of flags is set. */
-void obj_run_children_free(struct Obj *group, u32 flags)
+void obj_run_children_free(struct GroupObj *group, u32 flags)
 {
-    obj_run_behavior((struct Obj *)group->unk0);
+    obj_run_behavior((struct GroupObj *)group->unk0);
     obj_run_behavior(group->unk4);
     obj_run_behavior(group->unk8);
-    obj_run_behavior((struct Obj *)group->unkC);
+    obj_run_behavior((struct GroupObj *)group->unkC);
     if ((flags & 1) != 0)
     {
         heap_free_b(group);
@@ -1392,13 +1360,13 @@ void obj_run_children_free(struct Obj *group, u32 flags)
 
 /* Returns 1 when all six children of the triples have finished: a child counts as finished when it has no
  * script left (unk44 == NULL) or its state is 1. Returns 0 at the first child that is still running. */
-u8 obj_triples_done(struct Obj *triples)
+u8 obj_triples_done(struct GroupObj *triples)
 {
     s32 group, slot;
     for (group = 0; group < 2; group++)
         for (slot = 0; slot < 3; slot++)
         {
-            struct Obj *child = ((struct Triples *)triples)->kids[group][slot];
+            struct GroupObj *child = ((struct Triples *)triples)->kids[group][slot];
             u32 done, state;
             if (!child->unk44)
                 goto finished;
@@ -1416,7 +1384,7 @@ finished:
 }
 
 /* point a child at a script and restart it */
-static inline void child_set_script(struct Obj *child, const u8 *script)
+static inline void child_set_script(struct GroupObj *child, const u8 *script)
 {
     child->unk44 = script;
     child->unk48 = 0;
@@ -1424,7 +1392,7 @@ static inline void child_set_script(struct Obj *child, const u8 *script)
 }
 
 /* Points all six children of the triples at gObjScript08213a04 and restarts them. */
-void obj_init_triples_class(struct Obj *triples)
+void obj_init_triples_class(struct GroupObj *triples)
 {
     s32 group;
     s32 slot;
@@ -1440,12 +1408,12 @@ void obj_init_triples_class(struct Obj *triples)
 
 /* Gives child `slot` (1 to 3) of `group` (0 or 1) the script gObjScript08213a04 and clears its
  * counters. The children sit in obj->unk4 as a 2 x 3 table of object pointers (struct Triples). */
-void obj_set_child_class_3a04(struct Obj *obj, u32 group, u32 slot)
+void obj_set_child_class_3a04(struct GroupObj *obj, u32 group, u32 slot)
 {
     u32 index = slot - 1;
     u32 offset = (group * 3 + index) * 4;
-    struct Obj **kids = &obj->unk4;
-    struct Obj *child = *(struct Obj **)((u8 *)kids + offset);
+    struct GroupObj **kids = &obj->unk4;
+    struct GroupObj *child = *(struct GroupObj **)((u8 *)kids + offset);
 
     child->unk44 = gObjScript08213a04;
     child->unk48 = 0;
@@ -1454,7 +1422,7 @@ void obj_set_child_class_3a04(struct Obj *obj, u32 group, u32 slot)
 
 /* Runs each object's behaviour and updates its sprite position, for the 6 pointers in the two triples that
  * start at unk4 (3 pointers per triple). obj_run_triples_free does the same, then frees obj. */
-void obj_refresh_triples(struct Obj *obj)
+void obj_refresh_triples(struct GroupObj *obj)
 {
     s32 triple = 0;
     u32 base = (u32)&obj->unk4;
@@ -1463,11 +1431,11 @@ void obj_refresh_triples(struct Obj *obj)
     while (1)
     {
         s32 twice = triple << 1;
-        struct Obj **entry;
-        struct Obj **first;
+        struct GroupObj **entry;
+        struct GroupObj **first;
 
         nextTriple = triple + 1;
-        entry = (struct Obj **)(((twice + triple) << 2) + base);
+        entry = (struct GroupObj **)(((twice + triple) << 2) + base);
         first = entry;
 
         obj_script_step((struct BigObj *)(*entry));
@@ -1486,7 +1454,7 @@ void obj_refresh_triples(struct Obj *obj)
 
 /* Runs the behaviour of the 6 objects held in the two triples of pointers that start at unk4
  * (3 pointers per triple), then frees obj when bit 0 of flags is set. */
-void obj_run_triples_free(struct Obj *obj, u32 flags)
+void obj_run_triples_free(struct GroupObj *obj, u32 flags)
 {
     s32 triple = 0;
     u32 base = (u32)&obj->unk4;
@@ -1495,11 +1463,11 @@ void obj_run_triples_free(struct Obj *obj, u32 flags)
     while (1)
     {
         s32 twice = triple << 1;
-        struct Obj **entry;
-        struct Obj **first;
+        struct GroupObj **entry;
+        struct GroupObj **first;
 
         next = triple + 1;
-        entry = (struct Obj **)(((twice + triple) << 2) + base);
+        entry = (struct GroupObj **)(((twice + triple) << 2) + base);
         first = entry;
         obj_run_behavior(*entry);
         obj_run_behavior(entry[1]);
@@ -1517,7 +1485,7 @@ void obj_run_triples_free(struct Obj *obj, u32 flags)
 }
 
 /* Returns 1 if the object's first slot (unk0) is empty, 0 otherwise. */
-u8 obj_slot0_is_empty(struct Obj *obj)
+u8 obj_slot0_is_empty(struct GroupObj *obj)
 {
     u32 empty = 0;
 
@@ -1531,9 +1499,9 @@ u8 obj_slot0_is_empty(struct Obj *obj)
 /* Starts an object that has a single child: marks it started (unk0 = 1), loads the record for the
    animation of the current language (gSys[0x8C0]) into the child's sprite, and gives the child the
    single-child object script with its counters cleared. */
-void obj_init_single(struct Obj *obj)
+void obj_init_single(struct GroupObj *obj)
 {
-    struct Obj *child;
+    struct GroupObj *child;
     void *sprite;
     s32 anim;
 
@@ -1550,9 +1518,9 @@ void obj_init_single(struct Obj *obj)
 /* Waits for the object's three child objects (unk4..unk10 slots). While the object is in its waiting state (unk0 == 1),
  * each child that is not finished gets one script step and a sprite position update. A child is finished when it has no
  * script (unk44 == NULL) or its state (unk40) is 1. When all three are finished, the object leaves the waiting state. */
-void obj_wait_children_done(struct Obj *obj)
+void obj_wait_children_done(struct GroupObj *obj)
 {
-    struct Obj **children;
+    struct GroupObj **children;
     u32 finishedCount, finished, state;
     s32 i;
 
@@ -1561,10 +1529,10 @@ void obj_wait_children_done(struct Obj *obj)
     if (obj->unk0 != 1)
         return;
     finishedCount = 0;
-    children = (struct Obj **)&obj->unk4;
+    children = (struct GroupObj **)&obj->unk4;
     for (i = 0; i < 3; i++)
     {
-        struct Obj *child = children[i];
+        struct GroupObj *child = children[i];
         if (!child->unk44)
             goto childDone;
         state = child->unk40;
@@ -1588,13 +1556,13 @@ childDone:
 
 /* Runs the behaviour of the group's three child objects (unk4, unk8, unkC), then frees the group
  * when flags bit 0 is set. The register variable pins the group in r5, which the match needs. */
-void obj_run_children3_free(struct Obj *group, u32 flags)
+void obj_run_children3_free(struct GroupObj *group, u32 flags)
 {
-  struct Obj *parent;
-  register struct Obj **slot asm("r4") = (struct Obj **) (&group->unk4);
+  struct GroupObj *parent;
+  register struct GroupObj **slot asm("r4") = (struct GroupObj **) (&group->unk4);
   obj_run_behavior(group->unk4);
   obj_run_behavior(slot[1]);
-  obj_run_behavior((struct Obj *) group->unkC);
+  obj_run_behavior((struct GroupObj *) group->unkC);
   if (flags & 1)
   {
     heap_free_b(group);
@@ -1605,7 +1573,7 @@ void obj_run_children3_free(struct Obj *group, u32 flags)
  * position camX, camY. */
 void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY)
 {
-    struct Obj *node = list->head;
+    struct GroupObj *node = list->head;
 
     while (node != 0)
     {
@@ -1616,7 +1584,7 @@ void obj_list_update_pos(struct ObjList *list, u32 camX, u32 camY)
 
 /* Destroys a tween group: switches it to the gClassEad8 class, runs its child list's destroy
  * behavior (obj_list_drain), and frees the object itself when bit 0 of flags is set. */
-void tween_groups_obj_destroy(struct Obj *obj, u32 flags)
+void tween_groups_obj_destroy(struct GroupObj *obj, u32 flags)
 {
     obj->unkC = gClassEad8;
     obj_list_drain((struct ObjList *)obj);
@@ -1627,7 +1595,7 @@ void tween_groups_obj_destroy(struct Obj *obj, u32 flags)
 }
 
 /* Sets obj up as an empty list: both links cleared, tween-group vtable installed. Returns obj. */
-void *obj_init_empty(struct Obj *obj)
+void *obj_init_empty(struct GroupObj *obj)
 {
     obj->unk4 = 0;
     obj->unk0 = 0;
@@ -1638,7 +1606,7 @@ void *obj_init_empty(struct Obj *obj)
 
 /* Clears the low two bits of unk5A, copies the position triple at unk18 to unk30, stores (a, b, c)
    as the home triple at unk24, and sets bit 0 of unk5A when flag is non-zero. */
-void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
+void obj_set_home_params(struct GroupObj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
 {
     u32 flagValue = flag.value;
     struct Triple *saved;
@@ -1663,7 +1631,7 @@ void obj_set_home_params(struct Obj *obj, u32 a, u32 b, u32 c, SlotFlagArg flag)
 
 /* Switches the object to class `mode` and stores `offset`. Also resets unk44 (to gTweenDefaultData)
  * and the two u16 fields unk48 and unk4C to 0. */
-void obj_set_class_38fa(struct Obj *obj, u32 mode, u32 offset)
+void obj_set_class_38fa(struct GroupObj *obj, u32 mode, u32 offset)
 {
     obj->unk4C = 0;
     obj->unk4A = offset;
@@ -1674,7 +1642,7 @@ void obj_set_class_38fa(struct Obj *obj, u32 mode, u32 offset)
 
 /* Sets the object's home position (homeX, homeY, homeZ, with the home flag), then starts a tween move of
  * dist / target (tween_groups_obj_start_move, oneWay as its last argument) and switches the object to mode 4. */
-void obj_setup_move(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, u32 target, ByteArg homeFlag, ByteArg oneWay)
+void obj_setup_move(struct GroupObj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, u32 target, ByteArg homeFlag, ByteArg oneWay)
 {
     u32 f = homeFlag.value;
     u32 ram = oneWay.value;
@@ -1685,34 +1653,34 @@ void obj_setup_move(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 dist, 
 }
 
 /* Puts the object in a board slot: sets its home position (homeX, homeY, homeZ, with homeFlag), then switches it to class mode 3 with offset. */
-void obj_setup_slot(struct Obj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 offset, ByteArg homeFlag)
+void obj_setup_slot(struct GroupObj *obj, u32 homeX, u32 homeY, u32 homeZ, u32 offset, ByteArg homeFlag)
 {
     obj_set_home_params(obj, homeX, homeY, homeZ, homeFlag.value);
     obj_set_class_38fa(obj, 3, offset);
 }
 
 /* Starts a jump tween on obj (height, length, oneWay), then switches it to class mode 2 with length as its offset. */
-void tween_start_set_cls38fa(struct Obj *obj, u32 height, u32 length, u8 oneWay)
+void tween_start_set_cls38fa(struct GroupObj *obj, u32 height, u32 length, u8 oneWay)
 {
     tween_groups_obj_start_move((struct BigObj *)obj, height, length, oneWay);
     obj_set_class_38fa(obj, 2, length);
 }
 
 /* Sets the object to class mode 6 with offset (see obj_set_class_38fa). */
-void obj_init_class_38fa(struct Obj *obj, u32 offset)
+void obj_init_class_38fa(struct GroupObj *obj, u32 offset)
 {
     obj_set_class_38fa(obj, 6, offset);
 }
 
 /* Points the object at a new script table (unk44) and resets its script step (unk48) to 0. */
-void obj_set_table_44(struct Obj *obj, void *table)
+void obj_set_table_44(struct GroupObj *obj, void *table)
 {
     obj->unk44 = table;
     obj->unk48 = 0;
 }
 
 /* Points obj at its script table, restarts the script at the first command (state 0) and runs the first step. Returns the step's result (1 when the script is finished). */
-u32 obj_set_table_and_init(struct Obj *obj, const void *table)
+u32 obj_set_table_and_init(struct GroupObj *obj, const void *table)
 {
     obj->unk44 = table;
     obj->unk48 = 0;
@@ -1721,7 +1689,7 @@ u32 obj_set_table_and_init(struct Obj *obj, const void *table)
 }
 
 /* Points the object at its table (unk44) and clears its two counters (unk40, unk48). */
-void obj_set_table_fields(struct Obj *obj, void *table)
+void obj_set_table_fields(struct GroupObj *obj, void *table)
 {
     obj->unk44 = table;
     obj->unk48 = 0;
@@ -1729,7 +1697,7 @@ void obj_set_table_fields(struct Obj *obj, void *table)
 }
 
 /* Returns 1 when the object is finished: it has no table left (unk44 is null), or its state (unk40) is 1. Otherwise 0. */
-u8 obj_is_done(struct Obj *obj)
+u8 obj_is_done(struct GroupObj *obj)
 {
     if (obj->unk44 == 0)
     {
@@ -1743,7 +1711,7 @@ u8 obj_is_done(struct Obj *obj)
 }
 
 /* Releases the object's sprites: unk10 and unk14, each only when it is set. The fields are left as they are. */
-void obj_release_sprites(struct Obj *obj)
+void obj_release_sprites(struct GroupObj *obj)
 {
     if (obj->unk10 != 0)
     {
@@ -1756,7 +1724,7 @@ void obj_release_sprites(struct Obj *obj)
 }
 
 /* Refreshes the object's two sprites (unk10 and unk14), each only when it is set. */
-void obj_update_sprites(struct Obj *obj)
+void obj_update_sprites(struct GroupObj *obj)
 {
     if (obj->unk10 != 0)
     {
@@ -1769,7 +1737,7 @@ void obj_update_sprites(struct Obj *obj)
 }
 
 /* Stores the object's position: x, y and z go to its fields at 0x18, 0x1C and 0x20. */
-void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z)
+void obj_set_fields_18(struct GroupObj *obj, s32 x, s32 y, s32 z)
 {
     obj->unk18 = x;
     obj->unk1C = y;
@@ -1778,7 +1746,7 @@ void obj_set_fields_18(struct Obj *obj, s32 x, s32 y, s32 z)
 
 /* Saves the object's current mode fields (unk52, unk56) into their previous-frame slots (unk54, unk58),
    so the next frame can tell whether the animation mode changed. */
-void obj_copy_mode_fields(struct Obj *obj)
+void obj_copy_mode_fields(struct GroupObj *obj)
 {
     obj->unk54 = obj->unk52;
     obj->unk58 = obj->unk56;
@@ -1786,7 +1754,7 @@ void obj_copy_mode_fields(struct Obj *obj)
 
 /* Gives obj its sprite: makes it from the bank and sprite index, loads the sprite's
    animation record, updates it, and sets the sprite's 2-bit priority. */
-void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio)
+void obj_create_sprite_14(struct GroupObj *obj, u32 bank, u32 spriteIndex, u32 withSize, u32 recordId, u32 prio)
 {
     obj->unk14 = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
     obj_load_record(obj->unk14, recordId, -1, 0, 0);
@@ -1795,7 +1763,7 @@ void obj_create_sprite_14(struct Obj *obj, u32 bank, u32 spriteIndex, u32 withSi
     ((struct Sprite *)obj->unk14)->unkE = 0xFFFF;
 }
 
-void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)
+void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)
 {
     struct Prio4Bits *bits;
 
@@ -1814,14 +1782,14 @@ void obj_create_sprite_10(struct Obj *obj, u32 bank, u32 index, u32 withSize, u3
 }
 
 /* Points the object at its frame table (gFrameRecordOffsets or gSpriteFrameBaseByMode), which the animation code indexes by mode. */
-void obj_set_frame_table(struct Obj *obj, void *table)
+void obj_set_frame_table(struct GroupObj *obj, void *table)
 {
     obj->unk64 = table;
 }
 
 /* Releases the object's two sprite handles (unk10 and unk14). unkC is set to the class gClassEac8 while they are
  * released and to gClassEae8 after. With bit 0 of flags set the object itself is freed too. */
-void obj_destroy_sprites(struct Obj *obj, u32 flags)
+void obj_destroy_sprites(struct GroupObj *obj, u32 flags)
 {
     obj->unkC = gClassEac8;
     if (obj->unk10 != 0)
@@ -1855,7 +1823,7 @@ void clear_gate_flags(void)
 /* Counts the objects in a list whose kind (unk0) equals the given kind. */
 s32 obj_list_count_value(struct ObjList *list, u32 kind)
 {
-    struct Obj *node = list->head;
+    struct GroupObj *node = list->head;
     u32 count = 0;
 
     while (node != 0)
@@ -1875,8 +1843,8 @@ void obj_list_drain(struct ObjList *list)
 {
     while (list->head != 0)
     {
-        struct Obj *node = list->head;
-        struct Obj *prev = node->unk4;
+        struct GroupObj *node = list->head;
+        struct GroupObj *prev = node->unk4;
 
         if (prev != 0)
         {
@@ -1912,9 +1880,9 @@ void obj_list_drain(struct ObjList *list)
 // Unlinks node from list: its neighbours' unk4 (previous) and unk8 (next) links are joined
 // around it, head and tail are updated when it was an end, and count goes down. Then the
 // node's class handler (unkC) runs on the node's block at cls->unk8 with mode 3.
-void obj_list_remove_call(struct ObjList *list, struct Obj *node)
+void obj_list_remove_call(struct ObjList *list, struct GroupObj *node)
 {
-    struct Obj *prev = node->unk4;
+    struct GroupObj *prev = node->unk4;
 
     if (prev != 0)
     {
@@ -1953,9 +1921,9 @@ void obj_list_remove_call(struct ObjList *list, struct Obj *node)
 
 /* Takes node out of the doubly linked list (unk4 = previous, unk8 = next): its neighbours are joined,
  * list->head or list->tail moves when node was an end, and list->count drops by one. */
-void obj_list_unlink(struct ObjList *list, struct Obj *node)
+void obj_list_unlink(struct ObjList *list, struct GroupObj *node)
 {
-    struct Obj *prev = node->unk4;
+    struct GroupObj *prev = node->unk4;
 
     if (prev != 0)
     {
@@ -1988,9 +1956,9 @@ void obj_list_unlink(struct ObjList *list, struct Obj *node)
 
 /* Appends obj to the end of the list (the links are unk4 = previous, unk8 = next) and counts it.
  * Does nothing if obj is already in the list. */
-void list_insert(struct ObjList *list, struct Obj *obj)
+void list_insert(struct ObjList *list, struct GroupObj *obj)
 {
-    struct Obj *cur = list->head;
+    struct GroupObj *cur = list->head;
 
     while (cur != 0)
     {
@@ -2019,7 +1987,7 @@ void list_insert(struct ObjList *list, struct Obj *obj)
 
 /* Destroys a list object: switches its class to gClassEad8, drains its child list (obj_list_drain) and,
  * when flags bit 0 is set, frees the object. */
-void list_destroy(struct Obj *list, u32 flags)
+void list_destroy(struct GroupObj *list, u32 flags)
 {
     list->unkC = gClassEad8;
     obj_list_drain((struct ObjList *)list);
@@ -2030,7 +1998,7 @@ void list_destroy(struct Obj *list, u32 flags)
 }
 
 /* Initialises a new object: sets its class to gClassEad8 and clears its first three words (unk0, unk4, unk8). */
-void init_vt_08cdead8(struct Obj *obj)
+void init_vt_08cdead8(struct GroupObj *obj)
 {
     obj->unkC = gClassEad8;
     obj->unk4 = 0;
@@ -2039,7 +2007,7 @@ void init_vt_08cdead8(struct Obj *obj)
 }
 
 /* Switches the object to the gClassEae8 class, then frees the object when flags bit 0 is set. */
-void obj_class_eae8_free(struct Obj *obj, u32 flags)
+void obj_class_eae8_free(struct GroupObj *obj, u32 flags)
 {
     obj->unkC = gClassEae8;
     if ((flags & 1) != 0)
@@ -2050,7 +2018,7 @@ void obj_class_eae8_free(struct Obj *obj, u32 flags)
 
 /* Sets up an object as a gClassEae8 object: class pointer (unkC) to gClassEae8, the two pointers unk4 and unk8
  * cleared, and unk0 set to the given value. */
-void init_vt_08cdeae8(struct Obj *obj, u32 value)
+void init_vt_08cdeae8(struct GroupObj *obj, u32 value)
 {
     obj->unkC = gClassEae8;
     obj->unk8 = 0;
