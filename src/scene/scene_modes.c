@@ -2,13 +2,13 @@
  * and the camera and scroll code. */
 
 #include "global.h"
+#include "struct/sprite.h"
 #include "struct/entity.h"
 #include "struct/bits2_a9.h"
 #include "struct/part_obj.h"
 #include "struct/io_shadow.h"
 #include "struct/obj_flags28.h"
 #include "struct/sys.h"
-#include "struct/sprite_entry.h"
 #include "struct/anim_obj.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -844,8 +844,8 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct PartObj *lea
     entry = obj->table->entries25C;
     for (i = 0; i < 4; i++, entry++)
     {
-        if ((entry->sprite->flags & 0x20) == 0)
-            unlink_d54((struct Sprite *)entry->sprite);
+        if ((entry->sprite->flags.byte & 0x20) == 0)
+            unlink_d54(entry->sprite);
     }
     obj->byte10A = 0;
     ((struct Bits3Of8 *)&obj->flagsFC)->b2 = 0;

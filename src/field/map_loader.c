@@ -2823,7 +2823,7 @@ void map_anim_init(struct MapLoaderObj *obj)
 }
 
 /* One sprite of a map's sprite list (gSpriteTable): up to 4, the last one has SPRITE_ENTRY_LAST. */
-struct SpriteEntry
+struct MapSpriteEntry
 {
     u8 flags; /* SPRITE_ENTRY_* */
     u8 arg;   /* passed to sprite_alloc as 0x5000 | arg */
@@ -2837,7 +2837,7 @@ struct SpriteEntry
  * isn't marked SPRITE_ENTRY_SKIP, up to the entry marked SPRITE_ENTRY_LAST. */
 void map_loader_map_obj_setup_sprites(struct MapLoaderObj *obj)
 {
-    struct SpriteEntry *list;
+    struct MapSpriteEntry *list;
     u8 listIndex;
     u8 i;
     u8 cur;
@@ -2852,7 +2852,7 @@ void map_loader_map_obj_setup_sprites(struct MapLoaderObj *obj)
     if (obj->spriteCtx != NULL)
     {
         listIndex = gSelTable[obj->selector].spriteIndex;
-        list = (struct SpriteEntry *)gSpriteTable[listIndex];
+        list = (struct MapSpriteEntry *)gSpriteTable[listIndex];
         if (list != NULL)
         {
             i = 0;
@@ -3279,7 +3279,7 @@ static inline s32 gradient_step(s32 from, s32 to, s32 step, s32 steps)
  * entry marked SPRITE_ENTRY_LAST. */
 void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
 {
-    struct SpriteEntry *list;
+    struct MapSpriteEntry *list;
     u8 i;
     u8 cur;
     u8 listIndex;
@@ -3294,7 +3294,7 @@ void map_obj_setup_state_sprites(struct MapLoaderObj *obj)
     if (obj->stateSpriteCtx != NULL)
     {
         listIndex = gAreaLayerCfg[8];
-        list = (struct SpriteEntry *)gSpriteTable[listIndex];
+        list = (struct MapSpriteEntry *)gSpriteTable[listIndex];
         if (list != NULL)
         {
             i = 0;

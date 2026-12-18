@@ -347,7 +347,7 @@ struct EnemyRoute
 
 struct EntrySlot
 {
-    struct SpriteEntry *sprite;
+    struct Sprite *sprite;
     u16 x;
     u16 y;
 };

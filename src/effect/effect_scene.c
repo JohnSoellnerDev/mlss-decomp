@@ -1260,7 +1260,8 @@ void obj_set_class_ea88_keep(struct BaseObj *obj)
     obj->vtable = gClassEa88;
 }
 
-struct SpriteEntry
+/* The sprite part at the start of the drop effects below (DropInEffect, DropEffect). */
+struct DropSprite
 {
     void *sprite;
     s32 x;
@@ -1275,7 +1276,7 @@ struct SpriteEntry
  * (the same layout as struct EffectObj, which effect_step_a steps). */
 struct DropInEffect
 {
-    struct SpriteEntry entries[1]; /* 0x00 */
+    struct DropSprite entries[1]; /* 0x00 */
     s32 restX;                     /* 0x1C */
     s32 restY;                     /* 0x20 */
     s32 unk24;
@@ -1289,7 +1290,7 @@ struct DropInEffect
  * entries[1] really holds the fields from startX on. */
 struct DropEffect
 {
-    struct SpriteEntry sprites[1]; /* unk10: fall speed; vx/vy: offset added on screen */
+    struct DropSprite sprites[1]; /* unk10: fall speed; vx/vy: offset added on screen */
     s32 startX;                    /* 1/256 px */
     s32 floorY;                    /* 1/256 px */
     s32 unk24;

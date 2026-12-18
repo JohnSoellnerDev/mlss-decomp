@@ -351,11 +351,13 @@ struct PlacedObj
     s32 unk50;
 };
 
-struct ChildObj
+/* An object of the stack minigame (the stack, its pairs, parts and puffs): a class pointer, its sprite
+   and its parts. The field child objects (struct ChildObj) share much of this layout. */
+struct StackObj
 {
     s32 kind;
     u8 filler4[0x8 - 0x4];
-    struct ChildObj *next;
+    struct StackObj *next;
     u32 classC;
     u8 *sprite;
     u8 filler14[0x18 - 0x14];
@@ -474,7 +476,7 @@ static inline struct ChildPart *pair_part_init(struct ChildPart *part, u32 frame
 }
 /* Sets up obj as a pair: its class, two parts (each added to partList), its
    sprite, and cleared state fields, then aims its children. Returns obj. */
-struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
+struct StackObj *obj_create_pair_children(struct StackObj *obj, void *partList)
 {
     obj_init_big((struct BigObj *)obj, 0);
     obj->classC = (u32)gPairClass;
@@ -496,7 +498,7 @@ struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
  * (speed +0x20 per frame up to 0x100), a released part falls back (-0x20 down to -0x200);
  * both then take a bounce step. Sets slot 97's flag while either button is held, then re-aims
  * the children. */
-void obj_step_child_speeds(struct ChildObj *obj)
+void obj_step_child_speeds(struct StackObj *obj)
 {
     struct ChildPart *part;
     s32 speed;
@@ -550,7 +552,7 @@ void obj_step_child_speeds(struct ChildObj *obj)
  * upper one (also the sprite's rotation), the midpoint between them, and the two points one
  * unit either side of the midpoint along that line (1.0 = 0x4000). Both parts are then placed
  * at their positions, the lower one 0x2000 further down. */
-void obj_aim_children(struct ChildObj *obj)
+void obj_aim_children(struct StackObj *obj)
 {
     s32 dx, dy, len;
 
@@ -579,7 +581,7 @@ void obj_aim_children(struct ChildObj *obj)
  * Right of the screen centre (x > 120 px) the upper and lower parts are mirrored and the side
  * part uses frame 0xC. It starts idle, closed, still, bouncing by `yStep` per frame.
  */
-struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y, s32 yStep)
+struct StackObj *obj_create_stack(struct StackObj *obj, void *list, s32 x, s32 y, s32 yStep)
 {
     u8 *upperSprite;
     u8 *lowerSprite;
@@ -624,7 +626,7 @@ struct ChildObj *obj_create_stack(struct ChildObj *obj, void *list, s32 x, s32 y
  * (unk84 and unk88) by 0x100 a frame up to 0x1800, then state 0 (fully open); state 3 closes
  * it back to 0, then state 1 (idle). Finally places the parts.
  */
-void obj_move_child_step(struct ChildObj *stack)
+void obj_move_child_step(struct StackObj *stack)
 {
     s32 *ySpeed = &stack->unk80;
     s32 gap;
@@ -684,7 +686,7 @@ sync:
  * left (to the right when the stack is mirrored), nudged in by half a sine wave while the
  * wobble phase unk8C runs from 3 up to 0x80 (it stops at 0 again).
  */
-void obj_sync_children_pos(struct ChildObj *stack)
+void obj_sync_children_pos(struct StackObj *stack)
 {
     s32 phase;
     s32 offset;
@@ -1133,17 +1135,17 @@ void obj_step_stages(struct StageObj *game)
  * shrinking (state 3) and shakes, sound 0x40. The table's special result adds 60 to the timer at
  * +0x64 and shows part48 (clears bit 4 of its sprite's +0x12). Then the counter is drawn.
  */
-void obj_step_children(struct ChildObj *obj)
+void obj_step_children(struct StackObj *obj)
 {
-    struct ChildObj *node;
-    struct ChildObj *next;
+    struct StackObj *node;
+    struct StackObj *next;
     s32 points;
     struct ChildPart *part;
     struct PlacedObj *counter;
     u8 *sprite;
     s32 bits;
 
-    node = *(struct ChildObj **)obj->unk1C;
+    node = *(struct StackObj **)obj->unk1C;
     if (node == 0)
         goto place;
     do
@@ -1264,7 +1266,7 @@ void obj_step_stage2(struct StageObj *obj)
     if (bounce->unk70 > 0x100)
         bounce->unk70 = 0x100;
     obj_step_bounce((struct EffectObj *)bounce);
-    obj_aim_children((struct ChildObj *)obj->partA);
+    obj_aim_children((struct StackObj *)obj->partA);
     obj_script_step((struct BigObj *)obj->part30);
     obj_script_step((struct BigObj *)obj->part34);
     obj_place_children((struct DigitPanel *)obj->placed38, 0);
@@ -1386,8 +1388,8 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     }
-    obj_sync_children_pos((struct ChildObj *)obj->part30);
-    obj_sync_children_pos((struct ChildObj *)obj->part34);
+    obj_sync_children_pos((struct StackObj *)obj->part30);
+    obj_sync_children_pos((struct StackObj *)obj->part34);
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }
@@ -1481,7 +1483,7 @@ void obj_spawn_phase(struct StageObj *obj)
         }
         break;
     }
-    obj_step_children((struct ChildObj *)obj);
+    obj_step_children((struct StackObj *)obj);
     if (obj->tick != 0)
     {
         obj->tick--;
@@ -1505,8 +1507,8 @@ void obj_spawn_phase(struct StageObj *obj)
    a new best), and slide the parts back out before the stage moves on. */
 void obj_step_stage4(struct StageObj *obj)
 {
-    struct ChildObj *node;
-    struct ChildObj *next;
+    struct StackObj *node;
+    struct StackObj *next;
     struct ChildPart *bounce;
     struct PlacedObj *placed;
     s32 chaseCount;
@@ -1530,10 +1532,10 @@ void obj_step_stage4(struct StageObj *obj)
     if (bounce->unk70 > limit)
         bounce->unk70 = limit;
     obj_step_bounce((struct EffectObj *)bounce);
-    obj_aim_children((struct ChildObj *)obj->partA);
+    obj_aim_children((struct StackObj *)obj->partA);
 
     chaseCount = 0;
-    node = *(struct ChildObj **)obj->children;
+    node = *(struct StackObj **)obj->children;
     while (node != 0)
     {
         next = node->next;
@@ -1675,8 +1677,8 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     }
-    obj_sync_children_pos((struct ChildObj *)obj->part30);
-    obj_sync_children_pos((struct ChildObj *)obj->part34);
+    obj_sync_children_pos((struct StackObj *)obj->part30);
+    obj_sync_children_pos((struct StackObj *)obj->part34);
     obj_list_update_pos(obj->children, 0, 0);
     update_obj_list();
 }

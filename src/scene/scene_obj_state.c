@@ -2,6 +2,7 @@
  * entry sprites and frame handler slots. */
 
 #include "global.h"
+#include "struct/sprite.h"
 #include "struct/entity.h"
 #include "struct/bit1_bits.h"
 #include "structs.h"
@@ -155,15 +156,7 @@ struct EntryProc
     void (*fn)(void *, u32);
 };
 
-struct SpriteEntry
-{
-    u16 posX;       // on screen, pixels
-    u16 posY;
-    u8 filler4[0x12 - 0x4];
-    u8 flags12;
-};
-
-#define SPRITE_ENTRY_UNLINKED 0x20 // SpriteEntry.flags12: taken off the sprite list (unlink_d54)
+#define SPRITE_ENTRY_UNLINKED 0x20 // Sprite.flags bit 5: taken off the sprite list (unlink_d54)
 
 extern const u16 gLookup13b4Ids[];
 extern void *gSlotInitPtrPairs[];
@@ -499,10 +492,10 @@ void update_entry_sprites(struct Room *obj)
 
     for (i = 0; i < 4; i++, entry++)
     {
-        if ((entry->sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
+        if ((entry->sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         {
-            entry->sprite->posX = entry->x - *(u16 *)&obj->camX;
-            entry->sprite->posY = entry->y - *(u16 *)&obj->camY;
+            entry->sprite->x = entry->x - *(u16 *)&obj->camX;
+            entry->sprite->y = entry->y - *(u16 *)&obj->camY;
         }
     }
 }
@@ -511,20 +504,20 @@ void update_entry_sprites(struct Room *obj)
 void unlink_entry_sprites(struct Room *obj)
 {
     struct SceneTable *table = obj->table;
-    struct SpriteEntry *sprite;
+    struct Sprite *sprite;
 
     sprite = table->entries25C[0].sprite;
-    if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct Sprite *)sprite);
+    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
+        unlink_d54(sprite);
     sprite = table->entries25C[1].sprite;
-    if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct Sprite *)sprite);
+    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
+        unlink_d54(sprite);
     sprite = table->entries25C[2].sprite;
-    if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct Sprite *)sprite);
+    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
+        unlink_d54(sprite);
     sprite = table->entries25C[3].sprite;
-    if ((sprite->flags12 & SPRITE_ENTRY_UNLINKED) == 0)
-        unlink_d54((struct Sprite *)sprite);
+    if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
+        unlink_d54(sprite);
 }
 
 /* Draws descriptor desc through obj_draw_desc_entries. Words 3-6 of desc give the entry's data and position;
