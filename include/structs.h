@@ -1073,28 +1073,11 @@ struct SpriteBits
     u8 unk3 : 5;
 };
 
-/* A party member shown for a save slot. */
-struct SpriteListEnt
-{
-    u16 kind;
-    u8 record;
-    u8 frame;
-    u8 filler4[4];
-};
-
 struct SpriteListItem
 {
     struct SpriteListItem *next;
     u8 filler4[0x08 - 0x04];
     struct Sprite *sprite;
-};
-
-/* What a save slot shows: its party and which members (2 = both). */
-struct SpriteListRow
-{
-    struct SpriteListEnt ent[3];
-    u8 mode;
-    u8 filler19[3];
 };
 
 struct StateLo3
