@@ -29,6 +29,9 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "stack_arg.h"
+#include "field/map_loader.h"
+#include "system/agb_main.h"
 
 
 /* One of the pair's two slots (SceneObj + 0x20C). */
@@ -86,18 +89,7 @@ struct SceneObj
 
 extern u8 *gModelCtx;
 extern const u8 gSceneObjClass[];
-void *heap_free_a(void *p);
-void task_remove(void *node, u32 kind);
-void free_block_if_bit0(void *block, u32 flags);
-void map_view_map_obj_destroy(void *obj, u32 arg);
 struct MapObj;
-void obj_release_parts(struct MapObj *obj, u32 mode);
-void heap_free_b(void *p);
-void set_irq_callback(u32 kind, void *cb);
-void task_insert(void *node, u8 kind, u32 data);
-void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear);
-void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear);
-void set_flag_2_2(void *p);
 extern const u8 gTagTask[];
 extern const u8 gTagEffect[];
 extern const u8 gHeapTagObjBuf1c[];
@@ -107,21 +99,18 @@ extern const u8 gHeapTagObjBuf24[];
 extern void *gSpawnedSceneObj;
 extern void *gSpawnedEffect;
 
-/* Frees the object list's buffer (buf3C), hands the result to release_timers_0908, and clears the model context. */
+/* Frees the object list's buffer (buf3C), frees the RAM-copied sprite routines (release_timers_0908), and clears the model context. */
 void run_pending_obj_callbacks(void)
 {
     void *buf = gObjLists.buf3C;
-    void *timers = buf;
 
     if (buf != 0)
     {
-        timers = heap_free_a(buf);
+        heap_free_a(buf);
     }
-    release_timers_0908(timers);
+    release_timers_0908();
     gModelCtx = 0;
 }
-
-typedef union __attribute__((packed)) { u8 value; } ByteArgX __attribute__((transparent_union));
 
 /* Flag bits of struct SceneObj (init_scene_obj sets them up). */
 struct SceneBits
@@ -365,7 +354,7 @@ struct SceneUnit
 };
 
 /* Sets up a scene object: task, task slot, effect state, RNG seed, buffers and the initial flags. */
-struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 speed, ByteArgX arg5, ByteArgX arg6)
+struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, const u8 *tag, u32 speed, ByteArg arg5, ByteArg arg6)
 {
     u32 a5;
     u32 a6;
@@ -384,7 +373,7 @@ struct SceneObj *init_scene_obj(struct SceneObj *obj, u8 kind, u32 arg2, u32 spe
     o = (u8 *)obj;
     a5 = arg5.value;
     a6 = arg6.value;
-    task_insert(obj, kind, arg2);
+    task_insert((struct ListNode *)obj, kind, tag);
     obj->klass = gSceneObjClass;
     noSpeed = 0;
     /* speed -1 means "no speed"; the -1 sits in task until the allocations below reuse it */
@@ -562,7 +551,7 @@ void obj_teardown_subs(struct SceneObj *obj, u32 flags)
     if (entryTask != 0)
     {
         entryTask->klass = gEntryUpdateTaskClass;
-        task_remove(entryTask, 3);
+        task_remove((struct ListNode *)entryTask, 3);
     }
     if (obj->block1FC != 0)
     {
@@ -594,27 +583,10 @@ void obj_teardown_subs(struct SceneObj *obj, u32 flags)
     set_irq_callback(2, 0);
     sys = &gSys;
     sys->unk88A_5 = 0;
-    task_remove(obj, flags);
+    task_remove((struct ListNode *)obj, flags);
 }
 
-void map_view_transition_step(void *view);
-struct MapLayers *map_obj_start(struct MapLayers *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *extra);
-void obj_set_scroll_target(void *map, u16 x, u16 y);
-void *table_083b0dac(u16 id);
-void init_obj_bg_layers(void *map);
-void set_flags_2_3(void *p);
 struct MapLayers;
-void *clear_byte_0a(void *p);
-void copy_track_limits(void *map, u16 track, u16 *outA, u16 *outB);
-u32 read_varlen_plus1(const void *src);
-u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags);
-void slot_set_mode(u32 slot, u32 volume, u8 frames);
-void slot_reset(u32 id);
-u8 slot_bit_test(u32 slot);
-u32 sys_table_898(u32 slot);
-void set_slot_target(u32 slot, u32 song, s32 volume);
-void set_slot_fields(u32 idx, u8 level, u8 period);
-void serial_link_enable(void);
 extern const u8 gHeapTagMenuObj[];
 extern const u8 gHeapTagMapObj[];
 extern const u8 gHeapTagSceneView[];
@@ -981,7 +953,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
             void **slot = &obj->task30C;
             struct SceneObj *task = heap_alloc2(0x1C, 0, gHeapTagPartA, 0);
 
-            task_insert(task, 8, (u32)gHeapTagPartA);
+            task_insert((struct ListNode *)task, 8, gHeapTagPartA);
             task->klass = gObjUpdateOamTaskClass;
             *slot = task;
         }
@@ -989,7 +961,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
             void **slot = &obj->entryTask;
             struct SceneObj *task = heap_alloc2(0x1C, 0, gHeapTagPartB, 0);
 
-            task_insert(task, 5, (u32)gHeapTagPartB);
+            task_insert((struct ListNode *)task, 5, gHeapTagPartB);
             task->klass = gEntryUpdateTaskClass;
             *slot = task;
         }
@@ -1183,7 +1155,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
                 slot_reset(0);
                 break;
             case -3:
-                if (slot_bit_test(0) && obj->areaD4->unk14 == sys_table_898(0))
+                if ((u8)slot_bit_test(0) && obj->areaD4->unk14 == sys_table_898(0))
                     break;
             case -1:
                 set_slot_target(0, obj->areaD4->unk14, 0);

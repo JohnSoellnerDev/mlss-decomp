@@ -1799,7 +1799,7 @@ u32 table_register(struct UnpackJob *job)
 
 /* Reads a packed length: the top 2 bits of the first byte say how many extra bytes follow
  * (6 low bits, then 8 bits per extra byte, little-endian). Returns the length plus one. */
-u32 read_varlen_plus1(u8 *src)
+u32 read_varlen_plus1(const u8 *src)
 {
   u32 value = src[0];
   u32 extra = value >> 6;
@@ -1843,8 +1843,8 @@ void load_rom_table(void)
 /* Links `task` into the system's task list, which is kept sorted by priority (lowest first; a task
    goes after the ones of its own priority), and sets up its header: priority, active and
    ran-this-frame set, its position in the list, the task running now as its parent (unk14), and
-   the 4 bytes of `data`. Returns the task. */
-struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data)
+   the 4 bytes of `tag`. Returns the task. */
+struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
 {
     struct ListNode *node;
     u32 position;
@@ -1905,7 +1905,7 @@ done:
     ((struct TaskHeader *)task)->unk2_6 = 0;
     ((struct TaskHeader *)task)->unk4 = 0;
     for (j = 0; j < 4; j++)
-        task->unk8[j] = data[j];
+        task->unk8[j] = tag[j];
     gSys.taskCount++;
     return task;
 }

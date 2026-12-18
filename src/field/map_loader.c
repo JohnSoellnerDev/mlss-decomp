@@ -1123,7 +1123,7 @@ struct MapStateDD0
     u16 half[4];
 };
 
-extern const u32 gSceneDataPtrTable[];
+extern void *const gSceneDataPtrTable[];
 extern const u8 gClassDc68[];
 extern const u8 gMapObjLoadClass[];
 extern const u8 gTilePtrNone[];
@@ -1894,7 +1894,7 @@ void map_obj_draw_load_map_state(struct MapLayers *obj, u16 areaIdx)
 }
 
 /* Returns entry index of the scene data pointer table (gSceneDataPtrTable). */
-u32 table_083b0dac(u16 index)
+void *table_083b0dac(u16 index)
 {
     return gSceneDataPtrTable[index];
 }
@@ -4023,10 +4023,11 @@ void free_block_if_bit0(void *block, u32 destroyFlags)
         heap_free_b(block);
 }
 
-/* Clears the flag byte at offset 0xA of a block (the one embedded at obj+0x20 in init_vt_08cddc68). */
-void clear_byte_0a(u8 *block)
+/* Clears the flag byte at offset 0xA of a block (the one embedded at obj+0x20 in init_vt_08cddc68) and returns the block. */
+u8 *clear_byte_0a(u8 *block)
 {
     block[0xA] = 0;
+    return block;
 }
 
 extern const u8 gMapObjLoaderClass[];

@@ -183,7 +183,7 @@ void fill_record_08f4(struct RecordSource *src)
  * (gSpriteSortRoutine, with its entry points gSpriteEmitRoutine / gSpriteThirdRoutine) and every loaded
  * sprite-command handler (gSpriteCmdHandlers[i] where bit i of gSpriteHandlerMask is set, its Thumb bit
  * removed to get the block back), then marks them all unloaded. */
-void release_timers_0908(void *arg)
+void release_timers_0908(void)
 {
     s32 i;
     u32 *handler;

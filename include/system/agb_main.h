@@ -61,9 +61,9 @@ u32 decimal_digits(s32 x);
 void reset_state_0c28(void);
 /* queues a copy request for the interrupt handler, or runs it at once when none is installed */
 u32 table_register(struct UnpackJob *job);
-u32 read_varlen_plus1(u8 *src);
+u32 read_varlen_plus1(const u8 *src);
 void load_rom_table(void);
-struct ListNode *task_insert(struct ListNode *task, u8 prio, u8 *data);
+struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag);
 void run_tasks(void);
 u32 task_is_linked(struct ListNode *task);
 void obj_list_set_flags_3(void);
