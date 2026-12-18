@@ -115,10 +115,10 @@ u32 actor_init_linked(struct Actor *body)
     obj_list_push_default((struct SpriteObj *)body);
     ((struct Flags77Bits *)&body->flags77.byte)->bit5 = 0;
     ((struct Flags77Bits *)&body->flags77.byte)->bit6 = 0;
-    body->handler58 = partner_link_hook;
-    body->handler5C = contact_check;
-    body->handler60 = contact_check;
-    body->handler64 = contact_check;
+    body->handlers[0] = partner_link_hook;
+    body->handlers[1] = contact_check;
+    body->handlers[2] = contact_check;
+    body->handlers[3] = contact_check;
     body->jumpInit = 0x1AA8;
     body->rate = 0x200;
     body->unk1E = 0;
@@ -155,7 +155,7 @@ void pick_random_partner(struct Actor *body)
         candidate = &gWorld->slots[slot]->body;
         if ((candidate->mode & 6) == 4 && candidate != body)
         {
-            if (candidate->posZ < ((s32)body->unk47 << 8))
+            if (candidate->posZ < ((s32)body->boxMaxZ << 8))
             {
                 /* keep the count-th candidate with chance 1/count */
                 count++;
@@ -169,7 +169,7 @@ void pick_random_partner(struct Actor *body)
         candidate = &gWorld->slots[next]->body;
         if ((candidate->mode & 6) == 4 && candidate != body)
         {
-            if (candidate->posZ < ((s32)body->unk47 << 8))
+            if (candidate->posZ < ((s32)body->boxMaxZ << 8))
             {
                 count++;
                 if (rand_below(count, mt19937_next()) == 0)
@@ -225,7 +225,7 @@ void partner_move_a(struct Actor *body)
         body->subTimer = 10;
     }
     screenY = (s16)body->sprite->x;
-    if (screenY + (s8)body->unk45 <= 0 || screenY + (s8)body->unk44 > 0xEF)
+    if (screenY + (s8)body->boxMaxX <= 0 || screenY + (s8)body->boxMinX > 0xEF)
     {
         body->state = 0;
         ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
@@ -287,7 +287,7 @@ void move_until_offscreen(struct Actor *body)
         body->subTimer = 10;
     }
     screenY = (s16)body->sprite->x;
-    if (screenY + (s8)body->unk45 <= 0 || screenY + (s8)body->unk44 > 0xEF)
+    if (screenY + (s8)body->boxMaxX <= 0 || screenY + (s8)body->boxMinX > 0xEF)
     {
         body->state = 0;
         ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
@@ -695,7 +695,7 @@ void partner_chase_pair_step(struct Actor *body)
                         else
                         {
                             find_frame_entry((struct FrameObj *)body, 0);
-                            height = body->unk47;
+                            height = body->boxMaxZ;
                         }
                         height += partner->baseZ / 0x100;
                         height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x640, (height * height) / 0x40 + 0x28);
@@ -715,7 +715,7 @@ void partner_chase_pair_step(struct Actor *body)
                         else
                         {
                             find_frame_entry((struct FrameObj *)partner, 0);
-                            height = partner->unk47;
+                            height = partner->boxMaxZ;
                         }
                         height += partner->baseZ / 0x100;
                         height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x640, (height * height) / 0x40 + 0x28);
@@ -1247,7 +1247,7 @@ static inline void child_place(struct Actor *child, struct Actor *src, struct Ac
         offZ = (s8)(u8)src->ofsZ;
     } else {
         find_frame_entry((struct FrameObj *)src, 0);
-        offZ = (s8)src->unk47;
+        offZ = (s8)src->boxMaxZ;
     }
     offZ += partner->baseZ / 0x100;
     offZ += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x640, (offZ * offZ) / 0x40 + 0x28);

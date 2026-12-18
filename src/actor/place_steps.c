@@ -129,7 +129,7 @@ void spawn_phase_child(struct Actor *obj)
             child->anim = (const u8 *)(s32)obj->anim;
             child->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)child);
-            child->handler60 = (void (*))lookup_slot_place_finish;
+            child->handlers[2] = (void (*))lookup_slot_place_finish;
             child->paramA0 = obj->param9C;
             child->targetX = obj->posX - 0x2000;
             child->targetY = first->part->targetY;
@@ -169,7 +169,7 @@ void spawn_phase_child(struct Actor *obj)
             child->anim = (const u8 *)(s32)obj->anim;
             child->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)child);
-            child->handler60 = (void (*))lookup_slot_place_finish;
+            child->handlers[2] = (void (*))lookup_slot_place_finish;
             child->paramA0 = obj->param9C;
             child->targetX = obj->posX - 0x3000;
             child->targetY = second->part->targetY;
@@ -429,7 +429,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->anim = (const u8 *)(s32)obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->handler58 = (void (*))(s32 (*)(struct Actor *, u32))kind_place_or_finish;
+    child->handlers[0] = (void (*))(s32 (*)(struct Actor *, u32))kind_place_or_finish;
     child->state = (void (*)(struct Actor *))slide_step_to_target;
     child->targetX = sx;
     child->targetY = sy;
@@ -635,8 +635,8 @@ void effect_timer_step(struct Actor *obj)
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x2470, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             gEffectFollower = effect_from_table_obj(obj, 0x183E);
-            obj->handler58 = (void (*))unlink_then_step_64c8;
-            obj->handler60 = (void (*))lookup_part_b_then_prep;
+            obj->handlers[0] = (void (*))unlink_then_step_64c8;
+            obj->handlers[2] = (void (*))lookup_part_b_then_prep;
             obj->state = (void (*)(struct Actor *))pose_action7_place_then_move;
         }
     }
@@ -776,8 +776,8 @@ void place_then_start_move(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*))unlink_then_move_end;
-        obj->handler5C = (void (*))lookup_part_then_wait;
+        obj->handlers[0] = (void (*))unlink_then_move_end;
+        obj->handlers[1] = (void (*))lookup_part_then_wait;
         obj->param9C = 0;
         obj->timer = 10;
         obj->state = (void (*)(struct Actor *))drift_then_wait_index;
@@ -990,7 +990,7 @@ void pose_action5_prep_then_effect(struct Actor *obj)
         obj->flags77.bits.unk77_5 = 0;
         obj->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler60 = (void (*))lookup_part_b_then_prep;
+        obj->handlers[2] = (void (*))lookup_part_b_then_prep;
         obj->state = (void (*)(struct Actor *))effect_timer_step;
     }
 }

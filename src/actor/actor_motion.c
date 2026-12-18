@@ -340,8 +340,8 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
  * they close; the axis with the shortest time to contact wins. */
 s32 contact_face(struct Actor *self, struct Actor *other)
 {
-    s8 *selfBox = (s8 *)&self->unk44;
-    s8 *otherBox = (s8 *)&other->unk44;
+    s8 *selfBox = (s8 *)&self->boxMinX;
+    s8 *otherBox = (s8 *)&other->boxMinX;
     s32 face;
     s32 selfLo;
     s32 selfHi;

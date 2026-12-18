@@ -648,8 +648,8 @@ void move_base_toward_target(struct Actor *body)
         {
             obj_list_push_default((struct SpriteObj *)body);
             obj_list_push_default((struct SpriteObj *)body->child);
-            body->child->handler58 = (void *)(u32)link_to_partner_fx;
-            body->handler58 = (void *)(u32)link_to_partner_fx;
+            body->child->handlers[0] = (void *)(u32)link_to_partner_fx;
+            body->handlers[0] = (void *)(u32)link_to_partner_fx;
             set_slot_value(0x10F, -1);
         }
     }

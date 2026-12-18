@@ -237,12 +237,12 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     obj->child = child;
     flags = &child->mode;
     *flags = *flags | 6; // ActBits.mode = 3
-    child->unk44 = 0xF6;
-    child->unk45 = 8;
-    child->unk46 = 0xF6;
-    child->unk47 = 0xA;
-    child->unk48 = 0xF4;
-    child->unk49 = 4;
+    child->boxMinX = 0xF6;
+    child->boxMaxX = 8;
+    child->boxMinZ = 0xF6;
+    child->boxMaxZ = 0xA;
+    child->boxMinY = 0xF4;
+    child->boxMaxY = 4;
     ((struct Lo3Bits *)&child->flags77.byte)->lo3 = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
@@ -487,12 +487,12 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     obj->child = child;
     flags = &child->mode;
     *flags = *flags | 6; /* ActBits.mode = 3 */
-    child->unk44 = -10;
-    child->unk45 = 8;
-    child->unk46 = -10;
-    child->unk47 = 10;
-    child->unk48 = -12;
-    child->unk49 = 4;
+    child->boxMinX = -10;
+    child->boxMaxX = 8;
+    child->boxMinZ = -10;
+    child->boxMaxZ = 10;
+    child->boxMinY = -12;
+    child->boxMaxY = 4;
     ((struct Lo3Bits *)&child->flags77.byte)->lo3 = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
@@ -1149,12 +1149,12 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
     *(u8 *)&child->mode |= ACT_MODE_MASK; // ActBits.mode = 3
-    child->unk44 = 0xF6;
-    child->unk45 = 8;
-    child->unk46 = 0xF6;
-    child->unk47 = 0xA;
-    child->unk48 = 0xFD;
-    child->unk49 = 3;
+    child->boxMinX = 0xF6;
+    child->boxMaxX = 8;
+    child->boxMinZ = 0xF6;
+    child->boxMaxZ = 0xA;
+    child->boxMinY = 0xFD;
+    child->boxMaxY = 3;
     ((struct ObjFlagBits *)&child->flags77.byte)->phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
@@ -1376,12 +1376,12 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     obj->child = child;
     *(u8 *)&child->mode |= ACT_MODE_MASK; // ActBits.mode = 3
-    child->unk44 = -10;
-    child->unk45 = 8;
-    child->unk46 = -10;
-    child->unk47 = 10;
-    child->unk48 = -3;
-    child->unk49 = 3;
+    child->boxMinX = -10;
+    child->boxMaxX = 8;
+    child->boxMinZ = -10;
+    child->boxMaxZ = 10;
+    child->boxMinY = -3;
+    child->boxMaxY = 3;
     ((struct ObjFlagBits *)&child->flags77.byte)->phase = 2;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;

@@ -522,8 +522,8 @@ void obj_spawn_child_11c(struct Actor *obj)
         child->anim = (const u8 *)(u32)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler58 = (void (*)(struct Actor *))obj_unlink_end;
-        child->handler5C = (void (*)(struct Actor *))obj_query_part3;
+        child->handlers[0] = (void (*)(struct Actor *))obj_unlink_end;
+        child->handlers[1] = (void (*)(struct Actor *))obj_query_part3;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
         child->paramA8 = obj->paramA8;
@@ -792,7 +792,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->anim = (const u8 *)(u32)(s32)obj->anim;
             child->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)child);
-            child->handler60 = (void (*)(struct Actor *))obj_lookup_action1;
+            child->handlers[2] = (void (*)(struct Actor *))obj_lookup_action1;
             child->drawGroup = obj->drawGroup;
             child->posZ = obj->posZ + 0x800;
             child->baseZ = child->posZ;
@@ -991,7 +991,7 @@ void obj_timer_effect_b(struct Actor *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
             effect_from_table_obj(obj, 0x1471);
-            obj->handler5C = (void (*)(struct Actor *))obj_query_effect;
+            obj->handlers[1] = (void (*)(struct Actor *))obj_query_effect;
             set_slot_value(0x83, -1);
             obj->state = (void (*)(struct Actor *))obj_effect_action_c;
         }
@@ -1041,7 +1041,7 @@ void obj_effect_action_c(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 0xC, 0, 0);
         effect_from_table_obj(obj, 0x1485);
-        obj->handler5C = (void (*)(struct Actor *))obj_query_effect;
+        obj->handlers[1] = (void (*)(struct Actor *))obj_query_effect;
         obj->timer = 3;
         obj->state = (void (*)(struct Actor *))parts_obj_pose_active_timer_action_d;
     }

@@ -635,8 +635,8 @@ void start_parts_after_32(struct Actor *body)
             part->paramA0 = body->paramA0;
             part->paramA4 = body->paramA4;
             obj_list_push_default((struct SpriteObj *)part);
-            part->handler5C = (void (*)(struct Actor *))lookup_part_or_wait;
-            part->handler60 = 0;
+            part->handlers[1] = (void (*)(struct Actor *))lookup_part_or_wait;
+            part->handlers[2] = 0;
             if ((void *)entry == (void *)(struct HeroData *)body->part)
                 break;
             entry = entry->link;
@@ -797,8 +797,8 @@ void start_parts_after_16(struct Actor *body)
             part->paramA0 = body->paramA0;
             part->paramA4 = body->paramA4;
             obj_list_push_default((struct SpriteObj *)part);
-            part->handler5C = (void (*)(struct Actor *))lookup_part_or_wait;
-            part->handler60 = 0;
+            part->handlers[1] = (void (*)(struct Actor *))lookup_part_or_wait;
+            part->handlers[2] = 0;
             if ((void *)hero == (void *)(struct HeroData *)body->part)
                 break;
             hero = hero->link;

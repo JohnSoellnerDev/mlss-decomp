@@ -56,7 +56,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->anim = (const u8 *)(s32)obj->anim;
             shot->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)shot);
-            shot->handler5C = (void (*)(struct Actor *))obj_query_part_then_state;
+            shot->handlers[1] = (void (*)(struct Actor *))obj_query_part_then_state;
         }
         else
         {
@@ -71,7 +71,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->anim = (const u8 *)(s32)obj->anim;
             shot->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)shot);
-            shot->handler60 = (void (*)(struct Actor *))obj_lookup_slot_then_state;
+            shot->handlers[2] = (void (*)(struct Actor *))obj_lookup_slot_then_state;
         }
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
@@ -141,7 +141,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot->anim = (const u8 *)(s32)obj->anim;
         shot->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)shot);
-        shot->handler60 = (void (*)(struct Actor *))obj_slot_check_action1;
+        shot->handlers[2] = (void (*)(struct Actor *))obj_slot_check_action1;
         shot->drawGroup = obj->drawGroup;
 
         /* aim at the owner's part; dx/dy/dh keep the start in pixels */
@@ -902,7 +902,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     child->anim = (const u8 *)(s32)obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->handler60 = (void (*)(struct Actor *))obj_lookup_slot_then_state_bc0;
+    child->handlers[2] = (void (*)(struct Actor *))obj_lookup_slot_then_state_bc0;
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
     child->state = (void (*)(struct Actor *))obj_move_place_cull;
@@ -948,7 +948,7 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
             gEffectFollower = effect_from_table_obj(obj, 0x14F2);
-            obj->handler5C = (void (*)(struct Actor *))obj_lookup_place_cull;
+            obj->handlers[1] = (void (*)(struct Actor *))obj_lookup_place_cull;
             effect_spawn_at(0xF16, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             obj->state = (void (*)(struct Actor *))obj_pose_active_effect_b;
         }
@@ -987,7 +987,7 @@ void obj_pose_active_effect_b(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 2, 0, 0);
         gEffectFollower = effect_from_table_obj(obj, 0x1509);
-        obj->handler5C = (void (*)(struct Actor *))obj_query_part_action3;
+        obj->handlers[1] = (void (*)(struct Actor *))obj_query_part_action3;
         obj->state = (void (*)(struct Actor *))obj_pose_active_effect_c;
     }
 }
@@ -1092,7 +1092,7 @@ void obj_pose_active_effect_c(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         gEffectFollower = effect_from_table_obj(obj, 0x151D);
-        obj->handler5C = (void (*))obj_query_contact;
+        obj->handlers[1] = (void (*))obj_query_contact;
         obj->state = (void (*)(struct Actor *))obj_pose_active_finish;
     }
 }

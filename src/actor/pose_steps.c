@@ -70,8 +70,8 @@ void map_obj_spawn_child(struct Actor *obj)
         shot->anim = (const u8 *)(s32)obj->anim;
         shot->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)shot);
-        shot->handler5C = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_settle;
-        shot->handler60 = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_settle;
+        shot->handlers[1] = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_settle;
+        shot->handlers[2] = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_settle;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
         shot->param9C = obj->param9C;
@@ -110,8 +110,8 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
         obj->dh = 1;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler5C = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_start_motion;
-        obj->handler60 = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_start_motion;
+        obj->handlers[1] = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_start_motion;
+        obj->handlers[2] = (void (*)(struct Actor *))(s32 (*)(struct Actor *))obj_query_part_start_motion;
         obj->flags77.bits.unk77_5 = 1;
         // mirror.bits.flip: the pose is mirrored
         effect = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
@@ -504,8 +504,8 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         shot->anim = (const u8 *)(s32)obj->anim;
         shot->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)shot);
-        shot->handler58 = (void (*))obj_place_sprite_1118_and_finish;
-        shot->handler5C = (void (*))obj_query_part_place_and_finish;
+        shot->handlers[0] = (void (*))obj_place_sprite_1118_and_finish;
+        shot->handlers[1] = (void (*))obj_query_part_place_and_finish;
         shot->drawGroup = obj->drawGroup;
         set_slot_value(0x114, -1);
         obj->state = (void (*)(struct Actor *))obj_pose_active_aim_part_action3;
@@ -606,7 +606,7 @@ void obj_index_zero_setup_action4(struct Actor *obj)
     {
         sound_stop_song(0x5C);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler60 = (void (*))obj_query_link_slot_wait;
+        obj->handlers[2] = (void (*))obj_query_link_slot_wait;
         sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
         obj->state = (void (*)(struct Actor *))obj_pose_active_action5;
     }
@@ -843,7 +843,7 @@ void obj_pose_active_timer_action7_effect(struct Actor *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
             gEffectFollower = effect_from_table_obj(obj, 0x1428);
-            obj->handler60 = (void (*))obj_query_link_slot_wait;
+            obj->handlers[2] = (void (*))obj_query_link_slot_wait;
             set_slot_value(0x83, -1);
             obj->state = (void (*)(struct Actor *))obj_pose_active_action2;
         }
@@ -1127,7 +1127,7 @@ void obj_wait_ready_setup_offsets(struct Actor *obj)
     if (!is_state_busy())
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler60 = (void (*))obj_lookup_slot_free_heap_then_wait;
+        obj->handlers[2] = (void (*))obj_lookup_slot_free_heap_then_wait;
         obj->dh = obj->posZ / 0x100;
         obj->dx = obj->posX / 0x100;
         obj->dy = obj->posY / 0x100;

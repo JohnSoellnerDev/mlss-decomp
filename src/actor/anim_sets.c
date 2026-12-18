@@ -56,7 +56,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->anim = (const u8 *)(s32)obj->anim;
             children[i]->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)children[i]);
-            children[i]->handler58 = (void (*))(s32 (*)(struct Actor *, u32))step_countdown_notify_or_place;
+            children[i]->handlers[0] = (void (*))(s32 (*)(struct Actor *, u32))step_countdown_notify_or_place;
             children[i]->timer = obj->param9C;
             children[i]->state = 0;
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
@@ -345,8 +345,8 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     obj_list_push_default((struct SpriteObj *)child);
 
     /* Hitting a hero links and removes it; hit back, it flies to the home position. */
-    child->handler58 = (void (*))link_place_and_remove;
-    child->handler60 = (void (*))move_to_target_if_found;
+    child->handlers[0] = (void (*))link_place_and_remove;
+    child->handlers[2] = (void (*))move_to_target_if_found;
     child->dx = obj->part->targetX / 0x100;
     child->dy = obj->part->targetY / 0x100;
     child->state = (void (*)(struct Actor *))place_and_remove_when_index_zero;

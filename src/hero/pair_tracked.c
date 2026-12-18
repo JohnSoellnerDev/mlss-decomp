@@ -653,7 +653,7 @@ void hero_b_place_at_a_height(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)body_a, 0);
-                height = body_a->unk47;
+                height = body_a->boxMaxZ;
             }
             fixedZ = body_a->baseZ;
             if (fixedZ < 0)
@@ -982,7 +982,7 @@ after_zero:
             else
             {
                 find_frame_entry((struct FrameObj *)partner, 0);
-                height = partner->unk47;
+                height = partner->boxMaxZ;
             }
             height += partner->baseZ / 0x100;
             height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x400, height * height / 0x40 + 0x20);

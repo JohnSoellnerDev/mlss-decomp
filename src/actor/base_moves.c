@@ -112,7 +112,7 @@ void obj_begin_idle_at_base(struct Actor *obj)
         start_motion(obj);
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*))(s32 (*)(struct Actor *, u32))obj_unlink_reset;
+        obj->handlers[0] = (void (*))(s32 (*)(struct Actor *, u32))obj_unlink_reset;
         bits = obj->flags77.byte;
         bits |= 0x20;
         obj->flags77.byte = bits;
@@ -599,9 +599,9 @@ void obj_spawn_child_sprite(struct Actor *obj)
         shot->anim = (const u8 *)(s32)obj->anim;
         shot->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)shot);
-        shot->handler5C = 0;
-        shot->handler60 = 0;
-        shot->handler64 = 0;
+        shot->handlers[1] = 0;
+        shot->handlers[2] = 0;
+        shot->handlers[3] = 0;
         shot->drawGroup = 3;
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
         shot->dx = shot->baseX / 0x100;
@@ -667,9 +667,9 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler5C = 0;
-        child->handler60 = 0;
-        child->handler64 = 0;
+        child->handlers[1] = 0;
+        child->handlers[2] = 0;
+        child->handlers[3] = 0;
         child->drawGroup = 3;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
@@ -991,8 +991,8 @@ void obj_begin_linked_wait(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))(s32 (*)(struct Actor *, u32))obj_release_link_idle;
-        obj->handler60 = (void (*))(s32 (*))obj_try_link_slot;
+        obj->handlers[0] = (void (*)(struct Actor *))(s32 (*)(struct Actor *, u32))obj_release_link_idle;
+        obj->handlers[2] = (void (*))(s32 (*))obj_try_link_slot;
         obj->targetX = (ownerPart = (obj->owner)->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetZ = obj->baseZ;

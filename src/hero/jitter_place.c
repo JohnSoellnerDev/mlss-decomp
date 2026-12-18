@@ -933,7 +933,7 @@ after_zero:
         else
         {
             find_frame_entry((struct FrameObj *)partner, 0);
-            height = partner->unk47;
+            height = partner->boxMaxZ;
         }
         height += partner->baseZ / 0x100;
         height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x19, height * height / 0x40 - 5);
@@ -1457,7 +1457,7 @@ void hero_a_place_on_partner_offset(struct Actor *body)
         else
         {
             find_frame_entry((struct FrameObj *)partner, 0);
-            height = partner->unk47;
+            height = partner->boxMaxZ;
         }
         height += partner->baseZ / 0x100;
         height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x90, (height * height) / 0x40 + 0xc);

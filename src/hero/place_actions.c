@@ -60,7 +60,7 @@ void hero_a_place_at_b(struct Actor *body)
     set_slot_value(0x2B, -1);
     if (HERO_MODE_ACTIVE(hero_a->mode))
     {
-        ofsZ = -hero_a->unk47;
+        ofsZ = -hero_a->boxMaxZ;
         place_targets(hero_a,
                       (hero_b->baseX / 0x100) + hero_b->ofsX,
                       (hero_b->baseY / 0x100) + hero_b->ofsY,
@@ -301,7 +301,7 @@ void hero_b_settle_on_partner(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)target, 0);
-                height = target->unk47;
+                height = target->boxMaxZ;
             }
             height += target->baseZ / 0x100;
             /* the jump's peak: the target's height plus 0x6E4 / (height^2 / 0x40 + 0x2A) */
@@ -450,7 +450,7 @@ void hero_pair_settle_b(struct Actor *body)
         else
         {
             find_frame_entry((struct FrameObj *)target, 0);
-            height = target->unk47;
+            height = target->boxMaxZ;
         }
         height += target->baseZ / 0x100;
         /* the jump's peak: the target's height plus 0x400 / (height^2 / 0x40 + 0x20) */
@@ -813,7 +813,7 @@ void hero_a_pick_partner(struct Actor *body)
         else
         {
             find_frame_entry((struct FrameObj *)target, 0);
-            height = target->unk47;
+            height = target->boxMaxZ;
         }
         t = target->baseZ;
         if (t < 0)

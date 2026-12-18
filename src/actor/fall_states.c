@@ -88,7 +88,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = (void (*)(struct Actor *))obj_slot_found_recoil_kids;
+        child->handlers[2] = (void (*)(struct Actor *))obj_slot_found_recoil_kids;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
@@ -255,7 +255,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->anim = (const u8 *)(s32)obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->handler60 = (void (*)(struct Actor *))obj_slot_found_recoil;
+    child->handlers[2] = (void (*)(struct Actor *))obj_slot_found_recoil;
     child->param9C = obj->param9C;
     child->paramA0 = obj->paramA0;
     child->paramA4 = obj->paramA4;

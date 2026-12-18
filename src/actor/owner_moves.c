@@ -181,8 +181,8 @@ void obj_spawn_part(struct Actor *obj)
         obj->dhStep = jump_velocity((u16 *)(&obj->dx), (u16 *)(&obj->dy), (u16 *)(&obj->dh), 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
         sprite_set_action((struct SpriteObj *)obj, 3, 0, 0);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*))obj_lookup_part;
-        obj->handler60 = (void (*))obj_lookup_slot;
+        obj->handlers[0] = (void (*))obj_lookup_part;
+        obj->handlers[2] = (void (*))obj_lookup_slot;
         obj->state = (void (*)(struct Actor *))obj_move_clamp_a;
     }
 }
@@ -230,7 +230,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = (void (*))(u32 (*)(struct Actor *, u32, u32))obj_start_move_if_zero;
+        child->handlers[2] = (void (*))(u32 (*)(struct Actor *, u32, u32))obj_start_move_if_zero;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
@@ -406,7 +406,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = (void (*))(u32 (*)(struct Actor *, u32, u32))obj_start_move_if_zero;
+        child->handlers[2] = (void (*))(u32 (*)(struct Actor *, u32, u32))obj_start_move_if_zero;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;

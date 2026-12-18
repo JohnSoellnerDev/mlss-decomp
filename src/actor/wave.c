@@ -441,8 +441,8 @@ void obj_start_wave_left(struct Actor *obj)
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     obj->posZ = 0x1000;
     obj_list_push_default((struct SpriteObj *)obj);
-    obj->handler58 = (void (*)(struct Actor *))obj_link_owner_go;
-    obj->handler60 = (void (*)(struct Actor *))obj_lookup_slot_start;
+    obj->handlers[0] = (void (*)(struct Actor *))obj_link_owner_go;
+    obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_slot_start;
     set_slot_value(0x6C, -1);
     obj->state = (void (*)(struct Actor *))obj_wave_left;
 }
@@ -661,8 +661,8 @@ void obj_timer_to_move(struct Actor *obj)
         obj->targetX = obj->baseX - (obj->owner)->posX;
         obj->targetY = (obj->owner)->posY - obj->baseY;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_setup_wait_target;
-        obj->handler60 = (void (*)(struct Actor *))obj_lookup_part_setup;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_setup_wait_target;
+        obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_part_setup;
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_fall_to_ground;
     }
 }
@@ -753,8 +753,8 @@ void wave_obj_timer_spawn_effect(struct Actor *obj)
             set_slot_value(0xAF, -1);
             effect_spawn_at(0x200A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             gEffectFollower = effect_from_table_obj(obj, 0x17D2);
-            obj->handler58 = (void (*)(struct Actor *))obj_notify_and_show;
-            obj->handler60 = (void (*)(struct Actor *))obj_lookup_part_move;
+            obj->handlers[0] = (void (*)(struct Actor *))obj_notify_and_show;
+            obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_part_move;
             obj->state = (void (*)(struct Actor *))obj_count_down_exit;
         }
     }
@@ -926,7 +926,7 @@ void random_launch_step(struct Actor *obj)
         launched->flags77.bits.unk77_6 = 1;
         launched->flags77.bits.unk77_5 = 0;
         obj_list_push_default((struct SpriteObj *)launched);
-        launched->handler5C = launched->handler58 = (void (*)(struct Actor *))wave_obj_dispatch_by_mode;
+        launched->handlers[1] = launched->handlers[0] = (void (*)(struct Actor *))wave_obj_dispatch_by_mode;
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_pose_action_27;
     }
 }

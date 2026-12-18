@@ -77,15 +77,15 @@ void spawn_child_pose(struct Actor *body)
         child->ground = (u32)body->ground;
         if (body->param9C < 0)
         {
-            child->handler60 = (void *)(BodyFunc)try_lookup_slot;
+            child->handlers[2] = (void *)(BodyFunc)try_lookup_slot;
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             set_slot_value(0x85, -1);
         }
         else
         {
-            child->handler58 = (void *)(BodyFunc)finish_and_remove;
-            child->handler5C = (void *)(BodyFunc)finish_and_remove;
-            child->handler60 = (void *)(BodyFunc)try_lookup_slot;
+            child->handlers[0] = (void *)(BodyFunc)finish_and_remove;
+            child->handlers[1] = (void *)(BodyFunc)finish_and_remove;
+            child->handlers[2] = (void *)(BodyFunc)try_lookup_slot;
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             set_slot_value(0x85, -1);
         }

@@ -106,8 +106,8 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
             }
             gEffectFollower = effect_from_table_obj(obj, effectId);
             obj->flags77.bits.unk77_6 = 1;
-            obj->handler58 = (void (*)(struct Actor *))actor_set_speed_link;
-            obj->handler5C = (void (*)(struct Actor *))actor_link_contact_partner;
+            obj->handlers[0] = (void (*)(struct Actor *))actor_set_speed_link;
+            obj->handlers[1] = (void (*)(struct Actor *))actor_link_contact_partner;
             obj->sprite->animSpeed = obj->paramA0;
             obj->state = (void (*)(struct Actor *))obj_start_effect_by_side;
         }
@@ -167,8 +167,8 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot->owner = obj->owner;
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default((struct SpriteObj *)shot);
-            shot->handler58 = (void (*)(struct Actor *))actor_link_and_release;        /* on hit */
-            shot->handler60 = (void (*)(struct Actor *))actor_vanish_if_slot_missing;
+            shot->handlers[0] = (void (*)(struct Actor *))actor_link_and_release;        /* on hit */
+            shot->handlers[2] = (void (*)(struct Actor *))actor_vanish_if_slot_missing;
             shot->state = (void (*)(struct Actor *))actor_random_partner_link;
             shot->param9C = obj->paramA0; /* the shot's speed */
             sprite_set_action((struct SpriteObj *)shot, 1, 0, 0);
@@ -385,8 +385,8 @@ void obj_start_effect_by_side(struct Actor *obj)
             effectId = 0x16E2;
         }
         gEffectFollower = effect_from_table_obj(obj, effectId);
-        obj->handler58 = (void (*)(struct Actor *))actor_set_speed_link;
-        obj->handler5C = (void (*)(struct Actor *))actor_link_contact_partner;
+        obj->handlers[0] = (void (*)(struct Actor *))actor_set_speed_link;
+        obj->handlers[1] = (void (*)(struct Actor *))actor_link_contact_partner;
         obj->state = (void (*)(struct Actor *))obj_stop_clear_state;
     }
 }
@@ -611,7 +611,7 @@ void obj_timer_exit_left(struct Actor *obj)
             obj->flags77.bits.unk77_6 = 0;
             obj->flags77.bits.unk77_5 = 0;
             obj_list_push_default((struct SpriteObj *)obj);
-            obj->handler58 = (void (*)(struct Actor *))obj_lookup_part_to_drift;
+            obj->handlers[0] = (void (*)(struct Actor *))obj_lookup_part_to_drift;
             if (obj->dx != 0)
             {
                 obj->targetX = (obj->baseX - 0x5000) / 0x100;
@@ -1024,7 +1024,7 @@ void obj_timer_action5_setup(struct Actor *obj)
             obj->flags77.bits.unk77_6 = 0;
             obj->flags77.bits.unk77_5 = 0;
             obj_list_push_default((struct SpriteObj *)obj);
-            obj->handler58 = (void (*)(struct Actor *))obj_lookup_part_pick_state;
+            obj->handlers[0] = (void (*)(struct Actor *))obj_lookup_part_pick_state;
             obj->state = (void (*)(struct Actor *))obj_start_motion_timer;
         }
     }
@@ -1143,7 +1143,7 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
             *mode |= 0x20;
             obj->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
             gEffectFollower = effect_from_table_obj(obj, 0x178E);
-            obj->handler58 = (void (*)(struct Actor *))actor_side_walk_steps;
+            obj->handlers[0] = (void (*)(struct Actor *))actor_side_walk_steps;
             obj->paramA8 = 0;
             obj->targetX = (obj->owner)->part->targetX + 0x1800;
             obj->targetY = (obj->owner)->part->targetY;
@@ -1379,8 +1379,8 @@ void obj_pose_release_partner(struct Actor *obj)
         ((struct ActorFlagBits *)&obj->flags)->bit0 = 0;
         obj->flags78 = (obj->flags78 & 0x1F) | 0x60;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_owner_callback_step;
-        obj->handler60 = (void (*)(struct Actor *))obj_lookup_slot_step;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_owner_callback_step;
+        obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_slot_step;
         obj->state = (void (*)(struct Actor *))obj_drift_up_until_height;
     }
 }
@@ -1728,7 +1728,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         companion->anim = (const u8 *)(s32)obj->anim;
         companion->owner = obj->owner;
         gEffectFollower = effect_from_table_obj(companion, 0x173E);
-        companion->handler60 = 0;
+        companion->handlers[2] = 0;
 
         /* walk to 0x40 pixels right of the owner's part */
         obj->targetX = (obj->owner)->part->targetX + 0x4000;

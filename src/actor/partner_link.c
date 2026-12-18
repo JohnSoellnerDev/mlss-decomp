@@ -75,8 +75,8 @@ void obj_spawn_part_child(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler58 = (void (*)(struct Actor *))obj_pair_link_state;
-        child->handler60 = (void (*)(struct Actor *))actor_lookup_or_remove;
+        child->handlers[0] = (void (*)(struct Actor *))obj_pair_link_state;
+        child->handlers[2] = (void (*)(struct Actor *))actor_lookup_or_remove;
         child->drawGroup = obj->drawGroup;
         child->state = (void (*)(struct Actor *))actor_drift_left_release;
         set_slot_value(0x58, -1);
@@ -182,8 +182,8 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->owner = obj->owner;
             child->drawGroup = obj->drawGroup;
             obj_list_push_default((struct SpriteObj *)child);
-            child->handler58 = (void (*)(struct Actor *))obj_link_owner;
-            child->handler5C = (void (*)(struct Actor *))obj_query_part_finish;
+            child->handlers[0] = (void (*)(struct Actor *))obj_link_owner;
+            child->handlers[1] = (void (*)(struct Actor *))obj_query_part_finish;
 
             /* fly to the owner's part target */
             child->targetX = (obj->owner)->part->targetX;
@@ -275,8 +275,8 @@ void obj_timer_move_sprite(struct Actor *obj)
         obj->timer = 10;
         obj->state = (void (*)(struct Actor *))obj_timer_place_sprite_index;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_link_owner_move_part;
-        obj->handler60 = (void (*)(struct Actor *))obj_lookup_part_b_then_state;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_link_owner_move_part;
+        obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_part_b_then_state;
         set_slot_value(0x83, -1);
     }
 }
@@ -667,8 +667,8 @@ void actor_spawn_motion_child(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler58 = (void (*)(struct Actor *))actor_unlink_partners_and_release;
-        child->handler60 = (void (*)(struct Actor *))actor_wait_for_slot;
+        child->handlers[0] = (void (*)(struct Actor *))actor_unlink_partners_and_release;
+        child->handlers[2] = (void (*)(struct Actor *))actor_wait_for_slot;
         child->targetX = (obj->owner)->part->targetX;
         child->targetY = (obj->owner)->part->targetY;
         child->targetZ = (obj->owner)->part->targetH + 0x8000;
@@ -910,7 +910,7 @@ void actor_finish_with_child_effect(struct Actor *obj)
                 effectId = 0x159E;
             }
             gEffectFollower = effect_from_table_obj(obj, effectId);
-            obj->handler58 = (void (*)(struct Actor *))actor_link_partner_then_step;
+            obj->handlers[0] = (void (*)(struct Actor *))actor_link_partner_then_step;
             obj->state = (void (*)(struct Actor *))actor_action_a_or_12_child;
         }
     }
@@ -950,7 +950,7 @@ void actor_finish_child_effect_b(struct Actor *obj)
                 effectId = 0x15D3;
             }
             gEffectFollower = effect_from_table_obj(obj, effectId);
-            obj->handler58 = (void (*)(struct Actor *))actor_link_partner_then_step;
+            obj->handlers[0] = (void (*)(struct Actor *))actor_link_partner_then_step;
             obj->state = (void (*)(struct Actor *))actor_countdown_release_child;
         }
     }

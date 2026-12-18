@@ -23,24 +23,25 @@ struct Actor
     struct ActorPart *part;
     struct Actor *owner;
     struct Actor *child;
-    struct HeroNode *heroNode;
+    union
+    {
+        struct Actor *activeNext; /* next object on the world's active list (gWorld->objs, obj_list_push_default) */
+        struct HeroNode *heroNode; /* hero bodies: the sprite they carry; companion children: their pose record */
+    } link;
     s32 baseX;
     s32 baseY;
     s32 baseZ; /* height the current jump arc started from */
-    u8 unk44;
-    u8 unk45;
-    u8 unk46;
-    s8 unk47;
-    u8 unk48;
-    u8 unk49;
+    s8 boxMinX; /* box around the position, in pixels */
+    s8 boxMaxX;
+    s8 boxMinZ;
+    s8 boxMaxZ;
+    s8 boxMinY;
+    s8 boxMaxY;
     u8 filler4A[0x4C - 0x4A];
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
     void *handler54;
-    void *handler58;
-    void *handler5C;
-    void *handler60;
-    void *handler64;
+    void *handlers[4]; /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching part's index (obj_run_part) */
     void (*handler68)(struct Actor *);
     const u8 *anim;
     u16 unk70;
@@ -72,11 +73,14 @@ struct Actor
     s16 dh; /* height offset above baseZ; negative once the arc is falling */
     u8 fillerB4[0xB8 - 0xB4];
     u16 jumpInit;
-    u8 fillerBA[0xC3 - 0xBA];
+    u8 fillerBA[0xBE - 0xBA];
+    u8 popupShown; /* 1 while number_popup shows this object's number */
+    u8 fillerBF[0xC3 - 0xBF];
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ;
-    u8 fillerC6[0xC8 - 0xC6];
+    u8 defMode; /* the mode sprite_set_action uses when it is given none */
+    u8 fillerC7;
     u16 unkC8;
     u16 scale;
     u8 cc;

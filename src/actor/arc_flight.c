@@ -67,9 +67,9 @@ void obj_spawn_part_start(struct Actor *obj)
     } while (0);
     obj_list_push_default((struct SpriteObj *)child);
     child->drawGroup = obj->drawGroup;
-    child->handler58 = (void (*)(struct Actor *))(s32 (*)(struct Actor *, u32))obj_link_place_remove;
-    child->handler5C = 0;
-    child->handler60 = 0;
+    child->handlers[0] = (void (*)(struct Actor *))(s32 (*)(struct Actor *, u32))obj_link_place_remove;
+    child->handlers[1] = 0;
+    child->handlers[2] = 0;
     child->dx = child->baseX / 0x100;
     child->dy = child->baseY / 0x100;
     child->dh = child->baseZ / 0x100;
@@ -372,8 +372,8 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         obj->motionStart = framesLeft;
         start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = actor_arc_flight_callback;
-        obj->handler60 = obj_find_link_or_wait;
+        obj->handlers[0] = actor_arc_flight_callback;
+        obj->handlers[2] = obj_find_link_or_wait;
         obj->timer = (mt19937_next() & 3) + 1;
         obj->state = obj_follow_owner_step;
     }
@@ -814,7 +814,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->anim = obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = obj_owner_check_place;
+        child->handlers[2] = obj_owner_check_place;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
 
@@ -954,8 +954,8 @@ void obj_spawn_child_append(struct Actor *obj)
         spawned->anim = obj->anim;
         spawned->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)spawned);
-        spawned->handler58 = obj_link_owner_callback;
-        spawned->handler5C = obj_contact_callback;
+        spawned->handlers[0] = obj_link_owner_callback;
+        spawned->handlers[1] = obj_contact_callback;
         spawned->drawGroup = obj->drawGroup;
         spawned->state = obj_drift_left_child;
         obj->dx = obj->paramA0;

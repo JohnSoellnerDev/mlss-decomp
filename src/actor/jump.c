@@ -39,8 +39,8 @@ void actor_fly_then_land_ext(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_link_owner_then_wait;
-        obj->handler5C = (void (*)(struct Actor *))obj_query_part_then_idle;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_link_owner_then_wait;
+        obj->handlers[1] = (void (*)(struct Actor *))obj_query_part_then_idle;
         obj->state = (void (*)(struct Actor *))obj_pick_random_target;
         set_slot_value(0x81, -1);
     }
@@ -120,8 +120,8 @@ void actor_spawn_child_4072(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         ((struct ActorFlags79Bits *)&child->flags)->bit3 = 0;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler58 = 0;
-        child->handler60 = (void (*)(struct Actor *))obj_find_slot;
+        child->handlers[0] = 0;
+        child->handlers[2] = (void (*)(struct Actor *))obj_find_slot;
         child->state = 0;
         child->param9C = 0;
         /* hops left, sprite variant */
@@ -774,8 +774,8 @@ void obj_timer_move_then_sprite(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_link_other_then_idle;
-        obj->handler5C = (void (*)(struct Actor *))obj_notify_lookup_part;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_link_other_then_idle;
+        obj->handlers[1] = (void (*)(struct Actor *))obj_notify_lookup_part;
         obj->state = (void (*)(struct Actor *))obj_index_zero_slot_timer;
         set_slot_value(0x81, -1);
     }
@@ -820,8 +820,8 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->timer = 0;
         *(u8 *)&obj->flags77.byte |= 0x40;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_link_owner_then_descend;
-        obj->handler5C = (void (*)(struct Actor *))obj_lookup_part_then_wait;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_link_owner_then_descend;
+        obj->handlers[1] = (void (*)(struct Actor *))obj_lookup_part_then_wait;
         obj->state = (void (*)(struct Actor *))obj_arc_descend;
         set_slot_value(0x111, -1);
     }

@@ -271,7 +271,7 @@ void obj_track_target(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, none, none, 0);
         obj->sprite->mirror.bits.flip = 0;
-        obj->handler58 = 0;
+        obj->handlers[0] = 0;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -338,7 +338,7 @@ void obj_arrive_check(struct Actor *obj)
         sprite_set_action((struct SpriteObj *)obj, -1, -1, 0);
         /* bit 6: flipped horizontally (obj_track_target sets it when walking left) */
         obj->sprite->mirror.bits.flip = 0;
-        obj->handler58 = 0;
+        obj->handlers[0] = 0;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -444,12 +444,12 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     header = &((const u16 *)gOffsetRows)[row];
     ((struct HalfBit6 *)&follower->mode)->bit6 = 1;
-    follower->unk44 = header[0];
-    follower->unk45 = header[1];
-    follower->unk46 = header[2];
-    follower->unk47 = header[3];
-    follower->unk48 = header[4];
-    follower->unk49 = header[5];
+    follower->boxMinX = header[0];
+    follower->boxMaxX = header[1];
+    follower->boxMinZ = header[2];
+    follower->boxMaxZ = header[3];
+    follower->boxMinY = header[4];
+    follower->boxMaxY = header[5];
     follower->owner = obj->owner;
     follower->targetX = obj->posX;
     follower->targetY = obj->posY;
@@ -468,10 +468,10 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->baseX = follower->posX;
     follower->baseY = follower->posY;
     follower->baseZ = follower->posZ;
-    obj->handler58 = follower->handler58;
-    obj->handler5C = follower->handler5C;
-    obj->handler60 = follower->handler60;
-    obj->handler64 = follower->handler64;
+    obj->handlers[0] = follower->handlers[0];
+    obj->handlers[1] = follower->handlers[1];
+    obj->handlers[2] = follower->handlers[2];
+    obj->handlers[3] = follower->handlers[3];
     return follower;
 }
 
@@ -2270,8 +2270,8 @@ void spawn_pose_child(struct Actor *obj)
     child->anim = obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->handler5C = approach_contact;
-    child->handler60 = approach_slot;
+    child->handlers[1] = approach_contact;
+    child->handlers[2] = approach_slot;
     child->dx = -0x100;
     child->timer = 0;
     child->param9C = obj->param9C;
@@ -2543,8 +2543,8 @@ void spawn_child_with_offsets(struct Actor *obj)
         child->handler54 = hit_react;
         child->anim = (const u8 *)(s32)obj->anim;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler5C = (void (*)(struct Actor *))contact_step_79e4;
-        child->handler60 = (void (*)(struct Actor *))contact_step_75bc;
+        child->handlers[1] = (void (*)(struct Actor *))contact_step_79e4;
+        child->handlers[2] = (void (*)(struct Actor *))contact_step_75bc;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
@@ -2790,9 +2790,9 @@ void setup_motion_with_callbacks(struct Actor *obj)
     start_motion(obj);
     obj->timer = 0xA;
     obj_list_push_default((struct SpriteObj *)obj);
-    obj->handler58 = (void (*)(struct Actor *))link_pair_6c;
-    obj->handler5C = (void (*)(struct Actor *))find_part_6c;
-    obj->handler60 = (void (*)(struct Actor *))find_link_slot_6c;
+    obj->handlers[0] = (void (*)(struct Actor *))link_pair_6c;
+    obj->handlers[1] = (void (*)(struct Actor *))find_part_6c;
+    obj->handlers[2] = (void (*)(struct Actor *))find_link_slot_6c;
     sprite_set_action((struct SpriteObj *)obj, 4, 0, 0);
     obj->sprite->flags.bits.mode = 0;
     obj->state = (void (*)(struct Actor *))timed_move_3400;
@@ -3460,9 +3460,9 @@ void arm_callbacks_then_jump(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))link_pair_81;
-        obj->handler5C = (void (*)(struct Actor *))find_part_81;
-        obj->handler60 = (void (*)(struct Actor *))find_link_slot_81;
+        obj->handlers[0] = (void (*)(struct Actor *))link_pair_81;
+        obj->handlers[1] = (void (*)(struct Actor *))find_part_81;
+        obj->handlers[2] = (void (*)(struct Actor *))find_link_slot_81;
         obj->timer = obj->param9C;
         motion_timed(obj, 3, 0);
         obj->savedState = (void (*)(struct Actor *))prepare_jump;
@@ -3477,9 +3477,9 @@ void arm_callbacks_then_countdown(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))link_pair_81;
-        obj->handler5C = (void (*)(struct Actor *))find_part_81;
-        obj->handler60 = (void (*)(struct Actor *))find_link_slot_81;
+        obj->handlers[0] = (void (*)(struct Actor *))link_pair_81;
+        obj->handlers[1] = (void (*)(struct Actor *))find_part_81;
+        obj->handlers[2] = (void (*)(struct Actor *))find_link_slot_81;
         obj->timer = obj->param9C;
         motion_timed(obj, 3, 0);
         obj->savedState = (void (*)(struct Actor *))(void (*)(struct Actor *))begin_countdown;

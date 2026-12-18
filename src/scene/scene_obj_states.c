@@ -604,7 +604,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
             ((struct Flag79Low *)&child->flags)->bit0 = 1;
         }
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = (void *)obj_lookup_slot_or_place;
+        child->handlers[2] = (void *)obj_lookup_slot_or_place;
         child->state = obj_place_by_owner_kind;
         obj->state = obj_anim_d_if_active;
         set_slot_value(0x85, -1);
@@ -690,7 +690,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
         }
     }
     obj_list_push_default((struct SpriteObj *)part);
-    part->handler60 = (void *)obj_lookup_slot_or_place;
+    part->handlers[2] = (void *)obj_lookup_slot_or_place;
     effect_spawn_at(0x2716, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     part->state = obj_place_by_owner_kind;
     obj->state = obj_anim_d_if_active;
@@ -799,7 +799,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     {
         sprite_set_action((struct SpriteObj *)obj, 1, 0, 0);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler5C = (void *)partner_link_update;
+        obj->handlers[1] = (void *)partner_link_update;
     }
     count = ((struct SceneSignedCount *)obj->owner)->count;
     if (obj->paramA8 != 0)
@@ -1545,7 +1545,7 @@ void obj_timer_anim_6(struct Actor *obj)
                 effectId += 0x14;
             }
             effect_from_table_obj(obj, effectId);
-            obj->handler60 = obj_link_flag_set;
+            obj->handlers[2] = obj_link_flag_set;
             obj->state = obj_place_part_mode_anim7;
             sound_stop_song(0x8A);
             set_slot_value(0x119, -1);
@@ -1649,7 +1649,7 @@ void obj_spawn_child(struct Actor *obj)
         thrown->state = (void (*)(struct Actor *))obj_setup_motion_from_scene;
         ((struct KindBits *)&thrown->flags78)->kind = 2;
         obj_list_push_default((struct SpriteObj *)thrown);
-        thrown->handler5C = (void (*)(struct Actor *))obj_query_contact_step;
+        thrown->handlers[1] = (void (*)(struct Actor *))obj_query_contact_step;
         effect_spawn_at(0x28F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = (void (*)(struct Actor *))obj_stop_anim_clear_cb;
         set_slot_value(0xA0, -1);

@@ -966,7 +966,7 @@ void hero_pair_place_partner_height(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)partner, 0);
-                height = partner->unk47;
+                height = partner->boxMaxZ;
             }
             height = height + partner->baseZ / 0x100;
             height = height + MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x400, (height * height) / 64 + 32);
@@ -1785,7 +1785,7 @@ void body_place_at_partner_target(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)partner, 0);
-                arcHeight = partner->unk47;
+                arcHeight = partner->boxMaxZ;
             }
             arcHeight += partner->baseZ / 256;
             sq = arcHeight * arcHeight;
@@ -1997,7 +1997,7 @@ void hero_a_place_at_b_target(struct Actor *body)
         else
         {
             find_frame_entry((struct FrameObj *)bodyB, 0);
-            height = bodyB->unk47;
+            height = bodyB->boxMaxZ;
         }
         height += bodyB->baseZ / 0x100;
         height += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(4, height * height / 0x40 + 2);
@@ -2523,7 +2523,7 @@ void body_place_at_midpoint_arc(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)partner, 0);
-                height = partner->unk47;
+                height = partner->boxMaxZ;
             }
             partnerTargetZ = partner->baseZ;
             if (partnerTargetZ < 0)

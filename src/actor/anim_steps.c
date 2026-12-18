@@ -67,7 +67,7 @@ void obj_wait_then_effect(struct Actor *obj)
             sprite_set_action((struct SpriteObj *)obj, 9, 0, 0);
             effect_from_table_obj(obj, 0x138A);
             set_slot_value(0xAF, -1);
-            obj->handler5C = (void (*)(struct Actor *))obj_lookup_part_then_check;
+            obj->handlers[1] = (void (*)(struct Actor *))obj_lookup_part_then_check;
             obj->handler54 = (void (*))index;
             obj->timer = index;
             obj->state = (void (*)(struct Actor *))obj_wait_then_state_78c;
@@ -172,7 +172,7 @@ void obj_action_a_or_b_then_state(struct Actor *obj)
         {
             sprite_set_action((struct SpriteObj *)obj, 0xB, 0, 0);
             effect_from_table_obj(obj, 0x13CA);
-            obj->handler5C = (void (*)(struct Actor *))obj_lookup_part_then_check;
+            obj->handlers[1] = (void (*)(struct Actor *))obj_lookup_part_then_check;
             obj->handler54 = (void (*))flag;
         }
         obj->timer = 0x18;
@@ -331,9 +331,9 @@ void obj_wait_prepare_action5_then_state(struct Actor *obj)
     if ((s16)timer < 0)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler5C = (void (*)(struct Actor *))obj_lookup_part_then_check;
-        obj->handler60 = (void (*)(struct Actor *))obj_lookup_part_b;
-        obj->handler64 = (void (*)(struct Actor *))obj_lookup_part_b;
+        obj->handlers[1] = (void (*)(struct Actor *))obj_lookup_part_then_check;
+        obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_part_b;
+        obj->handlers[3] = (void (*)(struct Actor *))obj_lookup_part_b;
         sprite_set_action((struct SpriteObj *)obj, 5, 0, 0);
         set_slot_value(0x38, -1);
         pose_set_mode_2(obj);
@@ -440,7 +440,7 @@ void obj_wait_action8_notify_effect(struct Actor *obj)
         set_slot_value(0x83, -1);
         pose_set_mode_2(obj);
         effect_from_table_obj(obj, 0x1349);
-        obj->handler60 = (void (*)(struct Actor *))obj_lookup_part_b;
+        obj->handlers[2] = (void (*)(struct Actor *))obj_lookup_part_b;
         obj->handler54 = 0;
         obj->state = (void (*)(struct Actor *))obj_clear_timer_to_acbc_if_active;
     }
@@ -501,7 +501,7 @@ void obj_spawn_child_part(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = (void (*)(struct Actor *))obj_start_move_if_zero_b;
+        child->handlers[2] = (void (*)(struct Actor *))obj_start_move_if_zero_b;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
@@ -580,7 +580,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler60 = (void (*)(struct Actor *))obj_start_move_if_zero_b;
+        child->handlers[2] = (void (*)(struct Actor *))obj_start_move_if_zero_b;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
@@ -1086,9 +1086,9 @@ void obj_list_setup_anim7(struct Actor *obj)
     {
         set_slot_value(0x2E, -1);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))part_unlink_clear_81;
-        obj->handler5C = (void (*)(struct Actor *))part_lookup_clear_81;
-        obj->handler60 = (void (*)(struct Actor *))obj_cb_lookup_link_slot;
+        obj->handlers[0] = (void (*)(struct Actor *))part_unlink_clear_81;
+        obj->handlers[1] = (void (*)(struct Actor *))part_lookup_clear_81;
+        obj->handlers[2] = (void (*)(struct Actor *))obj_cb_lookup_link_slot;
         sprite_set_action((struct SpriteObj *)obj, 7, 0, 0);
         obj->timer = 0x10;
         obj->state = (void (*)(struct Actor *))obj_target_motion_action8_notify;
@@ -1507,7 +1507,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
         if ((s16)obj->timer < 0)
         {
             obj_list_push_default((struct SpriteObj *)obj);
-            obj->handler5C = (void (*)(struct Actor *))obj_await_part;
+            obj->handlers[1] = (void (*)(struct Actor *))obj_await_part;
             data = (obj->owner)->part;
             startX = data->targetX + (obj->paramA0 << 8);
             obj->baseX = startX;
@@ -1980,7 +1980,7 @@ void obj_pose_active_attach_unlink(struct Actor *obj)
         u8 *flags;
 
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_unlink_part;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_unlink_part;
         obj->targetX = (ownerPart = (obj->owner)->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetZ = ownerPart->targetH;

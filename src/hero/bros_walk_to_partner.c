@@ -208,7 +208,7 @@ void hero_a_move_to_partner_target(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)target, 0);
-                height = target->unk47;
+                height = target->boxMaxZ;
             }
             height += target->baseZ / 0x100;
             /* the jump's peak: the target's height plus 0x5A4 / (height^2 / 0x40 + 0x26) */
@@ -1053,7 +1053,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
             else
             {
                 find_frame_entry((struct FrameObj *)target, 0);
-                height = target->unk47;
+                height = target->boxMaxZ;
             }
             /* + targetZ / 0x100 */
             term = target->baseZ;

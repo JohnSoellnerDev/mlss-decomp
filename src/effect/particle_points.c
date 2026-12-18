@@ -138,8 +138,8 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
     if ((s16)timer < 0)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*)(struct Actor *))obj_random_slot_link_then_next;
-        obj->handler60 = (void (*)(struct Actor *))link_slot_lookup_clear_11c;
+        obj->handlers[0] = (void (*)(struct Actor *))obj_random_slot_link_then_next;
+        obj->handlers[2] = (void (*)(struct Actor *))link_slot_lookup_clear_11c;
         obj->targetX = (victim = (obj->owner)->part)->targetX;
         obj->targetY = victim->targetY;
         obj->targetZ = victim->targetH;
@@ -408,7 +408,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
         else
         {
             find_frame_entry((struct FrameObj *)receiver, 0);
-            height = (s8)receiver->unk47;
+            height = (s8)receiver->boxMaxZ;
         }
         height += receiver->baseZ / 0x100;
         heightSq = height * height;
@@ -689,7 +689,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item->anim = (const u8 *)(s32)obj->anim;
             item->owner = obj->owner;
             obj_list_push_default((struct SpriteObj *)item);
-            item->handler58 = (void (*))obj_unlink_release_code;
+            item->handlers[0] = (void (*))obj_unlink_release_code;
             item->param9C = obj->param9C;
             item->paramA0 = obj->paramA0;
             item->paramA4 = obj->paramA4;
@@ -816,8 +816,8 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
     {
         set_slot_value(0x11A, -1);
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler58 = (void (*))(s32 (*))part_unlink_clear_11a;
-        obj->handler5C = (void (*)(struct Actor *))(s32 (*)(struct Actor *, s32, s32))part_lookup_clear_11a;
+        obj->handlers[0] = (void (*))(s32 (*))part_unlink_clear_11a;
+        obj->handlers[1] = (void (*)(struct Actor *))(s32 (*)(struct Actor *, s32, s32))part_lookup_clear_11a;
         obj->targetX = ((obj->owner)->part)->targetX;
         obj->targetY = ((obj->owner)->part)->targetY;
         obj->targetZ = ((obj->owner)->part)->targetH;

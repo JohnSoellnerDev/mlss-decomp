@@ -221,7 +221,7 @@ void pose_offset_place(struct Actor *body)
     set_motion_start(body, 0x300);
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default((struct SpriteObj *)body);
-    body->handler58 = tick_timer_or_remove;
+    body->handlers[0] = tick_timer_or_remove;
     ((struct UnkFlagBits *)&body->flags77.byte)->bit6 = 0;
     ((struct UnkFlagBits *)&body->flags77.byte)->bit5 = 0;
     body->dx = body->param9C;
@@ -644,8 +644,8 @@ void spawn_child_part(struct Actor *body)
         child->handler54 = (void *)reset_to_counter_state;
         child->anim = (const u8 *)(u32)body->anim;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler5C = (void *)contact_effect;
-        child->handler60 = (void *)slot_contact_effect;
+        child->handlers[1] = (void *)contact_effect;
+        child->handlers[2] = (void *)slot_contact_effect;
         child->param9C = body->param9C;
         child->paramA0 = body->paramA0;
         child->paramA4 = body->paramA4;
@@ -1140,8 +1140,8 @@ void setup_group_motion(struct Actor *body)
     struct Actor *partner = body->owner;
 
     obj_list_push_default((struct SpriteObj *)body);
-    body->handler58 = (void *)link_partner_effect_remove;
-    body->handler60 = (void *)slot_effect_then_detach;
+    body->handlers[0] = (void *)link_partner_effect_remove;
+    body->handlers[2] = (void *)slot_effect_then_detach;
     if (body->part->hp != 0)
     {
         s32 height = body->param9C;

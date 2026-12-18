@@ -564,8 +564,8 @@ void actor_start_entry(struct Actor *obj)
             sprite_set_action((struct SpriteObj *)obj, 6, 0, 0);
             obj->state = (void (*)(struct Actor *))actor_scroll_out_left;
             obj_list_push_default((struct SpriteObj *)obj);
-            obj->handler58 = (void (*)(struct Actor *))actor_link_owner_scroll;
-            obj->handler5C = (void (*)(struct Actor *))actor_lookup_part_then_idle;
+            obj->handlers[0] = (void (*)(struct Actor *))actor_link_owner_scroll;
+            obj->handlers[1] = (void (*)(struct Actor *))actor_lookup_part_then_idle;
             set_slot_value(0x11A, -1);
         }
         else
@@ -708,10 +708,10 @@ void actor_start_motion_wait(struct Actor *obj)
             ((struct ActorFlags79Bits *)&obj->flags)->bit5 = 1;
             start_motion(obj);
             obj_list_push_default((struct SpriteObj *)obj);
-            obj->handler58 = 0;
+            obj->handlers[0] = 0;
             obj->timer = 15;
             if (obj->dx == 0)
-                obj->handler60 = (void (*)(struct Actor *))actor_lookup_slot_wait;
+                obj->handlers[2] = (void (*)(struct Actor *))actor_lookup_slot_wait;
             obj->state = (void (*)(struct Actor *))actor_wait_index_action6;
             if (obj->dx == 0)
                 set_slot_value(0x81, -1);

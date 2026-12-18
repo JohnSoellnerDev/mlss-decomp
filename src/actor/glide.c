@@ -73,7 +73,7 @@ void obj_active_spawn_child_5(struct Actor *obj)
         *childFlagsp = childFlags;
         obj->sprite->animSpeed = obj->paramA4;
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
+        obj->handlers[2] = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->state = (void (*)(struct Actor *))obj_respawn_child_6;
     }
 }
@@ -91,7 +91,7 @@ void obj_respawn_child_6(struct Actor *obj)
     if (obj->param9C == 1)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
+        obj->handlers[2] = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->param9C++;
     }
     if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
@@ -126,7 +126,7 @@ void obj_respawn_child_7_move(struct Actor *obj)
     if (obj->param9C == 0x11)
     {
         obj_list_push_default((struct SpriteObj *)obj);
-        obj->handler60 = (void (*))(s32 (*))obj_link_lookup_action1;
+        obj->handlers[2] = (void (*))(s32 (*))obj_link_lookup_action1;
         obj->param9C++;
     }
     if ((obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE) != 0)
@@ -184,7 +184,7 @@ void obj_spawn_linked_child(struct Actor *obj)
     child->anim = (const u8 *)(s32)obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->handler60 = (void (*))(s32 (*))obj_lookup_slot_or_finish;
+    child->handlers[2] = (void (*))(s32 (*))obj_lookup_slot_or_finish;
     child->drawGroup = obj->drawGroup;
     child->targetX = (obj->owner)->part->targetX;
     child->dx = child->baseX / 0x100;
@@ -685,7 +685,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     child->anim = (const u8 *)(s32)obj->anim;
     child->owner = obj->owner;
     obj_list_push_default((struct SpriteObj *)child);
-    child->handler5C = (s32 (*)(struct Actor *, s32, s32))obj_query_contact_action1;
+    child->handlers[1] = (s32 (*)(struct Actor *, s32, s32))obj_query_contact_action1;
     child->drawGroup = obj->drawGroup;
     child->state = obj_motion_init_600;
 

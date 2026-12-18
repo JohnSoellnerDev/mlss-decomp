@@ -476,7 +476,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
         else
         {
             find_frame_entry((struct FrameObj *)partner, 0);
-            arcHeight = partner->unk47;
+            arcHeight = partner->boxMaxZ;
         }
         tz = partner->baseZ;
         if (tz < 0)

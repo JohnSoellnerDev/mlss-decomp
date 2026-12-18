@@ -447,8 +447,8 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->anim = (const u8 *)(s32)obj->anim;
         leftA->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)leftA);
-        leftA->handler58 = (void (*))bind_part_then_step;
-        leftA->handler5C = 0;
+        leftA->handlers[0] = (void (*))bind_part_then_step;
+        leftA->handlers[1] = 0;
         leftA->timer = 0x3C;
         leftA->state = (void (*)(struct Actor *))timer_then_step_2b35;
 
@@ -478,8 +478,8 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->anim = (const u8 *)(s32)obj->anim;
         leftB->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)leftB);
-        leftB->handler58 = (void (*))roll_action_chance;
-        leftB->handler5C = 0;
+        leftB->handlers[0] = (void (*))roll_action_chance;
+        leftB->handlers[1] = 0;
 
         rightB = (struct Actor *)obj_spawn((struct PoolObj *)obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100,
                            obj->posZ / 0x100, 0, 1);

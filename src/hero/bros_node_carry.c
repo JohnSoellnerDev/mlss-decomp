@@ -187,7 +187,7 @@ void hero_a_spawn_node(struct Actor *body)
             sprite_set_action((struct SpriteObj *)heroA, 0, 0x2026, 0);
             heroA->sprite->flags.bits.mode = 1;
         }
-        heroA->heroNode = (struct HeroNode *)spawn_obj_by_id(0x208A, 0, 2, 1);
+        heroA->link.heroNode = (struct HeroNode *)spawn_obj_by_id(0x208A, 0, 2, 1);
         if (HERO_MODE_ACTIVE(heroA->mode))
         {
             heroA->motionStart = HERO_RATE_FRAMES(70);
@@ -222,7 +222,7 @@ void hero_a_node_step_with_input(struct Actor *body)
     progress_end = 0x4000;
     progress_start = 0;
     state_stack_advance_progress(body_a);
-    node = body_a->heroNode;
+    node = body_a->link.heroNode;
     sprite_entry_update((struct Sprite *)node);
     node->x = body_a->sprite->x + 0x14;
     node->y = body_a->sprite->y - 0xE;
@@ -263,7 +263,7 @@ after_zero:
         return;
     set_slot_value(0x158, -1);
     {
-        struct Sprite *spr = (struct Sprite *)body_a->heroNode;
+        struct Sprite *spr = (struct Sprite *)body_a->link.heroNode;
         obj_load_record(spr, 1, -1, NULL, 0);
         spr->flags.bits.mode = 0;
     }
@@ -296,7 +296,7 @@ void hero_a_node_step_with_input_b(struct Actor *body)
     windowEnd = 0x4000;
     windowStart = 0;
     state_stack_advance_progress(heroBody);
-    node = heroBody->heroNode;
+    node = heroBody->link.heroNode;
     sprite_entry_update((struct Sprite *)node);
     node->x = heroBody->sprite->x + 0x14;
     node->y = heroBody->sprite->y - 0xE;
@@ -349,8 +349,8 @@ void hero_a_release_node(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     set_slot_value(0xAD, -1); /* plays sound 0xAD */
-    obj_release_node((struct Sprite *)body_a->heroNode);
-    body_a->heroNode = 0;
+    obj_release_node((struct Sprite *)body_a->link.heroNode);
+    body_a->link.heroNode = 0;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
         sprite_set_action((struct SpriteObj *)body_a, 2, 0x2026, 0);
@@ -529,8 +529,8 @@ void hero_a_drop_node_5f18(struct Actor *body)
     struct Actor *bodyA = &heroA->body;
 
     set_slot_value(0x9C, -1);
-    obj_release_node((struct Sprite *)bodyA->heroNode);
-    bodyA->heroNode = NULL;
+    obj_release_node((struct Sprite *)bodyA->link.heroNode);
+    bodyA->link.heroNode = NULL;
     if (HERO_MODE_ACTIVE(heroA->body.mode))
     {
         sprite_set_action((struct SpriteObj *)bodyA, 1, 0x2026, 0);
@@ -877,7 +877,7 @@ void hero_b_spawn_node_66c8(struct Actor *body)
             sprite_set_action((struct SpriteObj *)heroB, 0, 0x2055, 0);
             heroB->sprite->flags.bits.mode = 1;
         }
-        heroB->heroNode = (struct HeroNode *)spawn_obj_by_id(0x208B, 0, 2, 1);
+        heroB->link.heroNode = (struct HeroNode *)spawn_obj_by_id(0x208B, 0, 2, 1);
         if (HERO_MODE_ACTIVE(heroB->mode))
         {
             heroB->motionStart = HERO_RATE_FRAMES(82);
@@ -909,7 +909,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     progressEnd = 0x4000;
     progressStart = 0;
     state_stack_advance_progress(heroBody);
-    node = heroBody->heroNode;
+    node = heroBody->link.heroNode;
     sprite_entry_update((struct Sprite *)node);
     node->x = heroBody->sprite->x + 0x14;
     node->y = heroBody->sprite->y - 0xE;
@@ -950,7 +950,7 @@ after_zero:
         return;
     set_slot_value(0x156, -1);
     {
-        struct HeroNode *rec = heroBody->heroNode;
+        struct HeroNode *rec = heroBody->link.heroNode;
 
         obj_load_record((struct Sprite *)rec, 1, -1, NULL, 0);
         ((struct Sprite *)rec)->flags.bits.mode = 0;
@@ -987,7 +987,7 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
     progressEnd = 0x4000;
     progressStart = 0;
     state_stack_advance_progress(heroBody);
-    node = heroBody->heroNode;
+    node = heroBody->link.heroNode;
     sprite_entry_update((struct Sprite *)node);
     node->x = heroBody->sprite->x + 0x14;
     node->y = heroBody->sprite->y - 0xE;
@@ -1045,8 +1045,8 @@ void hero_b_drop_node_6c40(struct Actor *body)
     sound_stop_song(0x87);
     sound_stop_song(0x156);
     set_slot_value(0x9B, -1);
-    obj_release_node((struct Sprite *)heroB->heroNode);
-    heroB->heroNode = 0;
+    obj_release_node((struct Sprite *)heroB->link.heroNode);
+    heroB->link.heroNode = 0;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
         sprite_set_action((struct SpriteObj *)heroB, 2, 0x2055, 0);
@@ -1227,8 +1227,8 @@ void hero_b_drop_node_702c(struct Actor *body)
 
     sound_stop_song(0x156);
     set_slot_value(0x9A, -1);
-    obj_release_node((struct Sprite *)heroB->heroNode);
-    heroB->heroNode = NULL;
+    obj_release_node((struct Sprite *)heroB->link.heroNode);
+    heroB->link.heroNode = NULL;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
         sprite_set_action((struct SpriteObj *)heroB, 1, 0x2055, 0);

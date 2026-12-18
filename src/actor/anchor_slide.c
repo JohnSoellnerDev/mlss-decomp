@@ -59,8 +59,8 @@ void spawn_child_at_base(struct Actor *obj)
         child->anim = (const u8 *)(s32)obj->anim;
         child->owner = obj->owner;
         obj_list_push_default((struct SpriteObj *)child);
-        child->handler58 = (void (*)(struct Actor *))notify_effect_unlink_finish;
-        child->handler60 = (void (*)(struct Actor *))lookup_then_notify;
+        child->handlers[0] = (void (*)(struct Actor *))notify_effect_unlink_finish;
+        child->handlers[2] = (void (*)(struct Actor *))lookup_then_notify;
         /* move to the obj's position, 0x80 pixels higher */
         child->targetX = obj->posX;
         child->targetY = obj->posY;
@@ -245,7 +245,7 @@ void start_slide_to_owner(struct Actor *obj)
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
     obj_list_push_default((struct SpriteObj *)obj);
-    obj->handler60 = (void (*)(struct Actor *))lookup_then_slide;
+    obj->handlers[2] = (void (*)(struct Actor *))lookup_then_slide;
     obj->state = (void (*)(struct Actor *))slide_step_with_pose;
     obj->targetX = 5;
 }
@@ -821,7 +821,7 @@ void spawn_child_chain(struct Actor *obj)
         link->paramA4 = 0;
         obj_list_push_default((struct SpriteObj *)link);
         link->state = (void (*)(struct Actor *))(void (*))orbit_step_action1;
-        link->handler60 = (void (*))lookup_then_finish;
+        link->handlers[2] = (void (*))lookup_then_finish;
         link->targetX = obj->baseX;
         link->targetY = obj->baseY - 0xA00;
 
@@ -842,7 +842,7 @@ void spawn_child_chain(struct Actor *obj)
             link->paramA4 = ((i << 8) / *chainLen) << 8;
             obj_list_push_default((struct SpriteObj *)link);
             link->state = (void (*)(struct Actor *))(void (*))orbit_step_action1;
-            link->handler60 = (void (*))lookup_then_finish;
+            link->handlers[2] = (void (*))lookup_then_finish;
             link->targetX = obj->baseX;
             link->targetY = obj->baseY - 0xA00;
         }

@@ -77,7 +77,7 @@ void spawn_two_children(struct Actor *body)
         childInit = init_random_timer;
         child->state = (void (*)(struct Actor *))(void (*))childInit;
         childInit(child);
-        child->heroNode = (struct HeroNode *)gPoseTable[0];          /* hero 0's first pose record */
+        child->link.heroNode = (struct HeroNode *)gPoseTable[0];          /* hero 0's first pose record */
         child->subTimer = 0;
 
         child = (struct Actor *)obj_spawn_linked((struct PoolObj *)body, childArt, (struct PoolObj *)0);
@@ -85,7 +85,7 @@ void spawn_two_children(struct Actor *body)
         ((struct HalfBit2 *)&child->flags)->bit2 = 1;
         child->state = (void (*)(struct Actor *))(void (*))childInit;
         childInit(child);
-        child->heroNode = (struct HeroNode *)gPoseTable[18];         /* hero 1's first pose record */
+        child->link.heroNode = (struct HeroNode *)gPoseTable[18];         /* hero 1's first pose record */
         child->subTimer = 1;
 
         set_slot_value(0x15D, -1);
@@ -256,7 +256,7 @@ void seek_hero(struct Actor *body)
     {
         if (body->rate != 0)
         {
-            u8 *poseList = (u8 *)body->heroNode;
+            u8 *poseList = (u8 *)body->link.heroNode;
             u32 count = 1;
 
             if (poseList[3] != 0xFF)
@@ -271,7 +271,7 @@ void seek_hero(struct Actor *body)
                     if (rand_below(count, rnd) == 0)
                     {
                         u32 poseOff = (*entry << 2) + (s16)body->subTimer * 0x48;
-                        body->heroNode = (struct HeroNode *)*(u32 *)(poseOff + poseTable);
+                        body->link.heroNode = (struct HeroNode *)*(u32 *)(poseOff + poseTable);
                     }
                     entry++;
                     count++;
@@ -376,7 +376,7 @@ void draw_if_visible(struct Actor *body)
 void follow_focus_then_pose(struct Actor *body)
 {
     struct World *world = gWorld;
-    u8 *follow = (u8 *)body->heroNode;
+    u8 *follow = (u8 *)body->link.heroNode;
 
     if ((body->part)->hp != 0)
     {
@@ -1257,7 +1257,7 @@ void fx_only_a(struct Actor *body)
 void check_offscreen(struct Actor *body)
 {
     step_motion_d(body);
-    if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->unk45 <= 0)
+    if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->boxMaxX <= 0)
     {
         obj_release((struct PoolObj *)body);
     }
@@ -1290,7 +1290,7 @@ void fx_only_b(struct Actor *body)
 void check_offscreen_b(struct Actor *body)
 {
     step_motion_d(body);
-    if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->unk45 <= 0)
+    if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->boxMaxX <= 0)
     {
         obj_release((struct PoolObj *)body);
     }
@@ -1457,7 +1457,7 @@ void anim_0c_fx_at_pos(struct Actor *body)
 void remove_when_expired(struct Actor *body)
 {
     step_motion_d(body);
-    if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->unk45 <= 0)
+    if (((struct ActorSprite *)body->sprite)->unk0 + (s8)body->boxMaxX <= 0)
     {
         obj_release((struct PoolObj *)body);
     }

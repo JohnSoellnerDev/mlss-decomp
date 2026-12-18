@@ -737,7 +737,7 @@ after_zero:
         else
         {
             find_frame_entry((struct FrameObj *)partner, 0);
-            height = partner->unk47;
+            height = partner->boxMaxZ;
         }
         height += partner->baseZ / 0x100;
         height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, height * height / 0x40 + 0x40);
@@ -986,7 +986,7 @@ void hero_a_on_partner(struct Actor *body)
         else
         {
             find_frame_entry((struct FrameObj *)partner, 0);
-            arcHeight = partner->unk47;
+            arcHeight = partner->boxMaxZ;
         }
         arcHeight += partner->baseZ / 0x100;
         arcHeight += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x1000, (arcHeight * arcHeight) / 0x40 + 0x40);

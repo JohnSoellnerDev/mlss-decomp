@@ -171,8 +171,8 @@ void float_above_focus(struct Actor *body)
     if (body->flags & 0x20)
     {
         obj_list_push_default((struct SpriteObj *)body);
-        body->handler5C = (void (*))approach_contact;
-        body->handler60 = (void (*))approach_slot;
+        body->handlers[1] = (void (*))approach_contact;
+        body->handlers[2] = (void (*))approach_slot;
         body->dx = 0xFE00;
         if (body->part->hp != 0)
         {
