@@ -38,7 +38,6 @@
 #include "globals.h"
 
 u16 drop_roll(u32 item, u32 kind, u32 group);
-void obj_draw_desc_entries(void *obj, s32 x, s32 y, s32 z, s32 w, u32 amount, ByteArg flag, ByteArg one);
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct PairObj *obj, u32 which)
@@ -100,7 +99,7 @@ void pair_sub_jump_state_3e(struct PairObj *obj, struct PairSub *sub)
         dropItem = drop & 0xF;
         dropGiven = (drop >> 4) & 1;
         dropCount = (drop >> 5) & 0x7F;
-        obj_draw_desc_entries(obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
+        obj_draw_desc_entries((struct Obj *)obj, (block->tileX << 12) + 0x800, (block->tileY << 12) - 0x800,
             block->tileZ << 11, 0xC00, dropItem, dropGiven, (u8)1);
         obj_build_message((struct Obj *)obj, 1, dropItem, dropCount, sub->sprite->half2 <= 0x3F);
         if (dropGiven)

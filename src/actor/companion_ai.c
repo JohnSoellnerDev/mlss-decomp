@@ -37,7 +37,6 @@
 #include "struct/mirror_bits.h"
 #include "struct/companion_obj.h"
 
-void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 
 void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 {

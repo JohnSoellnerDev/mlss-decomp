@@ -111,6 +111,7 @@ u8 step_pos_xy_plain(struct Obj *obj);
 u32 step_z(struct Obj *obj);
 void start_axis_move(struct Enemy *ent, s32 target, u16 frames, u8 rel);
 u32 advance_move(struct Obj *obj);
+void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg relative);
 s32 box_overlap_check(struct Enemy *a, struct Enemy *b);
 u8 heights_overlap_y(struct Enemy *actor, struct Enemy *other);
 u8 widths_overlap_x(struct Enemy *a, struct Enemy *b);

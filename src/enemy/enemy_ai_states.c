@@ -2945,7 +2945,6 @@ enum BoxHitKind
     BOX_HIT_BOTH = 4
 };
 
-void enemy_start_move_3d(struct Enemy *ent, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5, struct StateOut *state_out, void *handler_next);
 
 /* Enemy state while it moves: once the move is done it waits one of its 4 wait times (unk128,
    picked at random; tick_store counts unk1D2 down), then goes on with enemy_push_by_mode. Every

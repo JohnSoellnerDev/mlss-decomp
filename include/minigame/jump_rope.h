@@ -2,6 +2,7 @@
 #define GUARD_MINIGAME_JUMP_ROPE_H
 
 #include "global.h"
+#include "stack_arg.h"
 
 struct ChildStatesObj;
 struct DialogObj;
@@ -21,10 +22,12 @@ struct Phase4Sub;
 struct PhaseScreen;
 struct PosXY;
 struct ProjObj;
+struct TilemapObj;
 struct TimeBar;
 
 /* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and brothers, shots and orbiters, and the screen state machine. */
 
+struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
 s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 palette);
 void window_build_tiles(s32 *win, u32 (*gfx)[8]);
 void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y);

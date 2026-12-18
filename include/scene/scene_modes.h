@@ -2,10 +2,12 @@
 #define GUARD_SCENE_SCENE_MODES_H
 
 #include "global.h"
+#include "stack_arg.h"
 
 struct AnimActor;
 struct AnimObj;
 struct AnimSrc;
+struct PartObj;
 struct SceneObj;
 
 /* Scene display modes, circle wipe, teardown, screen starts for party, flag, sign and battle, and the camera and scroll code. */
@@ -21,6 +23,7 @@ void object_start_kind(struct SceneObj *obj);
 void object_start_flag(struct SceneObj *obj);
 void object_start_sign(struct SceneObj *obj);
 void obj_start_scene_mode2(struct SceneObj *obj);
+void obj_reset_sprites_and_state(struct SceneObj *obj, u32 mode, struct PartObj *lead, struct PartObj *other, ByteArg flag);
 void obj_set_draw_attrs(struct SceneObj *obj, s32 id, s32 index, s32 bit5, u32 field2, u32 byte2AE, u32 byte2AF, u32 bit7, u32 bit1, u32 bit0, u32 bit5Of2A9);
 void obj_start_battle(struct SceneObj *obj);
 void draw_entity_sprite(struct SceneObj *obj);

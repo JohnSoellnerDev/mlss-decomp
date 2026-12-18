@@ -1447,7 +1447,6 @@ u32 obj_create_four_children(struct FourChildObj *obj, u8 *list)
     obj_set_table_and_init(obj->childD, gObjScript0821659a);
     return (u32)obj;
 }
-struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charBlock, u16 screenBlock, u16 palette, s32 pool, ByteArg hasExtra);
 extern void path_step_main(void);
 extern const u8 gClassEb10[];
 extern const u8 gClassEb38[];
