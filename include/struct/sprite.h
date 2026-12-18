@@ -102,7 +102,9 @@ struct SpriteFlags29Bits
     u8 bit1 : 1;
     u8 sharesRange : 1; /* shares another sprite's tile range (obj_list_pass_0a8c) */
     u8 sharesPal : 1; /* shares another sprite's palette */
-    u8 unused4 : 4;
+    u8 unused4 : 1;
+    u8 bit5 : 1;
+    u8 unused6 : 2;
 } __attribute__((packed));
 
 union SpriteFlags29Byte
@@ -138,7 +140,9 @@ struct Sprite
     u8 anim; /* current animation (set by obj_load_record) */
     u8 unk22;
     u8 frame; /* current frame of the animation */
-    u8 filler24[0x29 - 0x24];
+    u8 unk24;
+    u8 unk25;
+    u8 filler26[0x29 - 0x26];
     union SpriteFlags29Byte flags29;
     s16 unk2A;
     s16 unk2C;

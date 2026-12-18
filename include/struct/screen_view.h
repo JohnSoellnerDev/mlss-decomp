@@ -9,13 +9,13 @@ struct ScreenView
     u8 filler1[0x28 - 0x1];
     struct ScreenVramRef *ref;
     u8 filler2C[0x30 - 0x2C];
-    struct SpriteObj *cursor;
-    struct SpriteObj *slider;
+    struct Sprite *cursor;
+    struct Sprite *slider;
     u8 *waveSrc;
     void *item;
     u8 filler40[0x44 - 0x40];
-    struct SpriteObj *sideL;
-    struct SpriteObj *sideR;
+    struct Sprite *sideL;
+    struct Sprite *sideR;
     void *texts[2];
     void *objE;
     void *four[4];

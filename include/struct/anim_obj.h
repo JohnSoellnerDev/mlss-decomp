@@ -12,8 +12,8 @@ struct AnimObj
     struct AnimPic pic;
     u8 filler14[0x18 - 0x14];
     s32 unk18;
-    struct SpriteObj *sprite;
-    struct SpriteObj *rows[6];
+    struct Sprite *sprite;
+    struct Sprite *rows[6];
     u8 filler38[0x40 - 0x38];
     s32 unk40;
     u8 filler44[0x4C - 0x44];

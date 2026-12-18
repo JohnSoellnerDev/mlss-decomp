@@ -35,12 +35,6 @@
 typedef s32 (*MathFunc)(s32, s32);
 
 
-struct WorldSlots
-{
-    u8 filler0[0x264];
-    void (*savedState[2])(struct Actor *); /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
-};
-
 /* Data.slot of the two heroes: the bitwise NOT of their gParty index */
 #define HERO_INDEX_MARIO -1
 extern u8 *gParty;
@@ -168,7 +162,7 @@ void slot_wait_then_resume(struct Actor *hero)
     hero->sprite->flags.bits.mode = 1;
     ((struct Lo3Bits *)&hero->flags77.byte)->lo3 = 1;
     {
-        struct WorldSlots *world = (struct WorldSlots *)gWorld;
+        struct World *world = gWorld;
 
         hero->state = world->savedState[~hero->part->slot];
         world->savedState[~hero->part->slot] = 0;

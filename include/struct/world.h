@@ -223,7 +223,7 @@ struct World
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
     u32 saved260; /* IRQ 2 callback saved by enter_special_mode; nonzero while that mode is on */
-    void (*savedState[2])(struct Actor *);
+    void (*savedState[2])(struct Actor *); /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
     u16 tile26C;
     u16 tile26E;
     u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
