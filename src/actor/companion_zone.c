@@ -303,7 +303,7 @@ enum Facing
     FACING_LEFT
 };
 
-/* Sprite tween modes (see code_08045F18.c) */
+/* Sprite tween modes (see field/obj_move.c) */
 enum TweenMode
 {
     TWEEN_STEP = 1,  /* add a step every frame until the target */

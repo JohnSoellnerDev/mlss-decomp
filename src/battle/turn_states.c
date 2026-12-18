@@ -1671,7 +1671,7 @@ static inline u32 flag_bit(u32 flags, s32 n)
     return flags & (1 << n);
 }
 
-/* Per-hero flag groups in the party record (as in code_0807ED70.c): three 6-bit "open" sets and
+/* Per-hero flag groups in the party record (as in gfx/sprite_objects.c): three 6-bit "open" sets and
    three "done" sets. */
 struct PartyHero
 {

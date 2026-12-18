@@ -1147,7 +1147,7 @@ s32 step_to_anim_0e(struct Actor *obj)
 }
 
 /* Sets the object's phase to 2 and moves it on to set_anim_by_phase_a (the phase-driven animation). Returns 1 (step done). */
-s32 sub_0807680C(struct Actor *obj)
+s32 set_anim_phase2_step(struct Actor *obj)
 {
     obj->dx = 2;
     obj->state = (void (*)(struct Actor *))set_anim_by_phase_a;
@@ -1155,16 +1155,16 @@ s32 sub_0807680C(struct Actor *obj)
 }
 
 /* Starts the animation by phase 1 (phase = 1) and hands the object to set_anim_by_phase_a. Returns 1. */
-s32 sub_08076820(struct Actor *obj)
+s32 set_anim_phase1_step(struct Actor *obj)
 {
     obj->dx = 1;
     obj->state = (void (*)(struct Actor *))set_anim_by_phase_a;
     return 1;
 }
 
-/* Sets the animation phase to 0 (its siblings sub_08076820 and sub_0807680C set 1 and 2) and moves
+/* Sets the animation phase to 0 (its siblings set_anim_phase1_step and set_anim_phase2_step set 1 and 2) and moves
  * on to set_anim_by_phase_a. Returns 1 (done). */
-s32 sub_08076834(struct Actor *obj)
+s32 set_anim_phase0_step(struct Actor *obj)
 {
     obj->dx = 0;
     obj->state = (void (*)(struct Actor *))set_anim_by_phase_a;

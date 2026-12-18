@@ -484,7 +484,7 @@ void obj_tick_action4_timer(struct Actor *obj)
 }
 
 /* Sets the wait mode (param9C) to 1 and moves the object on to base_moves_obj_wait_ready_place_sprite. Returns 1. */
-s32 unknown_part_steps_08062044(struct Actor *obj)
+s32 step_wait_mode1_ready(struct Actor *obj)
 {
     obj->param9C = 1;
     obj->state = (void (*)(struct Actor *))base_moves_obj_wait_ready_place_sprite;
@@ -492,7 +492,7 @@ s32 unknown_part_steps_08062044(struct Actor *obj)
 }
 
 /* Puts the object into wait variant 0 (param9C = 0) and hands it to base_moves_obj_wait_ready_place_sprite. Returns 1. */
-s32 sub_08062058(struct Actor *obj)
+s32 step_wait_mode0_ready(struct Actor *obj)
 {
     obj->param9C = 0;
     obj->state = (void (*)(struct Actor *))base_moves_obj_wait_ready_place_sprite;
@@ -881,7 +881,7 @@ s32 obj_param_from_slot_a(struct Actor *obj)
 
 /* State entry: switches the object to obj_remove_child_idle, which removes its child once it is idle.
    Returns 1. */
-s32 unknown_part_steps_080628f0(struct Actor *obj)
+s32 step_goto_remove_child_idle(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_remove_child_idle;
     return 1;
@@ -909,7 +909,7 @@ s32 obj_bump_param_9c_b(struct Actor *obj)
 }
 
 /* Part step: hands the object over to obj_wait_ready_spawn_glide and reports 1 (done). */
-s32 unknown_part_steps_08062928(struct Actor *obj)
+s32 step_goto_spawn_glide(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_ready_spawn_glide;
     return 1;

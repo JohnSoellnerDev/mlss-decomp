@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* gAreaEntryTable[map & 0x7FFF]: 24 bytes per map (as in code_0805970C.c). */
+/* gAreaEntryTable[map & 0x7FFF]: 24 bytes per map (as in field/map_loader.c). */
 struct AreaEntry
 {
     u8 area;

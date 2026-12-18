@@ -1260,7 +1260,7 @@ void obj_fall_to_ground(struct WaveObj *obj)
 #define POSE_FLAG_ANIM_DONE 0x08
 
 /* Queues the wave object's next step, obj_motion_start_23 (its motion start), and returns 1 (step done). */
-u32 unknown_part_steps_08070fbc(struct WaveObj *obj)
+u32 obj_step_motion_start_23(struct WaveObj *obj)
 {
     obj->state = obj_motion_start_23;
     return 1;
@@ -1279,7 +1279,7 @@ u32 obj_counter_init_5(struct WaveObj *obj)
 }
 
 /* Part step: hands the object over to obj_motion_start_15 and reports 1 (done). */
-u32 unknown_part_steps_08070fe8(struct WaveObj *obj)
+u32 obj_step_motion_start_15(struct WaveObj *obj)
 {
     obj->state = obj_motion_start_15;
     return 1;
@@ -1337,7 +1337,7 @@ u32 obj_link_owner_go(struct WaveObj *obj)
 }
 
 /* Part step: hands the wave to obj_action5_notify46 (action 5 and sound 0x46) and reports the step done (1). */
-u32 unknown_part_steps_080710e8(struct WaveObj *obj)
+u32 obj_step_action5_notify46(struct WaveObj *obj)
 {
     obj->state = obj_action5_notify46;
     return 1;

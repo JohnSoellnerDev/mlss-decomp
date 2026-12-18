@@ -174,7 +174,7 @@ extern u8 gGlyphIndexTable[];
  * cursor of the OAM queue. */
 #define SYS_OAM_BUFFER 0x80
 
-/* oam_write_tiles (code_0807ED70.c) as the original inlined it here: writes the BCD digits of
+/* oam_write_tiles as the original inlined it here: writes the BCD digits of
  * `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x, in OBJ palette `prio`. */
 static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
 {
@@ -1331,7 +1331,7 @@ void update_active_objs(void)
  * picks the OAM size from the box width (up to 8, 16, 32 or 64 pixels), writes two OAM entries
  * with the affine parameters for that slot's bank, and returns the next free OAM slot.
  */
-s32 unknown_mario_bros_code_0807e996(struct SpriteObj *obj, s32 slot)
+s32 oam_write_box(struct SpriteObj *obj, s32 slot)
 {
     u16 *oam;
     s32 x, y, z;
@@ -1474,9 +1474,9 @@ struct OamRow
 extern u8 *gParty;
 
 struct MenuTable;
-void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
-void sub_08117380(struct MenuTable *obj);
-void sub_0811733C(struct MenuTable *obj, u32 fade);
+void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
+void display_save_frame_count(struct MenuTable *obj);
+void display_run_update(struct MenuTable *obj, u32 fade);
 
 struct Lo77
 {
@@ -1527,7 +1527,7 @@ struct DispObj
 };
 
 extern u8 gUnk_02000080[];
-u32 sub_obj_running(struct MenuTable *menu);
+u32 display_fade_running(struct MenuTable *menu);
 struct PaletteFadeObj;
 void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
 
@@ -1538,20 +1538,20 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
     if (gWorld->flagsC.byte & 4)
     {
-        if ((u8)sub_obj_running((void *)gWorld->menu248) == 1)
+        if ((u8)display_fade_running((void *)gWorld->menu248) == 1)
         {
             u16 savedFrames = ((struct DispObj *)((void *)gWorld->menu248))->unk34;
 
-            sub_0811733C((void *)gWorld->menu248, 1);
+            display_run_update((void *)gWorld->menu248, 1);
             ((struct DispObj *)((void *)gWorld->menu248))->unk34 = savedFrames;
         }
         else
         {
-            u8 zero = sub_obj_running((void *)gWorld->menu248);
+            u8 zero = display_fade_running((void *)gWorld->menu248);
 
             if (zero != 0)
                 return;
-            sub_08115F54((void *)gWorld->menu248, 4, 0,
+            display_start_fade((void *)gWorld->menu248, 4, 0,
                          (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
                          0xFF, zero, zero, zero);
         }
@@ -1561,7 +1561,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                                                                          ((struct DispObj *)((void *)gWorld->menu248))->unk34),
                            ((struct DispObj *)((void *)gWorld->menu248))->unk36, ((struct DispObj *)((void *)gWorld->menu248))->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)((void *)gWorld->menu248))->unk36;
-        sub_08117380((void *)gWorld->menu248);
+        display_save_frame_count((void *)gWorld->menu248);
         gWorld->flagsC.bits.bit1 = 1;
     }
 }
@@ -2106,13 +2106,13 @@ s32 sprite_objects_obj_show_at(void *attacker, struct SpriteObj *victim, u32 dam
     return -1;
 }
 
-/* Sends the display's queued update to the hardware (sub_0811733C with value 1) when a flush is requested
+/* Sends the display's queued update to the hardware (display_run_update with value 1) when a flush is requested
    (flags0C bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
     if (gWorld->flagsC.byte & 2)
     {
-        sub_0811733C((void *)gWorld->menu248, 1);
+        display_run_update((void *)gWorld->menu248, 1);
         gWorld->flagsC.bits.bit1 = 0;
     }
 }
@@ -2246,36 +2246,36 @@ void obj_timer_task(struct Task *task)
     }
 }
 
-/* Pauses the display: sub_08117380 saves the running counter (unk34) into unk44 and clears it. */
+/* Pauses the display: display_save_frame_count saves the running counter (unk34) into unk44 and clears it. */
 void display_pause(void)
 {
-    sub_08117380((void *)gWorld->menu248);
+    display_save_frame_count((void *)gWorld->menu248);
 }
 
-/* Finishes the world display's pending update: hands `fade` to the display routine sub_0811733C. */
+/* Finishes the world display's pending update: hands `fade` to the display routine display_run_update. */
 void display_finish(u32 fade, s32 b)
 {
-    sub_0811733C((void *)gWorld->menu248, fade);
+    display_run_update((void *)gWorld->menu248, fade);
 }
 
 /* Draws a sprite block (kind, origin x/y, size w x h) on the world's display through
- * sub_08115F54, with its last two arguments left at 0. */
+ * display_start_fade, with its last two arguments left at 0. */
 void draw_sprite_block(u32 kind, u32 x, u32 y, u32 w, u32 h)
 {
     u16 left = x;
     u16 width = w;
     u16 height = h;
 
-    sub_08115F54((void *)gWorld->menu248, (u8)kind, left, (u16)y, width, height, 0, 0);
+    display_start_fade((void *)gWorld->menu248, (u8)kind, left, (u16)y, width, height, 0, 0);
 }
 
 /* Draws a small sprite of the given kind at (x, y) on the world's display (gWorld->display) through the display
- * routine sub_08115F54, with 0xFF as its fourth argument and gSys & 0x6000 as its fifth. */
+ * routine display_start_fade, with 0xFF as its fourth argument and gSys & 0x6000 as its fifth. */
 void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    sub_08115F54((void *)gWorld->menu248, (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
+    display_start_fade((void *)gWorld->menu248, (u8)kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */
@@ -2569,7 +2569,7 @@ void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 hide)
 }
 
 /* Writes value as a screen entry through the world's camera (gWorld->camera). */
-void unknown_code_08080474(struct SpriteObj *value)
+void write_screen_entry_camera(struct SpriteObj *value)
 {
     write_screen_entry(gWorld->focus24C, value);
 }
@@ -3829,8 +3829,8 @@ default_entry:
     task_create_list_4c(owner_wait_entry, 0);
 }
 
-/* Loads tile-block list 0x17B, then the list of every active world part (run_slot_script in
-   code_08081DA4.c, inlined here and unrolled by two): parts 0-5 whose mode ((mode >> 1) & 3)
+/* Loads tile-block list 0x17B, then the list of every active world part (run_slot_script,
+   inlined here and unrolled by two): parts 0-5 whose mode ((mode >> 1) & 3)
    is 1 or 2 and that have graphics info, once the loaded-block stack has been set up. */
 void sprite_load_active_tables(void)
 {
@@ -4909,7 +4909,7 @@ void refresh_sprite_display(void)
     s32 mode;
     s32 i;
 
-    if ((u8)sub_obj_running((void *)gWorld->menu248) != 0)
+    if ((u8)display_fade_running((void *)gWorld->menu248) != 0)
     {
         sys = &gSys;
         palMask = (u16 *)&sys->palMask;
@@ -4983,7 +4983,7 @@ void refresh_sprite_display(void)
 /* Preloads the resources of a 0-terminated u16 list: first group codes (each a counted list of
  * resource ids, load_table_value) up to PRELOAD_GROUPS_END, then single resource ids. Every id that
  * isn't 0 and whose bank preloads goes through lookup_or_alloc_14b8. */
-void unknown_code_08082f54(u16 *list)
+void preload_resource_list(u16 *list)
 {
     s32 count;
     s32 stop;
@@ -5206,7 +5206,7 @@ void clear_list_entries(void)
 }
 
 /* Always returns 1 (true): a callback that always says yes. */
-s32 unknown_code_0808320c(void)
+s32 always_true_callback(void)
 {
     return 1;
 }

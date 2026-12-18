@@ -906,7 +906,7 @@ void obj_index_zero_clear_state(struct Actor *obj)
 }
 
 /* Sets the object's state to obj_set_action2_then_state (plays sprite action 2 on the next step); returns 1. */
-u32 unknown_part_steps_0806affc(struct Actor *obj)
+u32 step_goto_set_action2(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_set_action2_then_state;
     return 1;
@@ -959,13 +959,13 @@ void obj_index_zero_random_wait(struct Actor *obj)
 }
 
 /* Part step that has nothing to do: always reports the step as done (returns 1). */
-u32 unknown_part_steps_0806b0c0(void)
+u32 jump_part_step_done(void)
 {
     return 1;
 }
 
 /* Switches the jump object to its wait-until-ready state for action 2 (jump_obj_wait_ready_action2); returns 1. */
-u32 sub_0806B0C4(struct Actor *obj)
+u32 step_goto_jump_action2_wait(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))jump_obj_wait_ready_action2;
     return 1;

@@ -74,7 +74,7 @@
 @ Soft reset: turns interrupts off (REG_IME), clears the BIOS's restart flag at 0x03007FFA (0 =
 @ restart from the ROM), moves the stack to 0x03007F00, then BIOS 0x01 RegisterRamReset with
 @ the flags in r0 and BIOS 0x00 SoftReset. Does not return.
-	thumb_func_start sub_081DB79C
+	thumb_func_start soft_reset
 	ldr r3, =0x04000208
 	movs r2, #0
 	strb r2, [r3]
@@ -86,4 +86,4 @@
 	svc #1
 	svc #0
 	.pool
-	func_end sub_081DB79C
+	func_end soft_reset

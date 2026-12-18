@@ -279,7 +279,7 @@ struct EffectState
     u8 filler54E[0x550 - 0x54E];
     u32 threadMask;      /* bit n: thread n has an entry running */
     u8 filler554[0x55A - 0x554];
-    u8 broMask;          /* two-bit mask of the bro objects, see code_080EC304.c */
+    u8 broMask;          /* two-bit mask of the bro objects, see script/var_cmds.c */
 };
 
 struct TaskCopy
@@ -447,7 +447,7 @@ u32 apply_anchor_command(u8 *owner, u8 *script, u32 *cmds)
 /* Script command "branch if": tests condition `cmds[0]` on the owner's bros pair and, if it holds,
  * sets *next to the target in cmds[1]. 0-4: pair_slot_kind is nonzero / above 1 / 2 / 4 / 3;
  * 5: either bro's state byte (+0x368) is 9; 6: pair flag 0xF8 bit 1 (cleared afterwards);
- * 7: pair flag 0x2B8 bit 6; 8/9: sub_0803C454 / sub_0803C4EC; 10/11: pair flag 0xF8 bit 2 set /
+ * 7: pair flag 0x2B8 bit 6; 8/9: test_sub_a_kind_1c_15 / is_pair_mid_jump; 10/11: pair flag 0xF8 bit 2 set /
  * clear. Unknown conditions do nothing. Always returns 1 (go on with the script). */
 u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
 {
@@ -510,13 +510,13 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
         }
         break;
     case 8:
-        if ((u8)sub_0803C454((struct PairObj *)OWNER_PAIR(owner)) != 0)
+        if ((u8)test_sub_a_kind_1c_15((struct PairObj *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
         break;
     case 9:
-        if ((u8)sub_0803C4EC((struct PairObj *)OWNER_PAIR(owner)) != 0)
+        if ((u8)is_pair_mid_jump((struct PairObj *)OWNER_PAIR(owner)) != 0)
         {
             *next = *cmds;
         }
@@ -1596,7 +1596,7 @@ void init_effect_pool(u32 unused, u16 value, u8 flags)
 /* Applies the pending flags of entry idx of owner's object table (flags at +0xF8): 0x02 finishes the
  * object's move step, 0x40 stops its motion, 0x20 applies its state. Then its state block (+0x58) is
  * reset with arg. */
-void unknown_thumb_080f0a54(u8 **owner, u8 idx, u32 arg)
+void owner_table_apply_flags(u8 **owner, u8 idx, u32 arg)
 {
     u8 *table = *(u8 **)(*owner + 0x14);
     u8 *obj = *(u8 **)(table + idx * 4 + 0x28);
@@ -2011,7 +2011,7 @@ u32 process_list_if_idle(struct OwnerObj *owner, void *unused, u32 *flag_ref)
 u32 list_query_copy_word(struct OwnerObj *owner, u32 *record)
 {
     u32 result;
-    if ((u8)sub_0803C51C((struct PairObj *)owner->list) == 0)
+    if ((u8)is_either_sub_above_12((struct PairObj *)owner->list) == 0)
     {
         result = 1;
     }
@@ -2124,7 +2124,7 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
             break;
         case 1:
             /* 1 while the pair is still in state 0x27/0x28 */
-            if ((u8)sub_0803C4B4((struct PairObj *)owner->list) != 0)
+            if ((u8)wait_sub_a_state_27_28((struct PairObj *)owner->list) != 0)
             {
                 out[0] = out[5];
                 return 0;
@@ -2140,7 +2140,7 @@ u32 obj_mode_dispatch(struct OwnerObj *owner, u32 *out, s32 *cmd)
             break;
         case 1:
             /* 1 while the pair is still in state 0x2A/0x2B */
-            if ((u8)sub_0803C47C((struct PairObj *)owner->list) != 0)
+            if ((u8)wait_sub_a_state_2a_2b((struct PairObj *)owner->list) != 0)
             {
                 out[0] = out[5];
                 return 0;

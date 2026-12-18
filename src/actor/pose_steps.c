@@ -332,7 +332,7 @@ void obj_pose_active_action5_then_spawn(struct Actor *obj)
 
 /* Sets up a slow drift that follows the owner's part target, then waits for the ready action. Same as
    obj_setup_owner_target_drift, but with dy 1, which makes the object drift slowly (obj_drift_slow). */
-s32 unknown_part_steps_08060620(struct Actor *obj)
+s32 obj_setup_owner_drift_slow(struct Actor *obj)
 {
     obj->dx = 0x100;
     obj->targetX = (obj->owner)->part->targetX;
@@ -636,7 +636,7 @@ s32 obj_query_link_slot_wait(struct Actor *obj)
 
 /* Step handler: sets the object's param9C mode to 2 and switches it to the ready-wait state
  * (pose_steps_obj_wait_ready_action2_b). Returns 1 (step done). Its siblings use modes 1 and 0. */
-s32 unknown_part_steps_08060bd8(struct Actor *obj)
+s32 pose_steps_obj_wait_mode2(struct Actor *obj)
 {
     obj->param9C = 2;
     obj->state = (void (*)(struct Actor *))pose_steps_obj_wait_ready_action2_b;
@@ -1051,8 +1051,8 @@ void obj_timer_down_action7_then_idle(struct Actor *obj)
 }
 
 /* Picks offset row 2 for the object (paramA8, an index into the offset tables) and moves on to
- * obj_wait_ready_setup_offsets. Returns 1 (done). Its sibling sub_08061438 picks row 1. */
-s32 unknown_code_08061424(struct Actor *obj)
+ * obj_wait_ready_setup_offsets. Returns 1 (done). Its sibling obj_offset_row1_step picks row 1. */
+s32 obj_offset_row2_step(struct Actor *obj)
 {
     obj->paramA8 = 2;
     obj->state = (void (*)(struct Actor *))obj_wait_ready_setup_offsets;
@@ -1061,7 +1061,7 @@ s32 unknown_code_08061424(struct Actor *obj)
 
 /* Sets the object's offset row to 1 (paramA8, an index into the offset tables) and moves on to
  * obj_wait_ready_setup_offsets. Returns 1 (done). */
-s32 sub_08061438(struct Actor *obj)
+s32 obj_offset_row1_step(struct Actor *obj)
 {
     obj->paramA8 = 1;
     obj->state = (void (*)(struct Actor *))obj_wait_ready_setup_offsets;
@@ -1078,7 +1078,7 @@ s32 obj_choose_random_param_a8(struct Actor *obj)
 }
 
 /* Part step: hands the object to obj_wait_ready_setup_motion and reports the step done (1). */
-s32 unknown_part_steps_08061474(struct Actor *obj)
+s32 obj_wait_step_setup_motion(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_ready_setup_motion;
     return 1;

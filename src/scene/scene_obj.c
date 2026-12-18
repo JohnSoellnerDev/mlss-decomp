@@ -624,7 +624,7 @@ extern u16 gUnk_02000080[];
 extern u32 gUnk_03000FFC;
 extern u32 gUnk_03000D40;
 extern const u8 gAreaEntryTable[];
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 extern const u8 gHeapTagMenuObj[];
 extern const u8 gHeapTagMapObj[];
 extern const u8 gHeapTagSceneView[];
@@ -861,7 +861,7 @@ void scene_obj_state_dispatch(struct SceneObj *obj)
         SCENE_MEMBER(obj, 0x121, SceneBits121).b4 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b5 = 0;
         if (gUnk_03000C78 == 0)
-            gUnk_03000C78 = sub_0800063C;
+            gUnk_03000C78 = decompress_routine_tail;
         if (obj->parts != NULL)
         {
             init_obj_bg_layers(obj->parts);

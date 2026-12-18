@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* One bro's record in gParty (0x3C bytes, as in code_081233BC.c). */
+/* One bro's record in gParty (0x3C bytes, as in menu/party_stats.c). */
 struct PartyMember
 {
     u8 filler0[0x4 - 0x0];

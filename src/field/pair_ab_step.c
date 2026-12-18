@@ -249,7 +249,7 @@ static inline void pair_start_anim(struct PairObj *obj)
  * part takes object id 0x103F, turns half around in group 1 and jumps 16 pixels; both frame bytes
  * become 0x0B, +0x272 gets the step delay and the pair action becomes 2.
  */
-void sub_08035988(struct PairObj *obj)
+void pair_ab_jump_start(struct PairObj *obj)
 {
     struct PairSub *a;
     struct PairSub *other;
@@ -315,7 +315,7 @@ void sub_08035988(struct PairObj *obj)
  * A's spot. B then jumps 0x30 pixels plus the height A stands above it (at most the overlap of their
  * tops when their layer bits meet) and moves onto A's spot in MOVE_BY_FRAMES.
  */
-void sub_08035BAC(struct PairObj *obj)
+void pair_b_jump_to_a_65(struct PairObj *obj)
 {
     s32 limit;
     struct PairSub *a;
@@ -638,7 +638,7 @@ void pair_ab_step_59_6a(struct PairObj *obj)
                 pair_turn_and_sample((struct SceneObj *)obj, 0);
                 obj->select20B &= 0x7F;
                 if (obj->flags20A & 2)
-                    sub_08035988(obj);
+                    pair_ab_jump_start(obj);
                 break;
             }
             }

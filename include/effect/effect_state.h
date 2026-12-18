@@ -36,7 +36,7 @@ void step_bobbing_offset(u8 **task);
 void advance_motion_slots(u8 **task);
 void free_effect_state(void *p);
 void init_effect_pool(u32 unused, u16 value, u8 flags);
-void unknown_thumb_080f0a54(u8 **owner, u8 idx, u32 arg);
+void owner_table_apply_flags(u8 **owner, u8 idx, u32 arg);
 void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId);
 void refresh_bg_layer(u32 arg);
 void teardown_effect_task(u8 *handle, u32 flags);

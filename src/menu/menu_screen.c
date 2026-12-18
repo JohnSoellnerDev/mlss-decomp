@@ -651,12 +651,12 @@ void obj_view_frame(struct ViewOwner *ctx)
     }
 }
 
-/* 1 while the menu's sub-object (its fader, see sub_obj_running) is still running, 0 once it has finished. */
-u8 sub_081302BC(struct MenuSub *menu)
+/* 1 while the menu's sub-object (its fader, see display_fade_running) is still running, 0 once it has finished. */
+u8 menu_sub_is_running(struct MenuSub *menu)
 {
     s32 running;
 
-    running = sub_obj_running(menu->sub20) << 24;
+    running = display_fade_running(menu->sub20) << 24;
     if (running == 0)
     {
         return 0;
@@ -664,21 +664,21 @@ u8 sub_081302BC(struct MenuSub *menu)
     return 1;
 }
 
-/* Starts a palette fade-out on the menu's fader (sub_08115F54 in mode 4, PALETTE_FADE_OUT),
+/* Starts a palette fade-out on the menu's fader (display_start_fade in mode 4, PALETTE_FADE_OUT),
  * over 8 frames, to colour 0. */
-void sub_081302D4(struct MenuSub *obj)
+void menu_sub_fade_out(struct MenuSub *obj)
 {
-    sub_08115F54(obj->sub20, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(obj->sub20, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
 }
 
-/* Clears the pending value at gSys + 0x884 to -1, then calls sub_08115F54 on the menu's sub-object with
+/* Clears the pending value at gSys + 0x884 to -1, then calls display_start_fade on the menu's sub-object with
  * the default window (0, 0, 8, full range). */
-void sub_081302FC(struct MenuSub *menu)
+void menu_sub_reset_fade(struct MenuSub *menu)
 {
     u32 off = 0x884;
 
     *(s32 *)(((u8 *)&gSys) + off) = -1;
-    sub_08115F54(menu->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(menu->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
 }
 
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class (gSubCallbacks). Returns sub. */
@@ -720,7 +720,7 @@ extern u16 gLangEntryIds[];
 extern u16 gStatusLookupGroups[];
 extern u16 gRomObjSlotIds[];
 extern const u16 gRomObjRecords[];
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 extern const u8 gTagChild[];
 extern const u8 gClassStatusChild[];
 extern const u8 gTagMenu[];
@@ -824,7 +824,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         obj->objY[i] = gRomObjPairs[i * 2 + 1] << 8;
         obj->objBusy[i] = 0;
     }
-    gUnk_03000C78 = sub_0800063C;
+    gUnk_03000C78 = decompress_routine_tail;
 
     slot = &obj->ptr2C0;
     child = heap_alloc2(0x1C, 0, gTagChild, 0);
@@ -1003,7 +1003,7 @@ extern const u8 gSlotBankTable[];
 void status_hblank_scroll_irq(void);
 
 struct MenuTable;
-void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
+void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 void menu_entry_mark_2(struct MenuTable *obj, u8 index);
 void menu_entry_mark_1(struct MenuTable *obj, u8 index);
@@ -1312,7 +1312,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     obj->unk22++;
                     break;
                 case 8:
-                    sub_08115F54(obj->menu, 4, 0, obj->curRec->a, obj->curRec->c, obj->curRec->b, 0, 0);
+                    display_start_fade(obj->menu, 4, 0, obj->curRec->a, obj->curRec->c, obj->curRec->b, 0, 0);
                     break;
                 case 9:
                     obj->flag1 = 1;

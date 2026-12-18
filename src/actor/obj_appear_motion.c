@@ -464,7 +464,7 @@ u32 obj_step_accum_clamp(struct AppearObj *obj)
 /* Each frame the appearing object's part tracks its target: if the part's slot (+0xEC) is -1 it
  * walks toward the first target record (+0x138) when that record's flag (+0x226) is set; otherwise
  * it walks toward the record at -0x128 when the flag at -0x3A is set. */
-void sub_08135290(struct AppearObj *obj)
+void appear_motion_obj_track_step(struct AppearObj *obj)
 {
     u8 *part;
 
@@ -604,13 +604,13 @@ u32 list_get_head_tail_count(struct ObjList *list)
 }
 
 /* Returns the last node of the object list (its tail). */
-struct ListNode *sub_081354D0(struct ObjList *list)
+struct ListNode *list_get_tail(struct ObjList *list)
 {
     return list->tail;
 }
 
 /* Returns the first node of the object list (its head). */
-struct ListNode *sub_081354D4(struct ObjList *list)
+struct ListNode *list_get_head(struct ObjList *list)
 {
     return list->head;
 }
@@ -708,7 +708,7 @@ void list_remove_node(struct ObjList *list, struct ListNode *node)
 }
 
 /* Appends node to the tail of list unless the list already holds it; the count goes up by one. */
-void sub_08135590(struct ObjList *list, struct ListNode *node)
+void list_append_node(struct ObjList *list, struct ListNode *node)
 {
     if (!list_contains_node(list, node))
     {
@@ -811,97 +811,97 @@ u32 anim_refresh_entry(struct AnimSub *sub)
     return anim_refresh(sub);
 }
 
-/* Returns the sub's 8-bit field at 0x1C (set by sub_081356DC). */
+/* Returns the sub's 8-bit field at 0x1C (set by anim_sub_set_byte_1c). */
 u8 obj_field_accessors_10_30(struct AnimSub *sub)
 {
     return sub->unk1C;
 }
 
 /* Sets the sub's position (unk38 = x, unk3C = y) that obj_load_record uses to place the record on screen. */
-void sub_081356D4(struct AnimSub *sub, u32 x, u32 y)
+void anim_sub_set_pos(struct AnimSub *sub, u32 x, u32 y)
 {
     sub->unk38 = x;
     sub->unk3C = y;
 }
 
 /* Setter for the byte at AnimSub.unk1C (its meaning is not known yet). */
-void sub_081356DC(struct AnimSub *sub, u8 value)
+void anim_sub_set_byte_1c(struct AnimSub *sub, u8 value)
 {
     sub->unk1C = value;
 }
 
 /* Returns the sub's bottom edge: y (unk2C) plus height (unk30). */
-u32 sub_081356E0(struct AnimSub *sub)
+u32 anim_sub_get_bottom(struct AnimSub *sub)
 {
     return sub->unk2C + sub->unk30;
 }
 
-// Returns the sub's height (unk30). sub_08135708 sets it together with the x (unk28) and y (unk2C) position.
-u32 sub_081356EC(struct AnimSub *sub)
+// Returns the sub's height (unk30). anim_sub_set_pos_size sets it together with the x (unk28) and y (unk2C) position.
+u32 anim_sub_get_height(struct AnimSub *sub)
 {
     return sub->unk30;
 }
 
-/* Returns the sub's y position (unk2C), the value sub_08135708 sets. */
-u32 sub_081356F0(struct AnimSub *sub)
+/* Returns the sub's y position (unk2C), the value anim_sub_set_pos_size sets. */
+u32 anim_sub_get_y(struct AnimSub *sub)
 {
     return sub->unk2C;
 }
 
-/* Returns the sub's x position (unk28). Paired with sub_081356F0 (y) and sub_081356EC (h). */
-u32 sub_081356F4(struct AnimSub *sub)
+/* Returns the sub's x position (unk28). Paired with anim_sub_get_y (y) and anim_sub_get_height (h). */
+u32 anim_sub_get_x(struct AnimSub *sub)
 {
     return sub->unk28;
 }
 
 /* Copies the sub's position (unk28 x, unk2C y, unk30 h) into out[0..2]. */
-void sub_081356F8(struct AnimSub *sub, u32 *out)
+void anim_sub_copy_pos(struct AnimSub *sub, u32 *out)
 {
     out[0] = sub->unk28;
     out[1] = sub->unk2C;
     out[2] = sub->unk30;
 }
 
-/* Sets the sub's position: x (unk28), y (unk2C) and h (unk30), the values sub_081356F8 copies out. */
-void sub_08135708(struct AnimSub *sub, u32 x, u32 y, u32 h)
+/* Sets the sub's position: x (unk28), y (unk2C) and h (unk30), the values anim_sub_copy_pos copies out. */
+void anim_sub_set_pos_size(struct AnimSub *sub, u32 x, u32 y, u32 h)
 {
     sub->unk28 = x;
     sub->unk2C = y;
     sub->unk30 = h;
 }
 
-/* Returns the sub's 16-bit field at 0x1E (set by sub_0813571C; sub_08135714 reads its high byte). */
-u16 sub_08135710(struct AnimSub *sub)
+/* Returns the sub's 16-bit field at 0x1E (set by anim_sub_set_field_1e; anim_sub_get_field_1e_hi reads its high byte). */
+u16 anim_sub_get_field_1e(struct AnimSub *sub)
 {
     return sub->unk1E;
 }
 
-/* Returns the high byte of the sub's 16-bit field at 0x1E (set by sub_0813571C). */
-u32 sub_08135714(struct AnimSub *sub)
+/* Returns the high byte of the sub's 16-bit field at 0x1E (set by anim_sub_set_field_1e). */
+u32 anim_sub_get_field_1e_hi(struct AnimSub *sub)
 {
     return sub->unk1E >> 8;
 }
 
-/* Sets the sub's 16-bit field at 0x1E (read back by sub_08135710). */
-void sub_0813571C(struct AnimSub *sub, u16 value)
+/* Sets the sub's 16-bit field at 0x1E (read back by anim_sub_get_field_1e). */
+void anim_sub_set_field_1e(struct AnimSub *sub, u16 value)
 {
     sub->unk1E = value;
 }
 
 /* Sets AnimSub.unk1E (a 16-bit field) to the value in its high byte (value << 8). */
-void sub_08135720(struct AnimSub *sub, u32 value)
+void anim_sub_set_field_1e_hi(struct AnimSub *sub, u32 value)
 {
     sub->unk1E = value << 8;
 }
 
 /* Sets the sub's 32-bit field at 0x10 (unk10). */
-void sub_08135728(struct AnimSub *sub, u32 v)
+void anim_sub_set_field_10(struct AnimSub *sub, u32 v)
 {
     sub->unk10 = v;
 }
 
 /* Setter for AnimSub.unk14 (its meaning is not known yet). */
-void sub_0813572C(struct AnimSub *sub, u32 value)
+void anim_sub_set_field_14(struct AnimSub *sub, u32 value)
 {
     sub->unk14 = value;
 }
@@ -1036,7 +1036,7 @@ s8 blend_timer_done(struct ObjCallback8 *obj)
 
 /* Starts a brightness fade on obj: mode (clamped to 0..3) picks the BLDCNT effect in
  * gBldcntModeTable, and frames is the fade length. With frames == 0 it runs one fade step at once. */
-void sub_08135940(struct ObjCallback8 *obj, u16 mode, u16 frames)
+void obj_callback_8_start_fade(struct ObjCallback8 *obj, u16 mode, u16 frames)
 {
     if (mode > 3)
     {
@@ -1053,7 +1053,7 @@ void sub_08135940(struct ObjCallback8 *obj, u16 mode, u16 frames)
 }
 
 /* Resets an ObjCallback8's blend: BLDCNT mode 0 and elapsed frames 0, with the total set to 0x10 frames. Used by init_obj_callback_8. */
-void sub_0813596C(struct ObjCallback8 *obj)
+void obj_callback_8_reset_blend(struct ObjCallback8 *obj)
 {
     obj->unk0 = 0;
     obj->unk2 = 0;
@@ -1070,19 +1070,19 @@ void obj_callback_8_free(struct ObjCallback8 *obj, u32 flags)
     }
 }
 
-/* Sets up an ObjCallback8 as a blend callback and starts a fade (mode, frames) on it, see sub_08135940. */
+/* Sets up an ObjCallback8 as a blend callback and starts a fade (mode, frames) on it, see obj_callback_8_start_fade. */
 struct ObjCallback8 *init_obj_callback_8_timer(struct ObjCallback8 *obj, u16 mode, u16 frames)
 {
     obj->vtable = gAppearCallback8Class;
-    sub_08135940(obj, mode, frames);
+    obj_callback_8_start_fade(obj, mode, frames);
     return obj;
 }
 
-/* Sets the callback class of obj and resets its state (sub_0813596C): counters cleared, unk4 = 0x10. Returns obj. */
+/* Sets the callback class of obj and resets its state (obj_callback_8_reset_blend): counters cleared, unk4 = 0x10. Returns obj. */
 struct ObjCallback8 *init_obj_callback_8(struct ObjCallback8 *obj)
 {
     obj->vtable = gAppearCallback8Class;
-    sub_0813596C(obj);
+    obj_callback_8_reset_blend(obj);
     return obj;
 }
 

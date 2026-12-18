@@ -19,6 +19,6 @@ void register_ram_reset(u32 flags);
 void sound_bias_off(void);
 void sound_bias_on(void);
 void vblank_intr_wait(void);
-void sub_081DB79C(u32 resetFlags);
+void soft_reset(u32 resetFlags);
 
 #endif /* GUARD_AGB_LIBAGBSYSCALL_H */

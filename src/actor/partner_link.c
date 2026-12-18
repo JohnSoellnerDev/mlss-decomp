@@ -25,7 +25,7 @@
 /* Pose active, move-to-owner step: once the pose's animation has finished (flags & 8), starts
    action 4 and moves the actor to the owner's part, offset 0x5000 in x, at the same height as
    the base. Then waits 10 frames in actor_timed_effect_then_child. */
-void unknown_code_0806b1d8(struct Actor *obj)
+void actor_slide_to_owner_part(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
     {
@@ -99,7 +99,7 @@ void jump_obj_pose_active_clear_state(struct Actor *obj)
  * 0x408A child at x 1 that inherits its owner, tag and facing and slides along x until it reaches
  * the actor (obj_slide_x_finish); the actor then waits for the child to go
  * (actor_action8_if_no_child). Without paramA0 the actor's state ends. */
-void unknown_code_0806b3ba(struct Actor *obj)
+void actor_timed_effect_spawn_slide_child(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -483,7 +483,7 @@ void actor_drift_left_release(struct Actor *obj)
     }
 }
 
-/* Waiting for the child spawned by unknown_code_0806b3ba to go: once obj->child is cleared, plays sprite
+/* Waiting for the child spawned by actor_timed_effect_spawn_slide_child to go: once obj->child is cleared, plays sprite
  * action 8 and moves the actor to actor_stop_when_pose_active. Does nothing while the child is still there. */
 void actor_action8_if_no_child(struct Actor *obj)
 {

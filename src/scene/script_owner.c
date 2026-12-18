@@ -277,7 +277,7 @@ void owner_step(struct Owner *owner)
 }
 
 void draw_text_prim(struct TextHolder *holder, s32 slotIndex, s32 left, s32 top, s32 width, s32 height, s32 a6, s32 flags, s32 sound, u8 **langTable);
-void unknown_thumb_080f98d8(struct Owner *owner, s32 x, s32 y, u32 arg)
+void text_bubble_show_at(struct Owner *owner, s32 x, s32 y, u32 arg)
 {
   u16 sx16;
   u32 attr;
@@ -973,7 +973,7 @@ void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell);
 void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId);
 struct FlagRec;
 u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
-u8 sub_08122768(struct StatsCtx *ctx);
+u8 stats_sub_obj_busy(struct StatsCtx *ctx);
 void start_sub_obj(struct StatsCtx *ctx);
 void start_sub_obj_display(struct StatsCtx *ctx);
 void release_obj_slots(struct StatsCtx *ctx);
@@ -1474,11 +1474,11 @@ u32 cmd_aux_entry(struct Owner *owner, u32 unused, u32 *data)
     return 1;
 }
 
-// Script command: waits until the list's object is busy (sub_08122768 nonzero). Then it copies cmd[5] into
+// Script command: waits until the list's object is busy (stats_sub_obj_busy nonzero). Then it copies cmd[5] into
 // cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
 u32 cmd_latch_when_ready(struct Owner *owner, u32 *cmd)
 {
-    if ((u8)sub_08122768((struct StatsCtx *)owner->list) != 0)
+    if ((u8)stats_sub_obj_busy((struct StatsCtx *)owner->list) != 0)
     {
         cmd[0] = cmd[5];
         return 0;

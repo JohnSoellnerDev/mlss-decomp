@@ -62,7 +62,7 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     return accel;
 }
 
-s32 unknown_code_08085f6c(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed, s32 damp, s32 *outLandFrame)
+s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed, s32 damp, s32 *outLandFrame)
 {
     s32 dist;
     s32 riseSq;
@@ -118,7 +118,7 @@ s32 unknown_code_08085f6c(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s3
    rises over `peak` and lands `height` above the start. Returns the gravity per frame, with the
    starting vertical speed in *outVelH and the frame it reaches `height` again (distance_step)
    in *outLandFrame. */
-s32 sub_080861A4(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
+s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
 {
     s32 rise;
     s32 path;
@@ -261,7 +261,7 @@ static inline s32 move_obj_height(struct MoveObj *o, s32 tm)
 // Steps an object's glide onto its base point: timer counts down by rate (from 0x4000), and the
 // position is base - vel * timer / 0x1000, the height on an arc if phase is set (move_obj_height).
 // Returns 1 once the timer runs out and the object sits on the base point, 0 while still moving.
-u32 unknown_code_0808645c(u8 *obj)
+u32 glide_step_to_base(u8 *obj)
 {
     struct MoveObj *mover = (struct MoveObj *)obj;
     s32 remaining;
@@ -289,9 +289,9 @@ u32 unknown_code_0808645c(u8 *obj)
  * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak
  * below the landing or the current height makes it a straight move. Otherwise
  * unk94 / unk98 get the square roots of the fall and rise (the arc's shape for
- * the height curve). The move takes 0x20 frames (sub_08087FCC sets the speed).
+ * the height curve). The move takes 0x20 frames (set_speed_from_divisor sets the speed).
  */
-void sub_080865F8(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
+void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
     s32 *arcTotal;
     s32 *arcRise;
@@ -349,7 +349,7 @@ void sub_080865F8(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         }
     }
     obj->progress = 0x4000;
-    sub_08087FCC(obj, 0x20);
+    set_speed_from_divisor(obj, 0x20);
 }
 
 /* Returns the face code of the first axis on which the hit boxes of self and other touch (0 if they don't

@@ -17,7 +17,7 @@ extern const struct EepromType gSaveLayout8k;
 
 /* Selects the EEPROM type from its size in kbit (4 or 64). Returns 1 for an unknown size (then the
    4 kbit type is used). */
-u16 sub_081DB7B8(u16 kbits)
+u16 eeprom_select_type_kbits(u16 kbits)
 {
     u16 result = 0;
 

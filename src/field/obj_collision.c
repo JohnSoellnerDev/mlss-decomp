@@ -92,7 +92,7 @@ struct ContactBits
     u8 linked : 1;
 };
 
-/* Inlined copy of obj_shift_state_slots (code_0804EA7C.c) for a TileObj's unk368 slots. */
+/* Inlined copy of obj_shift_state_slots for a TileObj's unk368 slots. */
 static inline void tile_obj_shift_slots(struct TileObj *obj)
 {
     if (((struct ContactSprite *)obj->unk368)->unk13 != -1)

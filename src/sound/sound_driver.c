@@ -1365,7 +1365,7 @@ u32 active_player_mask(void)
 /* Returns a bitmask of player 0's tracks (bit n = track n) that are playing `song`. The scan
  * stops at the first active track on a different song, so the mask only counts the tracks before
  * it. Returns 0 when player 0 isn't active. */
-u32 sub_0819CB90(u32 song)
+u32 sound_player0_tracks_on_song(u32 song)
 {
     u32 mask = 0;
     struct SoundInfo *si = sound_info();

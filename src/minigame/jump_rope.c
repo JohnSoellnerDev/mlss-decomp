@@ -1102,7 +1102,7 @@ s32 state_clamp_pair(u32 unused, u8 *p)
 }
 
 /* Returns state[0] + 4 kept within 3..30: the level of a state byte. The first argument is unused. */
-s32 sub_08166200(u32 unused, u8 *state)
+s32 state_byte_level(u32 unused, u8 *state)
 {
     s32 level;
 
@@ -1498,7 +1498,7 @@ extern const u8 gAnimData[];
 extern const u8 gHeapTagRaw[];
 extern u16 gUnk_02000080[];
 
-// init_vt_08cdeb38 (code_08167E7C.c), inlined: a rope turner.
+// init_vt_08cdeb38, inlined: a rope turner.
 static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *table)
 {
     obj_init_big((struct BigObj *)obj, 1);
@@ -1510,7 +1510,7 @@ static inline struct GridObj *rope_turner_init(struct GridObj *obj, const void *
     return obj;
 }
 
-// init_vt_08cdeb48 (code_08167E7C.c), inlined: one of the brothers.
+// init_vt_08cdeb48, inlined: one of the brothers.
 static inline struct GridObj *rope_brother_init(struct GridObj *obj, u32 sprite, const void *table)
 {
     obj_init_big((struct BigObj *)obj, 0);
@@ -1524,7 +1524,7 @@ static inline struct GridObj *rope_brother_init(struct GridObj *obj, u32 sprite,
     return obj;
 }
 
-// path_init (code_08167E7C.c), inlined: copies the path routines to RAM and clears the points.
+// path_init, inlined: copies the path routines to RAM and clears the points.
 static inline struct GridObj *rope_path_init(struct GridObj *obj, u32 a1, u32 a2, u32 a3)
 {
     u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
@@ -4845,7 +4845,7 @@ struct ObjWithVt
     struct ChildObj *child10;
 };
 
-// The player-steered pair of parts (GridLinesObj in code_08169710.c), the fields obj_run_phases uses.
+// The player-steered pair of parts (GridLinesObj in this file), the fields obj_run_phases uses.
 struct PhaseControls
 {
     void *part0;   // fires with R
@@ -4855,7 +4855,7 @@ struct PhaseControls
     u32 unk54;
 };
 
-// The screen task (ChildStatesObj in code_08169710.c), the fields obj_run_phases uses.
+// The screen task (ChildStatesObj in this file), the fields obj_run_phases uses.
 struct PhaseScreen
 {
     u8 filler0[0x1C];
@@ -4885,7 +4885,7 @@ enum PhaseNodeKind
     NODE_CHILD = 6,
 };
 
-// Inlined copy of sub_0816C500's test: the bits of mask set in field 0x6C.
+// Inlined copy of obj_flags6c_any_bit's test: the bits of mask set in field 0x6C.
 static inline u32 obj_flags6c_test(u8 *obj, u32 mask)
 {
     return *(u16 *)(obj + 0x6C) & mask;
@@ -5619,18 +5619,18 @@ void obj_helpers_c0f8(u8 *obj, u32 flags)
 }
 
 /* Empty callback: does nothing. */
-void sub_0816C110(void)
+void obj_callback_noop(void)
 {
 }
 
 /* Adds delta to the 32-bit counter at obj+8. */
-void sub_0816C114(u8 *obj, s32 delta)
+void obj_counter_add(u8 *obj, s32 delta)
 {
     *(s32 *)(obj + 8) += delta;
 }
 
 /* Returns 1 once the count at obj+4 has reached the limit at obj+0, else 0. */
-s32 sub_0816C11C(u8 *obj)
+s32 obj_counter_reached(u8 *obj)
 {
     if (*(s32 *)(obj + 4) >= *(s32 *)obj)
         return 1;
@@ -5639,7 +5639,7 @@ s32 sub_0816C11C(u8 *obj)
 }
 
 /* Resets the count at obj+4 and the running total at obj+8 to zero, starting a new count. */
-void sub_0816C130(u8 *obj)
+void obj_counter_reset(u8 *obj)
 {
     *(u32 *)(obj + 4) = 0;
     *(u32 *)(obj + 8) = 0;
@@ -5647,7 +5647,7 @@ void sub_0816C130(u8 *obj)
 
 /* Destroys the object's two child objects (each through its vtable's destroy slot, mode 3), then
    frees obj itself when freeObj bit 0 is set. Called as the destructor of an ObjChildren. */
-void sub_0816C138(struct ObjChildren *obj, u32 freeObj)
+void obj_children_destroy(struct ObjChildren *obj, u32 freeObj)
 {
     struct ChildObj *child;
 
@@ -5663,7 +5663,7 @@ void sub_0816C138(struct ObjChildren *obj, u32 freeObj)
 
 /* If the child (child10) has flag 0x10 set, takes obj out of the list and calls its vtable's
  * slot 8 handler with message 3. */
-void sub_0816C180(struct ObjWithVt *obj, struct ObjList *list)
+void obj_remove_if_child_flagged(struct ObjWithVt *obj, struct ObjList *list)
 {
     struct ChildObj *child;
 
@@ -5847,7 +5847,7 @@ void obj_clear_flags_6c(struct ObjFlagPair *pair)
 }
 
 /* Frees obj only when bit 0 of flag is set. */
-void sub_0816C3F4(u8 *obj, u32 flag)
+void obj_free_if_flag_bit0(u8 *obj, u32 flag)
 {
     if (flag & 1)
         heap_free_b(obj);
@@ -5921,32 +5921,32 @@ u32 obj_flag_helpers_90_6c(u8 *obj, u32 mask)
 }
 
 /* Clears the bits in `mask` in the u16 flags at offset 0x90 of the object. */
-void sub_0816C4E0(u8 *obj, u16 mask)
+void obj_flags90_clear(u8 *obj, u16 mask)
 {
     *(u16 *)(obj + 0x90) &= ~mask;
 }
 
 /* Sets the bits in `mask` in the u16 flags at offset 0x90 of the object. */
-void sub_0816C4F0(u8 *obj, u16 mask)
+void obj_flags90_set(u8 *obj, u16 mask)
 {
     *(u16 *)(obj + 0x90) |= mask;
 }
 
 /* Returns 1 if any bit of mask is set in the u16 flags at offset 0x6C of the object, otherwise 0 (the test of obj_flags6c_test). */
-u32 sub_0816C500(u8 *obj, u32 mask)
+u32 obj_flags6c_any_bit(u8 *obj, u32 mask)
 {
     u32 bits = *(u16 *)(obj + 0x6C) & mask;
     return (-bits | bits) >> 31;
 }
 
 /* Clears the bits in `mask` in the u16 flags at offset 0x6C of the object. */
-void sub_0816C510(u8 *obj, u16 mask)
+void obj_flags6c_clear(u8 *obj, u16 mask)
 {
     *(u16 *)(obj + 0x6C) &= ~mask;
 }
 
 /* Sets the bits of mask in the object's flags word at 0x6C (the counterpart of obj_flags6c_test). */
-void sub_0816C520(u8 *obj, u16 mask)
+void obj_flags6c_set(u8 *obj, u16 mask)
 {
     *(u16 *)(obj + 0x6C) |= mask;
 }

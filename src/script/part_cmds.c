@@ -587,14 +587,14 @@ u16 read_entry_half_1a0(struct OwnerObj *owner, u8 idx)
 }
 
 /* Stores value as a 32-bit word at offset 0x1784 of the owner's state block. */
-void unknown_thumb_080f95f2(struct OwnerObj *owner, u8 value)
+void set_state_word_1784(struct OwnerObj *owner, u8 value)
 {
     *(u32 *)(owner->state + 0x1784) = value;
 }
 
 /* Sets the owner state's word at +0x177C to value: the slot number the scene also copies
- * there (see code_080F2448.c, near line 556). */
-void sub_080F9608(struct OwnerObj *obj, u8 value)
+ * there (see script/object_cmds.c, near line 556). */
+void owner_set_slot_number(struct OwnerObj *obj, u8 value)
 {
     *(u32 *)(obj->state + 0x177C) = value;
 }
@@ -606,7 +606,7 @@ void set_state_word_1780(struct OwnerObj *obj, u8 value)
 }
 
 /* Sets the bits in mask in both of obj's owner-state flag words (+0x1788 and +0x1798). Same as set_cur_flags_both, for an owner given as a parameter. */
-void unknown_thumb_080f962c(struct OwnerObj *obj, u32 mask)
+void owner_set_flags_both(struct OwnerObj *obj, u32 mask)
 {
     *(u32 *)(obj->state + 0x1788) |= mask;
     *(u32 *)(obj->state + 0x1798) |= mask;
@@ -626,7 +626,7 @@ void owner_set_flags_1788(struct OwnerObj *obj, u32 mask)
 
 /* Zeroes slot idx's two 256-byte buffers in obj's state block, at +0x100 and +0x700 past the slot's
  * 256-byte offset, with the RAM fill routine (value 0). */
-void sub_080F9674(struct OwnerObj *obj, u8 idx)
+void owner_clear_slot_buffers(struct OwnerObj *obj, u8 idx)
 {
     u32 offset = idx << 8;
     u8 *buf;
@@ -661,7 +661,7 @@ void reset_root_params(struct OwnerObj *owner, u32 arg)
 
 /* Places slot idx's sprite: its first position word is unk4 + unk8, its second is unkA + unk6, and its
  * unkE is 0x7FFF minus the second (ordering value). */
-void unknown_thumb_080f970e(struct SlotTable *table, u8 idx)
+void slot_place_sprite(struct SlotTable *table, u8 idx)
 {
     u32 off = (u8)idx << 4;
     u8 *base = table->entries;

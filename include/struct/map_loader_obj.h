@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/map_anim_slot.h"
 
-/* The map object as map_obj_slots_obj_state_step steps it (struct MapLoaderObj in code_0805AF28.c). */
+/* The map object as map_obj_slots_obj_state_step steps it (struct MapLoaderObj in field/map_loader.c). */
 struct MapLoaderObj
 {
     u8 filler0[0x18 - 0x0];

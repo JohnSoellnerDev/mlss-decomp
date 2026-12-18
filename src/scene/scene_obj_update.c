@@ -415,21 +415,21 @@ void scene_obj_update(struct SceneObj *obj)
             if (obj->sub204->byte54 == 0)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08035988((struct PairObj *)obj);
+                pair_ab_jump_start((struct PairObj *)obj);
             }
             break;
         case 3:
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08033BAC((struct PairObj *)obj, (struct PairSub *)obj->sub204);
+                pair_sub_jump_state_3e((struct PairObj *)obj, (struct PairSub *)obj->sub204);
             }
             break;
         case 4:
             if (obj->sub204->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                sub_08034884((struct PairObj *)obj, (struct PairSub *)obj->sub204);
+                pair_part_start_move((struct PairObj *)obj, (struct PairSub *)obj->sub204);
                 MEMBER(obj->sub200, 0x351, SceneBits8).b6 = 1;
             }
             break;

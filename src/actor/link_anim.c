@@ -1605,49 +1605,49 @@ void actor_link_anim_steps(struct LinkShot *obj)
 }
 
 /* Hands the sprite over to anim_15_place_2a58 as its callback. Returns 1. */
-u32 sub_08079FC8(struct LinkShot *obj)
+u32 shot_set_cb_anim15(struct LinkShot *obj)
 {
     obj->callback = anim_15_place_2a58;
     return 1;
 }
 
 /* Hands the sprite over to anim_13_place_29d2 as its callback. Returns 1. */
-u32 sub_08079FD4(struct LinkShot *obj)
+u32 shot_set_cb_anim13(struct LinkShot *obj)
 {
     obj->callback = anim_13_place_29d2;
     return 1;
 }
 
 /* Arms the state that starts the child at the main sprite (start_child_at_main); returns 1 (done). */
-u32 sub_08079FE0(struct LinkShot *obj)
+u32 shot_set_cb_start_child(struct LinkShot *obj)
 {
     obj->callback = start_child_at_main;
     return 1;
 }
 
 /* Sets the sprite's callback to place_child_and_clear, which places the child's effect and releases it on the next run; returns 1. */
-u32 sub_08079FEC(struct LinkShot *obj)
+u32 shot_set_cb_clear_child(struct LinkShot *obj)
 {
     obj->callback = place_child_and_clear;
     return 1;
 }
 
 /* Part step: hands the sprite to wait_child_then_pass_mode (wait for its child, then pass on the mode) and reports the step done (1). */
-u32 sub_08079FF8(struct LinkShot *obj)
+u32 shot_set_cb_wait_child(struct LinkShot *obj)
 {
     obj->callback = wait_child_then_pass_mode;
     return 1;
 }
 
 /* Hands the sprite over to set_anim_f_place as its callback (plays the place animation); returns 1. */
-u32 sub_0807A004(struct LinkShot *obj)
+u32 shot_set_cb_anim_f(struct LinkShot *obj)
 {
     obj->callback = set_anim_f_place;
     return 1;
 }
 
 /* Hands the sprite over to random_anim_by_mode as its callback. Returns 1. */
-u32 sub_0807A010(struct LinkShot *obj)
+u32 set_cb_random_anim_mode(struct LinkShot *obj)
 {
     obj->callback = random_anim_by_mode;
     return 1;

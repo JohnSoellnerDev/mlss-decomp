@@ -197,7 +197,7 @@ extern const u8 gMenuListCounts[];
 extern const struct MenuItemEntry gItemTable[];
 extern const struct GearRow gRowTable[];
 extern const struct GearRow gRowTableC[];
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 
 extern u16 gUnk_02000080;
 extern u16 gUnk_0200000A;
@@ -504,16 +504,16 @@ void menu_screen_state_step(struct MenuObj *obj)
     case 10:
         if (gUnk_03000C80 != 0)
             break;
-        gUnk_03000C78 = sub_0800063C;
+        gUnk_03000C78 = decompress_routine_tail;
         obj->flagB8 = 1;
         obj->state0 = 11;
         break;
     case 11:
-        sub_081302FC((struct MenuSub *)obj);
+        menu_sub_reset_fade((struct MenuSub *)obj);
         obj->state0 = 12;
         break;
     case 12:
-        if (sub_081302BC((struct MenuSub *)obj) != 0)
+        if (menu_sub_is_running((struct MenuSub *)obj) != 0)
             break;
         if (obj->flagsBD == 0)
             obj->state0 = 13;
@@ -670,12 +670,12 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     }
     case 0x10:
-        sub_081302D4((struct MenuSub *)obj);
+        menu_sub_fade_out((struct MenuSub *)obj);
         obj->state0 = 0x11;
         break;
     case 0x11:
     {
-        u8 busy = sub_081302BC((struct MenuSub *)obj);
+        u8 busy = menu_sub_is_running((struct MenuSub *)obj);
 
         if (busy == 0)
         {

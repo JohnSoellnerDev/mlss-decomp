@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* The map object's metatile layers (as struct MetatileMapObj in code_0805799C.c). */
+/* The map object's metatile layers (as struct MetatileMapObj in scene/scene_overlay.c). */
 struct MetatileMapObj
 {
     u8 filler0[0x1E - 0x0];

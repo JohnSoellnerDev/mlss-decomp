@@ -151,7 +151,7 @@ struct FieldObj
     u16 axisBSpeed;
     u16 axisCSpeed;
     u16 axisDSpeed;
-    s16 axisEBase; /* rotation tween (axis E of code_08045F18.c's tweens, mode in flags2B6 bits 4-5) base: sub->unk0C (rotation) when it started */
+    s16 axisEBase; /* rotation tween (axis E of field/obj_move.c's tweens, mode in flags2B6 bits 4-5) base: sub->unk0C (rotation) when it started */
     s16 axisEStep; /* step per frame (TWEEN_STEP) */
     u8 filler326[0x328 - 0x326];
     s32 axisETarget; /* target offset from the base, 8.8 */

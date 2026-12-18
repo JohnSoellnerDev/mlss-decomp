@@ -25,7 +25,7 @@ void free_text_pair(struct TextPair *pair, u32 flags);
 extern const u16 gTextModeTable[];
 
 /* gUnk_03000FB8: the choice cursor of the text boxes. Its first 6 bytes are the cursor sprite
-   emit_box_oam draws (struct BoxEnt in code_080E76A4.c). */
+   emit_box_oam draws (struct BoxEnt in this file). */
 struct TextScratch
 {
     u16 x;

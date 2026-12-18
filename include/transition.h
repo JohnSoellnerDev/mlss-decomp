@@ -1,7 +1,7 @@
 #ifndef GUARD_TRANSITION_H
 #define GUARD_TRANSITION_H
 
-// The scene transition objects of code_08155E7C.
+// The scene transition objects of scene/transition_states.c.
 
 #define DISPCNT_SHADOW (*(u16 *)0x02000000)
 #define GAME_1CAC 0x1CAC

@@ -643,7 +643,7 @@ u32 cmd_set_clear_flag4(u8 *owner, u32 unused, u32 *cmd)
 /* Returns 1 when the object is ready for its next step, 0 otherwise. Its flags at 0x2B5, 0x2B6,
  * 0x24 and 0x25 decide: the low 3 bits of 0x2B5 must be set, and bits 0x78 of 0x24 (when 0x40 of
  * 0x2B6 is set) or 0x25 must be clear as the flags say. */
-u32 unknown_thumb_080f2570(u32 unused, u8 *obj)
+u32 obj_ready_for_step(u32 unused, u8 *obj)
 {
     if ((obj[0x2B5] & 7) == 0)
     {
@@ -670,7 +670,7 @@ u32 unknown_thumb_080f2570(u32 unused, u8 *obj)
 /* Resets owner's parameter block (owner + 0x1C) from the object state when its first word (+8) is set
    and its flag byte at +0xA0 has bit 0 clear, using the words at +8 and +0xC, the half at +0xA2 and
    the byte at +0xA5. */
-void sub_080F25D0(u8 *owner, u8 *state)
+void owner_reset_params_from_state(u8 *owner, u8 *state)
 {
     if (*(u32 *)(state + 8) != 0 && ((state[0xA0] ^ 1) & 1))
     {
@@ -680,7 +680,7 @@ void sub_080F25D0(u8 *owner, u8 *state)
 }
 
 /* Toggles the thread's flag 0x40 (its flags are at 0xA0) unless flag_2b5_bit3 holds for obj. */
-void sub_080F2610(u32 unused, u8 *obj, u8 *thread)
+void thread_toggle_flag40_unless_2b5(u32 unused, u8 *obj, u8 *thread)
 {
     if ((u8)flag_2b5_bit3((struct FieldObj *)obj) == 0)
     {
@@ -689,7 +689,7 @@ void sub_080F2610(u32 unused, u8 *obj, u8 *thread)
 }
 
 /* Toggles the thread's flag 0x02 (its flags are at 0xA0) unless obj_flags_2b5_07_set holds for obj. */
-void sub_080F2634(u32 unused, u8 *obj, u8 *thread)
+void thread_toggle_flag02_unless_07(u32 unused, u8 *obj, u8 *thread)
 {
     if ((u8)obj_flags_2b5_07_set((struct FieldObj *)obj) == 0)
     {
@@ -698,7 +698,7 @@ void sub_080F2634(u32 unused, u8 *obj, u8 *thread)
 }
 
 /* Flips the thread's flag 0x100 (its flags are at 0xA0) once the owner's pending-bit list is empty. */
-void sub_080F2658(u8 *owner, u32 unused, u8 *thread)
+void thread_toggle_flag100_if_idle(u8 *owner, u32 unused, u8 *thread)
 {
     if ((u8)obj_has_pending_bits(*(void **)(owner + 0x14)) == 0)
     {
@@ -709,7 +709,7 @@ void sub_080F2658(u8 *owner, u32 unused, u8 *thread)
 /* Runs one script thread (its flags at 0xA0, bit 0 = running). When it is running, steps it and,
  * while it isn't done, decodes its next record and dispatches the command. Returns 0 when the
  * thread isn't running, 1 otherwise (also when a command yields, dispatch returns 0). */
-u32 sub_080F2680(u8 *owner, u8 *arg, u8 *thread)
+u32 script_thread_run_step(u8 *owner, u8 *arg, u8 *thread)
 {
     u32 cmdArgs[13];
     u8 done;
@@ -731,7 +731,7 @@ u32 sub_080F2680(u8 *owner, u8 *arg, u8 *thread)
     return 1;
 }
 
-void sub_080F26F4(u8 *task, u32 flags)
+void task_unlink_reset_desc(u8 *task, u32 flags)
 {
     // Clears the task's description to the default one, then unlinks it from the task list
     // (flags bit 0 also frees it).
@@ -740,7 +740,7 @@ void sub_080F26F4(u8 *task, u32 flags)
 }
 
 /* Inserts obj into the task list with priority kind and data, then sets its description (+0x18) to the default task desc. */
-u8 *sub_080F2708(u8 *obj, u8 kind, u8 *data)
+u8 *task_insert_default_desc(u8 *obj, u8 kind, u8 *data)
 {
     task_insert((struct ListNode *)obj, kind, data);
     *(const u8 **)(obj + 0x18) = gDefaultTaskDesc;

@@ -8,10 +8,10 @@ struct Actor;
 
 /* Partner-link actors: links to heroes, spawn of motion children, retarget to the owner's part and side-action states. */
 
-void unknown_code_0806b1d8(struct Actor *obj);
+void actor_slide_to_owner_part(struct Actor *obj);
 void obj_spawn_part_child(struct Actor *obj);
 void jump_obj_pose_active_clear_state(struct Actor *obj);
-void unknown_code_0806b3ba(struct Actor *obj);
+void actor_timed_effect_spawn_slide_child(struct Actor *obj);
 void obj_spawn_child_by_slot(struct Actor *obj);
 void obj_pose_active_move_high(struct Actor *obj);
 void obj_timer_place_sprite_then_wait(struct Actor *obj);

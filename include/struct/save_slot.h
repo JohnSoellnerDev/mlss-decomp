@@ -24,7 +24,7 @@ struct SaveSlotData
     u8 filler1D8[0x6EC - 0x1D8];
 };
 
-/* One save slot in the EEPROM image (gUnk_03000FFC + 0x10 + n * 0x6F8), see code_081233BC.c. */
+/* One save slot in the EEPROM image (gUnk_03000FFC + 0x10 + n * 0x6F8), see menu/party_stats.c. */
 struct SaveSlot
 {
     u8 index; /* slot number 0-2 */

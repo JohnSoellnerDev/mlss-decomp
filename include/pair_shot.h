@@ -1,8 +1,8 @@
 #ifndef GUARD_PAIR_SHOT_H
 #define GUARD_PAIR_SHOT_H
 
-// The linked pair of 0x4025 shots fired at both heroes (countdown_spawn_pair_link, code_08077FB8)
-// and what follows them (spawn_child_4025_adopt, code_08078708).
+// The linked pair of 0x4025 shots fired at both heroes (countdown_spawn_pair_link, actor/link_anim.c)
+// and what follows them (spawn_child_4025_adopt, actor/link_anim.c).
 
 // Which shots fly past their hero, on through the hero's position to the left edge
 // (x = -0x1000). Any other value: both hit.

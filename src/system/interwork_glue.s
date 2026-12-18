@@ -7,24 +7,24 @@
 	.text
 
 @ Enters the multiboot image's ARM entry point.
-	thumb_func_start sub_081DE840
+	thumb_func_start __mb_rom_entry_branch_from_thumb
 	bx pc
 	mov r8, r8
-	func_end sub_081DE840
+	func_end __mb_rom_entry_branch_from_thumb
 
-	arm_func_start sub_081DE844
+	arm_func_start __mb_rom_entry_branch_change_to_arm
 	b mb_rom_entry_branch
-	func_end sub_081DE844
+	func_end __mb_rom_entry_branch_change_to_arm
 
 @ Calls irq_registry_hook (ARM).
-	thumb_func_start sub_081DE848
+	thumb_func_start __irq_registry_hook_from_thumb
 	bx pc
 	mov r8, r8
-	func_end sub_081DE848
+	func_end __irq_registry_hook_from_thumb
 
-	arm_func_start sub_081DE84C
+	arm_func_start __irq_registry_hook_change_to_arm
 	b irq_registry_hook
-	func_end sub_081DE84C
+	func_end __irq_registry_hook_change_to_arm
 
 @ rand_below(n, r): a number below n from the random word r, the high word of the 64-bit
 @ product n * r (umull_high, ARM).
@@ -33,6 +33,6 @@
 	mov r8, r8
 	func_end rand_below
 
-	arm_func_start sub_081DE854
+	arm_func_start __umull_high_change_to_arm
 	b umull_high
-	func_end sub_081DE854
+	func_end __umull_high_change_to_arm

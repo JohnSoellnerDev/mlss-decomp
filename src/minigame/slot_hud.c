@@ -141,7 +141,7 @@ extern const u8 gSlidePartCTimerScript[];
 extern const u8 gSlidePartBTimerScript[];
 
 
-// The slot HUD object (code_081702A4.c's struct SlotObj).
+// The slot HUD object (minigame/slot_puzzle.c's struct SlotObj).
 struct SlideHud
 {
     u8 filler0[0x1C];

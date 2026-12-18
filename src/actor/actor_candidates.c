@@ -1359,7 +1359,7 @@ void set_speed_from_delta(struct Actor *obj, s32 speed)
 
 /* Sets motionSpeed to 4 / divisor in 12-bit fixed point (the same as speed / |delta| below, with
  * speed 4: 0x4000 = 4 << 12), so a divisor of 0x4000 gives motionSpeed 0x1000 = 1.0. */
-void sub_08087FCC(struct Actor *obj, s32 divisor)
+void set_speed_from_divisor(struct Actor *obj, s32 divisor)
 {
     obj->motionSpeed = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, divisor);
 }
@@ -2424,7 +2424,7 @@ void state_stack_fall_step(struct Actor *obj)
     }
 }
 
-/* The battle stats in an actor's part record (see code_0806F354.c), as the damage formula reads them. */
+/* The battle stats in an actor's part record (see actor/wave.c), as the damage formula reads them. */
 struct PartStats
 {
     u8 filler0[0x102];

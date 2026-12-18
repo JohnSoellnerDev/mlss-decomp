@@ -123,7 +123,7 @@ void free_task_state(struct ObjTask *task, u32 kind)
 void cmd_node_stream(u8 *task, u8 *node);
 void slot_pos_offset(u8 *obj, s32 idx, s32 *x, s32 *y, s32 z);
 
-/* Inline copies of slot_countdown and update_slot_bounds (code_080E9020.c): a slot table's
+/* Inline copies of slot_countdown and update_slot_bounds (text/text_window.c): a slot table's
    sprite entries are 0x10 bytes (+0 sprite, +4/+6 base, +8/+0xA offset, +0xC object index,
    +0xD lifetime, +0xE follow, +0xF in use). */
 static inline u8 slot_countdown_inline(u8 **table, u8 idx)

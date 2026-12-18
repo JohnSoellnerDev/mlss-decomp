@@ -695,7 +695,7 @@ u32 sprite_state_chain_d(struct Actor *obj)
 }
 
 /* Step: switches the object to obj_wait_free_then_dfa8, which waits for the object to be free before its next move; returns 1 (step done). */
-u32 sub_080DDE9C(struct Actor *obj)
+u32 step_goto_wait_free_dfa8(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_free_then_dfa8;
     return 1;
@@ -704,14 +704,14 @@ u32 sub_080DDE9C(struct Actor *obj)
 /* Step handler: switch the object to obj_wait_free_then_dfd4, which waits until
  * the world is no longer busy and then runs obj_action_9_pose_mode1_then_e104.
  * Returns 1 so the step runs once. */
-u32 sub_080DDEA8(struct Actor *obj)
+u32 step_goto_wait_free_dfd4(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_free_then_dfd4;
     return 1;
 }
 
 /* Step: switches the object to obj_wait_free_then_e000, which waits for the object to be free before its next move; returns 1 (step done). */
-u32 sub_080DDEB4(struct Actor *obj)
+u32 step_goto_wait_free_e000(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_free_then_e000;
     return 1;

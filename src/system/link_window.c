@@ -446,7 +446,7 @@ void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz)
 }
 
 /* quat_mul_fixed: q = q * p, the Hamilton product of two (x, y, z, w) quaternions in 8.8 fixed point. */
-void sub_0801B684(s32 *q, s32 *p)
+void quat_mul_fixed(s32 *q, s32 *p)
 {
     s32 qx = q[0];
     s32 qy = q[1];
@@ -461,7 +461,7 @@ void sub_0801B684(s32 *q, s32 *p)
 }
 
 /* Fills the four-word record rec with w0..w3 and returns it. */
-u32 *sub_0801B73C(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
+u32 *record4_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
 {
     rec[0] = w0;
     rec[1] = w1;
@@ -471,7 +471,7 @@ u32 *sub_0801B73C(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
 }
 
 /* Zeroes the four words of a 16-byte record. */
-void sub_0801B750(u32 *rec)
+void record4_zero(u32 *rec)
 {
     rec[0] = 0;
     rec[1] = 0;

@@ -124,7 +124,7 @@ u32 obj_unlink_part(struct Actor *obj, struct PartnerObj *partner, u32 mode);
 void obj_pose_active_release_move(struct Actor *obj);
 void actor_return_to_base_steps(struct Actor *obj);
 u32 sprite_state_chain_c(struct Actor *obj);
-u32 sub_080DCCA8(struct Actor *obj);
+u32 step_goto_wait_free_cd90(struct Actor *obj);
 u32 sprite_state_random_chain_b(struct Actor *obj);
 void obj_wait_free_then_move_d(struct Actor *obj);
 void obj_wait_index_pose_update(struct Actor *obj);

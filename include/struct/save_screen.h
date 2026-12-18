@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/save_entry.h"
 
-/* The save menu (code_08128B60.c) as the three helpers below see it. */
+/* The save menu (system/save_game.c) as the three helpers below see it. */
 struct SaveScreen
 {
     u8 unk0;

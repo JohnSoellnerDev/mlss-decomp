@@ -22,7 +22,7 @@ extern const u8 gDropRollTable[];
 extern struct ItemRec gItemTable[];
 void give_reward(u32 item, u32 amount, u32 flag);
 
-/* One hero's record in gParty (Mario, then Luigi), as in code_080E9020. */
+/* One hero's record in gParty (Mario, then Luigi), as in text/text_window.c. */
 struct PartyHero
 {
     u8 filler0[0xE];

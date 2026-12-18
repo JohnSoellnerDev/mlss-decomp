@@ -126,8 +126,8 @@ static inline void menu_obj_release(struct MenuObj *obj)
  * Per-frame update of a three-entry menu. state1D: 0 = choosing, 1 = waiting for the fade-out
  * started by entry 0, 2 = closing and opening the menu object. In state 0, A picks the entry under
  * cursor1C (0: fade out first, 1: open the small screen, 2: open the large screen), SELECT closes the
- * menu, and up/down move the cursor with wrap-around. sub_08115F54 starts a palette fade (mode 4 =
- * fade out) on the fader in child24; sub_obj_running returns 0 once it has finished.
+ * menu, and up/down move the cursor with wrap-around. display_start_fade starts a palette fade (mode 4 =
+ * fade out) on the fader in child24; display_fade_running returns 0 once it has finished.
  */
 void menu_obj_step(struct MenuObj *obj)
 {
@@ -145,7 +145,7 @@ void menu_obj_step(struct MenuObj *obj)
             switch (choice) {
             case 0:
                 obj->state1D = 1;
-                sub_08115F54((struct MenuTable *)obj->child24, 4, 0, 0x10, 0x7FFF, 0xFFFF, choice, choice);
+                display_start_fade((struct MenuTable *)obj->child24, 4, 0, 0x10, 0x7FFF, 0xFFFF, choice, choice);
                 break;
             case 1:
                 menu_obj_release(obj);
@@ -182,7 +182,7 @@ void menu_obj_step(struct MenuObj *obj)
         }
         break;
     case 1:
-        if ((u8)sub_obj_running(obj->child24) == 0) {
+        if ((u8)display_fade_running(obj->child24) == 0) {
             obj->state1D = 2;
         }
         break;
@@ -200,7 +200,7 @@ void owner_method_noop(void)
 
 /* Releases a menu object: points its vtable at gMenuVtable, frees the child task at +0x20 and the
  * child at +0x24 if they exist, then removes the object's own task with the given kind. */
-void sub_081157F4(struct MenuObj *obj, u32 kind)
+void menu_obj_teardown(struct MenuObj *obj, u32 kind)
 {
     obj->vtable = gMenuVtable;
     if (obj->child20 != NULL) {
@@ -214,7 +214,7 @@ void sub_081157F4(struct MenuObj *obj, u32 kind)
 
 /* Sets up a menu object as task `kind` with the menu vtable and cursor at 0, then creates its
    sprite child (task kind 8, vtable gClassDd28, parent = obj) and its fade child (menu_obj_init). */
-struct MenuObj *sub_08115828(struct MenuObj *obj, u8 kind, const void *tag)
+struct MenuObj *menu_obj_init_sprite_fade(struct MenuObj *obj, u8 kind, const void *tag)
 {
     struct MenuObj *sprite;
 
@@ -233,8 +233,8 @@ struct MenuObj *sub_08115828(struct MenuObj *obj, u8 kind, const void *tag)
 }
 
 /* Inserts obj as task `kind` with the sprite class vtable (gClassDd28) and returns it. Unlike
- * sub_08115828, it creates no sprite or fade children. */
-struct MenuObj *sub_081158A0(struct MenuObj *obj, u8 kind, const void *tag)
+ * menu_obj_init_sprite_fade, it creates no sprite or fade children. */
+struct MenuObj *menu_obj_insert_sprite_class(struct MenuObj *obj, u8 kind, const void *tag)
 {
     task_insert((struct ListNode *)obj, kind, (u8 *)tag);
     obj->vtable = gClassDd28;
@@ -508,7 +508,7 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
  * palette shadows (gUnk_02000080: BG rows, gUnk_02000280: OBJ rows) are saved in buf1C first. */
-void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst)
+void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst)
 {
     u8 *flags;
     u16 bgMask;
@@ -1046,7 +1046,7 @@ extern u8 gScreenChildClass[];
 void menu_obj_free(struct MenuTable *menu, u32 taskKind);
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette);
-void sub_08115F54(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
+void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows, s32 extraSrc, s32 extraDst);
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount);
 extern const u8 gScreenChildTag[];
 extern const u8 gScreenChildTaskTag[];
@@ -1081,7 +1081,7 @@ struct ScreenChild
     u8 unk1C;
 };
 
-/* A menu object's palette fade, as obj_draw_tile_rows sees it (the MenuTable of code_081152FC.c). */
+/* A menu object's palette fade, as obj_draw_tile_rows sees it (the MenuTable of scene/link_objects.c). */
 struct PaletteFadeObj
 {
     u8 filler0[0x3C];
@@ -1159,7 +1159,7 @@ void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level,
 
 /* Moves the menu's saved value (unk44) to unk34 and clears unk44. When `fade` is set, toggles the
  * fade: if it's running (unk32 bit 2), it ends with unk48 = 0xFF; otherwise it starts with unk48 = 1. */
-void sub_0811733C(struct MenuTable *obj, u32 fade)
+void display_run_update(struct MenuTable *obj, u32 fade)
 {
     obj->unk34 = obj->unk44;
     obj->unk44 = 0;
@@ -1179,7 +1179,7 @@ void sub_0811733C(struct MenuTable *obj, u32 fade)
 }
 
 /* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. display_pause calls this for the display's menu. */
-void sub_08117380(struct MenuTable *obj)
+void display_save_frame_count(struct MenuTable *obj)
 {
     u16 running = obj->unk34;
 
@@ -1189,7 +1189,7 @@ void sub_08117380(struct MenuTable *obj)
 
 /* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
    inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
-u32 sub_obj_running(struct MenuTable *menu)
+u32 display_fade_running(struct MenuTable *menu)
 {
     if (menu->unk44 != 0)
     {
@@ -1377,7 +1377,7 @@ cursor_done:
     }
     if (gSys.keys[0].pressed & R_BUTTON)
     {
-        sub_08115F54(screen->unk50, 4, 0, 8, 0x7FFF, 0xFFFF, 0, 0);
+        display_start_fade(screen->unk50, 4, 0, 8, 0x7FFF, 0xFFFF, 0, 0);
     }
     if (gSys.keys[0].pressed & B_BUTTON)
     {

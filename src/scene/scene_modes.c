@@ -328,7 +328,7 @@ struct BattlePart
 extern const u8 gTagBtl[];
 
 extern void *gCurObj;
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 extern const u8 gTagSign[];
 extern const u8 gTagOver[];
 extern const u8 gTagLoad[];
@@ -573,7 +573,7 @@ u32 object_mode_check(struct SceneObj *obj)
 
     if (((struct BitsFC16 *)&obj->flagsFC)->mode <= 2)
     {
-        running = sub_obj_running(obj->sub314);
+        running = display_fade_running(obj->sub314);
         if ((u8)running)
             running = 1;
         return running;
@@ -747,7 +747,7 @@ void object_start_kind(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)sub_0800063C; /* queue decompression jobs */
+        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     create_menu_object((s8)obj->state12C >> 2, 0);
 }
 
@@ -776,7 +776,7 @@ void object_start_flag(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)sub_0800063C;
+        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail;
     create_menu_object(-1, 1);
 }
 
@@ -809,7 +809,7 @@ void object_start_sign(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)sub_0800063C; /* queue decompression jobs */
+        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     window = heap_alloc2(0x4C, 0, gTagSign, 0);
     window_create(window, 8, (u8 *)gTagSign, obj->half124);
 }
@@ -844,7 +844,7 @@ void obj_start_scene_mode2(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)sub_0800063C; /* queue decompression jobs */
+        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail; /* queue decompression jobs */
     request = obj->flags12D;
     menu_screen_open((request << 30) >> 31, (request << 28) >> 30);
 }
@@ -979,7 +979,7 @@ void obj_start_battle(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 1;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)sub_0800063C;
+        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail;
     effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));
 }
 
@@ -1798,7 +1798,7 @@ void start_battle_block(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 1;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = (void (*)(void))(u32)sub_0800063C;
+        gUnk_03000C78 = (void (*)(void))(u32)decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
         effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->half2AC));

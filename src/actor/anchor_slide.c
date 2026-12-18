@@ -1229,7 +1229,7 @@ void pose_action0_then_idle(struct Actor *obj)
 }
 
 /* Sets the object's state to action4_effect_then_chain (plays sprite action 4 and effect 0x22DC on the next step); returns 1. */
-u32 unknown_part_steps_08074c8e(struct Actor *obj)
+u32 step_goto_action4_chain(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))(void (*))action4_effect_then_chain;
     return 1;
@@ -1257,7 +1257,7 @@ u32 init_counter_then_next(struct Actor *obj)
 }
 
 /* Step that moves the object on to action2_then_spawn_child. Returns 1 (step done). */
-u32 unknown_part_steps_08074ce4(struct Actor *obj)
+u32 step_goto_action2_spawn(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))(void (*))action2_then_spawn_child;
     return 1;

@@ -412,9 +412,9 @@ static inline u32 sys_lang(void)
     return *((u8 *)&gSys + off);
 }
 
-/* inlined copy of obj_flag78_test (code_0816E57C.c): a stack part is idle (unk78 == 1), neither
+/* inlined copy of obj_flag78_test: a stack part is idle (unk78 == 1), neither
  * spreading apart nor closing */
-/* inlined copies of obj_set_flag88_slot97 / obj_clear_flag88_slot97 (code_0816E57C.c): start or
+/* inlined copies of obj_set_flag88_slot97 / obj_clear_flag88_slot97: start or
  * stop song 0x97 once, flagged in unk88 */
 static inline void flag88_slot97_set(struct PartA *part)
 {
@@ -446,7 +446,7 @@ static inline u32 stack_part_idle(struct ChildPart *part)
 extern const u8 gParticleClass[];
 extern const s8 gPuffBaseTable[];
 
-/* inlined copy of init_vt_08cdec08 (code_0816E57C.c): a falling puff piece of the given kind */
+/* inlined copy of init_vt_08cdec08: a falling puff piece of the given kind */
 static inline struct PuffNode *puff_init(struct PuffNode *puff, u32 kind)
 {
     obj_init_big((struct BigObj *)puff, 6);
@@ -476,7 +476,7 @@ extern const u8 gPairPartClass[];
 extern const u8 gHeapTagPairPart[];
 extern const u8 gHeapTagPairPartB[];
 
-/* inlined copy of init_vt_08cdec38 (code_0816E57C.c): a pair part, frame `frame` of sprite 0x5007 at x */
+/* inlined copy of init_vt_08cdec38: a pair part, frame `frame` of sprite 0x5007 at x */
 static inline struct ChildPart *pair_part_init(struct ChildPart *part, u32 frame, s32 x)
 {
     obj_init_big((struct BigObj *)part, 1);
@@ -1867,7 +1867,7 @@ struct EffectObj *init_vt_08cdec08(struct EffectObj *puff, u32 kind)
 }
 
 /* Returns 1 when the object's state word (unk78) is 1, the idle state of a stack part (see the
-   inlined copy in code_0816CA84.c), else 0. */
+   inlined copy in this file), else 0. */
 u32 obj_flag78_test(struct EffectObj *obj)
 {
     if (obj->unk78 == 1)
@@ -1982,7 +1982,7 @@ void obj_destroy_ec38(struct EffectObj *obj, u32 flags)
 }
 
 /* Sets up a pair part: its class, sprite 0x5007 showing frame, cleared unk6C/unk70, x in unk74
- * and 0x7800 in unk78. Returns part. (pair_part_init in code_0816CA84.c is the same code.) */
+ * and 0x7800 in unk78. Returns part. (pair_part_init in this file is the same code.) */
 struct EffectObj *init_vt_08cdec38(struct EffectObj *part, u32 frame, u32 x)
 {
     obj_init_big((struct BigObj *)part, 1);

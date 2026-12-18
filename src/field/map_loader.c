@@ -2058,7 +2058,7 @@ u8 get_obj_grid_byte(u8 *map, s16 x, s16 y)
 }
 
 /* Reads one track's entry from the two u16 tables at obj+0x4E and obj+0x54 into *outA and *outB. */
-void sub_0805A9C4(u8 *obj, u16 track, u16 *outA, u16 *outB)
+void obj_read_track_entry(u8 *obj, u16 track, u16 *outA, u16 *outB)
 {
     u32 off = track * 2;
     u16 *tableA = (u16 *)(obj + 0x4E);
@@ -2092,7 +2092,7 @@ void stub_nop_destroy_08cddc68(void)
 
 /* Task destructor for the object whose class is gClassDc68: sets its class, frees the block embedded at
  * obj+0x20 (flag 2), then removes the object from task list `kind`. */
-void sub_0805AA20(u8 *obj, u32 kind)
+void map_obj_task_destroy(u8 *obj, u32 kind)
 {
     *(const u8 **)(obj + 0x18) = gClassDc68;
     free_block_if_bit0(obj + 0x20, 2);
@@ -2319,7 +2319,7 @@ copy:
     sys_words()->unk2 = 0x7FFF;
 }
 
-/* The map object's per-layer tilemap widths, in metatiles (struct MapLayers.stride in code_0805970C.c). */
+/* The map object's per-layer tilemap widths, in metatiles (struct MapLayers.stride in this file). */
 struct MapLayerStrides
 {
     u8 filler0[0x2A];
@@ -3043,7 +3043,7 @@ void map_anim2_init(struct MapLoaderObj *obj)
    the first free one of the 16 animation slots (none free: nothing happens). Copies its frames
    (pairs of tile and offset; bit 15 of the offset marks the last) and rewinds the slot. The
    original tests the "can start" bit (flag bit 6) of list[slot], not of list[animId]; the same
-   function is in code_0805C82C (map_anim2_start_0805E018). */
+   function is in this file (map_anim2_start_0805E018). */
 void map_anim2_start_0805BCCC(struct MapLoaderObj *obj, u16 animId)
 {
     u8 slot = 0;

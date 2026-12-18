@@ -134,7 +134,7 @@ void agb_main(void)
   REG_WAITCNT = 0x4014;
   if (RESET_INFO->bootMode == 1)
   {
-    sub_081DE840();
+    __mb_rom_entry_branch_from_thumb();
   }
   REG_SOUNDCNT_L = 0;
   REG_SOUNDCNT_H &= 0xCCFF;
@@ -243,7 +243,7 @@ void agb_main(void)
   for (;;)
   {
     run_tasks();
-    sub_081DE848();
+    __irq_registry_hook_from_thumb();
     frame_update();
   }
 
@@ -869,7 +869,7 @@ void update_key_state(u32 keys, u32 slot)
 }
 
 /* Stops all four DMA channels: clears the enable and repeat bits of each control register (dma[5] is
- * DMAxCNT_H), sets bit 0 of sysFlags while doing it, then calls sub_081DB79C(0xFC). */
+ * DMAxCNT_H), sets bit 0 of sysFlags while doing it, then calls soft_reset(0xFC). */
 void dma_stop_and_reset(void)
 {
     register vu16 *dma asm("r1");
@@ -892,7 +892,7 @@ void dma_stop_and_reset(void)
     dma3[5] = dma3[5] & 0xC5FF;
     dma3[5] = dma3[5] & 0x7FFF;
     (void)dma3[5];
-    sub_081DB79C(0xFC);
+    soft_reset(0xFC);
 }
 
 /* Does nothing: an empty placeholder, purpose not yet known. */
@@ -1432,9 +1432,9 @@ struct LinkState
 extern u32 gUnk_03000C6C;
 extern u8 *gUnk_03000D10;
 extern const u8 decompress_routine[];
-extern const u8 decompress_routine_end[];  /* = sub_0800063C, the end of the routine block */
+extern const u8 decompress_routine_end[];  /* = decompress_routine_tail, the end of the routine block */
 extern const u8 gDefaultTaskDesc[];
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 extern void (*gUnk_03000C84)(const void *src, void *dst);   /* decompress function: the RAM copy of decompress_routine, (src, dst) */
 extern u8 gUnk_03000D08;    /* unpack queue head: the slot the search for a free one starts at */
 extern u8 gUnk_03000C80;    /* number of jobs waiting in the unpack queue */
@@ -1632,10 +1632,10 @@ void set_ramp0_target(u8 level, u8 period)
     }
 }
 
-/* Returns 1 while the sound driver has any track playing (the track mask from sub_0819CB90 is non-zero), else 0. */
+/* Returns 1 while the sound driver has any track playing (the track mask from sound_player0_tracks_on_song is non-zero), else 0. */
 u32 sound_is_playing(u32 kind)
 {
-    s32 trackMask = sub_0819CB90(kind);
+    s32 trackMask = sound_player0_tracks_on_song(kind);
     return ((u32)(-trackMask) | (u32)trackMask) >> 31;
 }
 
@@ -1796,7 +1796,7 @@ void reset_state_0c28(void)
    already waiting, or a full queue, leaves it out. Otherwise the job is decompressed at once. */
 u32 table_register(struct UnpackJob *job)
 {
-    if (gUnk_03000C78 == sub_0800063C)
+    if (gUnk_03000C78 == decompress_routine_tail)
     {
         if (job->state <= UNPACK_PENDING)
         {
@@ -1867,7 +1867,7 @@ u32 read_varlen_plus1(u8 *src)
 }
 
 /* Copies the RAM decompress routine (decompress_routine .. decompress_routine_end) into a heap buffer, makes
-   gUnk_03000C84 point at it, and sets up the unpack queue: gUnk_03000C78 is the queue mode (sub_0800063C),
+   gUnk_03000C84 point at it, and sets up the unpack queue: gUnk_03000C78 is the queue mode (decompress_routine_tail),
    the queue head and job count start at 0. */
 void load_rom_table(void)
 {
@@ -1879,7 +1879,7 @@ void load_rom_table(void)
     if (len < 0)
         len += 3;
     cpu_set(decompress_routine, buf, ((((u32)len) << 9) >> 11) | 0x04000000);
-    gUnk_03000C78 = sub_0800063C;
+    gUnk_03000C78 = decompress_routine_tail;
     gUnk_03000D08 = 0;
     gUnk_03000C80 = 0;
 }

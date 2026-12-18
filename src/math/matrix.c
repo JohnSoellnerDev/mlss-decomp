@@ -741,7 +741,7 @@ void t3d_f_append_node(struct T3dF *f, struct T3dNode *node)
 }
 
 /* Empty callback: does nothing. */
-void sub_08136C38(void)
+void appear_callback_noop(void)
 {
 }
 
@@ -1234,7 +1234,7 @@ void vec3_add_self(struct Vec3 *dst, struct Vec3 *src)
 }
 
 /* Vector add: dst = a + b (componentwise), sets dst's class word, and returns dst. */
-struct Vec3 *sub_08137468(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
+struct Vec3 *vec3_add_to_classed(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     s32 x = a->x + b->x;
     s32 y = a->y + b->y;

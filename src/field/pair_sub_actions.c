@@ -240,7 +240,7 @@ void set_sub_pair_state_b2(struct PairObj *obj)
 }
 
 /* 1 when subA's kind byte (union f344) is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
-u32 sub_0803C454(struct PairObj *pair)
+u32 test_sub_a_kind_1c_15(struct PairObj *pair)
 {
     u32 hit = 0;
     s8 kind = pair->subA->f344.kind;
@@ -253,7 +253,7 @@ u32 sub_0803C454(struct PairObj *pair)
 
 /* Returns 1 while the sub-pair's subA is in state 0x2A or 0x2B (busy). Otherwise clears bits 7 and 8
  * (mask ~0x180) of the pair's halfword at +0x20A and returns 0. */
-u32 sub_0803C47C(struct PairObj *obj)
+u32 wait_sub_a_state_2a_2b(struct PairObj *obj)
 {
     u16 *flags;
     s32 mask = ~0x180;
@@ -266,7 +266,7 @@ u32 sub_0803C47C(struct PairObj *obj)
 
 /* Returns 1 while sub A is in state 0x27 or 0x28 (the pair is busy). Once it has left, clears bits 7 and 8
  * of the pair's half20A flags and returns 0. */
-u32 sub_0803C4B4(struct PairObj *pair)
+u32 wait_sub_a_state_27_28(struct PairObj *pair)
 {
     u16 *flags;
     s32 mask = ~0x180;
@@ -279,7 +279,7 @@ u32 sub_0803C4B4(struct PairObj *pair)
 
 /* 1 while the pair is mid-jump: subA's state is in 0x10-0x18 (B jumps onto A) or
  * 0x1D-0x21 (B jumps over to A's spot), otherwise 0. */
-u32 sub_0803C4EC(struct PairObj *pair)
+u32 is_pair_mid_jump(struct PairObj *pair)
 {
     u16 state = pair->subA->state;
     if ((u16)(state - 0x10) <= 8)
@@ -294,7 +294,7 @@ u32 sub_0803C4EC(struct PairObj *pair)
 }
 
 /* Returns 1 when either sub of the pair has a state above 12, 0 when both are at 12 or below. */
-u32 sub_0803C51C(struct PairObj *pair)
+u32 is_either_sub_above_12(struct PairObj *pair)
 {
     if ((s16)pair->subA->state > 12)
     {

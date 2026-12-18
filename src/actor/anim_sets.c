@@ -803,28 +803,28 @@ void set_anim_04_place_part(struct Actor *obj)
 }
 
 /* Switches the object to the random-animation step (step_random_anim_3_or_5, which picks action 3 or 5); returns 1. */
-s32 unknown_part_steps_08077c80(struct Actor *obj)
+s32 step_goto_random_anim(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))step_random_anim_3_or_5;
     return 1;
 }
 
 /* Arms the state that plays animation 0xD and places its effect (set_anim_0d_place_part); returns 1 (done). */
-s32 sub_08077C8C(struct Actor *obj)
+s32 step_goto_anim_0d(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))set_anim_0d_place_part;
     return 1;
 }
 
 /* Part step: hands the object to step_remove_children_then_idle (releases its children) and reports the step done (1). */
-s32 sub_08077C98(struct Actor *obj)
+s32 step_goto_remove_children(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))step_remove_children_then_idle;
     return 1;
 }
 
 /* Moves the object on to set_anim_0a_next (which plays sprite action 0xA); returns 1. */
-s32 sub_08077CA4(struct Actor *obj)
+s32 step_goto_anim_0a(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))set_anim_0a_next;
     return 1;

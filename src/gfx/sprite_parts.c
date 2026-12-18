@@ -27,7 +27,7 @@ extern u8 gHeapTagSpriteBuffers[];
 
 /* The ends of the three routine blocks setup_sprite_buffers copies. Each is the address of the
    next routine, but the original loads it from a literal pool entry of its own, so it was a
-   symbol of its own (as SERIAL_ROUTINE_B_END in code_0801ABFC.c). Spelled from symbols the
+   symbol of its own (as SERIAL_ROUTINE_B_END in system/agb_main.c). Spelled from symbols the
    function doesn't otherwise use (so the compiler neither merges nor folds them) until
    config/symbols.txt gets dup= names for them. */
 #define SPRITE_PASS_HOOK_END (serial_routine_a - 0xD4) /* = sprite_emit_hook, 0x080008B8 */
@@ -77,7 +77,7 @@ void setup_sprite_buffers(u8 mask)
 }
 
 extern void (*gUnk_03000C84)(const void *src, void *dst); /* the RAM copy of the decompressor */
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 
 /* RecObj's flag bytes and the 9-bit length at +0x28 as bits at their own offsets */
 struct RecObjBits
@@ -140,7 +140,7 @@ void obj_load_record(struct RecObj *obj, u32 id, s32 cell, void (*cb)(void *, s3
             decode_e400(src, tab);
         if (obj->data50 != NULL)
         {
-            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnk_03000C78 != sub_0800063C))
+            if (*obj->ptr48 == 1 && ((obj->flags29 & 0x20) || gUnk_03000C78 != decompress_routine_tail))
             {
                 s32 size;
                 s32 n;

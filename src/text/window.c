@@ -196,13 +196,13 @@ void window_state_step(struct MapWindow *window)
         }
         sys = &gSys;
         sys->palMask = -1; /* reload every palette */
-        sub_08115F54((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade((struct MenuTable *)window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         *(u16 *)0x02000000 = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON
                            | DISPCNT_OBJ_1D_MAP;
         ((struct WinHead *)window)->state = 3;
         break;
     case 3:
-        if ((u8)sub_obj_running((struct MenuTable *)window->fader) == 0) /* faded in */
+        if ((u8)display_fade_running((struct MenuTable *)window->fader) == 0) /* faded in */
         {
             ((struct WinHead *)window)->state = 4;
         }
@@ -210,7 +210,7 @@ void window_state_step(struct MapWindow *window)
     case 4:
         if (gSys.keys[0].pressed & B_BUTTON)
         {
-            sub_08115F54((struct MenuTable *)window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade((struct MenuTable *)window->fader, 4, 0, 0x10, 0xFFFF, 0xFFFF, 0, 0);
             set_slot_value(0x61, -1);
             ((struct WinHead *)window)->state = 5;
         }
@@ -225,7 +225,7 @@ void window_state_step(struct MapWindow *window)
         scene_update_sprites((u8 *)window);
         break;
     case 5:
-        if ((u8)sub_obj_running((struct MenuTable *)window->fader) != 0) /* still fading out */
+        if ((u8)display_fade_running((struct MenuTable *)window->fader) != 0) /* still fading out */
         {
             break;
         }

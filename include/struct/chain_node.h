@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* One link of a chain (0x28 bytes): sub_080E48C0 moves the active ones and keeps neighbours
+/* One link of a chain (0x28 bytes): chain_links_step moves the active ones and keeps neighbours
  *    within `len` of each other. Positions and velocities are 24.8 fixed point. */
 struct ChainNode
 {

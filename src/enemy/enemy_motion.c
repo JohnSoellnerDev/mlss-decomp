@@ -1187,7 +1187,7 @@ void tick_fire_indirect(void)
 }
 
 /* Empty hook: does nothing. Nothing else in the project calls it by name. */
-void sub_08139F08(void)
+void enemy_motion_noop(void)
 {
 }
 
@@ -3014,7 +3014,7 @@ void set_z_motion(struct Obj *obj, s32 zVel, s32 zRest)
 
 /* Moves the object one step along its velocity (vx, vy) while steps are left. Returns 1 while steps
  * remain after this one, 0 once the move is done (or there were none). */
-u32 sub_0813C27C(struct Obj *obj)
+u32 obj_step_along_velocity(struct Obj *obj)
 {
     u32 moving;
     if (obj->steps == 0)
@@ -3480,7 +3480,7 @@ void vec3_cross_0813cc90(s32 *vecA, s32 *vecB, s32 *out)
 }
 
 /* Dot product of two 3-component vectors (x, y, z), each component in s32. */
-s32 sub_0813CCC4(s32 *vecA, s32 *vecB)
+s32 vec3_dot_arrays(s32 *vecA, s32 *vecB)
 {
     return vecA[0] * vecB[0] + vecA[1] * vecB[1] + vecA[2] * vecB[2];
 }
@@ -3492,7 +3492,7 @@ s32 vec2_dot(s32 *vecA, s32 *vecB)
 }
 
 /* Multiplies the three s32 components at src by scale and stores them at dst (dst may be src). */
-void sub_0813CCF8(s32 *src, s32 scale, s32 *dst)
+void vec3_scale_store(s32 *src, s32 scale, s32 *dst)
 {
     dst[0] = src[0] * scale;
     dst[1] = src[1] * scale;

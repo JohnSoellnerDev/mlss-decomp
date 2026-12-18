@@ -1025,13 +1025,13 @@ void obj_state_tick(struct FollowObj *obj, struct FollowObj *sub)
     case 8:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
         if (sub->unk33E != -1 && (obj->subs[sub->unk33E]->unk20E & 0x38) == 0x20)
-            sub_08034710((struct PairObj *)obj, (struct PairSub *)sub);
+            pair_switch_active_part((struct PairObj *)obj, (struct PairSub *)sub);
         else
-            sub_08033BAC((struct PairObj *)obj, (struct PairSub *)sub);
+            pair_sub_jump_state_3e((struct PairObj *)obj, (struct PairSub *)sub);
         break;
     case 10:
         sub->unk239 = sub->ptr294->unk20 = obj->flagsFB >> 3;
-        sub_08034884((struct PairObj *)obj, (struct PairSub *)sub);
+        pair_part_start_move((struct PairObj *)obj, (struct PairSub *)sub);
         break;
     case 13:
         reset_slot_50((struct SceneObj *)obj);
@@ -1750,20 +1750,20 @@ void entity_update_obj_update_stage(struct SceneObj *obj, u32 active)
                     if (stageMode == 4)
                         pair_start_state_2e((struct PairObj *)obj);
                     else if (stageMode == 8)
-                        sub_08035BAC((struct PairObj *)obj);
+                        pair_b_jump_to_a_65((struct PairObj *)obj);
                     else
                         pair_start_state_10((struct PairObj *)obj);
                     break;
                 case 3:
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
                     if ((obj->flags246 & 0x1C) == 0xC)
-                        sub_08033E44((struct PairObj *)obj);
+                        pair_b_jump_onto_a_40((struct PairObj *)obj);
                     else
                         pair_start_state_1d((struct PairObj *)obj);
                     break;
                 case 7:
                     obj->subB->unk239 = ((struct SubSprite294 *)obj->subB->unk294)->level20 = ((u8 *)&obj->unkFA)[1] >> 3;
-                    sub_08034A70((struct PairObj *)obj);
+                    pair_b_jump_onto_a_51((struct PairObj *)obj);
                     break;
                 }
             }
@@ -1848,11 +1848,11 @@ void dispatch_sub_state(struct SceneObj *obj)
             {
                 if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x207))
                 {
-                    sub_08035988((struct PairObj *)obj);
+                    pair_ab_jump_start((struct PairObj *)obj);
                     break;
                 }
             }
-            sub_0803908C((struct PairObj *)obj);
+            pair_state_80_start((struct PairObj *)obj);
         }
         else if (pair_mode == 4)
             pair_start_state_37((struct PairObj *)obj);
@@ -1868,16 +1868,16 @@ void dispatch_sub_state(struct SceneObj *obj)
             if (obj->subB->unk54 == 0)
             {
                 if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x20A))
-                    sub_08036E28((struct PairObj *)obj);
+                    pair_begin_state_6c((struct PairObj *)obj);
                 else
-                    sub_08039A14((struct PairObj *)obj);
+                    pair_state_90_start((struct PairObj *)obj);
             }
             else
             {
                 if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x20B))
-                    sub_08038154((struct PairObj *)obj);
+                    pair_state_77_start((struct PairObj *)obj);
                 else
-                    sub_08039B70((struct PairObj *)obj);
+                    pair_start_linked_parts((struct PairObj *)obj);
             }
         }
         else if (pair_mode == 8)

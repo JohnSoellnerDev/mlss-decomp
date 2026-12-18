@@ -5,7 +5,7 @@
 
 struct Enemy;
 
-/* A script owner (struct Owner in code_080FB4E0.c): the object list, the slot table of the
+/* A script owner (struct Owner in scene/script_owner.c): the object list, the slot table of the
  * text box's sprites (aux), the script state and the text entry. */
 struct Owner
 {
@@ -16,7 +16,7 @@ struct Owner
     s16 timer;
     s16 posX;
     struct ObjList *list;
-    u32 type; /* gOwnerTypeCreateDestroy while it is set up (code_080FB4E0.c) */
+    u32 type; /* gOwnerTypeCreateDestroy while it is set up (scene/script_owner.c) */
     u8 unk1C[4]; /* handed to tick_obj_timer, which ignores it */
     u32 aux;
     struct OwnerState *unk24;

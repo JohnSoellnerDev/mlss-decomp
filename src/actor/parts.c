@@ -176,7 +176,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
 
 
 
-/* State of the shot thrown at the owner's part (set up in code_08064310.c): spins its sprite (pose
+/* State of the shot thrown at the owner's part (set up in actor/chain.c): spins its sprite (pose
  * unkC += 0x400) and flies along an arc, timer frames in. X and Y go linearly from the start
  * (dx, dy) by the span paramA4/paramA8 over paramA0 frames; the height is the parabola
  * param9C * (timer - paramA0 / 2)^2 on top of the start height plus 0x40 pixels. Released once the
@@ -561,7 +561,7 @@ extern const u8 gTagBtsl[];
 /* Starts the object's animation like obj_alloc_anim: a new anim record (gUnk_03000E18) with five points,
  * the base position and four points offset from the owner's part target along gUnk_083BA0B0, at speed
  * 0x300. The object then polls it in obj_poll_buffer_or_free. */
-void unknown_code_08065044(struct Actor *obj)
+void obj_setup_point_buffer(struct Actor *obj)
 {
     s32 i;
 
@@ -1058,14 +1058,14 @@ void obj_no_sprite_idle_b(struct Actor *obj)
 }
 
 /* Part step: hands the object over to obj_wait_ready_action2_c and reports 1 (done). */
-s32 unknown_part_steps_08065b34(struct Actor *obj)
+s32 obj_part_step_wait_ready_c(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_ready_action2_c;
     return 1;
 }
 
 /* Part step: hands a gliding object to glide_obj_wait_ready_action2 and reports the step done (1). */
-s32 sub_08065B40(struct Actor *obj)
+s32 glide_obj_part_step_wait_ready(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))glide_obj_wait_ready_action2;
     return 1;

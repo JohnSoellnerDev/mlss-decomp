@@ -5,7 +5,7 @@
 
 struct Owner;
 
-/* gWorkBuf: the status icons of the result screen (World.statusCount of them), as in code_08102934.c */
+/* gWorkBuf: the status icons of the result screen (World.statusCount of them), as in menu/result_screen.c */
 struct Work
 {
     u8 filler0[0x8E4A - 0x0];

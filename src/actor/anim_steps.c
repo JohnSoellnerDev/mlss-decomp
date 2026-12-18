@@ -2085,7 +2085,7 @@ u32 sprite_state_chain_c(struct Actor *obj)
 
 /* Step: switches the object to obj_wait_free_then_cd90, which waits until no state is busy before
  * it moves to the owner's x32 slot. Returns 1. */
-u32 sub_080DCCA8(struct Actor *obj)
+u32 step_goto_wait_free_cd90(struct Actor *obj)
 {
     obj->state = (void (*)(struct Actor *))obj_wait_free_then_cd90;
     return 1;

@@ -197,7 +197,7 @@ void copy_map_rects(void *obj, u32 arg);
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
    of 6-bit set i / 3. The three sets lie just before the open0-2/done0-2 sets of PartyHero
-   (code_0807ED70.c), which use the same index layout. */
+   (gfx/sprite_objects.c), which use the same index layout. */
 u32 set_obj_flag(void *ctx, void *unused, u32 *args)
 {
   struct
@@ -1489,7 +1489,7 @@ u32 draw_text_item_raw(void *ctx, void *obj, void *unused, struct TextItemRec *r
 }
 
 /* Draws one text item from its record with the draw flags already stored in it (draw_text_item_raw repacks the style word instead). */
-u32 unknown_thumb_080eb9e0(void *ctx, void *holder, void *unused, struct TextItemRec *rec)
+u32 text_item_draw_stored_flags(void *ctx, void *holder, void *unused, struct TextItemRec *rec)
 {
     draw_text_prim(holder, rec->byte0, rec->half4, rec->half8, (u8)(rec->wordC >> 8), (u8)rec->wordC, rec->half10, rec->half14, rec->byte18, (u8 **)rec->word1C);
     return 1;
@@ -1662,7 +1662,7 @@ void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *
     }
 }
 
-/* gEffectState + 0x544..0x55A as step_effect_slot uses them (struct EffectKeyState in code_080EDB40.c) */
+/* gEffectState + 0x544..0x55A as step_effect_slot uses them (struct EffectKeyState in script/entity_cmds.c) */
 struct EffectSlotState
 {
     u8 filler0[0x544];

@@ -148,7 +148,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
     }
 }
 
-void sub_08039A14(struct PairObj *obj)
+void pair_state_90_start(struct PairObj *obj)
 {
     struct PairPart **pa;
     struct PairPart **pb;
@@ -208,7 +208,7 @@ void sub_08039A14(struct PairObj *obj)
    starts: both show frame 0x11 and the same state, get the same flags, the right part
    gets its aux sprite, flags208 bit 0 is cleared, both parts get their object
    ids (0x1034 left, 0x1040 right), and slot 0x87 is set to -1. */
-void sub_08039B70(struct PairObj *obj)
+void pair_start_linked_parts(struct PairObj *obj)
 {
     struct PairPart **left;
     struct PairPart **right;

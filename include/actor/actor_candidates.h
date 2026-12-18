@@ -58,7 +58,7 @@ void set_progress(struct Actor *obj, s32 progress);
 u32 tick_progress(struct Actor *obj);
 u32 progress_is_zero(struct Actor *obj);
 void set_speed_from_delta(struct Actor *obj, s32 speed);
-void sub_08087FCC(struct Actor *obj, s32 divisor);
+void set_speed_from_divisor(struct Actor *obj, s32 divisor);
 u8 advance_height(struct Actor *obj);
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight);
 u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v);

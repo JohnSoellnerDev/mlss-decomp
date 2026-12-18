@@ -66,10 +66,10 @@ void *member_panel_draw(struct StatusView *view, void *oam);
 void status_view_redraw(struct StatusView *view);
 void window_state_update(struct StatusView *view);
 void status_screen_update(struct StatusCtx *ctx);
-u8 sub_0812B634(struct SaveScreen *obj);
-void sub_0812B658(struct SaveScreen *obj, u16 colour);
-void sub_0812B68C(struct SaveScreen *obj);
+u8 save_menu_fade_poll(struct SaveScreen *obj);
+void save_menu_fade_out(struct SaveScreen *obj, u16 colour);
+void save_menu_fade_in(struct SaveScreen *obj);
 void *draw_two_values_dispatch(struct StatusView *view, void *oam);
-void *sub_0812B730(void *obj, u8 kind, u8 *data);
+void *save_menu_task_insert(void *obj, u8 kind, u8 *data);
 
 #endif /* GUARD_SYSTEM_SAVE_GAME_H */

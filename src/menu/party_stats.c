@@ -35,7 +35,7 @@
 struct TweenEntry
 {
     struct SpriteObj *sprite;
-    // 0x04-0x13: copy of the sprite's drawing state (unknown_thumb_08121e42)
+    // 0x04-0x13: copy of the sprite's drawing state (tween_save_sprite_state)
     u16 savedX;
     u16 savedY;
     u16 savedAttr2; // tile | (palette + 1) << 12
@@ -438,7 +438,7 @@ u8 tween_step(struct ScreenView *screen, u8 index)
 
 // Copies the drawing state of each of the screen's 12 tweens' sprites (position,
 // tile and palette, flag bits) into the tween's saved fields.
-void unknown_thumb_08121e42(struct ScreenView *screen)
+void tween_save_sprite_state(struct ScreenView *screen)
 {
     s32 i;
     u8 bits;
@@ -697,7 +697,7 @@ void screen_view_update(struct ViewOwner *owner)
 
 /* Fills the w x h block of tiles at (x, y) of a 64-byte-wide tilemap, in pixels /8. With mode 0 every
  * cell gets 0; otherwise the cells get start, start+1, ... in row order. */
-void unknown_thumb_081225d0(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
+void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
 {
     u16 i;
     u16 j;
@@ -725,8 +725,8 @@ void unknown_thumb_081225d0(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, 
     }
 }
 
-/* Returns the 4bpp tile number (0-1023, 32 bytes each) of VRAM address addr, relative to the char base block that BG0CNT selects. Same as vram_tile_index in code_08128B60.c. */
-u32 sub_08122654(u32 unused, u32 addr)
+/* Returns the 4bpp tile number (0-1023, 32 bytes each) of VRAM address addr, relative to the char base block that BG0CNT selects. Same as vram_tile_index in system/save_game.c. */
+u32 vram_addr_to_tile_num(u32 unused, u32 addr)
 {
     return ((addr - ((gUnk_02000008 & 0xC) << 12)) << 17) >> 22;
 }
@@ -775,7 +775,7 @@ void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId)
 }
 
 /* Returns 1 when the unpack queue is empty (gUnk_03000C80 is the number of jobs waiting in it), else 0. */
-u32 unknown_thumb_08122714(void)
+u32 unpack_queue_empty(void)
 {
     if (gUnk_03000C80[0] == 0)
     {
@@ -785,18 +785,18 @@ u32 unknown_thumb_08122714(void)
 }
 
 /* Gives stats tween `index` a sprite for resource id `resourceId` (bits 12-15: bank + 1, bits 0-11: entry). */
-void sub_08122730(struct StatsCtx *stats, u8 index, s32 resourceId)
+void stats_tween_create_sprite(struct StatsCtx *stats, u8 index, s32 resourceId)
 {
     stats->tweens[index].sprite = (struct SpriteObj *)create_obj_de4((resourceId >> 12) - 1, resourceId, 1, -1, -1, -1, -1);
 }
 
 /* Checks the palette fade that start_sub_obj started (flag156). Returns 1 while
- * sub_obj_running still reports it busy; once it has finished, clears flag156 and returns 0. */
-u8 sub_08122768(struct StatsCtx *ctx)
+ * display_fade_running still reports it busy; once it has finished, clears flag156 and returns 0. */
+u8 stats_sub_obj_busy(struct StatsCtx *ctx)
 {
     u32 busy;
 
-    if ((u8)sub_obj_running(ctx->sub20) != 0)
+    if ((u8)display_fade_running(ctx->sub20) != 0)
     {
         busy = 1;
     }
@@ -812,7 +812,7 @@ u8 sub_08122768(struct StatsCtx *ctx)
  * BG and OBJ rows (mode 4 = PALETTE_FADE_OUT), and marks the context as running (flag156). */
 void start_sub_obj(struct StatsCtx *ctx)
 {
-    sub_08115F54(ctx->sub20, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(ctx->sub20, 4 /* PALETTE_FADE_OUT */, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     ctx->flag156 = 1;
 }
 
@@ -824,7 +824,7 @@ void start_sub_obj_display(struct StatsCtx *ctx)
     u32 paletteReloadOff = 0x884;
 
     *(s32 *)(((u8 *)&gSys) + paletteReloadOff) = -1;
-    sub_08115F54(ctx->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(ctx->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(vu16 *)0x02000000 = ctx->displayShadow17E;
     ctx->flag156 = 1;
 }
@@ -832,7 +832,7 @@ void start_sub_obj_display(struct StatsCtx *ctx)
 /* Sets one entry of the window-V shadow (gUnk_02000044, 16-bit per scanline index) from a signed value.
  * Zero or negative stores the magnitude alone; positive packs the window edges as (0xA0 - magnitude) on top
  * and 0xA0 (the bottom of the 160-line screen) below. */
-void unknown_thumb_08122818(void *unused, s16 value, u8 index)
+void window_v_shadow_set(void *unused, s16 value, u8 index)
 {
     s32 absValue = value;
     u16 magnitude;
@@ -878,7 +878,7 @@ void window_irq_callback(void)
 }
 
 /* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */
-struct WindowObj *sub_081228E4(struct WindowObj *window, u8 kind, u8 *data)
+struct WindowObj *window_child_init(struct WindowObj *window, u8 kind, u8 *data)
 {
     task_insert((struct ListNode *)window, kind, data);
     window->cls18 = gWindowChildClass;

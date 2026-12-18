@@ -174,7 +174,7 @@ void pair_sub_load_record(struct PairObj *owner, struct PairSub *unit)
     }
 }
 
-/* Makes one brother of the pair jump (state 0x3E, like sub_08033BAC without the block check):
+/* Makes one brother of the pair jump (state 0x3E, like pair_sub_jump_state_3e without the block check):
    stops the pair's movement, sets flags210 bits 1-2 and flags351 bit 6, clears field23B and
    mode352 bit 6, puts stateWord214 in mode 4, takes object id 0x1044 (the jump) with sprite mode 1
    and plays sound 0x38. */

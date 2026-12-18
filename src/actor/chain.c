@@ -353,7 +353,7 @@ u32 obj_check_target_slot(struct Actor *obj)
 
 /* Random wait step: param9C is 0 when the owner's part has no slot (slot -1), 1 otherwise. paramA0 gets a
    random 2 or 3, and the object waits for the ready action 2 state. */
-u32 unknown_code_0806355c(struct Actor *obj)
+u32 step_random_wait_ready(struct Actor *obj)
 {
     if ((obj->owner)->part->slot == -1)
     {
@@ -931,7 +931,7 @@ void obj_index_action5(struct Actor *obj)
 
 /* Step handler: sets the object's param9C wait mode to 1 and switches it to the ready-wait state
  * (obj_wait_ready_action3). Returns 1 (step done). */
-u32 unknown_part_steps_08064288(struct Actor *obj)
+u32 step_wait_mode1_action3(struct Actor *obj)
 {
     obj->param9C = 1;
     obj->state = (void (*)(struct Actor *))obj_wait_ready_action3;
@@ -939,7 +939,7 @@ u32 unknown_part_steps_08064288(struct Actor *obj)
 }
 
 /* Sets the object's wait mode (param9C) to 0 and moves it on to obj_wait_ready_action3. Returns 1 (step done). */
-u32 sub_0806429C(struct Actor *obj)
+u32 step_wait_mode0_action3(struct Actor *obj)
 {
     obj->param9C = 0;
     obj->state = (void (*)(struct Actor *))obj_wait_ready_action3;

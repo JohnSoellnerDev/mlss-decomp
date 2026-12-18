@@ -157,7 +157,7 @@ struct AnimPoseFlags
     u8 rest : 5;
 };
 
-// One of the rope's 15 points (as in code_08167E7C.c).
+// One of the rope's 15 points (as in minigame/jump_rope.c).
 struct AvgSample { s32 v; s32 pad[2]; };
 
 struct BgReqWin
@@ -276,7 +276,7 @@ struct Block24
     u8 bytes[24];
 };
 
-/* Screen shake in gEffectState (see code_080EF3BC.c): the offset swings between -amp and +amp. */
+/* Screen shake in gEffectState (see effect/effect_state.c): the offset swings between -amp and +amp. */
 struct BobbingState
 {
     u8 filler0[0x55D];
@@ -989,7 +989,7 @@ struct RowEntry
     u8 filler12[0x2];
 };
 
-/* A bro's place in a save slot's field state (as in code_08025650.c) */
+/* A bro's place in a save slot's field state (as in scene/entity_update.c) */
 struct SaveBro
 {
     u16 room;
@@ -1273,7 +1273,7 @@ struct SysDisplay
     u16 dispcnt;
 };
 
-/* gSys[0x888]: bits 1-2 select the language set (see code_080554E4.c) */
+/* gSys[0x888]: bits 1-2 select the language set (see scene/scene_overlay.c) */
 struct SysFlags888View
 {
     u8 filler0[0x888];

@@ -69,7 +69,7 @@ struct Bits0
  * (unk0 and unk2 bits 14-15) through the w and h tables. A point outside the screen, with the
  * part's half-size margin, sets obj->unk6 = 1 and leaves the position alone. Otherwise the 9-bit x
  * goes into unk2 and the 8-bit y into unk0, keeping the other bits of both. */
-void unknown_code_08084032(struct PartObj *obj, s32 x, s32 y)
+void part_set_screen_position(struct PartObj *obj, s32 x, s32 y)
 {
     s32 w;
     s32 h;
@@ -434,7 +434,7 @@ s32 to_bcd(s32 value)
 /* Writes `value` (not negative) in decimal, most significant digit first: calls
    put_digit(position, digit, arg) for each digit, position counting down to 0 for the ones
    digit. Returns the number of digits. */
-s32 unknown_code_08084840(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
+s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
 {
     s32 count = 1;
     s32 place = 10;
@@ -473,7 +473,7 @@ void sprite_set_camera_offset(struct PartObj *obj, s32 x, s32 y, s32 h)
     pos[1] = y;
     pos[2] = h;
     offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
-    unknown_code_08084032(obj, pos[0], pos[1]);
+    part_set_screen_position(obj, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
     obj->unk8 = packedH;
     obj->unk4 = (obj->unk4 & 0xF3FF) | ((packedH >> 30) << 10);

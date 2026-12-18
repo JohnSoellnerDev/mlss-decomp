@@ -301,7 +301,7 @@ void actor_announce_then_act(struct Actor *obj)
 
 /* Mode 1 init: sets the paramA8 flag (obj_spawn_child_412b checks it to pick the
  * set_slot_value branch) and hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
-u32 unknown_part_steps_080691a8(struct Actor *obj)
+u32 actor_init_mode1(struct Actor *obj)
 {
     obj->paramA8 = 1;
     obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_spawn_child_412b;
@@ -868,7 +868,7 @@ void actor_wait_index_action4(struct Actor *obj)
 }
 
 /* Sets dx to 1 (the flag actor_init_pose_wait clears) and moves the actor on to actor_wait_ready_then_fly. Returns 1. */
-u32 unknown_part_steps_08069c48(struct Actor *obj)
+u32 actor_set_dx1_wait_fly(struct Actor *obj)
 {
     obj->dx = 1;
     obj->state = (void (*)(struct Actor *))actor_wait_ready_then_fly;

@@ -236,7 +236,7 @@ extern u32 gUnk_03000D48;
 extern u32 gUnk_03000D4C;
 /* Bit i set: sprite-command handler i (gUnk_03000D58[i]) has been loaded into its own heap block. */
 /* SPRITE_CMD_HANDLER_COUNT sprite-command handlers, Thumb addresses (block + 1), called by
- * the sprite script interpreter in code_0801D358. */
+ * the sprite script interpreter in gfx/line_draw.c. */
 
 #define SPRITE_CMD_HANDLER_COUNT 6
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */

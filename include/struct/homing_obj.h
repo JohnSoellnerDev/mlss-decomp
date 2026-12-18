@@ -4,7 +4,7 @@
 #include "global.h"
 
 /* An enemy that bobs in place, then flies at hero A once it is close (obj_behavior_e1e0, like
- *    obj_cmd_seek_char in code_0815CA80.c); caught in the light it is stunned, then knocked away. */
+ *    obj_cmd_seek_char in scene/transition_scene.c); caught in the light it is stunned, then knocked away. */
 struct HomingObj
 {
     u8 filler0[0x4 - 0x0];

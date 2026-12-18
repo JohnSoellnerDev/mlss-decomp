@@ -823,13 +823,13 @@ struct PoolEntry
 struct TransScene
 {
     u8 filler0[0x1C - 0x0];
-    u8 tileBufs[3][2084]; /* tile buffer sets (code_081612F0 TileObj) */
+    u8 tileBufs[3][2084]; /* tile buffer sets (effect/effect_scene.c TileObj) */
     s32 bg1OffsetX; /* BG1 offset added to the camera scroll, 24.8 fixed point */
     s32 bg1OffsetY;
     s32 bg3OffsetX; /* BG3 offset; BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
     void *objects[256];
-    struct TransChar *heroA; /* the lead character (code_0815CA80 LEAD_CHAR) */
+    struct TransChar *heroA; /* the lead character (LEAD_CHAR) */
     struct TransChar *heroB; /* the second character */
     s16 unk1CA0; /* speed passed to every object's update */
     u8 filler1CA2[0x1CA4 - 0x1CA2];
@@ -5127,7 +5127,7 @@ void clear_child_u16_0c(struct TransObj *obj)
 
 /* Sets the object's horizontal speed from the current level's entry in gSceneLayerSetupTable (unk1C),
  * 0x64 less when filler25 is set, then moves the object to state 2. */
-void sub_081602FC(struct TransObj *obj)
+void trans_obj_set_speed_from_level(struct TransObj *obj)
 {
     s32 speed;
 
@@ -5268,7 +5268,7 @@ struct SceneObj *pool_find_kind1_2(struct GameState *game, s32 kind)
 
 /* Spawns an object of the kind described by spec in the first free slot of the game's object pool
    (objects, 0x100 entries), stores it there and returns it. */
-void *sub_081604EC(struct GameState *game, u8 *spec)
+void *pool_spawn_by_kind(struct GameState *game, u8 *spec)
 {
     s32 i;
     s32 slot;
@@ -5593,38 +5593,38 @@ void obj_reset(struct TransObj *obj, u32 flags)
     }
 }
 
-/* Clears bit 1 (0x2) of the object's flags2E. sub_08160990 sets the same bit. */
+/* Clears bit 1 (0x2) of the object's flags2E. obj_bit2e_set sets the same bit. */
 void obj_bit2e_ops(struct TransObj *obj)
 {
     obj->flags2E &= 0xFD;
 }
 
-/* Sets bit 1 (0x2) of the object's flags2E. obj_bit2e_ops clears it, sub_0816099C reads it. */
-void sub_08160990(struct TransObj *obj)
+/* Sets bit 1 (0x2) of the object's flags2E. obj_bit2e_ops clears it, obj_bit2e_test reads it. */
+void obj_bit2e_set(struct TransObj *obj)
 {
     obj->flags2E |= 2;
 }
 
-/* Returns the object's flags2E bit 1 (0x2), which sub_08160990 sets and obj_bit2e_ops clears. */
-u8 sub_0816099C(struct TransObj *obj)
+/* Returns the object's flags2E bit 1 (0x2), which obj_bit2e_set sets and obj_bit2e_ops clears. */
+u8 obj_bit2e_test(struct TransObj *obj)
 {
     return obj->flags2E & 2;
 }
 
-/* Clears bit 0 (0x1) of the object's flags2E (the "near the screen" flag). sub_081609B8 sets it, sub_081609C4 reads it. */
-void sub_081609AC(struct TransObj *obj)
+/* Clears bit 0 (0x1) of the object's flags2E (the "near the screen" flag). obj_near_flag_set sets it, obj_near_flag_test reads it. */
+void obj_near_flag_clear(struct TransObj *obj)
 {
     obj->flags2E &= 0xFE;
 }
 
-/* Sets bit 0 (near the screen) of the object's flags2E. sub_081609AC clears it, sub_081609C4 reads it. */
-void sub_081609B8(struct TransObj *obj)
+/* Sets bit 0 (near the screen) of the object's flags2E. obj_near_flag_clear clears it, obj_near_flag_test reads it. */
+void obj_near_flag_set(struct TransObj *obj)
 {
     obj->flags2E |= 1;
 }
 
-/* Returns bit 0 (0x1) of the object's flags2E: set while the object is near the screen (sub_081609B8 sets it, sub_081609AC clears it). */
-u32 sub_081609C4(struct TransObj *obj)
+/* Returns bit 0 (0x1) of the object's flags2E: set while the object is near the screen (obj_near_flag_set sets it, obj_near_flag_clear clears it). */
+u32 obj_near_flag_test(struct TransObj *obj)
 {
     return obj->flags2E & 1;
 }

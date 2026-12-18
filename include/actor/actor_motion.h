@@ -9,12 +9,12 @@ struct MotionObj;
 /* Actor jump solver, straight-line motion and glide steps, and the contact-face test between hit boxes. */
 
 s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, s32 startH, s32 airTime, s32 gravity, s32 damping, s32 *extra);
-s32 unknown_code_08085f6c(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed, s32 damp, s32 *outLandFrame);
-s32 sub_080861A4(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed);
+s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, s32 dH, s32 peak, s32 speed, s32 damp, s32 *outLandFrame);
+s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed);
 u8 motion_step(struct MotionObj *m);
 void start_motion(struct MotionObj *m);
-u32 unknown_code_0808645c(u8 *obj);
-void sub_080865F8(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH);
+u32 glide_step_to_base(u8 *obj);
+void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH);
 s32 contact_face(struct Actor *self, struct Actor *other);
 
 #endif /* GUARD_ACTOR_ACTOR_MOTION_H */

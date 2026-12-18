@@ -4,9 +4,9 @@
 /* libgcc2.c: __pure_virtual, called through an empty vtable slot; ends in the terminate
    handler. */
 
-void call_global_handler(void);
+void __terminate(void);
 
-void sub_081DBCE0(void)
+void __pure_virtual(void)
 {
-    call_global_handler();
+    __terminate();
 }

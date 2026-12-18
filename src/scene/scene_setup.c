@@ -670,7 +670,7 @@ void sync_script_vars(void)
  * hblank_iris_window reads. */
 struct IrisBuf
 {
-    s16 surfaceY;      /* the surface's world y in pixels (code_08154490) */
+    s16 surfaceY;      /* the surface's world y in pixels (actor/hero_chasers.c) */
     s16 barLines;      /* lines blacked out at the top and at the bottom */
     u16 win0h[0xE4];   /* REG_WIN0H for each line */
     u16 color[0xE4];   /* backdrop colour for each line */

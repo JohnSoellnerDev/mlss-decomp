@@ -40,7 +40,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
 void map_obj_place_from_offsets(struct Actor *obj);
 void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs);
 void map_obj_settle(struct Actor *obj);
-s32 unknown_part_steps_0805fde4(struct Actor *obj);
+s32 map_obj_wait_mode2(struct Actor *obj);
 s32 map_obj_wait_mode1(struct Actor *obj);
 s32 map_obj_wait_mode0(struct Actor *obj);
 void map_obj_settle_count(struct Actor *obj);

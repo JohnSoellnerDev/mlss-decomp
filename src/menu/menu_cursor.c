@@ -195,20 +195,20 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
         menu = obj->menu20;
         if (menu->unk34 - menu->unk4A == 5)
         {
-            sub_08117380((struct MenuTable *)menu);
+            display_save_frame_count((struct MenuTable *)menu);
             obj->sub156 = 2;
         }
         if (obj->sub156 == 2)
         {
             if (obj->state14F <= 4)
             {
-                sub_0811733C(obj->menu20, 1);
+                display_run_update(obj->menu20, 1);
                 obj->sub156 = 3;
             }
         }
         else if (obj->sub156 == 3)
         {
-            if ((u8)sub_obj_running(obj->menu20) == 0)
+            if ((u8)display_fade_running(obj->menu20) == 0)
             {
                 obj->sub156 = 0;
                 if (obj->state14F == 1 && obj->place194 == 1)
@@ -313,7 +313,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
     {
         if (obj->cursor189 == 0 && (*(u32 *)&obj->row18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
-            sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 6;
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[0], (void *)(obj->vram17C + 0x06000000), 0x800);
@@ -349,7 +349,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         }
         else if (obj->cursor189 == 1)
         {
-            sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 8;
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[7], (void *)(obj->vram17C + 0x06000000), 0x800);
@@ -390,7 +390,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         }
         else if (obj->cursor189 == 2)
         {
-            sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 10;
             MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->screenGfx[3], (void *)(obj->vram17C + 0x06000000), 0x800);
@@ -431,7 +431,7 @@ u8 menu_cursor_state0(struct WindowObj *obj)
         }
         else if (obj->cursor189 == obj->count18A - 1 && test_flag(gUnk_03000FC0 + 0x38C, 0, 0x225))
         {
-            sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 12;
             dma_copy_or_queue(obj->sub28->p70, (void *)0x06008000, 0x6000, 0x20, 0);
@@ -957,7 +957,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     /* B: close the menu */
     if (obj->keys180->newKeys2 & 2)
     {
-        sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj->sub156 = 1;
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -1027,7 +1027,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
     {
         if (mode == 2)
         {
-            sub_08115F54(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 8;
             obj->blend17E = 0x3E40;
@@ -1308,7 +1308,7 @@ u32 obj_sprite_state_step(u8 *obj)
   {
     if ((*state) == 2)
     {
-      sub_08115F54((struct MenuTable *)(*((u32 *) (obj + 0x20))), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+      display_start_fade((struct MenuTable *)(*((u32 *) (obj + 0x20))), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
       ((struct { u8 filler0[0x156]; u8 f[1]; } *) obj)->f[0] = 1;
       obj[0x14F] = 10;
       ((struct 
@@ -1486,7 +1486,7 @@ s32 obj_sprite_refresh(u8 *obj)
             obj_release_slots(group->lists[3]);
         if (group->lists[4] != 0)
             obj_release_slots(group->lists[4]);
-        sub_08115F54((struct MenuTable *)(*(u32 *)(obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade((struct MenuTable *)(*(u32 *)(obj + 0x20)), 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj[0x156] = 1;
         obj[0x14F] = 0xC;
         if (test_flag(gUnk_03000FC0 + 0x38C, 0, 0x226))
@@ -1536,7 +1536,7 @@ s32 obj_sprite_refresh(u8 *obj)
     }
 }
 
-/* An OAM sprite object (create_obj_de4), as in code_08128B60.c. */
+/* An OAM sprite object (create_obj_de4), as in system/save_game.c. */
 struct SpriteObj
 {
     u16 x;
@@ -1580,7 +1580,7 @@ struct PartyBits208
     u8 rest : 5;
 } __attribute__((packed));
 
-/* The bros' sprites in gUnk_03000FF8 (as in code_08128B60.c). */
+/* The bros' sprites in gUnk_03000FF8 (as in system/save_game.c). */
 struct BroSprite
 {
     u16 kind;

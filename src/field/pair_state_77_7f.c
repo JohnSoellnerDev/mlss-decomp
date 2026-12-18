@@ -180,7 +180,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u8 which)
 /* Starts the pair's state 0x77: both parts show frame 0x0D, both get the busy flags, B gets its
    aux sprite, A and B get the ids 0x1034 and 0x1040, the pair's state bits 2-4 become 6 and
    slot 0x87 is set. */
-void sub_08038154(struct PairObj *obj)
+void pair_state_77_start(struct PairObj *obj)
 {
     struct PairPart **pa;
     struct PairPart **pb;

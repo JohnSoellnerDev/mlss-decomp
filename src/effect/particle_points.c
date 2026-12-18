@@ -2067,7 +2067,7 @@ struct SpriteNode *sprite_node_alloc_default(void);
 u32 sprite_node_release(struct SpriteNode *node);
 void offset_three_words_camera(s32 *x, s32 *y, s32 *z, u32 flags);
 struct MenuTable;
-u32 sub_obj_running(struct MenuTable *menu);
+u32 display_fade_running(struct MenuTable *menu);
 void effect_obj_frame(struct NodeFxObj *obj)
 {
     u16 *oam;
@@ -2109,7 +2109,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = gPartListsA[7][1];
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
             gSys.objPalDirty |= 1 << 15;
-            if ((u8)sub_obj_running((void *)gWorld->menu248))
+            if ((u8)display_fade_running((void *)gWorld->menu248))
                 MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
         }
         obj->callback = 0;
@@ -2220,7 +2220,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = gPartListsA[7][1];
         MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gUnk_02000460, 0x20);
         gSys.objPalDirty |= 1 << 15;
-        if ((u8)sub_obj_running((void *)gWorld->menu248))
+        if ((u8)display_fade_running((void *)gWorld->menu248))
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
     }
     obj->callback = 0;
@@ -2270,7 +2270,7 @@ struct SprPool
 
 extern u8 *gModelCtx;
 
-void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
+void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 {
     struct ChainSpr *spr;
     s32 pos[3];
@@ -2289,7 +2289,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
             nodes[i].z = 0;
         }
     }
-    sub_080E48C0((struct ChainLink *)nodes, count);
+    chain_links_step((struct ChainLink *)nodes, count);
     spr = ((struct SprPool *)gModelCtx)->freeSpr;
     flags = 0;
     for (i = 0; i < count; i++)
@@ -2311,7 +2311,7 @@ void unknown_thumb_080e0814(struct ChainNode *nodes, s32 count)
             spr->unk0 = zero;
             spr->unk2 = zero;
             spr->unk4 = zero;
-            unknown_code_08084032((struct PartObj *)spr, pos[0], pos[1]);
+            part_set_screen_position((struct PartObj *)spr, pos[0], pos[1]);
             spr->unk4 = (spr->unk4 & 0xFC00) | 4 | bits;
             spr->unk4 = (spr->unk4 & 0x0FFF) | (pal << 12) | bits;
             spr->unk4 = (spr->unk4 & 0xF3FF) | ((spr->unk8 >> 30) << 10);
@@ -2859,7 +2859,7 @@ static inline void rotate_pair_x64(s32 *a, s32 *b, s32 angle)
  * corner's x, scaled by scaleX and scaleY, form a 2x2 matrix whose inverse is written to the matrix
  * slot gWorld byte 7 counts down, in the OAM buffer half that gSys[0x888] bit 3 selects. Nothing is
  * written if an entry does not fit in 16 bits. The angles and scales are never set here. */
-void unknown_thumb_080e16b8(void)
+void build_corner_affine_inverse(void)
 {
     s32 spin;
     s32 turn;
@@ -3165,7 +3165,7 @@ struct EffectNode *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
 
 /* Fills a scroll slot's fields: fixed 400 at +0x10, the source's +0x10 value negated into +0x12, fixed 500 at +0x16.
    Returns 1. The second argument is unused. */
-s32 sub_080E1FA4(struct ScrollSlot *dst, s32 unused, struct SlotSource *src)
+s32 scroll_slot_fill_fixed(struct ScrollSlot *dst, s32 unused, struct SlotSource *src)
 {
     dst->unk10 = 0x190;
     dst->unk12 = -src->unk10;
@@ -3545,7 +3545,7 @@ void run_command_stream(struct StreamObj *obj)
     }
 }
 
-/* A model vertex: its source position (src) and the position sub_080E2DE8 works out from it */
+/* A model vertex: its source position (src) and the position spin_model_draw works out from it */
 struct ModelEntryA
 {
     s32 e0;
@@ -3583,7 +3583,7 @@ struct SpinModel
     s32 off2c;
 };
 
-/* The model unknown_thumb_080e237c builds: SpinModel's two tables with more view parameters */
+/* The model view_model_init_from_tris builds: SpinModel's two tables with more view parameters */
 struct ViewModel
 {
     u16 countA;                 /* vertices in tableA */
@@ -3629,7 +3629,7 @@ static inline void model_add_vertex(s32 **verts, s32 *v, s32 *count)
     }
 }
 
-struct ViewModel *unknown_thumb_080e237c(struct ViewModel *model, struct ModelEntryB *tris, s32 count, u32 unkC, u32 unkE, u32 unkF)
+struct ViewModel *view_model_init_from_tris(struct ViewModel *model, struct ModelEntryB *tris, s32 count, u32 unkC, u32 unkE, u32 unkF)
 {
     s32 *verts[32];
     s32 n;
@@ -3676,7 +3676,7 @@ struct ViewModel *unknown_thumb_080e237c(struct ViewModel *model, struct ModelEn
 }
 
 /* Projects the model's faces to the screen: rotates and scales the entry table, then for each face that faces the camera writes its affine inverse into the affine slot, lights it, and emits one OAM entry. *slotCounter counts the faces emitted so far. */
-void sub_080E2598(struct ViewModel *model, u32 *slotCounter)
+void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
 {
     struct OamOut *oam;
     s32 i;
@@ -3875,7 +3875,7 @@ void sub_080E2598(struct ViewModel *model, u32 *slotCounter)
     *(struct OamOut **)(gModelCtx + 0x38) = oam;
 }
 
-void sub_080E2BB8(struct OwnerObj *obj, u32 flags)
+void owner_obj_free_bufs_4_8(struct OwnerObj *obj, u32 flags)
 {
     /* Frees the buffers at unk4 and unk8; flags bit 0 also frees obj itself. */
     heap_free(obj->unk4);
@@ -3892,7 +3892,7 @@ void sub_080E2BB8(struct OwnerObj *obj, u32 flags)
  * into a vertex table (tableA) and makes the triangle table (tableB) point at them, so each triangle
  * keeps its tile. Sets the scale to 1.0 (0x100) and the offsets to their defaults. Returns the model.
  */
-struct SpinModel *sub_080E2BE0(struct SpinModel *model, struct ModelEntryB *tris, s32 count, u32 b8, u32 b9)
+struct SpinModel *spin_model_build_from_tris(struct SpinModel *model, struct ModelEntryB *tris, s32 count, u32 b8, u32 b9)
 {
     s32 *vertList[32];
     s32 vertCount;
@@ -3932,7 +3932,7 @@ struct SpinModel *sub_080E2BE0(struct SpinModel *model, struct ModelEntryB *tris
     return model;
 }
 
-void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
+void spin_model_draw(struct SpinModel *arg, u32 *arg1)
 {
     struct OamOut *out;
     s32 i;
@@ -4078,7 +4078,7 @@ void sub_080E2DE8(struct SpinModel *arg, u32 *arg1)
 }
 
 /* Frees the buffers at unk4 and unkC; flags bit 0 also frees obj itself. */
-void sub_080E3294(struct OwnerObj *obj, u32 flags)
+void owner_obj_free_bufs_4_c(struct OwnerObj *obj, u32 flags)
 {
     heap_free(obj->unk4);
     heap_free(obj->unkC);
@@ -4233,7 +4233,7 @@ void reset_obj_hook(struct CellObj *obj, u32 kind)
 /* Initialises a cell object: inserts it into the task list, sets its vtable and
    clears its counters, then fills its two header bytes (unk24: 0xC0 | low nibble
    of unk24arg, then 5) and sets unk26 = 3, unk28 = 6. Returns obj. */
-struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg)
+struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 unk22arg, u32 unk24arg)
 {
     u8 *byte;
     task_insert((struct ListNode *)obj, kind, data);
@@ -4254,7 +4254,7 @@ struct CellObj *unknown_thumb_080e3738(struct CellObj *obj, u32 kind, u8 *data, 
 // lines): builds its 32x21 tilemap from gTileBlock5x2Table with every entry in palette bank 8,
 // queues the map to VRAM 0x0600F000, loads gPaletteGrayPink into BG palette bank 8 and marks every
 // palette for upload.
-void sub_080E377C(s32 n)
+void bg2_setup_text_layer(s32 n)
 {
     // the shadows of BG2CNT (gUnk_0200000C), BG2HOFS and BG2VOFS
     register vu16 *bgReg asm("r1");
@@ -4349,7 +4349,7 @@ extern u16 gUnk_0200001C;
 extern u16 gUnk_0200001E;
 extern u8 rect_fill_routine[];
 extern u8 gUnk_02000080[];
-/* RAM copy of rect_fill_routine, copied by unknown_thumb_080e4860 */
+/* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */
 extern void *gUnk_03000F8C;
 /* RAM copy of the var-block routines (base of the block starting at gUnk_08000AF0 + 0x80) */
 extern void *gUnk_03000F88;
@@ -4358,10 +4358,10 @@ extern const u8 gSpriteHalfSizes[];
 
 /* Starts a zoom spin with direction n (positive or negative): hooks copy_scroll_and_start_dma into the
  * VBlank-chained IRQ callback so the per-scanline scroll runs, and creates the zoom_spin_task that drives it. */
-struct SpinTask *sub_080E3870(s32 n)
+struct SpinTask *zoom_spin_start(s32 n)
 {
     struct SpinTask *task;
-    sub_080E377C(n);
+    bg2_setup_text_layer(n);
     {
         void **slot = &((struct WorldRef *)gWorld)->unk260;
         struct Sys *sys = &gSys;
@@ -4416,7 +4416,7 @@ void copy_scroll_and_start_dma(void)
     (void)*(vu32 *)(dma0 + 8);
 }
 
-/* Ends the per-scanline scroll effect started by sub_080E3870: stops the HBlank
+/* Ends the per-scanline scroll effect started by zoom_spin_start: stops the HBlank
  * DMA0 into the scroll registers, restores the saved VBlank callback, reloads the
  * BG tiles and puts the RAM scroll copies (BG2 VOFS reset to 0) back in the registers. */
 void apply_bg_scroll_shadows(void)
@@ -4675,11 +4675,11 @@ void zoom_spin_task(struct SpinTask *task)
     }
 }
 
-/* Starts a zoom spin in direction dir (sub_080E3870), then rewrites the task's layer flags (unk16)
+/* Starts a zoom spin in direction dir (zoom_spin_start), then rewrites the task's layer flags (unk16)
  * with the opposite pair: 0x34 for a negative dir, 0x43 otherwise. */
-struct SpinTask *unknown_thumb_080e40dc(s32 dir)
+struct SpinTask *zoom_spin_start_layers(s32 dir)
 {
-    u32 task = (u32)sub_080E3870(dir);
+    u32 task = (u32)zoom_spin_start(dir);
     if (dir < 0)
         ((struct SpinTask *)task)->unk16 = 0x34;
     else
@@ -4688,7 +4688,7 @@ struct SpinTask *unknown_thumb_080e40dc(s32 dir)
 }
 
 /* Uploads the shadow shape tiles to BG VRAM at 0x06004000 by DMA (queue mode 2, whole block). */
-void sub_080E40FC(void)
+void shadow_upload_tiles(void)
 {
     queue_display_entry(2, gShadowShapes083a16c8, (void *)0x06004000, -1, 0, 0);
 }
@@ -4823,12 +4823,12 @@ void refresh_slot_flags(void)
  * it has finished. */
 u8 world_entry_ready(void)
 {
-    if ((u8)sub_obj_running((void *)gWorld->menu248) != 0)
+    if ((u8)display_fade_running((void *)gWorld->menu248) != 0)
         return 1;
     return 0;
 }
 
-/* Calls sub_08115F54 on the world's entry248 with the count from gWorld->obj2D8's unkA (0 when there
+/* Calls display_start_fade on the world's entry248 with the count from gWorld->obj2D8's unkA (0 when there
    is no obj2D8), then sets gSys's pending word at 0x884 to -1. */
 void run_obj_entry(u32 arg)
 {
@@ -4838,7 +4838,7 @@ void run_obj_entry(u32 arg)
     n = 0;
     if (obj != 0)
         n = obj->unkA;
-    sub_08115F54((void *)gWorld->menu248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade((void *)gWorld->menu248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
         struct Sys *base = &gSys;
         base->palMask = -1;
@@ -4891,7 +4891,7 @@ void clear_ewram_from_obj(void)
 /* Computes two coefficients (*outA, *outB) for an arc from (startX, startY) to (endX, endY), both above
    groundY, scaled by scale. Returns 0 if scale is not positive or either point is at or below groundY,
    else 1. The heights are reused for their square roots (gMathRoutines). Meaning of the outputs: unverified. */
-s32 unknown_thumb_080e467c(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY, s32 scale)
+s32 arc_coeffs_from_endpoints(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY, s32 scale)
 {
     s32 h0;
     s32 h1;
@@ -4918,7 +4918,7 @@ s32 unknown_thumb_080e467c(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 end
     return 1;
 }
 
-void sub_080E4740(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data)
+void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data)
 {
   s32 acc;
   s32 x;
@@ -5017,7 +5017,7 @@ u8 *set_text_buffer(u8 *buf)
 /* Copies the var-block routines from ROM into IWRAM at buf (rounded up to a word). gUnk_03000F88
    then points at the copy and gUnk_03000F8C at the copy of rect_fill_routine; with buf == 0 they
    point into ROM instead. Returns the first free byte after the copy. */
-u8 *unknown_thumb_080e4860(u8 *buf)
+u8 *iwram_copy_var_routines(u8 *buf)
 {
     u8 *dst;
     u8 *src;
@@ -5038,7 +5038,7 @@ u8 *unknown_thumb_080e4860(u8 *buf)
     return dst + size;
 }
 
-/* A vertex of a SpinMesh: its source position and the position sub_080E4D98 works out from it */
+/* A vertex of a SpinMesh: its source position and the position spin_mesh_emit_oam works out from it */
 struct MeshVertex
 {
     s32 *src;
@@ -5057,7 +5057,7 @@ struct MeshFaceDef
     u8 unk9_2 : 6;
 };
 
-/* A triangle as sub_080E4B44 gets it */
+/* A triangle as spin_mesh_build gets it */
 struct MeshTri
 {
     s32 *p[3];
@@ -5074,7 +5074,7 @@ struct MeshFace
     s32 *v[3]; /* &MeshVertex.x */
 };
 
-/* A model built by sub_080E4B44: the header, then its vertices, then its faces */
+/* A model built by spin_mesh_build: the header, then its vertices, then its faces */
 struct SpinMesh
 {
     u32 faceCount : 8;
@@ -5135,7 +5135,7 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
     }
 }
 
-/* A link of a chain moved by sub_080E48C0: each link is pulled back to within len of its neighbours */
+/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbours */
 struct ChainLink
 {
     s16 len;
@@ -5156,7 +5156,7 @@ struct ChainLink
    one without it stops. Then each pair of neighbours that is stretched past its rest length
    (cur->len) is pulled back together, the two links getting equal and opposite velocity
    changes, in 12-bit fixed point. */
-void sub_080E48C0(struct ChainLink *links, s32 count)
+void chain_links_step(struct ChainLink *links, s32 count)
 {
     s32 i;
     s32 dx;
@@ -5243,7 +5243,7 @@ void sub_080E48C0(struct ChainLink *links, s32 count)
    is allocated with its vertices and one face per triangle (its tile and side from the triangle's
    MeshFaceDef, its mask from gLowBitMasks4), and the mesh is linked after list (or starts it when
    list is NULL). */
-struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri *tris, s32 count)
+struct SpinMesh *spin_mesh_build(struct SpinMesh *list, void *xform, struct MeshTri *tris, s32 count)
 {
     s32 *verts[32];
     u8 masks[4];
@@ -5301,7 +5301,7 @@ struct SpinMesh *sub_080E4B44(struct SpinMesh *list, void *xform, struct MeshTri
     return mesh;
 }
 
-/* The shading setup made by sub_080E53D4 (0x60 bytes). */
+/* The shading setup made by light_ctx_get_or_alloc (0x60 bytes). */
 
 extern const u8 gTagOb3l[];
 extern u8 gUnk_030003CC[];
@@ -5311,7 +5311,7 @@ extern u8 gUnk_030003CC[];
  * screen-space area. Each remaining face is projected to the screen, its 2x2 matrix is written to
  * affine slot n of the OAM shadow, and an object entry with a depth key is added. With bit 2 of the
  * mesh flags set, the palette is shaded by the face normal. */
-struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
+struct OamRec *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
 {
     s32 pos[3];
     struct SpinMesh *p;
@@ -5445,9 +5445,9 @@ struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
                 cell[15];
                 cell[15] = pd;
                 if (((u8 *)mesh)[2] & 4)
-                    pal = sub_080E5590((const u16 *)face->unk4, sub_080E5420(face));
+                    pal = light_obj_palette_for_shade((const u16 *)face->unk4, mesh_face_shade(face));
                 else
-                    pal = sub_080E5590((const u16 *)face->unk4, 0);
+                    pal = light_obj_palette_for_shade((const u16 *)face->unk4, 0);
                 oam->attr0 = (y & 0xFF) | 0x300;
                 oam->attr1 = (x & 0x1FF) | (face->side << 14) | (n << 9);
                 n++;
@@ -5462,7 +5462,7 @@ struct OamRec *sub_080E4D98(struct SpinMesh *mesh, struct OamRec *oam, s32 n)
 }
 
 /* Returns the shading setup, allocating and clearing it on first use (shade range -16..16). */
-struct LightCtx *sub_080E53D4(void)
+struct LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gUnk_03000F90 == NULL)
     {
@@ -5478,7 +5478,7 @@ struct LightCtx *sub_080E53D4(void)
 
 /* Shade of a face: the cosine between its normal (cross product of two edges) and the direction
  * from the light to the screen center, mapped linearly onto min..max. */
-s32 sub_080E5420(struct MeshFace *face)
+s32 mesh_face_shade(struct MeshFace *face)
 {
     s32 *a = face->v[0];
     s32 *b = face->v[1];
@@ -5546,7 +5546,7 @@ struct EdgePoint
 };
 
 /* Hands out an OBJ palette of the light context for pal at the given shade. */
-s32 sub_080E5590(const u16 *pal, s32 shade)
+s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 {
     s32 slot = -1;
     s32 i;
@@ -5606,22 +5606,22 @@ s32 sub_080E5590(const u16 *pal, s32 shade)
 }
 
 /* Frees the OBJ palette slot table (gUnk_03000F90, struct LightCtx) and clears the pointer. */
-void sub_080E5728(void)
+void light_ctx_free(void)
 {
     heap_free(gUnk_03000F90);
     gUnk_03000F90 = 0;
 }
 
 /* Clears the 16 source-palette pointers (src) of the PalSlots table, so every OBJ palette slot is free. */
-void sub_080E5740(void)
+void light_ctx_clear_pal_slots(void)
 {
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gUnk_03000F90->src, sizeof(gUnk_03000F90->src));
 }
 
 /* Removes key from the list along with the nodes it owns (unk8), directly or through other owned
- * nodes; the marked nodes (unk0 0xFF, set by sub_080E57D4) are freed here. key 0 frees the whole
+ * nodes; the marked nodes (unk0 0xFF, set by node_list_mark_owned) are freed here. key 0 frees the whole
  * list and returns 0. Returns the new head. */
-struct ListNode *sub_080E5760(struct ListNode *head, void *key)
+struct ListNode *node_list_remove_owned(struct ListNode *head, void *key)
 {
     struct ListNode *cur;
     struct ListNode *node;
@@ -5648,7 +5648,7 @@ struct ListNode *sub_080E5760(struct ListNode *head, void *key)
     {
         if (key == cur->unk8)
         {
-            sub_080E57D4(head, cur);
+            node_list_mark_owned(head, cur);
         }
         else if (key == cur)
         {
@@ -5676,8 +5676,8 @@ struct ListNode *sub_080E5760(struct ListNode *head, void *key)
 }
 
 /* Marks key (unk0 = 0xFF) and every node it owns (nodes whose unk8 points at a marked node, found
- * through the list). sub_080E5760 frees the marked nodes. */
-void sub_080E57D4(struct ListNode *head, void *key)
+ * through the list). node_list_remove_owned frees the marked nodes. */
+void node_list_mark_owned(struct ListNode *head, void *key)
 {
     struct ListNode *node;
 
@@ -5685,7 +5685,7 @@ void sub_080E57D4(struct ListNode *head, void *key)
     {
         if (key == node->unk8)
         {
-            sub_080E57D4(head, node);
+            node_list_mark_owned(head, node);
         }
         else if (key == node)
         {
@@ -5968,7 +5968,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
 /* Fills buffer gUnk_03000FA8 of the line-scroll table gUnk_03000FA4 (one HOFS/VOFS pair per layer
  * and line): the first `lines` lines copy the BG scroll shadows, the lines below subtract a sine wave
  * from the vertical offsets. Window 0 covers the waving lines and darkens them slightly. */
-void unknown_thumb_080e5cc8(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
+void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 {
     u16 *dst;
     u16 *src;
@@ -6018,7 +6018,7 @@ void unknown_thumb_080e5cc8(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 }
 
 /* Stops the line-scroll effect: frees its line buffer (gUnk_03000FA4) and clears the IRQ 2 callback. */
-void sub_080E5F18(void)
+void line_scroll_stop(void)
 {
     heap_free(gUnk_03000FA4);
     set_irq_callback(2, 0);
@@ -6029,7 +6029,7 @@ void sub_080E5F18(void)
  * and gUnk_03000FB0 (column count), allocates a double-buffered line buffer of
  * count * 5 * 256 bytes, clears it, and hooks start_dma0_line_copy to the IRQ
  * that streams it to the BG0 horizontal offsets every line. */
-void sub_080E5F34(s32 first, s32 last)
+void line_scroll_start(s32 first, s32 last)
 {
     if (first < 0)
     {

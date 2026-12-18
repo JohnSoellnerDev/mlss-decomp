@@ -57,7 +57,7 @@ struct AnimObj
     u8 fillerEE[0xF0 - 0xEE];
     u8 *part;
     u8 fillerF4[0x108 - 0xF4];
-    s16 unk108; /* a party member's stat28 (code_08105A30.c) */
+    s16 unk108; /* a party member's stat28 (menu/result_screen.c) */
     u16 factor10A;
     u16 factor10C;
     u8 filler10E[0x118 - 0x10E];
@@ -1653,7 +1653,7 @@ extern u8 gGaugeTableD[];
 
 
 
-/* Like oam_write_tiles (code_0807ED70.c), inlined, with OBJ palette 11 built in: writes the BCD
+/* Like oam_write_tiles (gfx/sprite_objects.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
  * a literal here (its 0xFFFFB000 pool constant), not prio << 12. */
 static inline void oam_write_tiles_pal11(u32 tiles, s32 x, s32 y, u32 right)
@@ -2439,7 +2439,7 @@ void battle_display_draw_number(u32 hiDigits, u32 loDigits, s32 x, s32 y, u32 an
  * 0x49 + 2 * d). The sprites are shown at (x, y) with an affine matrix in the next free affine slot,
  * so they scale by scale (0x100 is 1:1). alignRight puts the number's right edge at x. Falls back to
  * oam_write_tiles_pal11 for a scale above 0xFF, and draws nothing for a scale of 0 or less. */
-void unknown_thumb_0810b238(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
+void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
 {
     u16 *oam;
     s32 slot;
@@ -4456,7 +4456,7 @@ void release_slot_object(u32 index)
 /* Returns the slot object for index (0 or 1), or 0 while world flag 0x08 is set. When the slot is
    empty it adds a task node to the world's list at +0x48 (step_slot_object) and stores it in
    gWorld->slotObjs[index]. */
-struct Obj *unknown_thumb_0810d74c(u32 index)
+struct Obj *world_get_slot_object(u32 index)
 {
     struct Obj *slot;
     struct Obj *node;
@@ -4511,7 +4511,7 @@ void set_slot_state(u32 state)
 }
 
 /* Points the callback of the slot mark at index (gWorld->marks[index], if there is one) at panel_slide_end, so that mark's panel slides closed. */
-void unknown_thumb_0810d818(u32 index)
+void slot_mark_set_panel_callback(u32 index)
 {
     struct Obj *mark = gWorld->marks[index];
 

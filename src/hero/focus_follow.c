@@ -748,7 +748,7 @@ void drop_to_focus(struct Actor *body)
 /* Loads picture gTileHalfTable[picture] (the next one when gSys.linkMode is set) as a 16-colour palette
  * into OBJ palette (first palette of entry `entry`'s part) + entry, and marks that palette dirty
  * in gSys.objPalDirty. */
-void unknown_code_08099f58(s32 entry, s32 picture)
+void load_obj_palette_picture(s32 entry, s32 picture)
 {
     s32 paletteMask;
     s32 palette;
@@ -1095,21 +1095,21 @@ u32 lookup_part_or_wait(struct Actor *body, struct Actor *arg1, u32 arg2)
 }
 
 /* Step that moves the hero body on to start_anim6_then_effect (sprite action 6, then its effect). Returns 1 (step done). */
-u32 unknown_part_steps_0809a7dc(struct Actor *body)
+u32 hero_step_start_anim6(struct Actor *body)
 {
     body->state = (void (*)(struct Actor *))start_anim6_then_effect;
     return 1;
 }
 
 /* Hero step: switches the body to start_approach_anim2, which starts the approach animation (action 2) and then hands over to approach_partner; returns 1 (step done). */
-u32 sub_0809A7E8(struct Actor *body)
+u32 hero_step_start_approach(struct Actor *body)
 {
     body->state = (void (*)(struct Actor *))start_approach_anim2;
     return 1;
 }
 
 /* Entry step: moves the hero into reset_anim2_then_9c85, which plays sprite action 2 and resets the counter. */
-u32 sub_0809A7F4(struct Actor *body)
+u32 hero_step_reset_anim2(struct Actor *body)
 {
     body->state = (void (*)(struct Actor *))reset_anim2_then_9c85;
     return 1;

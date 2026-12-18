@@ -132,7 +132,7 @@ u8 save_data_verify(void)
   u8 *hdr;
   s32 i;
   s32 tries;
-  if (sub_081DB7B8(0x40) != 0)
+  if (eeprom_select_type_kbits(0x40) != 0)
   {
     return 0;
   }
@@ -1388,7 +1388,7 @@ extern const u8 gSaveFinishSceneTag[];
 extern void (*gUnk_03000C84)(const void *src, void *dst);
 extern u8 gUnk_03000C80;
 extern u16 gUnk_02000080;
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 
 
 /* The tile heap base of the save screen's text owner. */
@@ -1802,7 +1802,7 @@ void save_screen_task(struct ScreenObj *obj)
         obj->settings50[KEY_REPEAT_DELAY] = obj->unkF7;
         obj->settings50[KEY_REPEAT_RATE] = obj->unkF8;
         text_window_close();
-        gUnk_03000C78 = sub_0800063C;
+        gUnk_03000C78 = decompress_routine_tail;
         if (obj->modeF0 != 0)
         {
             if (obj != NULL)
@@ -2648,7 +2648,7 @@ void *create_child_task(void *task, u8 kind, u8 *data)
 u8 child_busy(struct SaveScreen *screen)
 {
     u32 result;
-    u8 running = sub_obj_running(screen->child15C);
+    u8 running = display_fade_running(screen->child15C);
     if (running != 0)
         result = 1;
     else
@@ -2663,7 +2663,7 @@ u8 child_busy(struct SaveScreen *screen)
  * slot 0 ramps down to silence over the same 16 frames. Marks the child as running. */
 void start_child_anim(struct SaveScreen *obj, u16 colour)
 {
-    sub_08115F54(obj->child15C, 4, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(obj->child15C, 4, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     set_slot_fields(0, 0, 0x10);
     obj->unkEF = 1;
 }
@@ -2673,7 +2673,7 @@ void start_child_anim(struct SaveScreen *obj, u16 colour)
 void reset_child_anim(struct SaveScreen *obj)
 {
     gSys.palMask = -1;
-    sub_08115F54(obj->child15C, 0, obj->unkE4, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(obj->child15C, 0, obj->unkE4, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     set_slot_target(0, 0x1E, 0);
     set_slot_fields(0, 0xFF, 0x10);
     *(u16 *)0x02000000 = obj->unkE6;
@@ -3365,11 +3365,11 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     case 11:
         if (obj->unk69 != 1)
-            sub_0812B68C((struct SaveScreen *)obj);
+            save_menu_fade_in((struct SaveScreen *)obj);
         obj->state = 12;
         break;
     case 12:
-        if (sub_0812B634((struct SaveScreen *)obj) != 0)
+        if (save_menu_fade_poll((struct SaveScreen *)obj) != 0)
             break;
         obj->state = 13;
         break;
@@ -3530,9 +3530,9 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     case 0x12:
         if ((obj->row & 0x7F) == 1)
-            sub_0812B658((struct SaveScreen *)obj, 0xFFFF);
+            save_menu_fade_out((struct SaveScreen *)obj, 0xFFFF);
         else
-            sub_0812B658((struct SaveScreen *)obj, 0);
+            save_menu_fade_out((struct SaveScreen *)obj, 0);
         obj->state = 0x13;
         break;
     case 0x13:
@@ -3540,7 +3540,7 @@ void save_menu_step(struct SaveMenu *obj)
         u8 row;
         u8 *sys;
 
-        if (sub_0812B634((struct SaveScreen *)obj) != 0)
+        if (save_menu_fade_poll((struct SaveScreen *)obj) != 0)
             break;
         row = obj->row & 0x7F;
         gUnk_02000080 = 0;
@@ -3549,7 +3549,7 @@ void save_menu_step(struct SaveMenu *obj)
         ((struct SysKeys78 *)sys)->keyEnable = obj->unkA6;
         ((u8 *)obj->keys)[KEY_REPEAT_DELAY] = obj->unkA8;
         ((u8 *)obj->keys)[KEY_REPEAT_RATE] = obj->unkA9;
-        gUnk_03000C78 = sub_0800063C;
+        gUnk_03000C78 = decompress_routine_tail;
         if (obj != NULL)
             screen_obj_free((struct MenuHost *)obj, 3);
         if (row == 1)
@@ -4718,9 +4718,9 @@ void status_screen_update(struct StatusCtx *ctx)
 
 /* Returns 1 while the save menu's palette fade on its fader (sub20) is still running. Once the fade has
  * finished, clears flag69 and returns 0. */
-u8 sub_0812B634(struct SaveScreen *obj)
+u8 save_menu_fade_poll(struct SaveScreen *obj)
 {
-    u8 running = sub_obj_running((struct MenuTable *)obj->sub20);
+    u8 running = display_fade_running((struct MenuTable *)obj->sub20);
 
     if (running == 0)
     {
@@ -4731,22 +4731,22 @@ u8 sub_0812B634(struct SaveScreen *obj)
 }
 
 /* Starts the save menu's palette fade out to `colour` on its fader (sub20), over 8 frames
-   (sub_08115F54, mode 4 = PALETTE_FADE_OUT), and sets flag69. */
-void sub_0812B658(struct SaveScreen *obj, u16 colour)
+   (display_start_fade, mode 4 = PALETTE_FADE_OUT), and sets flag69. */
+void save_menu_fade_out(struct SaveScreen *obj, u16 colour)
 {
-    sub_08115F54((struct MenuTable *)obj->sub20, 4 /* PALETTE_FADE_OUT */, colour, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade((struct MenuTable *)obj->sub20, 4 /* PALETTE_FADE_OUT */, colour, 8, 0xFFFF, 0xFFFF, 0, 0);
     obj->flag69 = 1;
 }
 
 /* Resets the save menu's shared word in gSys to -1, starts its palette fade 0 on the fader (sub20),
  * restores DISPCNT from the saved copy and sets flag69. */
-void sub_0812B68C(struct SaveScreen *obj)
+void save_menu_fade_in(struct SaveScreen *obj)
 {
     u8 *sys;
 
     sys = (u8 *)&gSys;
     *(u32 *)(sys + 0x884) = -1;
-    sub_08115F54((struct MenuTable *)obj->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade((struct MenuTable *)obj->sub20, 0, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
     *(u16 *)0x02000000 = obj->dispcntCopyA2;
     obj->flag69 = 1;
 }
@@ -4776,7 +4776,7 @@ void *draw_two_values_dispatch(struct StatusView *view, void *oam)
 }
 
 /* Inserts a menu object into the task list with priority kind, then sets its child class (cb18) to gSaveMenuChildClass. */
-void *sub_0812B730(void *obj, u8 kind, u8 *data)
+void *save_menu_task_insert(void *obj, u8 kind, u8 *data)
 {
     task_insert(obj, kind, data);
     ((struct MenuObj *)obj)->cb18 = gSaveMenuChildClass;

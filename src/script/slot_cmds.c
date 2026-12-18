@@ -975,7 +975,7 @@ struct WorldView
     u8 *fig1; /* the two battle figures (SlotObj; hp at +0xF6, sprite object at +8) */
     u8 *fig2;
     u8 filler88[0x248 - 0x88];
-    u8 *unk248; /* the screen's palette fader (the object sub_08115F54 starts a fade on) */
+    u8 *unk248; /* the screen's palette fader (the object display_start_fade starts a fade on) */
     void *focus; /* the map object the camera follows */
     u8 filler250[0x2B4 - 0x250];
     u16 unk2B4;
@@ -1120,7 +1120,7 @@ struct SlotBits7E
     u8 hi5 : 5;
 };
 
-/* Inline copy of owner_set_flags_1788 (code_080F8900.c): sets `mask` in the owner state's word at 0x1788. */
+/* Inline copy of owner_set_flags_1788 (script/slot_values.c): sets `mask` in the owner state's word at 0x1788. */
 static inline void owner_state_set_flags(struct Owner *owner, u32 mask)
 {
     *(u32 *)((u8 *)owner->unk2C + 0x1788) |= mask;
@@ -2135,7 +2135,7 @@ u32 cmd_flags_show(u32 unused0, u32 unused1, u32 *cmd)
             {
                 colour = 0;
             }
-            sub_08115F54((struct MenuTable *)fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade((struct MenuTable *)fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         }
         else
         {

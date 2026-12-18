@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* A shop menu screen (menu_screen_init in code_0812A8F8): flagsBD set lists the stage's items
+/* A shop menu screen (menu_screen_init in system/save_game.c): flagsBD set lists the stage's items
  * (flagsBE bit 0 for the gear and badge lists), clear lists the bros' items. */
 struct SubObj;
 

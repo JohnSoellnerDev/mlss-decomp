@@ -55,10 +55,10 @@ void copy_track_limits(u8 *obj, u16 track, u16 *outA, u16 *outB);
 u32 obj_list_entry(u8 *obj, u8 idx);
 u32 tile_ptr_at(u8 *map, s16 x, s16 y);
 u8 get_obj_grid_byte(u8 *map, s16 x, s16 y);
-void sub_0805A9C4(u8 *obj, u16 track, u16 *outA, u16 *outB);
+void obj_read_track_entry(u8 *obj, u16 track, u16 *outA, u16 *outB);
 void obj_clear_vram(u8 *obj);
 void stub_nop_destroy_08cddc68(void);
-void sub_0805AA20(u8 *obj, u32 kind);
+void map_obj_task_destroy(u8 *obj, u32 kind);
 u8 *init_vt_08cddc68(u8 *obj, u8 kind, u8 *data);
 /* Old-style definition: callers pass the arguments as full words. */
 struct MapLoaderObj *obj_setup_map_object(struct MapLoaderObj *obj, s32 kind, u8 *data, s32 selector, s32 x, s32 y, void *spriteCtx);

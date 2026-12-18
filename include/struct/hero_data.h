@@ -27,7 +27,7 @@ struct HeroData
     s16 unk108;
     u8 filler10A[0x110 - 0x10A];
     u8 flags110;
-    u8 flags111; /* bit 1: damage that would defeat it doesn't (see code_080F5884) */
+    u8 flags111; /* bit 1: damage that would defeat it doesn't (see script/slot_cmds.c) */
     u8 filler112[0x114 - 0x112];
     u32 poseValue;
     u8 filler118[0x11E - 0x118];

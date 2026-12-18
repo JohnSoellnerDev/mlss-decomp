@@ -164,7 +164,7 @@ u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn)
 
 /* Returns the stat kind of the first bonus of the gear bro `idx` wears in slot `kind` (0: gRowTable,
  * 1: gRowTableC), or GEAR_NONE when the slot is empty. Slot 2 has no first bonus: always GEAR_NONE. */
-u8 unknown_thumb_081188a4(u8 kind, u8 idx)
+u8 gear_first_bonus_stat(u8 kind, u8 idx)
 {
     u8 statKind;
     u8 *record;
@@ -208,8 +208,8 @@ u8 unknown_thumb_081188a4(u8 kind, u8 idx)
 
 // Returns the stat kind of the second stat bonus of the gear bro `bro` wears in gear slot `slot`
 // (0: BRO_GEAR_SLOT_0, 1: BRO_GEAR_SLOT_1, 2: BRO_GEAR_SLOT_2, whose rows have only one bonus), or
-// GEAR_NONE when the slot is empty. unknown_thumb_081188a4 returns the first bonus's.
-u8 sub_0811891C(u8 slot, u8 bro)
+// GEAR_NONE when the slot is empty. gear_first_bonus_stat returns the first bonus's.
+u8 gear_second_bonus_stat(u8 slot, u8 bro)
 {
     u8 statKind;
     u8 *record;
@@ -542,7 +542,7 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
     task_remove((struct ListNode *)obj, flags);
 }
 
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 extern u16 *gUnk_03000FE4;
 extern u16 *gUnk_03000FE8;
 extern const u8 gTagMmsb[];
@@ -977,7 +977,7 @@ void window_obj_step(struct WindowObj *obj)
             cpu_set(obj->sub28->p78, gUnk_02000160, 0x04000028);
             gSys.bgPalDirty = 0xFFFF;
         }
-        gUnk_03000C78 = sub_0800063C;
+        gUnk_03000C78 = decompress_routine_tail;
         obj->state = 14;
         obj->byte152 = 1;
         if (obj->flags151 != 0xFF)
@@ -1015,7 +1015,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->state = 13;
         break;
     case 13:
-        if (sub_08122768((struct StatsCtx *)obj) == 0)
+        if (stats_sub_obj_busy((struct StatsCtx *)obj) == 0)
             obj->state = 16;
         break;
     case 16:
@@ -1040,7 +1040,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->state = 21;
         break;
     case 21:
-        if (sub_08122768((struct StatsCtx *)obj) == 0)
+        if (stats_sub_obj_busy((struct StatsCtx *)obj) == 0)
         {
             if (obj->state14F == 2)
             {

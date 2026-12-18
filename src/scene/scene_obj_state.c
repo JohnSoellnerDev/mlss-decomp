@@ -250,9 +250,9 @@ struct SpriteEntry
 
 #define SPRITE_ENTRY_UNLINKED 0x20 // SpriteEntry.flags12: taken off the sprite list (unlink_d54)
 
-/* Load mode of table_register: sub_0800063C (the end of the RAM decompress routine) queues the
+/* Load mode of table_register: decompress_routine_tail (the end of the RAM decompress routine) queues the
    blocks it gets for loading later; 0 decompresses each one at once. */
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 extern u8 gUnk_02000080[];
 extern const u16 gLookup13b4Ids[];
 extern u32 gUnk_03000E00;
@@ -279,7 +279,7 @@ void unload_scene(struct SceneObj *obj)
     set_irq_callback(2, 0);
     obj->state = 1;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = sub_0800063C;
+        gUnk_03000C78 = decompress_routine_tail;
     scene_setup(obj->slot);
     obj->slot = -1;
 }
@@ -318,7 +318,7 @@ void set_obj_flags_12c_bit0(struct SceneObj *obj)
 }
 
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
- * gFlowState 2, makes sure block loads are queued (gUnk_03000C78 = sub_0800063C), opens the menu
+ * gFlowState 2, makes sure block loads are queued (gUnk_03000C78 = decompress_routine_tail), opens the menu
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
 void enter_scene_mode2(struct SceneObj *obj)
 {
@@ -326,7 +326,7 @@ void enter_scene_mode2(struct SceneObj *obj)
     obj->state = 2;
     gFlowState = 2;
     if (gUnk_03000C78 == 0)
-        gUnk_03000C78 = sub_0800063C;
+        gUnk_03000C78 = decompress_routine_tail;
     create_menu_object((s8)obj->state12C >> 2, 0);
     obj->state12C = (obj->state12C & 3) | 0xF8;
 }
@@ -394,17 +394,17 @@ void set_obj_fc_state(struct SceneObj *obj, s32 value)
     switch ((u32)(*(u8 *)fcBits << 25) >> 28)
     {
     case 1:
-        sub_0811733C(obj->child, value);
+        display_run_update(obj->child, value);
         fcBits->mode = value + 1;
         break;
     case 2:
-        sub_0811733C(obj->child, value);
+        display_run_update(obj->child, value);
         fcBits->mode = 2 - value;
         break;
     }
 }
 
-/* Runs the child's sub_08117380 step for an object whose fc mode (bits 3-6 of fc's low byte, see
+/* Runs the child's display_save_frame_count step for an object whose fc mode (bits 3-6 of fc's low byte, see
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct SceneObj *obj)
 {
@@ -414,7 +414,7 @@ void call_7380_for_state(struct SceneObj *obj)
     {
     case 1:
     case 2:
-        sub_08117380(obj->child);
+        display_save_frame_count(obj->child);
         break;
     }
 }
@@ -442,7 +442,7 @@ void sync_and_draw_obj(struct SceneObj *obj, u32 loadBlocks, u32 p2, u16 p3, u16
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    sub_08115F54(obj->child, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
+    display_start_fade(obj->child, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
         (p5 & 1) ? gUnk_03000E00 : 0, (p5 & 1) ? gUnk_03000E04 : 0);
 }
 
@@ -537,7 +537,7 @@ void load_id_table_13b4(struct SceneObj *obj, u16 bank)
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
         obj->table->ids5C[i] = (void *)lookup_or_alloc_13b4(0, *idPtr, -1, 1);
-    gUnk_03000C78 = sub_0800063C;
+    gUnk_03000C78 = decompress_routine_tail;
 }
 
 
@@ -578,7 +578,7 @@ void load_table_13b4(struct SceneObj *obj)
         table = (u8 *)obj->table;
         *(void **)(table + (i << 2)) = block;
     }
-    gUnk_03000C78 = sub_0800063C;
+    gUnk_03000C78 = decompress_routine_tail;
 }
 
 /* Moves the scene's four entry sprites that are still on the sprite list to their map positions

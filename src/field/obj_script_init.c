@@ -92,27 +92,27 @@ void stub_nop_080514BE(void)
 }
 
 /* Empty no-op: a callback slot that does nothing (same as stub_nop_080514BE). */
-void sub_080514C4(void)
+void obj_script_slot_nop_1(void)
 {
 }
 
 /* Empty stub: nothing to do in this step. */
-void sub_080514C8(void)
+void obj_script_slot_nop_2(void)
 {
 }
 
 /* Empty stub: nothing to do here. */
-void sub_080514CC(void)
+void obj_script_slot_nop_3(void)
 {
 }
 
 /* Empty no-op: does nothing. */
-void sub_080514D0(void)
+void obj_script_slot_nop_4(void)
 {
 }
 
 /* Does nothing: an empty placeholder, purpose not yet known. */
-void sub_080514D4(void)
+void obj_script_slot_nop_5(void)
 {
 }
 

@@ -150,7 +150,7 @@ static inline void plot_4bpp(u8 **bitmap, s16 x, s16 y, s16 color)
  * patterns by the error term, then the last (length + 1) % 4 - 1 pixels are plotted from the start.
  * The steep branch adds dy * 4 (not dx * 4) in its shallow loop and compares with (dy - dx) * 2 in
  * its steep loop, as the original does. */
-void sub_0801C124(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
+void draw_line_clipped(u8 **bitmap, s16 x0, s16 y0, s16 x1, s16 y1, u8 color)
 {
     s16 dx;
     s16 dy;
@@ -475,7 +475,7 @@ static inline void draw_line(u8 **obj, s16 x0, s16 y0, s16 x1, s16 y1, u32 color
 }
 
 /* Line drawing entry point for the 4bpp bitmap at *obj. */
-void sub_0801D358(u8 **obj, s32 x0, s32 y0, s32 x1, s32 y1, u32 color)
+void draw_line_4bpp(u8 **obj, s32 x0, s32 y0, s32 x1, s32 y1, u32 color)
 {
     draw_line(obj, x0, y0, x1, y1, color);
 }

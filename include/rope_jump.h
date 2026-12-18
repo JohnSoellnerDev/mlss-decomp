@@ -1,7 +1,7 @@
 #ifndef GUARD_ROPE_JUMP_H
 #define GUARD_ROPE_JUMP_H
 
-// The jump-rope minigame (code_08166078, code_08167E7C).
+// The jump-rope minigame (minigame/jump_rope.c, minigame/jump_rope.c).
 
 struct GridSprite
 {

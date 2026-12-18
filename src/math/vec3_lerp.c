@@ -122,7 +122,7 @@ void vec3_sub_ops(struct Triple *dst, struct Triple *src)
 }
 
 /* dst = a - b, component by component (the mirror of vec3_add_to). */
-void sub_08165020(struct Triple *dst, struct Triple *a, struct Triple *b)
+void triple_sub_to(struct Triple *dst, struct Triple *a, struct Triple *b)
 {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
@@ -161,44 +161,44 @@ void triple_set(struct Triple *dst, s32 x, s32 y, s32 z)
     dst->z = z;
 }
 
-/* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as sub_081650A8 plus unk20). */
+/* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as obj_sum_unk1c_unk3c plus unk20). */
 s32 obj_field_getters(struct Obj *obj)
 {
     return obj->unk1C + obj->unk3C + obj->unk20;
 }
 
 /* Returns the object's unk20 word (its purpose is not known yet). */
-u32 sub_081650A4(struct Obj *obj)
+u32 obj_get_unk20(struct Obj *obj)
 {
     return obj->unk20;
 }
 
 /* Returns the object's unk1C plus its unk3C (obj_field_getters adds unk20 to this sum). */
-s32 sub_081650A8(struct Obj *obj)
+s32 obj_sum_unk1c_unk3c(struct Obj *obj)
 {
     return obj->unk1C + obj->unk3C;
 }
 
 /* Returns the object's unk18 field (its 32-bit value at +0x18). */
-u32 sub_081650B4(struct Obj *obj)
+u32 obj_get_unk18(struct Obj *obj)
 {
     return obj->unk18;
 }
 
 /* Returns the object's unk8 word (its purpose is not known yet). */
-u32 sub_081650B8(struct Obj *obj)
+u32 obj_get_unk8(struct Obj *obj)
 {
     return (u32)obj->unk8;
 }
 
 /* Returns the object's unk4 pointer (another object it links to; its purpose is not known yet). */
-u32 sub_081650BC(struct Obj *obj)
+u32 obj_get_unk4(struct Obj *obj)
 {
     return (u32)obj->unk4;
 }
 
 /* Returns the object's unk0 word (its purpose is not known yet). */
-u32 sub_081650C0(struct Obj *obj)
+u32 obj_get_unk0(struct Obj *obj)
 {
     return obj->unk0;
 }

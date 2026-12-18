@@ -163,7 +163,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u8 which)
 /* Starts the pair's state 0x88 (bro 0 in front) or 0x80: both parts show frame 0x0F or 0x0E and
    get the busy flags, B gets its id (0x1025 or 0x103F) and jumps onto A, slot 0x3C is set and
    delay272 starts at 30. */
-void sub_0803908C(struct PairObj *obj)
+void pair_state_80_start(struct PairObj *obj)
 {
     struct PairPart **slotA;
     struct PairPart **slotB;

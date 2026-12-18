@@ -1,8 +1,8 @@
 #ifndef GUARD_TILE_WINDOW_H
 #define GUARD_TILE_WINDOW_H
 
-// The window layer's tilemap manager (init_sprite_object in code_080835B0, the slot and span
-// functions in code_08084DB4). Windows draw into a RAM copy of two 32x20 BG tilemaps; every run
+// The window layer's tilemap manager (init_sprite_object in gfx/sprite_objects.c, the slot and span
+// functions in gfx/tile_slots.c). Windows draw into a RAM copy of two 32x20 BG tilemaps; every run
 // of cells they change is queued as a span, and flush_copy_queue copies the spans to VRAM.
 
 #define TILE_WINDOW_SLOT_COUNT 12

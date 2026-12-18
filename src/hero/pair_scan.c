@@ -1655,7 +1655,7 @@ u32 partner_scan_flags(struct Actor *body)
     return dirs;
 }
 
-/* Party flag bytes read as bits 0-5 and as bits 2-7 (see code_080D3644 PoseByte47/49) */
+/* Party flag bytes read as bits 0-5 and as bits 2-7 (see hero/pair_child.c PoseByte47/49) */
 struct PartyFlagsLow6
 {
     u8 low6 : 6;

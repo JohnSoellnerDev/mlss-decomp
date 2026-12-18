@@ -63,7 +63,7 @@ static inline void pair_shift_advance(struct PairObj *obj, u32 which)
 
 /* (pair_sub_state_3e) The sub object jumps into state 0x3E. If it is right under an unhit block,
    the block is marked hit, its drop is rolled for this brother and shown, and its save flag is set. */
-void sub_08033BAC(struct PairObj *obj, struct PairSub *sub)
+void pair_sub_jump_state_3e(struct PairObj *obj, struct PairSub *sub)
 {
     u32 blockIndex;
     struct HitEntry *block;
@@ -202,7 +202,7 @@ enum MoveKind
  * 20 pixels plus the height A stands above it, landing on A's spot in MOVE_BY_FRAMES
  * (12 frames, 18 when slow).
  */
-void sub_08033E44(struct PairObj *obj)
+void pair_b_jump_onto_a_40(struct PairObj *obj)
 {
     u32 bit3 = 8;
     struct PairSub **slotA;
@@ -392,7 +392,7 @@ void pair_state_step(struct PairObj *obj)
             subB4->move260 = move;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
             if (((u8 *)obj)[0x20A] & 2)
-                sub_08033BAC(obj, (struct PairSub *)(*slotA));
+                pair_sub_jump_state_3e(obj, (struct PairSub *)(*slotA));
         }
         else
         {
@@ -550,7 +550,7 @@ void pair_state_step(struct PairObj *obj)
             ((u8 *)obj)[0x20B] &= 0x7F;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
             if (((u8 *)obj)[0x20A] & 2)
-                sub_08033BAC(obj, (struct PairSub *)(*slotA));
+                pair_sub_jump_state_3e(obj, (struct PairSub *)(*slotA));
             break;
         }
         }
@@ -571,7 +571,7 @@ void pair_state_step(struct PairObj *obj)
  * the entry's position and given object id 0x1045, the pair's mid state becomes 4, and it turns and
  * samples its facing. The slot value 0x38 is cleared at the end.
  */
-void sub_08034710(struct PairObj *obj, struct PairSub *sub)
+void pair_switch_active_part(struct PairObj *obj, struct PairSub *sub)
 {
     obj_set_active((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
     obj_set_sprite_link((struct FieldObj *)obj->entries[sub->entryIndex33E], 0);
@@ -605,7 +605,7 @@ void sub_08034710(struct PairObj *obj, struct PairSub *sub)
 /* Sets up sub-part `part` of pair `pair` for its state 0x48: faces the pair, marks the part, and when
    the pair's flag 0x10 is set also marks the part's partner. Then it sets the part's object id and move
    target, and sets its attached values; the pair's flag 0x80 and slot 0x46 are set last. */
-void sub_08034884(struct PairObj *pair, struct PairSub *part)
+void pair_part_start_move(struct PairObj *pair, struct PairSub *part)
 {
     update_pair_facing((struct FollowObj *)pair, 1, 1);
     part->state4 = 0x48;
@@ -674,7 +674,7 @@ void set_sub_pair_state_49(struct PairObj *obj)
  * spot and B's offset from A, and B jumps 26 pixels plus the height A stands above it, landing on
  * A's spot in MOVE_BY_FRAMES (10 frames, 16 when slow).
  */
-void sub_08034A70(struct PairObj *obj)
+void pair_b_jump_onto_a_51(struct PairObj *obj)
 {
     struct PairSub **slotA;
     struct PairSub **slotB;
@@ -883,11 +883,11 @@ void pair_state_a_49_4c(struct PairObj *obj)
 }
 
 /*
- * A and B start state 0x56 (B hops back off A, undoing sub_08034A70): B jumps 4 pixels and moves
+ * A and B start state 0x56 (B hops back off A, undoing pair_b_jump_onto_a_51): B jumps 4 pixels and moves
  * by the offset the pair saved (relX, relY) in MOVE_BY_FRAMES (10 frames, 16 when slow). A's
  * unk23B is cleared, B gets flags20F bit 2, the pair clears flags208 bits 15-16. Plays sound 0x2B.
  */
-void sub_08034FFC(struct PairObj *obj)
+void pair_b_hop_off_a_56(struct PairObj *obj)
 {
     struct PairSub **slotA;
     struct PairSub **slotB;
@@ -1203,7 +1203,7 @@ void pair_b_state_step(struct PairObj *obj)
                 ((struct ByteBit6 *)&obj->subA->flags351)->bit6 = 1;
                 break;
             case 9:
-                sub_08034FFC(obj);
+                pair_b_hop_off_a_56(obj);
                 break;
             }
             break;
@@ -1276,7 +1276,7 @@ void pair_b_state_step(struct PairObj *obj)
             ((u8 *)obj)[0x20B] &= 0x7F;
             pair_turn_and_sample((struct SceneObj *)obj, 0);
             if (((u8 *)obj)[0x20A] & 2)
-                sub_08034884(obj, *slotA2);
+                pair_part_start_move(obj, *slotA2);
             else
                 advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)(*slotB4), 1, 0);
             break;

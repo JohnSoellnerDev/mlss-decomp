@@ -52,28 +52,28 @@ void obj_set_class_ea88_keep(void *obj);
 void obj_release_both(void *obj, u32 flags);
 
 /* Resets the object's class to the base class; frees it when flags bit 0 is set. */
-void sub_081DE684(struct BigClassObj *obj, u32 flags)
+void big_class_reset_free(struct BigClassObj *obj, u32 flags)
 {
     obj->vtable = gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void sub_081DE6A8(struct BigClassObj *obj, u32 flags)
+void obj_attached_child_destroy(struct BigClassObj *obj, u32 flags)
 {
     obj->vtable = gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void sub_081DE6CC(struct BigClassObj *obj, u32 flags)
+void obj_state_destroy(struct BigClassObj *obj, u32 flags)
 {
     obj->vtable = gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void sub_081DE6F0(struct BigClassObj *obj, u32 flags)
+void obj_flags_destroy(struct BigClassObj *obj, u32 flags)
 {
     obj->vtable = gObjBaseClass;
     if (flags & 1)
@@ -84,12 +84,12 @@ void noop_methods_e400(void)
 {
 }
 
-void sub_081DE718(void)
+void noop_methods_e400_slot14(void)
 {
 }
 
 /* Resets the object's class to gClassE400; frees it when flags bit 0 is set. */
-void sub_081DE71C(struct ClassObj4 *obj, u32 flags)
+void class_e400_destroy(struct ClassObj4 *obj, u32 flags)
 {
     obj->vtable = gClassE400;
     if (flags & 1)
@@ -100,19 +100,19 @@ void noop_methods_e920(void)
 {
 }
 
-void sub_081DE740(void)
+void noop_methods_e920_slot14(void)
 {
 }
 
 /* Resets the object's class to gReleaseVtableE920; frees it when flags bit 0 is set. */
-void sub_081DE744(struct ClassObj4 *obj, u32 flags)
+void class_e920_destroy(struct ClassObj4 *obj, u32 flags)
 {
     obj->vtable = gReleaseVtableE920;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void sub_081DE764(void *obj, u32 flags)
+void class_e9a0_destroy(void *obj, u32 flags)
 {
     obj_release_both(obj, flags);
 }

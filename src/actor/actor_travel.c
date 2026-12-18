@@ -870,7 +870,7 @@ void settle_aim_then_remove(struct Actor *obj)
 
 /* Counts the object's wait (step) down. Once it has run out, aims the object at its owner's part entry (the
    entry 0x130 bytes after the owner's data, or 0x130 before it when partNo is -2), starts the motion at speed
-   0x100 and hands over to sub_0808C7C8. */
+   0x100 and hands over to save_offset_from_base. */
 void wait_then_start_motion(struct Actor *obj)
 {
     u16 frames = obj->timer;
@@ -890,7 +890,7 @@ void wait_then_start_motion(struct Actor *obj)
         obj->motionSpeed = 0x100;
         obj->motionStart = 0;
         start_motion((struct MotionObj *)obj);
-        obj->state = sub_0808C7C8;
+        obj->state = save_offset_from_base;
     }
 }
 
@@ -1273,7 +1273,7 @@ s32 part_step_wait_mode_0(struct Actor *obj)
 
 /* Runs after wait_then_start_motion's motion: stores how far obj sits from its base position
  * (dx, dy, dh) and goes on to clear_record_b4. */
-void sub_0808C7C8(struct Actor *obj)
+void save_offset_from_base(struct Actor *obj)
 {
     obj->dx = obj->posX - obj->baseX;
     obj->dy = obj->posY - obj->baseY;

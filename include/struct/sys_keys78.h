@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* gSys + 0x78: the enabled keys (as in code_0802BD40.c) */
+/* gSys + 0x78: the enabled keys (as in hero/hero_follow.c) */
 struct SysKeys78
 {
     u8 filler0[0x78 - 0x0];

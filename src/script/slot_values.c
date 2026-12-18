@@ -154,7 +154,7 @@ void draw_sprite_block(u32 a, u32 b, u32 c, u32 d, u32 e);
 void display_finish(u32 a, s32 b);
 void display_pause(void);
 void obj_detach_active(void *obj);
-u8 sub_obj_running(void *menu);
+u8 display_fade_running(void *menu);
 void offset_three_words(u8 *camera, s32 *a, s32 *b, s32 *d, u32 hide);
 void task_spawn_wait_idle(void *obj);
 
@@ -1080,7 +1080,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct CopyNode *node)
 {
-    if (sub_obj_running(gWorld->menu248) != 0 || world_entry_ready() != 0
+    if (display_fade_running(gWorld->menu248) != 0 || world_entry_ready() != 0
         || (gWorld->flags2BF.byte & 0x20) != 0 || gWorld->word2F0 != 0)
     {
         node->unk0 = node->unk14;
@@ -1215,7 +1215,7 @@ u32 busy_state_copy(void *unused0, struct CopyNode *node)
     return 1;
 }
 
-/* Command 0x84 (see the command switch in code_080F2448.c): block holds {id, flag, value}. When flag is
+/* Command 0x84 (see the command switch in script/object_cmds.c): block holds {id, flag, value}. When flag is
  * 0, stores value in gWorld->unk350 at index id - 6. Returns 1. */
 u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
 {
@@ -1225,7 +1225,7 @@ u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
     return 1;
 }
 
-/* Command 0x83 (see the command switch in code_080F2448.c): block holds {flag, value}. When flag is
+/* Command 0x83 (see the command switch in script/object_cmds.c): block holds {flag, value}. When flag is
  * 0, stores value in gWorld->effect->unk8 and clears unkA. Returns 1. */
 u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
 {

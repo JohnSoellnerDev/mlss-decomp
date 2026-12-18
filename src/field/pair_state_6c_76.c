@@ -239,7 +239,7 @@ static inline void pair_start_anim(struct PairObj *obj)
  * 0x104D and B 0x1026 (sprite mode 4), A's sprite +0x20 and +0x239 become 8, the pair action
  * becomes 5 and slot 0x157 is set.
  */
-void sub_08036E28(struct PairObj *obj)
+void pair_begin_state_6c(struct PairObj *obj)
 {
     pair_start_anim(obj);
     {

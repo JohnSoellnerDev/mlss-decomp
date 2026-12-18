@@ -378,7 +378,7 @@ void set_obj_fields(u32 unused0, struct SpriteRec *rec, u32 unused2, u32 unused3
 
 extern void (*gUnk_03000F8C)(u32, u32, u32, u32, u32, u32, u32);
 
-/* The rectangle fills of code_080E9020.c (fill_rect_55, fill_rect_88, unknown_thumb_080e9a64),
+/* The rectangle fills of this file (fill_rect_55, fill_rect_88, fill_rect_clear),
  * inlined: fill the tile rectangle at (x, y), cols x rows tiles, with a pattern. */
 static inline void slot_fill_55(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {
@@ -455,7 +455,7 @@ struct SlotEntry
     u8 inUse;
 };
 
-/* What SlotState's unk4 points at (see struct TextObj in code_080E5590.c). */
+/* What SlotState's unk4 points at (see struct TextObj in effect/particle_points.c). */
 struct TextObj
 {
     u8 filler0[0x184];
@@ -516,7 +516,7 @@ struct VarBlock
     u16 vars16[0x40];
     u8 vars8[0x128];
     u8 vars8b[0x20];
-    /* the text tables (see struct VarBlockText in code_080FB4E0.c), indexed by text command */
+    /* the text tables (see struct VarBlockText in scene/script_owner.c), indexed by text command */
     u8 *extraFlags; /* gTextExtraFlagPtrs[set]: nonzero if the command has an extra 13-bit arg */
     u8 *count;      /* gTextCountPtrs[set]: its number of args */
     u8 *kind;       /* gTextKindPtrs[set]: bit width per arg, 0x80: a 4-byte literal */
@@ -1127,7 +1127,7 @@ void fill_tile_map_rect(struct SlotState *st, u8 *obj, u16 x, u16 y, u8 width, u
 /* Recomputes the window at state+0x30 (start) and state+0x32 (length), in 32-unit cells, from
  * the base, the step per entry (times the entry count from state+0x38 + 1), the end base and the
  * scale. When the window was already set, it keeps the union of the old and the new extent. */
-void unknown_thumb_080e98a8(void *unused, u8 *state, s16 base, s16 step, s16 end, s16 scale)
+void text_window_extent_set(void *unused, u8 *state, s16 base, s16 step, s16 end, s16 scale)
 {
     u16 oldStart = *(u16 *)(state + 0x30);
     u16 oldLength = *(u16 *)(state + 0x32);
@@ -1164,7 +1164,7 @@ void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 
 /* Fills the tile rectangle at (x, y), cols x rows tiles, with the 0x55 pattern.
  * Calls through gUnk_03000F8C, the RAM copy of rect_fill_routine. */
-void unknown_thumb_080e997c(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
+void fill_rect_55_copy(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gUnk_03000F8C(tiles, (u8)(cols + 1), x + 8, y + 8,
                   x + (u16)(cols - 1) * 8, y + (u16)(rows - 1) * 8, 0x55555555);
@@ -1179,7 +1179,7 @@ void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 
 /* Clears a cols x rows rectangle of 8-pixel tiles at (x, y) in tile buffer tiles (pattern 0), through the
    RAM rect fill routine gUnk_03000F8C: it takes the start and the far corner. */
-void unknown_thumb_080e9a64(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
+void fill_rect_clear(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows)
 {
     gUnk_03000F8C(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
 }
@@ -1187,7 +1187,7 @@ void unknown_thumb_080e9a64(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 row
 /* Fills a cols x rows block of tiles from the origin (0, 0) of tile buffer tiles with pattern,
  * through the RAM rect fill routine gUnk_03000F8C. Unlike the fill_rect_* helpers, the rectangle is
  * not inset and the far corner is cols/rows tiles of 8 pixels from the origin. */
-void sub_080E9AA8(u32 unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows, u32 pattern)
+void fill_rect_origin_pattern(u32 unused0, u32 tiles, u32 unused2, u32 unused3, u8 cols, u8 rows, u32 pattern)
 {
     gUnk_03000F8C(tiles, (u8)(cols + 1), 0, 0, cols << 3, rows << 3, pattern);
 }
@@ -1490,7 +1490,7 @@ u16 angle_of_vector16(s32 x, s32 y)
 
 /* Sets bit `bitIndex` in one of party member `slot`'s bit fields: `field` 0 is the 6-bit field in its
  * byte 7 (bits 2-7), 1 the one in its byte 8 (bits 0-5), 2 the one in its halfword at 8 (bits 6-11). */
-void unknown_thumb_080e9e2e(s16 slot, s16 field, u16 bitIndex)
+void party_field_bit_set(s16 slot, s16 field, u16 bitIndex)
 {
     struct { u8 unused[7]; u8 low : 2; u8 first : 6; u16 second : 6; u16 third : 6; } *record;
 
@@ -1519,9 +1519,9 @@ void unknown_thumb_080e9e2e(s16 slot, s16 field, u16 bitIndex)
 }
 
 /* Clears bit `bitIndex` in one of party member `slot`'s bit fields, the counterpart of
- * unknown_thumb_080e9e2e: `field` 0 is the 6-bit field in its byte 7 (bits 2-7), 1 the one in its
+ * party_field_bit_set: `field` 0 is the 6-bit field in its byte 7 (bits 2-7), 1 the one in its
  * byte 8 (bits 0-5), 2 the one in its halfword at 8 (bits 6-11). */
-void sub_080E9EC4(s16 slot, s16 field, u16 bitIndex)
+void party_field_bit_clear(s16 slot, s16 field, u16 bitIndex)
 {
     struct { u8 unused[7]; u8 low : 2; u8 first : 6; u16 second : 6; u16 third : 6; } *record;
 
@@ -1786,7 +1786,7 @@ void alloc_var_block(void)
 
 /* Counts down the frame counter of game id 0x1CD8-0x1D17 (a u16 per id, at 0x394 in the save
    block; stays at 0 once it's there). Returns the new value, or 0 for any other id. */
-u32 unknown_thumb_080ea384(u16 id)
+u32 save_counter_countdown(u16 id)
 {
     u8 *saveBlock;
     u16 *counter;

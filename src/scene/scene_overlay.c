@@ -117,7 +117,7 @@ extern const u8 gOverlayPalB[];
 extern u16 gUnk_02000400[];
 extern vu16 gUnk_02000018;
 extern vu16 gUnk_0200001C;
-void sub_0800063C(void);
+void decompress_routine_tail(void);
 struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag, u8 style)
 {
     struct OverlayChoice *choice;
@@ -384,7 +384,7 @@ done:
         for (x = 0; x < 32; x++)
             *map++ = tile++;
     cpu_fast_set((u8 *)obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x20);
-    gUnk_03000C78 = sub_0800063C;
+    gUnk_03000C78 = decompress_routine_tail;
     cpu_fast_set(gSys.linkMode == 0 ? gOverlayPalB : gOverlayPalA, gUnk_02000400, 8);
     gSys.objPalDirty = 0xFFFF;
     gUnk_02000080 = 0;
@@ -831,7 +831,7 @@ struct SceneObj *scene_create(struct SceneObj *obj, u32 prio, const void *tag)
     cpu_fast_set(block, (void *)0x0600C000, (read_varlen_plus1((u8 *)gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
     cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
     heap_free_b(block);
-    gUnk_03000C78 = sub_0800063C;
+    gUnk_03000C78 = decompress_routine_tail;
     save = ptr_03000ffc_plus_1ff8();
     *(u32 *)gUnk_0203FFF8 = *(u32 *)save;
     gUnk_0203FFF8[4] = save[4];
@@ -1127,7 +1127,7 @@ struct SceneObj *scene_start_task(struct SceneObj *obj, u32 prio, u8 *tag, u32 m
   {
     map_obj_draw_obj_setup_sprites(obj, mode);
   }
-  gUnk_03000C78 = sub_0800063C;
+  gUnk_03000C78 = decompress_routine_tail;
   {
     register vu16 *bg asm("r1") = gUnk_02000050;
     *bg = 0xBF;
@@ -1963,7 +1963,7 @@ void map_scene_update(struct MapScene *obj)
         case 1:
             ((struct SaveHeader *)gUnk_0203FFF8)->flags7.lo2 = 1;
             gUnk_02000050[0] = 0;
-            sub_081DB79C(0x40);
+            soft_reset(0x40);
             break;
         case 2:
             sio_reset_and_ack();

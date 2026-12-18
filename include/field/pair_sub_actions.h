@@ -12,11 +12,11 @@ struct TileCtx;
 /* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of both members. */
 
 void set_sub_pair_state_b2(struct PairObj *obj);
-u32 sub_0803C454(struct PairObj *pair);
-u32 sub_0803C47C(struct PairObj *obj);
-u32 sub_0803C4B4(struct PairObj *pair);
-u32 sub_0803C4EC(struct PairObj *pair);
-u32 sub_0803C51C(struct PairObj *pair);
+u32 test_sub_a_kind_1c_15(struct PairObj *pair);
+u32 wait_sub_a_state_2a_2b(struct PairObj *obj);
+u32 wait_sub_a_state_27_28(struct PairObj *pair);
+u32 is_pair_mid_jump(struct PairObj *pair);
+u32 is_either_sub_above_12(struct PairObj *pair);
 void call_faf8_pair(struct PairObj *pair, u32 phase);
 u32 test_flag_stage(void *obj);
 void refresh_sub_pair_lists(struct PairObj *obj);

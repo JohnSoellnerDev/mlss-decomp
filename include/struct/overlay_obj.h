@@ -35,7 +35,7 @@ struct OverlaySprite
     u8 anim21;                      /* 0x21 */
 };
 
-/* The Game Over screen; overlay_update and overlay_free are in code_080554E4.c. */
+/* The Game Over screen; overlay_update and overlay_free are in scene/scene_overlay.c. */
 struct OverlayObj
 {
     u8 state; /* 0x00 */

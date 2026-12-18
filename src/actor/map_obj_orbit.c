@@ -963,7 +963,7 @@ void map_obj_settle(struct Actor *obj)
 
 /* Sets the wait mode (param9C) to 2 and moves obj on to map_obj_wait_action2. Like map_obj_wait_mode0 and
  * map_obj_wait_mode1, it returns 1 for the step. */
-s32 unknown_part_steps_0805fde4(struct Actor *obj)
+s32 map_obj_wait_mode2(struct Actor *obj)
 {
     obj->param9C = 2;
     obj->state = (void (*)(struct Actor *))map_obj_wait_action2;

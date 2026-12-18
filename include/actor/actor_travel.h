@@ -36,7 +36,7 @@ s32 part_step_wait_mode_3(struct Actor *obj);
 s32 part_step_wait_mode_2(struct Actor *obj);
 s32 part_step_wait_mode_1(struct Actor *obj);
 s32 part_step_wait_mode_0(struct Actor *obj);
-void sub_0808C7C8(struct Actor *obj);
+void save_offset_from_base(struct Actor *obj);
 void start_action5_if_idle(struct Actor *obj);
 s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj);
 void wait_then_remove_part(struct Actor *obj);

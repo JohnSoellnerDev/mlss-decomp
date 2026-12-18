@@ -2141,7 +2141,7 @@ void obj_reset_e400(struct TransObj *obj)
 }
 
 /* Releases the object held in unk04 (the child), if there is one. Then frees obj itself when bit 0 of flags is set
-   (the caller in code_081529C4 passes 3, so both go). */
+   (the caller in scene/scene_setup.c passes 3, so both go). */
 void obj_release_child(struct TransObj *obj, u32 flags)
 {
     if (obj->unk04 != 0)
@@ -3410,7 +3410,7 @@ struct SceneObj *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
 }
 
 /* Returns the first object in the game's pool (256 slots at objects) whose kind (unk25) is kind, or 0. */
-struct SceneObj *sub_08159F18(struct GameState *game, s32 kind)
+struct SceneObj *pool_find_by_kind(struct GameState *game, s32 kind)
 {
     s32 i = 0;
     void **slot = game->objects;
@@ -3427,7 +3427,7 @@ struct SceneObj *sub_08159F18(struct GameState *game, s32 kind)
 
 /* Creates an object from record in the first free slot of the game's object pool (objects, 0x100
    entries), stores it there and returns it. */
-void *sub_08159F78(struct GameState *game, void *record)
+void *pool_spawn_from_record(struct GameState *game, void *record)
 {
     s32 i;
     s32 slot;
@@ -3465,8 +3465,8 @@ s32 pool_first_free_slot(struct GameState *game)
 
 /* Puts the transition scene's camera object on screen: the lead character's position minus the
    camera scroll (GameState.camX/camY), placed by obj_place_on_screen. Same as the
-   trans_place_cam_obj helper in code_081581B8. */
-void sub_0815A054(struct GameState *game)
+   trans_place_cam_obj helper in this file. */
+void transition_place_camera_obj(struct GameState *game)
 {
     struct Pair pos;
     s32 *p;

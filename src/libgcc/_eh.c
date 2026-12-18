@@ -19,47 +19,47 @@ struct EhInfo
     void *(*match)(void *info, void *rtime, void *obj);
 };
 
-extern void (*gLazyStubSlot)(void);
-extern struct EhContext *(*gIwram1a48GetterSlot)(void);
-extern struct EhContext gUnk_03001A48;
-extern s32 gUnk_03001A58;
-extern void *gUnk_03001A60[2];
+extern void (*__terminate_func)(void);
+extern struct EhContext *(*get_eh_context)(void);
+extern struct EhContext eh_static_context;
+extern s32 eh_static_initialized;
+extern void *eh_static_top_elt[2];
 
 void abort(void);
 void *malloc(u32 size);
 void *memset(void *dst, s32 c, u32 n);
 s32 strcmp(const char *a, const char *b);
-void call_global_handler(void);
-struct EhContext *sub_081DD59C(void);
-void callback_queue_drain(void) __attribute__((noreturn));
-void sub_081DD6F0(void) __attribute__((noreturn));
+void __terminate(void);
+struct EhContext *eh_context_static(void);
+void __sjthrow(void) __attribute__((noreturn));
+void __sjpopnthrow(void) __attribute__((noreturn));
 
 /* Default terminate handler: aborts. */
-void sub_081DD508(void)
+void __default_terminate(void)
 {
     abort();
 }
 
 /* Calls the installed terminate handler. */
-void call_global_handler(void)
+void __terminate(void)
 {
-    (*gLazyStubSlot)();
+    (*__terminate_func)();
 }
 
 /* Returns obj when both type names are equal, otherwise 0. */
-void *strcmp_words_select(void *catchType, void *throwType, void *obj)
+void *__throw_type_match(void *catchType, void *throwType, void *obj)
 {
     if (strcmp(catchType, throwType) == 0)
         return obj;
     return 0;
 }
 
-void stub_nop_081DD534(void)
+void __empty(void)
 {
 }
 
 /* Allocates a cleared context with a two-word handler chain behind it. */
-struct EhContext *alloc_node18(void)
+struct EhContext *new_eh_context(void)
 {
     struct EhFullContext
     {
@@ -68,57 +68,57 @@ struct EhContext *alloc_node18(void)
     } *ehfc = malloc(sizeof(*ehfc));
 
     if (!ehfc)
-        call_global_handler();
+        __terminate();
     memset(ehfc, 0, sizeof(*ehfc));
     ehfc->c.dynamicHandlerChain = ehfc->topElt;
     if ((void *)&ehfc->c != (void *)ehfc)
-        call_global_handler();
+        __terminate();
     return &ehfc->c;
 }
 
 /* Returns the current context. */
-struct EhContext *iwram_1a48_addr(void)
+struct EhContext *__get_eh_context(void)
 {
-    return (*gIwram1a48GetterSlot)();
+    return (*get_eh_context)();
 }
 
 /* Returns the address of the current context's exception info. */
-void **iwram_1a48_addr_plus8(void)
+void **__get_eh_info(void)
 {
-    struct EhContext *eh = (*gIwram1a48GetterSlot)();
+    struct EhContext *eh = (*get_eh_context)();
     return &eh->info;
 }
 
 /* Switches to the static context and returns it. */
-struct EhContext *sub_081DD584(void)
+struct EhContext *eh_context_initialize(void)
 {
-    gIwram1a48GetterSlot = sub_081DD59C;
-    return (*gIwram1a48GetterSlot)();
+    get_eh_context = eh_context_static;
+    return (*get_eh_context)();
 }
 
 /* The static context, cleared on first use. */
-struct EhContext *sub_081DD59C(void)
+struct EhContext *eh_context_static(void)
 {
-    if (!gUnk_03001A58)
+    if (!eh_static_initialized)
     {
-        gUnk_03001A58 = 1;
-        memset(&gUnk_03001A48, 0, sizeof(gUnk_03001A48));
-        gUnk_03001A48.dynamicHandlerChain = gUnk_03001A60;
+        eh_static_initialized = 1;
+        memset(&eh_static_context, 0, sizeof(eh_static_context));
+        eh_static_context.dynamicHandlerChain = eh_static_top_elt;
     }
-    return &gUnk_03001A48;
+    return &eh_static_context;
 }
 
 /* Returns the address of the current context's handler chain. */
-void ***iwram_1a48_addr_plus4(void)
+void ***__get_dynamic_handler_chain(void)
 {
-    struct EhContext *eh = (*gIwram1a48GetterSlot)();
+    struct EhContext *eh = (*get_eh_context)();
     return &eh->dynamicHandlerChain;
 }
 
 /* Throws: runs the cleanups of the top handler, then jumps to that handler. */
-void callback_queue_drain(void)
+void __sjthrow(void)
 {
-    struct EhContext *eh = (*gIwram1a48GetterSlot)();
+    struct EhContext *eh = (*get_eh_context)();
     void ***dhc = &eh->dynamicHandlerChain;
     void *jmpbuf;
     void (*func)(void *, s32);
@@ -146,12 +146,12 @@ void callback_queue_drain(void)
         }
         else
         {
-            call_global_handler();
+            __terminate();
         }
     }
 
     if (!eh->info || (*dhc)[0] == 0)
-        call_global_handler();
+        __terminate();
 
     jmpbuf = &(*dhc)[2];
     *dhc = (void **)(*dhc)[0];
@@ -159,9 +159,9 @@ void callback_queue_drain(void)
 }
 
 /* Pops the top handler (running its cleanups) and throws to the next one. */
-void sub_081DD6F0(void)
+void __sjpopnthrow(void)
 {
-    struct EhContext *eh = (*gIwram1a48GetterSlot)();
+    struct EhContext *eh = (*get_eh_context)();
     void ***dhc = &eh->dynamicHandlerChain;
     void (*func)(void *, s32);
     void *arg;
@@ -188,22 +188,22 @@ void sub_081DD6F0(void)
         }
         else
         {
-            call_global_handler();
+            __terminate();
         }
     }
 
     *dhc = (void **)(*dhc)[0];
-    callback_queue_drain();
+    __sjthrow();
 }
 
 /* Asks the current exception's matcher whether the runtime type matches. */
-s32 eh_rtime_match(void *rtime)
+s32 __eh_rtime_match(void *rtime)
 {
     void *info;
     void *(*matcher)(void *, void *, void *);
     void *ret;
 
-    info = *iwram_1a48_addr_plus8();
+    info = *__get_eh_info();
     matcher = ((struct EhInfo *)info)->match;
     if (!matcher)
         return 0;

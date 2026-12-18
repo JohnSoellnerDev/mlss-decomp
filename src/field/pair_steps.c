@@ -120,7 +120,7 @@ void obj_pair_tick(struct PairObj *obj)
 /* Step of the bros pair for one action (state246 bits 2-4). It marks the pair (flags20A bit 1)
    and both bros (flags351 bit 6) as busy, then:
    - phase 1, while action 2 runs: unless subB's state is above 100, snaps subB onto subA when
-     `snapStuck` is set and subB is stuck in a wall or another object, then calls sub_08035988;
+     `snapStuck` is set and subB is stuck in a wall or another object, then calls pair_ab_jump_start;
    - any other phase, once subA's frame number is above 2 and the action isn't 2: runs the action
      (1: subA's state 3A, 3: snap subB as above and restart the bros' states, 4: subA's step,
      5/6: stop the action's sounds). */
@@ -149,7 +149,7 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
             pair->subB->unk3C = pair->subA->unk3C;
             pair->subB->unk40 = pair->subA->unk40;
         }
-        sub_08035988(pair);
+        pair_ab_jump_start(pair);
         return;
     }
     if ((pair->state246 & 0x1C) == 8)
@@ -185,7 +185,7 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
             struct PairSub *second = pair->entries[1];
             u16 state = second->state4;
             if (!((u16)(state - 0x40) <= 5 || (u16)(state - 0x3B) <= 2))
-                sub_08033BAC(pair, second);
+                pair_sub_jump_state_3e(pair, second);
         }
         if (((pair->entries[0])->flags20C & 1) != 0)
         {
@@ -200,9 +200,9 @@ void pair_kind8_step(struct PairObj *pair, u32 phase, u32 snapStuck)
         if ((u16)(pair->subA->state4 - 0x49) > 2)
         {
             if (*pair->subA->frames == 0xA)
-                sub_08034FFC(pair);
+                pair_b_hop_off_a_56(pair);
             else
-                sub_08034884(pair, (void *)pair->entries[1]);
+                pair_part_start_move(pair, (void *)pair->entries[1]);
         }
         break;
     case 5:

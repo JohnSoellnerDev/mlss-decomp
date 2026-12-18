@@ -67,6 +67,6 @@ u32 queue_song_stop(u32 song);
 u32 queue_stop_all(void);
 u32 queue_player_word(u32 player, u32 level);
 u32 active_player_mask(void);
-u32 sub_0819CB90(u32 song);
+u32 sound_player0_tracks_on_song(u32 song);
 
 #endif /* GUARD_SOUND_SOUND_DRIVER_H */

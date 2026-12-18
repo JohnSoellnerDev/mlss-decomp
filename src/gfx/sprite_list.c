@@ -1274,7 +1274,7 @@ void release_object(struct SpriteEntry *obj)
 
 /* Places the part in world slot `slot` at the spot its row of gRomMotionTable gives for the current
  * layout: the three 10-bit signed offsets and the flag bit are read straight from the 4-byte entry
- * (see struct MotionEntry in code_080F5884.c). For a slot that moves and a non-negative mode, the
+ * (see struct MotionEntry in script/slot_cmds.c). For a slot that moves and a non-negative mode, the
  * world scroll follows the slot's move when `flag` is set. Returns place_part_in_slot's result, or
  * 0 when the slot is empty. */
 u32 place_from_table(s32 slot, s32 mode, s32 flag)
