@@ -5,22 +5,21 @@
 
 struct CompanionObj;
 struct Obj;
-struct Owner;
-struct OwnerObj;
+struct Room;
 
 /* Companion objects that wander in their zone, play the run animation, jump, and spawn and return home. */
 
-void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
-void zone_entry_handler(struct Owner *parent, struct Obj *obj);
+void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot);
+void zone_entry_handler(struct Room *parent, struct Obj *obj);
 void enter_zone_move(s32 unused, struct Obj *obj, void **handler_slot);
 void enter_zone_entry(s32 unused, struct Obj *obj, void **handler_slot);
 void load_anim_tables_plain(struct Obj *obj);
 u32 obj_target_in_reach(struct Obj *obj, struct Obj *target);
-void obj_seek_entry(struct Owner *owner, struct Obj *obj, void **slot);
+void obj_seek_entry(struct Room *owner, struct Obj *obj, void **slot);
 void obj_run_step(void *owner, struct Obj *obj, void **handler_slot);
-void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot);
+void obj_after_run(struct Room *owner, struct Obj *obj, void **slot);
 void obj_init_from_link(struct Obj *obj);
-void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 face_target);
+void obj_start_walk(struct Room *owner, struct Obj *obj, u16 mode, u8 face_target);
 void obj_place_linked(struct Obj *obj, u8 alt);
 u32 depth_scale_a(s16 depth);
 u32 depth_scale_b(s16 depth);

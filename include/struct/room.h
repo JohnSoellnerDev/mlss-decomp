@@ -99,8 +99,8 @@ struct Room
     u8 modeCount;
     u8 listB1Start; /* lists B1 and B2 lie back to back in entries[] */
     u8 listB1Count;
-    u8 listB2Start;
-    u8 listB2Count;
+    u8 listB2Start; /* the kind 5 entries (scene_entries): index of the first one */
+    u8 listB2Count; /* and how many there are */
     u8 first6;
     u8 count6;
     u8 animStart;
@@ -110,7 +110,7 @@ struct Room
     u16 half11E;
     u16 half120;
     u8 filler122[0x124 - 0x122];
-    u16 room;
+    u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
     u16 unk126;
     u16 half128;
     u8 phase12A;

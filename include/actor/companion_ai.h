@@ -7,17 +7,16 @@ struct BoxVol;
 struct CompanionObj;
 struct Enemy;
 struct Obj;
-struct Owner;
-struct OwnerObj;
+struct Room;
 
 /* Companion AI and the object behaviour state machine (set_state, timers, hops and falls), with the companion's follow, chase, strike and dash states. */
 
-void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-u8 entry_box_check(struct Owner *owner, struct Enemy *ent);
-void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_aim_at_entry(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
-void enemy_tile_move(struct Owner *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *stateOut);
+u8 entry_box_check(struct Room *owner, struct Enemy *ent);
+void enemy_pick_entry_sprite(struct Room *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_aim_at_entry(struct Room *owner, struct Enemy *ent, u32 *stateOut);
+void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut);
 void enemy_box_reset(struct Obj *parent, struct Obj *obj, u32 *slot);
 void enemy_pose_move(struct Obj *parent, struct Obj *obj, u32 *slot);
 void enemy_axis_limit_step(struct Obj *parent, struct Obj *obj, u32 *slot);
@@ -80,8 +79,8 @@ void ai_hop_fall(u32 unused, struct Enemy *obj, u32 *slot);
 void obj_enter_ai(void *parent, struct CompanionObj *obj);
 void ai_seek_target(struct CompanionObj *owner, struct CompanionObj *obj, u32 *slot);
 void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot);
-void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
-void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot);
+void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *slot);
+void ai_move_or_return(struct Room *owner, struct CompanionObj *obj, u32 *slot);
 void ai_aim_and_strike(struct CompanionObj *owner, struct CompanionObj *obj, u32 *nextHandler);
 void ai_set_box_for_state(void *parent, struct CompanionObj *obj, u32 *nextHandler);
 void ai_hold_at_home(void *parent, struct CompanionObj *obj, u32 *slot);

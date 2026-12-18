@@ -37,6 +37,7 @@
 #include "struct/bits4.h"
 #include "struct/bits1.h"
 #include "field/obj_tweens.h"
+#include "struct/room.h"
 
 /* Behavior.flags as bits (bit 4: enemy_partner_walk_step's next walk aims straight at the hero) */
 struct BehaviorFlags
@@ -55,7 +56,7 @@ struct Room;
 /* Enemy state for a hovering enemy: runs its current AI handler, then (unless it is aiming at,
  * moving to or returning from a hero) bobs it up and down on a sine wave above landZ and moves
  * landZ towards the record's hover height above the ground (posZ) at the record's hover speed. */
-void enemy_state_wander_run(struct Owner *owner, struct Enemy *ent)
+void enemy_state_wander_run(struct Room *owner, struct Enemy *ent)
 {
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
     void **handler = (void **)&ent->unk1A0[0];
@@ -71,7 +72,7 @@ void enemy_state_wander_run(struct Owner *owner, struct Enemy *ent)
     u16 hoverSpeed;
     s32 targetHeight;
 
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, ent, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, ent, handler);
     next = *handler;
     if (next == enemy_aim_at_partner || next == enemy_move_to_partner_3d || next == enemy_move_home_3d
         || next == enemy_z_step_done_wait)
@@ -117,7 +118,7 @@ void enemy_wait_then_wander(u8 *owner, struct Enemy *ent, void **out)
 
     if (ticks == 0)
     {
-        if (enemy_partner_in_sensor((struct Owner *)owner, (struct Enemy *)ent))
+        if (enemy_partner_in_sensor((struct Room *)owner, (struct Enemy *)ent))
         {
             out[0] = enemy_aim_at_partner;
             return;
@@ -145,7 +146,7 @@ void enemy_wait_then_wander(u8 *owner, struct Enemy *ent, void **out)
 /* Enemy AI step: the hero has come into view. Picks a random variant (0-3), shows its aiming
  * frame (EnemyRec.aimFrame), turns to face the hero in front (or the leading one) and aims
  * for the variant's aim time (EnemyRec.aimTime) before enemy_move_to_partner_3d leaps. */
-void enemy_aim_at_partner(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_aim_at_partner(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -199,7 +200,7 @@ void enemy_aim_at_partner(struct Owner *owner, struct Enemy *ent, void **out)
 /* Enemy AI step: while aiming (timerB counts down), face the active hero; when it runs out, leap
  * in 3D at where the hero will be in 16 frames, at the variant's leap speed (EnemyRec.leapSpeed),
  * remembering the start spot. Once the leap is over, head back there (enemy_move_home_3d). */
-void enemy_move_to_partner_3d(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_move_to_partner_3d(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -272,7 +273,7 @@ void enemy_move_to_partner_3d(struct Owner *owner, struct Enemy *ent, void **out
  * table[variant + 4] the sprite frame), then a random kick (table[0x18 + side]) and collides with
  * the owner's active partner in the 0x22 box via collide_react. Hands over to
  * enemy_touch_partner_or_step. */
-void enemy_collide_random_kick(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_collide_random_kick(struct Room *owner, struct Enemy *ent, void **out)
 {
     u16 *table = ent->wanderDist;
     u8 activeSlot;
@@ -304,7 +305,7 @@ void enemy_collide_random_kick(struct Owner *owner, struct Enemy *ent, void **ou
  * height (or the other hero is on its height), turn to that hero (enemy_turn_to_partner); else the
  * timer restarts at the record's wait time. Meanwhile it keeps walking; once the walk ends it waits
  * a random variant's time (table[0x14..0x17]) and then kicks (enemy_collide_random_kick). */
-void enemy_touch_partner_or_step(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_touch_partner_or_step(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *table = ent->wanderDist;
@@ -325,7 +326,7 @@ void enemy_touch_partner_or_step(struct Owner *owner, struct Enemy *ent, void **
                     out[0] = enemy_turn_to_partner;
                     return;
                 }
-                if (partner != owner->tgtB && owner->tgtB->posZ == ent->posZ)
+                if (partner != (struct Enemy *)owner->subB && ((struct Enemy *)owner->subB)->posZ == ent->posZ)
                 {
                     out[0] = enemy_turn_to_partner;
                     return;
@@ -357,7 +358,7 @@ void enemy_touch_partner_or_step(struct Owner *owner, struct Enemy *ent, void **
 /* Enemy AI step: turn to face the active hero (the 8-way direction to it, halved to the
  * sprite's 4-way facing), pick a random variant, show its frame and set its wait time, then
  * play the sprite and hand over to enemy_wait_sprite_timer. */
-void enemy_turn_to_partner(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_turn_to_partner(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -416,7 +417,7 @@ void enemy_turn_to_partner(struct Owner *owner, struct Enemy *ent, void **out)
 /* Starts an enemy's walk that follows a partner: loads the walk animation, picks the partner from
  * the owner's active entry, starts the move toward it, and saves the start position in the AI
  * block for the leap. Then the AI goes on with enemy_partner_walk_step. */
-void enemy_start_partner_walk(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_start_partner_walk(struct Room *owner, struct Enemy *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -441,7 +442,7 @@ void enemy_start_partner_walk(struct Owner *owner, struct Enemy *ent, void **out
     {
         partnerIdx = ((u32)owner->flags208 << 30) >> 31;
     }
-    owner = (struct Owner *)((struct Enemy **)((u8 *)owner + 0x28))[partnerIdx];
+    owner = (struct Room *)((struct Enemy **)((u8 *)owner + 0x28))[partnerIdx];
     ent->unk214.bits.mode = 1;
     obj_load_record((struct RecObj *)ent->sprite, 3, -1, (void (*)(void *, s32))0, 0);
     sprite_step_e6a0(ent->sprite);
@@ -460,7 +461,7 @@ void enemy_start_partner_walk(struct Owner *owner, struct Enemy *ent, void **out
  * sprite's animation and then re-aims; otherwise, when its timer runs out, it picks a hero (or
  * the group's target) on its level, aims at it and walks to it. It goes home when it has left
  * its area or has no partner to walk to. Between walks it steps its position. */
-void enemy_partner_walk_step(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -524,12 +525,12 @@ void enemy_partner_walk_step(struct Owner *owner, struct Enemy *ent, void **out)
         partner = ((struct Enemy **)((u8 *)owner + 0x28))[activeIdx];
         if (partner->posZ != ent->posZ)
         {
-            if (partner != owner->tgtB && owner->tgtB->posZ != ent->posZ)
+            if (partner != (struct Enemy *)owner->subB && ((struct Enemy *)owner->subB)->posZ != ent->posZ)
             {
                 *out = enemy_start_return_home;
                 return;
             }
-            partner = owner->tgtB;
+            partner = (struct Enemy *)owner->subB;
         }
         if (*(u8 *)(ai + 0x17E) & 0x10)
         {
@@ -631,7 +632,7 @@ struct Flag2B6
 };
 
 struct Obj;
-struct Owner;
+struct Room;
 struct State;
 struct FieldObj;
 
@@ -704,7 +705,7 @@ void enemy_start_return_home(void *owner, struct Enemy *ent, void **out)
 
 /* find_touching_partner as enemy_idle_handler has it inlined: the active partner, if it is inside
  * the enemy's 0x11 x 0x1C box. */
-static inline u8 touching_partner(struct Owner *owner, struct Enemy *ent, struct Enemy **out)
+static inline u8 touching_partner(struct Room *owner, struct Enemy *ent, struct Enemy **out)
 {
     u8 idx;
     s16 box[8];
@@ -730,7 +731,7 @@ static inline u8 touching_partner(struct Owner *owner, struct Enemy *ent, struct
  * from the ROM record when flags1D6 bit 4 is set (mode 2, cells +4) or from the actor's own
  * table otherwise (mode 4), knocks the actor back off the active partner (or the default one
  * flags208 bit 1 picks), turns its cell to its facing and goes on to enemy_idle_handler. */
-void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_collide_then_idle(struct Room *owner, struct Enemy *ent, void **out)
 {
     u16 *table = ent->wanderDist;
     u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
@@ -784,7 +785,7 @@ void enemy_collide_then_idle(struct Owner *owner, struct Enemy *ent, void **out)
 /* Enemy idle: counts its idle timer down; a partner standing at its height starts an engage. Otherwise, when the
  * countdown ends and the random roll passes, it starts walking (or the other way round when the walk timer is up),
  * and between those it stays idle with a new wait picked from the enemy's table. */
-void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out)
+void enemy_idle_handler(struct Room *owner, struct Enemy *ent, void **state_out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
     u16 *table = ent->wanderDist;
@@ -803,7 +804,7 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
                     *state_out = enemy_engage_setup;
                     return;
                 }
-                if (hero != owner->tgtB && owner->tgtB->posZ == ent->posZ)
+                if (hero != (struct Enemy *)owner->subB && ((struct Enemy *)owner->subB)->posZ == ent->posZ)
                 {
                     *state_out = enemy_engage_setup;
                     return;
@@ -861,7 +862,7 @@ void enemy_idle_handler(struct Owner *owner, struct Enemy *ent, void **state_out
  * sets mode 1 and byte239 to rec[index + 0x40], turns towards the partner, waits rec[index + 0x3C]
  * frames (timerB) and saves where it stands as its home point. enemy_charge_handler takes over.
  */
-void enemy_engage_setup(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_engage_setup(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
     u8 *rec = (u8 *)(struct EnemyAiRecord *)ent->rec;
@@ -902,7 +903,7 @@ void enemy_engage_setup(struct Owner *owner, struct Enemy *ent, void **out)
  * active partner and charges at where the partner will be in 20 frames (or sways, with no
  * partner). Once the move ends, an enemy still inside its own 0x12 box waits rec[index + 0x58]
  * frames and collides, otherwise it returns home. */
-void enemy_charge_handler(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_charge_handler(struct Room *owner, struct Enemy *ent, void **out)
 {
     u8 zero = 0;
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
@@ -1077,7 +1078,7 @@ void contact_states_enemy_reset_idle(void *owner, struct Enemy *ent, void **out)
 
 /* Looks up the owner's active entry and tests its oriented box against ent's box (format 0x11,
    offset 0x1C). Returns 1 and stores the entry in *out when they touch (out may be NULL), else 0. */
-u8 find_touching_partner(struct Owner *owner, struct Enemy *ent, struct Enemy **out)
+u8 find_touching_partner(struct Room *owner, struct Enemy *ent, struct Enemy **out)
 {
     u8 activeIdx;
     s16 box[8];
@@ -1376,7 +1377,7 @@ void enemy_xyz_step_done(void *unused, struct Enemy *ent, void **next_state)
 
 /* Finds the owner's active partner. Returns 1 if the partner's box overlaps ent's box (built
  * from the 0x11/0x1C box data), and stores the partner in *out when out is not NULL. */
-u8 find_partner_in_box(struct Owner *owner, struct Enemy *ent, struct Enemy **out)
+u8 find_partner_in_box(struct Room *owner, struct Enemy *ent, struct Enemy **out)
 {
     u8 slot;
     s16 box[8];
@@ -1418,7 +1419,7 @@ void enemy_box_point_then_collide(void *owner, struct Enemy *ent, void **out)
 
 /* Dash towards the owner's target: remember the current position as home, then start a move
    that leads the target by its velocity (vx/vy, scaled by 16). Next state: the box check after the step. */
-void enemy_dash_to_owner_target(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_dash_to_owner_target(struct Room *owner, struct Enemy *ent, void **out)
 {
     register struct Enemy *self asm("r12") = ent;
     register void **nextState asm("r4") = out;
@@ -1429,7 +1430,7 @@ void enemy_dash_to_owner_target(struct Owner *owner, struct Enemy *ent, void **o
 
     if (owner == NULL)
         speed = 0;
-    target = owner->unk200;
+    target = (struct Enemy *)owner->subA;
     self->homeX = (pos = self, pos->posX);
     self->homeY = pos->posY;
     speed = *(u16 *)((u8 *)(struct EnemyAiRecord *)self->rec + self->index * 2 + 0x2A);
@@ -1504,7 +1505,7 @@ void enemy_start_motion_if_free(void *owner, struct Enemy *ent, void **nextState
 
 /* If the owner's active partner stands inside the enemy's sensor box, sets *out to
  * enemy_hop_face_partner so the enemy turns to face it. */
-void enemy_partner_in_box_check(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_partner_in_box_check(struct Room *owner, struct Enemy *ent, void **out)
 {
     u8 activeIdx;
     s16 box[8];
@@ -1583,7 +1584,7 @@ void enemy_sprite_scale_check(void *owner, struct Enemy *ent, void **handlers)
 /* AI state: runs the current handler, then checks whether the owner's active hero is inside the
  * enemy's detection box (rec->detectBox). If so, the enemy goes through enemy_enter_next_state on to
  * enemy_contact_state_handler. */
-void enemy_contact_check_state(struct Owner *owner, struct Enemy *ent)
+void enemy_contact_check_state(struct Room *owner, struct Enemy *ent)
 {
     EnemyFn *handler = &ent->unk1A0[0];
     u8 heroIdx;
@@ -1722,7 +1723,7 @@ void enemy_mark_and_enter_contact(void *owner, struct Enemy *ent)
  * at bits 15..17 of word 0x20C to 1 and flags 0x20D bit 6 and 0x20E bit 2, nudges dz up by one,
  * marks the handler busy (flags1D6 bit 1 set, bit 0 cleared) and starts obj_state_run_advance
  * with enemy_end_countdown as handler, going on to enemy_setup_wait. */
-void enemy_contact_engage(struct Owner *owner, struct Enemy *ent)
+void enemy_contact_engage(struct Room *owner, struct Enemy *ent)
 {
     u8 heroIdx;
     struct Enemy *hero;
@@ -1788,7 +1789,7 @@ struct RecBox
  * speed from the table at Enemy+0x100 (into unk23E), sets the moving flags and starts moving to
  * the sensor's point (unk18/1A/1C, in 16 px tiles; unk1B8-1BC get it in pixels).
  * enemy_check_flags then runs the move. */
-void enemy_start_random_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_start_random_move(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     struct Sprite **spritep = &ent->sprite;
 
@@ -1838,10 +1839,10 @@ void enemy_start_random_move(struct Owner *owner, struct Enemy *ent, u32 *state_
  * if the active party member stands inside the enemy's zone (sensor) and overlaps its hit box
  * (rec[0x18..0x1D]), the enemy spots it: enemy_enter_queued_state, then enemy_chase_owner_step.
  */
-void enemy_wait_spot_owner(struct Owner *owner, struct Enemy *ent)
+void enemy_wait_spot_owner(struct Room *owner, struct Enemy *ent)
 {
     u8 *handlerSlot = (u8 *)ent + 0x1A0;
-    void (*handler)(struct Owner *, struct Enemy *, u8 *) = *(void (**)(struct Owner *, struct Enemy *, u8 *))handlerSlot;
+    void (*handler)(struct Room *, struct Enemy *, u8 *) = *(void (**)(struct Room *, struct Enemy *, u8 *))handlerSlot;
     u8 activeIdx;
 
     handler(owner, ent, handlerSlot);
@@ -1889,7 +1890,7 @@ void enemy_wait_spot_owner(struct Owner *owner, struct Enemy *ent)
 // and when bit 0 of 0x1D6 is set checks the bro again. Inside the sensor area and the
 // record's attack box (rec + 0x34) it engages (enemy_engage); otherwise it gives up and
 // goes back to waiting (enemy_setup_wait). Offsets below are from ai = ent + 0x58.
-void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
+void enemy_chase_owner_step(struct Room *owner, struct Enemy *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 leadIdx;
@@ -1897,7 +1898,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
     s32 dx;
     s32 dy;
     s32 dir;
-    void (*moveFn)(struct Owner *, struct Enemy *, u8 *);
+    void (*moveFn)(struct Room *, struct Enemy *, u8 *);
     u8 *moveSlot;
 
     if (find_active_entry((u8 *)owner, &leadIdx) == 0)
@@ -1921,7 +1922,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
         obj_set_stage((struct FieldObj *)ent, (u8)dir);
     }
     moveSlot = ai + 0x148;
-    moveFn = *(void (**)(struct Owner *, struct Enemy *, u8 *))moveSlot;
+    moveFn = *(void (**)(struct Room *, struct Enemy *, u8 *))moveSlot;
     moveFn(owner, ent, moveSlot);
     if ((ai[0x17E] & 1) != 0)
     {
@@ -1968,7 +1969,7 @@ void enemy_chase_owner_step(struct Owner *owner, struct Enemy *ent)
  * unk210 bit 3 off; the 3-bit field at bits 15-17 of the word at +0x20C = 1; unk20F bit 2 on),
  * unlinks the body's sprite and deactivates it. The AI then runs run_state_handler with
  * enemy_start_move as its movement handler. */
-void enemy_go_dormant(struct Owner *owner, struct Enemy *ent)
+void enemy_go_dormant(struct Room *owner, struct Enemy *ent)
 {
     struct Enemy *body = ent->body;
 
@@ -2007,7 +2008,7 @@ void enemy_go_dormant(struct Owner *owner, struct Enemy *ent)
 /* Picks a random direction for an idle enemy: checks for a collision with the partner,
    turns the enemy to face where it goes, puts it on the matching grid cell and switches
    it to enemy_walk. */
-void enemy_start_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_start_move(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *table = (u8 *)ent + 0x100;
@@ -2047,7 +2048,7 @@ void enemy_start_move(struct Owner *owner, struct Enemy *ent, u32 *state_out)
  * active bro in its sight box (rec + 0x1C): a bro in sight ends the walk, and the enemy waits
  * rec[0x26 + attack] frames with animation rec[0x22 + attack] (enemy_wait_timer, attack = unk1D0).
  * When the walk's steps run out it pauses for one of its 4 wait times (ent + 0x128) and walks again. */
-void enemy_walk(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_walk(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct RecBox *rec = (struct RecBox *)ent->rec;
@@ -2098,12 +2099,12 @@ void enemy_walk(struct Owner *owner, struct Enemy *ent, u32 *state_out)
  * a random attack (unk1D0, 0-3) and goes to enemy_approach_bro. With no active bro left it waits a
  * random one of its 4 wait times (u16s at ent + 0x128) in tick_store, then walks on (enemy_start_move).
  */
-void enemy_wait_timer(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_wait_timer(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 *params = (u8 *)ent + 0x100;
     u8 broIdx;
     u8 found;
-    register struct Owner *own asm("r6");
+    register struct Room *own asm("r6");
 
     found = find_active_entry((u8 *)owner, &broIdx);
     own = owner;
@@ -2145,7 +2146,7 @@ void enemy_wait_timer(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     }
 }
 
-void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_approach_bro(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
   u8 *ai;
   u8 *hit;
@@ -2205,7 +2206,7 @@ void enemy_approach_bro(struct Owner *owner, struct Enemy *ent, u32 *state_out)
    closes in on the partner from the far side), picks the sprite animation from the larger axis
    of the distance (side or up/down), copies the facing to its body and hands over to
    enemy_move_body. */
-void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_chase_step(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 zero = 0;
     u8 idx;
@@ -2287,7 +2288,7 @@ void enemy_chase_step(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     *state_out = (u32)enemy_move_body;
 }
 
-void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_move_body(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *rec = (u8 *)(struct RecBox *)ent->rec;
@@ -2304,9 +2305,9 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
     body->unk18 += body->unk2DC;
     body->unk2DC -= ent->unk248;
     hit = 0;
-    if (owner->kind5Count != 0)
+    if (owner->listB2Count != 0)
     {
-        for (i = owner->kind5First; i < owner->kind5First + owner->kind5Count; i++)
+        for (i = owner->listB2Start; i < owner->listB2Start + owner->listB2Count; i++)
         {
             struct Enemy *other = *(struct Enemy **)((u8 *)owner + i * 4 + 0x28);
 
@@ -2353,7 +2354,7 @@ void enemy_move_body(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 
 /* Idle enemies in sprite mode 0 start chasing once the sprite's counter (unk2A) has reached its
  * limit (unk20). Otherwise the state stays as it is. */
-void enemy_ready_check(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_ready_check(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     if (ent->sprite->frame == 0)
     {
@@ -2367,7 +2368,7 @@ void enemy_ready_check(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 /* Engages the enemy with the party member that is in play (the active one, else the leader from
    flags208 bit 2): starts a quarter-length move to that member's position, then hands over to
    move_step_handler. */
-void enemy_engage(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_engage(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 partyIdx;
 
@@ -2388,9 +2389,9 @@ void enemy_engage(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 /* Spotted the owner: load all five record blocks of the enemy (record 0xF), switch to the queued
  * state (unk19C), let both movement slots pick random targets, set the mode to 1 and run the new state
  * on this frame. */
-void enemy_enter_queued_state(struct Owner *owner, struct Enemy *ent)
+void enemy_enter_queued_state(struct Room *owner, struct Enemy *ent)
 {
-    void (*nextState)(struct Owner *, struct Enemy *);
+    void (*nextState)(struct Room *, struct Enemy *);
 
     load_record_fields(ent, 0xF);
     ent->unk198 = (EnemyFn)(void *)ent->unk19C;
@@ -2404,9 +2405,9 @@ void enemy_enter_queued_state(struct Owner *owner, struct Enemy *ent)
 // Setup for an enemy that waits next to its owner: loads its record fields and hit box words,
 // sets the wait timer from table entry 0xB, points unk198 and both unk1A0 entries at their
 // handlers, and runs enemy_wait_spot_owner once to start the wait.
-void enemy_setup_wait(struct Owner *owner, struct Enemy *ent)
+void enemy_setup_wait(struct Room *owner, struct Enemy *ent)
 {
-    void (*wait)(struct Owner *, struct Enemy *);
+    void (*wait)(struct Room *, struct Enemy *);
 
     load_record_fields(ent, 0);
     load_hit_box_words(ent, 0);
@@ -2421,7 +2422,7 @@ void enemy_setup_wait(struct Owner *owner, struct Enemy *ent)
 /* Runs once a move step is taken: while the enemy is still moving it keeps interpolating its position.
  * When the move is over it sets the "lined up" flag (unk1D6 bit 0), clears "moving" (bit 1), and sets the
  * stopped bits in unk20D and unk210. */
-void enemy_check_flags(struct Owner *owner, struct Enemy *enemy)
+void enemy_check_flags(struct Room *owner, struct Enemy *enemy)
 {
     if (advance_move_step(owner, enemy) == 1)
     {
@@ -2440,7 +2441,7 @@ void enemy_check_flags(struct Owner *owner, struct Enemy *enemy)
 /* Ends an enemy's countdown (unk18) once it runs out: the enemy's flag bit2 at unk20E is cleared,
  * its cell coordinate is set to 6, its mode becomes 0x10, its unk214 mode is set to 1, and the state
  * becomes enemy_start_random_move. */
-void enemy_end_countdown(struct Owner *owner, struct Enemy *ent, u32 *state)
+void enemy_end_countdown(struct Room *owner, struct Enemy *ent, u32 *state)
 {
     if (ent->unk18 <= 0)
     {
@@ -2455,7 +2456,7 @@ void enemy_end_countdown(struct Owner *owner, struct Enemy *ent, u32 *state)
 
 /* Gives up tracking the hero: flags the enemy (unk33E bit 4), sets its cell frame to 5,
  * clears its mode and the two bits that keep it tracking, then runs the hero contact check again. */
-void enemy_stop_tracking(struct Owner *owner, struct Enemy *ent)
+void enemy_stop_tracking(struct Room *owner, struct Enemy *ent)
 {
     {
         u8 *flags = &ent->unk33E;
@@ -2473,19 +2474,19 @@ void enemy_stop_tracking(struct Owner *owner, struct Enemy *ent)
  * and its body's, if it has one, and counts unk1D4 down. Once it is 0, an active bro that overlaps
  * the enemy's hit box (rec bytes 0x18..0x1D) sends it to enemy_setup_idle, which goes on to
  * enemy_idle_runner. */
-void enemy_wait_b_runner(struct Owner *owner, struct Enemy *ent)
+void enemy_wait_b_runner(struct Room *owner, struct Enemy *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *bodyAi = (u8 *)ent->body + 0x58;
-    void (*handler)(struct Owner *, struct Enemy *, u8 *);
+    void (*handler)(struct Room *, struct Enemy *, u8 *);
     u8 *handlerSlot;
     s32 timer;
 
     handlerSlot = ai + 0x148;
-    handler = *(void (**)(struct Owner *, struct Enemy *, u8 *))handlerSlot;
+    handler = *(void (**)(struct Room *, struct Enemy *, u8 *))handlerSlot;
     handler(owner, ent, handlerSlot);
     handlerSlot = bodyAi + 0x148;
-    handler = *(void (**)(struct Owner *, struct Enemy *, u8 *))handlerSlot;
+    handler = *(void (**)(struct Room *, struct Enemy *, u8 *))handlerSlot;
     if (handler != 0)
     {
         handler(owner, ent, handlerSlot);
@@ -2525,7 +2526,7 @@ void enemy_wait_b_runner(struct Owner *owner, struct Enemy *ent)
  * per-frame handler (ai + 0x148) and its body's. Once flag bit 0 (ai + 0x17E) is set, it goes on
  * to enemy_idle_update if the bro is inside its sight box (the record's 6 bytes at 0x34, in 16ths
  * of a pixel), otherwise it waits (mode 3, enemy_setup_wait_b). */
-void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
+void enemy_idle_runner(struct Room *owner, struct Enemy *ent)
 {
     u8 broIndex;
     u8 *ai = (u8 *)ent + 0x58;
@@ -2534,7 +2535,7 @@ void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
     s32 dx;
     s32 dy;
     s32 dir;
-    void (*handler)(struct Owner *, struct Enemy *, u8 *);
+    void (*handler)(struct Room *, struct Enemy *, u8 *);
     u8 *handlerSlot;
     u8 *bodySlot;
 
@@ -2559,10 +2560,10 @@ void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
         obj_set_stage((struct FieldObj *)ent, (u8)dir);
     }
     handlerSlot = ai + 0x148;
-    handler = *(void (**)(struct Owner *, struct Enemy *, u8 *))handlerSlot;
+    handler = *(void (**)(struct Room *, struct Enemy *, u8 *))handlerSlot;
     handler(owner, ent, handlerSlot);
     bodySlot = bodyAi + 0x148;
-    handler = *(void (**)(struct Owner *, struct Enemy *, u8 *))bodySlot;
+    handler = *(void (**)(struct Room *, struct Enemy *, u8 *))bodySlot;
     if (handler != 0)
     {
         handler(owner, ent, bodySlot);
@@ -2607,7 +2608,7 @@ void enemy_idle_runner(struct Owner *owner, struct Enemy *ent)
    record's 6 bytes at 0x34, in 16ths of a pixel).
    AI block (ent + 0x58): +0x140 state, +0x144 next state, +0x148 per-frame handler,
    +0x158 record, +0x17A wait timer, +0x17E flags. */
-void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
+void enemy_idle_update(struct Room *owner, struct Enemy *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *bodyAi = (u8 *)ent->body + 0x58;
@@ -2616,7 +2617,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
     obj_box_to_stack(areaBox, ent, 0x22, 0);
     if (point_in_box(areaBox, (struct FieldObj *)ent, 0x7FFF, 0) != 0)
     {
-        void (*handler)(struct Owner *, struct Enemy *, u8 *) = *(void (**)(struct Owner *, struct Enemy *, u8 *))((u8 *)ent + 0x1A0);
+        void (*handler)(struct Room *, struct Enemy *, u8 *) = *(void (**)(struct Room *, struct Enemy *, u8 *))((u8 *)ent + 0x1A0);
 
         handler(owner, ent, (u8 *)ent + 0x1A0);
     }
@@ -2626,7 +2627,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
     }
     {
         u8 *bodySlot = bodyAi + 0x148;
-        void (*bodyHandler)(struct Owner *, struct Enemy *, u8 *) = *(void (**)(struct Owner *, struct Enemy *, u8 *))bodySlot;
+        void (*bodyHandler)(struct Room *, struct Enemy *, u8 *) = *(void (**)(struct Room *, struct Enemy *, u8 *))bodySlot;
 
         if (bodyHandler != 0)
         {
@@ -2673,7 +2674,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
             }
         }
         {
-            void (*state)(struct Owner *, struct Enemy *) = *(void (**)(struct Owner *, struct Enemy *))(ai + 0x140);
+            void (*state)(struct Room *, struct Enemy *) = *(void (**)(struct Room *, struct Enemy *))(ai + 0x140);
 
             state(owner, ent);
         }
@@ -2709,7 +2710,7 @@ void enemy_idle_update(struct Owner *owner, struct Enemy *ent)
     }
 }
 
-void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
+void enemy_timer_step(struct Room *owner, struct Enemy *ent)
 {
     struct Enemy *body = ent->body;
     u8 *ai = (u8 *)ent + 0x58;
@@ -2790,7 +2791,7 @@ void enemy_timer_step(struct Owner *owner, struct Enemy *ent)
    (mode 3, enemy_setup_wait_b). Otherwise the body starts moving as far as it can in the
    direction gFrameAttrTable gives for the enemy's row and facing (0 up, 1 right, 2 down,
    3 left), and the next state is enemy_after_contact. */
-void enemy_body_contact(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_body_contact(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     struct Enemy *body = ent->body;
     s32 dir;
@@ -2841,7 +2842,7 @@ void enemy_body_contact(struct Owner *owner, struct Enemy *ent, u32 *state_out)
 
 /* Push the enemy at the party: its rec mode picks the attack (0: collide, 1: collide or wander, half speed on
  * a miss; anything else: wander). Speed and kind are random picks from the enemy's params table at ent + 0x100. */
-void enemy_push_by_mode(struct Owner *owner, struct Enemy *ent, u32 *state_out)
+void enemy_push_by_mode(struct Room *owner, struct Enemy *ent, u32 *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *params = (u8 *)ent + 0x100;
@@ -2935,7 +2936,7 @@ enum BoxHitKind
    picked at random; tick_store counts unk1D2 down), then goes on with enemy_push_by_mode. Every
    rec[0x1C] frames (counted in unk1D4) it checks the 0x11/0x1E box for either target: with one in
    it and in sight (companion_in_sight) it goes to enemy_pick_random_index to start the chase. */
-void enemy_wait_sense(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_wait_sense(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     u8 *rec = (u8 *)ent->rec;
@@ -2970,7 +2971,7 @@ void enemy_wait_sense(struct Owner *owner, struct Enemy *ent, struct StateOut *s
 /* Picks one of the record's four variants at random (unk1D0), takes that variant's step count
  * from the record's per-variant bytes, puts the enemy in mode 4 on animation 4 and hands it to
  * enemy_chase_companion. */
-void enemy_pick_random_index(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_pick_random_index(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 *record = (u8 *)ent->rec;
 
@@ -2986,7 +2987,7 @@ void enemy_pick_random_index(struct Owner *owner, struct Enemy *ent, struct Stat
 /* While the enemy is in sight of its companion and its chase timer (unk1D2) runs, it steps toward the
    active party member, turns its facing and walk animation to the way it moves, and refreshes its
    sub-attributes if the animation changed. Out of sight it pushes by mode; with the timer done it idles. */
-void enemy_chase_companion(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_chase_companion(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 memberIdx;
     struct Partner *partner;
@@ -3072,7 +3073,7 @@ void enemy_chase_companion(struct Owner *owner, struct Enemy *ent, struct StateO
 /* Enemy state: sets body mode 4, plays the idle animation for the way the enemy faces (4 down,
    7 side, 0xA up; the other side is the side one flipped) in play mode 1, then goes on with
    enemy_face_companion. */
-void enemy_face_idle(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_face_idle(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     s32 quadrant;
 
@@ -3103,7 +3104,7 @@ void enemy_face_idle(struct Owner *owner, struct Enemy *ent, struct StateOut *st
    enemy is already in a facing animation (5, 8 or 0xB) it starts the chase, else it sets its
    facing to the direction of the member (8 directions) and plays the matching facing animation
    (down, side, up; the other side is the side one flipped). */
-void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_face_companion(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 memberIndex;
     struct Partner *member;
@@ -3171,7 +3172,7 @@ void enemy_face_companion(struct Owner *owner, struct Enemy *ent, struct StateOu
    the record's height for the leap index unk1D0 (the byte at 0x28 + index) above its own z, at
    the record's speed for that index (the u16 at 0x2C + index * 2). It faces the way it moves,
    remembers where it started (ai unk184/unk188) and goes on with enemy_approach_z. */
-void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_start_chase(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58); /* ai->unk178 is ent->unk1D0 */
     u8 *rec = (u8 *)ent->rec;
@@ -3218,7 +3219,7 @@ void enemy_start_chase(struct Owner *owner, struct Enemy *ent, struct StateOut *
 /* Enemy state: plays the standing animation for the way the enemy faces (its 8-way facing in the low
    3 bits of unk24, halved to 4 quadrants: 0 -> anim 3, 1 -> 6, 2 -> 9, 3 -> 6 mirrored), sets the
    wait timer (unk1D2) to 20 frames and goes on with enemy_wait_count. */
-void enemy_start_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_start_wait(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai;
     s32 quadrant;
@@ -3252,7 +3253,7 @@ void enemy_start_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *s
    unk1D0) and checks the 0x22 box in front of it: with something in it, it goes to tick_store;
    otherwise it moves back to (unk1DC, unk1E0) at the record's speed for that index (the u16 at
    0x38 + index * 2), with sprite byte 0x20 from the byte at 0x34 + index. */
-void enemy_wait_count(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_wait_count(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 *rec = (u8 *)ent->rec;
     s16 box[8];
@@ -3286,7 +3287,7 @@ void enemy_wait_count(struct Owner *owner, struct Enemy *ent, struct StateOut *s
 /* Whether enemy ent sees the active companion. An enemy with no sensor (sensor->unk8 == 0) always
  * sees it. Otherwise the sensor's unk9 bits say which side the companion must be on: bit 0 below
  * the enemy, bit 1 to its left, bit 2 above it, and bit 3 means it counts from any side. */
-u8 companion_in_sight(struct Owner *owner, struct Enemy *ent)
+u8 companion_in_sight(struct Room *owner, struct Enemy *ent)
 {
     u8 activeIdx;
     struct Sensor *sensor = (struct Sensor *)ent->sensor;
@@ -3349,7 +3350,7 @@ void enemy_start_move_3d(struct Enemy *enemy, s32 x, s32 y, s32 z, u32 arg4, Byt
 /* Moves the enemy one frame: adds its two per-frame steps (unk242 to unkC, unk244 to unk10), then
  * z_approach checks whether the approach has arrived. When it has, the enemy's flag bit 2 is
  * cleared and it goes to enemy_start_wait. */
-void enemy_approach_z(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_approach_z(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     s32 unused[4];
 
@@ -3365,7 +3366,7 @@ void enemy_approach_z(struct Owner *owner, struct Enemy *ent, struct StateOut *s
 /* Sends a body-contact enemy back to idle: sets flag bit 4 of unk33E, resets its record fields
  * and frame counter (unk1D4), and makes run_state_handler its state, with enemy_push_by_mode in
  * the first sub-state slot. */
-void body_contact_enemy_reset_idle(struct Owner *owner, struct Enemy *ent)
+void body_contact_enemy_reset_idle(struct Room *owner, struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
@@ -3377,7 +3378,7 @@ void body_contact_enemy_reset_idle(struct Owner *owner, struct Enemy *ent)
 /* After a contact: if the body's unk20C bit 0 is clear, reports state 0 and stops. Otherwise it clears the mode
    in unk214 when the body's sprite has unk12 bit 4 set. If unk216 bit 5 or unk25 bits 3-6 are set, it marks the
    enemy's unk20D bit 2, unlinks and deactivates the body and reports state 0; if not, it drifts the body one step. */
-void enemy_after_contact(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_after_contact(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Enemy *body = ent->body;
 
@@ -3404,7 +3405,7 @@ void enemy_after_contact(struct Owner *owner, struct Enemy *ent, struct StateOut
 /* Runs the enemy body's current handler (slot 0 of its handler pair; the handler gets the pair
  * so it can queue the next one). When the sprite's animation has finished (unk12 bit 3), the
  * enemy goes to mode 3 and enemy_setup_wait_b. */
-void enemy_run_body_handler(struct Owner *owner, struct Enemy *ent)
+void enemy_run_body_handler(struct Room *owner, struct Enemy *ent)
 {
     EnemyFn *handlers = ent->body->unk1A0;
     EnemyFn handler = handlers[0];
@@ -3423,9 +3424,9 @@ void enemy_run_body_handler(struct Owner *owner, struct Enemy *ent)
 /* Enter the idle state: load the record's fields (mask 0xF), set enemy_idle_runner as the
    per-frame state, point both sub-state slots at obj_random_target_b, set mode 1, and run
    the new state once right away. */
-void enemy_setup_idle(struct Owner *owner, struct Enemy *ent)
+void enemy_setup_idle(struct Room *owner, struct Enemy *ent)
 {
-    void (*state)(struct Owner *, struct Enemy *);
+    void (*state)(struct Room *, struct Enemy *);
 
     load_record_fields(ent, 0xF);
     ent->unk198 = (EnemyFn)enemy_idle_runner;
@@ -3438,9 +3439,9 @@ void enemy_setup_idle(struct Owner *owner, struct Enemy *ent)
 
 /* Starts the enemy's second wait state: loads its record (scaled), sets its hit box and wait timer,
  * points its state slots at enemy_wait_b_runner / setup_random_offset_state, and runs the wait once. */
-void enemy_setup_wait_b(struct Owner *owner, struct Enemy *ent)
+void enemy_setup_wait_b(struct Room *owner, struct Enemy *ent)
 {
-    void (*wait)(struct Owner *, struct Enemy *);
+    void (*wait)(struct Room *, struct Enemy *);
 
     load_record_fields_scaled(ent, 0);
     load_hit_box_words(ent, 0);
@@ -3455,7 +3456,7 @@ void enemy_setup_wait_b(struct Owner *owner, struct Enemy *ent)
 /* Stops an enemy that was tracking its target (variant b): sets the rest flags (unk33E bit 4, unk33D
    bit 3), clears bit 2 of the body's 0x20D flags and its first AI state, sets bit 6 of unk2B6, then
    enters the wait state with enemy_setup_wait_b. */
-void enemy_stop_tracking_b(struct Owner *owner, struct Enemy *ent)
+void enemy_stop_tracking_b(struct Room *owner, struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     ent->body->unk20D.bits.bit2 = 0;
@@ -3466,7 +3467,7 @@ void enemy_stop_tracking_b(struct Owner *owner, struct Enemy *ent)
 }
 
 /* State handler for a 3D move started by enemy_start_move_3d: steps the enemy's position each frame, and when the move ends (step_pos_xyz returns 0) the state becomes the handler kept in unk1A0[1]. */
-void body_contact_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void body_contact_enemy_move_3d_step(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     if (step_pos_xyz((struct Obj *)ent) == 0)
     {
@@ -3477,7 +3478,7 @@ void body_contact_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, str
 /* Enemy AI state: if the enemy is close to its partner (the active entry, or the companion when there is
    none), it starts to guard. Otherwise, when it has stopped moving, it picks a random wait from its
    wander table and goes to the edge. */
-void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_seek_partner(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     u8 *wanderDist = (u8 *)ent + 0x100;
@@ -3490,7 +3491,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
 
     if (*(u16 *)((u8 *)(struct Sensor *)ent->sensor + 8) != 0)
     {
-        register struct Owner *self asm("r0");
+        register struct Room *self asm("r0");
         register u8 *arg asm("r1");
         u32 slot;
 
@@ -3533,7 +3534,7 @@ void enemy_seek_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
  * here once z_approach ends) and hops are left (unk1D4, also seen as ai->unk17C), turn towards
  * the active hero (or the one owner->unk208 picks) and start another hop to a random height at
  * a random speed from the record. With no hops left, go on with enemy_move_to_partner. */
-void enemy_guard_aim(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_guard_aim(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     u8 *rec = (u8 *)ent->rec;
@@ -3596,7 +3597,7 @@ void enemy_guard_aim(struct Owner *owner, struct Enemy *ent, struct StateOut *st
 /* Starts the enemy's waiting behaviour: remembers where it stands now as its home position,
  * picks a random variant 0-3 (its sprite takes the record's byte 6 + variant), clears the turn
  * timer and runs enemy_wait_scan through run_state_handler. */
-void enemy_begin_wait(struct Owner *owner, struct Enemy *ent)
+void enemy_begin_wait(struct Room *owner, struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     ent->homeX = ent->posX;
@@ -3616,7 +3617,7 @@ void enemy_begin_wait(struct Owner *owner, struct Enemy *ent)
  * bits of unk24; the sprite shows dir / 2). When the hero is inside the sight box (box kind 0x11),
  * face the active hero (or the one owner->unk208 picks) and set the "spotted" bit 2 of unk1D6
  * (ai->unk17E is the same byte); the next frame sees it and starts the run, then the chase. */
-void enemy_wait_scan(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_wait_scan(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     u8 heroSlot;
@@ -3677,7 +3678,7 @@ void enemy_wait_scan(struct Owner *owner, struct Enemy *ent, struct StateOut *st
 /* Starts a run for an enemy: picks one of the four random variants, takes its speed byte from the enemy's
  * record, clears the enemy's flag bits 5-7 and bit 4 of unk210 and bit 2 of unk20D, and hands the state
  * over to enemy_run_step. */
-void enemy_start_run(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_start_run(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 *record = (u8 *)ent->rec;
     s32 flags;
@@ -3703,7 +3704,7 @@ void enemy_start_run(struct Owner *owner, struct Enemy *ent, struct StateOut *st
  * otherwise (link 1), and flips that bit after every two steps. When the unk2DE frames picked by
  * enemy_start_run are over, it faces right again (link 0) and goes back to state_out->unk8.
  */
-void enemy_run_step(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_run_step(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     s32 step;
@@ -3758,7 +3759,7 @@ void enemy_run_step(struct Owner *owner, struct Enemy *ent, struct StateOut *sta
 }
 
 /* Chase the owner's active party member: try up to four spots beside it (the spot set depends on the partner's facing quadrant) and take the first one that is open and not blocked by a body. If none is, go back to the spawn point. */
-void enemy_chase_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_chase_partner(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     u8 *record = (u8 *)ent->rec;
     u8 active_slot;
@@ -3871,7 +3872,7 @@ void enemy_chase_partner(struct Owner *owner, struct Enemy *ent, struct StateOut
  * When the unk2DE frames are over it faces left (link 1), sets again the flag bits enemy_start_run
  * cleared and goes on to enemy_face_partner.
  */
-void enemy_run_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_run_wait(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     s32 step;
@@ -3935,7 +3936,7 @@ void enemy_run_wait(struct Owner *owner, struct Enemy *ent, struct StateOut *sta
  * showing the facing's second cell set (facing + 4), take the sprite value and the wait time for the
  * current variant (ai->unk178) from the record, and wait that long before enemy_align_body_to_partner.
  */
-void enemy_face_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_face_partner(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     u8 *rec = (u8 *)ent->rec;
@@ -3982,7 +3983,7 @@ void enemy_face_partner(struct Owner *owner, struct Enemy *ent, struct StateOut 
     state_out->unkC = enemy_align_body_to_partner;
 }
 
-void enemy_align_body_to_partner(struct Owner *owner, struct Enemy *ent, struct StateOut *state_out)
+void enemy_align_body_to_partner(struct Room *owner, struct Enemy *ent, struct StateOut *state_out)
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     struct Enemy *body = ent->body;
@@ -4179,7 +4180,7 @@ struct StateOut;
  * is shown and its class method at 0x68 returns 0, it keeps flying. Otherwise the body is put away
  * and the enemy runs: after tick_store, enemy_start_run, then enemy_chase_partner when the owner's
  * zone has a point for it, else seek_run_enemy_return_home. */
-void enemy_body_step(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_body_step(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Enemy *body = ent->body;
@@ -4230,7 +4231,7 @@ void enemy_body_step(struct Owner *owner, struct Enemy *ent, u32 *out)
    stepping `speed` sideways every other frame and turning round (unk1D6 bit 2) every second step.
    Then it faces left, gets its flags and palette (rec byte 6 + index) back and goes on with
    enemy_wait_scan. */
-void enemy_run_return(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_run_return(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     s32 step;
@@ -4312,7 +4313,7 @@ void enemy_clear_body_flags(struct Enemy *ent)
 
 /* Starts an enemy running back to its home point (homeZ plus homeDZ for height) at speed 0x200
    for 0x3C frames. Its next step, enemy_run_return, is written to nextFn[0]. */
-void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *nextFn)
+void seek_run_enemy_return_home(struct Room *owner, struct Enemy *ent, u32 *nextFn)
 {
     obj_set_or_add_pos((struct FieldObj *)ent, ent->homeX, ent->homeY, ent->homeZ + ent->homeDZ, 0, 0);
     ent->unk2DC = 0x200;
@@ -4320,7 +4321,7 @@ void seek_run_enemy_return_home(struct Owner *owner, struct Enemy *ent, u32 *nex
     nextFn[0] = (u32)enemy_run_return;
 }
 
-void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_move_to_partner(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Record *rec = ent->rec;
@@ -4349,7 +4350,7 @@ void enemy_move_to_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
 /* Starts a guard: a random entry of the enemy's record sets unk1D4 from its byte 0x1E, the enemy
  * is marked in bit 4 of unk1D6, guard mode 1 is set in unk214, and the next handler is
  * enemy_guard_aim. */
-void enemy_start_guard(struct Owner *owner, struct Enemy *ent, u32 *next)
+void enemy_start_guard(struct Room *owner, struct Enemy *ent, u32 *next)
 {
     struct Record *rec = ent->rec;
     s32 pick = rand_below(4, mt19937_next());
@@ -4371,7 +4372,7 @@ void enemy_start_guard(struct Owner *owner, struct Enemy *ent, u32 *next)
 }
 
 /* Picks a random distance from the wander table and a random step count, walks the enemy to the edge of its box with wander_to_edge, then hands over to enemy_seek_partner. The step counts sit at +0x30 of the table. */
-void enemy_wander_to_edge(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_wander_to_edge(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u16 *table = ent->wanderDist;
     s32 distIdx = rand_below(4, mt19937_next());
@@ -4386,7 +4387,7 @@ void enemy_wander_to_edge(struct Owner *owner, struct Enemy *ent, u32 *out)
 
 /* Puts the enemy into its idle state: sets the idle flag (unk33E bit 4, which enemy_release_body clears),
  * reloads its record fields, and makes run_state_handler its update, with enemy_wander_to_edge as the step. */
-void enemy_go_idle(struct Owner *owner, struct Enemy *ent)
+void enemy_go_idle(struct Room *owner, struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     reset_record_fields(ent);
@@ -4396,7 +4397,7 @@ void enemy_go_idle(struct Owner *owner, struct Enemy *ent)
 
 /* Waits for the enemy's step to end (step_pos_xy_plain returns 0), then sets the next state to
  * enemy_move_home in out[0]. */
-void enemy_step_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_step_wait(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     if (step_pos_xy_plain((struct Obj *)ent) == 0)
     {
@@ -4406,7 +4407,7 @@ void enemy_step_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
 
 /* Picks one of the record's four speeds at random, then starts the enemy moving back to its home
    point at that speed. Once there it switches to enemy_home_step. */
-void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_move_home(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     struct Record *rec = ent->rec;
     s32 pick = rand_below(4, mt19937_next());
@@ -4418,7 +4419,7 @@ void enemy_move_home(struct Owner *owner, struct Enemy *ent, u32 *out)
 /* Move handler for the way back home: once the enemy has stepped to its home point (step_pos_xy_plain
  * returns 0), it takes its wait time from the record, goes to tick_store, and sets enemy_wander_to_edge as
  * the state after that. */
-void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *states)
+void enemy_home_step(struct Room *owner, struct Enemy *ent, u32 *states)
 {
     struct Record *rec = ent->rec;
 
@@ -4434,7 +4435,7 @@ void enemy_home_step(struct Owner *owner, struct Enemy *ent, u32 *states)
    mode 0, clears its body's flags (clear_obj_flags) and its own (movement mode 0, unk20C bits 5-7,
    unk20F bit 2; unk20E bit 2 set), detaches its sprite link and runs enemy_zone_pick under
    run_state_handler. */
-void enemy_release_body(struct Owner *owner, struct Enemy *ent)
+void enemy_release_body(struct Room *owner, struct Enemy *ent)
 {
     ((struct Flags8 *)&ent->unk33E)->bit4 = 0;
     load_record_fields(ent, 0);
@@ -4455,7 +4456,7 @@ void enemy_release_body(struct Owner *owner, struct Enemy *ent)
    partner when both partners are in state 4), otherwise a short one (0x20 ahead). The jump is skipped if
    the landing tile is solid or the body would hit something. On success the body is activated, linked to
    the sprite, and the jump's end callback (enemy_timer_expire) is returned in out. */
-void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent->body + 0x58;
     struct Enemy *body = ent->body;
@@ -4476,7 +4477,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
         index = idx;
     *slot = index;
     partner = *(struct Partner **)((u8 *)owner + idx * 4 + 0x28);
-    if (((struct Partner *)owner->unk200)->unk4 == 4 && ((struct Partner *)owner->tgtB)->unk4 == 4)
+    if (((struct Partner *)owner->subA)->unk4 == 4 && ((struct Partner *)(struct Enemy *)owner->subB)->unk4 == 4)
     {
         blocked = *((u8 *(*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))tile_query)(ent->layer290, partner->posX + partner->vx * 0x39, partner->posY + partner->vy * 0x39,
                                     &landZ, &tileB, &tileC, (u8)0, (u8)1) & 0x80;
@@ -4511,7 +4512,7 @@ void enemy_jump_partner(struct Owner *owner, struct Enemy *ent, u32 *out)
     *out = (u32)enemy_timer_expire;
 }
 
-void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_move_checked(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct RecSensor rs;
@@ -4574,7 +4575,7 @@ void enemy_move_checked(struct Owner *owner, struct Enemy *ent, u32 *out)
    makes it hover: its drawn height is its hover z above posZ plus a sine bob, the bob phase advances
    by its bob speed times the sprite's animation speed, and the hover z eases by 0x60 a frame towards
    32 pixels (0x2000) above posZ. */
-void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
+void enemy_update_landing(struct Room *owner, struct Enemy *ent)
 {
     EnemyFn *handler = &ent->unk1A0[0];
     EnemyFn next;
@@ -4625,7 +4626,7 @@ void enemy_update_landing(struct Owner *owner, struct Enemy *ent)
 
 /* Enemy AI state: bumps into the partner (the active entry, or the companion when there is none) with a
    random push from the enemy's wander table, then switches to waiting before the next bump. */
-void enemy_start_bump(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_start_bump(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 activeIdx;
     u8 *wanderDist;
@@ -4652,7 +4653,7 @@ void enemy_start_bump(struct Owner *owner, struct Enemy *ent, u32 *out)
    whether its box (0x14 x 0x22) overlaps the active brother's, and if enemy_companion_hit says
    so, goes on to enemy_aim_and_move. Otherwise it keeps moving until its steps run out, then
    waits wanderDist[0x14 + rand(4)] frames (tick_store counts unk1D2 down) and bumps again. */
-void enemy_bump_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_bump_wait(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58; /* ai + 0x17A is ent->unk1D2, ai + 0x17C ent->unk1D4 */
     struct Record *rec = ent->rec;
@@ -4701,7 +4702,7 @@ void enemy_bump_wait(struct Owner *owner, struct Enemy *ent, u32 *out)
  * sets the sprite's animation speed (rec byte 0x2A + index), heads for the brother at the speed
  * rec->unk2E[index] and gives the chase rec byte 0x36 + index frames (unk1D2) in enemy_move_to_target.
  * index (ai + 0x178) is the variant 0-3 picked for the current move. */
-void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_aim_and_move(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai;
     struct Record *rec;
@@ -4742,7 +4743,7 @@ void enemy_aim_and_move(struct Owner *owner, struct Enemy *ent, u32 *out)
 /* Chooses the enemy's next state while it moves toward its target. Its probe box is checked against the active
  * partner's box: clear of it, the enemy starts a hop; still touching it, the enemy keeps stepping until its
  * counter (enemy+0x1D2) runs out, then it aims and moves. Writes the new state through stateOut. */
-void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_move_to_target(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Partner *partner;
@@ -4778,7 +4779,7 @@ void enemy_move_to_target(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 /* Starts a hop toward the partner the enemy is after (the active entry's, else the one the owner's
  * flag picks): walks to it at the record's speed for this index, rises by the record's hop height,
  * turns to face its velocity, saves its home position, and hands off to enemy_fall_pos. */
-void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_hop_start(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Record *rec = ent->rec;
@@ -4830,7 +4831,7 @@ void enemy_hop_start(struct Owner *owner, struct Enemy *ent, u32 *out)
  * began), moves back to it in 3D (homeZ + homeDZ, at the speed rec->unk4A[index]), takes sprite
  * mode 4 with the animation speed rec->unk46 and goes on to enemy_z_fall_step. As the original
  * does, index and the home spot are read through ent + 0x58 (ai + 0x178 = index, ai + 0x184 = homeX). */
-void enemy_hop_3d(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_hop_3d(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct Record *rec = ent->rec;
@@ -4860,7 +4861,7 @@ void enemy_hop_3d(struct Owner *owner, struct Enemy *ent, u32 *out)
 /* Enemy state after a collision: picks a random kick from its table (at +0x100) and collides
  * with a partner from the party, then sets its cell coordinate and its sprite action from the
  * kick's entries, switches to mode 3 and moves on to enemy_idle_walk. */
-void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_collide_settle(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 partyIdx;
     u8 *table;
@@ -4890,7 +4891,7 @@ void enemy_collide_settle(struct Owner *owner, struct Enemy *ent, u32 *out)
  * 40% of the time standing still (cell +0x10) for the record's byte at 0x4A + rand(4)
  * frames, else for wanderDist[0x14 + rand(4)] frames; then enemy_collide_settle again.
  */
-void enemy_idle_walk(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_idle_walk(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58; /* ai + 0x158 is ent->rec, ai + 0x17A ent->unk1D2 */
     struct Record *rec = ent->rec;
@@ -4944,7 +4945,7 @@ void enemy_idle_walk(struct Owner *owner, struct Enemy *ent, u32 *out)
 /* Enemy state entered when it touches the active brother (from enemy_idle_walk): picks one of
  * four pose variants (index), plays the pose cell (+4) once at the record's speed for that
  * variant, flags the pose as running (unk1D6 bit 0) and hands over to enemy_face_owner. */
-void enemy_pose_a(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_pose_a(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     struct Record *rec = ent->rec;
     s32 variant = rand_below(4, mt19937_next());
@@ -4970,7 +4971,7 @@ void enemy_pose_a(struct Owner *owner, struct Enemy *ent, u32 *out)
  * x than in y (direction 2 right / 6 left, mirrored for left), else up (0) or down (4); then plays
  * that direction's animation and moves on to enemy_place_on_owner.
  */
-void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_face_owner(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u32 recBase = (u32)ent->rec;
     struct Partner *target;
@@ -5036,7 +5037,7 @@ void enemy_face_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
  * one of four looks and starts its swing (centre at its position, zero radii and angles),
  * loads the swing timer from the record and hands over to enemy_after_step_906c.
  */
-void enemy_place_on_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
+void enemy_place_on_owner(struct Room *owner, struct Enemy *ent, u32 *out)
 {
     u16 *ai = (u16 *)((u8 *)ent + 0x58); /* ai[0xBC] is ent->index, ai[0xBD] ent->unk1D2 */
     struct Record *rec = ent->rec;
@@ -5100,7 +5101,7 @@ void enemy_place_on_owner(struct Owner *owner, struct Enemy *ent, u32 *out)
    centre on an ellipse whose radii grow and shrink. Touching a brother in state 5, or the swing
    timer running out, hands over to bump_attack_enemy_move_3d_step; with no active brother the
    enemy waits and settles. */
-void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
+void enemy_after_step_906c(struct Room *owner, struct Enemy *ent, u32 *next)
 {
     u8 zero = 0;
     u8 *ai = (u8 *)ent + 0x58;
@@ -5136,14 +5137,14 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
     else
     {
         /* target height and speed depend on whether a brother is in state 4 */
-        if (((struct Partner *)owner->unk200)->unk4 != 4 && ((struct Partner *)owner->tgtB)->unk4 != 4)
+        if (((struct Partner *)owner->subA)->unk4 != 4 && ((struct Partner *)(struct Enemy *)owner->subB)->unk4 != 4)
         {
-            targetZ = ((struct Partner *)owner->unk200)->posZ + ((struct Partner *)owner->unk200)->unk18 + 0x2900;
+            targetZ = ((struct Partner *)owner->subA)->posZ + ((struct Partner *)owner->subA)->unk18 + 0x2900;
             speed = *(u16 *)((u8 *)((u16 *)rec + *(u16 *)(ai + 0x178)) + 0x3A);
         }
         else
         {
-            targetZ = ((struct Partner *)owner->unk200)->posZ + ((struct Partner *)owner->unk200)->unk18;
+            targetZ = ((struct Partner *)owner->subA)->posZ + ((struct Partner *)owner->subA)->unk18;
             speed = *(u16 *)((u8 *)((u16 *)rec + *(u16 *)(ai + 0x178)) + 0x32);
         }
         /* the radius rates follow the speed and keep their sign */
@@ -5256,7 +5257,7 @@ void enemy_after_step_906c(struct Owner *owner, struct Enemy *ent, u32 *next)
    angle-driven ellipses (amplitude unk2F0/unk2F4, angles unk328/unk32C), the amplitude and angle
    speeds grow by the record's rise step, and when the height progress passes 0x13FFF the enemy is
    deactivated and settles. */
-void bump_attack_enemy_move_3d_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void bump_attack_enemy_move_3d_step(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     struct Enemy *body;
     s32 cosScaled;
@@ -5336,7 +5337,7 @@ void enemy_place_body_quadrant(struct Enemy *part)
 
 /* Returns 1 when the enemy's oriented hit box overlaps the owner's active companion (the entry
    find_active_entry picks), 0 when there is no active companion or they don't overlap. */
-u32 enemy_touches_companion_oriented(struct Owner *owner, struct Enemy *ent)
+u32 enemy_touches_companion_oriented(struct Room *owner, struct Enemy *ent)
 {
     s16 box[8];
     u8 activeIdx;
@@ -5359,7 +5360,7 @@ u32 enemy_touches_companion_oriented(struct Owner *owner, struct Enemy *ent)
 
 /* Puts the enemy to sleep: marks it dormant, clears the body's active bit, resets its record,
  * deactivates the body, and installs the idle state (run_state_handler, enemy_collide_settle). */
-void enemy_go_dormant_b(struct Owner *owner, struct Enemy *ent)
+void enemy_go_dormant_b(struct Room *owner, struct Enemy *ent)
 {
     struct Enemy *body;
 
@@ -5382,7 +5383,7 @@ void enemy_go_dormant_b(struct Owner *owner, struct Enemy *ent)
 
 /* Returns 1 when the enemy's hit box overlaps the active companion's box, 0 otherwise (or when no
    companion is active). */
-u8 enemy_companion_hit(struct Owner *owner, struct Enemy *ent)
+u8 enemy_companion_hit(struct Room *owner, struct Enemy *ent)
 {
     s16 box[8];
     u8 activeIdx;
@@ -5405,7 +5406,7 @@ u8 enemy_companion_hit(struct Owner *owner, struct Enemy *ent)
  * height (posZ + unk18), clears unk2F4, loads the wait timer (unk1D2) from the record's byte table
  * at rec + index + 0x52, then hands over to tick_store, which runs the timer out before
  * enemy_start_bump. */
-void enemy_z_fall_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_z_fall_step(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     struct Record *rec;
     u8 moving;
@@ -5425,7 +5426,7 @@ void enemy_z_fall_step(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 /* Falling state: moves the enemy by its velocity (vx, vy) each frame while z_approach brings it down
  * to its height. Then the hover centre (unk2EC) becomes posZ + unk18, the bob phase (unk2F4) is
  * cleared, and the enemy goes on to enemy_hop_3d. */
-void enemy_fall_pos(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_fall_pos(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 done;
 
@@ -5443,7 +5444,7 @@ void enemy_fall_pos(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 /* Ends a bump attack: sets bit 4 of unk33E, resets the enemy's record, sets its landing height to just
  * above its current z (posZ + unk18), clears unk2F4 and unk1D4, sets unk2F8 to 0x10, and switches it
  * to enemy_update_landing with enemy_start_bump as the sub-state. */
-void bump_attack_enemy_reset_idle(struct Owner *owner, struct Enemy *ent)
+void bump_attack_enemy_reset_idle(struct Room *owner, struct Enemy *ent)
 {
     {
         u8 *flags = &ent->unk33E;
@@ -5473,7 +5474,7 @@ void clear_obj_flags(struct Enemy *body)
 
 /* Ends a fall: the enemy goes to mode 4, the sprite's mode bits are cleared,
  * its vertical speed is set from the record's first speed, and the next state is enemy_check_axis. */
-void enemy_fall_end_state(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_fall_end_state(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     ent->unk214.bits.mode = 4;
     ent->sprite->flags.bits.mode = 0;
@@ -5484,7 +5485,7 @@ void enemy_fall_end_state(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 /* Enemy state while it falls: drops the height (unk18) by zspeed each frame, copies the body's unk52 into
    the body's unk1BA, and adds the gravity (unk1D2) to zspeed. When the height reaches the floor it is set
    to 0 and the state moves on to enemy_fall_end_state. */
-void enemy_fall_decay(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_fall_decay(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     struct Enemy *body;
 
@@ -5500,7 +5501,7 @@ void enemy_fall_decay(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 }
 
 /* Counts an enemy body's wait timer (unk1D4) up one frame and sets its unk23B to 0xF0. Once the count passes 0x3B, the body is deactivated, loses its sprite link, and the enemy's state becomes enemy_move_checked. */
-void enemy_timer_expire(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_timer_expire(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     struct Enemy *body;
     s32 frames;
@@ -5519,7 +5520,7 @@ void enemy_timer_expire(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
 
 /* When the enemy is in its zone (zone_point_code finds it, code not -1), picks one of the record's four entries at
  * random, takes its value as unk1D2, and sets the enemy to jump to its partner (mode 0). */
-void enemy_zone_pick(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_zone_pick(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     s8 zoneHit;
     u8 pick;
@@ -5559,7 +5560,7 @@ void enemy_deactivate_body(struct Enemy *body)
 // Raises the enemy by its vertical speed. When its offset (unk52) falls below its height
 // (unk283), it lands: flags are cleared, the sprite link is dropped and the state moves to
 // enemy_zone_pick. owner is unused here.
-void enemy_check_axis(struct Owner *owner, struct Enemy *enemy, u32 *nextState)
+void enemy_check_axis(struct Room *owner, struct Enemy *enemy, u32 *nextState)
 {
     s32 offY;
 

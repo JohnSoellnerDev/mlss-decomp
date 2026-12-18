@@ -16,6 +16,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "struct/room.h"
 
 struct Bit01Byte
 {
@@ -319,7 +320,7 @@ enum Dir8
 /* Picks a random entry for the enemy and a random wait from its table (unk128). A non-zero wait
  * makes the enemy busy: the next handler is tick_store, and the one after the wait (next[1]) is
  * kept in unk1AC. With no wait, bit 0 of unk1D6 is set, bit 1 cleared and unkF8 bit 10 too. */
-void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
+void obj_random_target_b(struct Room *owner, struct Enemy *obj, u32 *next)
 {
     s32 moveFlags;
 
@@ -345,7 +346,7 @@ void obj_random_target_b(struct Owner *owner, struct Enemy *obj, u32 *next)
    facing: 0/2 = x, 1 = y). The stop is the hero's coordinate when it lies within one step of
    unk34/unk38, else one step short of that. When the move is over (advance_move_step != 1), sets
    unk1D6 bit 0, clears bit 1 and continues with the next handler (out[1]). */
-void obj_move_to_target(struct Owner *owner, struct Enemy *obj, u32 *out)
+void obj_move_to_target(struct Room *owner, struct Enemy *obj, u32 *out)
 {
     u8 heroSlot;
     struct Enemy *hero;
@@ -427,7 +428,7 @@ void obj_move_to_target(struct Owner *owner, struct Enemy *obj, u32 *out)
  * unk1B8/unk1BA) at a random one of the four speeds in unk100, with its palette from unk108 on the
  * sprite and in unk239. Plays the move's first frame, marks it moving (unk1D6 bit 1) and continues
  * with move_step_handler. */
-void obj_random_pose_short(struct Owner *owner, struct Enemy *obj, u32 *out)
+void obj_random_pose_short(struct Room *owner, struct Enemy *obj, u32 *out)
 {
     s16 *backX;
     u16 *speed;
@@ -486,7 +487,7 @@ static inline u32 obj_try_link_anchor(struct Enemy *anchor, struct Enemy *obj)
  * of this object (1 px lower on the screen, 16 px above its height). Then waits 120 frames
  * (unk1D2).
  */
-void obj_link_sprites(struct Owner *owner, struct Enemy *obj)
+void obj_link_sprites(struct Room *owner, struct Enemy *obj)
 {
     u8 *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 

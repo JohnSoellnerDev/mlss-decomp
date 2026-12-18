@@ -36,9 +36,10 @@
 #include "globals.h"
 #include "struct/companion_obj.h"
 #include "actor/companion_zone.h"
+#include "struct/room.h"
 
 
-void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
@@ -85,7 +86,7 @@ void enemy_seek_partner_axis_alt(struct Owner *owner, struct Enemy *ent, u32 *st
 /* Returns whether the active party member is within the enemy's reach: needs unk1D8 bit 0 (a member
  * is in its zone, set_box_flag_1d8) and bit 1, then checks the member against a box around the
  * enemy reaching sensor[8]/[9]/[10]/[11] tiles left/up/right/down. */
-u8 entry_box_check(struct Owner *owner, struct Enemy *ent)
+u8 entry_box_check(struct Room *owner, struct Enemy *ent)
 {
     s16 *sensor;
     s16 box[8];
@@ -121,7 +122,7 @@ u8 entry_box_check(struct Owner *owner, struct Enemy *ent)
  * and shows its sprite (sprite mode 1, movement mode 1) with animation record 1, stepped once, and
  * the variant's sprite value from the record's first 4 bytes; clears flags 0x20C bits 5-7, sets
  * 0x1D6 bit 4, and goes on to enemy_follow_or_hop with start_handler_acfd as its handler. */
-void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_pick_entry_sprite(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     struct Record *rec;
 
@@ -145,7 +146,7 @@ void enemy_pick_entry_sprite(struct Owner *owner, struct Enemy *ent, u32 *stateO
    following, once its sprite is in the follow pose (bit 3). It sets its home position, aims a
    jump at the partner at the record's speed, and switches its sprite to the hop animation.
    Outside follow mode it walks its path, and when the path ends it turns to aim. */
-void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 *ai;
     struct Record *rec;
@@ -214,7 +215,7 @@ void enemy_follow_or_hop(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
  * names), remembers the enemy's current height (posZ + unk18) in unk2C4, aims the fall at sensor[4]
  * pixels above that bro's posZ (unk2D4), takes the fall speed from the picked variant's u16 at
  * rec + 0x14, sets movement mode 4 and goes on to behavior_fall_step. */
-void enemy_aim_at_entry(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_aim_at_entry(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 *ai;
     struct Record *rec;
@@ -251,7 +252,7 @@ u8 *tile_query(u8 *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, SlotFla
 /* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along the
  * direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to step
  * the move. */
-void enemy_tile_move(struct Owner *owner, struct Enemy *ent, u32 *stateOut)
+void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
 {
     u8 *ai;
     struct Record *rec;
@@ -708,7 +709,7 @@ void aim_ahead_step(struct Obj *parent, struct Obj *obj)
             /* landed */
             obj->dz = 0;
             *(s8 *)&obj->flags20F &= ~4;
-            if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) != 0)
+            if ((u8)position_blocked((struct Room *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) != 0)
             {
                 set_state(parent, obj, 0xC);
             }
@@ -883,7 +884,7 @@ chase:
     zero = 0;
     *((u8 *)obj + 2) = heading;
     start_move_to(obj, hero->x, hero->y, speed, zero);
-    if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x + *(s16 *)((u8 *)obj + 0x242),
+    if ((u8)position_blocked((struct Room *)parent, (struct Enemy *)obj, obj->x + *(s16 *)((u8 *)obj + 0x242),
                              obj->y + *(s16 *)((u8 *)obj + 0x244), obj->z + obj->dz) != 0)
     {
 to_idle:
@@ -929,7 +930,7 @@ void sidestep_drift(struct Obj *parent, struct Obj *obj)
     }
     if (*(u16 *)(behavior + 0x17C) > 0x1D)
     {
-        if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) == 0)
+        if ((u8)position_blocked((struct Room *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) == 0)
         {
             set_state(parent, obj, 0xD);
         }
@@ -985,7 +986,7 @@ void hop_fall(struct Obj *parent, struct Obj *obj)
     {
         obj->dz = 0;
         ((struct Bit2Byte *)&obj->flags20F)->bit2 = 0;
-        if ((u8)position_blocked((struct Owner *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) != 0)
+        if ((u8)position_blocked((struct Room *)parent, (struct Enemy *)obj, obj->x, obj->y, obj->z + obj->dz) != 0)
         {
             set_state(parent, obj, 0xC);
         }
@@ -1556,7 +1557,7 @@ void fall_landing(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
     obj->unk18 -= obj->unk2DC;
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
-        if (entry_box_check((struct Owner *)parent, obj))
+        if (entry_box_check((struct Room *)parent, obj))
             *handlerSlot = (u32)enemy_seek_partner_axis_alt;
         else
             *handlerSlot = (u32)start_axis_wander;
@@ -1873,7 +1874,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
     obj->unk18 = obj->unk18 - obj->unk2DC;
     if (*(u32 *)&obj->unk24 & 0x18000)
     {
-        if ((u8)entry_box_check((struct Owner *)owner, obj))
+        if ((u8)entry_box_check((struct Room *)owner, obj))
         {
             *nextHandler = (u32)enemy_seek_partner_axis_alt;
         }
@@ -1893,7 +1894,7 @@ void fall_landing_entry(struct Enemy *owner, struct Enemy *obj, u32 *nextHandler
     {
         return;
     }
-    if ((u8)entry_box_check((struct Owner *)owner, obj))
+    if ((u8)entry_box_check((struct Room *)owner, obj))
     {
         *nextHandler = (u32)enemy_seek_partner_axis_alt;
     }
@@ -2704,16 +2705,6 @@ struct MethodSlot
     ChaseMethod fn;
 };
 
-struct OwnerObj
-{
-    u8 filler0[0x28];
-    struct CompanionObj *entries[2];
-    u8 filler30[0x124 - 0x30];
-    u16 kind;
-    u8 filler126[0x200 - 0x126];
-    u32 tgtA;
-    u32 tgtB;
-};
 
 struct BoxVol
 {
@@ -2829,7 +2820,7 @@ void ai_check_flags_c0(void *parent, struct CompanionObj *obj, u32 *slot)
     }
 }
 
-void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
+void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
     s16 *tbl = obj->tbl;
@@ -2843,7 +2834,7 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
     ByteArg zero2 = { 0 };
     ByteArg zero3 = { 0 };
 
-    if ((owner->entries[0]->flags20C.byte & 1) == 0 || (owner->entries[1]->flags20C.byte & 1) == 0)
+    if ((((struct CompanionObj *)owner->entries[0])->flags20C.byte & 1) == 0 || (((struct CompanionObj *)owner->entries[1])->flags20C.byte & 1) == 0)
     {
         obj_set_part_sizes((struct ContactObj *)obj, 0, 0xE, 2, 8);
         *slot = (u32)ai_wander_random;
@@ -2852,7 +2843,7 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
     switch (zone_point_code((struct Obj *)owner, (struct Obj *)obj, 0))
     {
     case -1:
-        target = (struct CompanionObj *)owner->tgtA;
+        target = (struct CompanionObj *)owner->subA;
         obj_box_to_stack(box, (struct Enemy *)obj, 0x28, 8);
         box[0] = -box[0];
         box[3] = -box[3];
@@ -2899,7 +2890,7 @@ void ai_choose_move_target(struct OwnerObj *owner, struct CompanionObj *obj, u32
  * walks back home at a random one of its speeds tbl[4..7] (step_xy_or_handler) when
  * it's outside its area, or picks a new move target (ai_choose_move_target).
  */
-void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
+void ai_move_or_return(struct Room *owner, struct CompanionObj *obj, u32 *slot)
 {
     s32 unused[4];
     struct Behavior *ai;
@@ -2918,8 +2909,8 @@ void ai_move_or_return(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     obj->size272 = 0x800;
     obj->size274 = 0x400;
     obj->size276 = 0x600;
-    if (((u8)widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->tgtA) != 0 && (u8)heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->tgtA) != 0)
-        || ((u8)widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->tgtB) != 0 && (u8)heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->tgtB) != 0))
+    if (((u8)widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->subA) != 0 && (u8)heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->subA) != 0)
+        || ((u8)widths_overlap_x((struct Enemy *)obj, (struct Enemy *)owner->subB) != 0 && (u8)heights_overlap_y((struct Enemy *)obj, (struct Enemy *)owner->subB) != 0))
     {
         obj->size272 = savedSizeX;
         obj->size274 = savedSizeY;
@@ -3377,7 +3368,7 @@ void enter_owner_follow(void *parent, struct CompanionObj *obj)
     clear_child_handler(child);
     obj->altHandler = (u32)companion_chase_tick;
     obj->handler = (u32)entry_switch_handler;
-    if (((struct OwnerObj *)parent)->kind == 0x197)
+    if (((struct Room *)parent)->room == 0x197)
     {
         obj->timer = 0xF;
         obj->handler = (u32)tick_store;

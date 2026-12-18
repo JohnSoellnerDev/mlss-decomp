@@ -46,6 +46,7 @@
 #include "struct/enemy_rec.h"
 #include "struct/bits4.h"
 #include "field/obj_entry_update.h"
+#include "struct/room.h"
 
 struct Enemy;
 
@@ -611,7 +612,7 @@ void obj_orbit_circle_step(struct Enemy *obj)
 /* Picks the direction (0-3, or 0xFF for none) an enemy steps in to head for its owner's entry.
  * unk140 is the chance of a sideways step (toward the entry's x, then 2 or 3) and unk141 the chance
  * of an up/down step (0 or 1); a step that would leave the hit box is refused. */
-u32 obj_pick_dir_toward_owner(struct Owner *owner, struct Enemy *obj)
+u32 obj_pick_dir_toward_owner(struct Room *owner, struct Enemy *obj)
 {
     struct HitBox *hitBox = (struct HitBox *)((u8 *)obj + 0x100);
     struct Partner *ownerEntry;
@@ -985,7 +986,7 @@ u8 advance_move_step(void *ctx, struct Enemy *obj)
  * second party member: only while the owner's mode (bits 2-4 of unk246) is 3, the partner's
  * unk20C bit 0 is set and both are on the same height. The boxes get 2 px of slack; obj's
  * height is compared unscaled. */
-u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z)
+u32 position_blocked(struct Room *owner, struct Enemy *obj, u32 x, u32 y, u32 z)
 {
     struct Partner *partner;
     s32 t;
@@ -1033,7 +1034,7 @@ u32 position_blocked(struct Owner *owner, struct Enemy *obj, u32 x, u32 y, u32 z
     }
     pz = t >> 8;
 
-    if ((owner->unk246 & 0x1C) != 0xC)
+    if ((owner->state246.byte & 0x1C) != 0xC)
     {
         return 0;
     }
@@ -1079,11 +1080,11 @@ u32 div_scaled_fixed(u32 frames, u32 dist, u32 height, u32 speed)
 
 /* Returns the party member at index. An index at or past unk10B (callers pass 0xFF) means the
    owner's active member, found by find_active_entry; NULL if there is none. */
-struct Partner *owner_entry(struct Owner *owner, u16 index)
+struct Partner *owner_entry(struct Room *owner, u16 index)
 {
     u8 activeIdx;
 
-    if (index >= owner->unk10B)
+    if (index >= owner->entryCount)
     {
         if (find_active_entry((u8 *)owner, &activeIdx) == 0)
         {
@@ -1253,7 +1254,7 @@ void stub_nop_0813A064(void)
 {
 }
 
-void start_linked_state(struct Owner *owner, struct Enemy *obj)
+void start_linked_state(struct Room *owner, struct Enemy *obj)
 {
     /* Starts the linked state: the partner at the enemy's link index is looked up, the object goes to
        state 1 with its sprite slot 0 synced, its cell is set from the facing's low two bits (plus 4),
@@ -1288,7 +1289,7 @@ void advance_handler_slot(void *unused, struct Enemy *enemy, EnemyFn *handlers)
 /* Starts the enemy moving toward a party member of its owner: the active partner that
  * find_active_entry returns, or else the one picked by the owner's flag bit 2. It then sets the
  * enemy's move flags and points *nextState at move_step_handler. */
-void link_to_owner_entry(struct Owner *owner, struct Enemy *obj, EnemyFn *nextState)
+void link_to_owner_entry(struct Room *owner, struct Enemy *obj, EnemyFn *nextState)
 {
     u8 idx;
 
@@ -3316,7 +3317,7 @@ static inline u8 actor_advance_move(struct Enemy *ent)
 
 /* Steps the actor's move by one frame. When the move has finished, the state (state[0]) becomes the
  * follow-on state in state[2]. */
-void step_move_set_state_8(struct Owner *owner, struct Enemy *ent, u32 *state)
+void step_move_set_state_8(struct Room *owner, struct Enemy *ent, u32 *state)
 {
     if (actor_advance_move(ent) == 0)
         state[0] = state[2];
@@ -3325,7 +3326,7 @@ void step_move_set_state_8(struct Owner *owner, struct Enemy *ent, u32 *state)
 /* If the actor is in a zone (zone_overlap_code != -1), its state becomes box_contacts_aim_at_target.
    Otherwise it moves one step, and when that move ends it takes the follow-on state in state[1].
    state[0] is the current state. */
-void probe_then_move(struct Owner *owner, struct Enemy *ent, u32 *state)
+void probe_then_move(struct Room *owner, struct Enemy *ent, u32 *state)
 {
     if (zone_overlap_code((struct Obj *)owner, (struct Obj *)ent, 0) != -1)
     {
@@ -3338,7 +3339,7 @@ void probe_then_move(struct Owner *owner, struct Enemy *ent, u32 *state)
 }
 
 /* Checks whether the owner's zone holds the actor. If so, the state moves to the hit target (state[2]). Otherwise the actor takes one step; once its move is finished, the state moves to state[1]. */
-void route_or_move_ad10(struct Owner *owner, struct Enemy *actor, u32 *state)
+void route_or_move_ad10(struct Room *owner, struct Enemy *actor, u32 *state)
 {
     if (zone_overlap_code((struct Obj *)owner, (struct Obj *)actor, 0) != -1)
     {
@@ -3352,7 +3353,7 @@ void route_or_move_ad10(struct Owner *owner, struct Enemy *actor, u32 *state)
 
 /* If the actor is in a zone (zone_point_code != -1), its state becomes state[2]. Otherwise it moves one
    step, and when that move ends it takes the follow-on state in state[1]. state[0] is the current state. */
-void route_or_move_ac90(struct Owner *owner, struct Enemy *ent, u32 *state)
+void route_or_move_ac90(struct Room *owner, struct Enemy *ent, u32 *state)
 {
     if (zone_point_code((struct Obj *)owner, (struct Obj *)ent, 0) != -1)
     {
@@ -3366,7 +3367,7 @@ void route_or_move_ac90(struct Owner *owner, struct Enemy *ent, u32 *state)
 
 /* Takes one move step. When the move is finished, the state becomes state[1] (the follow-on
  * state). state[0] is the current state. */
-void step_move_set_state_4(struct Owner *owner, struct Enemy *ent, u32 *state)
+void step_move_set_state_4(struct Room *owner, struct Enemy *ent, u32 *state)
 {
     if (actor_advance_move(ent) == 0)
         state[0] = state[1];
@@ -3542,7 +3543,7 @@ void vec2_store(s32 x, s32 y, s32 *out)
 /* Actor state: if the owner's active entry (partner) is inside the actor's hit box at
  * rect[0x1A..0x1F], the next state is pick_active_target (and flags1D6 bit 0 is cleared, bit 1 set);
  * otherwise, or with no active partner, it is setup_random_offset_state. */
-void active_hit_state(struct Owner *owner, struct Enemy *ent, void **nextState)
+void active_hit_state(struct Room *owner, struct Enemy *ent, void **nextState)
 {
     u8 activeIdx[4];
     s16 box[8];
@@ -3582,7 +3583,7 @@ void active_hit_state(struct Owner *owner, struct Enemy *ent, void **nextState)
  * step). If the box the step sweeps (plus 16 pixels around) holds the partner, it steps anyway
  * only on an odd roll above 90, else sidesteps the same distance along the other axis, in a
  * random direction. No active partner: back to setup_random_offset_state. */
-void pick_active_target(struct Owner *owner, struct Enemy *obj, void **out)
+void pick_active_target(struct Room *owner, struct Enemy *obj, void **out)
 {
     u8 activeIdx[4];
     s16 box[8];
@@ -3806,7 +3807,7 @@ void run_handler_1a0_b(s32 arg, u8 *actor)
  * Once neither is under way (no jump: jumpFrames == -1), it waits one of its four waitTimes, picked
  * at random, with flags1D6 bit 0 set (the player may be noticed), through tick_store, and then goes
  * on with the handler in handlerSlot[1] (the next move). A wait of 0 goes on with it right away. */
-void random_step_pick(struct Owner *owner, struct Enemy *ent, u32 *handlerSlot)
+void random_step_pick(struct Room *owner, struct Enemy *ent, u32 *handlerSlot)
 {
     s32 done = 0;
 
@@ -3863,7 +3864,7 @@ void random_step_pick(struct Owner *owner, struct Enemy *ent, u32 *handlerSlot)
 
 /* Sensor wait: runs the state's handler, then while flags1D6 bit 0 is set, looks up the owner's active
  * entry and, once that entry stands inside the sensor box (any height), switches to start_state_d405. */
-void box_hit_state_d4a5(struct Owner *owner, struct Enemy *obj)
+void box_hit_state_d4a5(struct Room *owner, struct Enemy *obj)
 {
     void *entry;
     s16 bounds[8];
@@ -3872,7 +3873,7 @@ void box_hit_state_d4a5(struct Owner *owner, struct Enemy *obj)
     void **handler;
 
     handler = (void **)&obj->unk1A0[0];
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, obj, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, obj, handler);
     if ((obj->unk1D6 & 1) != 0)
     {
         sensor = (struct SensorBox *)((u8 *)obj + 0x100);
@@ -3892,7 +3893,7 @@ void box_hit_state_d4a5(struct Owner *owner, struct Enemy *obj)
 /* Update state while the active bro stands in the actor's sensor area: runs the state's handler, then
  * builds the area's pixel bounds from obj->sensor (tile minX, minY, maxX, maxY, each to its tile's
  * centre) and goes back to start_state_d385 once the bro has left it. */
-void box_hit_state_d4ed(struct Owner *owner, struct Enemy *obj)
+void box_hit_state_d4ed(struct Room *owner, struct Enemy *obj)
 {
     void *bro;
     s16 bounds[8];
@@ -3903,7 +3904,7 @@ void box_hit_state_d4ed(struct Owner *owner, struct Enemy *obj)
     s16 *out;
 
     handler = (void **)&obj->unk1A0[0];
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, obj, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, obj, handler);
     if ((obj->unk1D6 & 1) != 0)
     {
         if (find_active_entry((u8 *)owner, &broIdx) != 0)
@@ -3970,7 +3971,7 @@ void flags_then_start_d385(s32 owner, struct Enemy *obj)
 
 /* Sets an actor to mode 4 for a random step: picks the direction toward the owner, starts a move from its
    current cell, jumps, and stores random_step_pick as the handler in *handlerSlot. */
-void setup_mode4_with_cell(struct Owner *arg, struct Enemy *obj, s32 *handlerSlot)
+void setup_mode4_with_cell(struct Room *arg, struct Enemy *obj, s32 *handlerSlot)
 {
     obj->unk214.bits.mode = 4;
     obj_random_offset((struct Enemy *)obj, (u16)obj_pick_dir_toward_owner(arg, (struct Enemy *)obj));
@@ -3996,7 +3997,7 @@ void flags_then_start_c189(s32 arg, struct Enemy *obj)
     start_state_c189(arg, obj);
 }
 
-void setup_mode4_with_index(struct Owner *owner, struct Enemy *obj, s32 *handlerSlot)
+void setup_mode4_with_index(struct Room *owner, struct Enemy *obj, s32 *handlerSlot)
 {
     /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
        jump along it, clears the flags1D6 bit 0 and sets bit 1, and stores random_step_pick in *handlerSlot. */
@@ -4029,7 +4030,7 @@ void start_state_c189(s32 arg, struct Enemy *obj)
 /* Runs the actor's handler and counts timer1D4 down. Once it is 0, if the owner's active entry
  * overlaps the actor's hit box (rect[0x18..0x1D]), goes on with advance_to_next_state and then
  * aim_and_check_overlap. */
-void timer_overlap_state(struct Owner *owner, struct Enemy *obj)
+void timer_overlap_state(struct Room *owner, struct Enemy *obj)
 {
     u8 activeIdx[4];
     s16 box[8];
@@ -4039,7 +4040,7 @@ void timer_overlap_state(struct Owner *owner, struct Enemy *obj)
     void **handler;
 
     handler = (void **)&obj->unk1A0[0];
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, obj, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, obj, handler);
     timer = obj->unk1D4;
     if (timer == 0)
     {
@@ -4072,7 +4073,7 @@ void timer_overlap_state(struct Owner *owner, struct Enemy *obj)
  * owner bit 0x208.2) in one of 8 headings, runs its handler, and once that has finished
  * (flags1D6 bit 0) checks the hit box at rect[0x30..0x35]: on overlap it links to the
  * target and branches at random, otherwise it goes on with enter_state_d6dc. */
-void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
+void aim_and_check_overlap(struct Room *owner, struct Enemy *ent)
 {
     u8 activeIdx[4];
     s16 box[8];
@@ -4105,7 +4106,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
         obj_set_stage((struct FieldObj *)ent, heading);
 
     handler = (void **)&sub->handler;
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, ent, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, ent, handler);
     if ((sub->flags1D6 & 1) != 0)
     {
         /* Hit box bytes in 1/16 units: x0, y0, z above, x1, y1, z below. */
@@ -4142,7 +4143,7 @@ void aim_and_check_overlap(struct Owner *owner, struct Enemy *ent)
  * overlaps its hit box (rect[0x18..0x1D]), goes on with advance_to_next_state and then
  * aim_and_box_state. Like timer_overlap_state, plus the zone check.
  */
-void timer_overlap_state_b(struct Owner *owner, struct Enemy *obj)
+void timer_overlap_state_b(struct Room *owner, struct Enemy *obj)
 {
     u8 activeIdx[4];
     s16 box[8];
@@ -4155,7 +4156,7 @@ void timer_overlap_state_b(struct Owner *owner, struct Enemy *obj)
     void **handler;
 
     handler = (void **)&obj->unk1A0[0];
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, obj, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, obj, handler);
     timer = obj->unk1D4;
     if (timer == 0)
     {
@@ -4201,7 +4202,7 @@ void timer_overlap_state_b(struct Owner *owner, struct Enemy *obj)
 // bit 2), and runs its handler. Once the enemy has noticed the player (flags1D6 bit 0), it checks the
 // sensor box for the target and then the hit box for an overlap; on an overlap it links to the owner's
 // entry, otherwise it goes on to enter_state_d8f4.
-void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
+void aim_and_box_state(struct Room *owner, struct Enemy *ent)
 {
     u8 entryIdx[4];
     s16 box[8];
@@ -4236,7 +4237,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
         obj_set_stage((struct FieldObj *)ent, heading);
 
     handler = (void **)&sub->handler;
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, ent, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, ent, handler);
     if ((sub->flags1D6 & 1) != 0)
     {
         sensor = sub->sensor;
@@ -4277,7 +4278,7 @@ void aim_and_box_state(struct Owner *owner, struct Enemy *ent)
  * overlaps the actor's hit box (rect[0x18..0x1D]), sets flags1D6 bit 1 (clearing bit 0) and goes
  * on with obj_state_run_advance, then child_box_state, with place_child_by_stage as the handler.
  * Like timer_overlap_state, with other follow-up states. */
-void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
+void timer_overlap_state_c(struct Room *owner, struct Enemy *obj)
 {
     u8 activeIdx[4];
     s16 box[8];
@@ -4287,7 +4288,7 @@ void timer_overlap_state_c(struct Owner *owner, struct Enemy *obj)
     s32 timer;
 
     handler = (void **)&obj->unk1A0[0];
-    ((void (*)(struct Owner *, struct Enemy *, void **))*handler)(owner, obj, handler);
+    ((void (*)(struct Room *, struct Enemy *, void **))*handler)(owner, obj, handler);
     timer = obj->unk1D4;
     if (timer == 0)
     {
@@ -4576,7 +4577,7 @@ void seek_partner(void *ctx, struct Enemy *obj)
  * nothing and an active party member is still inside the enemy's zone (its box words 4-7, in tiles)
  * and overlaps its record's hit box, keeps moving toward that member; otherwise it drops the body's
  * sprite, resets the cell and goes back to seeking. Either way enter_seek_state comes next. */
-void probe_contact_move(struct Owner *owner, struct Enemy *ent)
+void probe_contact_move(struct Room *owner, struct Enemy *ent)
 {
     u8 *behavior = (u8 *)ent + 0x58;
     struct Enemy *body = ent->body;
@@ -4897,7 +4898,7 @@ void probe_zone_point(void *ctx, struct Enemy *obj, EnemyFn *out)
 }
 
 /* Moves the enemy to its vector position (in tiles, <<8 for pixels) and checks the spot: if no tile or body blocks it, it settles there and turns to face the partner; otherwise it falls back to the next action in its AI block. */
-void tile_step_probe(struct Owner *ctx, struct Enemy *body, EnemyFn *nextFn)
+void tile_step_probe(struct Room *ctx, struct Enemy *body, EnemyFn *nextFn)
 {
     struct Partner *partner;
     u8 *aiBlock;
@@ -5230,7 +5231,7 @@ void enter_hop_phase(void *ctx, struct Enemy *ent)
 /* Move state: picks a random animation speed, then has collide_react step the enemy a random
  * distance at a random speed near the active partner (or the default one), along an axis the
  * partner's box leaves free. Next: step_with_box_check. */
-void random_collide(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void random_collide(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct EnemyMoveTable *moves;
     u8 activeIdx;
@@ -5480,7 +5481,7 @@ void enemy_hop_state_runner(u8 *owner, struct Enemy *ent)
  * random animation speed, sets the sprite cell for the enemy's facing sector, then has
  * collide_react step it a random distance at a random speed along an axis the partner's
  * box leaves free. Next: enemy_hop_wait_partner. */
-void enemy_hop_start_kick(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_start_kick(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct EnemyMoveTable *moves;
     s32 pick;
@@ -5528,7 +5529,7 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
 
     if (left == 0)
     {
-        if (enemy_partner_in_sensor((struct Owner *)owner, ent))
+        if (enemy_partner_in_sensor((struct Room *)owner, ent))
         {
             out[0] = enemy_hop_jump_to_partner;
             return;
@@ -5556,7 +5557,7 @@ void enemy_hop_wait_partner(u8 *owner, struct Enemy *ent, EnemyFn *out)
 // Hop state: jump at the active partner (or the default one). Picks a random variant 0-3
 // for the jump height and speed, starts the jump, faces the partner along the longer
 // axis, sets the jump cell and animation speed, and remembers where the jump started.
-void enemy_hop_jump_to_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_jump_to_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 one = 1;
     u16 variant;
@@ -5679,7 +5680,7 @@ struct Enemy58
 };
 
 /* The party member an enemy goes for: the active one, or the one flags208 bit 1 selects. */
-static inline struct Enemy *enemy_target_partner(struct Owner *owner)
+static inline struct Enemy *enemy_target_partner(struct Room *owner)
 {
     u8 found;
 
@@ -5692,7 +5693,7 @@ static inline struct Enemy *enemy_target_partner(struct Owner *owner)
 /* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
    velocity, lands at the partner's height and turns ent to face the target. If ent is already level
    with or past the partner (by height, or by the side it faces), it falls to the tile instead. */
-void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_land_on_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Enemy58 *hop = (struct Enemy58 *)((u8 *)ent + 0x58);
     u8 *rec = (u8 *)ent->rec;
@@ -5779,7 +5780,7 @@ void enemy_hop_land_on_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *
     *out = enemy_hop_land_next;
 }
 
-void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_land_next(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     s32 h0;
     s32 h1;
@@ -5812,7 +5813,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             y--;
             tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
         }
-        if (owner->unk124 == 0x81)
+        if (owner->room == 0x81)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
             {
@@ -5824,7 +5825,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             if (*tile & 0x80)
                 break;
         }
-        if (owner->unk124 == 0x83)
+        if (owner->room == 0x83)
         {
             if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
                 return;
@@ -5837,20 +5838,20 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             if (ent->posX > 0x19BFF && ent->posZ + ent->unk18 <= 0x3000)
                 break;
         }
-        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        else if (owner->room == 0x157 || owner->room == 0x16D)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->unk18 <= 0x800)
                 break;
-            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            if (owner->room == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
             {
                 if (ent->unk18 <= 0xC00)
                     break;
                 return;
             }
         }
-        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        else if (owner->room == 0x165 || owner->room == 0x170 || owner->room == 0x171)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -5864,7 +5865,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
                 break;
         }
-        else if (owner->unk124 == 0x16B)
+        else if (owner->room == 0x16B)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -5889,9 +5890,9 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
             tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
         }
-        if (owner->unk124 == 0x7A && ent->posX > 0x2C3FF)
+        if (owner->room == 0x7A && ent->posX > 0x2C3FF)
             return;
-        if (owner->unk124 == 0x81)
+        if (owner->room == 0x81)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
             {
@@ -5903,25 +5904,25 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             if (*tile & 0x80)
                 break;
         }
-        if (owner->unk124 == 0x83)
+        if (owner->room == 0x83)
         {
             if (ent->posX > 0x19BFF && ent->posZ + ent->unk18 <= 0x3000)
                 break;
         }
-        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        else if (owner->room == 0x157 || owner->room == 0x16D)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->unk18 <= 0x800)
                 break;
-            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            if (owner->room == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
             {
                 if (ent->unk18 <= 0xC00)
                     break;
                 return;
             }
         }
-        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        else if (owner->room == 0x165 || owner->room == 0x170 || owner->room == 0x171)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -5935,7 +5936,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
                 break;
         }
-        else if (owner->unk124 == 0x16B)
+        else if (owner->room == 0x16B)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -5959,7 +5960,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             y++;
             tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
         }
-        if (owner->unk124 == 0x81)
+        if (owner->room == 0x81)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
             {
@@ -5971,7 +5972,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             if (*tile & 0x80)
                 break;
         }
-        if (owner->unk124 == 0x83)
+        if (owner->room == 0x83)
         {
             if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
                 return;
@@ -5980,20 +5981,20 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             if (ent->posX > 0x19BFF && ent->posZ + ent->unk18 <= 0x3000)
                 break;
         }
-        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        else if (owner->room == 0x157 || owner->room == 0x16D)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->unk18 <= 0x800)
                 break;
-            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            if (owner->room == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
             {
                 if (ent->unk18 <= 0xC00)
                     break;
                 return;
             }
         }
-        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        else if (owner->room == 0x165 || owner->room == 0x170 || owner->room == 0x171)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -6007,7 +6008,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
                 break;
         }
-        else if (owner->unk124 == 0x16B)
+        else if (owner->room == 0x16B)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -6054,7 +6055,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posY, 0x1000);
             tile = obj_probe_tile_heights((struct LedgeObj *)ent, x, y, &h0, &h1, &h2);
         }
-        if (owner->unk124 == 0x81)
+        if (owner->room == 0x81)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
             {
@@ -6066,7 +6067,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             if (*tile & 0x80)
                 break;
         }
-        if (owner->unk124 == 0x83)
+        if (owner->room == 0x83)
         {
             if ((u8)enemy_edge_limit_check((u32)owner, ent, h0, h1, h2) == 0)
                 return;
@@ -6080,20 +6081,20 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
                     break;
             }
         }
-        else if (owner->unk124 == 0x157 || owner->unk124 == 0x16D)
+        else if (owner->room == 0x157 || owner->room == 0x16D)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
             if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF && ent->unk18 <= 0x800)
                 break;
-            if (owner->unk124 == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
+            if (owner->room == 0x16D && h0 >= 0 && h1 == -1 && h2 == -1)
             {
                 if (ent->unk18 <= 0xC00)
                     break;
                 return;
             }
         }
-        else if (owner->unk124 == 0x165 || owner->unk124 == 0x170 || owner->unk124 == 0x171)
+        else if (owner->room == 0x165 || owner->room == 0x170 || owner->room == 0x171)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -6107,7 +6108,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
             else if (h0 == 0x4000 && h1 == 0x4000 && h2 == 0x7FFFFFFF)
                 break;
         }
-        else if (owner->unk124 == 0x16B)
+        else if (owner->room == 0x16B)
         {
             if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == -1)
                 return;
@@ -6129,7 +6130,7 @@ void enemy_hop_land_next(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
 // + 4), the falling flag (0x33E bit 3), the record's sprite value for its index (rec + 0x44), a
 // fall time picked at random from the record's 4 (rec + 0x48), the record's starting fall speed
 // (rec + 0x4C) and acceleration (rec + 0x54); then falls in enemy_hop_fall_then_next.
-void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_prepare_fall(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 *rec;
     struct Sprite *sprite;
@@ -6153,7 +6154,7 @@ void enemy_hop_prepare_fall(struct Owner *owner, struct Enemy *ent, EnemyFn *out
 // Starts the enemy moving straight up or down to 0x3000 above the floor of the tile it is on (the
 // tile's upper floor when it has one), at one of the record's 4 speeds (rec + 0x58, picked at
 // random), with movement mode 4 and its movement cell; then goes on to enemy_after_fall_check_box.
-void enemy_hop_fall_to_tile(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_fall_to_tile(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 zero = 0;
     s32 floorH;
@@ -6221,7 +6222,7 @@ void enemy_hop_return_home(u32 r0, struct Enemy *ent, EnemyFn *out)
  * enemy's sensor[4] flag is set and the partner lies in its inner box (0x12).
  * Returns 0 when there is no active partner.
  */
-u8 enemy_partner_in_sensor(struct Owner *owner, struct Enemy *ent)
+u8 enemy_partner_in_sensor(struct Room *owner, struct Enemy *ent)
 {
     u8 partnerIndex;
     s16 sensorBox[8];
@@ -6296,7 +6297,7 @@ check_floor:
 // flags208 bit 1 selects), turns the enemy's cell to the quarter of the 8-way direction toward it,
 // sets the rise target to the record's hop height (rec + 0x24, whole units) above the current
 // height, and hands over to enemy_fall_step with movement mode 1.
-void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_hop_face_partner(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 *rec = (u8 *)ent->rec;
     u8 activeIdx;
@@ -6329,7 +6330,7 @@ void enemy_hop_face_partner(struct Owner *owner, struct Enemy *ent, EnemyFn *out
 // an offset from the enemy's own party index). It clears 0x33E bit 4 and unlinks its sprite. With
 // the sibling inactive the enemy is switched off too; otherwise it sets 0x20F bit 2, clears 0x20D
 // bit 2 and waits (enemy_sibling_noop_state) to run its jump in enemy_run_move.
-void enemy_group_sibling_setup(struct Owner *owner, struct Enemy *ent)
+void enemy_group_sibling_setup(struct Room *owner, struct Enemy *ent)
 {
     struct Enemy *sibling;
     u16 *sensor;
@@ -6362,7 +6363,7 @@ void enemy_group_sibling_setup(struct Owner *owner, struct Enemy *ent)
 // back and the run stops. The run also stops on a blocking tile (flag 0x80) at its leading
 // corner. It then moves in X/Y and in Z (z_approach); once it has landed, it goes back to
 // cell 0 and enemy_kick_after_probe picks what comes next.
-void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_run_move(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     ByteArg zero = { 0 };
     ByteArg one = { 1 };
@@ -6455,7 +6456,7 @@ void enemy_run_move(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
  * and stops. Otherwise it switches to mode 4, picks a partner from the party and a random
  * strength and offset from its kick table (at +0x100), collides with it, and moves on to
  * enemy_run_until_contact. */
-void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_kick_after_probe(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 partyIdx;
     s32 h0;
@@ -6494,7 +6495,7 @@ void enemy_kick_after_probe(struct Owner *owner, struct Enemy *ent, EnemyFn *out
  * would enter, starts its approach when the partner is in reach, or otherwise counts down
  * its wait timer and picks a random kick timing when its step is blocked. Sets the next
  * state function in out[]. */
-void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_run_until_contact(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     struct Enemy58 *wait = (struct Enemy58 *)((u8 *)ent + 0x58);
     u8 *timer_table = (u8 *)ent + 0x100;
@@ -6564,7 +6565,7 @@ void enemy_run_until_contact(struct Owner *owner, struct Enemy *ent, EnemyFn *ou
 // Starts an enemy's approach on its partner: picks one of the record's four rise heights and
 // speeds at random and starts the Z move, turns to face the active party member (or the leader
 // when none is active), and hands over to enemy_approach_partner.
-void enemy_start_approach(struct Owner *owner, struct Enemy *ent, EnemyFn *out)
+void enemy_start_approach(struct Room *owner, struct Enemy *ent, EnemyFn *out)
 {
     u8 found;
     u16 choice;
@@ -6653,7 +6654,7 @@ struct Byte56
 /* Enemy AI step: turn toward the active hero and walk to it at the variant's speed (or, if its
  * sensor already sees the hero, wait a random time and kick); once the walk ends, wait the
  * variant's time before kicking. */
-void enemy_approach_partner(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_approach_partner(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *table = ent->wanderDist;
@@ -6741,7 +6742,7 @@ void enemy_approach_partner(struct Owner *owner, struct Enemy *ent, void **out)
 /* Sets up the group leader of a random-attack group: the other members of the group are switched off,
    a random variant (0-3) is picked and stored in the AI block with its wait time, and the enemy takes
    that variant's leap speed and hop step from its record. Then its three state handlers are installed. */
-void enemy_init_group_random(struct Owner *owner, struct Enemy *ent)
+void enemy_init_group_random(struct Room *owner, struct Enemy *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -6783,7 +6784,7 @@ void enemy_init_group_random(struct Owner *owner, struct Enemy *ent)
 /* Per-frame movement of a hovering enemy: bobs its height with a sine, drifts its hover height toward
    the rec's target (unless the tile below blocks it), then updates the enemy's linked sibling parts to
    follow it or to park them. Calls the state's update callbacks before and after. */
-void enemy_state_run_move(struct Owner *owner, struct Enemy *ent)
+void enemy_state_run_move(struct Room *owner, struct Enemy *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct HoverRec *rec = (struct HoverRec *)ent->rec;
@@ -6805,7 +6806,7 @@ void enemy_state_run_move(struct Owner *owner, struct Enemy *ent)
     struct Enemy *sibling;
 
     find_active_entry((u8 *)owner, &idx);
-    (*(void (**)(struct Owner *, struct Enemy *, void **))(ai + 0x150))(owner, ent, (void **)(ai + 0x148));
+    (*(void (**)(struct Room *, struct Enemy *, void **))(ai + 0x150))(owner, ent, (void **)(ai + 0x148));
     bobAmp = rec->bobAmp;
     landZ = &ent->unk2EC;
     height = *landZ - ent->posZ;
@@ -6862,7 +6863,7 @@ void enemy_state_run_move(struct Owner *owner, struct Enemy *ent)
             sibling->unk33C.bits.bit0 = 0;
         }
     }
-    (*(void (**)(struct Owner *, struct Enemy *, void **))(ai + 0x148))(owner, ent, (void **)(ai + 0x148));
+    (*(void (**)(struct Room *, struct Enemy *, void **))(ai + 0x148))(owner, ent, (void **)(ai + 0x148));
 }
 
 /* Enemy AI step: counts timerB down. When it runs out the enemy goes to mode 4, its sprite plays
@@ -6932,12 +6933,12 @@ static inline u8 facing_offset(struct Enemy *obj, s32 *dx, s32 *dy, s32 stepX, s
 }
 
 /* Looks up the owner's active entry (find_active_entry); its index goes to *idx. */
-static inline u8 active_entry(struct Owner *owner, u8 *idx)
+static inline u8 active_entry(struct Room *owner, u8 *idx)
 {
     return find_active_entry((u8 *)owner, idx);
 }
 
-void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void **out)
+void enemy_switch_to_free_partner(struct Room *owner, struct Enemy *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;
@@ -7101,7 +7102,7 @@ void enemy_switch_to_free_partner(struct Owner *owner, struct Enemy *ent, void *
  * runs, a step that would carry it from outside into one of the enemy's sensor boxes is undone and the push
  * ends. When the bro's height move is done (z_approach) its flags20D bit 6 is set, flags20E bit 2 cleared, its
  * cell reset and the enemy picks a new move. */
-void enemy_step_or_bump_update(struct Owner *owner, struct Enemy *ent)
+void enemy_step_or_bump_update(struct Room *owner, struct Enemy *ent)
 {
     struct Enemy *bro = ((struct Enemy **)((u8 *)owner + ent->unk54 * 4 + 0x28))[ent->unk1D4];
     u8 *sensor = (u8 *)ent->sensor;
@@ -7137,7 +7138,7 @@ void enemy_step_or_bump_update(struct Owner *owner, struct Enemy *ent)
 /* Moves an enemy towards its chosen partner unless a sensor box already covers it. The speed
  * comes from the enemy's record (index 7 when it is switching to a free partner, else 3), and
  * the enemy faces the partner before it starts the move. */
-void enemy_prepare_move_to_partner(struct Owner *owner, struct Enemy *ent, void **state)
+void enemy_prepare_move_to_partner(struct Room *owner, struct Enemy *ent, void **state)
 {
     u8 *aiState = (u8 *)ent + 0x58;
     struct EnemyRec *rec = (struct EnemyRec *)ent->rec;

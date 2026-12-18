@@ -31,6 +31,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/companion_obj.h"
+#include "struct/room.h"
 
 struct ZoneAnim
 {
@@ -40,21 +41,11 @@ struct ZoneAnim
     s16 unk1E;
 };
 
-struct OwnerObj
-{
-    u8 filler0[0x28];
-    struct CompanionObj *entries[2];
-    u8 filler30[0x124 - 0x30];
-    u16 kind;
-    u8 filler126[0x200 - 0x126];
-    u32 tgtA;
-    u32 tgtB;
-};
 struct Enemy;
 struct Obj;
 struct Room;
 
-void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *slot)
+void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
     struct Sensor *sensor = obj->sensor;
@@ -74,7 +65,7 @@ void zone_move_handler(struct OwnerObj *owner, struct CompanionObj *obj, u32 *sl
     case -1:
         goto halt;
     case 2:
-        target = (struct CompanionObj *)owner->tgtA;
+        target = (struct CompanionObj *)owner->subA;
         break;
     case 0:
         target = owner->entries[0];
@@ -216,7 +207,7 @@ enum TweenMode
 /* Advances every running sprite tween by a frame */
 struct FieldObj;
 
-void zone_entry_handler(struct Owner *parent, struct Obj *obj)
+void zone_entry_handler(struct Room *parent, struct Obj *obj)
 {
     u16 *table;
     struct Sensor *sensor;
@@ -544,7 +535,7 @@ u32 obj_target_in_reach(struct Obj *obj, struct Obj *target)
  * start walking and hand over to obj_run_step. Otherwise keep stepping, and
  * when the step ends wander toward an edge picked at random from obj->tbl.
  */
-void obj_seek_entry(struct Owner *owner, struct Obj *obj, void **slot)
+void obj_seek_entry(struct Room *owner, struct Obj *obj, void **slot)
 {
     struct Obj *target;
     u8 *base58;
@@ -700,7 +691,7 @@ void obj_run_step(void *owner, struct Obj *obj, void **handler_slot)
 // it launches toward the focus target (phase 3). Phase 3 rises and then aims at the focus (phase 4),
 // phase 4 homes in on it, and phase 5 (or 6, for the landing) keeps moving until the box overlaps
 // the target, then hands the object back to the seek/wander states. Phase 0x401 starts a walk.
-void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
+void obj_after_run(struct Room *owner, struct Obj *obj, void **slot)
 {
     struct ObjAi *ai;
     u16 *table;
@@ -716,7 +707,7 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
 
     ai = (struct ObjAi *)((u8 *)obj + 0x58);
     table = (u16 *)obj->linked->tbl;
-    target = owner->unk200;
+    target = (struct Obj *)owner->subA;
     switch (obj->phase1D4)
     {
     case 2:
@@ -781,8 +772,8 @@ void obj_after_run(struct Owner *owner, struct Obj *obj, void **slot)
             obj->timer = table[rand_below(4, mt19937_next()) + 20];
             slot[0] = (void *)tick_store;
             slot[3] = (void *)obj_after_run;
-            obj->linked->targetX = ((struct Obj *)owner->unk200)->x;
-            obj->linked->targetY = ((struct Obj *)owner->unk200)->y;
+            obj->linked->targetX = ((struct Obj *)owner->subA)->x;
+            obj->linked->targetY = ((struct Obj *)owner->subA)->y;
             obj->phase1D4++;
         }
         break;
@@ -962,7 +953,7 @@ void obj_init_from_link(struct Obj *obj)
 // random values in tbl[4..7] for the cell, and if face_target is set first turns the
 // object toward the owner's active entry (directions in flags24: 0 up, 2 right, 4 down,
 // 6 left). The frame comes from gFrameAttrTable by kind (flags216) and direction, plus 4/8/12.
-void obj_start_walk(struct Owner *owner, struct Obj *obj, u16 mode, u8 face_target)
+void obj_start_walk(struct Room *owner, struct Obj *obj, u16 mode, u8 face_target)
 {
     struct Obj *target;
     u16 *params;
@@ -1222,9 +1213,8 @@ static inline u32 obj_facing(struct Obj *obj)
 {
     return ((u32)obj->flags24.byte << 29) >> 29;
 }
-struct OwnerObj;
 struct CompanionObj;
-struct Owner;
+struct Room;
 
 /* Halts the object: clears its seq mid2 bits and unk2B4, then hands it to the zone entry handler when
  * entry is nonzero, or to the zone move handler when entry is 0. */
