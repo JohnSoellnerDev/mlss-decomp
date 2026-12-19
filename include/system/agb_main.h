@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct AnimObj;
+struct PictureTask;
 struct AnimTask;
 struct ListNode;
 struct UnpackJob;
@@ -79,7 +79,7 @@ u8 move_complete_records(u8 *base);
 void serial_link_update(void);
 void serial_flag6_if_active(void);
 struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void *data);
-void anim_state_step(struct AnimObj *task);
+void anim_state_step(struct PictureTask *task);
 void serial_link_enable(void);
 void serial_link_disable(void);
 void serial_irq_handler(void);

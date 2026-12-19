@@ -1141,26 +1141,6 @@ struct Triple
     s32 z;
 };
 
-struct WavePart
-{
-    u8 filler0[0xD8];
-    s32 targetX;
-    s32 targetY;
-    s32 targetH;
-    u8 filler0E4[0xEC - 0xE4];
-    s16 slot;
-    u8 filler0EE[0xF6 - 0xEE];
-    s16 cursorX;
-    s16 cursorY;
-};
-
-struct WavePose
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 flags;
-};
-
 struct WindowSlide
 {
     u8 filler0[0xC];

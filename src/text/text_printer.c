@@ -52,56 +52,42 @@ extern u32 gTextRoutines[];
  * Returns the end of the copy in the buffer, or NULL. */
 u8 *text_printer_init(u8 *ramBuf, u32 *fonts)
 {
-    register u32 romBase asm("r4");
-    register u32 routine asm("r0");
+    u32 romBase;
     u32 size;
 
     gTextFonts = fonts;
     gTextControlHandler = 0;
     if (ramBuf == 0)
     {
-        gTextRoutines[0] = routine = (u32)iwram_overlay;
-        gTextRoutines[1] = routine = (u32)(iwram_overlay + 0x1D4);
-        gTextRoutines[2] = routine = (u32)(iwram_overlay + 0x45C);
-        gTextRoutines[3] = routine = (u32)(iwram_overlay + 0x4F4);
-        gTextRoutines[4] = routine = (u32)(iwram_overlay + 0x70);
-        gTextRoutines[5] = routine = (u32)(iwram_overlay + 0x270);
-        gTextRoutines[6] = routine = (u32)(iwram_overlay + 0x5D4);
-        gTextRoutines[7] = routine = (u32)(iwram_overlay + 0x6D0);
-        gTextRoutines[8] = routine = (u32)(iwram_overlay + 0x124);
-        gTextRoutines[9] = routine = (u32)(iwram_overlay + 0x368);
-        gTextRoutines[10] = routine = (u32)(iwram_overlay + 0x840);
-        gTextRoutines[11] = routine = (u32)(iwram_overlay + 0x968);
+        gTextRoutines[0] = (u32)iwram_overlay;
+        gTextRoutines[1] = (u32)iwram_text_routine_1;
+        gTextRoutines[2] = (u32)iwram_text_routine_2;
+        gTextRoutines[3] = (u32)iwram_text_routine_3;
+        gTextRoutines[4] = (u32)iwram_text_routine_4;
+        gTextRoutines[5] = (u32)iwram_text_routine_5;
+        gTextRoutines[6] = (u32)iwram_text_routine_6;
+        gTextRoutines[7] = (u32)iwram_text_routine_7;
+        gTextRoutines[8] = (u32)iwram_text_routine_8;
+        gTextRoutines[9] = (u32)iwram_text_routine_9;
+        gTextRoutines[10] = (u32)iwram_text_routine_10;
+        gTextRoutines[11] = (u32)iwram_text_routine_11;
         return 0;
     }
     romBase = (u32)iwram_overlay;
     size = (u32)umull_high - romBase;
     cpu_set((void *)romBase, ramBuf, (size << 10) >> 11);
     gTextRoutines[0] = (u32)ramBuf;
-    routine = (u32)(iwram_overlay + 0x1D4);
-    gTextRoutines[1] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x45C);
-    gTextRoutines[2] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x4F4);
-    gTextRoutines[3] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x70);
-    gTextRoutines[4] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x270);
-    gTextRoutines[5] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x5D4);
-    gTextRoutines[6] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x6D0);
-    gTextRoutines[7] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x124);
-    gTextRoutines[8] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x368);
-    gTextRoutines[9] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x840);
-    gTextRoutines[10] = (u32)ramBuf - (romBase - routine);
-    routine = (u32)(iwram_overlay + 0x968);
-    romBase -= routine;
-    romBase = (u32)ramBuf - romBase;
-    gTextRoutines[11] = romBase;
+    gTextRoutines[1] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_1);
+    gTextRoutines[2] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_2);
+    gTextRoutines[3] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_3);
+    gTextRoutines[4] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_4);
+    gTextRoutines[5] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_5);
+    gTextRoutines[6] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_6);
+    gTextRoutines[7] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_7);
+    gTextRoutines[8] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_8);
+    gTextRoutines[9] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_9);
+    gTextRoutines[10] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_10);
+    gTextRoutines[11] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_11);
     return ramBuf + size;
 }
 

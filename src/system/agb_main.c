@@ -2374,7 +2374,7 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
 
 /* The task that shows the full-screen picture obj_init_gfx loads (it sets BLDCNT to brighten and
    BLDY to 16, so the screen starts white). */
-struct AnimObj
+struct PictureTask
 {
     u8 state;           /* a PICTURE_* state */
     u8 filler1[3];
@@ -2404,7 +2404,7 @@ enum
  * shadows, removes the task and calls onDone. Meanwhile, pressing all four d-pad directions at once
  * twice within 3 ticks (which a real d-pad can't do) switches the system's link mode to 1.
  */
-void anim_state_step(struct AnimObj *task)
+void anim_state_step(struct PictureTask *task)
 {
     u16 old;
     register u32 keys asm("r0");

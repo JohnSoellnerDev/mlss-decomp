@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* One of the pair's two units (SceneObj.subA / subB). */
+/* One of the pair's two units (Room.subA / subB). */
 struct SubObjA
 {
     u8 filler0[0x4 - 0x0];

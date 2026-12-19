@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* One of the pair's two slots (SceneObj + 0x20C), one per bro; build_scene_children points
+/* One of the pair's two slots (Room + 0x20C), one per bro; build_scene_children points
  * the bro's ptr368 at its own. */
 struct BroSlot
 {

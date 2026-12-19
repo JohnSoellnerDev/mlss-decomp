@@ -7004,7 +7004,18 @@
 08199424 iwram_math_08199424 data size=1B4
 081995D8 gSineTable data size=80
 08199658 gCosineTable data size=200
-08199858 iwram_overlay data size=C98
+08199858 iwram_overlay data size=70
+081998C8 iwram_text_routine_4 data size=B4
+0819997C iwram_text_routine_8 data size=B0
+08199A2C iwram_text_routine_1 data size=9C
+08199AC8 iwram_text_routine_5 data size=F8
+08199BC0 iwram_text_routine_9 data size=F4
+08199CB4 iwram_text_routine_2 data size=98
+08199D4C iwram_text_routine_3 data size=E0
+08199E2C iwram_text_routine_6 data size=FC
+08199F28 iwram_text_routine_7 data size=170
+0819A098 iwram_text_routine_10 data size=128
+0819A1C0 iwram_text_routine_11 data size=330
 0819A4F0 umull_high arm
 0819A4F8 mem_routines_init thumb
 0819A544 vcount_store thumb
