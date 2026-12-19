@@ -1,0 +1,257 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="600" viewBox="0 0 950 600" role="img" aria-label="Progress: 100.00% of the code matched, 6931 of 6931 functions, fuzzy 100.00%"><title>Progress: 100.00% of the code matched, 6931 of 6931 functions, fuzzy 100.00%</title><style>
+svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
+--matched:#2ea043;--draft:#257de0;--none:#d4d4d4}
+@media (prefers-color-scheme:dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+--axis:#474747;--matched:#238636;--draft:#338ced;--none:#3b3b3b}}
+.bg{fill:var(--surface)}.ink{fill:var(--ink)}.ink2{fill:var(--ink2)}
+.matched{fill:var(--matched)}.draft{fill:var(--draft)}.none{fill:var(--none)}
+.grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.l-matched{stroke:var(--matched)}.l-draft{stroke:var(--draft)}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}.num{font-variant-numeric:tabular-nums}
+</style><rect class="bg" width="950" height="600" rx="6"/><text x="24.0" y="54.0" font-size="40" font-weight="600" class="ink" text-anchor="start">100.00%</text>
+<text x="24.0" y="76.0" font-size="13" font-weight="400" class="ink2" text-anchor="start">of the code matches the original</text>
+<text x="300.0" y="46.0" font-size="22" font-weight="600" class="ink" text-anchor="start">6931 / 6931</text>
+<text x="300.0" y="66.0" font-size="12" font-weight="400" class="ink2" text-anchor="start">functions matched</text>
+<text x="466.1" y="46.0" font-size="22" font-weight="600" class="ink" text-anchor="start">100.00%</text>
+<text x="466.1" y="66.0" font-size="12" font-weight="400" class="ink2" text-anchor="start">fuzzy match (drafts count in part)</text>
+<text x="711.4" y="46.0" font-size="22" font-weight="600" class="ink" text-anchor="start">224 / 224</text>
+<text x="711.4" y="66.0" font-size="12" font-weight="400" class="ink2" text-anchor="start">units complete</text>
+<clipPath id="bar"><rect x="24" y="96" width="902" height="14" rx="4"/></clipPath>
+<g clip-path="url(#bar)"><rect x="24.00" y="96.00" width="902.00" height="14.00" class="matched"/></g>
+<rect x="24.00" y="132.00" width="10.00" height="10.00" class="matched" rx="2"/>
+<text x="40.0" y="141.5" font-size="13" font-weight="400" class="ink" text-anchor="start">Matched</text>
+<text x="98.4" y="141.5" font-size="13" font-weight="400" class="ink2" text-anchor="start">100.0% · 6931 functions</text>
+<rect x="275.89" y="132.00" width="10.00" height="10.00" class="draft" rx="2"/>
+<text x="291.9" y="141.5" font-size="13" font-weight="400" class="ink" text-anchor="start">Draft (NONMATCH)</text>
+<text x="413.2" y="141.5" font-size="13" font-weight="400" class="ink2" text-anchor="start">0.0% · 0 functions</text>
+<rect x="554.30" y="132.00" width="10.00" height="10.00" class="none" rx="2"/>
+<text x="570.3" y="141.5" font-size="13" font-weight="400" class="ink" text-anchor="start">Not started</text>
+<text x="650.0" y="141.5" font-size="13" font-weight="400" class="ink2" text-anchor="start">0.0% · 0 functions</text>
+<g><title>enemy/enemy_motion: 100.0% matched, 230 of 230 functions</title><rect x="25.00" y="161.00" width="90.72" height="90.70" class="matched"/></g>
+<g><title>enemy/enemy_ai_states: 100.0% matched, 150 of 150 functions</title><rect x="25.00" y="253.70" width="90.72" height="76.34" class="matched"/></g>
+<g><title>effect/particle_points: 100.0% matched, 138 of 138 functions</title><rect x="25.00" y="332.04" width="90.72" height="76.20" class="matched"/></g>
+<g><title>hero/jitter_place: 100.0% matched, 55 of 55 functions</title><rect x="25.00" y="410.23" width="90.72" height="74.82" class="matched"/></g>
+<g><title>system/save_game: 100.0% matched, 57 of 57 functions</title><rect x="25.00" y="487.05" width="90.72" height="71.95" class="matched"/></g>
+<g><title>minigame/jump_rope: 100.0% matched, 117 of 117 functions</title><rect x="117.72" y="161.00" width="74.69" height="85.49" class="matched"/></g>
+<g><title>gfx/sprite_objects: 100.0% matched, 152 of 152 functions</title><rect x="117.72" y="248.49" width="74.69" height="79.01" class="matched"/></g>
+<g><title>hero/sprite_fx: 100.0% matched, 66 of 66 functions</title><rect x="117.72" y="329.49" width="74.69" height="76.50" class="matched"/></g>
+<g><title>scene/transition_scene: 100.0% matched, 164 of 164 functions</title><rect x="117.72" y="407.99" width="74.69" height="75.29" class="matched"/></g>
+<g><title>field/map_loader: 100.0% matched, 113 of 113 functions</title><rect x="117.72" y="485.28" width="74.69" height="73.72" class="matched"/></g>
+<g><title>menu/result_screen: 100.0% matched, 102 of 102 functions</title><rect x="194.41" y="161.00" width="70.26" height="73.18" class="matched"/></g>
+<g><title>hero/pair_child: 100.0% matched, 56 of 56 functions</title><rect x="194.41" y="236.18" width="70.26" height="72.99" class="matched"/></g>
+<g><title>battle/battle_display: 100.0% matched, 120 of 120 functions</title><rect x="194.41" y="311.17" width="70.26" height="69.73" class="matched"/></g>
+<g><title>actor/companion_ai: 100.0% matched, 96 of 96 functions</title><rect x="194.41" y="382.90" width="70.26" height="61.16" class="matched"/></g>
+<g><title>scene/transition_states: 100.0% matched, 123 of 123 functions</title><rect x="194.41" y="446.05" width="70.26" height="55.59" class="matched"/></g>
+<g><title>effect/point_model_basic: 100.0% matched, 197 of 197 functions</title><rect x="194.41" y="503.64" width="70.26" height="55.36" class="matched"/></g>
+<g><title>field/obj_motion: 100.0% matched, 20 of 20 functions</title><rect x="266.66" y="161.00" width="56.96" height="68.01" class="matched"/></g>
+<g><title>hero/pair_scan: 100.0% matched, 39 of 39 functions</title><rect x="266.66" y="231.01" width="56.96" height="67.62" class="matched"/></g>
+<g><title>menu/menu_screen: 100.0% matched, 16 of 16 functions</title><rect x="266.66" y="300.63" width="56.96" height="65.25" class="matched"/></g>
+<g><title>battle/turn_states: 100.0% matched, 29 of 29 functions</title><rect x="266.66" y="367.88" width="56.96" height="62.95" class="matched"/></g>
+<g><title>actor/actor_candidates: 100.0% matched, 149 of 149 functions</title><rect x="266.66" y="432.83" width="56.96" height="62.32" class="matched"/></g>
+<g><title>hero/hero_follow: 100.0% matched, 30 of 30 functions</title><rect x="266.66" y="497.16" width="56.96" height="61.84" class="matched"/></g>
+<g><title>hero/pair_regroup: 100.0% matched, 23 of 23 functions</title><rect x="325.62" y="161.00" width="55.42" height="58.75" class="matched"/></g>
+<g><title>hero/pair_arrive: 100.0% matched, 19 of 19 functions</title><rect x="325.62" y="221.75" width="55.42" height="58.06" class="matched"/></g>
+<g><title>hero/pair_tracked: 100.0% matched, 24 of 24 functions</title><rect x="325.62" y="281.81" width="55.42" height="55.69" class="matched"/></g>
+<g><title>hero/bros_orbit: 100.0% matched, 92 of 92 functions</title><rect x="325.62" y="339.50" width="55.42" height="53.65" class="matched"/></g>
+<g><title>menu/shop: 100.0% matched, 8 of 8 functions</title><rect x="325.62" y="395.15" width="55.42" height="53.51" class="matched"/></g>
+<g><title>menu/menu_cursor: 100.0% matched, 7 of 7 functions</title><rect x="325.62" y="450.66" width="55.42" height="53.50" class="matched"/></g>
+<g><title>menu/screen_redraw: 100.0% matched, 7 of 7 functions</title><rect x="325.62" y="506.16" width="55.42" height="52.84" class="matched"/></g>
+<g><title>system/agb_main: 100.0% matched, 84 of 84 functions</title><rect x="383.05" y="161.00" width="50.26" height="56.88" class="matched"/></g>
+<g><title>effect/point_model_decay45: 100.0% matched, 116 of 116 functions</title><rect x="383.05" y="219.88" width="50.26" height="56.32" class="matched"/></g>
+<g><title>hero/bros_charge: 100.0% matched, 90 of 90 functions</title><rect x="383.05" y="278.20" width="50.26" height="56.12" class="matched"/></g>
+<g><title>text/window: 100.0% matched, 31 of 31 functions</title><rect x="383.05" y="336.32" width="50.26" height="56.04" class="matched"/></g>
+<g><title>scene/scene_overlay: 100.0% matched, 22 of 22 functions</title><rect x="383.05" y="394.36" width="50.26" height="54.63" class="matched"/></g>
+<g><title>minigame/slot_puzzle: 100.0% matched, 22 of 22 functions</title><rect x="383.05" y="450.99" width="50.26" height="53.47" class="matched"/></g>
+<g><title>field/pair_steps: 100.0% matched, 15 of 15 functions</title><rect x="383.05" y="506.47" width="50.26" height="52.53" class="matched"/></g>
+<g><title>hero/bros_walk_partner: 100.0% matched, 28 of 28 functions</title><rect x="435.30" y="161.00" width="49.29" height="51.67" class="matched"/></g>
+<g><title>script/slot_cmds: 100.0% matched, 42 of 42 functions</title><rect x="435.30" y="214.67" width="49.29" height="49.37" class="matched"/></g>
+<g><title>hero/pair_to_partner: 100.0% matched, 26 of 26 functions</title><rect x="435.30" y="266.04" width="49.29" height="49.00" class="matched"/></g>
+<g><title>hero/bros_timing: 100.0% matched, 17 of 17 functions</title><rect x="435.30" y="317.04" width="49.29" height="48.65" class="matched"/></g>
+<g><title>effect/effect_state: 100.0% matched, 84 of 84 functions</title><rect x="435.30" y="367.69" width="49.29" height="47.80" class="matched"/></g>
+<g><title>script/var_cmds: 100.0% matched, 65 of 65 functions</title><rect x="435.30" y="417.48" width="49.29" height="45.95" class="matched"/></g>
+<g><title>scene/scene_setup: 100.0% matched, 39 of 39 functions</title><rect x="435.30" y="465.43" width="49.29" height="45.92" class="matched"/></g>
+<g><title>effect/point_model_zoom_grow_spin: 100.0% matched, 26 of 26 functions</title><rect x="435.30" y="513.35" width="49.29" height="45.65" class="matched"/></g>
+<g><title>actor/anim_steps: 100.0% matched, 127 of 127 functions</title><rect x="486.59" y="161.00" width="44.07" height="50.22" class="matched"/></g>
+<g><title>actor/side_walk: 100.0% matched, 84 of 84 functions</title><rect x="486.59" y="213.22" width="44.07" height="48.12" class="matched"/></g>
+<g><title>scene/scene_obj_states: 100.0% matched, 88 of 88 functions</title><rect x="486.59" y="263.33" width="44.07" height="48.08" class="matched"/></g>
+<g><title>gfx/sprite_parts: 100.0% matched, 11 of 11 functions</title><rect x="486.59" y="313.41" width="44.07" height="47.90" class="matched"/></g>
+<g><title>hero/place_actions: 100.0% matched, 21 of 21 functions</title><rect x="486.59" y="363.32" width="44.07" height="47.84" class="matched"/></g>
+<g><title>actor/wave: 100.0% matched, 85 of 85 functions</title><rect x="486.59" y="413.16" width="44.07" height="47.76" class="matched"/></g>
+<g><title>effect/point_model_shrink_oam: 100.0% matched, 53 of 53 functions</title><rect x="486.59" y="462.92" width="44.07" height="47.16" class="matched"/></g>
+<g><title>actor/actor_travel: 100.0% matched, 86 of 86 functions</title><rect x="486.59" y="512.08" width="44.07" height="46.92" class="matched"/></g>
+<g><title>field/obj_flags: 100.0% matched, 61 of 61 functions</title><rect x="532.66" y="161.00" width="43.20" height="46.64" class="matched"/></g>
+<g><title>actor/link_anim: 100.0% matched, 70 of 70 functions</title><rect x="577.86" y="161.00" width="43.14" height="46.64" class="matched"/></g>
+<g><title>gfx/sprite_list: 100.0% matched, 18 of 18 functions</title><rect x="623.00" y="161.00" width="42.68" height="46.64" class="matched"/></g>
+<g><title>minigame/stack_game: 100.0% matched, 42 of 42 functions</title><rect x="667.68" y="161.00" width="42.12" height="46.64" class="matched"/></g>
+<g><title>text/text_window: 100.0% matched, 57 of 57 functions</title><rect x="711.81" y="161.00" width="41.96" height="46.64" class="matched"/></g>
+<g><title>effect/point_model_turn_rem6: 100.0% matched, 18 of 18 functions</title><rect x="755.76" y="161.00" width="41.23" height="46.64" class="matched"/></g>
+<g><title>hero/object_states: 100.0% matched, 22 of 22 functions</title><rect x="799.00" y="161.00" width="41.21" height="46.64" class="matched"/></g>
+<g><title>field/obj_tile_collide: 100.0% matched, 4 of 4 functions</title><rect x="842.21" y="161.00" width="40.54" height="46.64" class="matched"/></g>
+<g><title>hero/bros_walk_to_partner: 100.0% matched, 36 of 36 functions</title><rect x="884.75" y="161.00" width="40.25" height="46.64" class="matched"/></g>
+<g><title>field/obj_collision: 100.0% matched, 12 of 12 functions</title><rect x="532.66" y="209.64" width="42.89" height="43.48" class="matched"/></g>
+<g><title>effect/effect_scene: 100.0% matched, 65 of 65 functions</title><rect x="532.66" y="255.13" width="42.89" height="43.08" class="matched"/></g>
+<g><title>text/text_box: 100.0% matched, 13 of 13 functions</title><rect x="532.66" y="300.21" width="42.89" height="42.70" class="matched"/></g>
+<g><title>hero/bros_node_carry: 100.0% matched, 30 of 30 functions</title><rect x="532.66" y="344.91" width="42.89" height="42.04" class="matched"/></g>
+<g><title>actor/tween_groups: 100.0% matched, 78 of 78 functions</title><rect x="532.66" y="388.95" width="42.89" height="41.28" class="matched"/></g>
+<g><title>scene/script_owner: 100.0% matched, 52 of 52 functions</title><rect x="532.66" y="432.23" width="42.89" height="41.19" class="matched"/></g>
+<g><title>menu/menu_objects: 100.0% matched, 24 of 24 functions</title><rect x="532.66" y="475.42" width="42.89" height="40.97" class="matched"/></g>
+<g><title>scene/scene_modes: 100.0% matched, 32 of 32 functions</title><rect x="532.66" y="518.39" width="42.89" height="40.61" class="matched"/></g>
+<g><title>menu/party_stats: 100.0% matched, 34 of 34 functions</title><rect x="577.54" y="209.64" width="43.73" height="39.25" class="matched"/></g>
+<g><title>hero/partner_chase: 100.0% matched, 37 of 37 functions</title><rect x="623.28" y="209.64" width="43.57" height="39.25" class="matched"/></g>
+<g><title>actor/anchor_slide: 100.0% matched, 47 of 47 functions</title><rect x="668.85" y="209.64" width="42.58" height="39.25" class="matched"/></g>
+<g><title>actor/companion_zone: 100.0% matched, 34 of 34 functions</title><rect x="713.43" y="209.64" width="42.27" height="39.25" class="matched"/></g>
+<g><title>battle/partner_contact: 100.0% matched, 6 of 6 functions</title><rect x="757.70" y="209.64" width="40.93" height="39.25" class="matched"/></g>
+<g><title>field/obj_entry_update: 100.0% matched, 10 of 10 functions</title><rect x="800.63" y="209.64" width="40.40" height="39.25" class="matched"/></g>
+<g><title>scene/scene_obj: 100.0% matched, 4 of 4 functions</title><rect x="843.03" y="209.64" width="40.01" height="39.25" class="matched"/></g>
+<g><title>scene/pair_frame: 100.0% matched, 5 of 5 functions</title><rect x="885.04" y="209.64" width="39.96" height="39.25" class="matched"/></g>
+<g><title>hero/bros_pair_meet: 100.0% matched, 34 of 34 functions</title><rect x="577.54" y="250.89" width="40.64" height="38.47" class="matched"/></g>
+<g><title>field/pair_moves: 100.0% matched, 10 of 10 functions</title><rect x="577.54" y="291.36" width="40.64" height="38.44" class="matched"/></g>
+<g><title>actor/companion_hero_seek: 100.0% matched, 65 of 65 functions</title><rect x="577.54" y="331.79" width="40.64" height="37.18" class="matched"/></g>
+<g><title>script/entity_cmds: 100.0% matched, 26 of 26 functions</title><rect x="577.54" y="370.97" width="40.64" height="36.83" class="matched"/></g>
+<g><title>script/scene_task: 100.0% matched, 15 of 15 functions</title><rect x="577.54" y="409.80" width="40.64" height="36.80" class="matched"/></g>
+<g><title>actor/map_obj_orbit: 100.0% matched, 39 of 39 functions</title><rect x="577.54" y="448.59" width="40.64" height="36.28" class="matched"/></g>
+<g><title>script/slot_values: 100.0% matched, 65 of 65 functions</title><rect x="577.54" y="486.87" width="40.64" height="36.08" class="matched"/></g>
+<g><title>actor/place_steps: 100.0% matched, 51 of 51 functions</title><rect x="577.54" y="524.95" width="40.64" height="34.05" class="matched"/></g>
+<g><title>math/matrix: 100.0% matched, 55 of 55 functions</title><rect x="620.19" y="250.89" width="38.08" height="35.89" class="matched"/></g>
+<g><title>actor/arc_flight: 100.0% matched, 50 of 50 functions</title><rect x="660.27" y="250.89" width="37.95" height="35.89" class="matched"/></g>
+<g><title>actor/partner_link: 100.0% matched, 59 of 59 functions</title><rect x="700.22" y="250.89" width="36.75" height="35.89" class="matched"/></g>
+<g><title>field/pair_setup: 100.0% matched, 5 of 5 functions</title><rect x="738.97" y="250.89" width="36.50" height="35.89" class="matched"/></g>
+<g><title>actor/part_flight: 100.0% matched, 51 of 51 functions</title><rect x="777.47" y="250.89" width="35.55" height="35.89" class="matched"/></g>
+<g><title>hero/pair_setup: 100.0% matched, 28 of 28 functions</title><rect x="815.02" y="250.89" width="35.51" height="35.89" class="matched"/></g>
+<g><title>menu/char_menu: 100.0% matched, 8 of 8 functions</title><rect x="852.53" y="250.89" width="35.26" height="35.89" class="matched"/></g>
+<g><title>scene/scene_obj_update: 100.0% matched, 3 of 3 functions</title><rect x="889.79" y="250.89" width="35.21" height="35.89" class="matched"/></g>
+<g><title>hero/focus_follow: 100.0% matched, 42 of 42 functions</title><rect x="620.19" y="288.77" width="33.19" height="37.57" class="matched"/></g>
+<g><title>gfx/line_draw: 100.0% matched, 3 of 3 functions</title><rect x="620.19" y="328.35" width="33.19" height="37.36" class="matched"/></g>
+<g><title>actor/companion_jump_land: 100.0% matched, 42 of 42 functions</title><rect x="620.19" y="367.71" width="33.19" height="37.23" class="matched"/></g>
+<g><title>actor/pose_steps: 100.0% matched, 63 of 63 functions</title><rect x="620.19" y="406.93" width="33.19" height="37.07" class="matched"/></g>
+<g><title>actor/parts: 100.0% matched, 61 of 61 functions</title><rect x="620.19" y="446.01" width="33.19" height="36.98" class="matched"/></g>
+<g><title>actor/chain: 100.0% matched, 49 of 49 functions</title><rect x="620.19" y="484.99" width="33.19" height="36.01" class="matched"/></g>
+<g><title>field/obj_boxes: 100.0% matched, 7 of 7 functions</title><rect x="620.19" y="523.00" width="33.19" height="36.00" class="matched"/></g>
+<g><title>actor/ellipse_group: 100.0% matched, 19 of 19 functions</title><rect x="655.38" y="288.77" width="33.83" height="35.17" class="matched"/></g>
+<g><title>actor/base_moves: 100.0% matched, 54 of 54 functions</title><rect x="691.20" y="288.77" width="33.80" height="35.17" class="matched"/></g>
+<g><title>field/pair_sub_actions: 100.0% matched, 24 of 24 functions</title><rect x="727.00" y="288.77" width="33.47" height="35.17" class="matched"/></g>
+<g><title>battle/action_part_states: 100.0% matched, 55 of 55 functions</title><rect x="762.48" y="288.77" width="33.36" height="35.17" class="matched"/></g>
+<g><title>actor/anim_sets: 100.0% matched, 39 of 39 functions</title><rect x="797.84" y="288.77" width="30.74" height="35.17" class="matched"/></g>
+<g><title>actor/jump: 100.0% matched, 45 of 45 functions</title><rect x="830.58" y="288.77" width="30.47" height="35.17" class="matched"/></g>
+<g><title>field/pair_ab_step: 100.0% matched, 3 of 3 functions</title><rect x="863.06" y="288.77" width="30.05" height="35.17" class="matched"/></g>
+<g><title>actor/speed_move: 100.0% matched, 37 of 37 functions</title><rect x="895.11" y="288.77" width="29.89" height="35.17" class="matched"/></g>
+<g><title>sound/sound_driver: 100.0% matched, 55 of 55 functions</title><rect x="655.38" y="325.95" width="32.77" height="32.07" class="matched"/></g>
+<g><title>field/obj_settle_on_tiles: 100.0% matched, 4 of 4 functions</title><rect x="655.38" y="360.02" width="32.77" height="31.86" class="matched"/></g>
+<g><title>actor/float_parts: 100.0% matched, 38 of 38 functions</title><rect x="655.38" y="393.88" width="32.77" height="31.72" class="matched"/></g>
+<g><title>effect/point_model_drift_fixed: 100.0% matched, 13 of 13 functions</title><rect x="655.38" y="427.61" width="32.77" height="31.38" class="matched"/></g>
+<g><title>effect/point_model_accel_tilt: 100.0% matched, 10 of 10 functions</title><rect x="655.38" y="460.99" width="32.77" height="31.38" class="matched"/></g>
+<g><title>minigame/slot_hud: 100.0% matched, 27 of 27 functions</title><rect x="655.38" y="494.37" width="32.77" height="31.33" class="matched"/></g>
+<g><title>scene/link_objects: 100.0% matched, 43 of 43 functions</title><rect x="655.38" y="527.71" width="32.77" height="31.29" class="matched"/></g>
+<g><title>actor/glide: 100.0% matched, 47 of 47 functions</title><rect x="690.15" y="325.95" width="32.09" height="31.81" class="matched"/></g>
+<g><title>effect/point_model_bounce_rise: 100.0% matched, 9 of 9 functions</title><rect x="690.15" y="359.76" width="32.09" height="31.81" class="matched"/></g>
+<g><title>effect/point_model_sum_rem: 100.0% matched, 14 of 14 functions</title><rect x="690.15" y="393.57" width="32.09" height="31.81" class="matched"/></g>
+<g><title>actor/fall_states: 100.0% matched, 39 of 39 functions</title><rect x="690.15" y="427.39" width="32.09" height="31.50" class="matched"/></g>
+<g><title>effect/point_model_tilt_zoom: 100.0% matched, 12 of 12 functions</title><rect x="690.15" y="460.88" width="32.09" height="31.42" class="matched"/></g>
+<g><title>effect/point_model_tilt45: 100.0% matched, 14 of 14 functions</title><rect x="690.15" y="494.30" width="32.09" height="31.42" class="matched"/></g>
+<g><title>effect/point_model_turn_step: 100.0% matched, 12 of 12 functions</title><rect x="690.15" y="527.72" width="32.09" height="31.28" class="matched"/></g>
+<g><title>effect/point_model_glide_sink: 100.0% matched, 13 of 13 functions</title><rect x="724.23" y="325.95" width="32.10" height="31.25" class="matched"/></g>
+<g><title>effect/point_model_height_turn: 100.0% matched, 13 of 13 functions</title><rect x="758.33" y="325.95" width="32.07" height="31.25" class="matched"/></g>
+<g><title>effect/point_model_zoom_fall: 100.0% matched, 10 of 10 functions</title><rect x="792.40" y="325.95" width="31.91" height="31.25" class="matched"/></g>
+<g><title>effect/point_model_swing_spin: 100.0% matched, 10 of 10 functions</title><rect x="826.31" y="325.95" width="31.70" height="31.25" class="matched"/></g>
+<g><title>effect/point_model_spring_bounce: 100.0% matched, 10 of 10 functions</title><rect x="860.01" y="325.95" width="31.55" height="31.25" class="matched"/></g>
+<g><title>effect/point_model_drift_hop: 100.0% matched, 14 of 14 functions</title><rect x="893.57" y="325.95" width="31.43" height="31.25" class="matched"/></g>
+<g><title>field/pair_state_6c_76: 100.0% matched, 2 of 2 functions</title><rect x="724.23" y="359.19" width="30.36" height="32.23" class="matched"/></g>
+<g><title>scene/obj_blocks: 100.0% matched, 20 of 20 functions</title><rect x="724.23" y="393.42" width="30.36" height="31.96" class="matched"/></g>
+<g><title>enemy/enemy_state: 100.0% matched, 15 of 15 functions</title><rect x="724.23" y="427.38" width="30.36" height="31.92" class="matched"/></g>
+<g><title>effect/point_model_drift_grow: 100.0% matched, 11 of 11 functions</title><rect x="724.23" y="461.30" width="30.36" height="31.45" class="matched"/></g>
+<g><title>effect/point_model_zoom_accel: 100.0% matched, 8 of 8 functions</title><rect x="724.23" y="494.75" width="30.36" height="31.31" class="matched"/></g>
+<g><title>effect/point_model_bounce_turn: 100.0% matched, 8 of 8 functions</title><rect x="724.23" y="528.06" width="30.36" height="30.94" class="matched"/></g>
+<g><title>effect/point_model_rem_step: 100.0% matched, 10 of 10 functions</title><rect x="756.59" y="359.19" width="32.65" height="28.42" class="matched"/></g>
+<g><title>effect/point_model_quarter_turn: 100.0% matched, 8 of 8 functions</title><rect x="791.24" y="359.19" width="32.59" height="28.42" class="matched"/></g>
+<g><title>effect/point_model_jump_spring: 100.0% matched, 7 of 7 functions</title><rect x="825.83" y="359.19" width="32.18" height="28.42" class="matched"/></g>
+<g><title>actor/slide_drop: 100.0% matched, 43 of 43 functions</title><rect x="860.01" y="359.19" width="31.98" height="28.42" class="matched"/></g>
+<g><title>gfx/tile_slots: 100.0% matched, 20 of 20 functions</title><rect x="893.99" y="359.19" width="31.01" height="28.42" class="matched"/></g>
+<g><title>field/pair_frame4_step: 100.0% matched, 2 of 2 functions</title><rect x="756.59" y="389.62" width="28.19" height="30.58" class="matched"/></g>
+<g><title>hero/pair_anim_start: 100.0% matched, 11 of 11 functions</title><rect x="786.78" y="389.62" width="27.31" height="30.58" class="matched"/></g>
+<g><title>actor/owner_moves: 100.0% matched, 38 of 38 functions</title><rect x="816.09" y="389.62" width="26.78" height="30.58" class="matched"/></g>
+<g><title>field/obj_move: 100.0% matched, 6 of 6 functions</title><rect x="844.87" y="389.62" width="26.34" height="30.58" class="matched"/></g>
+<g><title>field/pair_state_77_7f: 100.0% matched, 2 of 2 functions</title><rect x="873.21" y="389.62" width="24.98" height="30.58" class="matched"/></g>
+<g><title>system/link_window: 100.0% matched, 34 of 34 functions</title><rect x="900.19" y="389.62" width="24.81" height="30.58" class="matched"/></g>
+<g><title>actor/obj_appear_motion: 100.0% matched, 56 of 56 functions</title><rect x="756.59" y="422.20" width="27.49" height="27.07" class="matched"/></g>
+<g><title>battle/battle_end: 100.0% matched, 11 of 11 functions</title><rect x="756.59" y="451.27" width="27.49" height="26.69" class="matched"/></g>
+<g><title>field/obj_child_forward: 100.0% matched, 36 of 36 functions</title><rect x="756.59" y="479.96" width="27.49" height="25.39" class="matched"/></g>
+<g><title>menu/party_overview: 100.0% matched, 3 of 3 functions</title><rect x="756.59" y="507.35" width="27.49" height="25.13" class="matched"/></g>
+<g><title>libgcc/dp-bit: 100.0% matched, 20 of 20 functions</title><rect x="756.59" y="534.48" width="27.49" height="24.52" class="matched"/></g>
+<g><title>hero/bros_jump_arc: 100.0% matched, 41 of 41 functions</title><rect x="786.08" y="422.20" width="24.48" height="27.39" class="matched"/></g>
+<g><title>menu/item_use: 100.0% matched, 6 of 6 functions</title><rect x="786.08" y="451.59" width="24.48" height="27.01" class="matched"/></g>
+<g><title>hero/bros_random_pause: 100.0% matched, 39 of 39 functions</title><rect x="786.08" y="480.60" width="24.48" height="26.43" class="matched"/></g>
+<g><title>script/object_cmds: 100.0% matched, 39 of 39 functions</title><rect x="786.08" y="509.03" width="24.48" height="24.37" class="matched"/></g>
+<g><title>gfx/model_parts: 100.0% matched, 20 of 20 functions</title><rect x="786.08" y="535.40" width="24.48" height="23.60" class="matched"/></g>
+<g><title>actor/actor_motion: 100.0% matched, 8 of 8 functions</title><rect x="812.56" y="422.20" width="22.20" height="25.15" class="matched"/></g>
+<g><title>field/hit_block: 100.0% matched, 10 of 10 functions</title><rect x="836.76" y="422.20" width="21.29" height="25.15" class="matched"/></g>
+<g><title>enemy/enemy_fall_landing: 100.0% matched, 11 of 11 functions</title><rect x="860.05" y="422.20" width="21.27" height="25.15" class="matched"/></g>
+<g><title>scene/scene_obj_state: 100.0% matched, 33 of 33 functions</title><rect x="883.32" y="422.20" width="19.87" height="25.15" class="matched"/></g>
+<g><title>text/text_printer: 100.0% matched, 10 of 10 functions</title><rect x="905.19" y="422.20" width="19.81" height="25.15" class="matched"/></g>
+<g><title>field/pair_state_90_9f: 100.0% matched, 3 of 3 functions</title><rect x="812.56" y="449.35" width="23.14" height="21.48" class="matched"/></g>
+<g><title>battle/status_markers: 100.0% matched, 7 of 7 functions</title><rect x="812.56" y="472.83" width="23.14" height="20.62" class="matched"/></g>
+<g><title>field/pair_state_80_8f: 100.0% matched, 2 of 2 functions</title><rect x="812.56" y="495.45" width="23.14" height="19.90" class="matched"/></g>
+<g><title>scene/zone_hits: 100.0% matched, 20 of 20 functions</title><rect x="812.56" y="517.35" width="23.14" height="19.86" class="matched"/></g>
+<g><title>gfx/screen_wipe: 100.0% matched, 3 of 3 functions</title><rect x="812.56" y="539.21" width="23.14" height="19.79" class="matched"/></g>
+<g><title>libgcc/fp-bit: 100.0% matched, 20 of 20 functions</title><rect x="837.70" y="449.35" width="20.95" height="21.23" class="matched"/></g>
+<g><title>gfx/triangle_raster: 100.0% matched, 9 of 9 functions</title><rect x="860.64" y="449.35" width="20.81" height="21.23" class="matched"/></g>
+<g><title>scene/entity_update: 100.0% matched, 5 of 5 functions</title><rect x="883.46" y="449.35" width="20.17" height="21.23" class="matched"/></g>
+<g><title>scene/scene_sprites: 100.0% matched, 6 of 6 functions</title><rect x="905.63" y="449.35" width="19.37" height="21.23" class="matched"/></g>
+<g><title>script/part_cmds: 100.0% matched, 33 of 33 functions</title><rect x="837.70" y="472.58" width="17.55" height="23.02" class="matched"/></g>
+<g><title>scene/world_task: 100.0% matched, 7 of 7 functions</title><rect x="837.70" y="497.60" width="17.55" height="19.51" class="matched"/></g>
+<g><title>actor/companion_hop: 100.0% matched, 12 of 12 functions</title><rect x="837.70" y="519.11" width="17.55" height="19.07" class="matched"/></g>
+<g><title>actor/hero_chasers: 100.0% matched, 2 of 2 functions</title><rect x="837.70" y="540.18" width="17.55" height="18.82" class="matched"/></g>
+<g><title>script/party_rewards: 100.0% matched, 4 of 4 functions</title><rect x="857.25" y="472.58" width="15.59" height="20.63" class="matched"/></g>
+<g><title>scene/object_defs: 100.0% matched, 9 of 9 functions</title><rect x="874.84" y="472.58" width="15.45" height="20.63" class="matched"/></g>
+<g><title>scene/scene_entries: 100.0% matched, 2 of 2 functions</title><rect x="892.29" y="472.58" width="15.43" height="20.63" class="matched"/></g>
+<g><title>field/obj_tweens: 100.0% matched, 5 of 5 functions</title><rect x="909.73" y="472.58" width="15.27" height="20.63" class="matched"/></g>
+<g><title>field/pair_state_4d_64: 100.0% matched, 2 of 2 functions</title><rect x="857.25" y="495.20" width="18.66" height="16.66" class="matched"/></g>
+<g><title>actor/light_chaser: 100.0% matched, 4 of 4 functions</title><rect x="857.25" y="513.86" width="18.66" height="15.32" class="matched"/></g>
+<g><title>field/pair_units: 100.0% matched, 7 of 7 functions</title><rect x="857.25" y="531.18" width="18.66" height="13.05" class="matched"/></g>
+<g><title>actor/pickup_collect: 100.0% matched, 2 of 2 functions</title><rect x="857.25" y="546.23" width="18.66" height="12.77" class="matched"/></g>
+<g><title>scene/sprite_nodes: 100.0% matched, 8 of 8 functions</title><rect x="877.91" y="495.20" width="14.95" height="15.76" class="matched"/></g>
+<g><title>libc/mallocr: 100.0% matched, 2 of 2 functions</title><rect x="894.86" y="495.20" width="14.62" height="15.76" class="matched"/></g>
+<g><title>field/obj_state: 100.0% matched, 7 of 7 functions</title><rect x="911.47" y="495.20" width="13.53" height="15.76" class="matched"/></g>
+<g><title>libc/syscalls: 100.0% matched, 25 of 25 functions</title><rect x="877.91" y="512.96" width="11.89" height="15.96" class="matched"/></g>
+<g><title>actor/leaper: 100.0% matched, 3 of 3 functions</title><rect x="877.91" y="530.92" width="11.89" height="13.53" class="matched"/></g>
+<g><title>agb/eeprom: 100.0% matched, 7 of 7 functions</title><rect x="877.91" y="546.45" width="11.89" height="12.55" class="matched"/></g>
+<g><title>system/mt19937: 100.0% matched, 2 of 2 functions</title><rect x="891.80" y="512.96" width="10.22" height="11.37" class="matched"/></g>
+<g><title>libgcc/_eh: 100.0% matched, 13 of 13 functions</title><rect x="904.02" y="512.96" width="10.22" height="11.37" class="matched"/></g>
+<g><title>sound/mixer: 100.0% matched, 4 of 4 functions</title><rect x="916.23" y="512.96" width="8.77" height="11.37" class="matched"/></g>
+<g><title>libc/freer: 100.0% matched, 2 of 2 functions</title><rect x="891.80" y="526.33" width="9.36" height="10.67" class="matched"/></g>
+<g><title>field/obj_script_init: 100.0% matched, 14 of 14 functions</title><rect x="891.80" y="539.00" width="9.36" height="10.59" class="matched"/></g>
+<g><title>math/vec3_lerp: 100.0% matched, 16 of 16 functions</title><rect x="891.80" y="551.59" width="9.36" height="7.41" class="matched"/></g>
+<g><title>scene/char_walker: 100.0% matched, 2 of 2 functions</title><rect x="903.17" y="526.33" width="10.34" height="6.52" class="matched"/></g>
+<g><title>system/class_list: 100.0% matched, 14 of 14 functions</title><rect x="915.51" y="526.33" width="9.49" height="6.52" class="matched"/></g>
+<g><title>menu/fade_prompt: 100.0% matched, 8 of 8 functions</title><rect x="903.17" y="534.85" width="10.55" height="5.48" class="matched"/></g>
+<g><title>scene/digit_counter: 100.0% matched, 2 of 2 functions</title><rect x="915.72" y="534.85" width="9.28" height="5.48" class="matched"/></g>
+<g><title>libgcc/_modsi3: 100.0% matched, 1 of 1 functions</title><rect x="903.17" y="542.33" width="5.25" height="4.41" class="matched"/></g>
+<g><title>system/ram_routines: 100.0% matched, 4 of 4 functions</title><rect x="903.17" y="548.74" width="5.25" height="4.16" class="matched"/></g>
+<g><title>system/save_slots: 100.0% matched, 2 of 2 functions</title><rect x="903.17" y="554.90" width="5.25" height="4.10" class="matched"/></g>
+<g><title>libgcc/_umodsi3: 100.0% matched, 1 of 1 functions</title><rect x="910.42" y="542.33" width="4.95" height="4.23" class="matched"/></g>
+<g><title>libgcc/_divsi3: 100.0% matched, 1 of 1 functions</title><rect x="917.37" y="542.33" width="3.29" height="4.23" class="matched"/></g>
+<g><title>libgcc/_udivsi3: 100.0% matched, 1 of 1 functions</title><rect x="922.66" y="542.33" width="2.34" height="4.23" class="matched"/></g>
+<g><title>libgcc/_muldi3: 100.0% matched, 1 of 1 functions</title><rect x="910.42" y="548.56" width="3.37" height="2.71" class="matched"/></g>
+<g><title>libc/memcpy: 100.0% matched, 1 of 1 functions</title><rect x="910.42" y="553.27" width="3.37" height="1.95" class="matched"/></g>
+<g><title>libc/strcmp: 100.0% matched, 1 of 1 functions</title><rect x="910.42" y="557.22" width="3.37" height="1.78" class="matched"/></g>
+<g><title>libc/memset: 100.0% matched, 1 of 1 functions</title><rect x="915.79" y="548.56" width="2.10" height="2.51" class="matched"/></g>
+<g><title>agb/libagbsyscall: 100.0% matched, 11 of 11 functions</title><rect x="919.89" y="548.56" width="1.80" height="2.51" class="matched"/></g>
+<g><title>libc/strlen: 100.0% matched, 1 of 1 functions</title><rect x="923.70" y="548.56" width="1.30" height="2.51" class="matched"/></g>
+<g><title>libgcc/_call_via_rX: 100.0% matched, 15 of 15 functions</title><rect x="915.79" y="553.07" width="1.30" height="2.10" class="matched"/></g>
+<g><title>sound/pitch_lookup: 100.0% matched, 1 of 1 functions</title><rect x="915.79" y="557.17" width="1.30" height="1.83" class="matched"/></g>
+<g><title>libgcc/_lshrdi3: 100.0% matched, 1 of 1 functions</title><rect x="919.09" y="553.07" width="2.21" height="0.68" class="matched"/></g>
+<g><title>libc/sbrkr: 100.0% matched, 1 of 1 functions</title><rect x="923.30" y="553.07" width="1.70" height="0.68" class="matched"/></g>
+<g><title>libc/malloc: 100.0% matched, 2 of 2 functions</title><rect x="919.09" y="555.75" width="1.35" height="0.69" class="matched"/></g>
+<g><title>libc/libcfunc: 100.0% matched, 3 of 3 functions</title><rect x="919.09" y="558.44" width="1.35" height="0.56" class="matched"/></g>
+<g><title>system/interwork_glue: 100.0% matched, 6 of 6 functions</title><rect x="922.44" y="555.75" width="0.38" height="0.28" class="matched"/></g>
+<g><title>libgcc/_negdi2: 100.0% matched, 1 of 1 functions</title><rect x="924.82" y="555.75" width="0.18" height="0.28" class="matched"/></g>
+<g><title>system/driver_params: 100.0% matched, 1 of 1 functions</title><rect x="922.44" y="558.03" width="0.13" height="0.00" class="matched"/></g>
+<g><title>libc/errno: 100.0% matched, 1 of 1 functions</title><rect x="922.44" y="559.73" width="0.13" height="0.00" class="matched"/></g>
+<g><title>system/save_slot: 100.0% matched, 1 of 1 functions</title><rect x="924.57" y="558.03" width="0.00" height="0.00" class="matched"/></g>
+<g><title>system/umull_high: 100.0% matched, 1 of 1 functions</title><rect x="925.92" y="558.03" width="0.00" height="0.00" class="matched"/></g>
+<g><title>libgcc/_pure: 100.0% matched, 1 of 1 functions</title><rect x="924.57" y="559.70" width="0.00" height="0.00" class="matched"/></g>
+<g><title>libc/mlock: 100.0% matched, 2 of 2 functions</title><rect x="925.96" y="559.70" width="0.00" height="0.00" class="matched"/></g>
+<g><title>libgcc/_dvmd_tls: 100.0% matched, 1 of 1 functions</title><rect x="925.96" y="560.57" width="0.00" height="0.00" class="matched"/></g>
+<text x="24.0" y="584.0" font-size="12" font-weight="400" class="ink2" text-anchor="start">Every block is a code unit, its area the size of its code. Measured with objdiff at 3c2d353 on 2026-12-19.</text>
+<text x="926.0" y="584.0" font-size="12" font-weight="400" class="ink2" text-anchor="end">game 100.00% · sound engine 100.00% · library 100.00%</text></svg>
