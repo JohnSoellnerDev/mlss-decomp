@@ -71,12 +71,12 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 1) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -105,8 +105,8 @@ void reset_sub_pair(struct Room *obj)
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 1;
         ((struct Lo3Bits *)&sub1->stateBits214)->lo3 = 1;
     }
-    obj_set_id((struct UnitObj *)obj->subB, 0x1037);
-    obj_set_id((struct UnitObj *)obj->subA, 0x104F);
+    obj_set_id((struct FieldObj *)obj->subB, 0x1037);
+    obj_set_id((struct FieldObj *)obj->subA, 0x104F);
     obj_refresh_anim_state((struct FieldObj *)obj->subB, 1, 1, -1);
     obj_refresh_anim_state((struct FieldObj *)obj->subA, 1, 2, -1);
     {
@@ -260,9 +260,9 @@ void clear_sub_pair(struct Room *obj)
     (*subA)->frames[0x12] = 0xFF;
     (*subB)->frames[0x11] = (*subB)->frames[0x15];
     (*subB)->frames[0x15] = zero - 1;
-    obj_set_id((struct UnitObj *)(*subB), 0x1001);
-    obj_set_id((struct UnitObj *)(*subA), 0x1002);
-    follow_anchor((struct SceneObj *)obj, 1);
+    obj_set_id((struct FieldObj *)(*subB), 0x1001);
+    obj_set_id((struct FieldObj *)(*subA), 0x1002);
+    follow_anchor(obj, 1);
 }
 
 extern s8 gCellStepTable[];
@@ -333,15 +333,15 @@ void pair_state_a1_b2_step(struct Room *obj)
     case 2:
         if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
             goto L_post;
-        obj_set_id((struct UnitObj *)obj->subB, 0x1038);
-        obj_set_id((struct UnitObj *)obj->subA, 0x1050);
+        obj_set_id((struct FieldObj *)obj->subB, 0x1038);
+        obj_set_id((struct FieldObj *)obj->subA, 0x1050);
         PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
         obj->subB->state4 = obj->subA->state4 = 0xA4;
         /* fall through */
     case 3:
         if (obj->phase12A == 2)
         {
-            if (obj->subA->posZB == 0 && obj_test_mode((struct Obj *)obj, 0))
+            if (obj->subA->posZB == 0 && obj_test_mode(obj, 0))
             {
                 if ((obj->slotUse.bytes[0] & 4) != 0)
                 {
@@ -355,7 +355,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 }
                 set_slot_value(0x2B, -1);
             }
-            if (obj_test_mode((struct Obj *)obj, 4) || obj_test_mode((struct Obj *)obj, 1))
+            if (obj_test_mode(obj, 4) || obj_test_mode(obj, 1))
                 reset_slot_50(obj);
         }
         if (obj->subA->path25C != -1)
@@ -529,8 +529,8 @@ L_7ca:
         if (obj->timer26E != 0)
             goto L_post;
         obj->subB->state4 = obj->subA->state4 = 0xAA;
-        obj_set_id((struct UnitObj *)obj->subB, 0x1039);
-        obj_set_id((struct UnitObj *)obj->subA, 0x1051);
+        obj_set_id((struct FieldObj *)obj->subB, 0x1039);
+        obj_set_id((struct FieldObj *)obj->subA, 0x1051);
         obj_refresh_anim_state((struct FieldObj *)obj->subB, 1, -1, -1);
         obj_refresh_anim_state((struct FieldObj *)obj->subA, 1, -1, -1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
@@ -585,7 +585,7 @@ L_7ca:
             PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;
             PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
             ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 3;
-            obj_set_id((struct UnitObj *)obj->subB, 0x1001);
+            obj_set_id((struct FieldObj *)obj->subB, 0x1001);
             contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1,
                 -(gSineTable[obj->subA->dir2] * 24) / 0x4000,
                 gCosineTable[obj->subA->dir2] * 24 / 0x4000, 0, 0x19);
@@ -624,7 +624,7 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subB->stateBits214)->lo3 = 1;
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 0;
         obj->subB->state4 = obj->subA->state4 = 0xAF;
-        obj_set_id((struct UnitObj *)obj->subB, 0x1038);
+        obj_set_id((struct FieldObj *)obj->subB, 0x1038);
         ((struct PairVtbl *)obj->subB->routines)->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->routines)->step38.offset, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         goto L_post;
@@ -648,8 +648,8 @@ L_bd3e:
         ((struct Lo3Bits *)&obj->subA->stateBits214)->lo3 = 3;
         ((struct Lo3BitsP *)&obj->subA->dir24)->lo3 += 4;
         obj->subA->dir2 = *(u8 *)&obj->subA->dir24 << 5;
-        obj_set_id((struct UnitObj *)obj->subB, 0x1001);
-        obj_set_id((struct UnitObj *)obj->subA, 0x1002);
+        obj_set_id((struct FieldObj *)obj->subB, 0x1001);
+        obj_set_id((struct FieldObj *)obj->subA, 0x1002);
         sound_stop_song(0xD7);
         {
             s32 px = obj->subA->posX;

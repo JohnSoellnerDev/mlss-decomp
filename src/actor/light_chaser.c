@@ -143,7 +143,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         break;
     }
     case LIGHT_CHASER_IN_LIGHT:
-        if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) == 0) {
+        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) == 0) {
             obj_set_sprite_kind(obj, 2);
             obj->state = LIGHT_CHASER_CHASE;
             return 0;
@@ -173,13 +173,13 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
         s32 heightOffset;
 
         heightOffset = 0x2000;
-        if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) != 0) {
+        if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->posX, &((struct E0E0Char *)gGamePtr->charA)->unk04) != 0) {
             obj->lightTimer = 0;
             obj_set_sprite_kind(obj, 7);
             obj->state = LIGHT_CHASER_IN_LIGHT;
             return 0;
         }
-        if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)gGamePtr->charA) != 0) {
+        if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) != 0) {
             heroClass = ((struct E0E0Char *)gGamePtr->charA)->unk30;
             heroClass->unk14((u8 *)gGamePtr->charA + heroClass->unk10, ctx, (s16)gravity, arg3, 5);
         }

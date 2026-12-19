@@ -357,7 +357,7 @@ after:
     set_slot_value(0x2A, -1);
     a->cc.bits.low = 0;
     a->scale = 0x100;
-    result = resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)partner, 0, 0, 0x040A1000);
+    result = resolve_contact_action(a, partner, 0, 0, 0x040A1000);
     a->count++;
     if (result == 1)
         obj_slot_update(a);
@@ -574,7 +574,7 @@ void hero_a_link_when_ready(struct Actor *body)
     set_slot_value(0x63, -1);
     heroBody->cc.bits.low = 0;
     heroBody->scale = 0x100;
-    result = resolve_contact_action((struct PartnerObj *)heroBody, (struct PartnerObj *)partner, 0, 0, 0x040A1100);
+    result = resolve_contact_action(heroBody, partner, 0, 0, 0x040A1100);
     heroBody->count++;
     if (result == 1)
     {
@@ -1176,7 +1176,7 @@ after:
     set_slot_value(0x2A, -1);
     heroBody->cc.bits.low = 0;
     heroBody->scale = 0x100;
-    result = resolve_contact_action((struct PartnerObj *)heroBody, (struct PartnerObj *)partner, 0, 0, 0x040A1001);
+    result = resolve_contact_action(heroBody, partner, 0, 0, 0x040A1001);
     heroBody->count++;
     if (result == 1)
         obj_slot_update(heroBody);
@@ -1424,7 +1424,7 @@ void hero_b_link_when_ready(struct Actor *body)
     set_slot_value(0x63, -1);
     hero->cc.bits.low = 0;
     hero->scale = 0x100;
-    result = resolve_contact_action((struct PartnerObj *)hero, (struct PartnerObj *)target, 0, 0, 0x040A1101);
+    result = resolve_contact_action(hero, target, 0, 0, 0x040A1101);
     hero->count++;
     if (result == 1)
     {

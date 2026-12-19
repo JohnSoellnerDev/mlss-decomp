@@ -105,11 +105,14 @@ struct Actor
     s16 dx; /* arc flight: start x, y, z in whole units */
     s16 dy;
     s16 dh; /* height offset above baseZ; negative once the arc is falling */
-    u8 fillerB4[0xB8 - 0xB4];
+    struct Actor *attacker; /* 0xB4: object that last hit this actor */
     u16 jumpInit;
-    u8 fillerBA[0xBE - 0xBA];
+    u16 damage; /* 0xBA: hit/popup value */
+    u16 unkBC;
     u8 popupShown; /* 1 while number_popup shows this object's number */
-    u8 fillerBF[0xC3 - 0xBF];
+    u8 fillerBF;
+    u16 unkC0;
+    u8 unkC2;
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
     s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */

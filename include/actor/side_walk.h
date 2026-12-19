@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Side-walk actors: walks by side, the pair motion and partner pose, fall and launch steps, and drifts off the left edge. */
 
@@ -15,10 +13,10 @@ void actor_spawn_lift_child(struct Actor *obj);
 void actor_random_partner_link(struct Actor *obj);
 void actor_linear_wave_step(struct Actor *obj);
 u32 actor_vanish_if_slot_missing(struct Actor *obj, u32 slot);
-u32 actor_link_and_release(struct Actor *obj, struct PartnerObj *other);
+u32 actor_link_and_release(struct Actor *obj, struct Actor *other);
 void actor_countdown_then_timer(struct Actor *obj);
 u32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, u32 arg);
-u32 actor_set_speed_link(struct Actor *obj, struct PartnerObj *other);
+u32 actor_set_speed_link(struct Actor *obj, struct Actor *other);
 void obj_start_effect_by_side(struct Actor *obj);
 void obj_flip_side_walk(struct Actor *obj);
 void obj_side_action_timer(struct Actor *obj);
@@ -40,7 +38,7 @@ void obj_timer_sprite_move_2(struct Actor *obj);
 void obj_timer_sprite_move_3(struct Actor *obj);
 void obj_timer_sprite_countdown(struct Actor *obj);
 void side_walk_obj_index_zero_action4(struct Actor *obj);
-u32 obj_lookup_part_to_drift(struct Actor *obj, struct PartnerObj *arg);
+u32 obj_lookup_part_to_drift(struct Actor *obj, struct Actor *arg);
 void obj_timer_clear_slot_action6(struct Actor *obj);
 void obj_timer_clear_slot_action6_alt(struct Actor *obj);
 void obj_index_zero_action4_exit(struct Actor *obj);
@@ -49,7 +47,7 @@ u32 obj_random_side_init_b(struct Actor *obj);
 void obj_timer_action5_setup(struct Actor *obj);
 void obj_action2_then_fall_d70c(struct Actor *obj);
 void obj_action2_then_fall_d408(struct Actor *obj);
-u32 obj_lookup_part_pick_state(struct Actor *obj, struct PartnerObj *part);
+u32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part);
 void obj_init_pair_motion(struct Actor *obj);
 void obj_timer_follow_owner(struct Actor *obj);
 void side_walk_obj_timer_spawn_effect(struct Actor *obj);

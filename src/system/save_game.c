@@ -944,11 +944,11 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     REG_IE = savedIe;
     REG_IF = savedIe;
     {
-        register u32 ret asm("r0") = 1;
-        REG_IME = ret;
+        u32 ok = 1;
+        REG_IME = ok;
         if (tries == 5)
-            ret = 0;
-        return ret;
+            return 0;
+        return ok;
     }
 }
 

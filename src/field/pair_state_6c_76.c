@@ -65,7 +65,7 @@ static inline void pair_start_anim(struct Room *obj)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     obj_shift_state_slots((struct Obj *)obj->subA);
-    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+    advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
 }
 
 /*
@@ -97,14 +97,14 @@ void pair_begin_state_6c(struct Room *obj)
         ((struct Bit3 *)&b->flags358)->bit3 = 1;
     }
     ((struct Bit1 *)&obj->subB->flags35A)->b1 = 1;
-    obj_setup_aux_sprite((struct UnitObj *)obj->subB, 2);
+    obj_setup_aux_sprite((struct FieldObj *)obj->subB, 2);
     obj->timer26E = 0;
     ((struct Bit0 *)&obj->flags208)->b0 = 0;
     ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     ((struct StateLo3 *)&obj->subA->stateBits214)->lo3 = 4;
-    obj_set_id((struct UnitObj *)obj->subA, 0x104D);
+    obj_set_id((struct FieldObj *)obj->subA, 0x104D);
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
-    obj_set_id((struct UnitObj *)obj->subB, 0x1026);
+    obj_set_id((struct FieldObj *)obj->subB, 0x1026);
     {
         struct PairSub *a = obj->subA;
         a->sprite->value20 = 8;
@@ -166,7 +166,7 @@ void pair_state_6c_76_step(struct Room *obj)
         a = obj->subA;
         if (!(a->flags353 & 2))
             update_linked_pos((struct Obj *)a, (struct Obj **)obj->entries, 0, 1);
-        queue_sub_motion((struct SceneObj *)obj);
+        queue_sub_motion(obj);
     }
     else
     {
@@ -198,7 +198,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     play_pair_sound(0x53);
                 }
             }
-            queue_sub_motion((struct SceneObj *)obj);
+            queue_sub_motion(obj);
             {
                 struct PairSub *a2 = obj->subA;
 
@@ -223,7 +223,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             ((struct StateLo3 *)&a->stateBits214)->lo3 = 3;
             (*slotA)->state4 = 0x74;
-            obj_set_id((struct UnitObj *)(*slotA), 0x1002);
+            obj_set_id((struct FieldObj *)(*slotA), 0x1002);
             {
                 struct PairSub **slotB = &obj->subB;
 
@@ -398,11 +398,11 @@ void pair_state_6c_76_step(struct Room *obj)
             b3->state4 = 0x6F;
             a3->state4 = 0x6F;
         }
-        pair_turn_and_sample((struct SceneObj *)obj, 0);
+        pair_turn_and_sample(obj, 0);
         ((struct StateLo3 *)&(*slotB)->stateBits214)->lo3 = 4;
         obj_load_record((struct Sprite *)(*slotB)->attached36C, 7, 0, NULL, 0);
-        obj_set_id((struct UnitObj *)(*slotA), 0x104E);
-        obj_set_id((struct UnitObj *)(*slotB), 0x1033);
+        obj_set_id((struct FieldObj *)(*slotA), 0x104E);
+        obj_set_id((struct FieldObj *)(*slotB), 0x1033);
         ((struct Bit3 *)&obj->flags20A)->bit3 = 0;
         {
             struct PairSub *a4 = *slotA;
@@ -486,7 +486,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             ((struct StateLo3 *)&b->stateBits214)->lo3 = 3;
             (*slotB)->state4 = 0x74;
-            obj_set_id((struct UnitObj *)(*slotB), 0x1001);
+            obj_set_id((struct FieldObj *)(*slotB), 0x1001);
             break;
         }
     }
@@ -497,7 +497,7 @@ void pair_state_6c_76_step(struct Room *obj)
         }
         if (obj->phase12A > 2)
             break;
-        if (obj_test_mode((struct Obj *)obj, 4) || obj_test_mode((struct Obj *)obj, 1) || obj_test_mode((struct Obj *)obj, 2) || obj_test_mode((struct Obj *)obj, 3))
+        if (obj_test_mode(obj, 4) || obj_test_mode(obj, 1) || obj_test_mode(obj, 2) || obj_test_mode(obj, 3))
             reset_slot_50(obj);
         {
             struct PairSub *a = obj->subA;
@@ -592,7 +592,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         {
                             struct PairSub **slotA = &obj->subA;
 
-                            obj_set_id((struct UnitObj *)(*slotA), 0x1049);
+                            obj_set_id((struct FieldObj *)(*slotA), 0x1049);
                             unlink_d54((struct Sprite *)(*slotB)->attached36C);
                             obj->subB->dir24.dir = obj->subA->dir24.dir;
                             obj->subB->posX = obj->subA->posX - (gDirVectors[obj->subA->dir24.dir * 2] << 2);
@@ -677,7 +677,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
+        if ((overlaps_entry_lists(obj, (struct SubPart *)(*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
             || obj_flags_2b5_07_set((struct FieldObj *)(*slotB)) == 0)
         {
             struct PairSub **slotB2 = &obj->subB;
@@ -767,8 +767,8 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             ((struct StateLo3 *)&(*slotB)->stateBits214)->lo3 = 3;
             ((struct StateLo3 *)&(*slotA)->stateBits214)->lo3 = 3;
-            obj_set_id((struct UnitObj *)(*slotB), 0x1001);
-            obj_set_id((struct UnitObj *)(*slotA), 0x1002);
+            obj_set_id((struct FieldObj *)(*slotB), 0x1001);
+            obj_set_id((struct FieldObj *)(*slotA), 0x1002);
             unlink_d54((struct Sprite *)(*slotB)->attached36C);
             {
                 struct PairSub *a = *slotA;
@@ -844,7 +844,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     ((struct Bit2 *)&a->flags20F)->bit2 = 1;
                     ((struct Bit2 *)&b->flags20F)->bit2 = 1;
                 }
-                pair_turn_and_sample((struct SceneObj *)obj, 0);
+                pair_turn_and_sample(obj, 0);
             }
         }
     }

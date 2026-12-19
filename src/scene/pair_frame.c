@@ -109,7 +109,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     switch (mode)
     {
     case 0:
-        if (flag != 0 && overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)obj->subB))
+        if (flag != 0 && overlaps_entry_lists(obj, (struct SubPart *)obj->subB))
         {
             ((struct SubObjA *)obj->subB)->unkC = ((struct SubObjA *)obj->subA)->unkC;
             ((struct SubObjA *)obj->subB)->unk10 = ((struct SubObjA *)obj->subA)->unk10;
@@ -133,7 +133,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags210)->b2 = 1;
         ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags20D)->b5 = 0;
         ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags20D)->b6 = 1;
-        obj_set_id((struct UnitObj *)obj->subA, ((struct SubObjA *)obj->subA)->unk54 == 0 ? 0x1001 : 0x1002);
+        obj_set_id((struct FieldObj *)obj->subA, ((struct SubObjA *)obj->subA)->unk54 == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(((struct SubObjA *)obj->subA)->sprite);
         ((struct PairBits8 *)&((struct SubObjA *)obj->subA)->flags212)->b6 = 0;
         ((struct SubObjA *)obj->subA)->unk23B = 0;
@@ -156,7 +156,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags351)->b6 = 0;
         ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags20D)->b5 = 0;
         ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags20D)->b6 = 1;
-        obj_set_id((struct UnitObj *)obj->subB, ((struct SubObjA *)obj->subB)->unk54 == 0 ? 0x1001 : 0x1002);
+        obj_set_id((struct FieldObj *)obj->subB, ((struct SubObjA *)obj->subB)->unk54 == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(((struct SubObjA *)obj->subB)->sprite);
         ((struct PairBits8 *)&((struct SubObjA *)obj->subB)->flags212)->b6 = 0;
         ((struct SubObjA *)obj->subB)->unk23B = 0;
@@ -192,17 +192,17 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 1:
         if (unit0->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)unit0);
+            obj_update_stage3_id((struct FieldObj *)unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
         SUB_ANIM_SET_STATE(unit0->anim368, 5);
         unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 0;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 1;
-        obj_set_id((struct UnitObj *)unit0, 0x102E);
+        obj_set_id((struct FieldObj *)unit0, 0x102E);
         if (((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 == 0)
             ((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
-            follow_anchor((struct SceneObj *)obj, 0);
+            follow_anchor(obj, 0);
         if (unit0->anim368->unk12 == -1)
             unit0->anim368->unk12 = unit0->anim368->unk10;
         unit0->anim368->unk10 = 0;
@@ -217,12 +217,12 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 2:
         if (unit0->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)unit0);
+            obj_update_stage3_id((struct FieldObj *)unit0);
         SUB_ANIM_SET_STATE(unit0->anim368, 0xB);
         unit_set_speed(unit0, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 1;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 0;
-        obj_set_id((struct UnitObj *)unit0, 0x1028);
+        obj_set_id((struct FieldObj *)unit0, 0x1028);
         SUB_ANIM_SET_STATE(unit1->anim368, 0xB);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 0;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 0;
@@ -234,10 +234,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 3:
         if (unit1->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)unit1);
+            obj_update_stage3_id((struct FieldObj *)unit1);
         SUB_ANIM_SET_STATE(unit1->anim368, 6);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
-        obj_set_id((struct UnitObj *)unit1, 0x1043);
+        obj_set_id((struct FieldObj *)unit1, 0x1043);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 1;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 0;
         ((struct PairBits8 *)&unit1->flags20D)->b5 = 1;
@@ -267,13 +267,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     case 4:
         if (unit1->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)unit1);
+            obj_update_stage3_id((struct FieldObj *)unit1);
         SUB_ANIM_SET_STATE(unit1->anim368, 9);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 0;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 1;
         ((struct PairBits8 *)&unit1->flags351)->b7 = 1;
-        obj_set_id((struct UnitObj *)unit1, 0x1046);
+        obj_set_id((struct FieldObj *)unit1, 0x1046);
         if ((obj->flags208 & 0x10) || (unit1->flags352 & 0x80))
         {
             if (unit1->anim368->unk12 == -1)
@@ -305,9 +305,9 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     }
     unlink_d54(((struct SubObjA *)obj->subA)->aux36C);
     unlink_d54(((struct SubObjA *)obj->subB)->aux36C);
-    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
-    advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
-    pair_turn_and_sample((struct SceneObj *)obj, 0);
+    advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+    advance_anim_frame(obj, (struct SubPart *)obj->subB, ((struct PairBits8 *)&obj->flags208)->b4, 0);
+    pair_turn_and_sample(obj, 0);
 }
 
 struct SyncSub
@@ -497,9 +497,9 @@ void update_sub_objects(struct SyncPair *pair)
                != (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
     {
         if (pair->subs[0]->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)pair->subs[0]);
+            obj_update_stage3_id((struct FieldObj *)pair->subs[0]);
         if (pair->subs[1]->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)pair->subs[1]);
+            obj_update_stage3_id((struct FieldObj *)pair->subs[1]);
     }
     else
     {
@@ -507,12 +507,12 @@ void update_sub_objects(struct SyncPair *pair)
             && gParty->bros[pair->subs[0]->group].hp <= 1)
             obj_start_state_4((struct Obj *)pair->subs[0]);
         else if (pair->subs[0]->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)pair->subs[0]);
+            obj_update_stage3_id((struct FieldObj *)pair->subs[0]);
         if ((pair->subs[1]->flags35B & 0x78) == 0 && pair->subs[1]->unk4 == 0
             && gParty->bros[pair->subs[1]->group].hp <= 1)
             obj_start_state_4((struct Obj *)pair->subs[1]);
         else if (pair->subs[1]->flags35A & 4)
-            obj_update_stage3_id((struct UnitObj *)pair->subs[1]);
+            obj_update_stage3_id((struct FieldObj *)pair->subs[1]);
     }
 }
 
@@ -633,7 +633,7 @@ void pair_frame_update(struct CtPair *room)
             {
                 if ((room->subs[0]->aux36C->flags12 & 0x20) || room->subs[0]->aux36C->kind16 != 0x54)
                 {
-                    obj_setup_aux_1054((struct UnitObj *)room->subs[0]);
+                    obj_setup_aux_1054((struct FieldObj *)room->subs[0]);
                     serial_schedule(0, 0x1E, 0);
                 }
                 if (hit & 0x80)
@@ -662,7 +662,7 @@ void pair_frame_update(struct CtPair *room)
         if (!(room->flags2B8 & 0x10))
         {
             if (!locked)
-                queue_sub_motion((struct SceneObj *)room);
+                queue_sub_motion((struct Room *)room);
             if (!(room->flags2B8 & 0x10) && (room->subs[0]->flags353 & 8) && room->subs[0]->unk25C == -1
                 && !(room->subs[0]->flags2B5 & 7))
                 update_facing_bits((struct Obj *)room->subs[0]);
@@ -767,7 +767,7 @@ void pair_frame_update(struct CtPair *room)
             {
                 room->subs[1]->x = room->subs[1]->unk34;
                 room->subs[1]->y = room->subs[1]->unk38;
-                pair_turn_and_sample((struct SceneObj *)room, 0);
+                pair_turn_and_sample((struct Room *)room, 0);
             }
             sync_mode_353((struct SyncPair *)room);
             if (fell)
@@ -815,7 +815,7 @@ void pair_frame_update(struct CtPair *room)
                     room->subs[1]->anim368->unk14 = 0xFF;
                 }
                 update_pair_facing((struct FollowObj *)room, 1, 1);
-                follow_anchor((struct SceneObj *)room, 0);
+                follow_anchor((struct Room *)room, 0);
             }
         }
         if (!(room->flags209 & 1)
@@ -838,14 +838,14 @@ void pair_frame_update(struct CtPair *room)
         obj_shift_state_slots((struct Obj *)room->subs[1]);
     }
     if (room->subs[0]->mode4 <= 4)
-        flags_obj_update_stage((struct UnitObj *)room->subs[0], (room->flagsFB >> 2) & 1);
+        flags_obj_update_stage((struct FieldObj *)room->subs[0], (room->flagsFB >> 2) & 1);
     if (room->subs[1]->mode4 <= 4)
-        flags_obj_update_stage((struct UnitObj *)room->subs[1], (room->flagsFB >> 2) & 1);
+        flags_obj_update_stage((struct FieldObj *)room->subs[1], (room->flagsFB >> 2) & 1);
     if ((room->flagsFB & 4) && (room->flags208 & 0x10)
         && !(room->subs[0]->flags2B5 & 0xF) && !(room->subs[1]->flags2B5 & 0xF)
         && room->subs[0]->mode4 <= 1 && room->subs[1]->mode4 <= 1
         && (room->subs[0]->unk2C == 4 || room->subs[1]->unk2C == 4))
-        pair_turn_and_sample((struct SceneObj *)room, 0);
+        pair_turn_and_sample((struct Room *)room, 0);
 }
 
 /* Refreshes one sub-object of a room for the frame: hands it the room's entry lists to

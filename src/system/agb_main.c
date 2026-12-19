@@ -993,6 +993,7 @@ void init_heaps(void)
     struct HeapBlock *heap2;
     u32 *top;
     u32 start;
+    u32 t0;
     u32 t1;
     u32 t2;
     u32 t3;
@@ -1000,7 +1001,7 @@ void init_heaps(void)
     u8 tag1;
     u8 tag2;
     u8 tag3;
-    register u32 zero asm("r9");
+    u32 zero;
 
     zero = 0;
     fill = zero;
@@ -1011,7 +1012,9 @@ void init_heaps(void)
     heap->prev = (struct HeapBlock *)zero;
     heap->next = (struct HeapBlock *)zero;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
-    heap->tag[0] = tag0 = HEAP_FREE_TAG[0];
+    t0 = HEAP_FREE_TAG[0];
+    heap->tag[0] = t0;
+    tag0 = t0;
     t1 = HEAP_FREE_TAG[1];
     heap->tag[1] = t1;
     tag1 = t1;
@@ -1745,20 +1748,19 @@ u32 table_register(struct UnpackJob *job)
         {
             s32 slot = gUnpackQueueHead;
             s32 tries = 0;
-            register struct UnpackJob **queue asm("r1") = gUnpackQueue;
             do
             {
-                struct UnpackJob *queued = queue[slot];
+                struct UnpackJob *queued = gUnpackQueue[slot];
                 if (queued == NULL)
                     goto found;
                 if (queued->dst == job->dst)
                     break; /* already waiting */
-                if (queue[slot] == NULL)
+                if (gUnpackQueue[slot] == NULL)
                 {
                 found:
                     {
-                        u32 addr = slot * sizeof(*queue);
-                        addr += (u32)queue;
+                        u32 addr = slot * sizeof(*gUnpackQueue);
+                        addr += (u32)gUnpackQueue;
                         *(struct UnpackJob **)addr = job;
                     }
                     job->state = UNPACK_QUEUED;

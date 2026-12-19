@@ -212,9 +212,9 @@ void obj_begin_move_to_params(struct Actor *obj)
 
 /* Unlinks obj from its partner, makes it the first object of its group (index 0), and moves it on to
    obj_begin_move_to_params. Used as the handler58 callback. */
-u32 obj_unlink_reset(struct Actor *obj, struct PartnerObj *partner, u32 mode)
+u32 obj_unlink_reset(struct Actor *obj, struct Actor *partner, u32 mode)
 {
-    partner_link_update((struct PartnerObj *)obj, partner, mode);
+    partner_link_update(obj, partner, mode);
     obj->motionLeft = 0;
     obj->state = (void (*)(struct Actor *))obj_begin_move_to_params;
     return 0;
@@ -1053,7 +1053,7 @@ u32 obj_try_link_slot(struct Actor *obj, struct Actor *partner)
         return found;
     }
     sound_stop_song(0x81);
-    resolve_contact_action((struct PartnerObj *)partner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+    resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                            partner->part->slot != -1 ? 0x13 : 0x12);
     obj->state = (void (*)(struct Actor *))wait_for_index;
     return 0;
@@ -1064,7 +1064,7 @@ u32 obj_try_link_slot(struct Actor *obj, struct Actor *partner)
 u32 obj_release_link_idle(struct Actor *obj, struct Actor *partner)
 {
     sound_stop_song(0x81);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj->state = (void (*)(struct Actor *))wait_for_index;
     return 0;
 }

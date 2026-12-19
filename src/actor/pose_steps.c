@@ -534,9 +534,9 @@ s32 obj_query_part_place_and_finish(struct Actor *obj)
 
 /* Shot handler: links the partner with mode 0xFF, spawns effect 0x1118 at the object's
    position (base position in whole pixels), then releases the object. Returns 0. */
-s32 obj_place_sprite_1118_and_finish(struct Actor *obj, struct PartnerObj *partner)
+s32 obj_place_sprite_1118_and_finish(struct Actor *obj, struct Actor *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     effect_spawn_at(0x1118, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release(obj);
     return 0;
@@ -1150,7 +1150,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     }
     heap_free_b(gBuildAnimRecord);
     owner = obj->owner;
-    resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+    resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                            (owner->part->slot != -1) ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x20;

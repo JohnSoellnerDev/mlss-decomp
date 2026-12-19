@@ -56,7 +56,7 @@ struct Lo3Bits33
     u8 rest : 5;
 };
 
-/* SceneObj's flags2A8 / flags2A9 as bits at their own offsets */
+/* Room's flags2A8 / flags2A9 as bits at their own offsets */
 struct SceneFlagBits2A8
 {
     u8 filler0[0x2A8];
@@ -1110,7 +1110,7 @@ void update_entity_render(struct Room *obj)
         {
             ((struct Low3Bits *)&partner->byte24)->low3 = ((u32)entity->byte24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
-            follow_anchor((struct SceneObj *)obj, 1);
+            follow_anchor(obj, 1);
             ((struct EntityClass *)partner->unk338)->refresh((u8 *)partner + ((struct EntityClass *)partner->unk338)->refreshThisAdj, 1);
             obj->flags2D8 |= 0x1F;
         }

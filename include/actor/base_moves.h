@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct PartnerObj;
 
 /* Base-move actors: approach and move-to-owner flights, drop to base, hover and linked waits, with their sprite actions. */
 
@@ -14,7 +13,7 @@ void obj_begin_idle_at_base(struct Actor *obj);
 void obj_begin_move_to_owner(struct Actor *obj);
 void obj_begin_drop_to_base(struct Actor *obj);
 void obj_begin_move_to_params(struct Actor *obj);
-u32 obj_unlink_reset(struct Actor *obj, struct PartnerObj *partner, u32 mode);
+u32 obj_unlink_reset(struct Actor *obj, struct Actor *partner, u32 mode);
 void obj_wait_action7(struct Actor *obj);
 void obj_count_timer_then_move(struct Actor *obj);
 void obj_begin_hover_at_base(struct Actor *obj);

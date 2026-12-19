@@ -344,7 +344,7 @@ void hero_b_step_link_partner_fx(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x040300AB);
+        resolve_contact_action(body_a, partner, 0, 0, 0x040300AB);
         body_a->count = body_a->count + 1;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -900,7 +900,7 @@ void hero_pair_follow_ae14(struct Actor *body)
     body_set_pose(2, body_b, 0, -0x30);
     body_a->cc.bits.low = 0;
     body_a->scale = 0x100;
-    resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x040301AB);
+    resolve_contact_action(body_a, partner, 0, 0, 0x040301AB);
     body_a->count++;
     if (partner->part->hp > 0 || (partner->part->unk111 & 2))
     {
@@ -1868,7 +1868,7 @@ void hero_pair_link_b_fx_rate20(struct Actor *body)
         ((struct HeroDataFlagBits *)&target->part->unk111)->partnerLinked = 0;
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)target, 0, 0, 0x040322AB);
+        resolve_contact_action(body_b, target, 0, 0, 0x040322AB);
         body_b->count = body_b->count + 1;
         if (target->part->hp > 0 || (target->part->unk111 & 2) != 0)
         {
@@ -2035,7 +2035,7 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *body)
         ((struct HeroDataFlagBits *)&target->part->unk111)->partnerLinked = 0;
         body_b->cc.bits.low = 0x50;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)target, 0, 0, 0x050323AB);
+        resolve_contact_action(body_b, target, 0, 0, 0x050323AB);
         body_b->count = body_b->count + 1;
         if (target->part->hp > 0 || (target->part->unk111 & 2) != 0)
         {

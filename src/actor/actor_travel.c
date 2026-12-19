@@ -1295,7 +1295,7 @@ void wait_then_remove_part(struct Actor *obj)
     s32 v;
 
     if (!(owner->mode & 0x80) && owner->posZ == 0)
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
+        partner_link_update(obj, owner, 0xFF);
     timer = obj->timer;
     obj->timer = timer - 1;
     if ((s16)timer <= 0)
@@ -1654,7 +1654,7 @@ void wait_release_child(struct Actor *obj)
     u16 timeLeft;
 
     if (!(owner->mode & 0x80) && owner->posZ == 0)
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
+        partner_link_update(obj, owner, 0xFF);
     timeLeft = obj->timer;
     obj->timer = timeLeft - 1;
     if ((s16)timeLeft <= 0)

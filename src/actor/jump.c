@@ -435,7 +435,7 @@ void obj_jump_setup(struct Actor *obj)
     obj->timer = timer;
     if ((timer << 16) <= 0)
     {
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        partner_link_update(obj, obj->owner, 0xFF);
         if (obj->targetY == 1)
         {
             sprite_set_action(obj, 5, 0x2000, 0);
@@ -560,7 +560,7 @@ void obj_land_pose_link(struct Actor *obj)
     {
         struct Actor *owner = obj->owner;
 
-        resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+        resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                owner->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 6, 0x4071, 0);
         obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
@@ -608,7 +608,7 @@ u32 obj_query_part_then_idle(struct Actor *obj, u32 other, u32 kind)
 /* Unlinks obj from its owner (partner_link_update mode 0xFF), then moves obj on to obj_index_zero_timer. */
 u32 obj_link_owner_then_wait(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = (void (*)(struct Actor *))obj_index_zero_timer;
     return 0;
 }
@@ -876,7 +876,7 @@ u32 obj_lookup_part_then_wait(struct Actor *obj, u32 a, u32 b)
 /* Links obj to its owner (partner_link_update mode 0xFF), then hands obj over to obj_arc_descend. */
 u32 obj_link_owner_then_descend(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = (void (*)(struct Actor *))obj_arc_descend;
     return 0;
 }
@@ -923,7 +923,7 @@ u32 obj_notify_lookup_part(struct Actor *obj, u32 a, u32 b)
 u32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner)
 {
     sound_stop_song(0x81);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))wait_for_index;
     return 0;
 }

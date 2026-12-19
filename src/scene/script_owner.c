@@ -1223,7 +1223,7 @@ u32 cmd_set_position(struct Owner *owner, u32 unused, u32 *data)
     owner->list->slots[index].xFix = (data[1] << 8) + baseX;
     owner->list->slots[index].yFix = (data[2] << 8) + baseY;
     owner->list->slots[index].obj->x = data[1] + baseX / 0x100;
-    (*(struct ObjList *volatile *)&owner->list)->slots[index].obj->y = data[2] + baseY / 0x100;
+    owner->list->slots[index].obj->y = data[2] + baseY / 0x100;
     return 0;
 }
 

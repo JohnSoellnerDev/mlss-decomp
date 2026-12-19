@@ -882,7 +882,7 @@ void place_members_on_orbit(struct Actor *body)
 u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode)
 {
     effect_spawn_at(0x2ADB, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, partner);
-    return partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, mode);
+    return partner_link_update(body, partner, mode);
 }
 
 /* Ends the body's animation once its sprite's active flag (8) is set: resets the sprite to action 0 and

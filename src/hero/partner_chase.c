@@ -30,7 +30,6 @@
 #include "globals.h"
 #include "struct/map_entry.h"
 
-struct PartnerObj;
 
 #define HERO_SPRITE_ANIM_DONE 8 // HeroSprite.flags: the current animation has finished
 
@@ -342,9 +341,9 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
 
 /* Hook the body's eventA calls: links the body to its partner (partner_link_update with a and b), then spawns
  * effect 0x1CF9 at the body's position in pixels. Returns 0. */
-u32 partner_link_hook(struct Actor *body, struct PartnerObj *a, u32 b)
+u32 partner_link_hook(struct Actor *body, struct Actor *a, u32 b)
 {
-    partner_link_update((struct PartnerObj *)body, a, b);
+    partner_link_update(body, a, b);
     effect_spawn_at(0x1CF9, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     return 0;
 }

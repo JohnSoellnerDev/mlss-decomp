@@ -176,7 +176,7 @@ u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
     s32 x;
     s32 y;
     s32 h;
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
+    partner_link_update(obj, other, 0xFF);
     x = base_to_px(obj->baseX);
     y = base_to_px(obj->baseY);
     h = base_to_px(obj->baseZ);
@@ -667,7 +667,7 @@ void obj_child_lost_recover(struct Actor *obj)
         sprite_entry_update(obj->owner->sprite);
         sprite_set_action(obj, 6, 0, 0);
         obj->timer--;
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        partner_link_update(obj, obj->owner, 0xFF);
         obj->state = obj_drift_step;
     }
 }
@@ -1020,7 +1020,7 @@ u32 obj_contact_callback(struct Actor *obj, struct Actor *a, u32 b)
 // and remove it. Returns 0.
 u32 obj_link_owner_callback(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_place_sprite_and_remove;
     return 0;
 }

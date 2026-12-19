@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Hero partner chase and item throw: the thrown body flies to its partner, the pose switch, and the item's effect on the target. */
 
@@ -15,7 +13,7 @@ void partner_move_a(struct Actor *body);
 void move_until_offscreen(struct Actor *body);
 void partner_wait_after_connect(struct Actor *body);
 s32 contact_check(struct Actor *body, struct Actor *other, u32 kind);
-u32 partner_link_hook(struct Actor *body, struct PartnerObj *a, u32 b);
+u32 partner_link_hook(struct Actor *body, struct Actor *a, u32 b);
 void visible_action_8(struct Actor *body);
 void visible_action_9(struct Actor *body);
 void noop_after_visible_action_9(struct Actor *body);

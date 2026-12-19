@@ -4,9 +4,7 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
 struct ActorPart;
-struct PartnerObj;
 struct Rec;
 
 extern struct Actor *gEffectFollower; /* the follower effect_from_table_obj last spawned (the attack hitbox) */
@@ -122,7 +120,7 @@ void bounce_step(struct Actor *obj);
 s32 part_step_start_drift(struct Actor *obj);
 u32 find_link_slot_6c(struct Actor *obj, struct Actor *a, u32 b);
 u32 find_part_6c(struct Actor *obj, struct Actor *a, u32 b);
-u32 link_pair_6c(struct Actor *obj, struct PartnerObj *a, u32 b);
+u32 link_pair_6c(struct Actor *obj, struct Actor *a, u32 b);
 s32 enter_start_move_3400(struct Actor *obj);
 void height_step_finish(struct Actor *obj);
 void hit_react(struct Actor *obj);
@@ -158,7 +156,7 @@ void arm_callbacks_then_jump(struct Actor *obj);
 void arm_callbacks_then_countdown(struct Actor *obj);
 u32 find_link_slot_81(struct Actor *obj, struct Actor *a, u32 b);
 u32 find_part_81(struct Actor *obj, struct Actor *a, u32 b);
-u32 link_pair_81(struct Actor *obj, struct PartnerObj *a, u32 b);
+u32 link_pair_81(struct Actor *obj, struct Actor *a, u32 b);
 void arm_timed_motion_art6(struct Actor *obj);
 void noop_state(struct Actor *obj);
 void prepare_jump(struct Actor *obj);

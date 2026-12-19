@@ -33,6 +33,7 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/mode_table.h"
+#include "struct/iris_obj.h"
 #include "struct/trans_obj.h"
 
 
@@ -83,48 +84,6 @@ struct SceneState
     s16 unk1F2C;
     u8 filler1F2E[0x1F30 - 0x1F2E];
     void *gameTask;
-};
-
-/* Iris/table object (scene_setup.h keeps the opaque struct Obj * parameter tag). */
-struct IrisObj
-{
-    void *rows;
-    s32 posX;
-    s32 posY;
-    s32 x;
-    s32 y;
-    s32 z;
-    union
-    {
-        u16 vy;
-        s32 dz;
-    } field18;
-    u16 count;
-    u8 filler1E[0x20 - 0x1E];
-    u16 unk20;
-    u8 filler22[0x24 - 0x22];
-    u8 unk24;
-    u8 filler25[0x28 - 0x25];
-    union
-    {
-        void *sub28;
-        struct
-        {
-            u8 halfW;
-            u8 halfH;
-        } half;
-    } field28;
-    u16 flags;
-    u8 filler2E[0x30 - 0x2E];
-    union
-    {
-        void *behavior;
-        s32 radius;
-    } field30;
-    s32 base;
-    s32 value;
-    s32 steps;
-    s32 unk40;
 };
 
 struct TileObj;
@@ -220,29 +179,29 @@ extern const u8 gHeapTagObjTableBuf[];
  * -0x640 (0xFFFF9C00), radius 0x50, scale 1.0 (0x10000), and allocates its
  * 160-row table, every row set to 0xEF (empty). Returns the object.
  */
-struct Obj *obj_init_table(struct Obj *obj)
+struct IrisObj *obj_init_table(struct IrisObj *obj)
 {
     s32 row;
     u16 *table;
     u16 emptyRow;
 
-    ((struct IrisObj *)obj)->posX = 0;
-    ((struct IrisObj *)obj)->posY = 0;
-    ((struct IrisObj *)obj)->x = 0;
-    ((struct IrisObj *)obj)->y = 0xFFFF9C00;
-    *(u16 *)&((struct IrisObj *)obj)->z = 0;
-    ((struct IrisObj *)obj)->field18.vy = 0;
-    ((struct IrisObj *)obj)->count = 0;
-    ((struct IrisObj *)obj)->unk20 = 0;
-    *(u16 *)&((struct IrisObj *)obj)->unk24 = 0;
-    ((struct IrisObj *)obj)->field28.sub28 = 0;
-    ((struct IrisObj *)obj)->flags = 0;
-    ((struct IrisObj *)obj)->field30.radius = 0x50;
-    ((struct IrisObj *)obj)->base = 0x10000;
-    ((struct IrisObj *)obj)->unk40 = 0;
-    ((struct IrisObj *)obj)->value = 0x10000;
+    obj->posX = 0;
+    obj->posY = 0;
+    obj->x = 0;
+    obj->y = 0xFFFF9C00;
+    *(u16 *)&obj->z = 0;
+    obj->field18.vy = 0;
+    obj->count = 0;
+    obj->unk20 = 0;
+    *(u16 *)&obj->unk24 = 0;
+    obj->field28.sub28 = 0;
+    obj->flags = 0;
+    obj->field30.radius = 0x50;
+    obj->base = 0x10000;
+    obj->unk40 = 0;
+    obj->value = 0x10000;
     table = heap_alloc(0x1C8, 1, gHeapTagObjTableBuf, 0);
-    ((struct IrisObj *)obj)->rows = table;
+    obj->rows = table;
     emptyRow = 0xEF;
     for (row = 0x9F; row >= 0; row--)
         table[row] = emptyRow;
@@ -250,43 +209,43 @@ struct Obj *obj_init_table(struct Obj *obj)
 }
 
 
-/* Obj.flags of an iris: base (the radius scale) is growing towards value (obj_set_value_steps) */
+/* IrisObj.flags of an iris: base (the radius scale) is growing towards value (obj_set_value_steps) */
 #define IRIS_FLAG_GROWING 4
 
 /* Moves the iris's centre 4 pixels a frame with the held D-pad, and while flags 1 and 8 are set
  * grows its radius scale (base) towards value, or shrinks it by 0x20 down to 0, and sets the
  * blend's EVB from it (EVA 8). */
-void cam_update(struct Obj *cam, u32 mode)
+void cam_update(struct IrisObj *cam, u32 mode)
 {
     struct Sys *sys = &gSys;
     s32 evb;
 
     if (sys->keys[0].held & DPAD_RIGHT)
-        ((struct IrisObj *)cam)->x += 0x400;
+        cam->x += 0x400;
     if (sys->keys[0].held & DPAD_LEFT)
-        ((struct IrisObj *)cam)->x -= 0x400;
+        cam->x -= 0x400;
     if (sys->keys[0].held & DPAD_DOWN)
-        ((struct IrisObj *)cam)->y += 0x400;
+        cam->y += 0x400;
     if (sys->keys[0].held & DPAD_UP)
-        ((struct IrisObj *)cam)->y -= 0x400;
-    if ((*(s16 *)&((struct IrisObj *)cam)->flags & 1) && (*(s16 *)&((struct IrisObj *)cam)->flags & 8))
+        cam->y -= 0x400;
+    if ((*(s16 *)&cam->flags & 1) && (*(s16 *)&cam->flags & 8))
     {
-        if ((s16)(*(s16 *)&((struct IrisObj *)cam)->flags & IRIS_FLAG_GROWING))
+        if ((s16)(*(s16 *)&cam->flags & IRIS_FLAG_GROWING))
         {
-            ((struct IrisObj *)cam)->base += ((struct IrisObj *)cam)->steps;
-            if (((struct IrisObj *)cam)->base >= ((struct IrisObj *)cam)->value)
+            cam->base += cam->steps;
+            if (cam->base >= cam->value)
             {
-                ((struct IrisObj *)cam)->base = ((struct IrisObj *)cam)->value;
-                *(s16 *)&((struct IrisObj *)cam)->flags &= ~IRIS_FLAG_GROWING;
+                cam->base = cam->value;
+                *(s16 *)&cam->flags &= ~IRIS_FLAG_GROWING;
             }
         }
         else
         {
-            ((struct IrisObj *)cam)->base -= 0x20;
-            if (((struct IrisObj *)cam)->base < 0)
-                ((struct IrisObj *)cam)->base = 0;
+            cam->base -= 0x20;
+            if (cam->base < 0)
+                cam->base = 0;
         }
-        evb = ((struct IrisObj *)cam)->base / 0x1000 + 1;
+        evb = cam->base / 0x1000 + 1;
         gBldAlphaShadow = evb << 8 | 8;
     }
 }
@@ -302,7 +261,7 @@ struct CamXY
  * runs the wobble obj_set_vy_if_free started (count steps 12 per frame through a cosine until it
  * passes 0xFF), then rebuilds the window's scanline rows and queues their copy into the HBlank
  * buffer at gIrisHblankBuf. */
-void obj_place_on_screen(struct Obj *obj, struct CamXY *cam)
+void obj_place_on_screen(struct IrisObj *obj, struct CamXY *cam)
 {
     s32 screenX;
     s32 screenY;
@@ -311,20 +270,20 @@ void obj_place_on_screen(struct Obj *obj, struct CamXY *cam)
     s32 wobble;
     s32 frozen;
 
-    screenX = ((struct IrisObj *)obj)->x + cam->x;
-    screenY = ((struct IrisObj *)obj)->y + cam->y;
+    screenX = obj->x + cam->x;
+    screenY = obj->y + cam->y;
     if (screenX > 240 << 8)
     {
-        ((struct IrisObj *)obj)->x = (240 << 8) - cam->x;
+        obj->x = (240 << 8) - cam->x;
     }
     else if (screenX < 0)
     {
-        ((struct IrisObj *)obj)->x = -cam->x;
+        obj->x = -cam->x;
     }
     if (screenY > 160 << 8)
     {
         v = cam->y;
-        ((struct IrisObj *)obj)->y = (160 << 8) - v;
+        obj->y = (160 << 8) - v;
         camY = v;
     }
     else
@@ -332,43 +291,43 @@ void obj_place_on_screen(struct Obj *obj, struct CamXY *cam)
         camY = cam->y;
         if (screenY < 0)
         {
-            ((struct IrisObj *)obj)->y = -camY;
+            obj->y = -camY;
         }
     }
-    frozen = (s16)(((struct IrisObj *)obj)->flags & 0x20);
+    frozen = (s16)(obj->flags & 0x20);
     if (frozen == 0)
     {
-        if (*(s16 *)&((struct IrisObj *)obj)->count > 0)
+        if (*(s16 *)&obj->count > 0)
         {
-            ((struct IrisObj *)obj)->count += 12;
-            if (*(s16 *)&((struct IrisObj *)obj)->count > 0xFF)
+            obj->count += 12;
+            if (*(s16 *)&obj->count > 0xFF)
             {
-                ((struct IrisObj *)obj)->count = 0;
+                obj->count = 0;
             }
             /* wobble = cos / 64 * 3, rounding towards zero */
-            v = gCosineTable[(u8)((struct IrisObj *)obj)->count];
+            v = gCosineTable[(u8)obj->count];
             if (v < 0)
             {
                 v += 0x3F;
             }
             v >>= 6;
             wobble = (v << 1) + v;
-            ((struct IrisObj *)obj)->unk20 = wobble;
-            ((struct IrisObj *)obj)->field18.vy = wobble;
-            ((struct IrisObj *)obj)->x += *(s16 *)&((struct IrisObj *)obj)->z;
-            ((struct IrisObj *)obj)->y += *(s16 *)&((struct IrisObj *)obj)->field18.vy;
+            obj->unk20 = wobble;
+            obj->field18.vy = wobble;
+            obj->x += *(s16 *)&obj->z;
+            obj->y += *(s16 *)&obj->field18.vy;
         }
     }
-    ((struct IrisObj *)obj)->posX = -(cam->x + ((struct IrisObj *)obj)->x);
-    ((struct IrisObj *)obj)->posY = -(camY + ((struct IrisObj *)obj)->y);
+    obj->posX = -(cam->x + obj->x);
+    obj->posY = -(camY + obj->y);
     obj_build_iris_rows(obj, (s32 *)cam);
-    dma_copy_or_queue(((struct IrisObj *)obj)->rows, gIrisHblankBuf + 4, 228 * sizeof(u16), 0x10, 1);
+    dma_copy_or_queue(obj->rows, gIrisHblankBuf + 4, 228 * sizeof(u16), 0x10, 1);
 }
 
 /* Builds the window table of an iris (circle) wipe, one u16 per screen line (228 lines): the left
  * and right edge of the circle on that line, packed as (left << 8) | right and clamped to the
  * screen. Lines outside the circle, and every line when flag 1 is clear, are empty (0). */
-void obj_build_iris_rows(struct Obj *obj, s32 *offset)
+void obj_build_iris_rows(struct IrisObj *obj, s32 *offset)
 {
     s32 centerX;
     s32 centerY;
@@ -380,16 +339,16 @@ void obj_build_iris_rows(struct Obj *obj, s32 *offset)
     s32 right;
     s32 i;
 
-    centerX = (offset[0] + ((struct IrisObj *)obj)->x) >> 8;
-    centerY = (offset[1] + ((struct IrisObj *)obj)->y) >> 8;
-    if (((struct IrisObj *)obj)->flags & 1)
+    centerX = (offset[0] + obj->x) >> 8;
+    centerY = (offset[1] + obj->y) >> 8;
+    if (obj->flags & 1)
     {
-        radius = ((struct IrisObj *)obj)->field30.radius;
+        radius = obj->field30.radius;
         for (line = 0; line <= 0xE3; line++)
         {
             if (line <= centerY - radius || line >= centerY + radius)
             {
-                ((u16 *)((struct IrisObj *)obj)->rows)[line] = 0;
+                ((u16 *)obj->rows)[line] = 0;
             }
             else
             {
@@ -413,7 +372,7 @@ void obj_build_iris_rows(struct Obj *obj, s32 *offset)
                 {
                     right = 0xEF;
                 }
-                ((u16 *)((struct IrisObj *)obj)->rows)[line] = ((left << 8) | right);
+                ((u16 *)obj->rows)[line] = ((left << 8) | right);
             }
         }
     }
@@ -421,52 +380,52 @@ void obj_build_iris_rows(struct Obj *obj, s32 *offset)
     {
         for (i = 0; i < 0xE4; i++)
         {
-            ((u16 *)((struct IrisObj *)obj)->rows)[i] = 0;
+            ((u16 *)obj->rows)[i] = 0;
         }
     }
 }
 
-/* Sets (on != 0) or clears (on == 0) bit 3 (0x08) of ((struct IrisObj *)obj)->flags. */
-void obj_set_flag_08(struct Obj *obj, s32 on)
+/* Sets (on != 0) or clears (on == 0) bit 3 (0x08) of obj->flags. */
+void obj_set_flag_08(struct IrisObj *obj, s32 on)
 {
     if (on == 0)
     {
-        s32 flags = ((struct IrisObj *)obj)->flags;
+        s32 flags = obj->flags;
         s32 mask = -9; /* ~0x08 */
         mask &= flags;
-        ((struct IrisObj *)obj)->flags = mask;
+        obj->flags = mask;
     }
     else
     {
-        s32 flags = ((struct IrisObj *)obj)->flags;
+        s32 flags = obj->flags;
         s32 mask = 8;
         mask |= flags;
-        ((struct IrisObj *)obj)->flags = mask;
+        obj->flags = mask;
     }
 }
 
 /* Sets the object's behavior table pointer. field30 is a union, shared with the radius. */
-void obj_set_behavior_table(struct Obj *obj, void *table)
+void obj_set_behavior_table(struct IrisObj *obj, void *table)
 {
-    ((struct IrisObj *)obj)->field30.behavior = table;
+    obj->field30.behavior = table;
 }
 
 /* Returns the object's base value, the reference that obj_set_value_steps measures its value from. */
-s32 obj_get_base(struct Obj *obj)
+s32 obj_get_base(struct IrisObj *obj)
 {
-    return ((struct IrisObj *)obj)->base;
+    return obj->base;
 }
 
 /* Sets the object's target value, flags it (flags bit 2), and sets its step count to the distance
  * from its base value, in tenths. */
-void obj_set_value_steps(struct Obj *obj, s32 value)
+void obj_set_value_steps(struct IrisObj *obj, s32 value)
 {
-    ((struct IrisObj *)obj)->flags |= 4;
-    ((struct IrisObj *)obj)->value = value;
-    ((struct IrisObj *)obj)->steps = (value - ((struct IrisObj *)obj)->base) / 10;
+    obj->flags |= 4;
+    obj->value = value;
+    obj->steps = (value - obj->base) / 10;
 }
 
-void call_zeroed_arg_block(struct Obj *obj)
+void call_zeroed_arg_block(struct IrisObj *obj)
 {
     // Builds the iris rows with no offset: the zeroed {x, y} pair is the shift to apply.
     s32 offset[2];
@@ -477,36 +436,36 @@ void call_zeroed_arg_block(struct Obj *obj)
 }
 
 /* Clears flag 0x01 in the object's flags (set again by obj_set_flag_01). */
-void obj_clear_flag_01(struct Obj *obj)
+void obj_clear_flag_01(struct IrisObj *obj)
 {
     s32 flags;
     s32 masked;
 
-    flags = ((struct IrisObj *)obj)->flags;
+    flags = obj->flags;
     masked = -2;
     masked &= flags;
-    ((struct IrisObj *)obj)->flags = masked;
+    obj->flags = masked;
 }
 
 /* Sets flag 0x01 in the object's flags (the counterpart of the clear above it). */
-void obj_set_flag_01(struct Obj *obj)
+void obj_set_flag_01(struct IrisObj *obj)
 {
-    ((struct IrisObj *)obj)->flags |= 1;
+    obj->flags |= 1;
 }
 
 /* Starts the wobble that obj_place_on_screen runs: phase 1 and vertical speed vy. Skipped when the object is frozen (flag 0x20). */
-void obj_set_vy_if_free(struct Obj *obj, s32 vy)
+void obj_set_vy_if_free(struct IrisObj *obj, s32 vy)
 {
-    if ((((struct IrisObj *)obj)->flags & 0x20) == 0)
+    if ((obj->flags & 0x20) == 0)
     {
-        ((struct IrisObj *)obj)->count = 1;
-        ((struct IrisObj *)obj)->field18.vy = vy;
+        obj->count = 1;
+        obj->field18.vy = vy;
     }
 }
 
 /* Returns 1 when the point target is inside obj's iris circle. The circle is centred on anchor plus
  * the object's position; its radius is field30.radius scaled by base / 256 and then by 3/4. */
-u32 obj_point_in_iris(struct Obj *obj, s32 *target, s32 *anchor)
+u32 obj_point_in_iris(struct IrisObj *obj, s32 *target, s32 *anchor)
 {
     s32 centreX;
     s32 centreY;
@@ -516,12 +475,12 @@ u32 obj_point_in_iris(struct Obj *obj, s32 *target, s32 *anchor)
     s32 reach;
     s32 dist;
 
-    centreX = anchor[0] + ((struct IrisObj *)obj)->x;
-    centreY = anchor[1] + ((struct IrisObj *)obj)->y;
+    centreX = anchor[0] + obj->x;
+    centreY = anchor[1] + obj->y;
     dx = target[0] - centreX;
     dy = target[1] - centreY;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    radius = ((struct IrisObj *)obj)->base / 0x100 * ((struct IrisObj *)obj)->field30.radius;
+    radius = obj->base / 0x100 * obj->field30.radius;
     reach = (radius << 1) + radius;
     if (reach < 0)
     {
@@ -538,53 +497,53 @@ u32 obj_point_in_iris(struct Obj *obj, s32 *target, s32 *anchor)
 /* Sets up an iris object: the anchor point becomes its position, x and y
  * become the offset from the anchor to target, and its iris rows and flags
  * are rebuilt around the anchor. radius goes into field30. */
-void obj_set_iris(struct Obj *obj, s32 *target, s32 *anchor, s32 radius)
+void obj_set_iris(struct IrisObj *obj, s32 *target, s32 *anchor, s32 radius)
 {
     struct XY { s32 x, y; } *offset;
 
-    ((struct IrisObj *)obj)->field30.radius = radius;
-    offset = (struct XY *)&((struct IrisObj *)obj)->x;
+    obj->field30.radius = radius;
+    offset = (struct XY *)&obj->x;
     *offset = *(struct XY *)anchor;
-    ((struct IrisObj *)obj)->x = target[0] - ((struct IrisObj *)obj)->x;
-    ((struct IrisObj *)obj)->y = target[1] - ((struct IrisObj *)obj)->y;
+    obj->x = target[0] - obj->x;
+    obj->y = target[1] - obj->y;
     obj_build_iris_rows(obj, anchor);
     obj_set_flag_01(obj);
     obj_set_flag_08(obj, 1);
 }
 
 // Address of the object's position block (x, at offset 0xC), so a caller can reach x, y and h from one pointer.
-struct ObjPos *obj_ofs_addr(struct Obj *obj)
+struct ObjPos *obj_ofs_addr(struct IrisObj *obj)
 {
-    return (struct ObjPos *)&((struct IrisObj *)obj)->x;
+    return (struct ObjPos *)&obj->x;
 }
 
 /* Nudges the object 4 pixels (0x400 in 24.8 fixed point) a frame while the d-pad is held in the system's raw
  * key state (gSys + 0x28): right and left move x, down and up move y. */
-void obj_apply_flag_offsets(struct Obj *obj)
+void obj_apply_flag_offsets(struct IrisObj *obj)
 {
     struct Sys *sys = &gSys;
 
     if (sys->keys[0].held & 0x10)
-        ((struct IrisObj *)obj)->x += 0x400;
+        obj->x += 0x400;
     if (sys->keys[0].held & 0x20)
-        ((struct IrisObj *)obj)->x -= 0x400;
+        obj->x -= 0x400;
     if (sys->keys[0].held & 0x80)
-        ((struct IrisObj *)obj)->y += 0x400;
+        obj->y += 0x400;
     if (sys->keys[0].held & 0x40)
-        ((struct IrisObj *)obj)->y -= 0x400;
+        obj->y -= 0x400;
 }
 
 /* Frees an iris effect object: releases its sub-object and row table, and frees the object itself when
    bit 0 of freeFlags is set. */
-void obj_destroy_iris(struct Obj *obj, u32 freeFlags)
+void obj_destroy_iris(struct IrisObj *obj, u32 freeFlags)
 {
-    if (((struct IrisObj *)obj)->field28.sub28 != 0)
+    if (obj->field28.sub28 != 0)
     {
-        release_obj_131c(((struct IrisObj *)obj)->field28.sub28);
+        release_obj_131c(obj->field28.sub28);
     }
-    if (((struct IrisObj *)obj)->rows != 0)
+    if (obj->rows != 0)
     {
-        heap_free_a(((struct IrisObj *)obj)->rows);
+        heap_free_a(obj->rows);
     }
     if ((freeFlags & 1) != 0)
     {
@@ -673,7 +632,7 @@ void hblank_iris_window(void)
 
 /* Returns 1 when the hitboxes of a and b overlap, 0 when they are apart horizontally or vertically.
    Each box is centred on the object's position; its half sizes come from field28. */
-u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
+u32 hitboxes_overlap(struct IrisObj *a, struct IrisObj *b)
 {
     s32 aHalfW;
     s32 aHalfH;
@@ -684,14 +643,14 @@ u32 hitboxes_overlap(struct Obj *a, struct Obj *b)
     s32 dx;
     s32 dy;
 
-    aHalfW = ((struct IrisObj *)a)->field28.half.halfW >> 1;
-    aHalfH = ((struct IrisObj *)a)->field28.half.halfH >> 1;
-    bHalfW = ((struct IrisObj *)b)->field28.half.halfW >> 1;
-    bHalfH = ((struct IrisObj *)b)->field28.half.halfH >> 1;
-    dx = ((u32)((((struct IrisObj *)a)->posX > ((struct IrisObj *)b)->posX) ? ((struct IrisObj *)a)->posX - ((struct IrisObj *)b)->posX
-              : (((struct IrisObj *)a)->posX < ((struct IrisObj *)b)->posX) ? ((struct IrisObj *)b)->posX - ((struct IrisObj *)a)->posX : 0) << 8) >> 16;
-    aTop = (((struct IrisObj *)a)->posY >> 8) - aHalfH;
-    bTop = (((struct IrisObj *)b)->posY >> 8) - bHalfH;
+    aHalfW = a->field28.half.halfW >> 1;
+    aHalfH = a->field28.half.halfH >> 1;
+    bHalfW = b->field28.half.halfW >> 1;
+    bHalfH = b->field28.half.halfH >> 1;
+    dx = ((u32)((a->posX > b->posX) ? a->posX - b->posX
+              : (a->posX < b->posX) ? b->posX - a->posX : 0) << 8) >> 16;
+    aTop = (a->posY >> 8) - aHalfH;
+    bTop = (b->posY >> 8) - bHalfH;
     dy = (u16)((aTop > bTop) ? aTop - bTop : (aTop < bTop) ? bTop - aTop : 0);
     if ((s16)dx > aHalfW + bHalfW)
     {
@@ -917,7 +876,7 @@ void scene_teardown(struct SceneState *state, u32 task)
     dma_cancel_request((u32)(gIrisHblankBuf + 4));
     if (state->iris != NULL)
     {
-        obj_destroy_iris((struct Obj *)state->iris, 3);
+        obj_destroy_iris(state->iris, 3);
     }
     heap_free(gIrisHblankBuf);
     gSys.bgPalDirty = 0xFFFF;
@@ -1002,7 +961,7 @@ void scene_build_state(struct SceneState *scene)
     dst = (void **)&scene->digits;
     *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
     if (((s32)((u32)gGameMode[0] << 27) >> 27) > 5)
-        obj_set_value((struct TransObj *)scene->digits, scene->unk1F2C);
+        obj_set_value((struct TransSlotObj *)scene->digits, scene->unk1F2C);
 
     dst = (void **)&scene->window;
     *dst = 0;
@@ -1286,25 +1245,25 @@ s32 transition_scene_update(struct GameState *game)
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
             result = 3;
         game_update_camera(game);
-        obj_update_view_pos((struct TransView *)(*hero), (struct TileObj *)game->tileBufs[0]);
+        obj_update_view_pos((struct TransObj *)(*hero), (struct TileObj *)game->tileBufs[0]);
     }
     {
         struct CharObj **hero = &game->charB;
 
         if ((*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0))
             result = 3;
-        obj_update_view_pos((struct TransView *)(*hero), (struct TileObj *)game->tileBufs[1]);
+        obj_update_view_pos((struct TransObj *)(*hero), (struct TileObj *)game->tileBufs[1]);
     }
 
     for (i = 2; i < 0x100; i++)
     {
-        struct TransView *obj = game->objects[i];
+        struct TransObj *obj = game->objects[i];
         s32 visible;
         u8 *flags;
 
         if (obj == NULL)
             continue;
-        if (obj->unk04 >= game->camX - 0x2000 && obj->unk04 <= game->camX + 0x11000)
+        if (obj->posX >= game->camX - 0x2000 && obj->posX <= game->camX + 0x11000)
             visible = 1;
         else
             visible = 0;
@@ -1316,7 +1275,7 @@ s32 transition_scene_update(struct GameState *game)
             if (!on)
             {
                 obj->flags2E |= 1;
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, 0, 0, (u32)&game->camX, 3);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, 0, 0, (u32)&game->camX, 3);
             }
         }
         else
@@ -1327,34 +1286,34 @@ s32 transition_scene_update(struct GameState *game)
             if (on)
             {
                 *flags &= 0xFE;
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, 0, 0, (u32)&game->camX, 4);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, 0, 0, (u32)&game->camX, 4);
             }
         }
 
-        switch (obj->unk25)
+        switch (obj->kind)
         {
         case 2:
             if (*flags & 1)
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
             break;
         case 4:
             if (obj->unk26 == 1)
-                obj->unk34 = (game->camX - cam.x) * 3;
+                obj->slot34.pair.kind = (game->camX - cam.x) * 3;
             else
-                obj->unk34 = (game->camX - cam.x) * 3 / 2;
-            ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, 0, 0, (u32)&game->camX, 0);
+                obj->slot34.pair.kind = (game->camX - cam.x) * 3 / 2;
+            ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, 0, 0, (u32)&game->camX, 0);
             break;
         case 5:
             if (*flags & 1)
             {
                 struct CharObj **hero = &game->charA;
 
-                if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)) && !(game->flags & 0x10))
+                if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)(*hero)) && !(game->flags & 0x10))
                 {
                     game_set_1f28((struct GameState *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 }
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
             }
             break;
         case 6:
@@ -1362,20 +1321,20 @@ s32 transition_scene_update(struct GameState *game)
             {
                 struct CharObj **hero = &game->charB;
 
-                if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)) && !(game->flags & 0x10))
+                if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)(*hero)) && !(game->flags & 0x10))
                 {
                     game_set_1f28((struct GameState *)game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 5);
                 }
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
             }
             break;
         case 7:
             if (*flags & 1)
             {
-                if (hitboxes_overlap(game->objects[i], (struct Obj *)game->charA))
+                if (hitboxes_overlap(game->objects[i], (struct IrisObj *)game->charA))
                     game->charA->table->update((u8 *)game->charA + game->charA->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
-                if (((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
+                if (((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
                 {
                     struct ReleaseObj *dead = game->objects[i];
 
@@ -1388,9 +1347,9 @@ s32 transition_scene_update(struct GameState *game)
         case 9:
             if (*flags & 1)
             {
-                if (hitboxes_overlap(game->objects[i], (struct Obj *)game->charA))
+                if (hitboxes_overlap(game->objects[i], (struct IrisObj *)game->charA))
                     game->charA->table->update((u8 *)game->charA + game->charA->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
-                if (((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
+                if (((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
                 {
                     struct ReleaseObj *dead = game->objects[i];
 
@@ -1406,7 +1365,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 if (obj->unk26 == 1)
                 {
-                    u32 r = ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
+                    u32 r = ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
 
                     if (r == 1)
                     {
@@ -1423,7 +1382,7 @@ s32 transition_scene_update(struct GameState *game)
                 }
                 else
                 {
-                    u32 r = ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
+                    u32 r = ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
 
                     if (r == 1)
                     {
@@ -1443,7 +1402,7 @@ s32 transition_scene_update(struct GameState *game)
         case 12:
             if (*flags & 1)
             {
-                if (((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
+                if (((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0))
                 {
                     if (gGamePtr->flags & 0x20)
                     {
@@ -1469,31 +1428,31 @@ s32 transition_scene_update(struct GameState *game)
             break;
         case 13:
             if (*flags & 1)
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
             break;
         case 14:
             if (*flags & 1)
             {
                 struct CharObj **hero = &game->charA;
 
-                if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)(*hero)))
+                if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)(*hero)))
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
             }
             break;
         case 15:
-            ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
+            ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
             break;
         case 17:
         {
-            u32 hit = hitboxes_overlap((struct Obj *)obj, (struct Obj *)game->charA);
+            u32 hit = hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)game->charA);
 
             if (hit)
             {
                 struct ReleaseObj *dead;
 
                 set_slot_value(0x49, -1);
-                obj_set_value_steps((struct Obj *)game->camTarget, 0x10000);
+                obj_set_value_steps((struct IrisObj *)game->camTarget, 0x10000);
                 dead = game->objects[i];
                 if (dead != NULL)
                     dead->table->release((u8 *)dead + dead->table->off8, 3);
@@ -1501,15 +1460,15 @@ s32 transition_scene_update(struct GameState *game)
             }
             else
             {
-                ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, hit);
+                ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, hit);
             }
             break;
         }
         case 18:
-            ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
+            ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
             break;
         case 19:
-            ((struct ChildTable *)obj->unk30)->update((u8 *)obj + ((struct ChildTable *)obj->unk30)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
+            ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
             break;
         }
     }
@@ -1543,7 +1502,7 @@ void game_update_camera(struct GameState *game)
 
     if (game->flags & 8)
     {
-        cam_update((struct Obj *)game->camTarget, 1);
+        cam_update((struct IrisObj *)game->camTarget, 1);
         if (((game->charA->flags ^ CHAR_FLAG_HURT) & CHAR_FLAG_HURT) != 0)
         {
             lightX = game->camTarget->ofsX >> 8;
@@ -1570,7 +1529,7 @@ void game_update_camera(struct GameState *game)
     screenPos = &heroPos.x;
     screenPos[0] -= game->camX;
     screenPos[1] -= game->camY;
-    obj_place_on_screen((struct Obj *)game->camTarget, (struct CamXY *)screenPos);
+    obj_place_on_screen((struct IrisObj *)game->camTarget, (struct CamXY *)screenPos);
 }
 
 /* Centres the camera between the two characters (camX in 1/256 px, with 0x7800 offset), clamped to
@@ -1702,14 +1661,14 @@ void game_set_chars_active(struct GameState *game, u32 active)
     if (active != 0)
     {
         game->flags = (game->flags & 0xFFF6) | 0x10;
-        obj_clear_offset_14((struct TransView *)game->charA);
-        obj_clear_offset_14((struct TransView *)game->charB);
+        obj_clear_offset_14((struct TransObj *)game->charA);
+        obj_clear_offset_14((struct TransObj *)game->charB);
     }
     else
     {
         game->flags = (game->flags | setMask) & clearMask;
-        obj_set_char_offset((struct TransView *)game->charA);
-        obj_set_char_offset((struct TransView *)game->charB);
+        obj_set_char_offset((struct TransObj *)game->charA);
+        obj_set_char_offset((struct TransObj *)game->charB);
     }
 }
 
@@ -1906,7 +1865,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
 
             hero->flags &= ~CHAR_FLAG_JUMP_HELD;
             if (hero->heroId == 0)
-                obj_set_vy_if_free((struct Obj *)gGamePtr->camTarget, (s16)hero->vy);
+                obj_set_vy_if_free((struct IrisObj *)gGamePtr->camTarget, (s16)hero->vy);
             slope = view_angle(view, hero->x - 0x800, hero->x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
@@ -1948,7 +1907,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         break;
     }
     }
-    obj_step_by_speed((struct TransView *)hero, (u32)view, speed);
+    obj_step_by_speed((struct TransObj *)hero, (u32)view, speed);
     if (obj_get_sprite((struct TransObj *)hero) != NULL && (hero->flags & CHAR_FLAG_HURT))
     {
         if (hero->child != 0)
@@ -2060,7 +2019,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
                 ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->b = obj->landedBits;
                 ((struct SpriteBits1F *)obj_get_sprite((struct TransObj *)obj))->c = obj->landedBits;
                 obj->sub->bit5 = 0;
-                obj_set_vy_if_free((struct Obj *)gGamePtr->camTarget, (s16)obj->vy);
+                obj_set_vy_if_free((struct IrisObj *)gGamePtr->camTarget, (s16)obj->vy);
                 obj->timer = 20;
                 obj->state = DROP_STATE_LANDED;
             }

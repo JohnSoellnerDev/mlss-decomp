@@ -255,9 +255,8 @@ void process_obj_entries(struct EntObj *obj)
 /* Returns a 2-bit mask of which of the owner's first two entries overlap entry idx in the
  * box sense: bit k is set when entries[k]'s x extent, y extent and depth (with its depthDelta
  * applied) all overlap the subject's. Used as a quick "who is this touching" test. */
-u32 obj_collision_mask(struct Obj *owner, u32 idx)
+u32 obj_collision_mask(struct Room *room, u32 idx)
 {
-    struct Room *room = (struct Room *)owner;
     struct Obj *subject;
     struct Obj *other;
     u8 mask;
@@ -333,10 +332,8 @@ struct BroKeyTable
  * 2/3: bro 0x200's / 0x204's unk6 key pressed while the other bro's isn't held;
  * 4: Start pressed; 5: only Select pressed, without L or R held;
  * 6: L held and R pressed, or R held and L pressed; 7: L and R both held (gSys keys). */
-u8 obj_test_mode(struct Obj *obj, u32 mode)
+u8 obj_test_mode(struct Room *room, u32 mode)
 {
-    struct Room *room = (struct Room *)obj;
-
     if (room->phase12A <= 1)
         return 0;
     if (mode > 7)
@@ -415,7 +412,7 @@ u8 obj_test_mode(struct Obj *obj, u32 mode)
 /* Advances the button-sequence check (a cheat code: 10 presses) by this frame's key press. Each correct
  * press restarts a 30-frame window (seqTimer); a wrong key or a timeout resets the sequence. Returns 1
  * when the whole sequence was entered in time, else 0. */
-u32 obj_sequence_step(struct Obj *obj)
+u32 obj_sequence_step(struct Room *obj)
 {
     if (gSys.keys[0].pressed != 0)
     {

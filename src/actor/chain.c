@@ -298,7 +298,7 @@ void obj_chain_cull(struct Actor *obj)
 
     if ((((obj->owner)->mode & 0x80) == 0) && (obj->owner)->posZ == 0)
     {
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        partner_link_update(obj, obj->owner, 0xFF);
     }
     t = obj->timer;
     obj->timer = t - 1;
@@ -613,7 +613,7 @@ u32 obj_query_part3(struct Actor *obj)
  * to obj_free_clear_remove and stops the sound it played (song 0x11C). */
 u32 obj_unlink_end(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = (void (*)(struct Actor *))obj_free_clear_remove;
     sound_stop_song(0x11C);
     return 0;
@@ -878,7 +878,7 @@ u32 obj_lookup_action1(struct Actor *obj, struct Actor *partner)
     {
         return status;
     }
-    resolve_contact_action((struct PartnerObj *)partner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+    resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                            partner->part->slot != -1 ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x1E;

@@ -295,10 +295,10 @@ u32 actor_vanish_if_slot_missing(struct Actor *obj, u32 slot)
 
 /* Spawns effect 0x1E01 at the actor's base position, links it to the other entry
    (with link byte 0xFF), then releases the actor. Returns 0. */
-u32 actor_link_and_release(struct Actor *obj, struct PartnerObj *other)
+u32 actor_link_and_release(struct Actor *obj, struct Actor *other)
 {
     effect_spawn_at(0x1E01, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    partner_link_update((struct PartnerObj *)obj, other, 0xFF);
+    partner_link_update(obj, other, 0xFF);
     obj_release(obj);
     return 0;
 }
@@ -350,17 +350,17 @@ u32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, u32 arg)
         entry = (u8 *)gWorld->slots[1];
     }
     partner = (struct Actor *)(entry + 8);
-    resolve_contact_action((struct PartnerObj *)other, (struct PartnerObj *)partner, partner->posX / 0x100, partner->posZ / 0x100,
+    resolve_contact_action(other, partner, partner->posX / 0x100, partner->posZ / 0x100,
                            other->part->slot != -1 ? 0x11 : 0x10);
     return 0;
 }
 
 /* Links the object to the partner it was handed (partner_link_update with mode 0xFF, no effect)
    and sets param9C; returns 0. */
-u32 actor_set_speed_link(struct Actor *obj, struct PartnerObj *other)
+u32 actor_set_speed_link(struct Actor *obj, struct Actor *other)
 {
     obj->param9C = 1;
-    partner_link_update((struct PartnerObj *)obj, other, 0xFF);
+    partner_link_update(obj, other, 0xFF);
     return 0;
 }
 
@@ -929,9 +929,9 @@ void side_walk_obj_index_zero_action4(struct Actor *obj)
 }
 
 /* Links obj to arg with mode 0xFF, then hands obj over to obj_wave_drift. Always returns 0. */
-u32 obj_lookup_part_to_drift(struct Actor *obj, struct PartnerObj *arg)
+u32 obj_lookup_part_to_drift(struct Actor *obj, struct Actor *arg)
 {
-    partner_link_update((struct PartnerObj *)obj, arg, 0xFF);
+    partner_link_update(obj, arg, 0xFF);
     obj->state = (void (*)(struct Actor *))obj_wave_drift;
     return 0;
 }
@@ -1053,9 +1053,9 @@ void obj_action2_then_fall_d408(struct Actor *obj)
 /* Links the actor to the part found by the lookup (partner_link_update, mode 0xFF), then goes on
    to the move state for its side: sides 0 to 2 each have their own move state, any other side
    goes straight to the countdown. Always returns 0. */
-u32 obj_lookup_part_pick_state(struct Actor *obj, struct PartnerObj *part)
+u32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part)
 {
-    partner_link_update((struct PartnerObj *)obj, part, 0xFF);
+    partner_link_update(obj, part, 0xFF);
     switch (obj->paramA8)
     {
     case 0:
@@ -1290,7 +1290,7 @@ void obj_owner_release_motion(struct Actor *obj)
     {
         sprite_entry_update((obj->owner)->sprite);
         (obj->owner)->state = 0;
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        partner_link_update(obj, obj->owner, 0xFF);
         if (obj->param9C == 0)
         {
             sprite_set_action(obj, 0, 0x4112, 0);
@@ -1511,7 +1511,7 @@ void obj_arc_land(struct Actor *obj)
             (obj->owner)->posZ = (obj->owner)->part->targetH;
             obj->param9C = obj->targetZ;
             (obj->owner)->state = 0;
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+            partner_link_update(obj, obj->owner, 0xFF);
             sprite_entry_update((obj->child)->sprite);
             if (obj->param9C == 0)
             {

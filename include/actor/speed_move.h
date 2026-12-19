@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct PartnerObj;
 
 /* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of the anchor slide. */
 
@@ -27,7 +26,7 @@ void move_by_speed_xy(struct Actor *obj);
 void move_by_speed_then_land(struct Actor *obj);
 void scroll_obj_out(struct Actor *obj);
 u32 roll_action_chance(struct Actor *obj, struct Actor *target);
-u32 bind_part_then_step(struct Actor *obj, struct PartnerObj *part);
+u32 bind_part_then_step(struct Actor *obj, struct Actor *part);
 void scroll_obj_out_and_free(struct Actor *obj);
 void timer_then_step_2b35(struct Actor *obj);
 void timer_30_when_idle(struct Actor *obj);

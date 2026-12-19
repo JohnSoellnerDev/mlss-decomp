@@ -173,7 +173,7 @@ void slide_step(struct Actor *obj)
         /* the object the part embeds at +8 */
         hitObj = (struct Actor *)((u8 *)obj->part + 8);
         hitOwner = hitObj->owner;
-        resolve_contact_action((struct PartnerObj *)hitOwner, (struct PartnerObj *)hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
+        resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
                                hitOwner->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action(hitObj, 1, 0, 0);
         obj->targetX = 30; /* frames for wait_counter_then_finish */
@@ -1109,7 +1109,7 @@ void link_owner_then_wait(struct Actor *obj)
     {
         obj->sprite->rotation = index;
         owner = obj->owner;
-        resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+        resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                owner->part->slot != -1 ? 0x13 : 0x12);
         obj->posZ = obj->part->targetH;
         sprite_set_action(obj, 1, 0, 0);
@@ -1174,7 +1174,7 @@ u32 notify_effect_unlink_finish(struct Actor *obj)
     set_slot_value(0xAD, -1);
     part = (obj->owner)->part;
     effect_spawn_at(0x226E, part->targetX / 0x100, part->targetY / 0x100, part->targetH / 0x100, obj);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = 0;
     obj_release(obj);
     return 0;

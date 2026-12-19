@@ -105,7 +105,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     }
     case PICKUP_WAITING: {
         if (obj->collector == 0) {
-            if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)gGamePtr->charA) != 0) {
+            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) != 0) {
                 set_slot_value(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
@@ -119,7 +119,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             game = gGamePtr;
             hero = game->charA;
         } else if (obj->collector == 1) {
-            if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)gGamePtr->charB) != 0) {
+            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charB) != 0) {
                 set_slot_value(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->mainObj, 1);
                 obj->velY = 0xFE70;
@@ -222,7 +222,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     }
     case PICKUP_WAITING:
         if (obj->collector == 0) {
-            if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)gGamePtr->charA) == 0)
+            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charA) == 0)
                 return OBJ_KEEP;
             set_slot_value(SE_PICKUP, -1);
             obj_add_value(gGamePtr->mainObj, 1);
@@ -233,7 +233,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         } else if (obj->collector == 1) {
-            if (hitboxes_overlap((struct Obj *)obj, (struct Obj *)gGamePtr->charB) == 0)
+            if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)gGamePtr->charB) == 0)
                 return OBJ_KEEP;
             set_slot_value(SE_PICKUP, -1);
             obj_add_value(gGamePtr->mainObj, 1);

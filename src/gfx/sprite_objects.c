@@ -2038,7 +2038,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
         return 0;
     if (victim->sprite == NULL)
         body = &owner->body;
-    apply_partner_effect(attacker, (struct PartnerObj *)body, damage, 0, body->posX / 0x100 + body->hitOffsetX,
+    apply_partner_effect(attacker, (struct Actor *)body, damage, 0, body->posX / 0x100 + body->hitOffsetX,
                          body->posZ / 0x100 + body->hitOffsetZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;
     if (owner->status & 2)

@@ -688,7 +688,7 @@ after_zero:
                 bodyB->cc.bits.low = 0;
                 bodyB->scale = 0x100;
             }
-            linkResult = resolve_contact_action((struct PartnerObj *)bodyB, (struct PartnerObj *)partner, 0, 0, actionCode);
+            linkResult = resolve_contact_action(bodyB, partner, 0, 0, actionCode);
             bodyB->count++;
             if (!(actionCode & 0x10000) && linkResult == 1)
             {
@@ -1359,7 +1359,7 @@ after_zero:
                 b->cc.bits.low = 0;
             }
             b->scale = 0x100;
-            link = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)partner, 0, 0, cb);
+            link = resolve_contact_action(b, partner, 0, 0, cb);
             b->count++;
             if (!(cb & 0x10000) && link == 1)
             {
@@ -1653,7 +1653,7 @@ after_zero:
                 b->cc.bits.low = 0;
                 b->scale = 0x100;
             }
-            link = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)partner, 0, 0, cb);
+            link = resolve_contact_action(b, partner, 0, 0, cb);
             b->count++;
             if (!(cb & 0x10000) && link == 1)
             {

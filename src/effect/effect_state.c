@@ -389,10 +389,10 @@ u32 apply_anchor_command(u8 *owner, u8 *script, u32 *cmds)
     case 1:
     case 2:
     case 3:
-        set_sub_pair_mode((struct SceneObj *)OWNER_PAIR(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
+        set_sub_pair_mode((struct Room *)OWNER_PAIR(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
         break;
     case 4:
-        follow_anchor((struct SceneObj *)OWNER_PAIR(owner), 0);
+        follow_anchor((struct Room *)OWNER_PAIR(owner), 0);
         break;
     case 5:
         ((struct AnchorBits4 *)(OWNER_PAIR(owner) + PAIR_FLAGS_208))->b4 = 0;
@@ -405,7 +405,7 @@ u32 apply_anchor_command(u8 *owner, u8 *script, u32 *cmds)
         break;
     }
     case 7:
-        follow_anchor((struct SceneObj *)OWNER_PAIR(owner), 1);
+        follow_anchor((struct Room *)OWNER_PAIR(owner), 1);
         break;
     }
     return 1;
@@ -734,7 +734,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         value = (u8)entry_table_value((struct Room *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     case ENTITY_PROP_COLLISION_MASK:
-        value = obj_collision_mask((struct Obj *)(*(u8 **)(owner + 0x14)), cmd->entity);
+        value = obj_collision_mask((struct Room *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     }
     set_var(vars, dst + 0x18, gSaveData + 0x38C, 0, cmd->var, value);
@@ -1986,7 +1986,7 @@ u32 obj_list_command(struct OwnerObj *owner, void *unused, u32 *args)
         probe_sub_pair_target(owner->room, 1);
         break;
     case 9:
-        apply_test_level((struct SceneObj *)owner->room);
+        apply_test_level(owner->room);
         break;
     case 10:
         advance_sub_a_state(owner->room);

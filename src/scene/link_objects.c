@@ -499,7 +499,7 @@ u32 obj_link_to_partner(struct Obj *obj, struct Obj *partner)
         return 1;
     }
     set_slot_value(0x7D, -1);
-    resolve_contact_action((struct PartnerObj *)partner, (struct PartnerObj *)obj, 0, 0, (s16)partner->scene->slot == -1 ? 0x8032012 : 0x8032013);
+    resolve_contact_action((struct Actor *)partner, (struct Actor *)obj, 0, 0, (s16)partner->scene->slot == -1 ? 0x8032012 : 0x8032013);
     obj->timerLong = 0x1B58;
     obj->phase = 1;
     obj->callback = NULL;
@@ -815,7 +815,7 @@ void obj_begin_when_free(struct Obj *obj)
         owner = obj->owner;
         obj->callback = (void (*)(struct Obj *))obj_clear_when_unflagged;
         obj->pose->animSpeed = 0x10;
-        partner_link_update((struct PartnerObj *)owner, (struct PartnerObj *)obj, 0xFF);
+        partner_link_update((struct Actor *)owner, (struct Actor *)obj, 0xFF);
         if (obj->scene->unkF6 == 0)
         {
             owner->entry->cb54 = obj_remove_target;
@@ -952,7 +952,7 @@ void screen_helpers_obj_show_at(struct MenuSpriteObj *obj)
 // action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
 u32 obj_step_path(struct MenuSpriteObj *obj, u32 partner)
 {
-    u32 result = partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    u32 result = partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
 
     if (result != 0) {
         return result;

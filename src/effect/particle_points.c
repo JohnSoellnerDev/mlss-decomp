@@ -483,7 +483,6 @@ void obj_rebuild_after_motion(struct Actor *item)
 }
 
 
-struct PartnerObj;
 
 /* ActorPose.flags: the current animation has finished. */
 #define POSE_ANIM_DONE 0x08
@@ -921,10 +920,10 @@ u32 part_lookup_clear_11a(struct Actor *obj, u32 a, u32 b)
 
 /* Stops sound 0x11A (started by obj_timer_begin_move_to_data) and unlinks obj from partner. Used as the
    handler58 callback. */
-u32 part_unlink_clear_11a(struct Actor *obj, struct PartnerObj *partner, u32 mode)
+u32 part_unlink_clear_11a(struct Actor *obj, struct Actor *partner, u32 mode)
 {
     sound_stop_song(0x11A);
-    return partner_link_update((struct PartnerObj *)obj, partner, mode);
+    return partner_link_update(obj, partner, mode);
 }
 
 /* Waits until the object is unlinked (link == 0), then stops song 0x11C, starts action 0x11 when the

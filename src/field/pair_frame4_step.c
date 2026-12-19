@@ -73,12 +73,12 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 1) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -262,7 +262,7 @@ void pair_frame4_step(struct Room *obj)
         }
         break;
     case 0x21:
-        if ((obj->flags20A & 2) || obj_test_mode((struct Obj *)obj, 0))
+        if ((obj->flags20A & 2) || obj_test_mode(obj, 0))
         {
             motion_obj_set_move_target((struct FieldObj *)obj->subB, 4, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
             contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
@@ -280,7 +280,7 @@ void pair_frame4_step(struct Room *obj)
             }
             set_slot_value(0x2B, -1);
         }
-        else if (obj_test_mode((struct Obj *)obj, 1))
+        else if (obj_test_mode(obj, 1))
         {
             obj->field252 = 2 << (((u32)obj->flagsFB << 29) >> 31);
             obj->field254 = obj->subA->posZ + obj->subA->posZB + 0xC00;
@@ -477,7 +477,7 @@ void pair_frame4_step(struct Room *obj)
         obj->subB->dir2 = *(u8 *)&obj->subB->dir24 << 5;
         ((struct Bit7Bits *)&obj->flags20B)->bit7 = 0;
         if (turn)
-            pair_turn_and_sample((struct SceneObj *)obj, 0);
+            pair_turn_and_sample(obj, 0);
         break;
     }
     case 0x27:
@@ -607,7 +607,7 @@ void pair_start_state_3b(struct Room *obj)
     ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
     /* B starts its move */
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
-    obj_set_id((struct UnitObj *)obj->subB, 0x1025);
+    obj_set_id((struct FieldObj *)obj->subB, 0x1025);
     motion_obj_set_move_target((struct FieldObj *)obj->subB, 0x10, 0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     obj->subB->sprite->flags12.bits.mode = 1;
     obj->subA->frames[0x12] = obj->subA->frames[0x10];

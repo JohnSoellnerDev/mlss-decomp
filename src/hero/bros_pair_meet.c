@@ -287,7 +287,7 @@ void hero_a_link_to_partner(struct Actor *body)
         set_slot_value(0x7E, -1);
         hero->body.cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x08052002);
+        resolve_contact_action(body_a, partner, 0, 0, 0x08052002);
         body_a->count = body_a->count + 1;
         body->state = (void (*)(struct Actor *))hero_a_begin_step_sprite_15;
     }
@@ -488,7 +488,7 @@ void hero_a_link_to_partner_b(struct Actor *body)
         set_slot_value(0x7D, -1);
         hero->body.cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x08052102);
+        resolve_contact_action(body_a, partner, 0, 0, 0x08052102);
         body_a->count = body_a->count + 1;
         body->state = (void (*)(struct Actor *))hero_a_step_sprite_18;
     }
@@ -939,7 +939,7 @@ void hero_b_link_to_partner(struct Actor *body)
         set_slot_value(0x7E, -1);
         hero->body.cc.bits.low = 0;
         heroBody->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)heroBody, (struct PartnerObj *)partner, 0, 0, 0x08052003);
+        resolve_contact_action(heroBody, partner, 0, 0, 0x08052003);
         heroBody->count = heroBody->count + 1;
         body->state = (void (*)(struct Actor *))hero_b_begin_step_sprite_15;
     }
@@ -1108,7 +1108,7 @@ void hero_b_link_to_partner_b(struct Actor *body)
         set_slot_value(0x7D, -1);
         hero->body.cc.bits.low = 0;
         heroBody->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)heroBody, (struct PartnerObj *)partner, 0, 0, 0x08052103);
+        resolve_contact_action(heroBody, partner, 0, 0, 0x08052103);
         heroBody->count = heroBody->count + 1;
         body->state = (void (*)(struct Actor *))hero_b_sprite_step_20;
     }

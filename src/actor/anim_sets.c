@@ -169,7 +169,7 @@ void link_actors_when_ready(struct Actor *obj)
     {
         if (obj->dx == 0)
         {
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)hero, 0xFF);
+            partner_link_update(obj, hero, 0xFF);
             obj->dx = 1;
         }
     }
@@ -178,7 +178,7 @@ void link_actors_when_ready(struct Actor *obj)
     {
         if (obj->dy == 0)
         {
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)hero, 0xFF);
+            partner_link_update(obj, hero, 0xFF);
             obj->dy = 1;
         }
     }
@@ -436,7 +436,7 @@ void step_link_or_countdown_a(struct Actor *obj)
 {
     if (obj->paramA8 != 0)
     {
-        resolve_contact_action((struct PartnerObj *)obj->owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                (obj->owner)->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->dx = 0x1E;
@@ -473,7 +473,7 @@ void step_link_or_wait_b(struct Actor *obj)
 {
     if (obj->paramA8 != 0)
     {
-        resolve_contact_action((struct PartnerObj *)obj->owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+        resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                (obj->owner)->part->slot != -1 ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->dx = 0x1E;
@@ -661,9 +661,9 @@ void reset_anim_if_active_b(struct Actor *obj)
 
 /* Links the object with its partner (mode 0xFF), places effect 0x25B9 at its base position,
    then releases the object. Returns 0. */
-u32 link_place_and_remove(struct Actor *obj, struct PartnerObj *partner)
+u32 link_place_and_remove(struct Actor *obj, struct Actor *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
     obj_release(obj);
     return 0;

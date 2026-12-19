@@ -634,7 +634,7 @@ u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind)
     result = query_contact_inline(obj, partner, kind);
     if (result != 0)
         return result;
-    result = resolve_contact_action((struct PartnerObj *)partner, (struct PartnerObj *)obj, 0, 0, (((struct Rec *)partner->part)->slot == -1) ? 0x04021010 : 0x04021011);
+    result = resolve_contact_action(partner, obj, 0, 0, (((struct Rec *)partner->part)->slot == -1) ? 0x04021010 : 0x04021011);
     if (result > 0)
         return result;
     rec = (struct Rec *)obj->part;
@@ -888,7 +888,7 @@ u32 lookup_link_slot(struct Actor *a, struct Actor *b)
     result = lookup_slot(a, b);
     if (result != 0)
         return result;
-    result = resolve_contact_action((struct PartnerObj *)b, (struct PartnerObj *)a, 0, 0, (((struct Rec *)b->part)->slot == -1) ? 0x8032012 : 0x8032013);
+    result = resolve_contact_action(b, a, 0, 0, (((struct Rec *)b->part)->slot == -1) ? 0x8032012 : 0x8032013);
     if (result > 0)
         return result;
     rec = (struct Rec *)a->part;
@@ -2666,7 +2666,7 @@ s32 contact_step_79e4(struct Actor *body, struct Actor *other, s32 kind)
         {
             damage = 1;
         }
-        apply_partner_effect((struct PartnerObj *)other, (struct PartnerObj *)body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         hit_react(body);
         body->timer = 8;
     }
@@ -2735,7 +2735,7 @@ u32 contact_step_75bc(struct Actor *obj, struct Actor *other)
         {
             damage = 1;
         }
-        apply_partner_effect((struct PartnerObj *)other, (struct PartnerObj *)obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        apply_partner_effect(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         hit_react(obj);
         obj->timer = 8;
     }
@@ -2893,7 +2893,6 @@ void wait_then_spawn_part(struct Actor *obj)
     }
 }
 
-struct PartnerObj;
 
 
 
@@ -3017,10 +3016,10 @@ u32 find_part_6c(struct Actor *obj, struct Actor *a, u32 b)
 }
 
 /* Stops song 0x6C, then links obj with a and b through partner_link_update. */
-u32 link_pair_6c(struct Actor *obj, struct PartnerObj *a, u32 b)
+u32 link_pair_6c(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x6C);
-    return partner_link_update((struct PartnerObj *)obj, a, b);
+    return partner_link_update(obj, a, b);
 }
 
 /* Arms the state that starts the 0x3400 move (start_move_3400); returns 1 (done). */
@@ -3501,10 +3500,10 @@ u32 find_part_81(struct Actor *obj, struct Actor *a, u32 b)
 }
 
 /* Stops song 0x81, then links the object with its partner (partner_link_update). Used as an object callback. */
-u32 link_pair_81(struct Actor *obj, struct PartnerObj *a, u32 b)
+u32 link_pair_81(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x81);
-    return partner_link_update((struct PartnerObj *)obj, a, b);
+    return partner_link_update(obj, a, b);
 }
 
 /* For index-0 actors: plays sprite action 6 and arms a 24-frame timer. When the timer runs out

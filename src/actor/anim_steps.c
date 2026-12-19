@@ -1110,10 +1110,10 @@ u32 part_lookup_clear_81(struct Actor *obj, u32 a, u32 b)
 }
 
 /* Stops song 0x81, then calls partner_link_update(obj, a, b) and returns its result. */
-u32 part_unlink_clear_81(struct Actor *obj, struct PartnerObj *a, u32 b)
+u32 part_unlink_clear_81(struct Actor *obj, struct Actor *a, u32 b)
 {
     sound_stop_song(0x81);
-    return partner_link_update((struct PartnerObj *)obj, a, b);
+    return partner_link_update(obj, a, b);
 }
 
 /* Starts the obj's hop to 52 pixels right of its owner's part target, landing at that target's
@@ -2038,9 +2038,9 @@ void obj_wait_index_go_idle(struct Actor *obj)
 }
 
 /* Runs partner_link_update for the object and then stops song 0x81; returns the link result. */
-u32 obj_unlink_part(struct Actor *obj, struct PartnerObj *partner, u32 mode)
+u32 obj_unlink_part(struct Actor *obj, struct Actor *partner, u32 mode)
 {
-    u32 result = partner_link_update((struct PartnerObj *)obj, partner, mode);
+    u32 result = partner_link_update(obj, partner, mode);
     sound_stop_song(0x81);
     return result;
 }

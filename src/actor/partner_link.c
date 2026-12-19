@@ -344,7 +344,7 @@ u32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *b)
  * and waits 10 frames before obj_timer_place_sprite_index_zero takes over. */
 u32 obj_link_owner_move_part(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     sprite_set_action(obj, 5, 0, 0);
     obj->targetX = obj->part->targetX;
     obj->targetY = obj->part->targetY;
@@ -396,7 +396,7 @@ u32 obj_query_part_finish(struct Actor *obj, struct Actor *other, u32 kind)
 /* Unlinks obj from its owner (partner_link_update mode 0xFF). Used as a handler: returns 0. */
 u32 obj_link_owner(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     return 0;
 }
 
@@ -453,7 +453,7 @@ u32 actor_lookup_or_remove(struct Actor *obj, struct Actor *slot)
  * actor_drift_left_release. */
 u32 obj_pair_link_state(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = (void (*)(struct Actor *))actor_drift_left_release;
     return 0;
 }
@@ -789,7 +789,7 @@ void actor_arc_move_step(struct Actor *obj)
             partner = (struct Actor *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {
-                resolve_contact_action((struct PartnerObj *)partObj->owner, (struct PartnerObj *)partner, partner->posX / 0x100, partner->posZ / 0x100, contactKind);
+                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100, contactKind);
                 sprite_set_action(partner, 1, 0, 0);
             }
             odd = i + 1;
@@ -797,7 +797,7 @@ void actor_arc_move_step(struct Actor *obj)
             partner = (struct Actor *)(entry + 8);
             if ((entry[0x7E] & 6) == 4)
             {
-                resolve_contact_action((struct PartnerObj *)partObj->owner, (struct PartnerObj *)partner, partner->posX / 0x100, partner->posZ / 0x100, contactKind);
+                resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100, contactKind);
                 sprite_set_action(partner, 1, 0, 0);
             }
         }
@@ -1020,7 +1020,7 @@ void actor_start_motion_to_part(struct Actor *obj)
 u32 actor_link_partner_then_step(struct Actor *obj, struct Actor *partner)
 {
     effect_spawn_at(0x1C4A, partner->baseX / 0x100, partner->baseY / 0x100, partner->baseZ / 0x100, obj);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     if (obj->targetX == 0)
     {
         obj->state = (void (*)(struct Actor *))actor_action_a_or_12_child;
@@ -1134,11 +1134,11 @@ u32 actor_unlink_partners_and_release(struct Actor *obj)
     heroB = entryB + PARTNER_BODY_OFFSET;
     if ((entryA[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
     {
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroA, 0xFF);
+        partner_link_update(obj, (struct Actor *)heroA, 0xFF);
     }
     if ((entryB[PARTNER_MODE_OFFSET] & PARTNER_MODE_MASK) == PARTNER_MODE_1)
     {
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroB, 0xFF);
+        partner_link_update(obj, (struct Actor *)heroB, 0xFF);
     }
     obj->state = 0;
     obj_release(obj);

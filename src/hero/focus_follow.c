@@ -194,7 +194,7 @@ void orbit_nodes_a(struct Actor *body)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x80) == 0)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
     if (cand != 0)
@@ -205,7 +205,7 @@ void orbit_nodes_a(struct Actor *body)
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
@@ -358,7 +358,7 @@ void orbit_nodes_b(struct Actor *body)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x80) == 0)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
     if (cand != 0)
@@ -366,7 +366,7 @@ void orbit_nodes_b(struct Actor *body)
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
@@ -518,7 +518,7 @@ void orbit_nodes_c(struct Actor *body)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x80) == 0)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)(struct HeroData *)partner->part);
     if (cand != 0)
@@ -526,7 +526,7 @@ void orbit_nodes_c(struct Actor *body)
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
@@ -1007,7 +1007,7 @@ void trail_follow_partner(struct Actor *body)
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF
         && (partner->mode & 0x80) == 0)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
     if (cand != 0)
@@ -1019,7 +1019,7 @@ void trail_follow_partner(struct Actor *body)
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF
             && (cand->body.mode & 0x80) == 0)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
     }
     if (radius > 0xC7)

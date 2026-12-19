@@ -208,8 +208,8 @@ void refresh_sub_pair_lists(struct Room *obj)
     {
         if ((u8)obj_flags_2b5_07_set((struct FieldObj *)obj->subB) == 0)
         {
-            select_sub_pair((struct SceneObj *)obj);
-            pair_turn_and_sample((struct SceneObj *)obj, 0);
+            select_sub_pair(obj);
+            pair_turn_and_sample(obj, 0);
         }
     }
 }
@@ -242,7 +242,7 @@ void advance_sub_a_state(struct Room *obj)
     }
     else if ((u16)(state - 0xA) <= 2)
     {
-        obj_enter_stage3_unlink((struct UnitObj *)sub);
+        obj_enter_stage3_unlink((struct FieldObj *)sub);
     }
 }
 
@@ -271,12 +271,12 @@ void shift_and_advance_pair_subs(struct Room *obj, u32 subMask)
     if ((subMask & 1) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if ((subMask & 2) != 0)
     {
         obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -287,12 +287,12 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
     if ((unitMask & 1) != 0)
     {
         ((struct PairFrames *)obj->subA->frames)->cnt10 = 0;
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if ((unitMask & 2) != 0)
     {
         ((struct PairFrames *)obj->subB->frames)->cnt11 = 0;
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -416,7 +416,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case 1:
             case 5:
                 motion_obj_set_move_target((struct FieldObj *)unit, 0x10, -1, -1);
-                attach_sprite_mode((struct UnitObj *)unit, 0, 0);
+                attach_sprite_mode((struct FieldObj *)unit, 0, 0);
                 ctl = (struct PairCtl *)unit->attached36C;
                 ((struct CtlBits12 *)&ctl->byte12)->mode = 2;
                 if (unit->half218 == 0x1001 || unit->half218 == 0x1028 || unit->half218 == 0x1002)
@@ -428,18 +428,18 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 }
                 goto offs;
             case 2:
-                attach_sprite_mode((struct UnitObj *)unit, 0, 1);
+                attach_sprite_mode((struct FieldObj *)unit, 0, 1);
 offs:
                 ((struct PairCtl *)unit->attached36C)->half0 = srcX + 1;
                 ((struct PairCtl *)unit->attached36C)->half2 = srcY - src->byte283 + 2;
                 break;
             case 4:
-                attach_sprite_mode((struct UnitObj *)unit, 1, 0);
+                attach_sprite_mode((struct FieldObj *)unit, 1, 0);
                 break;
             case 3:
                 obj_stop_motion((struct FieldObj *)unit);
                 motion_obj_set_move_target((struct FieldObj *)unit, 0x10, -1, -1);
-                attach_sprite_mode((struct UnitObj *)unit, 1, 0);
+                attach_sprite_mode((struct FieldObj *)unit, 1, 0);
                 break;
             }
         }
@@ -780,7 +780,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
             break;
         if (sub->field355 <= 0x3B)
         {
-            obj_enter_stage3_unlink((struct UnitObj *)sub);
+            obj_enter_stage3_unlink((struct FieldObj *)sub);
             ((struct Bits352 *)&sub->partner->flags351)->bit6 = 0;
             break;
         }
@@ -805,14 +805,14 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
             obj_load_record((struct Sprite *)sub->attached36C, 6, 0, NULL, 0);
         if (sub->field355 != 0 && --sub->field355 == 0)
         {
-            obj_enter_stage3_unlink((struct UnitObj *)sub);
+            obj_enter_stage3_unlink((struct FieldObj *)sub);
             ((struct Bits352 *)&sub->partner->flags351)->bit6 = 0;
         }
         break;
     case 0x3A:
         if (--sub->field355 == 0)
         {
-            obj_set_id((struct UnitObj *)sub, 0x1001);
+            obj_set_id((struct FieldObj *)sub, 0x1001);
             obj_release_oam(obj->heapBufs[0]);
             obj->gfxState = 0;
             ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
@@ -824,7 +824,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         ((struct StateLo3 *)&sub->stateBits214)->lo3 = 2;
         sub->dir24.dir = 5;
         motion_obj_set_move_target((struct FieldObj *)sub, 0xC, 0x75 >> (((u32)obj->flagsFB << 29) >> 31), -1);
-        obj_set_id((struct UnitObj *)sub, 0x1002);
+        obj_set_id((struct FieldObj *)sub, 0x1002);
         sub->flags20D.bits.b5 = 0;
         sub->field355 = 0;
         sub->state4 = 0x3F;
@@ -869,7 +869,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         recB = ((struct PairSprite *)sub->sprite)->unk23;
         entry = step & 0x7F;
         id = gIdTable14b4[entry + ((sub->field359 >> 5) << 1)];
-        obj_set_id((struct UnitObj *)sub, id);
+        obj_set_id((struct FieldObj *)sub, id);
         obj_load_record((struct Sprite *)sub->sprite, recA, recB, NULL, 0);
         ((struct PairSprite *)sub->sprite)->half6 = gIdTable14b4[(entry + ((sub->field359 >> 5) << 1)) + 1];
         if (last != 0)
@@ -977,7 +977,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         recordB = ((struct PairSprite *)pair->subA->sprite)->unk23;
         spriteIndex = frameCode & 0x7F;
         spriteId = gPairSpriteIdTable[spriteIndex + ((pair->subA->field359 >> 5) << 1)];
-        obj_set_id((struct UnitObj *)pair->subA, spriteId);
+        obj_set_id((struct FieldObj *)pair->subA, spriteId);
         obj_load_record((struct Sprite *)pair->subA->sprite, recordA, recordB, NULL, 0);
         ((struct PairSprite *)pair->subA->sprite)->half6 = gPairSpriteIdTable[(spriteIndex + ((pair->subA->field359 >> 5) << 1)) + 1];
         if (lastFrame != 0)

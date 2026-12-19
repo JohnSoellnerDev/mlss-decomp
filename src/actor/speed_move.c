@@ -269,7 +269,7 @@ u32 obj_setup_and_place(struct Actor *obj)
     obj->posX = obj->owner->part->targetX;
     obj->posY = obj->owner->part->targetY;
     obj->posZ = obj->owner->part->targetH;
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     set_slot_value(0x55, -1);
     obj->drawDepth = obj->owner->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
@@ -686,9 +686,9 @@ u32 roll_action_chance(struct Actor *obj, struct Actor *target)
 
 
 /* Binds the object to a part with partner_link_update, then makes scroll_obj_out_and_free its next state. */
-u32 bind_part_then_step(struct Actor *obj, struct PartnerObj *part)
+u32 bind_part_then_step(struct Actor *obj, struct Actor *part)
 {
-    u32 result = partner_link_update((struct PartnerObj *)obj, part, 0xFF);
+    u32 result = partner_link_update(obj, part, 0xFF);
     obj->state = (void (*)(struct Actor *))scroll_obj_out_and_free;
     return result;
 }

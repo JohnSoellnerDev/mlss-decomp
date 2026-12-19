@@ -546,12 +546,12 @@ void link_actor_if_free(struct Actor *obj)
         {
             if ((heroA->body.mode & 0x80) || bodyA->posZ <= 0x1000)
                 goto count_down;
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyA, 0xFF);
+            partner_link_update(obj, bodyA, 0xFF);
             goto count_down;
         }
         if ((heroA->body.mode & 0x80) || bodyA->posZ != 0)
             goto count_down;
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyA, 0xFF);
+        partner_link_update(obj, bodyA, 0xFF);
         goto count_down;
     }
     pattern = obj->paramA0;
@@ -561,14 +561,14 @@ void link_actor_if_free(struct Actor *obj)
     case PAIR_SHOT_PAST_BOTH:
         if ((heroB->body.mode & 0x80) || bodyB->posZ <= 0x1000)
             goto count_down;
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyB, 0xFF);
+        partner_link_update(obj, bodyB, 0xFF);
         goto count_down;
     default:
         goto hits_on_ground;
     }
 hits_on_ground:
     if (!(bodyB->mode & 0x80) && bodyB->posZ == 0)
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)bodyB, 0xFF);
+        partner_link_update(obj, bodyB, 0xFF);
 count_down:
     left = obj->timer;
     obj->timer = left - 1;
@@ -740,7 +740,7 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
         {
             shot->part->unk124 = 0;
         }
-        partner_link_update((struct PartnerObj *)shot, (struct PartnerObj *)shot->owner, 0xFF);
+        partner_link_update(shot, shot->owner, 0xFF);
         set_slot_value(0x3B, -1);
         shot->part->unk124 = 0x100;
         effect_spawn_at(0x2A0C, shot->baseX / 0x100, shot->baseY / 0x100, shot->baseZ / 0x100, shot);
@@ -1030,7 +1030,7 @@ void set_pose_halfword_and_link(struct Actor *obj)
         if (gLinkShotTarget != NULL)
         {
             target = gLinkShotTarget;
-            resolve_contact_action((struct PartnerObj *)shooter, (struct PartnerObj *)target, target->posX / 0x100, target->posZ / 0x100,
+            resolve_contact_action((struct Actor *)shooter, target, target->posX / 0x100, target->posZ / 0x100,
                                    (((struct Actor *)shooter)->part->slot != -1) ? 0x13 : 0x12);
         }
         set_slot_value(0xCC, -1);
@@ -1380,7 +1380,7 @@ u32 destroy_sprite_entry(struct Actor *obj, void *partner)
     struct Actor *child;
 
     effect_spawn_at(0x2A7E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj_list_remove(obj);
     obj_release(obj);
     child = obj->part->body.child;

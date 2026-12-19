@@ -570,7 +570,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
         obj_release(obj);
         return 1;
     default:
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)owner, 0xFF);
+        partner_link_update(obj, owner, 0xFF);
         obj_list_remove(obj);
         return 0;
     }
@@ -751,7 +751,6 @@ void loop_targets_then_move(struct Actor *obj)
     }
 }
 
-struct PartnerObj;
 
 
 
@@ -909,10 +908,10 @@ s32 lookup_part_then_wait(struct Actor *obj, u32 a, u32 b)
 
 /* Stops song 0x8C, unlinks obj from partner (mode 0xFF), clears its wait and hands it to
  * move_speed280_then_wait. */
-s32 unlink_then_move_end(struct Actor *obj, struct PartnerObj *partner)
+s32 unlink_then_move_end(struct Actor *obj, struct Actor *partner)
 {
     sound_stop_song(0x8C);
-    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj->timer = 0;
     obj->state = (void (*)(struct Actor *))move_speed280_then_wait;
     return 0;
@@ -948,9 +947,9 @@ s32 lookup_part_b_then_prep(struct Actor *obj)
 
 /* Unlinks the object from partner (partner_link_update, mode 0xFF), then switches it to
  * pose_action7_place_then_move. */
-s32 unlink_then_step_64c8(struct Actor *obj, struct PartnerObj *partner)
+s32 unlink_then_step_64c8(struct Actor *obj, struct Actor *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj->state = (void (*)(struct Actor *))pose_action7_place_then_move;
     return 0;
 }

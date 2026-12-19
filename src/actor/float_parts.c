@@ -445,7 +445,7 @@ void orbit_parts_falling(struct Actor *body)
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     cand_data = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
     if (cand_data != 0)
@@ -456,7 +456,7 @@ void orbit_parts_falling(struct Actor *body)
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF && (cand->mode & 0x86) == 2)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)cand, 0xFF);
+            partner_link_update(body, cand, 0xFF);
         }
     }
     if (on_screen == 0)
@@ -577,7 +577,7 @@ void orbit_parts_gentle(struct Actor *body)
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF && (partner->mode & 0x86) == 2)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     candData = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
     if (candData != 0)
@@ -588,7 +588,7 @@ void orbit_parts_gentle(struct Actor *body)
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF && (candData->body.mode & 0x86) == 2)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)cand, 0xFF);
+            partner_link_update(body, cand, 0xFF);
         }
     }
     if (on_screen == 0)
@@ -865,7 +865,7 @@ void hero_pair_link(struct Actor *body)
                 if (((struct ActorSprite *)attachment->sprite)->scale == 0x100)
                 {
                     effect_spawn_at(0xE8, attachment->baseX / 0x100, attachment->baseY / 0x100, attachment->baseZ / 0x100, hero);
-                    partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)hero, 0xFF);
+                    partner_link_update(body, hero, 0xFF);
                 }
                 else
                 {

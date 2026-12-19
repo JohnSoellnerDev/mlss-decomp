@@ -32,12 +32,12 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     if (which & 1)
     {
         obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subA, 0, 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
     }
     if (which > 1)
     {
         obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame((struct SceneObj *)obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -101,7 +101,7 @@ void pair_state_80_start(struct Room *obj)
     ((struct Bits8 *)&obj->flags208)->b0 = 0;
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
     ((struct Lo3Bits *)&(*pb)->stateBits214)->lo3 = 4;
-    obj_set_id((struct UnitObj *)(*pb), (*pb)->byte54 == 0 ? 0x1025 : 0x103F);
+    obj_set_id((struct FieldObj *)(*pb), (*pb)->byte54 == 0 ? 0x1025 : 0x103F);
     motion_obj_set_move_target((struct FieldObj *)(*pb), ((*pa)->posZ + (*pa)->posZB - ((*pb)->posZ + (*pb)->posZB)) / 0x100 + 0x10,
         0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
     ((struct PairSprite *)(*pb)->sprite)->flags12.bits.mode = 1;
@@ -229,7 +229,7 @@ void pair_b_state_80_8f(struct Room *obj)
         else if (((struct PairSprite *)b->sprite)->unk23 == 0)
         {
             ((struct Lo3Bits *)st)->lo3 = 0;
-            obj_set_id((struct UnitObj *)(*slotB), (*slotB)->byte54 == 0 ? 0x1001 : 0x1002);
+            obj_set_id((struct FieldObj *)(*slotB), (*slotB)->byte54 == 0 ? 0x1001 : 0x1002);
             ((struct Bits8 *)&(*slotB)->flags212)->b6 = 0;
             obj_init_motion((struct FieldObj *)(*slotB), 0, -1, -1);
             (*slotB)->baseZ24C = obj->subA->posZ;
@@ -255,13 +255,13 @@ void pair_b_state_80_8f(struct Room *obj)
 
             if (mover->byte54 == 0)
             {
-                obj_set_id((struct UnitObj *)mover, 0x1001);
-                obj_set_id((struct UnitObj *)(*slotA), 0x1002);
+                obj_set_id((struct FieldObj *)mover, 0x1001);
+                obj_set_id((struct FieldObj *)(*slotA), 0x1002);
             }
             else
             {
-                obj_set_id((struct UnitObj *)mover, 0x1002);
-                obj_set_id((struct UnitObj *)(*slotA), 0x1001);
+                obj_set_id((struct FieldObj *)mover, 0x1002);
+                obj_set_id((struct FieldObj *)(*slotA), 0x1001);
             }
         }
         obj->timer26E = 8;
@@ -297,7 +297,7 @@ void pair_b_state_80_8f(struct Room *obj)
         obj->subB->state4++;
         {
             struct PairSub *a2 = *slotA;
-            obj_set_id((struct UnitObj *)a2, a2->byte54 == 0 ? 0x1066 : 0x1084);
+            obj_set_id((struct FieldObj *)a2, a2->byte54 == 0 ? 0x1066 : 0x1084);
         }
         obj->timer26E = 0x3C;
         set_slot_value((*slotA)->byte54 == 0 ? 0xF0 : 0xFE, entry);
@@ -321,13 +321,13 @@ void pair_b_state_80_8f(struct Room *obj)
             b = *slotB;
             if (b->byte54 == 0)
             {
-                obj_set_id((struct UnitObj *)b, 0x1001);
-                obj_set_id((struct UnitObj *)(*slotA), 0x1002);
+                obj_set_id((struct FieldObj *)b, 0x1001);
+                obj_set_id((struct FieldObj *)(*slotA), 0x1002);
             }
             else
             {
-                obj_set_id((struct UnitObj *)b, 0x1002);
-                obj_set_id((struct UnitObj *)(*slotA), 0x1001);
+                obj_set_id((struct FieldObj *)b, 0x1002);
+                obj_set_id((struct FieldObj *)(*slotA), 0x1001);
             }
             slot = &obj->subB;
             ((struct Bits8 *)&(*slot)->flags20D)->b6 = 0;
@@ -349,7 +349,7 @@ void pair_b_state_80_8f(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if (!((overlaps_entry_lists((struct SceneObj *)obj, (struct SubPart *)(*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
+        if (!((overlaps_entry_lists(obj, (struct SubPart *)(*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
             && obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
         {
             struct PairSub **slotB2 = &obj->subB;
@@ -390,7 +390,7 @@ void pair_b_state_80_8f(struct Room *obj)
             ((struct Bits8 *)&(*slotB2)->flags35A)->b1 = 0;
             ((struct Bits8 *)&obj->flags20B)->b7 = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
-            pair_turn_and_sample((struct SceneObj *)obj, 0);
+            pair_turn_and_sample(obj, 0);
         }
         else
         {

@@ -438,7 +438,7 @@ void hero_b_link_partner_step16(struct Actor *body)
         set_slot_value(0x63, -1);
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x0801808D);
+        resolve_contact_action(body_b, partner, 0, 0, 0x0801808D);
         body_b->count = body_b->count + 1;
         data = partner->part;
         if (data->hp > 0 || (data->unk111 & 2) != 0)
@@ -1041,7 +1041,7 @@ void hero_b_link_partner_after_a(struct Actor *owner)
         set_slot_value(0x55, -1);
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x0483818D);
+        resolve_contact_action(body_b, partner, 0, 0, 0x0483818D);
         body_b->count = body_b->count + 1;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -1429,7 +1429,7 @@ void hero_b_link_ready_objs(struct Actor *owner)
                 {
                     bodyB->cc.bits.low = 0x1E;
                     bodyB->scale = 0xCC;
-                    resolve_contact_action((struct PartnerObj *)bodyB, (struct PartnerObj *)targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
+                    resolve_contact_action(bodyB, targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
                     bodyB->count = bodyB->count + 1;
                     if (targetBody->part->hp > 0 || (targetBody->part->unk111 & 2) != 0)
                     {
@@ -1589,7 +1589,7 @@ void hero_b_link_list_objs(struct Actor *body)
                 {
                     body_b->cc.bits.low = 0x55;
                     body_b->scale = 0xC0;
-                    resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
+                    resolve_contact_action(body_b, target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
                     body_b->count++;
                     if (target->part->hp > 0 || (target->part->unk111 & 2) != 0)
                         effect_spawn_at(0, target->baseX / 0x100 + target->ofsX,

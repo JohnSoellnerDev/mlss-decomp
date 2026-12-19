@@ -412,7 +412,7 @@ void approach_heroes_step(struct Actor *body)
                 dot = ((toX - fromX) * (gSineTable[(tick / 0x100) & 0xFF] / 0x40)
                        + (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) / 0x2000;
                 if (dot * dot <= 0xFFF)
-                    partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)hero, 0xFF);
+                    partner_link_update(body, hero, 0xFF);
             }
         }
     }
@@ -770,7 +770,7 @@ s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 arg)
         {
             damage = 1;
         }
-        apply_partner_effect((struct PartnerObj *)attacker, (struct PartnerObj *)target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
+        apply_partner_effect(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
         reset_to_counter_state(target);
         target->timer = 8;
     }
@@ -838,7 +838,7 @@ s32 slot_contact_effect(struct Actor *body, struct Actor *other)
         {
             damage = 1;
         }
-        apply_partner_effect((struct PartnerObj *)other, (struct PartnerObj *)body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         reset_to_counter_state(body);
         body->timer = 8;
     }
@@ -1168,7 +1168,7 @@ void step_and_detach_child(struct Actor *body)
         s32 minusOne = -1;
 
         set_slot_value(0xAD, minusOne);
-        resolve_contact_action((struct PartnerObj *)member, (struct PartnerObj *)partner, 0, 0, (member->part->slot != minusOne) ? 0x13 : 0x12);
+        resolve_contact_action(member, partner, 0, 0, (member->part->slot != minusOne) ? 0x13 : 0x12);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, partner);
         obj_detach_active(body->sprite);
@@ -1214,9 +1214,9 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other)
 
 /* Links the body to its partner, spawns effect 0x2651 at the body's position (in whole pixels),
    then releases the body. Returns the partner link's result. */
-s32 link_partner_effect_remove(struct Actor *body, struct PartnerObj *partner, u32 mode)
+s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, u32 mode)
 {
-    s32 result = partner_link_update((struct PartnerObj *)body, partner, mode);
+    s32 result = partner_link_update(body, partner, mode);
     effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     obj_release(body);
     return result;

@@ -211,7 +211,7 @@ void obj_start_state(struct Obj *obj)
     } else {
         spriteId = 0x1002;
     }
-    obj_set_id((struct UnitObj *)obj, spriteId);
+    obj_set_id((struct FieldObj *)obj, spriteId);
     *(u16 *)&obj->unk4 = 0;
     ((struct Bit6Bits *)&obj->seq)->bit6 = 0;
 }
@@ -229,7 +229,7 @@ void obj_start_state_4(struct Obj *obj)
         spriteId = 0x1053;
         spriteId -= 0x15;
     }
-    obj_set_id((struct UnitObj *)obj, spriteId);
+    obj_set_id((struct FieldObj *)obj, spriteId);
     obj->unk35A |= 4;
 }
 
@@ -244,7 +244,7 @@ void obj_set_state_flags(struct Obj *obj, u8 table_id)
     if ((u16)(kind - 5) <= 4) {
         obj_start_state(obj);
     } else if ((u16)(kind - 10) <= 2) {
-        obj_enter_stage3_unlink((struct UnitObj *)obj);
+        obj_enter_stage3_unlink((struct FieldObj *)obj);
     }
     ((struct Lo3Bits *)&obj->mode.byte)->lo3 = stage;
     ((struct Lo3Bits *)&obj->flags24)->lo3 = facing;
@@ -262,7 +262,7 @@ void obj_set_state_flags_alt(struct Obj *obj, u8 value)
     if ((u16)(kind - 5) <= 4) {
         obj_start_state(obj);
     } else if ((u16)(kind - 10) <= 2) {
-        obj_enter_stage3_unlink((struct UnitObj *)obj);
+        obj_enter_stage3_unlink((struct FieldObj *)obj);
     }
     ((struct Lo3Bits *)&obj->mode.byte)->lo3 = state;
     ((struct Lo3Bits *)&obj->flags24)->lo3 = dir;

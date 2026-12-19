@@ -396,7 +396,7 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
         set_slot_value(0x7D, -1);
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x0403218A);
+        resolve_contact_action(body_a, partner, 0, 0, 0x0403218A);
         body_a->count++;
         partnerData = partner->part;
         if (partnerData->hp > 0 || (partnerData->unk111 & 2) != 0)
@@ -863,7 +863,7 @@ void hero_a_z_cross_link_fx(struct Actor *body)
     {
         heroA->body.cc.bits.low = 0;
         heroA->body.scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x0403228A);
+        resolve_contact_action(a, target, 0, 0, 0x0403228A);
         a->count++;
         if (target->part->hp > 0 || (target->part->unk111 & HERO_DATA_FLAG_SURVIVES))
         {
@@ -1301,7 +1301,7 @@ void hero_a_link_partner_fx(struct Actor *body)
         set_slot_value(0x7E, -1);
         heroA->body.cc.bits.low = 0;
         a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x0403238A);
+        resolve_contact_action(a, target, 0, 0, 0x0403238A);
         a->count = a->count + 1;
         if (target->part->hp > 0 || (target->part->unk111 & HERO_DATA_FLAG_SURVIVES) != 0)
         {
@@ -1601,7 +1601,7 @@ void hero_a_link_partner_anim(struct Actor *owner)
     ((struct HeroFlag111Bits *)&target->part->unk111)->bit1 = 1;
     heroA->body.cc.bits.low = 0;
     a->scale = 0x100;
-    resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)target, 0, 0, 0x0403248A);
+    resolve_contact_action(a, target, 0, 0, 0x0403248A);
     a->count = a->count + 1;
     if (target->part->hp > 0 || (target->part->unk111 & HERO_DATA_FLAG_SURVIVES) != 0)
     {
@@ -1696,7 +1696,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
         body_set_pose(2, bodyA, -8, -0x24);
         bodyA->cc.bits.low = 0;
         bodyA->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)bodyA, (struct PartnerObj *)partner, 0, 0, 0x0403248A);
+        resolve_contact_action(bodyA, partner, 0, 0, 0x0403248A);
         bodyA->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -2377,7 +2377,7 @@ void hero_a_join_partner_next(struct Actor *joined)
         joined->part->unk111 = flags | 8;
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
+        resolve_contact_action(body_a, joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
         body_a->count++;
         if (joined->part->hp > 0 || (joined->part->unk111 & 2) != 0)
         {

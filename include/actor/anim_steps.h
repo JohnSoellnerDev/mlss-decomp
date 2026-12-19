@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Actor jump, fall and pose-animation steps for owner-moved objects and timed motions. */
 
@@ -77,7 +75,7 @@ void obj_anim3_timer24_then_next(struct Actor *obj);
 void obj_list_setup_anim7(struct Actor *obj);
 u32 obj_cb_lookup_link_slot(struct Actor *obj, u32 a, u32 b);
 u32 part_lookup_clear_81(struct Actor *obj, u32 a, u32 b);
-u32 part_unlink_clear_81(struct Actor *obj, struct PartnerObj *a, u32 b);
+u32 part_unlink_clear_81(struct Actor *obj, struct Actor *a, u32 b);
 void obj_begin_part_to_owner_x52(struct Actor *obj);
 void obj_settle_step_roll_bounces(struct Actor *obj);
 void obj_settle_wait_bounce(struct Actor *obj);
@@ -120,7 +118,7 @@ void move_states_obj_move_toward_target(struct Actor *obj);
 void obj_pose_active_attach_unlink(struct Actor *obj);
 void obj_wait_index_then_release_move(struct Actor *obj);
 void obj_wait_index_go_idle(struct Actor *obj);
-u32 obj_unlink_part(struct Actor *obj, struct PartnerObj *partner, u32 mode);
+u32 obj_unlink_part(struct Actor *obj, struct Actor *partner, u32 mode);
 void obj_pose_active_release_move(struct Actor *obj);
 void actor_return_to_base_steps(struct Actor *obj);
 u32 sprite_state_chain_c(struct Actor *obj);

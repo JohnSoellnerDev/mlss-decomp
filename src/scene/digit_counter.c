@@ -55,7 +55,7 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
         (*digit)->y = 0x10;
     }
 
-    obj_update_digits((struct TransObj *)obj);
+    obj_update_digits((struct TransSlotObj *)obj);
     return obj;
 }
 
@@ -98,13 +98,13 @@ blink:
         obj->unk34 = 0;
         obj->unk30 = 0;
         obj->unk20 = 0;
-        obj_update_digits((struct TransObj *)obj);
+        obj_update_digits((struct TransSlotObj *)obj);
     } else {
         obj->unk34 -= 1;
         if ((s32)obj->unk34 < 0) {
             obj->unk30 = 0xA - obj->unk30;
             obj->unk34 = 5;
-            obj_update_digits((struct TransObj *)obj);
+            obj_update_digits((struct TransSlotObj *)obj);
         }
         obj->unk2C += 1;
     }

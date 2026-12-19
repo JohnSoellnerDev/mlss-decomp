@@ -580,7 +580,7 @@ void actor_start_entry(struct Actor *obj)
 // left. Returns 0.
 u32 actor_link_owner_scroll(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = (void (*)(struct Actor *))actor_scroll_out_left;
     return 0;
 }
@@ -778,7 +778,7 @@ void actor_link_partners_jump(struct Actor *obj)
     {
         if (obj->dx == 0)
         {
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+            partner_link_update(obj, obj->owner, 0xFF);
         }
         else
         {
@@ -787,9 +787,9 @@ void actor_link_partners_jump(struct Actor *obj)
             struct Actor *heroB = (struct Actor *)((u8 *)world->cand74 + 8);
 
             if (heroA->part->hp != 0)
-                partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroA, 0xFF);
+                partner_link_update(obj, heroA, 0xFF);
             if (heroB->part->hp != 0)
-                partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)heroB, 0xFF);
+                partner_link_update(obj, heroB, 0xFF);
         }
         if (obj->dx == 0)
             effect_spawn_at(0x1C8A, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);

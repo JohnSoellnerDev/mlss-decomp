@@ -35,7 +35,7 @@ void pair_sub_load_record(struct Room *owner, struct PairSub *unit)
     u8 recB = ((struct PairSprite *)unit->sprite)->unk23;
     u32 entry = step & 0x7F;
     u16 id = gPairUnitSpriteTable[entry + ((unit->field359 >> 5) << 1)];
-    obj_set_id((struct UnitObj *)unit, id);
+    obj_set_id((struct FieldObj *)unit, id);
     obj_load_record((struct Sprite *)unit->sprite, recA, recB, NULL, 0);
     ((struct PairSprite *)unit->sprite)->half6 = gPairUnitSpriteTable[(entry + ((unit->field359 >> 5) << 1)) + 1];
     if (last != 0)
@@ -64,7 +64,7 @@ void setup_sub_unit(struct Room *obj, struct PairSub *brother)
     brother->field23B = 0;
     ((struct Bits352 *)&brother->mode352)->bit6 = 0;
     ((struct StateLo3 *)&brother->stateBits214)->lo3 = 4;
-    obj_set_id((struct UnitObj *)brother, 0x1044);
+    obj_set_id((struct FieldObj *)brother, 0x1044);
     ((struct PairSprite *)brother->sprite)->flags12.bits.mode = 1;
     set_slot_value(0x38, -1);
 }
@@ -147,14 +147,14 @@ void setup_unit_move(struct Room *obj, struct PairSub *unit)
         ((struct Flag351Bits *)&unit->partner->flags351)->b6 = 1;
         unit->partner->field23B = 0;
     }
-    obj_set_id((struct UnitObj *)unit, 0x1002);
+    obj_set_id((struct FieldObj *)unit, 0x1002);
     motion_obj_set_move_target((struct FieldObj *)unit, 0x18, 0x75, obj->move100);
     table = (struct SubTable338 *)unit->routines;
     self = (u8 *)unit + table->off38;
     method = table->func3C;
     method(self, 1);
     unit->field23B = 0;
-    obj_setup_aux_1045((struct UnitObj *)unit);
+    obj_setup_aux_1045((struct FieldObj *)unit);
     ((struct PairCtl *)unit->attached36C)->frame20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1); /* plays sound 0x46 */
 }
@@ -189,7 +189,7 @@ void setup_pair_move_58(struct Room *obj)
         a->field23B = zero;
         b->field23B = zero;
     }
-    obj_set_id((struct UnitObj *)obj->subA, 0x1002);
+    obj_set_id((struct FieldObj *)obj->subA, 0x1002);
     motion_obj_set_move_target((struct FieldObj *)obj->subA, 0x18, 0x75, obj->move100);
     {
         struct SubTable338 *table = (struct SubTable338 *)obj->subA->routines;
@@ -198,7 +198,7 @@ void setup_pair_move_58(struct Room *obj)
         method(self, 1);
     }
     *(u32 *)&obj->flags208 &= 0xFFFE7FFF;
-    obj_setup_aux_1045((struct UnitObj *)obj->subA);
+    obj_setup_aux_1045((struct FieldObj *)obj->subA);
     ((struct PairCtl *)obj->subA->attached36C)->frame20 = obj->flagsFB >> 3;
     set_slot_value(0x46, -1);
 }
@@ -219,7 +219,7 @@ void init_sub_unit_table(struct Room *obj, struct PairSub *unit)
     ((struct Flag351Bits *)&unit->flags351)->b6 = 1;
     unit->field23B = 0;
     ((struct StateLo3 *)&unit->stateBits214)->lo3 = 4;
-    obj_set_id((struct UnitObj *)unit, 0x1030);
+    obj_set_id((struct FieldObj *)unit, 0x1030);
     sprite = (struct PairSprite *)unit->sprite;
     frame = obj->flagsFB >> 3;
     sprite->prio20 = frame;
@@ -249,7 +249,7 @@ void release_unit(struct Room *obj, struct PairSub *unit)
         id = 0x1001;
     else
         id = 0x1002;
-    obj_set_id((struct UnitObj *)unit, id);
+    obj_set_id((struct FieldObj *)unit, id);
     sprite = (struct PairSprite *)unit->sprite;
     sprite->half6 = 0x100; /* scale 1.0 */
     sprite->half4 = 0x100;

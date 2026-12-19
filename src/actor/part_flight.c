@@ -920,7 +920,7 @@ void part_update_nodes(struct Part *obj)
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA0 == 0)
     {
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
         obj->limA0 = 1;
     }
     cand = (struct Part *)active_candidate((struct Rec *)partner->owner);
@@ -932,7 +932,7 @@ void part_update_nodes(struct Part *obj)
         dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF && obj->limA4 == 0)
         {
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update((struct Actor *)obj, (struct Actor *)partner, 0xFF);
             obj->limA4 = 1;
         }
     }

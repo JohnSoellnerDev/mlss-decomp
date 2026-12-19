@@ -368,7 +368,7 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)target, 0, 0, 0x0803008B);
+        resolve_contact_action(body_a, target, 0, 0, 0x0803008B);
         body_a->count = body_a->count + 1;
         /* still has hp, or can't be defeated */
         if (target->part->hp > 0 || (target->part->unk111 & 2) != 0)
@@ -966,7 +966,7 @@ void hero_a_active_link_place_finish(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x0403018B);
+        resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
         body_a->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -1297,7 +1297,7 @@ void hero_a_active_link_place_finish_alt(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x0403018B);
+        resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
         body_a->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -1479,7 +1479,7 @@ static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
 {
     a->cc.bits.low = 0;
     a->scale = 0x100;
-    return resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)partner, 0, 0, cb);
+    return resolve_contact_action(a, partner, 0, 0, cb);
 }
 
 /* Hero A steps through the timing window: frames and poses change at the window marks,
@@ -2211,7 +2211,7 @@ after_zero:
         set_slot_value(0x63, -1);
         hero_a->cc.bits.low = 0;
         hero_a->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)hero_a, (struct PartnerObj *)partner, 0, 0, 0x0403048B);
+        resolve_contact_action(hero_a, partner, 0, 0, 0x0403048B);
         hero_a->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -2474,7 +2474,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
   }
   body_a->cc.bits.low = 0;
   body_a->scale = 0x100;
-  resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x0403058B);
+  resolve_contact_action(body_a, partner, 0, 0, 0x0403058B);
   body_a->count++;
   data = partner->part;
   if ((data->hp > 0) || ((data->unk111 & 2) != 0))
@@ -3160,7 +3160,7 @@ after_zero:
     {
         a_body->cc.bits.low = 0;
         a_body->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)a_body, (struct PartnerObj *)partner, 0, 0, 0x0403048B);
+        resolve_contact_action(a_body, partner, 0, 0, 0x0403048B);
         a_body->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {

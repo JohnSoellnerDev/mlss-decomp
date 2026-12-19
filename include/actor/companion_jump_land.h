@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Companion jump and landing: the parts' hops toward the partner, their contact effects and group motion. */
 
@@ -47,7 +45,7 @@ void step_and_detach_child(struct Actor *body);
 void remove_when_group_idle(struct Actor *body);
 void step_then_remove_if_flagged(struct Actor *body);
 s32 slot_effect_then_detach(struct Actor *body, struct Actor *other);
-s32 link_partner_effect_remove(struct Actor *body, struct PartnerObj *partner, u32 mode);
+s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, u32 mode);
 void anim7_when_shown(struct Actor *body);
 s32 enter_anim_by_sprite_key(struct Actor *body);
 void group_targets_then_step(struct Actor *body);

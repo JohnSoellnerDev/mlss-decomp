@@ -232,10 +232,12 @@ struct FieldObj
     u8 unk353;
     u8 unk354;
     u8 unk355;
-    u8 filler356[0x358 - 0x356];
+    u16 unk356;
     u8 unk358;
     u8 unk359;
-    u8 filler35A[0x362 - 0x35A];
+    u8 unk35A;
+    u8 unk35B;
+    u8 filler35C[0x362 - 0x35C];
     u16 unk362;
     u16 unk364;
     u8 filler366[0x368 - 0x366];

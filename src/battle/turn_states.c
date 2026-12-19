@@ -644,7 +644,7 @@ void state_wait_menu(struct StateOwner *owner)
     if ((((struct Battler *)battler)->status & 3) != 0 && (*(u8 *)(battler + 0x120) & 7) != 1)
     {
         battler += 8;
-        hero_random_offset((struct PartnerObj *)battler);
+        hero_random_offset((struct Actor *)battler);
         draw_obj_pose((struct Actor *)battler);
         owner->callback = (u32)state_obj_wait_then_select;
         return;

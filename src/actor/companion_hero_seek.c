@@ -358,7 +358,7 @@ void update_pair_link(struct Actor *body)
     step_motion_scaled(body);
     if (body->flags.byte & BODY_FLAG_PROGRESS_DONE)
     {
-        partner_link_update((struct PartnerObj *)partner, (struct PartnerObj *)body, 0xFF);
+        partner_link_update(partner, body, 0xFF);
         body->state = (void (*)(struct Actor *))clear_state;
     }
 }
@@ -749,7 +749,7 @@ void link_anim3_a(struct Actor *body)
 
     if (partner->baseZ == 0 && (partner->mode & 0x3E) == 2)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     if (((struct ActorSprite *)body->sprite)->flags & 0x8)
     {
@@ -768,7 +768,7 @@ void link_anim3_b(struct Actor *body)
 
     if (partner->baseZ == 0 && (partner->mode & 0x3E) == 2)
     {
-        partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+        partner_link_update(body, partner, 0xFF);
     }
     if (((struct ActorSprite *)body->sprite)->flags & 0x8)
     {
@@ -865,7 +865,7 @@ void fx_at_partner_link(struct Actor *body)
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
         if (partner->baseZ == 0 && (partner->mode & 0x3E) == 2)
         {
-            partner_link_update((struct PartnerObj *)body, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update(body, partner, 0xFF);
         }
         body->state = (void (*))start_anim3_c;
     }

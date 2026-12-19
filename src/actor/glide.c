@@ -871,7 +871,7 @@ s32 obj_query_contact_action1(struct Actor *obj, struct Actor *owner, s32 kind)
     {
         return result;
     }
-    resolve_contact_action((struct PartnerObj *)owner, (struct PartnerObj *)obj, obj->posX / 0x100, obj->posZ / 0x100,
+    resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                            owner->part->slot != -1 ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;

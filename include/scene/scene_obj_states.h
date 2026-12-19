@@ -3,30 +3,27 @@
 
 #include "global.h"
 
-struct ActionObj;
-struct Actor;
-struct Actor;
 struct Actor;
 
 /* Scene object state handlers: node chains, waves and orbits, placement on owners, and thrown-object flights. */
 
-void obj_spawn_part_chain(struct ActionObj *obj);
-void obj_layout_node_chain(struct ActionObj *obj);
-void obj_place_at_owner_target(struct ActionObj *obj);
-void obj_anim_6_or_9_unless_held(struct ActionObj *obj);
-u32 obj_choose_state_by_stored_x(struct ActionObj *obj);
+void obj_spawn_part_chain(struct Actor *obj);
+void obj_layout_node_chain(struct Actor *obj);
+void obj_place_at_owner_target(struct Actor *obj);
+void obj_anim_6_or_9_unless_held(struct Actor *obj);
+u32 obj_choose_state_by_stored_x(struct Actor *obj);
 u32 callback_return_1(void);
-void obj_motion_then_place_part(struct ActionObj *obj);
-void obj_anim_11_or_12(struct ActionObj *obj);
-void obj_stop_anim_if_active(struct ActionObj *obj);
-void obj_anim_15_or_16(struct ActionObj *obj);
-void obj_place_at_scene_offset(struct ActionObj *obj);
-void obj_anim_10_or_11_if_active(struct ActionObj *obj);
-void obj_anim_4_or_7_if_active(struct ActionObj *obj);
-void node_chain_obj_release_when_idle(struct ActionObj *obj);
-void obj_place_at_slot_offset(struct ActionObj *obj);
-void obj_wait_motion_then_flags(struct ActionObj *obj);
-void obj_wave_step_a(struct ActionObj *obj);
+void obj_motion_then_place_part(struct Actor *obj);
+void obj_anim_11_or_12(struct Actor *obj);
+void obj_stop_anim_if_active(struct Actor *obj);
+void obj_anim_15_or_16(struct Actor *obj);
+void obj_place_at_scene_offset(struct Actor *obj);
+void obj_anim_10_or_11_if_active(struct Actor *obj);
+void obj_anim_4_or_7_if_active(struct Actor *obj);
+void node_chain_obj_release_when_idle(struct Actor *obj);
+void obj_place_at_slot_offset(struct Actor *obj);
+void obj_wait_motion_then_flags(struct Actor *obj);
+void obj_wave_step_a(struct Actor *obj);
 void obj_wave_step_b(struct Actor *obj);
 void obj_update_orbit_pos(struct Actor *obj);
 void obj_countdown_then_place(struct Actor *obj);

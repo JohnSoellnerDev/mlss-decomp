@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Hero B's last hit and knock-back of an actor, and the owner-moved object's jump, move and spawn steps. */
 
@@ -19,7 +17,7 @@ u32 part_step_obj_start_move_b(struct Actor *obj);
 void obj_start_move_b(struct Actor *obj);
 void obj_spawn_part(struct Actor *obj);
 u32 obj_lookup_slot(struct Actor *obj, u32 a, u32 b);
-u32 obj_lookup_part(struct Actor *obj, struct PartnerObj *partner, u32 mode);
+u32 obj_lookup_part(struct Actor *obj, struct Actor *partner, u32 mode);
 void obj_spawn_child_a(struct Actor *obj);
 void obj_retarget_a(struct Actor *obj);
 void obj_handoff_b(struct Actor *obj);

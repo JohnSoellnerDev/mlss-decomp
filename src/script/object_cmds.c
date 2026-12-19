@@ -280,11 +280,11 @@ u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block)
             bit4 = pairFlags & bit4;
             if (bit4 != 0)
             {
-                swap_sub_pair((struct SceneObj *)owner->room, block[1]);
+                swap_sub_pair(owner->room, block[1]);
             }
             else
             {
-                start_sub_pair_step((struct SceneObj *)owner->room, block[1]);
+                start_sub_pair_step(owner->room, block[1]);
             }
         }
         stored = block[0];

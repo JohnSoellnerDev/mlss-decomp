@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct FieldObj;
-struct UnitObj;
 
 /* Field object flag, id and move-parameter setters, sprite entry allocation, link fields and constructor defaults. */
 
@@ -59,19 +58,19 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs);
 void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table);
 void obj_copy_sprite_attrs(struct FieldObj *obj);
 void obj_sub_frame_update(struct FieldObj *obj, u8 force);
-void obj_set_id(struct UnitObj *obj, u16 spriteId);
-void flags_obj_update_stage(struct UnitObj *obj, u8 switchStage);
-void obj_enter_stage4(struct UnitObj *obj);
-void obj_update_stage3_id(struct UnitObj *obj);
-void obj_enter_stage4_slot(struct UnitObj *obj, u8 flag);
-void obj_enter_stage4_aux(struct UnitObj *obj);
-void obj_enter_stage3_unlink(struct UnitObj *obj);
-void obj_setup_aux_sprite(struct UnitObj *obj, u32 offsetSet);
-void obj_setup_aux_1045(struct UnitObj *obj);
-void obj_setup_aux_1054(struct UnitObj *obj);
-void obj_setup_aux_8004(struct UnitObj *obj);
-void attach_sprite_setup(struct UnitObj *obj);
-void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim);
-void obj_set_slot_value(struct UnitObj *unit, u32 value);
+void obj_set_id(struct FieldObj *obj, u16 spriteId);
+void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage);
+void obj_enter_stage4(struct FieldObj *obj);
+void obj_update_stage3_id(struct FieldObj *obj);
+void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag);
+void obj_enter_stage4_aux(struct FieldObj *obj);
+void obj_enter_stage3_unlink(struct FieldObj *obj);
+void obj_setup_aux_sprite(struct FieldObj *obj, u32 offsetSet);
+void obj_setup_aux_1045(struct FieldObj *obj);
+void obj_setup_aux_1054(struct FieldObj *obj);
+void obj_setup_aux_8004(struct FieldObj *obj);
+void attach_sprite_setup(struct FieldObj *obj);
+void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim);
+void obj_set_slot_value(struct FieldObj *unit, u32 value);
 
 #endif /* GUARD_FIELD_OBJ_FLAGS_H */

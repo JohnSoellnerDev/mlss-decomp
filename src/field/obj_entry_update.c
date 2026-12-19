@@ -442,7 +442,7 @@ void obj_update_entry(u8 *task)
                 saved = *(u32 *)(sub + 0x18);
                 *(u32 *)(sub + 0x18) = 0;
             }
-            e = find_table_entry((struct UnitObj *)sub, (u8 *)(*(u32 *)(obj + 0xD8)));
+            e = find_table_entry((struct FieldObj *)sub, (u8 *)(*(u32 *)(obj + 0xD8)));
             if (obj[0x20A] & 8)
                 *(u32 *)(sub + 0x18) = saved;
             if (e == NULL)
@@ -453,7 +453,7 @@ void obj_update_entry(u8 *task)
             }
             type = e[6] & 3;
             hi = e[4] >> 7;
-            if (type > 1 && !obj_test_mode((struct Obj *)obj, i))
+            if (type > 1 && !obj_test_mode((struct Room *)obj, i))
                 goto clear;
             if (hi != 1 && *(s8 *)(sub + 0x344) == *(s8 *)(sub + 0x345)
                 && (*(u8 **)(obj + 0xE8) == e || *(u8 **)(obj + 0xEC) == e))
@@ -512,7 +512,7 @@ void obj_update_entry(u8 *task)
                                 || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
                         || (ent[0x20C] & 0xE) == 2
                         || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                            && obj_test_mode((struct Obj *)obj, i))))
+                            && obj_test_mode((struct Room *)obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;
@@ -528,7 +528,7 @@ void obj_update_entry(u8 *task)
                                 || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
                         || (ent[0x20C] & 0xE) == 2
                         || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
-                            && obj_test_mode((struct Obj *)obj, i))))
+                            && obj_test_mode((struct Room *)obj, i))))
                 {
                     apply_anim_state(obj, unit, ent);
                     i = 2;

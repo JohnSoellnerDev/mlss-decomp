@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/world.h"
-#include "struct/action_obj.h"
+#include "struct/actor.h"
 #include "struct/action_part.h"
 #include "struct/actor_part.h"
 #include "struct/anim_obj.h"
@@ -68,43 +68,6 @@ struct ObjAux
     u16 unkC;
 };
 
-struct PartnerObj
-{
-    u8 filler0[0x10];
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 filler1C[0x28 - 0x1C];
-    struct PartnerState *unk28;
-    u8 filler2C[4];
-    void *unk30;
-    u8 filler34[0x4C - 0x34];
-    void *unk4C;
-    u8 filler50[4];
-    void *unk54;
-    void (*unk58)(void *, void *, u32);
-    u8 filler5C[0x6C - 0x5C];
-    struct ObjAux *unk6C;
-    u8 filler70[0x76 - 0x70];
-    u8 unk76;
-    u8 unk77;
-    u8 filler78[0xB2 - 0x78];
-    u16 unkB2;
-    struct PartnerObj *unkB4;
-    u16 unkB8;
-    u16 unkBA;
-    u16 unkBC;
-    u16 unkBE;
-    u16 unkC0;
-    u8 unkC2;
-    u8 fillerC3[0xC8 - 0xC3];
-    u16 unkC8;
-    u16 unkCA;
-    u8 unkCC : 7;
-    u8 unkCC_7 : 1;
-};
-
-struct Actor;
 /* The same flags (gWorld byte 0x2C1) reached as a field of the world itself */
 struct WorldContact
 {
@@ -138,7 +101,7 @@ static inline s32 strength_8_8(struct PartnerState *p)
 
 /* Resolve a contact between partners, including any reward and the strength
    and position of the resulting effect. */
-s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, s32 a2, s32 a3, s32 flags)
+s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s32 a3, s32 flags)
 {
     struct BounceFields
     {
@@ -159,7 +122,7 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     s32 effect;
     s32 mode;
     s32 roll;
-    struct PartnerObj *own;
+    struct Actor *own;
     void *data;
     s32 code;
     s32 val;
@@ -170,8 +133,8 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     s32 z;
     s32 factor;
 
-    aPart = actor->unk28;
-    tPart = target->unk28;
+    aPart = (struct PartnerState *)actor->part;
+    tPart = (struct PartnerState *)target->part;
     gWorld->flags2C1.bits.running = 0;
     if ((tPart->unk7E & 6) != 2 && (tPart->unk7E & 6) != 4)
     {
@@ -179,7 +142,7 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     }
     if (*(u32 *)((u8 *)target + 8) == 0)
     {
-        target = (struct PartnerObj *)((u8 *)target->unk28 + 8);
+        target = (struct Actor *)((u8 *)target->part + 8);
     }
     gWorld->flags2C1.bits.stage = ((u32)flags >> 19) & 1;
     power = -1;
@@ -187,14 +150,14 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     effect = 0;
     if ((((u8 *)target)[0x76] & 6) == 4)
     {
-        struct ObjAux *link = target->unk6C;
+        struct ObjAux *link = (struct ObjAux *)target->anim;
 
         if (link != 0 && (flags & 6) == 0 && (((u8 *)link)[9] & 0x80) == 0)
         {
             return 2;
         }
     }
-    own = (struct PartnerObj *)((u8 *)tPart + 8);
+    own = (struct Actor *)((u8 *)tPart + 8);
     if (own != target || (tPart->unk7E & 6) != 4)
     {
         goto strength;
@@ -218,12 +181,12 @@ s32 resolve_contact_action(struct PartnerObj *actor, struct PartnerObj *target, 
     }
     if ((flags & 6) == 0)
     {
-        if (actor->unk28->unk12B == 2 || (flags & 0x10000) != 0)
+        if (((struct PartnerState *)actor->part)->unk12B == 2 || (flags & 0x10000) != 0)
         {
             goto l_e5fc;
         }
-        apply_partner_effect(target, actor, rand_below(3, mt19937_next()) + 1, 2, actor->unk10 / 256,
-                             actor->unk18 / 256, flags & 0x10000);
+        apply_partner_effect(target, actor, rand_below(3, mt19937_next()) + 1, 2, actor->posX / 256,
+                             actor->posZ / 256, flags & 0x10000);
     }
     goto l_e604;
 
@@ -249,9 +212,9 @@ l_e604:
 l_e62a:
     if ((flags & 0x40000) != 0)
     {
-        target->unk4C = (void *)candidates_countdown_then_state;
+        target->state = (void (*)(struct Actor *))candidates_countdown_then_state;
     }
-    body_set_pose(6, (struct Actor *)actor, -0x20, -0x18);
+    body_set_pose(6, actor, -0x20, -0x18);
     if (((flags >> 8) & 0xF) == 1)
     {
         ((struct BounceFields *)target)->bounce = 5;
@@ -311,18 +274,18 @@ strength:
     switch (flags & 0x3F00000)
     {
     case 0x2000000:
-        if ((target->unk28->rewardFlags & 0x180) == 0)
+        if ((((struct PartnerState *)target->part)->rewardFlags & 0x180) == 0)
         {
             struct ActionDrops *drops = data;
 
             if (drops->weight0 <= (s32)rand_below(drops->weight0 + drops->weight1, mt19937_next()))
             {
-                target->unk28->rewardFlags = (target->unk28->rewardFlags & ~0x180) | 0x100;
+                ((struct PartnerState *)target->part)->rewardFlags = (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x100;
                 apply_slot_reward(drops->item0, 1);
             }
             else
             {
-                target->unk28->rewardFlags = (target->unk28->rewardFlags & ~0x180) | 0x80;
+                ((struct PartnerState *)target->part)->rewardFlags = (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x80;
                 apply_slot_reward(drops->item1, 1);
             }
         }
@@ -460,7 +423,7 @@ strength:
         }
     }
 
-    factor = action_factor((struct ActionObj *)actor, (struct ActionObj *)target, flags);
+    factor = action_factor(actor, target, flags);
     {
         s32 t = factor * scale;
 
@@ -483,12 +446,12 @@ strength:
 l_e9ea:
     if ((flags & 0x4000000) != 0)
     {
-        x = target->unk10 / 256 + (s8)((u8 *)target)[0xC3];
-        z = target->unk18 / 256 + (s8)((u8 *)target)[0xC5];
+        x = target->posX / 256 + (s8)((u8 *)target)[0xC3];
+        z = target->posZ / 256 + (s8)((u8 *)target)[0xC5];
     }
     else
     {
-        x = target->unk10 / 256 + (s8)((u8 *)target)[0xC3];
+        x = target->posX / 256 + (s8)((u8 *)target)[0xC3];
         z = 0;
     }
     apply_partner_effect(actor, target, power, effect, x, z, mode);
@@ -499,13 +462,13 @@ l_e9ea:
         if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2)
             || (kind == 6 && (flags &= 6) == 4))
         {
-            ((struct WorldContact *)gWorld)->unk2D6 = target->unkBA;
+            ((struct WorldContact *)gWorld)->unk2D6 = target->damage;
         }
     }
 
     if ((tPart->unk111 & 2) == 0 && tPart->unkF6 == 0)
     {
-        obj_stop((struct Actor *)own);
+        obj_stop(own);
         tPart->unk11E = 0;
         return -1;
     }
@@ -518,7 +481,7 @@ l_e9ea:
 // partner +0xB2 by 0x400). Afterwards a partner whose +0xF6 is 0 (and bit 1 of +0x111 clear) is
 // stopped; otherwise obj's aux flag 0x80 copies +0x54 to +0x4C, partner's +0x30 object is released
 // and partner's +0x58 callback runs. Always returns 1.
-u32 partner_link_update(struct PartnerObj *obj, struct PartnerObj *partner, u32 mode)
+u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
 {
     s32 amount;
     s32 t;
@@ -529,7 +492,7 @@ u32 partner_link_update(struct PartnerObj *obj, struct PartnerObj *partner, u32 
     s32 resist;
     s32 resistScale;
 
-    switch (partner->unk28->unk7E & 6)
+    switch (((struct PartnerState *)partner->part)->unk7E & 6)
     {
     case 2:
     case 4:
@@ -537,10 +500,10 @@ u32 partner_link_update(struct PartnerObj *obj, struct PartnerObj *partner, u32 
     default:
         return 1;
     }
-    power = obj->unk6C->unkC;
-    powerScale = obj->unk28->unk10A;
-    resist = partner->unk28->unk104;
-    resistScale = partner->unk28->unk10C;
+    power = ((struct ObjAux *)obj->anim)->unkC;
+    powerScale = ((struct PartnerState *)obj->part)->unk10A;
+    resist = ((struct PartnerState *)partner->part)->unk104;
+    resistScale = ((struct PartnerState *)partner->part)->unk10C;
     amount = power * 0x66;
     amount = (amount * powerScale) / 0x100;
     t = resist * 0x33;
@@ -554,41 +517,47 @@ u32 partner_link_update(struct PartnerObj *obj, struct PartnerObj *partner, u32 
     effect = 0;
     if (mode == 2)
     {
-        partner->unkB2 = effect;
+        partner->dh = effect;
     }
     else if (mode == 1)
     {
-        partner->unkB2 = effect;
+        partner->dh = effect;
         effect = 1;
     }
     else if (mode == 3)
     {
-        partner->unkB2 += 0x400;
+        partner->dh += 0x400;
         effect = 2;
     }
     else
     {
-        partner->unkB2 = effect;
+        partner->dh = effect;
     }
-    apply_partner_effect(obj, partner, amount, effect, partner->unk10 / 0x100, partner->unk18 / 0x100, 0);
-    if ((partner->unk28->unk111 & 2) == 0)
+    apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
+    if ((((struct PartnerState *)partner->part)->unk111 & 2) == 0)
     {
-        remaining = partner->unk28->unkF6;
+        remaining = ((struct PartnerState *)partner->part)->unkF6;
         if (remaining == 0)
         {
-            obj_stop((struct Actor *)partner);
-            partner->unk28->unk11E = remaining;
+            obj_stop(partner);
+            ((struct PartnerState *)partner->part)->unk11E = remaining;
             return 1;
         }
     }
-    if (obj->unk6C != 0 && (obj->unk6C->unk8 & 0x80) != 0 && obj->unk54 != 0)
-        obj->unk4C = obj->unk54;
-    if (partner->unk30 != 0)
-        obj_release(partner->unk30);
-    if (partner->unk58 != 0)
-        partner->unk58(partner, obj, 0);
+    if (obj->anim != 0 && (((struct ObjAux *)obj->anim)->unk8 & 0x80) != 0 && obj->handler54 != 0)
+        obj->state = obj->handler54;
+    if (partner->child != 0)
+        obj_release(partner->child);
+    if (partner->handlers[0] != 0)
+        ((void (*)(void *, void *, u32))partner->handlers[0])(partner, obj, 0);
     return 1;
 }
+
+struct ActorUnkBE
+{
+    u8 filler0[0xBE];
+    u16 unkBE;
+};
 
 /*
  * Takes a random step off the partner's remaining count (unkF6, clamped at zero): 2-6 when
@@ -597,9 +566,9 @@ u32 partner_link_update(struct PartnerObj *obj, struct PartnerObj *partner, u32 
  * from its position. A negative unkEC takes the figure path: it sets the sprite code, sets the
  * world's figure mode once the count is used up, and plays a sound.
  */
-u32 hero_random_offset(struct PartnerObj *obj)
+u32 hero_random_offset(struct Actor *obj)
 {
-    struct PartnerState *state = obj->unk28;
+    struct PartnerState *state = (struct PartnerState *)obj->part;
     s32 amount;
     s32 remaining;
 
@@ -618,18 +587,18 @@ u32 hero_random_offset(struct PartnerObj *obj)
         remaining = state->unkF6;
         if (remaining == 0)
         {
-            obj_stop((struct Actor *)obj);
+            obj_stop(obj);
             state->unk11E = remaining;
         }
     }
-    obj->unkBA = amount;
+    obj->damage = amount;
     obj->unkC2 = 4;
-    obj->unkBC = obj->unk10 / 0x100 + (s8)obj->unk28->unkE4[4];
-    obj->unkBE = obj->unk14 / 0x100 + (s8)obj->unk28->unkE4[5];
-    obj->unkC0 = obj->unk18 / 0x100 + (s8)obj->unk28->unkE4[6];
+    obj->unkBC = obj->posX / 0x100 + (s8)((struct PartnerState *)obj->part)->unkE4[4];
+    ((struct ActorUnkBE *)obj)->unkBE = obj->posY / 0x100 + (s8)((struct PartnerState *)obj->part)->unkE4[5];
+    obj->unkC0 = obj->posZ / 0x100 + (s8)((struct PartnerState *)obj->part)->unkE4[6];
     if (state->unkEC < 0)
     {
-        obj->unkB8 = 0x2020;
+        obj->jumpInit = 0x2020;
         if (state->unkF6 == 0)
         {
             gWorld->figMode2C0.bits.mode = 1;
@@ -639,7 +608,7 @@ u32 hero_random_offset(struct PartnerObj *obj)
     }
     else
     {
-        obj->unkB8 = 0x193;
+        obj->jumpInit = 0x193;
     }
     return 1;
 }
@@ -669,80 +638,80 @@ static inline s32 party_gear_apply(s32 value, s32 sub)
 
 
 /* Apply one hit from attacker to target: scale the damage by the attacker's bonus, subtract it from the target's HP (negative amounts heal, capped at max HP), then play the hit animation and queue the hit's marker and sound codes. */
-void apply_partner_effect(struct PartnerObj *attacker, struct PartnerObj *target, s32 amount, s32 code_idx, s32 pos_x, s32 pos_z, s32 extra)
+void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amount, s32 code_idx, s32 pos_x, s32 pos_z, s32 extra)
 {
     struct PartnerState *attacker_stats;
     u16 *codes;
 
-    if (target->unk28 == NULL)
+    if (target->part == NULL)
     {
         gWorld->flags2C1.bits.running = 0;
         return;
     }
-    if (target->unk28->unkEC < 0)
+    if (((struct PartnerState *)target->part)->unkEC < 0)
     {
         gWorld->flags2C1.bits.running = 0;
-        attach_marker_to_part((struct ActionObj *)attacker, (struct ActionObj *)target, amount, code_idx, pos_x, pos_z, 0);
+        attach_marker_to_part(attacker, target, amount, code_idx, pos_x, pos_z, 0);
         return;
     }
     if (!gWorld->flags2C1.bits.running)
     {
-        attacker_stats = attacker->unk28;
+        attacker_stats = (struct PartnerState *)attacker->part;
         if (attacker_stats->unk124 != 0)
         {
             amount = amount * attacker_stats->unk124 / 0x100;
             attacker_stats->unk124 = 0;
         }
-        if (attacker->unk28->unk12B == 9)
+        if (((struct PartnerState *)attacker->part)->unk12B == 9)
             amount = (amount > 0) ? party_gear_apply(amount, 0) : party_gear_apply(amount, 1);
     }
     gWorld->flags2C1.bits.running = 0;
     if (gWorld->flags.byte & 1)
         amount *= 2;
-    ((struct Flags0B *)&target->unk76)->high = 1;
-    if (!(target->unk77 & 0x80))
+    ((struct Flags0B *)&target->mode)->high = 1;
+    if (!(target->flags77.byte & 0x80))
     {
-        if (target->unk28->unkF6 <= amount)
-            target->unk28->unkF6 = 0;
+        if (((struct PartnerState *)target->part)->unkF6 <= amount)
+            ((struct PartnerState *)target->part)->unkF6 = 0;
         else
-            target->unk28->unkF6 -= amount;
+            ((struct PartnerState *)target->part)->unkF6 -= amount;
         if (amount < 0)
         {
-            if (target->unk28->unkF6 > target->unk28->unkF8)
-                target->unk28->unkF6 = target->unk28->unkF8;
+            if (((struct PartnerState *)target->part)->unkF6 > ((struct PartnerState *)target->part)->unkF8)
+                ((struct PartnerState *)target->part)->unkF6 = ((struct PartnerState *)target->part)->unkF8;
             amount = -amount;
         }
         else if (attacker->unkC8 != 0)
         {
-            anim_dispatch((struct AnimObj *)target->unk28, attacker->unkC8, attacker->unkCC, attacker->unkCA);
+            anim_dispatch((struct AnimObj *)target->part, attacker->unkC8, attacker->cc.bits.low, attacker->scale);
         }
         attacker->unkC8 = 0;
-        attacker->unkCC = 0;
-        attacker->unkCA = 0;
+        attacker->cc.bits.low = 0;
+        attacker->scale = 0;
     }
     if (((struct ActorPart *)gWorld->active)->slot < 0)
     {
         set_cur_flags_both(0x20);
-        obj_task_attach_idx((struct TaskObj *)target->unk28);
+        obj_task_attach_idx((struct TaskObj *)target->part);
     }
     else
     {
         set_cur_flags_both(0x800);
-        obj_task_attach((struct TaskObj *)target->unk28);
+        obj_task_attach((struct TaskObj *)target->part);
     }
-    target->unkB4 = attacker;
-    if (attacker->unk6C != NULL)
+    target->attacker = attacker;
+    if (attacker->anim != NULL)
     {
-        codes = *(u16 **)attacker->unk6C;
+        codes = *(u16 **)attacker->anim;
         if (codes[0] != 0x193)
-            target->unkB8 = codes[code_idx];
+            target->jumpInit = codes[code_idx];
         else
-            target->unkB8 = codes[0];
+            target->jumpInit = codes[0];
     }
-    target->unkBA = amount;
+    target->damage = amount;
     target->unkC2 = extra;
     target->unkBC = pos_x;
-    target->unkBE = target->unk14 / 0x100;
+    ((struct ActorUnkBE *)target)->unkBE = target->posY / 0x100;
     target->unkC0 = pos_z;
 }
 
@@ -764,9 +733,9 @@ struct ActionHero
 /* Applies a marker's hit from obj to the part it touched: scales and subtracts the damage from the
    part's hp (knocking the hero out when it runs out), picks the marker's action code, and sets
    the hit's animation and flags. */
-void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 damage, s32 column, s32 arg5, s32 arg6, s32 arg7)
+void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, s32 column, s32 arg5, s32 arg6, s32 arg7)
 {
-    struct ActionPart *part = marker->part;
+    struct ActionPart *part = (struct ActionPart *)marker->part;
     struct ActionPart *obj_part;
     s32 kind;
     u16 **codes;
@@ -776,11 +745,11 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
         return;
     kind = part->kind;
     if (kind == -2)
-        ((struct MarkerFlagBits *)&obj->markerFlags)->bit4 = 1;
+        ((struct MarkerFlagBits *)&obj->flags77.byte)->bit4 = 1;
     if (kind == -1)
-        ((struct MarkerFlagBits *)&obj->markerFlags)->bit3 = 1;
-    ((struct MarkerFlagBits *)&marker->ownerFlags)->bit7 = 1;
-    obj_part = obj->part;
+        ((struct MarkerFlagBits *)&obj->flags77.byte)->bit3 = 1;
+    ((struct MarkerFlagBits *)&marker->mode)->bit7 = 1;
+    obj_part = (struct ActionPart *)obj->part;
     if (obj_part->damageScale != 0)
     {
         damage = damage * obj_part->damageScale / 0x100;
@@ -798,8 +767,8 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
     {
         part->hp -= damage;
     }
-    codes = obj->codes;
-    marker->actionCode = codes != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][**codes][column] : 0;
+    codes = (u16 **)obj->anim;
+    marker->jumpInit = codes != NULL ? gActionCodes[gWorld->flagsC.byte >> 7][**codes][column] : 0;
     if (codes != NULL && **codes != 0)
     {
         if (kind == -1)
@@ -815,18 +784,18 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
             set_slot_value(0x72, -1);
     }
     part_flags = part->flags11E;
-    if (part->hp != 0 && obj->animMode != 0 && (u8)anim_dispatch((struct AnimObj *)part, obj->animMode, obj->unkCC, obj->unkCA))
+    if (part->hp != 0 && obj->unkC8 != 0 && (u8)anim_dispatch((struct AnimObj *)part, obj->unkC8, obj->cc.bits.low, obj->scale))
     {
-        switch (obj->animMode)
+        switch (obj->unkC8)
         {
         case 1:
         case 2:
-            if ((part_flags & obj->animMode) == 0)
-                sprite_objects_obj_set_mode((struct Actor *)marker, obj->animMode);
+            if ((part_flags & obj->unkC8) == 0)
+                sprite_objects_obj_set_mode(marker, obj->unkC8);
             break;
         case 0x100:
         case 0x200:
-            sprite_objects_obj_set_mode((struct Actor *)marker, obj->animMode);
+            sprite_objects_obj_set_mode(marker, obj->unkC8);
             break;
         }
     }
@@ -839,7 +808,7 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
     marker->damage = damage;
     marker->unkC2 = arg7;
     marker->unkBC = arg5;
-    marker->unkBE = marker->posY / 0x100;
+    ((struct ActorUnkBE *)marker)->unkBE = marker->posY / 0x100;
     marker->unkC0 = arg6;
     gWorld->flags2C1.byte |= 1;
     set_cur_flags_both(0x10000);
@@ -847,13 +816,13 @@ void attach_marker_to_part(struct ActionObj *obj, struct ActionObj *marker, s32 
 
 /* Damage of a plain attack: attack minus defense (both 8.8-scaled), times mult (8.8), at least
    2.0 for mult above 0x99, 4.0 for mult above 0x1FF and always 1.0; returned in whole points. */
-static inline s32 plain_damage(struct ActionObj *obj, struct ActionObj *target, s32 mult)
+static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult)
 {
-    s32 attack = obj->part->attack;
+    s32 attack = ((struct ActionPart *)obj->part)->attack;
     s32 m = mult;
-    u16 attackScale = obj->part->attackScale;
-    s32 defense = target->part->defense;
-    u16 defenseScale = target->part->defenseScale;
+    u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+    s32 defense = ((struct ActionPart *)target->part)->defense;
+    u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
     s32 damage;
 
     damage = attack * 0x66;
@@ -870,15 +839,15 @@ static inline s32 plain_damage(struct ActionObj *obj, struct ActionObj *target, 
     return damage;
 }
 
-s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
+s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
 {
     s32 type;
     struct ActionPart *part;
 
-    if ((obj->ownerFlags & 6) != 2)
+    if ((obj->mode & 6) != 2)
         return 0;
     type = action & 0x18;
-    part = obj->part;
+    part = (struct ActionPart *)obj->part;
     if (type == 8)
     {
         switch (action & 0x7F)
@@ -886,10 +855,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 8:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -956,10 +925,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 0x28:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1026,10 +995,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 10:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1069,25 +1038,25 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
                 scale = 0x1A6;
                 break;
             case 4:
-                if (obj->unk24 == 0)
+                if ((s16)obj->count == 0)
                     scale = 0x180;
-                else if (obj->unk24 <= 2)
+                else if ((s16)obj->count <= 2)
                     scale = 0x66;
-                else if (obj->unk24 <= 4)
+                else if ((s16)obj->count <= 4)
                     scale = 0x33;
-                else if (obj->unk24 <= 6)
+                else if ((s16)obj->count <= 6)
                     scale = 0x19;
                 else
                     scale = 0xC;
                 break;
             case 5:
-                if (obj->unk24 == 0)
+                if ((s16)obj->count == 0)
                     scale = 0x200;
-                else if (obj->unk24 <= 2)
+                else if ((s16)obj->count <= 2)
                     scale = 0x99;
-                else if (obj->unk24 <= 4)
+                else if ((s16)obj->count <= 4)
                     scale = 0x4C;
-                else if (obj->unk24 <= 6)
+                else if ((s16)obj->count <= 6)
                     scale = 0x33;
                 else
                     scale = 0x19;
@@ -1105,10 +1074,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 12:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1145,13 +1114,13 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
                 scale = 0x40;
                 break;
             case 3:
-                scale = obj->variant * 0.1 * 256.0;
+                scale = obj->param9C * 0.1 * 256.0;
                 break;
             case 4:
-                scale = obj->variant * 0.25 * 256.0;
+                scale = obj->param9C * 0.25 * 256.0;
                 break;
             case 5:
-                scale = obj->variant * 0.45 * 256.0;
+                scale = obj->param9C * 0.45 * 256.0;
                 break;
             default:
                 scale = 0x100;
@@ -1166,10 +1135,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 9:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1243,10 +1212,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 11:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1286,19 +1255,19 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
                 scale = 0x200;
                 break;
             case 4:
-                if (obj->unk24 == 0)
+                if ((s16)obj->count == 0)
                     scale = 0x180;
                 else
                     scale = 7;
                 break;
             case 5:
-                if (obj->unk24 == 0)
+                if ((s16)obj->count == 0)
                     scale = 0x233;
-                else if (obj->unk24 <= 2)
+                else if ((s16)obj->count <= 2)
                     scale = 0x66;
-                else if (obj->unk24 <= 4)
+                else if ((s16)obj->count <= 4)
                     scale = 0x33;
-                else if (obj->unk24 <= 6)
+                else if ((s16)obj->count <= 6)
                     scale = 0x19;
                 else
                     scale = 0xC;
@@ -1316,10 +1285,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 0x2B:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1371,10 +1340,10 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
         case 13:
         {
             s32 kind = (action >> 8) & 0xF;
-            s32 attack = obj->part->attack;
-            u16 attackScale = obj->part->attackScale;
-            s32 defense = target->part->defense;
-            u16 defenseScale = target->part->defenseScale;
+            s32 attack = ((struct ActionPart *)obj->part)->attack;
+            u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
+            s32 defense = ((struct ActionPart *)target->part)->defense;
+            u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
             s32 scale;
@@ -1460,8 +1429,8 @@ s32 action_factor(struct ActionObj *obj, struct ActionObj *target, s32 action)
             mult = 0;
         attack = part->attack;
         attackScale = part->attackScale;
-        defense = target->part->defense;
-        defenseScale = target->part->defenseScale;
+        defense = ((struct ActionPart *)target->part)->defense;
+        defenseScale = ((struct ActionPart *)target->part)->defenseScale;
         damage = attack * 0x66;
         damage = damage * attackScale / 0x100;
         damage -= defenseScale * 0x33 * defense / 0x100;

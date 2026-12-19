@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown steps for their sets. */
 
@@ -25,7 +23,7 @@ void step_arc_move(struct Actor *obj);
 void reset_anim_if_active_a(struct Actor *obj);
 void step_countdown_then_select(struct Actor *obj);
 void reset_anim_if_active_b(struct Actor *obj);
-u32 link_place_and_remove(struct Actor *obj, struct PartnerObj *partner);
+u32 link_place_and_remove(struct Actor *obj, struct Actor *partner);
 void place_and_remove_when_index_zero(struct Actor *obj);
 void reset_anim_if_active_c(struct Actor *obj);
 u32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other);

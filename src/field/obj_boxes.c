@@ -11,7 +11,7 @@
 #include "field/obj_entry_update.h"
 #include "struct/slot_buf.h"
 #include "struct/flag7_byte.h"
-#include "struct/unit_obj.h"
+#include "struct/field_obj.h"
 #include "field/obj_boxes.h"
 
 struct Bits6Low
@@ -34,7 +34,7 @@ struct Lo4Hi2Byte
 
 extern u8 *gAttachedSpriteCodePtrTable[];
 
-/* UnitObj.flags20C: bit 0 set while the unit takes part in contacts, bit 5 when it pushes the
+/* FieldObj.flags20C: bit 0 set while the unit takes part in contacts, bit 5 when it pushes the
    units it runs into, bit 6 when they can push it. */
 struct PushBits
 {
@@ -45,7 +45,7 @@ struct PushBits
     u8 bit7 : 1;
 } __attribute__((packed));
 
-/* UnitObj.flags20D bits 0 and 1: pushed by and pushing the units of flags20E bits 3-5. */
+/* FieldObj.flags20D bits 0 and 1: pushed by and pushing the units of flags20E bits 3-5. */
 struct PushBits20D
 {
     u8 pushable : 1;
@@ -68,7 +68,7 @@ struct Pushable20D
     u32 rest : 7;
 } __attribute__((packed));
 
-/* UnitObj.flags24: bits 0-2 the facing, bits 3-6 the sides it was pushed from (1, 2, 4, 8). */
+/* FieldObj.flags24: bits 0-2 the facing, bits 3-6 the sides it was pushed from (1, 2, 4, 8). */
 struct SideBits24
 {
     u32 dir : 3;
@@ -76,7 +76,7 @@ struct SideBits24
     u32 hi1 : 1;
 } __attribute__((packed));
 
-/* UnitObj.flags25: bit 1 set when it touched another unit, bit 2 when that one was an object
+/* FieldObj.flags25: bit 1 set when it touched another unit, bit 2 when that one was an object
    with flags20E bits 3-5 set. */
 struct TouchBits25
 {
@@ -86,7 +86,7 @@ struct TouchBits25
     u8 rest : 5;
 } __attribute__((packed));
 
-/* UnitObj.flags24 read as a halfword: bits 7-8 how it touches the unit above or below it
+/* FieldObj.flags24 read as a halfword: bits 7-8 how it touches the unit above or below it
    (1: from below, 2: on top of it). */
 struct VertBits24
 {
@@ -97,9 +97,9 @@ struct VertBits24
 
 /* The bottom of the unit's box: unk14, moved by unk18 while that is above 0 (or below 0 while
    unk40 is too). */
-static inline s32 obj_box_bottom(struct UnitObj *obj)
+static inline s32 obj_box_bottom(struct FieldObj *obj)
 {
-    s32 z = obj->unk14;
+    s32 z = obj->posZ;
 
     if (obj->unk18 > 0 || (obj->unk18 < 0 && obj->unk40 < 0))
         z += obj->unk18;
@@ -111,7 +111,7 @@ static inline s32 obj_box_bottom(struct UnitObj *obj)
 struct ContactLink
 {
     u8 filler0[0x344];
-    struct UnitObj *next;
+    struct FieldObj *next;
 };
 
 
@@ -134,7 +134,7 @@ struct ZoneEntry
 
 extern const u16 gTableCornerMask;
 extern const u8 gTableDirClass[];
-void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count)
+void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 count)
 {
     s32 i;
 
@@ -144,76 +144,76 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
         return;
     for (i = 0; i < count; i++, list++)
     {
-        struct UnitObj *other = *list;
+        struct FieldObj *other = *list;
         s32 x;
         s32 halfW;
         s32 y;
 
-        if (obj->variant54 == other->variant54)
+        if (obj->unk54 == other->unk54)
             continue;
         if (other->flags216 & 0x20)
             continue;
         if ((*(u32 *)&other->flags20C & 0x02001000) != 0x02001000)
             continue;
-        x = obj->unk6;
-        halfW = obj->width282 >> 1;
-        if (x - halfW >= other->unk6 + (other->width282 >> 1))
+        x = obj->screenX;
+        halfW = obj->unk282 >> 1;
+        if (x - halfW >= other->screenX + (other->unk282 >> 1))
             continue;
-        if (x + halfW <= other->unk6 - (other->width282 >> 1))
+        if (x + halfW <= other->screenX - (other->unk282 >> 1))
             continue;
-        y = (s16)obj->sub->y;
-        if (y >= (s16)other->sub->y + other->depth283)
+        y = (s16)((struct Sprite *)obj->sub)->y;
+        if (y >= (s16)((struct Sprite *)other->sub)->y + other->unk283)
             continue;
-        if (y <= (s16)other->sub->y - other->depth283)
+        if (y <= (s16)((struct Sprite *)other->sub)->y - other->unk283)
             continue;
-        if ((obj->y / 0x100 >= other->y / 0x100
-             || obj->unk14 + obj->unk18 >= other->unk14 + other->unk18 + other->unk274)
-            && !(obj->flags352 & 0x40))
+        if ((obj->posY / 0x100 >= other->posY / 0x100
+             || obj->posZ + obj->unk18 >= other->posZ + other->unk18 + other->boxHeight)
+            && !(obj->unk352 & 0x40))
         {
-            if (y - 0x10 < (s16)other->sub->y && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio1)
-                obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio1;
-            if ((s16)obj->sub->y - obj->depth283 < (s16)other->sub->y - 0x10
-                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio0)
-                obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio0;
-            if ((s16)obj->sub->y - 0x10 > (s16)other->sub->y
-                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio1)
-                obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio1;
-            if ((s16)obj->sub->y < (s16)other->sub->y
-                && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio0)
-                obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio0;
-            if ((*(u32 *)&obj->bits214 & 0x1E000) == (*(u32 *)&other->bits214 & 0x1E000)
-                && obj->sub->unkE >= other->sub->unkE)
-                obj->sub->unkE = other->sub->unkE - 1;
+            if (y - 0x10 < (s16)((struct Sprite *)other->sub)->y && ((struct Sprite *)obj->sub)->unk1F.bits.prio1 > ((struct Sprite *)other->sub)->unk1F.bits.prio1)
+                ((struct Sprite *)obj->sub)->unk1F.bits.prio1 = ((struct Sprite *)other->sub)->unk1F.bits.prio1;
+            if ((s16)((struct Sprite *)obj->sub)->y - obj->unk283 < (s16)((struct Sprite *)other->sub)->y - 0x10
+                && ((struct Sprite *)obj->sub)->unk1F.bits.prio0 > ((struct Sprite *)other->sub)->unk1F.bits.prio0)
+                ((struct Sprite *)obj->sub)->unk1F.bits.prio0 = ((struct Sprite *)other->sub)->unk1F.bits.prio0;
+            if ((s16)((struct Sprite *)obj->sub)->y - 0x10 > (s16)((struct Sprite *)other->sub)->y
+                && ((struct Sprite *)obj->sub)->unk1F.bits.prio0 > ((struct Sprite *)other->sub)->unk1F.bits.prio1)
+                ((struct Sprite *)obj->sub)->unk1F.bits.prio0 = ((struct Sprite *)other->sub)->unk1F.bits.prio1;
+            if ((s16)((struct Sprite *)obj->sub)->y < (s16)((struct Sprite *)other->sub)->y
+                && ((struct Sprite *)obj->sub)->unk1F.bits.prio1 > ((struct Sprite *)other->sub)->unk1F.bits.prio0)
+                ((struct Sprite *)obj->sub)->unk1F.bits.prio1 = ((struct Sprite *)other->sub)->unk1F.bits.prio0;
+            if ((*(u32 *)&obj->state214 & 0x1E000) == (*(u32 *)&other->state214 & 0x1E000)
+                && ((struct Sprite *)obj->sub)->unkE >= ((struct Sprite *)other->sub)->unkE)
+                ((struct Sprite *)obj->sub)->unkE = ((struct Sprite *)other->sub)->unkE - 1;
         }
         else
         {
-            if ((s16)other->sub->y - 0x10 < (s16)obj->sub->y
-                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio1)
+            if ((s16)((struct Sprite *)other->sub)->y - 0x10 < (s16)((struct Sprite *)obj->sub)->y
+                && ((struct Sprite *)other->sub)->unk1F.bits.prio1 > ((struct Sprite *)obj->sub)->unk1F.bits.prio1)
             {
-                other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio1;
+                ((struct Sprite *)other->sub)->unk1F.bits.prio1 = ((struct Sprite *)obj->sub)->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->y - other->depth283 < (s16)obj->sub->y - 0x10
-                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio0)
+            if ((s16)((struct Sprite *)other->sub)->y - other->unk283 < (s16)((struct Sprite *)obj->sub)->y - 0x10
+                && ((struct Sprite *)other->sub)->unk1F.bits.prio0 > ((struct Sprite *)obj->sub)->unk1F.bits.prio0)
             {
-                other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio0;
+                ((struct Sprite *)other->sub)->unk1F.bits.prio0 = ((struct Sprite *)obj->sub)->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->y - 0x10 > (s16)obj->sub->y
-                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio1)
+            if ((s16)((struct Sprite *)other->sub)->y - 0x10 > (s16)((struct Sprite *)obj->sub)->y
+                && ((struct Sprite *)other->sub)->unk1F.bits.prio0 > ((struct Sprite *)obj->sub)->unk1F.bits.prio1)
             {
-                other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio1;
+                ((struct Sprite *)other->sub)->unk1F.bits.prio0 = ((struct Sprite *)obj->sub)->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)other->sub->y < (s16)obj->sub->y
-                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio0)
+            if ((s16)((struct Sprite *)other->sub)->y < (s16)((struct Sprite *)obj->sub)->y
+                && ((struct Sprite *)other->sub)->unk1F.bits.prio1 > ((struct Sprite *)obj->sub)->unk1F.bits.prio0)
             {
-                other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio0;
+                ((struct Sprite *)other->sub)->unk1F.bits.prio1 = ((struct Sprite *)obj->sub)->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((*(u32 *)&other->bits214 & 0x1E000) == (*(u32 *)&obj->bits214 & 0x1E000)
-                && other->sub->unkE >= obj->sub->unkE)
-                other->sub->unkE = obj->sub->unkE - 1;
+            if ((*(u32 *)&other->state214 & 0x1E000) == (*(u32 *)&obj->state214 & 0x1E000)
+                && ((struct Sprite *)other->sub)->unkE >= ((struct Sprite *)obj->sub)->unkE)
+                ((struct Sprite *)other->sub)->unkE = ((struct Sprite *)obj->sub)->unkE - 1;
         }
     }
 }
@@ -221,7 +221,7 @@ void sync_levels_with_list(struct UnitObj *obj, struct UnitObj **list, s32 count
 /* Finds the first hit box in boxTable (11-byte entries) that the unit obj
    stands inside, in pixels. Boxes whose flags & 3 is 0 widen by the unit's
    footprint (unitW, unitH). Returns the box, or 0 when the unit is in none. */
-u8 *find_table_entry(struct UnitObj *obj, u8 *boxTable)
+u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
 {
     s32 unitX;
     s32 unitY;
@@ -244,11 +244,11 @@ u8 *find_table_entry(struct UnitObj *obj, u8 *boxTable)
 
     if ((*(u32 *)&obj->flags20C & 0x01000001) == 0x01000001)
     {
-        unitX = obj->x / 0x100;
-        unitY = obj->y / 0x100;
-        unitZ = (obj->unk14 + obj->unk18) / 0x100;
-        unitW = obj->unk278 >> 8;
-        unitH = obj->unk27C >> 8;
+        unitX = obj->posX / 0x100;
+        unitY = obj->posY / 0x100;
+        unitZ = (obj->posZ + obj->unk18) / 0x100;
+        unitW = obj->width >> 8;
+        unitH = obj->height >> 8;
         /* boxTable[4]: box count; boxTable[5..6]: offset back to the first box */
         boxCount = boxTable[4];
         box = boxTable - ((boxTable[6] << 8) | boxTable[5]);
@@ -289,7 +289,7 @@ u8 *find_table_entry(struct UnitObj *obj, u8 *boxTable)
     return 0;
 }
 
-struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY, ByteArg groundedArg, ByteArg useDirArg)
+struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY, ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
@@ -311,26 +311,26 @@ struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32
         return NULL;
     if (e == NULL)
         return NULL;
-    w = obj->width346;
-    x0 = obj->x - ((w >> 1) << 8);
+    w = obj->unk346;
+    x0 = obj->posX - ((w >> 1) << 8);
     x1 = x0 + ((w - 1) << 8);
     if (x0 < 0 || y0 < 0)
         return NULL;
-    y0 = obj->y - ((obj->depth347 - 1) << 8);
-    y1 = y0 + ((obj->depth347 - 1) << 8);
+    y0 = obj->posY - ((obj->unk347 - 1) << 8);
+    y1 = y0 + ((obj->unk347 - 1) << 8);
     mask = 0;
-    z = obj->unk14 / 0x1000;
+    z = obj->posZ / 0x1000;
 
-    tile_query(obj->layer290, x0, y0, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D >> 3) & 1));
+    tile_query(obj->owner, x0, y0, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 1;
-    tile_query(obj->layer290, x1, y0, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D >> 3) & 1));
+    tile_query(obj->owner, x1, y0, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 2;
-    tile_query(obj->layer290, x0, y1, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D >> 3) & 1));
+    tile_query(obj->owner, x0, y1, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 4;
-    tile_query(obj->layer290, x1, y1, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D >> 3) & 1));
+    tile_query(obj->owner, x1, y1, &outA, &outB, &outC, (u8)0, (u8)((obj->flags20D.byte >> 3) & 1));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 8;
 
@@ -376,7 +376,7 @@ struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32
     }
 
     if (useDir)
-        dir = &gTableDirClass[(u32)obj->flags24 << 29 >> 29];
+        dir = &gTableDirClass[(u32)obj->unk24 << 29 >> 29];
     for (;;)
     {
         if ((u32)x0 >= e->x0 && (u32)x1 <= e->x1 && (u32)y0 >= e->y0 && (u32)y1 <= e->y1
@@ -389,16 +389,16 @@ struct ZoneEntry *find_zone_offset(struct UnitObj *obj, struct ZoneEntry *e, s32
                 {
                     if (dir[j] == k)
                     {
-                        *outX = obj->x - (e->x0 << 12);
-                        *outY = obj->y - (e->y0 << 12);
+                        *outX = obj->posX - (e->x0 << 12);
+                        *outY = obj->posY - (e->y0 << 12);
                         return e;
                     }
                 }
             }
             else
             {
-                *outX = obj->x - (e->x0 << 12);
-                *outY = obj->y - (e->y0 << 12);
+                *outX = obj->posX - (e->x0 << 12);
+                *outY = obj->posY - (e->y0 << 12);
                 return e;
             }
         }
@@ -412,44 +412,44 @@ not_found:
 
 /*
  * Resets the unit's link and animation fields, then looks up the 6-bit code
- * for its current state (unit->state4) in the table of its side of the pair
+ * for its current state (unit->action) in the table of its side of the pair
  * (bit 7 of flags352), or uses 2 when flags351 bit 7 is set, and stores the
  * code's bits one by one in flags352 bits 0-5.
  */
-void obj_reset_anim_code(struct UnitObj *unit)
+void obj_reset_anim_code(struct FieldObj *unit)
 {
     u8 code;
     s32 one;
 
-    obj_reset_link_fields((struct FieldObj *)unit);
+    obj_reset_link_fields(unit);
     ((struct Flag7Byte *)&unit->unk33C)->lo7 = 0x7F;
-    ((struct Bit6Byte *)&unit->flags350)->bit6 = 0;
+    ((struct Bit6Byte *)&unit->unk350)->bit6 = 0;
     ((struct Flag7Byte *)&unit->unk33C)->bit7 = 0;
-    ((struct Lo4Hi2Byte *)&unit->flags350)->lo4 = 0;
-    ((struct Lo4Hi2Byte *)&unit->flags350)->hi2 = 0;
+    ((struct Lo4Hi2Byte *)&unit->unk350)->lo4 = 0;
+    ((struct Lo4Hi2Byte *)&unit->unk350)->hi2 = 0;
     unit->unk33E = 0xFF;
     unit->unk340 = 0;
     unit->unk342 = 0xFF;
-    ((struct Bit6Byte *)&unit->flags353)->bit6 = 0;
-    if (unit->flags351 & 0x80)
+    ((struct Bit6Byte *)&unit->unk353)->bit6 = 0;
+    if (unit->unk351 & 0x80)
         code = 2;
     else
-        code = gAttachedSpriteCodePtrTable[(unit->flags352 >> 7) ^ 1][unit->state4];
+        code = gAttachedSpriteCodePtrTable[(unit->unk352 >> 7) ^ 1][unit->action];
     one = 1;
-    ((struct Bits6Low *)&unit->flags352)->b0 = code & one;
+    ((struct Bits6Low *)&unit->unk352)->b0 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->flags352)->b1 = code & one;
+    ((struct Bits6Low *)&unit->unk352)->b1 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->flags352)->b2 = code & one;
+    ((struct Bits6Low *)&unit->unk352)->b2 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->flags352)->b3 = code & one;
+    ((struct Bits6Low *)&unit->unk352)->b3 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->flags352)->b4 = code & one;
+    ((struct Bits6Low *)&unit->unk352)->b4 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->flags352)->b5 = code & one;
+    ((struct Bits6Low *)&unit->unk352)->b5 = code & one;
 }
 
-void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 count, u8 flag)
+void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)
 {
     s32 left;
     s32 top;
@@ -462,37 +462,37 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
         return;
     if (!(((struct Pushable20C *)&obj->flags20C)->pushable | ((struct Pushable20D *)&obj->flags20D)->pushable))
         return;
-    left = obj->x - (obj->width272 >> 1);
-    top = obj->y;
-    z = obj->unk14;
+    left = obj->posX - (obj->boxWidth >> 1);
+    top = obj->posY;
+    z = obj->posZ;
     if (obj->unk18 > 0 || (obj->unk18 < 0 && obj->unk40 < 0))
         z += obj->unk18;
-    best = (obj->link238 != -1)
-        ? obj->unk14 + obj->unk18 - (list[obj->link238]->unk14 + list[obj->link238]->unk18)
+    best = (obj->linkIndex != -1)
+        ? obj->posZ + obj->unk18 - (list[obj->linkIndex]->posZ + list[obj->linkIndex]->unk18)
         : 0;
     {
         s32 n;
-        struct UnitObj *e;
+        struct FieldObj *e;
 
-        n = (obj->flags20D & 1) ? count : 2;
+        n = (obj->flags20D.byte & 1) ? count : 2;
         for (; n != 0; n--, list++)
         {
             e = *list;
-            if (obj->variant54 != e->variant54 && (flag == 0 || (e->flags210 & 0x20)))
+            if (obj->unk54 != e->unk54 && (flag == 0 || (e->flags210.byte & 0x20)))
             {
                 s32 hops;
                 u32 push;
                 u32 pushed;
-                struct UnitObj *next;
+                struct FieldObj *next;
 
                 hops = 0;
                 while (1)
                 {
                     if (!(e->flags20C & 1))
                         goto skip;
-                    if ((e->flags216 & 0x20) && e->variant54 != obj->unk29)
+                    if ((e->flags216 & 0x20) && e->unk54 != obj->unk29)
                         goto skip;
-                    if (e->unk29 == obj->variant54)
+                    if (e->unk29 == obj->unk54)
                         goto skip;
                     if (!(e->flags20E & 0x38))
                     {
@@ -510,9 +510,9 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                         s32 ex, ey, ez, ox, oy, oz;
                         s32 dx, dy, dz;
 
-                        ew = e->width272;
-                        ex = e->x - (e->width272 >> 1);
-                        ow = obj->width272;
+                        ew = e->boxWidth;
+                        ex = e->posX - (e->boxWidth >> 1);
+                        ow = obj->boxWidth;
                         ox = left;
                         if (ex < ox)
                             dx = ex + ew - ox;
@@ -520,11 +520,11 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                             dx = ow + ox - ex;
                         if (dx <= 0)
                             goto skip;
-                        eyo = e->unk270;
-                        eh = e->unk276;
-                        ey = e->y + eyo;
-                        oyo = obj->unk270;
-                        oh = obj->unk276;
+                        eyo = e->boxOfsY;
+                        eh = e->boxDepth;
+                        ey = e->posY + eyo;
+                        oyo = obj->boxOfsY;
+                        oh = obj->boxDepth;
                         oy = top + oyo;
                         if (ey > oy)
                             dy = oy - (ey - eh);
@@ -536,17 +536,17 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                         ez = obj_box_bottom(e);
                         if (ez <= oz)
                         {
-                            dz = ez + e->unk274 - oz;
-                            if (dz <= 0 && ez + e->unk274 >= obj->unk14
-                                && (obj->link238 == -1 || -dz < (s16)best))
+                            dz = ez + e->boxHeight - oz;
+                            if (dz <= 0 && ez + e->boxHeight >= obj->posZ
+                                && (obj->linkIndex == -1 || -dz < (s16)best))
                             {
                                 best = -dz;
-                                obj->link238 = e->variant54;
+                                obj->linkIndex = e->unk54;
                             }
                         }
                         else
                         {
-                            dz = oz + obj->unk274 - ez;
+                            dz = oz + obj->boxHeight - ez;
                         }
                         if (dz >= 0)
                         {
@@ -558,40 +558,40 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                             eside = 0;
                             vert = 0;
                             evert = 0;
-                            if (obj->unk29 == e->variant54)
+                            if (obj->unk29 == e->unk54)
                             {
                                 vert = 2;
                                 evert = 1;
                             }
-                            else if (obj->unk3C + obj->unk40 + obj->unk274 <= ez)
+                            else if (obj->unk3C + obj->unk40 + obj->boxHeight <= ez)
                             {
                                 vert = 1;
                                 evert = 2;
                             }
-                            else if (obj->unk3C + obj->unk40 >= ez + e->unk274)
+                            else if (obj->unk3C + obj->unk40 >= ez + e->boxHeight)
                             {
                                 vert = 2;
                                 evert = 1;
                             }
                             if ((e->flags20E & 0x80) && vert == 2)
                             {
-                                if (obj->unk29 != e->variant54)
+                                if (obj->unk29 != e->unk54)
                                     obj->unk18 = (obj->unk18 + dz) & ~0xFF;
-                                obj->link238 = e->variant54;
-                                obj->unk1 = e->variant54;
+                                obj->linkIndex = e->unk54;
+                                obj->unk01 = e->unk54;
                                 best = 0;
-                                if (obj->flags2B5 & 8)
-                                    obj_stop_motion((struct FieldObj *)obj);
-                                else if (obj->counter25C >= 0)
-                                    obj_reset_move_state((struct FieldObj *)obj);
+                                if (obj->moveFlags2B5 & 8)
+                                    obj_stop_motion(obj);
+                                else if (obj->jumpFrame >= 0)
+                                    obj_reset_move_state(obj);
                             }
                             else if (vert == 1)
                             {
-                                if ((obj->unk4C & 0x180) != 0x80 && e->unk29 != obj->variant54)
+                                if ((*(u16 *)&obj->unk4C & 0x180) != 0x80 && e->unk29 != obj->unk54)
                                 {
                                     obj->unk18 -= dz;
-                                    if (obj->counter25C >= 0 && obj->unk258 > 0)
-                                        obj->unk258 = -obj->unk258;
+                                    if (obj->jumpFrame >= 0 && obj->velocityZ > 0)
+                                        obj->velocityZ = -obj->velocityZ;
                                 }
                             }
                             else
@@ -601,20 +601,20 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                                 {
                                     if (ez <= oz && obj->unk40 > 0)
                                     {
-                                        ew = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->unk274);
-                                        ex = e->x - ew / 2;
-                                        eh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->unk274);
-                                        eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz, e->unk274);
-                                        ey = e->y + eyo;
+                                        ew = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->boxHeight);
+                                        ex = e->posX - ew / 2;
+                                        eh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->boxHeight);
+                                        eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz, e->boxHeight);
+                                        ey = e->posY + eyo;
                                         kind = 1;
                                     }
                                     else if (vert == 0 && oz <= ez && e->unk40 > 0)
                                     {
-                                        ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz, obj->unk274);
-                                        ox = obj->x - ow / 2;
-                                        oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz, obj->unk274);
-                                        oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz, obj->unk274);
-                                        oy = obj->y + oyo;
+                                        ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz, obj->boxHeight);
+                                        ox = obj->posX - ow / 2;
+                                        oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz, obj->boxHeight);
+                                        oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz, obj->boxHeight);
+                                        oy = obj->posY + oyo;
                                         kind = 2;
                                     }
                                     if (kind != 0)
@@ -633,13 +633,13 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                                             goto skip;
                                     }
                                 }
-                                sx = obj->unk34;
-                                esx = e->unk34;
-                                sy = obj->unk38;
-                                esy = e->unk38;
+                                sx = obj->tgtX;
+                                esx = e->tgtX;
+                                sy = obj->tgtY;
+                                esy = e->tgtY;
                                 if (sx == esx && sy == esy)
                                 {
-                                    dir = ((struct SideBits24 *)&obj->flags24)->dir;
+                                    dir = ((struct SideBits24 *)&obj->unk24)->dir;
                                     if (dir < 2)
                                     {
                                         side = 1;
@@ -677,23 +677,23 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                                     {
                                         s32 ob = obj->unk3C + obj->unk40;
                                         s32 eb = e->unk3C + e->unk40;
-                                        s32 d = eb + e->unk274 - ob;
+                                        s32 d = eb + e->boxHeight - ob;
 
-                                        eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk276 * d, e->unk274);
-                                        eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->unk270 * d, e->unk274);
+                                        eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxDepth * d, e->boxHeight);
+                                        eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxOfsY * d, e->boxHeight);
                                     }
                                     else if (kind == 2)
                                     {
                                         s32 ob = obj->unk3C + obj->unk40;
                                         s32 eb = e->unk3C + e->unk40;
-                                        s32 d = ob + obj->unk274 - eb;
+                                        s32 d = ob + obj->boxHeight - eb;
 
-                                        oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk276 * d, obj->unk274);
-                                        oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk270 * d, obj->unk274);
+                                        oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxDepth * d, obj->boxHeight);
+                                        oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxOfsY * d, obj->boxHeight);
                                     }
                                     if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
                                     {
-                                        if (obj->unk34 < e->unk34)
+                                        if (obj->tgtX < e->tgtX)
                                         {
                                             side = 2;
                                             eside = 8;
@@ -704,7 +704,7 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                                             eside = 2;
                                         }
                                     }
-                                    else if (obj->unk38 > e->unk38)
+                                    else if (obj->tgtY > e->tgtY)
                                     {
                                         side = 1;
                                         eside = 4;
@@ -717,91 +717,91 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
                                 }
                                 if (side == 8)
                                 {
-                                    if (obj->x < obj->unk34 || (kind == 1 && obj->unk40 > 0))
+                                    if (obj->posX < obj->tgtX || (kind == 1 && obj->unk40 > 0))
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                            lim = e->x + ((e->width272 + obj->width272) >> 1);
+                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
-                                            lim = obj->unk34;
-                                        pos = e->x + (ew + ow) / 2;
+                                            lim = obj->tgtX;
+                                        pos = e->posX + (ew + ow) / 2;
                                         if (pos > lim)
                                             pos = lim;
-                                        if (pos > obj->x)
-                                            obj->x = pos;
+                                        if (pos > obj->posX)
+                                            obj->posX = pos;
                                     }
                                 }
                                 else if (side == 2)
                                 {
-                                    if (obj->x > obj->unk34 || (kind == 1 && obj->unk40 > 0))
+                                    if (obj->posX > obj->tgtX || (kind == 1 && obj->unk40 > 0))
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                            lim = e->x - ((e->width272 + obj->width272) >> 1);
+                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
-                                            lim = obj->unk34;
-                                        pos = e->x - (ew + ow) / 2;
+                                            lim = obj->tgtX;
+                                        pos = e->posX - (ew + ow) / 2;
                                         if (pos < lim)
                                             pos = lim;
-                                        if (pos < obj->x)
-                                            obj->x = pos;
+                                        if (pos < obj->posX)
+                                            obj->posX = pos;
                                     }
                                 }
                                 else if (side == 1)
                                 {
-                                    if (obj->y < obj->unk38 || (kind == 1 && obj->unk40 > 0))
+                                    if (obj->posY < obj->tgtY || (kind == 1 && obj->unk40 > 0))
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                            lim = e->y + (e->unk270 + obj->unk276 - obj->unk270);
+                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->posY + (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
                                         else
-                                            lim = obj->unk38;
-                                        pos = e->y + (eyo + oh - oyo);
+                                            lim = obj->tgtY;
+                                        pos = e->posY + (eyo + oh - oyo);
                                         if (pos > lim)
                                             pos = lim;
-                                        if (pos > obj->y)
-                                            obj->y = pos;
+                                        if (pos > obj->posY)
+                                            obj->posY = pos;
                                     }
                                 }
                                 else
                                 {
-                                    if (obj->y > obj->unk38 || (kind == 1 && obj->unk40 > 0))
+                                    if (obj->posY > obj->tgtY || (kind == 1 && obj->unk40 > 0))
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed || ((obj->flags20D & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
-                                            lim = e->y + (e->unk270 - e->unk276 - obj->unk270);
+                                        if (pushed || ((obj->flags20D.byte & 0x40) && (obj->unk18 > 0 || obj->unk40 > 0)))
+                                            lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
                                         else
-                                            lim = obj->unk38;
-                                        pos = e->y + (eyo - eh - oyo);
+                                            lim = obj->tgtY;
+                                        pos = e->posY + (eyo - eh - oyo);
                                         if (pos < lim)
                                             pos = lim;
-                                        if (pos < obj->y)
-                                            obj->y = pos;
+                                        if (pos < obj->posY)
+                                            obj->posY = pos;
                                     }
                                 }
                             }
                             if (push)
                             {
-                                ((struct SideBits24 *)&obj->flags24)->side |= side;
-                                ((struct VertBits24 *)&obj->flags24)->vert |= vert;
-                                if (obj->unk0 == -1)
-                                    obj->unk0 = e->variant54;
+                                ((struct SideBits24 *)&obj->unk24)->side |= side;
+                                ((struct VertBits24 *)&obj->unk24)->vert |= vert;
+                                if ((s8)obj->unk00 == -1)
+                                    obj->unk00 = e->unk54;
                                 if (!(e->flags20E & 0x38))
-                                    ((struct TouchBits25 *)&obj->flags25)->touched = 1;
+                                    ((struct TouchBits25 *)&obj->unk25)->touched = 1;
                                 else
-                                    ((struct TouchBits25 *)&obj->flags25)->touchedObj = 1;
+                                    ((struct TouchBits25 *)&obj->unk25)->touchedObj = 1;
                             }
                             if (pushed)
                             {
-                                ((struct SideBits24 *)&e->flags24)->side |= eside;
-                                ((struct VertBits24 *)&e->flags24)->vert |= evert;
-                                if (obj->unk0 == -1)
-                                    obj->unk0 = e->variant54;
-                                ((struct TouchBits25 *)&e->flags25)->touched = 1;
+                                ((struct SideBits24 *)&e->unk24)->side |= eside;
+                                ((struct VertBits24 *)&e->unk24)->vert |= evert;
+                                if ((s8)obj->unk00 == -1)
+                                    obj->unk00 = e->unk54;
+                                ((struct TouchBits25 *)&e->unk25)->touched = 1;
                             }
                         }
                     }
@@ -818,10 +818,10 @@ void obj_resolve_entry_contacts(struct UnitObj *obj, struct UnitObj **list, s32 
             }
         }
     }
-    if ((obj->flags24 & 0x78) && (obj->flags2B5 & 7) && (obj->flags2B6 & 0x40))
+    if ((obj->unk24 & 0x78) && (obj->moveFlags2B5 & 7) && (obj->flags2B6 & 0x40))
     {
-        obj_finish_move_step((struct FieldObj *)obj);
-        obj_stop_motion((struct FieldObj *)obj);
+        obj_finish_move_step(obj);
+        obj_stop_motion(obj);
     }
 }
 

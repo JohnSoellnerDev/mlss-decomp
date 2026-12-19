@@ -24,7 +24,6 @@
 #include "globals.h"
 #include "struct/slot_buf.h"
 #include "struct/flag7_byte.h"
-#include "struct/unit_obj.h"
 
 
 struct LinkBits20F
@@ -1268,7 +1267,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
     }
 }
 
-// UnitObj.state4: what the unit is doing; picks its animation.
+// FieldObj.action: what the unit is doing; picks its animation.
 enum UnitState
 {
     UNIT_STATE_STAND = 0,
@@ -1306,31 +1305,31 @@ extern u8 gAuxOffsetTable[];
    the palette slot the old sprite held, flags the default sprites (0x1001, 0x1002, 0x1028) in
    flags216 bit 7, loads the sprite into obj->sub, packs its unk1E/unk1C into pos21E and refreshes
    the animation state. */
-void obj_set_id(struct UnitObj *obj, u16 spriteId)
+void obj_set_id(struct FieldObj *obj, u16 spriteId)
 {
     u32 isDefault;
 
     if (obj->id218 != spriteId)
     {
         obj->id218 = spriteId;
-        if (obj->entry26E != 0xFF)
+        if (obj->entry != 0xFF)
         {
-            menu_entry_refresh(obj->entryTable, obj->entry26E, 0);
-            obj->entryKey = 0xFFFF;
-            obj->entry26E = 0xFF;
+            menu_entry_refresh(obj->table334, obj->entry, 0);
+            obj->spriteId = 0xFFFF;
+            obj->entry = 0xFF;
         }
         isDefault = (u16)(obj->id218 - 0x1001) <= 1 || obj->id218 == 0x1028;
         ((struct Flag7Byte *)&obj->flags216)->bit7 = isDefault;
-        setup_obj_10bc(obj->sub, 0, obj->id218, 1, -1, -1, -1, -1);
-        obj->pos21E = ((obj->sub->b1E.byte >> 4) + 1) << 12 | obj->sub->unk1C;
-        obj_refresh_anim_state((struct FieldObj *)obj, 1, -1, -1);
+        setup_obj_10bc((struct Sprite *)obj->sub, 0, obj->id218, 1, -1, -1, -1, -1);
+        obj->extra21E = ((((struct Sprite *)obj->sub)->b1E.byte >> 4) + 1) << 12 | ((struct Sprite *)obj->sub)->unk1C;
+        obj_refresh_anim_state(obj, 1, -1, -1);
     }
 }
 
 // Picks the unit's state from its motion: standing or walking on the ground, rising or coming down
 // in the air. With switchStage set (and flags2B5's low nibble clear) a unit in the air goes to
 // state 4 and stage 5 instead, and one with unk2C == 4 gets its default sprite set and stage 3.
-void flags_obj_update_stage(struct UnitObj *obj, u8 switchStage)
+void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
 {
     u32 spriteId;
 
@@ -1338,139 +1337,139 @@ void flags_obj_update_stage(struct UnitObj *obj, u8 switchStage)
         return;
     if (obj->flags216 & 0x20)
         return;
-    if (obj->counter25C >= 0)
+    if (obj->jumpFrame >= 0)
     {
-        if (switchStage != 0 && (obj->flags2B5 & 0xF) == 0)
+        if (switchStage != 0 && (obj->moveFlags2B5 & 0xF) == 0)
         {
-            obj->state4 = UNIT_STATE_4;
-            if (obj->variant54 == 0)
-                spriteId = (obj->flags35B & 8) ? 0x103C : 0x103B;
+            obj->action = UNIT_STATE_4;
+            if (obj->unk54 == 0)
+                spriteId = (obj->unk35B & 8) ? 0x103C : 0x103B;
             else
                 spriteId = 0x1052;
             obj_set_id(obj, spriteId);
-            if (((struct StageBits *)&obj->bits214)->stage != 4)
-                ((struct StageBits *)&obj->bits214)->stage = 5;
+            if (((struct StageBits *)&obj->state214)->stage != 4)
+                ((struct StageBits *)&obj->state214)->stage = 5;
         }
         else
         {
-            if (obj->unk14 + obj->unk18 >= obj->unk3C + obj->unk40)
-                obj->state4 = UNIT_STATE_AIR_UP;
+            if (obj->posZ + obj->unk18 >= obj->unk3C + obj->unk40)
+                obj->action = UNIT_STATE_AIR_UP;
             else
-                obj->state4 = UNIT_STATE_AIR_DOWN;
+                obj->action = UNIT_STATE_AIR_DOWN;
         }
     }
     else
     {
         if (obj->unk242 != 0)
-            obj->state4 = UNIT_STATE_WALK;
+            obj->action = UNIT_STATE_WALK;
         else if (obj->unk244 != 0)
-            obj->state4 = UNIT_STATE_WALK;
+            obj->action = UNIT_STATE_WALK;
         else
-            obj->state4 = UNIT_STATE_STAND;
+            obj->action = UNIT_STATE_STAND;
     }
     if (switchStage == 0)
         return;
-    if (obj->flags2B5 & 0xF)
+    if (obj->moveFlags2B5 & 0xF)
         return;
     if (obj->unk2C != 4)
         return;
-    if (obj->state4 == UNIT_STATE_4)
+    if (obj->action == UNIT_STATE_4)
         return;
-    if (obj->variant54 == 0)
-        spriteId = (obj->flags35B & 8) ? 0x1028 : 0x1001;
+    if (obj->unk54 == 0)
+        spriteId = (obj->unk35B & 8) ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
-    ((struct StageBits *)&obj->bits214)->stage = 3;
+    ((struct StageBits *)&obj->state214)->stage = 3;
 }
 
 // Puts the bro in stage 4 and state UNIT_STATE_4: on entering it, body sprite 0x103B for Mario
 // (variant54 0; 0x103C with flags35B bit 3) or 0x1052 for Luigi; already in it, the animation
 // state is refreshed if the sprite's flags12 bit 4 is set. Then starts the motion toward
 // (unk264, unk266), sets flags355 and queues sound 0xD7 (set_slot_value).
-void obj_enter_stage4(struct UnitObj *obj)
+void obj_enter_stage4(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    ((struct StageBits *)&obj->bits214)->stage = 4;
-    if (obj->state4 != UNIT_STATE_4)
+    ((struct StageBits *)&obj->state214)->stage = 4;
+    if (obj->action != UNIT_STATE_4)
     {
-        if (obj->variant54 == 0)
-            spriteId = (obj->flags35B & 8) ? 0x103C : 0x103B;
+        if (obj->unk54 == 0)
+            spriteId = (obj->unk35B & 8) ? 0x103C : 0x103B;
         else
             spriteId = 0x1052;
         obj_set_id(obj, spriteId);
     }
     else
     {
-        if (obj->sub->flags.byte & 0x10)
-            obj_refresh_anim_state((struct FieldObj *)obj, 1, -1, -1);
+        if (((struct Sprite *)obj->sub)->flags.byte & 0x10)
+            obj_refresh_anim_state(obj, 1, -1, -1);
     }
-    obj_init_motion((struct FieldObj *)obj, obj->unk264, obj->unk266, -1);
-    obj->flags355 = 1;
-    obj->state4 = UNIT_STATE_4;
+    obj_init_motion(obj, obj->defaultJumpVelocity, obj->defaultGravity, -1);
+    obj->unk355 = 1;
+    obj->action = UNIT_STATE_4;
     set_slot_value(0xD7, -1);
 }
 
 // Called for a unit whose flags35A bit 2 is set. If it is a stage-3 body sprite already (0x103E for
 // Mario, 0x1053 for Luigi), it goes to stage 3 with the default sprite for its variant (0x1028 or
 // 0x1001 for Mario by flags35B bit 3, 0x1002 for Luigi). Either way the flag is cleared.
-void obj_update_stage3_id(struct UnitObj *obj)
+void obj_update_stage3_id(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    if (obj->variant54 == 0)
+    if (obj->unk54 == 0)
     {
         if (obj->id218 == 0x103E)
             goto setDefault;
     }
-    if (obj->variant54 != 1)
+    if (obj->unk54 != 1)
         goto done;
     if (obj->id218 != 0x1053)
         goto done;
 setDefault:
-    ((struct StageBits *)&obj->bits214)->stage = 3;
-    if (obj->variant54 == 0)
-        spriteId = (obj->flags35B & 8) ? 0x1028 : 0x1001;
+    ((struct StageBits *)&obj->state214)->stage = 3;
+    if (obj->unk54 == 0)
+        spriteId = (obj->unk35B & 8) ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
 done:
-    ((struct Bit2Byte *)&obj->flags35A)->bit2 = 0;
+    ((struct Bit2Byte *)&obj->unk35A)->bit2 = 0;
 }
 
 // Puts the bro in stage 4 and state 5 (UNIT_STATE_5): body sprite 0x1025 for Mario (variant54 0;
 // 0x1029 with flags35B bit 3) or 0x103F for Luigi, sprite mode 1, sound 0x3C (set_slot_value
 // queues the song; both branches of `flag` play the same one), then sets flags212 bit 6 and
 // clears flags359 bit 4 and flags353 bit 2.
-void obj_enter_stage4_slot(struct UnitObj *obj, u8 flag)
+void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 {
     u32 spriteId;
     struct Sprite *sub;
 
-    ((struct StageBits *)&obj->bits214)->stage = 4;
-    if (obj->variant54 == 0)
-        spriteId = (obj->flags35B & 8) ? 0x1029 : 0x1025;
+    ((struct StageBits *)&obj->state214)->stage = 4;
+    if (obj->unk54 == 0)
+        spriteId = (obj->unk35B & 8) ? 0x1029 : 0x1025;
     else
         spriteId = 0x103F;
     obj_set_id(obj, spriteId);
-    sub = obj->sub;
+    sub = (struct Sprite *)obj->sub;
     sub->flags.bits.mode = 1;
     if (flag == 0)
         set_slot_value(0x3C, -1);
     else
         set_slot_value(0x3C, -1);
-    obj->state4 = UNIT_STATE_5;
+    obj->action = UNIT_STATE_5;
     ((struct Bit6Byte *)&obj->flags212)->bit6 = 1;
-    ((struct Bit4Byte *)&obj->flags359)->bit4 = 0;
-    ((struct Bit2Byte *)&obj->flags353)->bit2 = 0;
+    ((struct Bit4Byte *)&obj->unk359)->bit4 = 0;
+    ((struct Bit2Byte *)&obj->unk353)->bit2 = 0;
 }
 
 // Puts the bro in stage 4 and state UNIT_STATE_A: body sprite 0x1026 for Mario (variant54 0;
 // 0x102A with flags35B bit 3) or 0x1040 for Luigi, and shows the attached sprite (0x1059 / 0x105A,
 // offset set 1 when the unit's slot value is 0xB, else 0). Queues the looping sound 0x157 for
 // Mario or 0x87 for Luigi (obj_enter_stage3_unlink stops it), clears flags355 and flags359 bit 4.
-void obj_enter_stage4_aux(struct UnitObj *obj)
+void obj_enter_stage4_aux(struct FieldObj *obj)
 {
     u32 spriteId;
     u32 offsetSet;
@@ -1478,31 +1477,31 @@ void obj_enter_stage4_aux(struct UnitObj *obj)
     u8 *variant;
     u32 isLuigi;
 
-    ((struct StageBits *)&obj->bits214)->stage = 4;
-    if (obj->variant54 == 0)
-        spriteId = (obj->flags35B & 8) ? 0x102A : 0x1026;
+    ((struct StageBits *)&obj->state214)->stage = 4;
+    if (obj->unk54 == 0)
+        spriteId = (obj->unk35B & 8) ? 0x102A : 0x1026;
     else
         spriteId = 0x1040;
     obj_set_id(obj, spriteId);
     offsetSet = 0;
-    if (obj->slots->value == 0xB)
+    if (((struct SlotBuf *)obj->unk368)->value == 0xB)
         offsetSet = 1;
     obj_setup_aux_sprite(obj, offsetSet);
-    variant = &obj->variant54;
+    variant = &obj->unk54;
     isLuigi = *variant;
     song = 0x87;
     if (isLuigi == 0)
         song += 0xD0;
     set_slot_value(song, -1);
-    obj->state4 = UNIT_STATE_A;
-    obj->flags355 = 0;
-    ((struct Bit4Byte *)&obj->flags359)->bit4 = 0;
+    obj->action = UNIT_STATE_A;
+    obj->unk355 = 0;
+    ((struct Bit4Byte *)&obj->unk359)->bit4 = 0;
 }
 
 /* Moves obj to stage 3: sets the stage bits, unlinks its aux sprite from the sprite list, picks the
    sprite id (0x1028 for a flagged unit with variant 0, 0x1001 for the rest of variant 0, 0x1002
    otherwise), stops the two sounds that belong to its variant and resets its state to UNIT_STATE_STAND. */
-void obj_enter_stage3_unlink(struct UnitObj *obj)
+void obj_enter_stage3_unlink(struct FieldObj *obj)
 {
     u32 spriteId;
     u32 songFirst;
@@ -1510,14 +1509,14 @@ void obj_enter_stage3_unlink(struct UnitObj *obj)
     u8 *variant;
     u32 v;
 
-    ((struct StageBits *)&obj->bits214)->stage = 3;
-    unlink_d54(obj->aux36C);
-    if (obj->variant54 == 0)
-        spriteId = (obj->flags35B & 8) ? 0x1028 : 0x1001;
+    ((struct StageBits *)&obj->state214)->stage = 3;
+    unlink_d54((struct Sprite *)obj->attr);
+    if (obj->unk54 == 0)
+        spriteId = (obj->unk35B & 8) ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
-    variant = &obj->variant54;
+    variant = &obj->unk54;
     v = *variant;
     songFirst = 0x87;
     if (v == 0)
@@ -1528,157 +1527,157 @@ void obj_enter_stage3_unlink(struct UnitObj *obj)
     else
         songSecond = 0x156;
     sound_stop_song(songSecond);
-    obj->state4 = UNIT_STATE_STAND;
+    obj->action = UNIT_STATE_STAND;
 }
 
 /* Sets up the unit's attached sprite (aux36C) as the aux sprite for its variant (0x1059 or 0x105A),
  * places it at the unit sprite's position plus the offset for the unit's facing from the offset set
  * offsetSet in gAuxOffsetTable, and starts it in animation mode 0. */
-void obj_setup_aux_sprite(struct UnitObj *obj, u32 offsetSet)
+void obj_setup_aux_sprite(struct FieldObj *obj, u32 offsetSet)
 {
     u8 *offsets;
 
-    obj->auxId370 = obj->variant54 == 0 ? 0x1059 : 0x105A;
-    setup_obj_10bc(obj->aux36C, 0, obj->auxId370, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->aux36C, 0, -1, NULL, 0);
-    obj_queue_update(obj->aux36C);
+    obj->attrSpriteId = obj->unk54 == 0 ? 0x1059 : 0x105A;
+    setup_obj_10bc((struct Sprite *)obj->attr, 0, obj->attrSpriteId, 1, -1, -1, -1, -1);
+    obj_load_record((struct Sprite *)obj->attr, 0, -1, NULL, 0);
+    obj_queue_update((struct Sprite *)obj->attr);
     offsets = gAuxOffsetTable + offsetSet * 24;
-    ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
-    obj->auxOfs372 = offsets[((u32)obj->flags24 << 29 >> 29) * 3];
-    obj->auxOfs373 = offsets[((u32)obj->flags24 << 29 >> 29) * 3 + 1];
-    obj->auxOfs374 = offsets[((u32)obj->flags24 << 29 >> 29) * 3 + 2];
-    obj->aux36C->mirror.bits.flip = 0;
-    obj->aux36C->unk1F.bits.prio0 = ((u32)obj->sub->unk1F.byte << 30) >> 30;
-    obj->aux36C->unk1F.bits.prio1 = (obj->sub->unk1F.byte & 0xC) >> 2;
-    obj->aux36C->x = obj->auxOfs372 + obj->sub->x;
-    obj->aux36C->y = obj->auxOfs373 + obj->sub->y;
-    obj->aux36C->unkE = obj->auxOfs374 + obj->sub->unkE;
-    obj->aux36C->flags.bits.mode = 0;
+    ((struct Bit0Byte *)&obj->unk353)->bit0 = 1;
+    obj->attrOfsX = offsets[((u32)obj->unk24 << 29 >> 29) * 3];
+    obj->attrOfsY = offsets[((u32)obj->unk24 << 29 >> 29) * 3 + 1];
+    obj->attrOfsDepth = offsets[((u32)obj->unk24 << 29 >> 29) * 3 + 2];
+    ((struct Sprite *)obj->attr)->mirror.bits.flip = 0;
+    ((struct Sprite *)obj->attr)->unk1F.bits.prio0 = ((u32)((struct Sprite *)obj->sub)->unk1F.byte << 30) >> 30;
+    ((struct Sprite *)obj->attr)->unk1F.bits.prio1 = (((struct Sprite *)obj->sub)->unk1F.byte & 0xC) >> 2;
+    ((struct Sprite *)obj->attr)->x = (s8)obj->attrOfsX + ((struct Sprite *)obj->sub)->x;
+    ((struct Sprite *)obj->attr)->y = (s8)obj->attrOfsY + ((struct Sprite *)obj->sub)->y;
+    ((struct Sprite *)obj->attr)->unkE = (s8)obj->attrOfsDepth + ((struct Sprite *)obj->sub)->unkE;
+    ((struct Sprite *)obj->attr)->flags.bits.mode = 0;
 }
 
 /* Shows sprite 0x1045 (animation 1) as the unit's attached sprite (aux36C): it takes bits 0-3 of the
  * unit's sprite's flags1F and sits at the unit sprite's position, offset by (0, 0, -4), animation
  * mode 2 (stop at the end). */
-void obj_setup_aux_1045(struct UnitObj *obj)
+void obj_setup_aux_1045(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
     u32 bits23;
 
-    obj->auxId370 = 0x1045;
-    setup_obj_10bc(obj->aux36C, 0, 0x1045, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->aux36C, 1, -1, NULL, 0);
-    obj_queue_update(obj->aux36C);
-    ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
-    obj->auxOfs372 = 0;
-    obj->auxOfs373 = 0;
-    obj->auxOfs374 = -4;
-    obj->aux36C->mirror.bits.flip = 0;
-    aux = obj->aux36C;
-    bits01 = ((u32)obj->sub->unk1F.byte << 30) >> 30;
+    obj->attrSpriteId = 0x1045;
+    setup_obj_10bc((struct Sprite *)obj->attr, 0, 0x1045, 1, -1, -1, -1, -1);
+    obj_load_record((struct Sprite *)obj->attr, 1, -1, NULL, 0);
+    obj_queue_update((struct Sprite *)obj->attr);
+    ((struct Bit0Byte *)&obj->unk353)->bit0 = 1;
+    obj->attrOfsX = 0;
+    obj->attrOfsY = 0;
+    obj->attrOfsDepth = -4;
+    ((struct Sprite *)obj->attr)->mirror.bits.flip = 0;
+    aux = (struct Sprite *)obj->attr;
+    bits01 = ((u32)((struct Sprite *)obj->sub)->unk1F.byte << 30) >> 30;
     aux->unk1F.byte = (aux->unk1F.byte & ~3) | bits01;
-    aux = obj->aux36C;
-    bits23 = obj->sub->unk1F.byte & 0xC;
+    aux = (struct Sprite *)obj->attr;
+    bits23 = ((struct Sprite *)obj->sub)->unk1F.byte & 0xC;
     aux->unk1F.bits.prio1 = bits23 >> 2;
     /* the offsets aren't added here: the sprite starts right on the unit's sprite */
-    obj->aux36C->x = obj->sub->x;
-    obj->aux36C->y = obj->sub->y;
-    obj->aux36C->unkE = obj->sub->unkE;
-    obj->aux36C->flags.bits.mode = 2;
+    ((struct Sprite *)obj->attr)->x = ((struct Sprite *)obj->sub)->x;
+    ((struct Sprite *)obj->attr)->y = ((struct Sprite *)obj->sub)->y;
+    ((struct Sprite *)obj->attr)->unkE = ((struct Sprite *)obj->sub)->unkE;
+    ((struct Sprite *)obj->attr)->flags.bits.mode = 2;
 }
 
 /* Shows sprite 0x1054 as the unit's attached sprite (aux36C): it takes bits 0-3 of the unit's sprite's
  * flags1F and sits at the unit sprite's position, offset by (0, -16, -4). */
-void obj_setup_aux_1054(struct UnitObj *obj)
+void obj_setup_aux_1054(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
     u32 bits23;
     u32 flags;
 
-    obj->auxId370 = 0x1054;
-    setup_obj_10bc(obj->aux36C, 0, 0x1054, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->aux36C, 0, -1, NULL, 0);
-    obj_queue_update(obj->aux36C);
-    ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
-    obj->auxOfs372 = 0;
-    obj->auxOfs373 = -16;
-    obj->auxOfs374 = -4;
-    obj->aux36C->mirror.bits.flip = 0;
-    aux = obj->aux36C;
-    bits01 = ((u32)obj->sub->unk1F.byte << 30) >> 30;
+    obj->attrSpriteId = 0x1054;
+    setup_obj_10bc((struct Sprite *)obj->attr, 0, 0x1054, 1, -1, -1, -1, -1);
+    obj_load_record((struct Sprite *)obj->attr, 0, -1, NULL, 0);
+    obj_queue_update((struct Sprite *)obj->attr);
+    ((struct Bit0Byte *)&obj->unk353)->bit0 = 1;
+    obj->attrOfsX = 0;
+    obj->attrOfsY = -16;
+    obj->attrOfsDepth = -4;
+    ((struct Sprite *)obj->attr)->mirror.bits.flip = 0;
+    aux = (struct Sprite *)obj->attr;
+    bits01 = ((u32)((struct Sprite *)obj->sub)->unk1F.byte << 30) >> 30;
     aux->unk1F.byte = (aux->unk1F.byte & ~3) | bits01;
-    aux = obj->aux36C;
-    bits23 = obj->sub->unk1F.byte & 0xC;
+    aux = (struct Sprite *)obj->attr;
+    bits23 = ((struct Sprite *)obj->sub)->unk1F.byte & 0xC;
     flags = aux->unk1F.byte;
     flags = (flags & ~0xC) | bits23;
     aux->unk1F.byte = flags;
-    obj->aux36C->x = obj->auxOfs372 + obj->sub->x;
-    obj->aux36C->y = obj->auxOfs373 + obj->sub->y;
-    obj->aux36C->unkE = obj->auxOfs374 + obj->sub->unkE;
-    obj->aux36C->flags.bits.mode = 0;
+    ((struct Sprite *)obj->attr)->x = (s8)obj->attrOfsX + ((struct Sprite *)obj->sub)->x;
+    ((struct Sprite *)obj->attr)->y = (s8)obj->attrOfsY + ((struct Sprite *)obj->sub)->y;
+    ((struct Sprite *)obj->attr)->unkE = (s8)obj->attrOfsDepth + ((struct Sprite *)obj->sub)->unkE;
+    ((struct Sprite *)obj->attr)->flags.bits.mode = 0;
 }
 
 /* Shows sprite 0x8004 as the unit's attached sprite (aux36C): it takes bits 0-3 of the unit's sprite's
  * flags1F and sits at the unit sprite's position, offset by (0, -32, -4). */
-void obj_setup_aux_8004(struct UnitObj *obj)
+void obj_setup_aux_8004(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
     u32 bits23;
     u32 flags;
 
-    obj->auxId370 = 0x8004;
-    setup_obj_10bc(obj->aux36C, 0, 0x8004, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->aux36C, 0, -1, NULL, 0);
-    obj_queue_update(obj->aux36C);
-    ((struct Bit0Byte *)&obj->flags353)->bit0 = 1;
-    obj->auxOfs372 = 0;
-    obj->auxOfs373 = -32;
-    obj->auxOfs374 = -4;
-    obj->aux36C->mirror.bits.flip = 0;
-    aux = obj->aux36C;
-    bits01 = ((u32)obj->sub->unk1F.byte << 30) >> 30;
+    obj->attrSpriteId = 0x8004;
+    setup_obj_10bc((struct Sprite *)obj->attr, 0, 0x8004, 1, -1, -1, -1, -1);
+    obj_load_record((struct Sprite *)obj->attr, 0, -1, NULL, 0);
+    obj_queue_update((struct Sprite *)obj->attr);
+    ((struct Bit0Byte *)&obj->unk353)->bit0 = 1;
+    obj->attrOfsX = 0;
+    obj->attrOfsY = -32;
+    obj->attrOfsDepth = -4;
+    ((struct Sprite *)obj->attr)->mirror.bits.flip = 0;
+    aux = (struct Sprite *)obj->attr;
+    bits01 = ((u32)((struct Sprite *)obj->sub)->unk1F.byte << 30) >> 30;
     aux->unk1F.byte = (aux->unk1F.byte & ~3) | bits01;
-    aux = obj->aux36C;
-    bits23 = obj->sub->unk1F.byte & 0xC;
+    aux = (struct Sprite *)obj->attr;
+    bits23 = ((struct Sprite *)obj->sub)->unk1F.byte & 0xC;
     flags = aux->unk1F.byte;
     flags = (flags & ~0xC) | bits23;
     aux->unk1F.byte = flags;
-    obj->aux36C->x = obj->auxOfs372 + obj->sub->x;
-    obj->aux36C->y = obj->auxOfs373 + obj->sub->y;
-    obj->aux36C->unkE = obj->auxOfs374 + obj->sub->unkE;
-    obj->aux36C->flags.bits.mode = 0;
+    ((struct Sprite *)obj->attr)->x = (s8)obj->attrOfsX + ((struct Sprite *)obj->sub)->x;
+    ((struct Sprite *)obj->attr)->y = (s8)obj->attrOfsY + ((struct Sprite *)obj->sub)->y;
+    ((struct Sprite *)obj->attr)->unkE = (s8)obj->attrOfsDepth + ((struct Sprite *)obj->sub)->unkE;
+    ((struct Sprite *)obj->attr)->flags.bits.mode = 0;
 }
 
 /* Shows sprite 0x800B (bank 2, animation 2) as the unit's attached sprite (aux36C), unlinked from the
  * body (flags353 bit 0 clear) and with no offset: it takes bits 0-3 of the unit's sprite's flags1F and
  * sits at the unit sprite's position, animation mode 2 (stop at the end). */
-void attach_sprite_setup(struct UnitObj *obj)
+void attach_sprite_setup(struct FieldObj *obj)
 {
     struct Sprite *aux;
     u32 bits01;
     u32 bits23;
 
-    obj->auxId370 = 0x800B;
-    setup_obj_10bc(obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->aux36C, 2, -1, NULL, 0);
-    obj_queue_update(obj->aux36C);
-    ((struct Bit0Byte *)&obj->flags353)->bit0 = 0;
-    obj->auxOfs372 = 0;
-    obj->auxOfs373 = 0;
-    obj->auxOfs374 = 0;
-    obj->aux36C->mirror.bits.flip = 0;
-    aux = obj->aux36C;
-    bits01 = ((u32)obj->sub->unk1F.byte << 30) >> 30;
+    obj->attrSpriteId = 0x800B;
+    setup_obj_10bc((struct Sprite *)obj->attr, 2, 0x800B, 1, -1, -1, -1, -1);
+    obj_load_record((struct Sprite *)obj->attr, 2, -1, NULL, 0);
+    obj_queue_update((struct Sprite *)obj->attr);
+    ((struct Bit0Byte *)&obj->unk353)->bit0 = 0;
+    obj->attrOfsX = 0;
+    obj->attrOfsY = 0;
+    obj->attrOfsDepth = 0;
+    ((struct Sprite *)obj->attr)->mirror.bits.flip = 0;
+    aux = (struct Sprite *)obj->attr;
+    bits01 = ((u32)((struct Sprite *)obj->sub)->unk1F.byte << 30) >> 30;
     aux->unk1F.bits.prio0 = bits01;
-    aux = obj->aux36C;
-    bits23 = obj->sub->unk1F.byte & 0xC;
+    aux = (struct Sprite *)obj->attr;
+    bits23 = ((struct Sprite *)obj->sub)->unk1F.byte & 0xC;
     aux->unk1F.bits.prio1 = bits23 >> 2;
-    obj->aux36C->x = obj->sub->x;
-    obj->aux36C->y = obj->sub->y;
-    obj->aux36C->unkE = obj->sub->unkE;
-    obj->aux36C->flags.bits.mode = 2;
+    ((struct Sprite *)obj->attr)->x = ((struct Sprite *)obj->sub)->x;
+    ((struct Sprite *)obj->attr)->y = ((struct Sprite *)obj->sub)->y;
+    ((struct Sprite *)obj->attr)->unkE = ((struct Sprite *)obj->sub)->unkE;
+    ((struct Sprite *)obj->attr)->flags.bits.mode = 2;
 }
 
 /* Mode 0: shows the attached sprite 0x800B (bank 2) with animation `anim`, unlinked from the body
@@ -1686,7 +1685,7 @@ void attach_sprite_setup(struct UnitObj *obj)
    body sprite's fields back (obj_copy_sub_fields), restores unk356 from id218 and the facing from
    flags24, and sets the unit's own sprite id (0x104B for variant units, else 0x103D or 0x1032 by
    flags35B bit 3). */
-void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim)
+void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
 {
     struct Sprite *aux;
     u32 bits23;
@@ -1696,27 +1695,27 @@ void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim)
     switch (mode)
     {
     case 0:
-        obj->auxId370 = 0x800B;
-        setup_obj_10bc(obj->aux36C, 2, 0x800B, 1, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)obj->aux36C, anim, -1, NULL, mode);
-        obj_queue_update(obj->aux36C);
-        ((struct Bit0Byte *)&obj->flags353)->bit0 = 0;
-        obj->aux36C->mirror.bits.flip = 0;
-        aux = obj->aux36C;
-        aux->unk1F.bits.prio0 = ((u32)obj->sub->unk1F.byte << 30) >> 30;
-        aux = obj->aux36C;
-        bits23 = obj->sub->unk1F.byte & 0xC;
+        obj->attrSpriteId = 0x800B;
+        setup_obj_10bc((struct Sprite *)obj->attr, 2, 0x800B, 1, -1, -1, -1, -1);
+        obj_load_record((struct Sprite *)obj->attr, anim, -1, NULL, mode);
+        obj_queue_update((struct Sprite *)obj->attr);
+        ((struct Bit0Byte *)&obj->unk353)->bit0 = 0;
+        ((struct Sprite *)obj->attr)->mirror.bits.flip = 0;
+        aux = (struct Sprite *)obj->attr;
+        aux->unk1F.bits.prio0 = ((u32)((struct Sprite *)obj->sub)->unk1F.byte << 30) >> 30;
+        aux = (struct Sprite *)obj->attr;
+        bits23 = ((struct Sprite *)obj->sub)->unk1F.byte & 0xC;
         aux->unk1F.bits.prio1 = bits23 >> 2;
-        obj->aux36C->unkE = obj->sub->unkE;
+        ((struct Sprite *)obj->attr)->unkE = ((struct Sprite *)obj->sub)->unkE;
         break;
     case 1:
     {
-        obj_copy_sub_fields((struct FieldObj *)obj);
+        obj_copy_sub_fields(obj);
         obj->unk356 = obj->id218;
-        facing = ((u32)obj->flags24 << 29) >> 29;
-        ((struct Lo3Byte *)&obj->flags358)->lo3 = facing;
-        if (obj->variant54 == 0)
-            spriteId = (obj->flags35B & 8) ? 0x103D : 0x1032;
+        facing = ((u32)obj->unk24 << 29) >> 29;
+        ((struct Lo3Byte *)&obj->unk358)->lo3 = facing;
+        if (obj->unk54 == 0)
+            spriteId = (obj->unk35B & 8) ? 0x103D : 0x1032;
         else
             spriteId = 0x104B;
         obj_set_id(obj, spriteId);
@@ -1727,18 +1726,18 @@ void attach_sprite_mode(struct UnitObj *obj, u32 mode, u32 anim)
 
 /* Sets the unit's current slot value. The first change from the old value saves it in prev and
    takes the pending count from pair[] for the side the unit is on; the new value then clears that pair entry. */
-void obj_set_slot_value(struct UnitObj *unit, u32 value)
+void obj_set_slot_value(struct FieldObj *unit, u32 value)
 {
-    struct SlotBuf **slots = &unit->slots;
+    struct SlotBuf **slots = (struct SlotBuf **)&unit->unk368;
     u8 old = (*slots)->value;
     if (old != value)
     {
         if ((*slots)->unk13 == -1)
         {
             (*slots)->prev = old;
-            (*slots)->unk13 = (*slots)->pair[(unit->flags352 >> 7) ^ 1];
+            (*slots)->unk13 = (*slots)->pair[(unit->unk352 >> 7) ^ 1];
         }
         (*slots)->value = value;
-        (*slots)->pair[(unit->flags352 >> 7) ^ 1] = 0;
+        (*slots)->pair[(unit->unk352 >> 7) ^ 1] = 0;
     }
 }

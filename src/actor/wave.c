@@ -416,7 +416,7 @@ void obj_link_then_finish(struct Actor *obj)
     {
         if (obj->dx == 0)
         {
-            partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+            partner_link_update(obj, partner, 0xFF);
             obj->dx = 1;
         }
     }
@@ -1027,7 +1027,7 @@ s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit)
         set_slot_value(0xA0, -1);
         break;
     default:
-        partner_link_update((struct PartnerObj *)item, (struct PartnerObj *)unit, 0xFF);
+        partner_link_update(item, unit, 0xFF);
         effect_spawn_at(0x2381, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseZ / 0x100, unit);
         obj_list_remove(item);
         break;
@@ -1098,7 +1098,7 @@ u32 obj_lookup_part_move(struct Actor *obj)
 u32 obj_notify_and_show(struct Actor *obj, struct Actor *other)
 {
     set_slot_value(0x12B, -1);
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)other, 0xFF);
+    partner_link_update(obj, other, 0xFF);
     effect_spawn_at(0x2012, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj->state = obj_count_down_exit;
     return 0;
@@ -1192,7 +1192,7 @@ u32 obj_lookup_part_setup(struct Actor *obj)
  * obj_timer_end_idle. Returns 0. */
 u32 obj_setup_wait_target(struct Actor *obj, struct Actor *partner)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)partner, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj_list_remove(obj);
     obj->posX = obj->owner->part->targetX;
     sprite_set_action(obj, 8, 0, 0);
@@ -1323,7 +1323,7 @@ u32 obj_lookup_slot_start(struct Actor *obj)
 /* Unlinks the wave from its owner (partner_link_update mode 0xFF), then moves it to obj_wave_left. */
 u32 obj_link_owner_go(struct Actor *obj)
 {
-    partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+    partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_wave_left;
     return 0;
 }
@@ -1653,7 +1653,7 @@ void obj_pose_action_6_finish(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x85, -1);
         effect_spawn_at(0x2061, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        partner_link_update(obj, obj->owner, 0xFF);
         sprite_entry_update(obj->owner->sprite);
         obj->owner->state = wait_for_index;
         obj->state = anim7_then_idle;
@@ -1846,7 +1846,7 @@ void wait_slot_then_place(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         effect_spawn_at(0x207A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        partner_link_update((struct PartnerObj *)obj, (struct PartnerObj *)obj->owner, 0xFF);
+        partner_link_update(obj, obj->owner, 0xFF);
         obj->timer = 5;
         obj->state = timer_then_release_part;
     }

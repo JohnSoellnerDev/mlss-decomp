@@ -873,7 +873,7 @@ void hero_b_bind_partner_fx(struct Actor *body)
         ((struct HeroFlag111Bits *)&partner->part->unk111)->bit1 = 0;
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040308A8);
+        resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
         body_b->count++;
 
         /* Effect at the partner's position (8.8 fixed point plus its sprite offset). */
@@ -1231,7 +1231,7 @@ void hero_pair_attach_2dac(struct Actor *body)
         ((struct HeroFlag111Bits *)&partner->part->unk111)->bit1 = 0;
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040308A8);
+        resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
         body_b->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {

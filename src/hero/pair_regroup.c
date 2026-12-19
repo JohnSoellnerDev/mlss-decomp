@@ -431,7 +431,7 @@ void hero_b_join_partner(struct Actor *body)
             set_slot_value(0x63, -1);
             hero_b->body.cc.bits.low = 0;
             body_b->scale = 0x100;
-            result = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)target, 0, 0, 0x040210A8);
+            result = resolve_contact_action(body_b, target, 0, 0, 0x040210A8);
             body_b->count = body_b->count + 1;
             if (result == 1)
             {
@@ -1179,7 +1179,7 @@ done:
     obj_release(body_a->child);
     body_b->cc.bits.low = 0;
     body_b->scale = 0x100;
-    linked = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040211A8);
+    linked = resolve_contact_action(body_b, partner, 0, 0, 0x040211A8);
     body_b->count++;
     if (linked == 1)
     {
@@ -1399,7 +1399,7 @@ after_zero:
             ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
             body_b->cc.bits.low = 0;
             body_b->scale = 0x100;
-            resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040313A8);
+            resolve_contact_action(body_b, partner, 0, 0, 0x040313A8);
             body_b->count++;
             if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
             {
@@ -1429,7 +1429,7 @@ after_zero:
 
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        link_result = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040212A8);
+        link_result = resolve_contact_action(body_b, partner, 0, 0, 0x040212A8);
         body_b->count++;
         if (link_result == 1)
         {
@@ -1610,7 +1610,7 @@ after_zero:
             ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
             body_b->cc.bits.low = 0;
             body_b->scale = 0x100;
-            resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040315A8);
+            resolve_contact_action(body_b, partner, 0, 0, 0x040315A8);
             body_b->count++;
             if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
             {
@@ -1637,7 +1637,7 @@ after_zero:
     }
     body_b->cc.bits.low = 0;
     body_b->scale = 0x100;
-    link_result = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040214A8);
+    link_result = resolve_contact_action(body_b, partner, 0, 0, 0x040214A8);
     body_b->count++;
     if (link_result == 1)
     {
@@ -1829,7 +1829,7 @@ after_zero:
             ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
             body_b->cc.bits.low = 0;
             body_b->scale = 0x100;
-            resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040317A8);
+            resolve_contact_action(body_b, partner, 0, 0, 0x040317A8);
             body_b->count++;
             if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
             {
@@ -1856,7 +1856,7 @@ after_zero:
     }
     body_b->cc.bits.low = 0;
     body_b->scale = 0x100;
-    link = resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x040216A8);
+    link = resolve_contact_action(body_b, partner, 0, 0, 0x040216A8);
     body_b->count++;
     if (link == 1)
     {

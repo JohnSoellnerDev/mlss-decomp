@@ -129,7 +129,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         }
         else if (obj->state == 4)
         {
-            if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
+            if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
             {
                 obj_enter_state2((struct TransObj *)obj);
             }
@@ -166,7 +166,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         }
         else if (obj->state == 5)
         {
-            if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
+            if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->x, &gGamePtr->charA->x) != 0)
             {
                 obj_enter_state2((struct TransObj *)obj);
             }
@@ -310,7 +310,7 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
                 ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->flipX = 0;
             else
                 ((struct HomingSprite *)obj_get_sprite((struct TransObj *)obj))->flipX = 1;
-            if (obj_point_in_iris((struct Obj *)gGamePtr->camTarget, &obj->x, &HOMING_TARGET->x) != 0)
+            if (obj_point_in_iris((struct IrisObj *)gGamePtr->camTarget, &obj->x, &HOMING_TARGET->x) != 0)
                 obj_enter_state4((struct TransObj *)obj);
             if ((obj->unk2E & 1) == 0)
             {

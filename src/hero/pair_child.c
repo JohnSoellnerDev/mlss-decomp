@@ -431,7 +431,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
         set_slot_value(0x55, -1);
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
+        resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
         body_b->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -827,7 +827,7 @@ void hero_b_partner_link_fx(struct Actor *body)
         set_slot_value(0x63, -1); /* plays sound 0x63 */
         hero_b->body.cc.bits.low = 0;
         hero_b->body.scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
+        resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
         body_b->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -1120,7 +1120,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     set_slot_value(0x63, -1);
     body->cc.bits.low = 0x28;
     body->scale = 0x100;
-    resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
+    resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
     if (partner->part->hp > 0 || (partner->part->unk111 & 2))
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY, 0, partner);
@@ -1713,7 +1713,7 @@ void hero_a_child_link_partner_fx(struct Actor *body)
         set_slot_value(0x55, -1);
         (body_a->child)->cc.bits.low = 0x46;
         (body_a->child)->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_a->child, (struct PartnerObj *)partner, 0, 0, 0x0413438C);
+        resolve_contact_action(body_a->child, partner, 0, 0, 0x0413438C);
         (body_a->child)->count = (body_a->child)->count + 1;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -1930,7 +1930,7 @@ after_zero:
     set_slot_value(0x63, -1);
     body->cc.bits.low = 0x28;
     body->scale = 0x100;
-    resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0413428C);
+    resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
     if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
     {
@@ -2556,7 +2556,7 @@ void body_link_partner_fx_slot55(struct Actor *body)
         set_slot_value(0x55, -1);
         body->cc.bits.low = 0x19;
         body->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, 0x0423448C);
+        resolve_contact_action(body, target, 0, 0, 0x0423448C);
         body->count++;
         if (target->part->hp > 0 || (target->part->unk111 & 2))
         {
@@ -2845,7 +2845,7 @@ void body_link_partner_fx_slot9d(struct Actor *body)
         set_slot_value(0x9D, -1);
         body->cc.bits.low = 0x5F;
         body->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)partner, 0, 0, 0x0423458C);
+        resolve_contact_action(body, partner, 0, 0, 0x0423458C);
         body->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2))
         {

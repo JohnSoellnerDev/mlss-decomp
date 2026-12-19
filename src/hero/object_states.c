@@ -315,7 +315,7 @@ void hero_b_link_partner_child_fx(struct Actor *body)
         obj_release(body_b->child);
         body_b->cc.bits.low = 0;
         body_b->scale = 0xE6;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, (s32)(gRoom149Layer1 + 0x40D));
+        resolve_contact_action(body_b, partner, 0, 0, (s32)(gRoom149Layer1 + 0x40D));
         body_b->count++;
         if (partner->part->hp > 0 || (partner->part->unk111 & 2) != 0)
         {
@@ -918,7 +918,7 @@ void hero_b_link_a(struct Actor *obj)
     ((struct PartBits *)&obj->part->unk111)->b1 = 1;
     hero->body.cc.bits.low = 0x46;
     hero->body.scale = 0xCC;
-    resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)obj, 0, 0, (u32)(gRoom149Layer0 + 0x59));
+    resolve_contact_action(body, obj, 0, 0, (u32)(gRoom149Layer0 + 0x59));
     body->count++;
     head = obj->part;
     if (head->hp > 0 || (head->unk111 & 2) != 0)
@@ -1176,7 +1176,7 @@ void hero_b_link_b(struct Actor *target)
     {
         hero->body.cc.bits.low = 0x48;
         hero->body.scale = 0xF3;
-        resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, (u32)(gText + 0x5F065));
+        resolve_contact_action(body, target, 0, 0, (u32)(gText + 0x5F065));
         body->count++;
         head = target->part;
         if (head->hp > 0 || (head->unk111 & 2) != 0)
@@ -1191,7 +1191,7 @@ void hero_b_link_b(struct Actor *target)
     ((struct PartBits *)&target->part->unk111)->b1 = 1;
     hero->body.cc.bits.low = 0x48;
     hero->body.scale = 0xF3;
-    resolve_contact_action((struct PartnerObj *)body, (struct PartnerObj *)target, 0, 0, (u32)(gText + 0x5F065));
+    resolve_contact_action(body, target, 0, 0, (u32)(gText + 0x5F065));
     body->count++;
     head = target->part;
     if (head->hp > 0 || (head->unk111 & 2) != 0)

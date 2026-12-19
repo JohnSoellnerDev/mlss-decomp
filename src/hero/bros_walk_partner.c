@@ -278,7 +278,7 @@ after_zero:
                 body_a->cc.bits.low = 0;
                 body_a->scale = 0x100;
             }
-            link_result = resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, contact_action);
+            link_result = resolve_contact_action(body_a, partner, 0, 0, contact_action);
             body_a->count++;
             if (!(contact_action & 0x10000) && link_result == 1)
             {
@@ -800,7 +800,7 @@ void hero_a_link_to_partner_fx(struct Actor *body)
         }
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
-        result = resolve_contact_action((struct PartnerObj *)body_a, (struct PartnerObj *)partner, 0, 0, 0x040A1688);
+        result = resolve_contact_action(body_a, partner, 0, 0, 0x040A1688);
         body_a->count++;
         if (result == 1)
         {
@@ -1089,7 +1089,7 @@ static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
 {
     a->cc.bits.low = 0;
     a->scale = 0x100;
-    return resolve_contact_action((struct PartnerObj *)a, (struct PartnerObj *)partner, 0, 0, cb);
+    return resolve_contact_action(a, partner, 0, 0, cb);
 }
 
 /* Hero A step marks: frame values before the end of the step, a pose on the A key in the window,

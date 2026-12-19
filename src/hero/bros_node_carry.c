@@ -706,7 +706,7 @@ void hero_a_link_partner_62f8(struct Actor *body)
     {
         hero->cc.bits.low = 0;
         hero->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)hero, (struct PartnerObj *)partner, 0, 0, (s32)(gPartShapeRow02 + 0x7C8));
+        resolve_contact_action(hero, partner, 0, 0, (s32)(gPartShapeRow02 + 0x7C8));
         hero->count++;
         body->state = (void (*)(struct Actor *))hero_a_sprite_step_18_5fcc;
     }
@@ -725,7 +725,7 @@ void hero_a_link_partner_6364(struct Actor *body)
     {
         heroA->cc.bits.low = 0;
         heroA->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)heroA, (struct PartnerObj *)partner, 0, 0, (s32)(gPartShapeRow02 + 0x6C8));
+        resolve_contact_action(heroA, partner, 0, 0, (s32)(gPartShapeRow02 + 0x6C8));
         heroA->count++;
         body->state = (void (*)(struct Actor *))hero_a_begin_step_sprite_15_b;
     }
@@ -1410,7 +1410,7 @@ void hero_b_active_link_to_partner(struct Actor *body)
     {
         heroB->cc.bits.low = 0;
         heroB->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)heroB, (struct PartnerObj *)partner, 0, 0, 0x08018105);
+        resolve_contact_action(heroB, partner, 0, 0, 0x08018105);
         heroB->count++;
         body->state = (void (*)(struct Actor *))hero_b_sprite_step_18_70e8;
     }
@@ -1430,7 +1430,7 @@ void hero_b_active_link_to_partner_alt(struct Actor *body)
     {
         hero->cc.bits.low = 0;
         hero->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)hero, (struct PartnerObj *)partner, 0, 0, 0x08018005);
+        resolve_contact_action(hero, partner, 0, 0, 0x08018005);
         hero->count++;
         body->state = (void (*)(struct Actor *))hero_b_sprite_step_15_6d00;
     }

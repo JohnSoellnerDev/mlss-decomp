@@ -400,7 +400,7 @@ void hero_b_active_link_partner(struct Actor *body)
         set_slot_value(0x63, -1);
         body_b->cc.bits.low = 0;
         body_b->scale = 0x100;
-        resolve_contact_action((struct PartnerObj *)body_b, (struct PartnerObj *)partner, 0, 0, 0x0403208A);
+        resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
         body_b->count++;
         partnerData = partner->part;
         if (partnerData->hp > 0 || (partnerData->unk111 & 2) != 0)

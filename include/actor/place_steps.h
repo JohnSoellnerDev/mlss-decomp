@@ -4,8 +4,6 @@
 #include "global.h"
 
 struct Actor;
-struct Actor;
-struct PartnerObj;
 
 /* Place-step actors: phase-based placements, approach and slide-fire states, random child throws and placement moves. */
 
@@ -33,10 +31,10 @@ void drift_back_then_index(struct Actor *obj);
 void action_move_speed300_then_wait(struct Actor *obj);
 void keep_index_then_wait(struct Actor *obj);
 s32 lookup_part_then_wait(struct Actor *obj, u32 a, u32 b);
-s32 unlink_then_move_end(struct Actor *obj, struct PartnerObj *partner);
+s32 unlink_then_move_end(struct Actor *obj, struct Actor *partner);
 void stop_when_pose_active_b(struct Actor *obj);
 s32 lookup_part_b_then_prep(struct Actor *obj);
-s32 unlink_then_step_64c8(struct Actor *obj, struct PartnerObj *partner);
+s32 unlink_then_step_64c8(struct Actor *obj, struct Actor *partner);
 void stop_when_pose_active_c(struct Actor *obj);
 void pose_action7_place_then_move(struct Actor *obj);
 void pose_action5_prep_then_effect(struct Actor *obj);

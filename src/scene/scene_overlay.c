@@ -595,7 +595,7 @@ void overlay_update(struct OverlayObj *obj)
         }
         if ((owner[0x208] & 0x90) == 0x80)
         {
-          follow_anchor((struct SceneObj *)owner, 1);
+          follow_anchor((struct Room *)owner, 1);
         }
         pair_set_mode((struct Room *)owner, 0, 0);
         draw_entity_sprite((struct Room *)owner);
