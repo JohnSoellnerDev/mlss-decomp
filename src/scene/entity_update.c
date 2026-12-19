@@ -20,7 +20,6 @@
 #include "struct/ent_class.h"
 #include "struct/sub_obj.h"
 #include "struct/field_obj.h"
-#include "struct/obj.h"
 #include "struct/room.h"
 
 
@@ -257,8 +256,8 @@ void process_obj_entries(struct EntObj *obj)
  * applied) all overlap the subject's. Used as a quick "who is this touching" test. */
 u32 obj_collision_mask(struct Room *room, u32 idx)
 {
-    struct Obj *subject;
-    struct Obj *other;
+    struct FieldObj *subject;
+    struct FieldObj *other;
     u8 mask;
     s32 k;
     s32 leftS;
@@ -273,16 +272,16 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
 
     subject = room->entries[idx];
     mask = 0;
-    leftS = subject->x - (subject->unk272 >> 1);
-    yS = subject->y + subject->boxYOfs;
-    depthS = subject->z;
-    if (subject->dz > 0 || (subject->dz < 0 && subject->posZ < 0))
-        depthS += subject->dz;
+    leftS = subject->posX - (subject->boxWidth >> 1);
+    yS = subject->posY + subject->boxOfsY;
+    depthS = subject->posZ;
+    if (subject->unk18 > 0 || (subject->unk18 < 0 && subject->unk40 < 0))
+        depthS += subject->unk18;
     for (k = 0; k < 2; k++)
     {
         other = room->entries[k];
-        fullO = other->unk272;
-        leftO = other->x - (fullO >> 1);
+        fullO = other->boxWidth;
+        leftO = other->posX - (fullO >> 1);
         if (leftO < leftS)
         {
             hi = leftO + fullO;
@@ -290,26 +289,26 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
         }
         else
         {
-            hi = subject->unk272 + leftS;
+            hi = subject->boxWidth + leftS;
             lo = leftO;
         }
         if (hi - lo <= 0)
             continue;
-        yO = other->y + other->boxYOfs;
+        yO = other->posY + other->boxOfsY;
         if (yO > yS)
-            hi = yS - (yO - other->unk276);
+            hi = yS - (yO - other->boxDepth);
         else
-            hi = yO - (yS - subject->unk276);
+            hi = yO - (yS - subject->boxDepth);
         if (hi <= 0)
             continue;
-        depthO = other->z;
-        yO = other->dz;
-        if (yO > 0 || (yO < 0 && other->posZ < 0))
+        depthO = other->posZ;
+        yO = other->unk18;
+        if (yO > 0 || (yO < 0 && other->unk40 < 0))
             depthO += yO;
         if (depthO <= depthS)
-            hi = depthO + other->unk274 - depthS;
+            hi = depthO + other->boxHeight - depthS;
         else
-            hi = depthS + subject->unk274 - depthO;
+            hi = depthS + subject->boxHeight - depthO;
         if (hi < 0)
             continue;
         mask |= 1 << k;

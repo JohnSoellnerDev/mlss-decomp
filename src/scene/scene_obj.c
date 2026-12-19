@@ -875,7 +875,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             case 0:
                 if (!SCENE_MEMBER(obj, 0x2A8, SceneBits).b7)
                 {
-                    obj_refresh_child_sprite((struct Obj *)e);
+                    obj_refresh_child_sprite((struct FieldObj *)e);
                     SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b4 = 1;
                 }
                 break;
@@ -1031,7 +1031,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 ((struct SceneUnit *)obj->subB)->h = ((struct SceneUnit *)obj->subA)->h;
                 if (contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, ((struct SceneUnit *)obj->subA)->x / 256, ((struct SceneUnit *)obj->subA)->y / 256, ((struct SceneUnit *)obj->subA)->z / 256, obj->move100))
                 {
-                    while (unit_distance((struct SceneUnit *)obj->subB, (struct SceneUnit *)obj->subA) > 0x1000 || overlaps_entry_lists(obj, (struct SubPart *)obj->subB))
+                    while (unit_distance((struct SceneUnit *)obj->subB, (struct SceneUnit *)obj->subA) > 0x1000 || overlaps_entry_lists(obj, obj->subB))
                     {
                         advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
                         if (!obj_flags_2b5_07_set((struct FieldObj *)obj->subB))

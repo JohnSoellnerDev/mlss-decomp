@@ -5,7 +5,7 @@
 #include "struct/vt_slot.h"
 #include "struct/bit5.h"
 #include "struct/pair_frames.h"
-#include "struct/pair_spr.h"
+#include "struct/pair_sprite.h"
 #include "struct/bit1.h"
 #include "struct/bit0.h"
 #include "struct/bit3.h"
@@ -64,8 +64,8 @@ extern u16 gRomCellMasks[];
 static inline void pair_start_anim(struct Room *obj)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    obj_shift_state_slots((struct Obj *)obj->subA);
-    advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+    obj_shift_state_slots(obj->subA);
+    advance_anim_frame(obj, obj->subA, 0, 0);
 }
 
 /*
@@ -107,7 +107,7 @@ void pair_begin_state_6c(struct Room *obj)
     obj_set_id((struct FieldObj *)obj->subB, 0x1026);
     {
         struct PairSub *a = obj->subA;
-        a->sprite->value20 = 8;
+        a->sprite->prio20 = 8;
         a->field239 = 8;
     }
     obj->state246.bits.mode = 5;
@@ -152,7 +152,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct PairSub **slotA = &obj->subA;
 
         set_dir_and_offsets((struct FollowObj *)obj, (*slotA)->dir2);
-        child_forward_obj_step_motion((struct Obj *)(*slotA), (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion((*slotA), (struct CtObj **)obj->entries);
         moved = 1;
         break;
     }
@@ -165,7 +165,7 @@ void pair_state_6c_76_step(struct Room *obj)
         update_sub_bounds(obj);
         a = obj->subA;
         if (!(a->flags353 & 2))
-            update_linked_pos((struct Obj *)a, (struct Obj **)obj->entries, 0, 1);
+            update_linked_pos(a, obj->entries, 0, 1);
         queue_sub_motion(obj);
     }
     else
@@ -184,8 +184,8 @@ void pair_state_6c_76_step(struct Room *obj)
             s32 idx;
 
             snap_to_tile_edge((struct TileObj *)(*slotA));
-            update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
-            idx = obj_link_index((struct Obj *)(*slotA));
+            update_linked_pos((*slotA), obj->entries, 0, 0);
+            idx = obj_link_index((*slotA));
             if (idx >= 0)
             {
                 u32 linked = obj->linkFA.bits.lo4;
@@ -203,7 +203,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 struct PairSub *a2 = obj->subA;
 
                 if (a2->flags353 & 8)
-                    update_facing_bits((struct Obj *)a2);
+                    update_facing_bits(a2);
             }
         }
         else
@@ -211,7 +211,7 @@ void pair_state_6c_76_step(struct Room *obj)
             struct PairSub *a2 = *slotA;
 
             if ((s16)a2->state4 == 0x75)
-                update_linked_pos((struct Obj *)a2, (struct Obj **)obj->entries, 0, 0);
+                update_linked_pos(a2, obj->entries, 0, 0);
         }
     }
 
@@ -258,7 +258,7 @@ void pair_state_6c_76_step(struct Room *obj)
     case 0x71:
     case 0x74:
         anchor_frame_update((struct FollowObj *)obj);
-        child_forward_obj_step_motion((struct Obj *)obj->subB, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subB, (struct CtObj **)obj->entries);
         break;
     }
 
@@ -267,7 +267,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct PairSub *b = obj->subB;
 
         if (!(b->flags353 & 2))
-            update_linked_pos((struct Obj *)b, (struct Obj **)obj->entries, 0, 1);
+            update_linked_pos(b, obj->entries, 0, 1);
     }
     else
     {
@@ -281,7 +281,7 @@ void pair_state_6c_76_step(struct Room *obj)
         b = *slotB;
         entry = &((struct PairVtbl *)b->routines)->step68;
         entry->fn((u8 *)b + entry->offset);
-        update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos((*slotB), obj->entries, 0, 0);
         sync_mode_353((struct SyncPair *)obj);
         a = obj->subA;
         if ((s16)a->state4 <= 0x73 && a->path25C == -1)
@@ -307,7 +307,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
                     obj_load_record((struct Sprite *)obj->subB->attached36C, row->rec, 0, NULL, 0);
                     a = obj->subA;
-                    a->field239 = a->sprite->value20 = row->value;
+                    a->field239 = a->sprite->prio20 = row->value;
                     if ((s16)obj->timer26E == 59)
                     {
                         sound_stop_song(0x157);
@@ -407,7 +407,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             struct PairSub *a4 = *slotA;
 
-            a4->field239 = a4->sprite->value20 = obj->flagsFB >> 3;
+            a4->field239 = a4->sprite->prio20 = obj->flagsFB >> 3;
         }
         set_slot_value(0xDB, -1);
         break;
@@ -677,7 +677,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists(obj, (struct SubPart *)(*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
+        if ((overlaps_entry_lists(obj, (*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
             || obj_flags_2b5_07_set((struct FieldObj *)(*slotB)) == 0)
         {
             struct PairSub **slotB2 = &obj->subB;
@@ -694,7 +694,7 @@ void pair_state_6c_76_step(struct Room *obj)
         {
             advance_obj_motion((struct FieldObj *)(*slotB), (struct ShapeRef **)obj->entries);
             obj_advance_motion((struct FieldObj *)(*slotB));
-            update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
+            update_linked_pos((*slotB), obj->entries, 0, 0);
         }
         break;
     }
@@ -773,7 +773,7 @@ void pair_state_6c_76_step(struct Room *obj)
             {
                 struct PairSub *a = *slotA;
 
-                a->field239 = a->sprite->value20 = obj->flagsFB >> 3;
+                a->field239 = a->sprite->prio20 = obj->flagsFB >> 3;
             }
             sound_stop_song(0x158);
             sound_stop_song(0xDB);
@@ -853,8 +853,8 @@ void pair_state_6c_76_step(struct Room *obj)
         struct PairSub *b = obj->subB;
 
         if ((u16)(b->state4 - 0x6F) <= 2)
-            b->sprite->value20 = b->move23E / 16;
+            b->sprite->prio20 = b->move23E / 16;
         else
-            b->sprite->value20 = obj->flagsFB >> 3;
+            b->sprite->prio20 = obj->flagsFB >> 3;
     }
 }

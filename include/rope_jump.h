@@ -1,6 +1,8 @@
 #ifndef GUARD_ROPE_JUMP_H
 #define GUARD_ROPE_JUMP_H
 
+#include "struct/group_obj.h"
+
 // The jump-rope minigame (minigame/jump_rope.c, minigame/jump_rope.c).
 
 struct GridSprite
@@ -17,27 +19,8 @@ struct GridSprite
 
 struct GridObj
 {
-    u8 filler0[8];
-    void *unk8;
-    void *cls;
-    void *unk10;
-    void *unk14;
-    void *unk18;
-    u32 unk1C;
-    void *unk20;
-    void *unk24;
-    void *unk28;
-    void *unk2C;
-    u8 filler30[0x3C - 0x30];
-    void *anchor3C; // s32 array: [1] is the rope's anchor height (z)
-    void *points40; // the rope's RopePath (15 points)
-    void *grid44;   // the child that draws the rope's grid lines (obj_child_ram_call)
-    u8 filler48[0x52 - 0x48];
-    u16 dir52;  /* facing direction (from gDirTab), picks the sprite record with mode56 */
-    u16 unk54;  /* dir52 the sprite record was last loaded for */
-    u16 mode56; /* animation mode */
-    u16 mode58; /* mode56 the sprite record was last loaded for */
-    u8 filler5A[0x6C - 0x5A];
+    struct GroupObj base;
+    u8 filler68[0x6C - 0x68];
     u16 flags;
     u16 counter;
     u16 unk70;

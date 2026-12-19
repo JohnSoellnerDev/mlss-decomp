@@ -5,28 +5,30 @@
 
 struct ChildObj;
 struct CtObj;
-struct Obj;
+struct FieldObj;
+struct PairSub;
+struct TileObj;
 
 /* Base object helpers (OAM, links, positions) and the forwarding of object updates to an attached child. */
 
-void write_oam_entry(struct Obj *obj, u16 cam_x, u16 cam_y);
-void obj_release_oam(struct Obj *obj);
-void save_prev_position(struct Obj *obj);
+void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y);
+void obj_release_oam(struct TileObj *obj);
+void save_prev_position(struct TileObj *obj);
 u8 *set_low3_bits(u8 *field, u32 lo3);
-s32 obj_link_index(struct Obj *obj);
-void update_linked_pos(struct Obj *obj, struct Obj **entries, u32 a, u32 b);
-u8 update_if_active(struct Obj *obj);
-void update_facing_bits(struct Obj *obj);
-void obj_shift_state_slots(struct Obj *obj);
-void obj_start_state(struct Obj *obj);
-void obj_start_state_4(struct Obj *obj);
-void obj_set_state_flags(struct Obj *obj, u8 table_id);
-void obj_set_state_flags_alt(struct Obj *obj, u8 value);
-void child_forward_obj_step_motion(struct Obj *obj, struct CtObj **entries);
-struct Obj *obj_init_with_child(struct Obj *obj, u32 defId, u32 childArg);
-void obj_reset_movement(struct Obj *obj);
-void obj_update_mode(struct Obj *obj);
-void obj_refresh_child_sprite(struct Obj *obj);
+s32 obj_link_index(struct PairSub *obj);
+void update_linked_pos(struct PairSub *obj, void **entries, u32 a, u32 b);
+u8 update_if_active(struct FieldObj *obj);
+void update_facing_bits(struct PairSub *obj);
+void obj_shift_state_slots(struct PairSub *obj);
+void obj_start_state(struct PairSub *obj);
+void obj_start_state_4(struct PairSub *obj);
+void obj_set_state_flags(struct PairSub *obj, u8 table_id);
+void obj_set_state_flags_alt(struct PairSub *obj, u8 value);
+void child_forward_obj_step_motion(struct PairSub *obj, struct CtObj **entries);
+struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childArg);
+void obj_reset_movement(struct PairSub *obj);
+void obj_update_mode(struct FieldObj *obj);
+void obj_refresh_child_sprite(struct FieldObj *obj);
 void obj_set_mode_4(u8 *obj);
 void obj_update_flags_from_child(u8 *obj);
 u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked);

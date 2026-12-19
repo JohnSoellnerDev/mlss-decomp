@@ -25,10 +25,11 @@ struct PairSprite
     s16 posX;
     s16 posY;
     s16 half4;
-    u16 half6;
+    s16 half6;
     u8 filler8[0x12 - 0x8];
     union PairSpriteFlags12Byte flags12;
-    u8 filler13[0x20 - 0x13];
+    u8 filler13[0x1F - 0x13];
+    u8 flags1F;
     u8 prio20;
     u8 byte21; /* record group, see pair_state_a_49_4c */
     u8 filler22;

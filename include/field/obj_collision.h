@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct Obj;
 struct TileObj;
 
 /* Object contact scans, attached sprite setup, projectile step, overlap resolution, wall snapping and motion sweep across tiles. */
@@ -17,8 +16,8 @@ void obj_advance_step(struct TileObj *obj, void *list, u32 count);
 void update_footprint_level(struct TileObj *obj);
 u8 *find_entry_containing(struct TileObj *obj, u8 *table);
 void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count);
-u8 obj_snap_to_tile_walls(struct Obj *obj);
-void sweep_obj_motion(struct Obj *obj);
-u8 *cell_offsets(struct Obj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC);
+u8 obj_snap_to_tile_walls(struct TileObj *obj);
+void sweep_obj_motion(struct TileObj *obj);
+u8 *cell_offsets(struct TileObj *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC);
 
 #endif /* GUARD_FIELD_OBJ_COLLISION_H */

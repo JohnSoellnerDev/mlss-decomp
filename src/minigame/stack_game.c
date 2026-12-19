@@ -267,7 +267,8 @@ struct PuffNode
 
 struct PartA
 {
-    u8 filler0[0x6C];
+    struct GroupObj base;
+    u8 filler68[0x6C - 0x68];
     struct ChildPart *bounce1;
     struct ChildPart *bounce2;
     u8 filler74[0x88 - 0x74];
@@ -980,7 +981,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->stage = 0;
   obj->substate = 0;
   obj->unk60 = 0;
-  list_insert(obj->children, (struct GroupObj *)(obj->partA = (struct PartA *) obj_create_pair_children(heap_alloc2(0x8C, 0, gHeapTagPairChildren, 0), obj->children)));
+  list_insert(obj->children, &(obj->partA = (struct PartA *) obj_create_pair_children(heap_alloc2(0x8C, 0, gHeapTagPairChildren, 0), obj->children))->base);
   list_insert(obj->children, &((obj->part30 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackA, 0), obj->children, 0, 0x8000, 0x80))->base));
   list_insert(obj->children, &((obj->part34 = (struct ChildPart *) obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackB, 0), obj->children, 0xF000, 0x8000, -0x80))->base));
   obj->placed38 = (struct PlacedObj *)obj_create_group(heap_alloc2(0x54, 0, gHeapTagTween, 0), obj->children, best);

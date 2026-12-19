@@ -8,7 +8,7 @@
 #include "struct/bit6_bits.h"
 #include "struct/bit4_bits.h"
 #include "struct/bit2_bits.h"
-#include "struct/pair_spr.h"
+#include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/mid3_bits.h"
 #include "struct/bit0_bits.h"
@@ -72,13 +72,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+        obj_shift_state_slots(obj->subA);
+        advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots(obj->subB);
+        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -120,7 +120,7 @@ void pair_frame4_step(struct Room *obj)
     case 0x23:
         obj->count251--;
         follow_obj_move_step((struct FollowObj *)obj, obj->keys);
-        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, (struct CtObj **)obj->entries);
         if (obj->subA->ofsX242 != 0 || obj->subA->ofsY244 != 0)
             obj->state246.bits.hi3 = obj->subA->dir2 >> 5;
         break;
@@ -147,7 +147,7 @@ void pair_frame4_step(struct Room *obj)
         {
             obj->subA->ofsX242 = (s16)obj->subA->move23E * gTileCodeOffsets[obj->field258 * 2] / 256;
             obj->subA->ofsY244 = (s16)obj->subA->move23E * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
-            child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)obj->entries);
+            child_forward_obj_step_motion(obj->subA, (struct CtObj **)obj->entries);
         }
         break;
     case 0x2A:
@@ -155,7 +155,7 @@ void pair_frame4_step(struct Room *obj)
         break;
     case 0x2C:
         follow_obj_move_step((struct FollowObj *)obj, obj->keys);
-        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, (struct CtObj **)obj->entries);
         if (obj->subA->ofsX242 != 0 || obj->subA->ofsY244 != 0)
             obj->state246.bits.hi3 = obj->subA->dir2 >> 5;
         break;
@@ -170,7 +170,7 @@ void pair_frame4_step(struct Room *obj)
         entry->fn((u8 *)sub + entry->offset);
     }
     if ((s16)obj->subA->state4 != 0x22)
-        update_linked_pos((struct Obj *)obj->subA, (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos(obj->subA, obj->entries, 0, 0);
 
     if ((obj->subB->state4 >= 0x21 && obj->subB->state4 <= 0x24) || (obj->subB->state4 >= 0x27 && obj->subB->state4 <= 0x29)
         || (obj->subB->state4 >= 0x2A && obj->subB->state4 <= 0x2C))
@@ -211,7 +211,7 @@ void pair_frame4_step(struct Room *obj)
 
             entry->fn((u8 *)sub + entry->offset);
         }
-        update_linked_pos((struct Obj *)obj->subB, (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
 
     switch ((s16)obj->subB->state4)
@@ -388,7 +388,7 @@ void pair_frame4_step(struct Room *obj)
 
             subB->dir2 = obj->subA->dir2 = obj->state246.bits.hi3 << 5;
         }
-        update_facing_bits((struct Obj *)obj->subA);
+        update_facing_bits(obj->subA);
         sub = obj->subB;
         x = sub->posX / 0x100 + gDirVectors[(dir = ((struct Cell24Bits *)sub)->lo3, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];

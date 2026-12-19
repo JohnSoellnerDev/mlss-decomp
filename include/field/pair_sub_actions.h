@@ -3,8 +3,6 @@
 
 #include "global.h"
 
-struct Obj;
-struct Room;
 struct PairSub;
 struct Room;
 struct TileCtx;
@@ -27,7 +25,7 @@ u32 entry_table_value(struct Room *obj, u32 idx);
 void shift_and_advance_pair_subs(struct Room *obj, u32 subMask);
 void advance_pair_frames(struct Room *obj, u32 unitMask);
 void dma_tile_frame(struct TileCtx *ctx, struct PairSub *sub);
-void mark_link_entry(struct Room *obj, struct Obj *idx);
+void mark_link_entry(struct Room *obj, struct PairSub *idx);
 void scan_ledge_contact(struct Room *pair, struct PairSub *sub);
 void call_9a20_pair(struct Room *obj, u32 mode);
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag);

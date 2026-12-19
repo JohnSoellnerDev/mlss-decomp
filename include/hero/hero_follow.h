@@ -6,8 +6,8 @@
 struct CtObj;
 struct CtPair;
 struct FollowObj;
+struct PairSub;
 struct Room;
-struct SubPart;
 
 /* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object states, pair ring movement and the test-level check. */
 
@@ -26,8 +26,8 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag);
 void entity_update_obj_update_stage(struct Room *obj, u32 active);
 void setup_obj_rates(struct Room *obj);
 void dispatch_sub_state(struct Room *obj);
-u8 overlaps_entry_lists(struct Room *obj, struct SubPart *sub);
-void advance_anim_frame(struct Room *obj, struct SubPart *sub, u32 part, u32 animate);
+u8 overlaps_entry_lists(struct Room *obj, struct PairSub *sub);
+void advance_anim_frame(struct Room *obj, struct PairSub *sub, u32 part, u32 animate);
 void pair_turn_and_sample(struct Room *pair, u32 leadB);
 void queue_sub_motion(struct Room *obj);
 void follow_anchor(struct Room *obj, u32 allowMove);

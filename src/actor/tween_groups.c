@@ -668,22 +668,12 @@ u32 *create_obj_group_5005(u32 *table)
   return table;
 }
 
-struct PairChild
-{
-    u8 filler0[0x10];
-    void *unk10;
-    u8 filler14[0x2C];
-    u32 unk40;
-    u32 unk44;
-    u16 unk48;
-};
-
 struct PairBanner
 {
     u32 unk0;
-    struct PairChild *unk4;
-    struct PairChild *unk8;
-    struct PairChild *unkC;
+    struct BigObj *unk4;
+    struct BigObj *unk8;
+    struct BigObj *unkC;
 };
 
 extern s16 gAnimLangPairChildA[];
@@ -691,7 +681,7 @@ extern s16 gAnimLangPairChildB[];
 extern u8 gObjScript08213904[];
 extern u8 gObjScript08213964[];
 
-static inline void set_pair_child_table(struct PairChild *child, u8 *table)
+static inline void set_pair_child_table(struct BigObj *child, u8 *table)
 {
     child->unk44 = (u32)table;
     child->unk48 = 0;
@@ -710,13 +700,13 @@ static inline void load_pair_record(void *sprite, s16 *table)
 void obj_init_pair(struct PairBanner *banner, u32 level)
 {
     banner->unk0 = 1;
-    load_pair_record(banner->unk4->unk10, gAnimLangPairChildA);
+    load_pair_record((void *)banner->unk4->unk10, gAnimLangPairChildA);
     set_pair_child_table(banner->unk4, gObjScript08213904);
     if (level - 1 <= 3)
     {
-        load_pair_record(banner->unk8->unk10, gAnimLangPairChildB);
+        load_pair_record((void *)banner->unk8->unk10, gAnimLangPairChildB);
         set_pair_child_table(banner->unk8, gObjScript08213964);
-        obj_load_record(banner->unkC->unk10, level + 0x44, 0, 0, 0);
+        obj_load_record((void *)banner->unkC->unk10, level + 0x44, 0, 0, 0);
         set_pair_child_table(banner->unkC, gObjScript08213964);
     }
 }
@@ -732,10 +722,10 @@ struct SpriteAttr1F
     u8 field6 : 2;
 };
 
-static inline void restart_slot_from_table(struct PairChild **slot, u32 *classes, s32 offset)
+static inline void restart_slot_from_table(struct BigObj **slot, u32 *classes, s32 offset)
 {
     set_pair_child_table(*slot, *(u8 **)(offset + (u32)classes));
-    obj_script_step((struct BigObj *)*slot);
+    obj_script_step(*slot);
     set_pair_child_table(*slot, gObjScript082139ee);
 }
 
@@ -775,7 +765,7 @@ u32 *create_obj_group_5001(u32 *table)
       attr->field0 = flag;
       *((u16 *) (obj->unk10 + 0xE)) = 0;
       obj->unk14 = 0;
-      set_pair_child_table((struct PairChild *) (*slot_ptr), *((u8 **) (((u8 *) gObjGroup5001Classes) + offset)));
+      set_pair_child_table((struct BigObj *) (*slot_ptr), *((u8 **) (((u8 *) gObjGroup5001Classes) + offset)));
     }
 
   }
@@ -795,13 +785,13 @@ void init_obj_table_classes(u32 *table)
         s32 twice = row << 1;
         s32 off;
         s32 ofs;
-        struct PairChild **entry;
-        struct PairChild **first;
+        struct BigObj **entry;
+        struct BigObj **first;
         register u32 *classes asm("r6");
 
         next = row + 1;
         off = (twice + row) << 2;
-        entry = (struct PairChild **)(off + base);
+        entry = (struct BigObj **)(off + base);
         first = entry;
         classes = gObjGroup5001Classes;
         restart_slot_from_table(entry, classes, off);
@@ -851,7 +841,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
     attr->field0 = 1;
     *((u16 *) (child->unk10 + 0xE)) = 0;
     child->unk14 = 0;
-    set_pair_child_table((struct PairChild *) children[i], *((u8 **) (((u8 *) gObjGroup500bClasses) + classOfs)));
+    set_pair_child_table((struct BigObj *) children[i], *((u8 **) (((u8 *) gObjGroup500bClasses) + classOfs)));
   }
 
   obj_load_record((void *) ((struct BigObj *) obj->unkC)->unk10, gAnimLangChildC[gSys.lang], 0, 0, 0);
@@ -1157,11 +1147,11 @@ void timer_init_default(struct Timer *timer)
  * unk40 is 1. Returns 0 as soon as one child is still busy. */
 u8 obj_children_done(u32 *obj)
 {
-    struct PairChild *child;
+    struct BigObj *child;
     u32 done;
     u32 state;
 
-    child = (struct PairChild *)obj[0];
+    child = (struct BigObj *)obj[0];
     if (child->unk44 == 0)
     {
         goto set0;
@@ -1177,7 +1167,7 @@ set0:
     {
         return 0;
     }
-    child = (struct PairChild *)obj[1];
+    child = (struct BigObj *)obj[1];
     if (child->unk44 == 0)
     {
         goto set1;
@@ -1193,7 +1183,7 @@ set1:
     {
         return 0;
     }
-    child = (struct PairChild *)obj[2];
+    child = (struct BigObj *)obj[2];
     if (child->unk44 == 0)
     {
         goto set2;
@@ -1209,7 +1199,7 @@ set2:
     {
         return 0;
     }
-    child = (struct PairChild *)obj[3];
+    child = (struct BigObj *)obj[3];
     if (child->unk44 == 0)
     {
         goto set3;

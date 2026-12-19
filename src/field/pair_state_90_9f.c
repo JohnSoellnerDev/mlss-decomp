@@ -27,13 +27,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+        obj_shift_state_slots(obj->subA);
+        advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots(obj->subB);
+        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -183,7 +183,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
                     obj_load_record((struct Sprite *)(*slot)->attached36C, entry[1], 0, NULL, 0);
                     partA = obj->subA;
-                    partA->field239 = ((struct PairSprite *)partA->sprite)->prio20 = entry[2];
+                    partA->field239 = partA->sprite->prio20 = entry[2];
                     if (obj->timer26E == 0x3B)
                     {
                         sound_stop_song((*slot)->byte54 == 0 ? 0x157 : 0x87);
@@ -242,7 +242,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         obj_set_id((struct FieldObj *)(*slotA), (*slotA)->byte54 == 0 ? 0x1035 : 0x104E);
         unlink_d54((struct Sprite *)(*slotB)->attached36C);
         partA = *slotA;
-        partA->field239 = ((struct PairSprite *)partA->sprite)->prio20 = obj->flagsFB >> 3;
+        partA->field239 = partA->sprite->prio20 = obj->flagsFB >> 3;
         obj_init_motion((struct FieldObj *)(*slotA), 0x52C, 0x75, -1);
         set_slot_value((*slotA)->byte54 == 0 ? 0x11 : 0x23, -1);
         break;
@@ -256,7 +256,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
         motion_obj_step_motion((struct FieldObj *)(*slotA));
         obj_advance_motion((struct FieldObj *)(*slotA));
-        update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos((*slotA), obj->entries, 0, 0);
         partA = *slotA;
         if (partA->path25C == -1)
         {
@@ -302,7 +302,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
         motion_obj_step_motion((struct FieldObj *)(*slotA));
         obj_advance_motion((struct FieldObj *)(*slotA));
-        update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos((*slotA), obj->entries, 0, 0);
         partA = *slotA;
         if (partA->path25C == -1)
         {
@@ -326,7 +326,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists(obj, (struct SubPart *)(*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
+        if ((overlaps_entry_lists(obj, (*slotB)) == 0 && ((*slotB)->posZB == 0 || (*slotB)->unk01 != -1))
             || obj_flags_2b5_07_set((struct FieldObj *)(*slotB)) == 0)
         {
             struct PairSub **slotA;
@@ -374,7 +374,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         {
             advance_obj_motion((struct FieldObj *)(*slotB), (struct ShapeRef **)obj->entries);
             obj_advance_motion((struct FieldObj *)(*slotB));
-            update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
+            update_linked_pos((*slotB), obj->entries, 0, 0);
         }
         break;
     }
@@ -408,7 +408,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         unlink_d54((struct Sprite *)obj->subB->attached36C);
         subA3 = obj->subA;
-        subA3->field239 = ((struct PairSprite *)subA3->sprite)->prio20 = obj->flagsFB >> 3;
+        subA3->field239 = subA3->sprite->prio20 = obj->flagsFB >> 3;
         ((struct Bits8 *)&obj->subB->flags20D)->b6 = 0;
         if (!(obj->flags209 & 0x40))
             contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,

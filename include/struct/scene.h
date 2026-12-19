@@ -7,7 +7,7 @@ struct Scene
 {
     u8 filler0[0x34 - 0x0];
     struct Owner *entry;
-    struct Obj *main;
+    struct LinkObj *main;
     u8 filler3C[0x40 - 0x3C];
     union ScenePos
     {
@@ -15,9 +15,9 @@ struct Scene
         u16 scroll; /* menu scroll position */
     } pos40;
     u8 filler44[0x54 - 0x44];
-    void (*cb54)(struct Obj *);
+    void (*cb54)(struct LinkObj *);
     u8 filler58[0x5C - 0x58];
-    void (*cb5C)(struct Obj *);
+    void (*cb5C)(struct LinkObj *);
     u8 filler60[0x7E - 0x60];
     u8 unk7E;
     u8 unk7F;

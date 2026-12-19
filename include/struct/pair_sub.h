@@ -8,10 +8,8 @@ struct CellAttr;
 struct PairAux;
 struct PairCtl;
 struct PairFrames;
-struct PairSpr;
 struct PairSprite;
 struct PairVtbl;
-struct SubTable338;
 
 /* PairSub.type26: bits 0-1 flags, bits 4-5 the collision layers the object stands on */
 struct PairSubType26Bits
@@ -177,7 +175,10 @@ struct PairSub
     s32 moveLeft258;
     s32 path25C;
     s16 move260;
-    u8 filler262[0x270 - 0x262];
+    u8 filler262[0x264 - 0x262];
+    s16 unk264;
+    s16 unk266;
+    u8 filler268[0x270 - 0x268];
     s16 field270;
     u8 filler272[0x274 - 0x272];
     u16 shadow274;
@@ -188,7 +189,7 @@ struct PairSub
     u8 filler27E[0x283 - 0x27E];
     u8 byte283;
     u8 filler284[0x294 - 0x284];
-    struct PairSpr *sprite;
+    struct PairSprite *sprite;
     u8 filler298[0x2B4 - 0x298];
     s8 field2B4;
     u8 flags2B5;

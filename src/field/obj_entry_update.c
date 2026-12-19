@@ -33,7 +33,6 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/sub_table338.h"
 #include "struct/gfx_task.h"
 #include "struct/io_shadow.h"
 #include "struct/byte_bits.h"
@@ -670,7 +669,7 @@ tail:
         ((void (*)(void *))*(u32 *)(tbl + 0x2C))(o + *(s16 *)(tbl + 0x28));
     }
     for (i = 0; i < 8; i++)
-        save_prev_position((struct Obj *)blocks[i]);
+        save_prev_position((struct TileObj *)blocks[i]);
 }
 
 

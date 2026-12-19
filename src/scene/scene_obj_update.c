@@ -363,8 +363,8 @@ void scene_obj_update(struct Room *obj)
         ((struct ScenePart *)obj->subB)->sprite368->half6 = 0x200;
         MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
         MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, 0, 0);
+        advance_anim_frame(obj, obj->subA, 0, 0);
+        advance_anim_frame(obj, obj->subB, 0, 0);
         {
             u32 t = obj->unkE8;
             obj->unkE8 = obj->unkEC;
@@ -451,8 +451,8 @@ void scene_obj_update(struct Room *obj)
         {
             u8 one[1];
 
-            advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
-            advance_anim_frame(obj, (struct SubPart *)obj->subB, 0, 0);
+            advance_anim_frame(obj, obj->subA, 0, 0);
+            advance_anim_frame(obj, obj->subB, 0, 0);
             one[0] = 1;
             MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
             *(u32 *)(gEffectState + 0x528) = MEMBER(obj, 0x208, SceneBitsW).b2;

@@ -141,7 +141,7 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
 /* Walk-mode step: moves the object one frame. Once its walk ends (moving is 0), it either enters zone
  * mode 4 when it overlaps a zone, or picks a random wait from the table at +0x128, stores it in the wait
  * timer at +0x1D2, and hands over to tick_store, which counts the wait down and then calls obj_random_pick. */
-void obj_random_enter(struct Obj *owner, u8 *obj, u32 *state)
+void obj_random_enter(struct Enemy *owner, u8 *obj, u32 *state)
 {
     u8 moving;
     u32 ofs;
@@ -149,7 +149,7 @@ void obj_random_enter(struct Obj *owner, u8 *obj, u32 *state)
     u16 wait;
 
     moving = step_pos_xy_c((struct Enemy *)obj);
-    if ((u8)zone_overlap_code((struct Enemy *)owner, (struct Enemy *)obj, 0) != 0)
+    if ((u8)zone_overlap_code(owner, (struct Enemy *)obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }

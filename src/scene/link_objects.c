@@ -7,7 +7,7 @@
 #include "struct/sprite_node.h"
 #include "struct/sprite_flags11.h"
 #include "struct/world.h"
-#include "struct/obj.h"
+#include "struct/link_obj.h"
 #include "struct/scene.h"
 #include "struct/sprite.h"
 #include "struct/menu_owner.h"
@@ -31,8 +31,6 @@
 
 #define SPRITE_MODE_ANIM_DONE 0x08 /* Sprite.mode: the current animation has finished */
 
-struct Obj;
-
 /* World entry array at offset 0x80 of gWorld (overlaps World.fig and World.filler88). */
 struct LinkWorldEntries
 {
@@ -54,16 +52,16 @@ extern const u32 gSlotAngle[];
  * is set up, and moves to the scene's target if its scene-mode bit (A: bit 0, B: bit 1) is set.
  * Then idles in world_links_idle_step.
  */
-void obj_setup_world_links(struct Obj *obj)
+void obj_setup_world_links(struct LinkObj *obj)
 {
-    struct Obj *link;
+    struct LinkObj *link;
     struct Owner *owner;
     u32 zero;
 
     if (obj->pose->flags.byte & 8)
     {
         sprite_set_action((struct Actor *)obj, 0x1C, 0, 0);
-        link = (struct Obj *)((u8 *)gWorld->slots[2] + 8);
+        link = (struct LinkObj *)((u8 *)gWorld->slots[2] + 8);
         link->scene->mode = 0;
         zero = 0;
         link->owner = obj->owner;
@@ -74,7 +72,7 @@ void obj_setup_world_links(struct Obj *obj)
         {
             world_link_a_setup(link, obj->scene->mode & 1);
         }
-        link = (struct Obj *)((u8 *)gWorld->slots[3] + 8);
+        link = (struct LinkObj *)((u8 *)gWorld->slots[3] + 8);
         link->scene->mode = zero;
         owner = obj->owner;
         link->owner = owner;
@@ -97,7 +95,7 @@ void obj_setup_world_links(struct Obj *obj)
  * it runs out, the held object (obj->chain->chain) drops one level below its owner, plays action 5
  * with effects 0x2ABF and 0x18CE, and can now be claimed (obj_claim_partner) or linked to a partner
  * (obj_link_to_partner); the hold sound 0x120 stops and obj waits for the release animation. */
-void obj_timer_release_hold(struct Obj *obj)
+void obj_timer_release_hold(struct LinkObj *obj)
 {
     struct Owner *owner;
     u16 timer;
@@ -118,8 +116,8 @@ void obj_timer_release_hold(struct Obj *obj)
         obj->pose->flags.bits.mode = 1;
         effect_spawn_at(0x2ABF, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, (struct Actor *)obj);
         effect_from_table_obj((struct Actor *)obj, 0x18CE);
-        obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
-        obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
+        obj->cb58 = (void (*)(struct LinkObj *))obj_claim_partner;
+        obj->cb60 = (void (*)(struct LinkObj *))obj_link_to_partner;
         sound_stop_song(0x120);
     }
 }
@@ -127,10 +125,10 @@ void obj_timer_release_hold(struct Obj *obj)
 /* Spreads the object's node chain evenly from its head (the position block at 0x0C) to the hold
  * object's position plus the head's offset (px, py, pz in 256ths), the nodes 1/4, 2/4, ... apart,
  * and sets the hold object's level to the object's level minus 12. */
-void obj_spread_chain_to_hold(struct Obj *obj)
+void obj_spread_chain_to_hold(struct LinkObj *obj)
 {
     struct SpriteNode *holdPos;
-    struct Obj *hold;
+    struct LinkObj *hold;
     struct SpriteNode *node;
     s32 originX, originY, originZ;
     s32 deltaX, deltaY, deltaZ;
@@ -162,17 +160,17 @@ void obj_spread_chain_to_hold(struct Obj *obj)
 /* Sets up world link A: spawns its linked sprite (0x4031) offset to the left of obj, and a chain
  * object (0x4033) whose four sprite nodes are spread between it and the object obj held before.
  * With moveToTarget set, obj then moves to the scene's target; otherwise it idles. */
-void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
+void world_link_a_setup(struct LinkObj *obj, u16 moveToTarget)
 {
-    struct Obj *link;
-    struct Obj *chainObj;
+    struct LinkObj *link;
+    struct LinkObj *chainObj;
     struct DrawNode *spriteNode;
     struct SpriteNode *tail;
     struct SpriteNode *node;
     s32 anim;
     s32 i;
 
-    link = (struct Obj *)obj_spawn_linked((struct Actor *)obj, 0x4031, (struct Actor *)0);
+    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4031, (struct Actor *)0);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 - 0x1C;
@@ -187,7 +185,7 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
+    chainObj = (struct LinkObj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 - 8, obj->posY / 0x100 - 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct Actor *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -225,17 +223,17 @@ void world_link_a_setup(struct Obj *obj, u16 moveToTarget)
  * to the right of obj, and a chain object (0x4033) whose four sprite nodes are spread between it
  * and the object obj held before. With moveToTarget set, obj then moves to the scene's target;
  * otherwise it idles. */
-void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
+void world_link_b_setup(struct LinkObj *obj, u16 moveToTarget)
 {
-    struct Obj *link;
-    struct Obj *chainObj;
+    struct LinkObj *link;
+    struct LinkObj *chainObj;
     struct DrawNode *spriteNode;
     struct SpriteNode *tail;
     struct SpriteNode *node;
     s32 anim;
     s32 i;
 
-    link = (struct Obj *)obj_spawn_linked((struct Actor *)obj, 0x4032, (struct Actor *)0);
+    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4032, (struct Actor *)0);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 + 0x20;
@@ -250,7 +248,7 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
     link->level = obj->level - 1;
     link->callback = NULL;
     ((struct KindBits *)&link->kind)->kind = 3;
-    chainObj = (struct Obj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
+    chainObj = (struct LinkObj *)obj_spawn((struct ActorPart *)obj->scene, 0x4033, obj->posX / 0x100 + 8, obj->posY / 0x100 + 4, obj->posZ / 0x100 + 0x28, obj->pose->mirror.bits.flip, 1);
     sprite_set_action((struct Actor *)chainObj, 1, 0, 0);
     chainObj->flags79 |= 1;
     chainObj->callback = obj_spread_chain_to_hold;
@@ -286,7 +284,7 @@ void world_link_b_setup(struct Obj *obj, u16 moveToTarget)
 /* Starts the object's effect: sets its sprite to action 0x1E in mode 1, spawns effect 0x2AE3 at its
    position, and points its callback at obj_spawn_effect_part. The scene's mode is 1 when the owner's
    target is below y 0x6C00 (108 px, positions are 24.8 fixed point), otherwise 0. */
-void obj_begin_effect(struct Obj *obj)
+void obj_begin_effect(struct LinkObj *obj)
 {
     struct Scene *scene;
     s32 mode;
@@ -310,16 +308,16 @@ void obj_begin_effect(struct Obj *obj)
    (0x4036) at the start point for the scene's mode (gModeStartX/gModeStartY, and gSceneStartHeights for
    the height), shown with effect 0x2AED, which goes on in obj_start_anim1_timer. obj then waits in
    obj_stop_anim; sound 0xD5 is stopped and slot 0x118 set to -1. */
-void obj_spawn_effect_part(struct Obj *obj)
+void obj_spawn_effect_part(struct LinkObj *obj)
 {
-    struct Obj *piece;
+    struct LinkObj *piece;
     u8 *sceneMode;
 
     if ((obj->pose->flags.byte & 8) != 0)
     {
         sprite_set_action((struct Actor *)obj, 0x1F, 0, 0);
         obj->pose->flags.bits.mode = 1;
-        piece = (struct Obj *)obj_spawn_linked((struct Actor *)obj, 0x4036, (struct Actor *)0);
+        piece = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4036, (struct Actor *)0);
         piece->y = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
         piece->dz = piece->posZ = gSceneStartHeights[*sceneMode] << 8;
@@ -337,7 +335,7 @@ void obj_spawn_effect_part(struct Obj *obj)
  * turns by gSlotAngle[slot] each frame, down or up by the scene's mode. Once it leaves
  * 0x4000..0xC000 the object runs off the left edge (x -0x20) and is released when it gets there.
  * A finished one-shot animation releases it at once (stopping song 0x10C). */
-void obj_circle_step(struct Obj *obj)
+void obj_circle_step(struct LinkObj *obj)
 {
     s32 *angleIn;
     s32 *angleOut;
@@ -395,7 +393,7 @@ void obj_circle_step(struct Obj *obj)
  * the object is knocked back: it moves to x 0x50 at gSlotMotion[slot] speed, flips the scene's
  * direction and then circles (obj_finish_motion). Each knock counts in slot; at unk9C it plays
  * action 3. Spawns effect 0x2AFB, plays sound 0x119. Returns -1 for the main object. */
-u32 obj_partner_step(struct Obj *obj, struct Obj *other)
+u32 obj_partner_step(struct LinkObj *obj, struct LinkObj *other)
 {
     if (other != other->scene->main)
     {
@@ -427,7 +425,7 @@ u32 obj_partner_step(struct Obj *obj, struct Obj *other)
 /* Callback of an object that is knocked off to the left (obj_partner_step): while its motion runs, step it. A
  * finished one-shot animation releases it and stops song 0x10C. When the motion is done, the object's circling
  * angle (unk98) starts at 0xC000, or 0x4000 when the scene runs the other way, and it switches to obj_circle_step. */
-void obj_finish_motion(struct Obj *obj)
+void obj_finish_motion(struct LinkObj *obj)
 {
     u32 *angle;
     s32 sceneMode;
@@ -457,7 +455,7 @@ void obj_finish_motion(struct Obj *obj)
 }
 
 /* Advances the object's motion. When the motion has finished, releases the object and stops song 0x10C. */
-void obj_release_when_motion_done(struct Obj *obj)
+void obj_release_when_motion_done(struct LinkObj *obj)
 {
     if (step_motion((struct Actor *)obj) == 0)
     {
@@ -468,7 +466,7 @@ void obj_release_when_motion_done(struct Obj *obj)
 
 /* If the object's sprite has mode flag 8 set, plays action 1 and starts a 0x28-frame timer; when it runs
    out, obj_timer_show places the object. Does nothing otherwise. */
-void obj_start_anim1_timer(struct Obj *obj)
+void obj_start_anim1_timer(struct LinkObj *obj)
 {
     if (obj->pose->flags.byte & 8)
     {
@@ -480,7 +478,7 @@ void obj_start_anim1_timer(struct Obj *obj)
 
 /* Last wait of an object whose animation has played out (see obj_spawn_effect_part): once the sprite
  * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
-void obj_stop_anim(struct Obj *obj)
+void obj_stop_anim(struct LinkObj *obj)
 {
     if (obj->pose->flags.byte & SPRITE_MODE_ANIM_DONE)
     {
@@ -492,7 +490,7 @@ void obj_stop_anim(struct Obj *obj)
 /* Links obj to its partner when the partner is its scene's main object: plays the contact action, arms obj's
  * long timer and phase 1, points the scene's cb54 at obj_remove_target and stops two songs. Returns 0 when
  * linked, 1 when the partner is not the main object. */
-u32 obj_link_to_partner(struct Obj *obj, struct Obj *partner)
+u32 obj_link_to_partner(struct LinkObj *obj, struct LinkObj *partner)
 {
     if (partner != partner->scene->main)
     {
@@ -515,7 +513,7 @@ u32 obj_link_to_partner(struct Obj *obj, struct Obj *partner)
 /* Lets obj take the partner: if obj is idle, the partner's owner becomes obj and its callback is set. When the
  * world flag 0x80 is set, the partner's world entry gets the next level and its callback, and the flag is
  * cleared. Always returns -1. */
-u32 obj_claim_partner(struct Obj *obj, struct Obj *partner)
+u32 obj_claim_partner(struct LinkObj *obj, struct LinkObj *partner)
 {
     struct WorldEntry *entry;
 
@@ -540,7 +538,7 @@ u32 obj_claim_partner(struct Obj *obj, struct Obj *partner)
  * sprite action is 0xC with flags 0x204D, or 0x2000 when the scene slot is unset (-1). Then
  * sets sprite unk20 to 0xF0, places the targets (x is 12 cells to the left), sets the step
  * with offset 0x50, and closes the object once it is free. */
-void obj_place_target_a(struct Obj *obj)
+void obj_place_target_a(struct LinkObj *obj)
 {
     struct Scene *scene;
     s32 slot;
@@ -564,7 +562,7 @@ void obj_place_target_a(struct Obj *obj)
 
 /* The same placement as obj_place_target_a, but the targets sit on the scene's position itself
  * (no x offset), and the object begins its next step once it is free (obj_begin_when_free). */
-void obj_place_target_b(struct Obj *obj)
+void obj_place_target_b(struct LinkObj *obj)
 {
     struct Scene *scene;
     s32 slotId;
@@ -589,9 +587,9 @@ void obj_place_target_b(struct Obj *obj)
 /* Takes the object linked behind obj (obj->chain->chain) out of play: its targets are set to where it
  * stands, its motion speed is 0x400, it plays action 7 and leaves the object list. obj's callback then
  * becomes obj_reset_when_free. */
-void obj_remove_target(struct Obj *obj)
+void obj_remove_target(struct LinkObj *obj)
 {
-    struct Obj *link = obj->chain->chain;
+    struct LinkObj *link = obj->chain->chain;
 
     place_targets((struct Actor *)link, link->pixX, link->pixY, link->pixZ, 0x100);
     set_motion_start((struct Actor *)link, 0x400);
@@ -602,9 +600,9 @@ void obj_remove_target(struct Obj *obj)
 
 /* Waits for the linked target (obj->chain->chain) to set bit 3 of its sprite mode. Then it starts action 6
  * on the target, sets the sprite's mode field to 1, and makes obj wait with obj_wait_then_callback. */
-void obj_wait_target_anim6(struct Obj *obj)
+void obj_wait_target_anim6(struct LinkObj *obj)
 {
-    struct Obj *target = obj->chain->chain;
+    struct LinkObj *target = obj->chain->chain;
 
     if (target->pose->flags.byte & 8)
     {
@@ -615,7 +613,7 @@ void obj_wait_target_anim6(struct Obj *obj)
 }
 
 /* Stops a linked object: its scene leaves link mode (0), and both its callbacks go idle. */
-void link_state_clear_idle(struct Obj *obj)
+void link_state_clear_idle(struct LinkObj *obj)
 {
     obj->scene->mode = 0;
     obj->cb50 = callback_noop_idle;
@@ -624,40 +622,40 @@ void link_state_clear_idle(struct Obj *obj)
 
 /* Sends the object's chain end to the scene's target point: the chain end's partner callbacks are set,
  * it is placed at the scene entry's x/y/z plus an offset, given speed 0x400, and sound 0xD5 is played. */
-void obj_move_to_scene_target(struct Obj *obj)
+void obj_move_to_scene_target(struct LinkObj *obj)
 {
     struct Scene *scene;
 
-    obj->callback = (void (*)(struct Obj *))obj_select_callback;
+    obj->callback = (void (*)(struct LinkObj *))obj_select_callback;
     obj = obj->chain->chain;
     scene = obj->owner->entry;
     obj_list_push_default((struct Actor *)obj);
-    obj->cb58 = (void (*)(struct Obj *))obj_claim_partner;
-    obj->cb60 = (void (*)(struct Obj *))obj_link_to_partner;
+    obj->cb58 = (void (*)(struct LinkObj *))obj_claim_partner;
+    obj->cb60 = (void (*)(struct LinkObj *))obj_link_to_partner;
     place_targets((struct Actor *)obj, scene->x / 0x100 + 0x1C, scene->y / 0x100 + 1, scene->z / 0x100 + 0x18, 0x100);
     set_motion_start((struct Actor *)obj, 0x400);
     set_slot_value(0xD5, -1);
 }
 
 /* Idle callback for an object that has nothing to update each frame. */
-void callback_noop_idle(struct Obj *obj)
+void callback_noop_idle(struct LinkObj *obj)
 {
 }
 
 /* While both linked objects' scenes are idle (mode 0), each takes its pending
    cb50 as its callback and clears cb50. This object keeps stepping while either
    linked object still has a real callback; otherwise it releases the link. */
-void world_links_idle_step(struct Obj *obj)
+void world_links_idle_step(struct LinkObj *obj)
 {
-    struct Obj *linkedA;
-    struct Obj *linkedB;
+    struct LinkObj *linkedA;
+    struct LinkObj *linkedB;
 
-    linkedA = (struct Obj *)((u8 *)gWorld->slots[2] + 8);
+    linkedA = (struct LinkObj *)((u8 *)gWorld->slots[2] + 8);
     if (linkedA->scene->mode != 0)
     {
         return;
     }
-    linkedB = (struct Obj *)((u8 *)gWorld->slots[3] + 8);
+    linkedB = (struct LinkObj *)((u8 *)gWorld->slots[3] + 8);
     if (linkedB->scene->mode != 0)
     {
         return;
@@ -669,11 +667,11 @@ void world_links_idle_step(struct Obj *obj)
     obj->callback = (((linkedA->callback != NULL) && (linkedA->callback != callback_noop_idle)) ||
                      ((linkedB->callback != NULL) && (linkedB->callback != callback_noop_idle)))
                         ? world_links_idle_step
-                        : (void (*)(struct Obj *))world_links_release;
+                        : (void (*)(struct LinkObj *))world_links_release;
 }
 
 /* Step: points the object's callback at obj_begin_effect, which starts its effect on the next update; returns 1 (step done). */
-u32 sprite_state_step_c(struct Obj *obj)
+u32 sprite_state_step_c(struct LinkObj *obj)
 {
     obj->callback = obj_begin_effect;
     return 1;
@@ -681,7 +679,7 @@ u32 sprite_state_step_c(struct Obj *obj)
 
 /* Hands the object over to the scene: if it is flagged (unk9C), it attaches to the owner of the entry
  * after its target's slot instead of its own owner; then the scene shows the object in mode 2. */
-u32 obj_attach_to_scene(struct Obj *obj)
+u32 obj_attach_to_scene(struct LinkObj *obj)
 {
     struct Owner *owner;
     struct Scene *scene;
@@ -702,12 +700,12 @@ u32 obj_attach_to_scene(struct Obj *obj)
     scene->copyA4 = obj->unk9C;
     scene->copyA8 = (s32)obj->unkA0;
     scene->copyAC = obj->velocity;
-    scene->cb54 = (void (*)(struct Obj *))screen_helpers_obj_show_at;
+    scene->cb54 = (void (*)(struct LinkObj *))screen_helpers_obj_show_at;
     return 1;
 }
 
 /* Same hand-over as obj_attach_to_scene, but the scene shows the object in mode 1. */
-u32 scene_attach_mode1(struct Obj *obj)
+u32 scene_attach_mode1(struct LinkObj *obj)
 {
     struct Owner *owner;
     struct Scene *scene;
@@ -728,7 +726,7 @@ u32 scene_attach_mode1(struct Obj *obj)
     scene->copyA4 = obj->unk9C;
     scene->copyA8 = (s32)obj->unkA0;
     scene->copyAC = obj->velocity;
-    scene->cb54 = (void (*)(struct Obj *))screen_helpers_obj_show_at;
+    scene->cb54 = (void (*)(struct LinkObj *))screen_helpers_obj_show_at;
     return 1;
 }
 
@@ -738,7 +736,7 @@ u32 scene_attach_mode1(struct Obj *obj)
  * (+8); otherwise the object keeps its owner. The scene gets the owner and the
  * three copied values, and its cb54 callback becomes screen_helpers_obj_show_at.
  */
-u32 scene_attach_mode3(struct Obj *obj)
+u32 scene_attach_mode3(struct LinkObj *obj)
 {
     struct Owner *owner;
     struct Scene *scene;
@@ -759,14 +757,14 @@ u32 scene_attach_mode3(struct Obj *obj)
     scene->copyA4 = obj->unk9C;
     scene->copyA8 = (s32)obj->unkA0;
     scene->copyAC = obj->velocity;
-    scene->cb54 = (void (*)(struct Obj *))screen_helpers_obj_show_at;
+    scene->cb54 = (void (*)(struct LinkObj *))screen_helpers_obj_show_at;
     return 1;
 }
 
 /* Counts down obj's show timer each frame. When it runs out, the object is placed at its scene position (its
  * posY/posZ in 1/256 units) with the motion of its slot, joins the default object list, takes over the step and
  * partner callbacks, and the slot value 0x10C is cleared to -1. */
-void obj_timer_show(struct Obj *obj)
+void obj_timer_show(struct LinkObj *obj)
 {
     u16 timer;
     s32 remaining;
@@ -779,8 +777,8 @@ void obj_timer_show(struct Obj *obj)
         place_targets((struct Actor *)obj, -0x20, obj->posY / 0x100, obj->posZ / 0x100, 0x100);
         set_motion_start((struct Actor *)obj, gSlotMotion[obj->slot]);
         obj_list_push_default((struct Actor *)obj);
-        obj->cb58 = (void (*)(struct Obj *))obj_step_path;
-        obj->cb60 = (void (*)(struct Obj *))obj_partner_step;
+        obj->cb58 = (void (*)(struct LinkObj *))obj_step_path;
+        obj->cb60 = (void (*)(struct LinkObj *))obj_partner_step;
         obj->callback = obj_release_when_motion_done;
         set_slot_value(0x10C, -1);
     }
@@ -788,7 +786,7 @@ void obj_timer_show(struct Obj *obj)
 
 /* Runs the object's motion. Once the motion is over, it closes the object: sets the world's 0x80 flag,
  * stops the sprite action, sets its sprite unk20 to 0x10 and drops the callback. */
-void obj_close_if_free(struct Obj *obj)
+void obj_close_if_free(struct LinkObj *obj)
 {
     u8 busy = step_motion((struct Actor *)obj);
 
@@ -805,7 +803,7 @@ void obj_close_if_free(struct Obj *obj)
  * obj_clear_when_unflagged as its callback and its owner's partner link is updated. If the
  * scene's unkF6 is 0, the owner's target gets obj_remove_target and mode 1. Finally the
  * owner's unkA8 is set to the step result (0). */
-void obj_begin_when_free(struct Obj *obj)
+void obj_begin_when_free(struct LinkObj *obj)
 {
     u32 done = step_motion((struct Actor *)obj);
     struct Owner *owner;
@@ -813,7 +811,7 @@ void obj_begin_when_free(struct Obj *obj)
     if (done == 0)
     {
         owner = obj->owner;
-        obj->callback = (void (*)(struct Obj *))obj_clear_when_unflagged;
+        obj->callback = (void (*)(struct LinkObj *))obj_clear_when_unflagged;
         obj->pose->animSpeed = 0x10;
         partner_link_update((struct Actor *)owner, (struct Actor *)obj, 0xFF);
         if (obj->scene->unkF6 == 0)
@@ -827,7 +825,7 @@ void obj_begin_when_free(struct Obj *obj)
 
 /* Steps the motion of the object's chained partner. Once that motion has finished, resets
  * the scene mode to 0 and parks both callbacks on callback_noop_idle. */
-void obj_reset_when_free(struct Obj *obj)
+void obj_reset_when_free(struct LinkObj *obj)
 {
     u8 moving = step_motion((struct Actor *)obj->chain->chain);
 
@@ -841,14 +839,14 @@ void obj_reset_when_free(struct Obj *obj)
 
 /* Counts down obj's wait (unkA0) while the linked target's sprite has bit 3 of its mode set. When the
  * wait runs out, obj's callback becomes obj_remove_target; until then it goes back to obj_begin_wait. */
-void obj_wait_then_callback(struct Obj *obj)
+void obj_wait_then_callback(struct LinkObj *obj)
 {
-    struct Obj *target = obj->chain->chain;
+    struct LinkObj *target = obj->chain->chain;
 
     if (target->pose->flags.byte & 8)
     {
         obj->unkA0 -= 1;
-        obj->callback = ((s32)obj->unkA0 != 0) ? (void (*)(struct Obj *))obj_begin_wait : obj_remove_target;
+        obj->callback = ((s32)obj->unkA0 != 0) ? (void (*)(struct LinkObj *))obj_begin_wait : obj_remove_target;
     }
 }
 

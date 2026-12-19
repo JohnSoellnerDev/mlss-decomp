@@ -42,13 +42,13 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
 {
     if (which & 1)
     {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+        obj_shift_state_slots(obj->subA);
+        advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if (which > 1)
     {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots(obj->subB);
+        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -110,7 +110,7 @@ void pair_state_77_start(struct Room *obj)
    stands on it: the layer-3 entries with that attribute are updated and slot 0x53 is set. */
 static inline void pair_mark_link(struct Room *obj, struct PairSub *sub)
 {
-    s32 idx = obj_link_index((struct Obj *)sub);
+    s32 idx = obj_link_index(sub);
 
     if (idx >= 0)
     {
@@ -197,8 +197,8 @@ void pair_state_7a_7f(struct Room *obj)
             anchor_frame_update((struct FollowObj *)obj);
         }
 
-        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)obj->entries);
-        child_forward_obj_step_motion((struct Obj *)obj->subB, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subB, (struct CtObj **)obj->entries);
         {
             u8 *fa = &obj->subA->flags353;
 
@@ -263,8 +263,8 @@ void pair_state_7a_7f(struct Room *obj)
                 lead->posY -= y - follow->posY;
             }
         }
-        update_linked_pos((struct Obj *)obj->subA, (struct Obj **)obj->entries, 0, 0);
-        update_linked_pos((struct Obj *)obj->subB, (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos(obj->subA, obj->entries, 0, 0);
+        update_linked_pos(obj->subB, obj->entries, 0, 0);
         pair_mark_link(obj, obj->subA);
         pair_mark_link(obj, obj->subB);
     }
@@ -383,7 +383,7 @@ void pair_state_7a_7f(struct Room *obj)
                     struct PairSub *b = *slotB;
                     ((struct PairVtbl *)b->routines)->step38.fn((u8 *)b + ((struct PairVtbl *)b->routines)->step38.offset, 1);
                 }
-                ((struct PairSprite *)(*slotB)->sprite)->flags12.bits.mode = 1;
+                (*slotB)->sprite->flags12.bits.mode = 1;
                 set_slot_value(0xDA, -1);
             }
             break;
@@ -392,7 +392,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct PairSub **slotB = &obj->subB;
             struct PairSub *b = *slotB;
 
-            if (!(((struct PairSprite *)b->sprite)->flags12.byte & 8))
+            if (!(b->sprite->flags12.byte & 8))
                 break;
             ((struct Lo3Bits *)&b->stateBits214)->lo3 = 0;
             {
@@ -550,7 +550,7 @@ void pair_state_7a_7f(struct Room *obj)
         {
             struct PairSub **slotB = &obj->subB;
 
-            if (!((overlaps_entry_lists(obj, (struct SubPart *)(*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
+            if (!((overlaps_entry_lists(obj, (*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
                 && obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
             {
                 struct PairSub **slotB2 = &obj->subB;
@@ -567,7 +567,7 @@ void pair_state_7a_7f(struct Room *obj)
             {
                 advance_obj_motion((struct FieldObj *)(*slotB), (struct ShapeRef **)obj->entries);
                 obj_advance_motion((struct FieldObj *)(*slotB));
-                update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
+                update_linked_pos((*slotB), obj->entries, 0, 0);
             }
             break;
         }

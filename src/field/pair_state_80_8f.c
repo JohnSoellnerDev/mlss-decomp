@@ -31,13 +31,13 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
 {
     if (which & 1)
     {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+        obj_shift_state_slots(obj->subA);
+        advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if (which > 1)
     {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots(obj->subB);
+        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -104,7 +104,7 @@ void pair_state_80_start(struct Room *obj)
     obj_set_id((struct FieldObj *)(*pb), (*pb)->byte54 == 0 ? 0x1025 : 0x103F);
     motion_obj_set_move_target((struct FieldObj *)(*pb), ((*pa)->posZ + (*pa)->posZB - ((*pb)->posZ + (*pb)->posZB)) / 0x100 + 0x10,
         0xEE >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-    ((struct PairSprite *)(*pb)->sprite)->flags12.bits.mode = 1;
+    (*pb)->sprite->flags12.bits.mode = 1;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
     set_slot_value(0x3C, -1);
@@ -135,11 +135,11 @@ void pair_b_state_80_8f(struct Room *obj)
         divisor = 0x24;
         if (group == 0)
             divisor = 0x20;
-        ((struct PairSprite *)a->sprite)->half4 = table[obj->timer26E].scale4 << 4;
-        spr = (struct PairSprite *)(*slotA)->sprite;
+        a->sprite->half4 = table[obj->timer26E].scale4 << 4;
+        spr = (*slotA)->sprite;
         spr->half6 = (table[obj->timer26E].scale6 << 8) / divisor;
         a = *slotA;
-        a->field23B = (s16)((struct PairSprite *)a->sprite)->half6 > 0xFF ? 0 : -1;
+        a->field23B = a->sprite->half6 > 0xFF ? 0 : -1;
         t = obj->timer26E;
         if (t < rampEnd)
             obj->timer26E++;
@@ -165,13 +165,13 @@ void pair_b_state_80_8f(struct Room *obj)
         {
             struct PairSub **slot = &obj->subB;
 
-            if (!(((struct PairSprite *)(*slot)->sprite)->flags12.byte & 8))
+            if (!((*slot)->sprite->flags12.byte & 8))
                 break;
             obj->subA->state4++;
             (*slot)->state4++;
             obj->count270 = 0x10;
             ((struct Lo3Bits *)&(*slot)->stateBits214)->lo3 = 0;
-            ((struct PairSprite *)(*slot)->sprite)->flags12.bits.mode = 1;
+            (*slot)->sprite->flags12.bits.mode = 1;
         }
         break;
     }
@@ -198,7 +198,7 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->subA->state4++;
             (*slotB)->state4++;
             ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 1;
-            ((struct PairSprite *)(*slotB)->sprite)->prio20 = 0xF0;
+            (*slotB)->sprite->prio20 = 0xF0;
         }
         break;
     }
@@ -226,7 +226,7 @@ void pair_b_state_80_8f(struct Room *obj)
                 }
             }
         }
-        else if (((struct PairSprite *)b->sprite)->unk23 == 0)
+        else if (b->sprite->unk23 == 0)
         {
             ((struct Lo3Bits *)st)->lo3 = 0;
             obj_set_id((struct FieldObj *)(*slotB), (*slotB)->byte54 == 0 ? 0x1001 : 0x1002);
@@ -245,8 +245,8 @@ void pair_b_state_80_8f(struct Room *obj)
         (*slotB2)->state4++;
         ((struct Bits8 *)&(*slotB2)->flags212)->b6 = 0;
         ((struct Bits8 *)&obj->flags208)->b0 = 1;
-        ((struct PairSprite *)(*slotA)->sprite)->half4 = 0x100;
-        ((struct PairSprite *)(*slotA)->sprite)->half6 = 0x100;
+        (*slotA)->sprite->half4 = 0x100;
+        (*slotA)->sprite->half6 = 0x100;
         (*slotA)->field23B = 0;
         ((struct Lo3Bits *)&(*slotB2)->stateBits214)->lo3 = 3;
         ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 3;
@@ -289,7 +289,7 @@ void pair_b_state_80_8f(struct Room *obj)
 
         motion_obj_step_motion((struct FieldObj *)(*slotA));
         obj_advance_motion((struct FieldObj *)(*slotA));
-        update_linked_pos((struct Obj *)(*slotA), (struct Obj **)obj->entries, 0, 0);
+        update_linked_pos((*slotA), obj->entries, 0, 0);
         a = *slotA;
         if ((entry = a->path25C) != -1)
             break;
@@ -349,7 +349,7 @@ void pair_b_state_80_8f(struct Room *obj)
     {
         struct PairSub **slotB = &obj->subB;
 
-        if (!((overlaps_entry_lists(obj, (struct SubPart *)(*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
+        if (!((overlaps_entry_lists(obj, (*slotB)) || ((*slotB)->posZB != 0 && (*slotB)->unk01 == -1))
             && obj_flags_2b5_07_set((struct FieldObj *)(*slotB))))
         {
             struct PairSub **slotB2 = &obj->subB;
@@ -396,7 +396,7 @@ void pair_b_state_80_8f(struct Room *obj)
         {
             advance_obj_motion((struct FieldObj *)(*slotB), (struct ShapeRef **)obj->entries);
             obj_advance_motion((struct FieldObj *)(*slotB));
-            update_linked_pos((struct Obj *)(*slotB), (struct Obj **)obj->entries, 0, 0);
+            update_linked_pos((*slotB), obj->entries, 0, 0);
         }
         break;
     }

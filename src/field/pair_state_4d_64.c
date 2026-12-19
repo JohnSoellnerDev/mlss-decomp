@@ -23,13 +23,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+        obj_shift_state_slots(obj->subA);
+        advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots(obj->subB);
+        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -119,7 +119,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
 
                     obj_load_record((struct Sprite *)(*slot)->attached36C, entry[1], 0, NULL, 0);
                     partA = pair->subA;
-                    partA->field239 = ((struct PairSprite *)partA->sprite)->prio20 = entry[2];
+                    partA->field239 = partA->sprite->prio20 = entry[2];
                     if (pair->timer26E == 0x3B)
                     {
                         sound_stop_song((*slot)->byte54 == 0 ? 0x157 : 0x87);
@@ -197,7 +197,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
     {
         struct PairSub **slot = &pair->subB;
 
-        if ((overlaps_entry_lists(pair, (struct SubPart *)(*slot)) == 0 && ((*slot)->posZB == 0 || (*slot)->unk01 != -1))
+        if ((overlaps_entry_lists(pair, (*slot)) == 0 && ((*slot)->posZB == 0 || (*slot)->unk01 != -1))
             || obj_flags_2b5_07_set((struct FieldObj *)(*slot)) == 0)
         {
             struct PairSub **slotA;
@@ -240,7 +240,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
         {
             advance_obj_motion((struct FieldObj *)(*slot), (struct ShapeRef **)pair->entries);
             obj_advance_motion((struct FieldObj *)(*slot));
-            update_linked_pos((struct Obj *)(*slot), (struct Obj **)pair->entries, 0, 0);
+            update_linked_pos((*slot), pair->entries, 0, 0);
         }
         break;
     }

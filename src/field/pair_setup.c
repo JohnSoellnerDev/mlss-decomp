@@ -70,13 +70,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subA);
-        advance_anim_frame(obj, (struct SubPart *)obj->subA, 0, 0);
+        obj_shift_state_slots(obj->subA);
+        advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots((struct Obj *)obj->subB);
-        advance_anim_frame(obj, (struct SubPart *)obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        obj_shift_state_slots(obj->subB);
+        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -307,7 +307,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     switch ((s16)(obj->subB->state4 - 0xA1))
     {
     case 0:
-        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
         obj->timer26E += obj->subA->ofsX242;
         if (obj->timer26E <= 0x1FFF)
             goto L_post;
@@ -480,7 +480,7 @@ L_788:
 L_7ca:
         obj->subA->ofsX242 = (s16)obj->subA->move23E * gSineTable[obj->subA->dir2] / 0x4000;
         obj->subA->ofsY244 = -(s16)obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
-        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
         switch ((s16)obj->subB->state4)
         {
         case 0xA5:
@@ -579,7 +579,7 @@ L_7ca:
             obj->subA->ofsY244 = -(s16)obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
         }
         obj->timer26E += obj->subA->move23E;
-        child_forward_obj_step_motion((struct Obj *)obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
         if (obj->timer26E > 0x4FFF)
         {
             PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;
@@ -606,7 +606,7 @@ L_7ca:
 L_bd3e:
         advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
         obj_advance_motion((struct FieldObj *)obj->subB);
-        update_linked_pos((struct Obj *)obj->subB, (struct Obj **)((u8 *)obj + 0x28), 0, 0);
+        update_linked_pos(obj->subB, (void **)((u8 *)obj + 0x28), 0, 0);
         if (obj->subB->path25C != -1)
             goto L_post;
         obj_finish_move_step((struct FieldObj *)obj->subB);

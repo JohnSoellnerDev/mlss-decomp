@@ -5,7 +5,6 @@
 #include "struct/effect.h"
 #include "struct/menu.h"
 #include "struct/sprite.h"
-#include "struct/obj.h"
 #include "battle/status_markers.h"
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
