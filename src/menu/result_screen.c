@@ -25,7 +25,7 @@
 #include "struct/sprite_mode_bits.h"
 #include "struct/scene.h"
 #include "struct/effect.h"
-#include "struct/obj.h"
+#include "struct/actor_part.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
 #include "menu/result_screen.h"
@@ -3255,9 +3255,9 @@ void menu_open_setup(void)
    reports flag 8, then sets a timer of 8 and hands over to state_heroes_anim_stop. */
 void state_hero_sprite_check(struct ResultOwner *owner)
 {
-    struct Obj *hero = (struct Obj *)gWorld->slots[gWorld->hero33F + 6];
+    struct ActorPart *hero = gWorld->slots[gWorld->hero33F + 6];
 
-    if (((struct Sprite *)hero->y)->flags.byte & 8)
+    if (hero->body.sprite->flags.byte & 8)
     {
         owner->timer = 8;
         owner->state = state_heroes_anim_stop;
@@ -3278,7 +3278,7 @@ void state_hero_anim_then_notify(struct ResultOwner *owner)
     }
     else
     {
-        sprite_set_action((struct Actor *)((u8 *)((struct Obj *)gWorld->slots[gWorld->hero33F + 6]) + 8), 2, 0, 0);
+        sprite_set_action(&gWorld->slots[gWorld->hero33F + 6]->body, 2, 0, 0);
         owner->timer = 0x20;
         owner->state = state_marker_gfx_place;
         owner->state(owner);
@@ -3441,7 +3441,7 @@ void state_sprite_park(struct ResultOwner *owner)
    to state_hero_select_confirm. */
 void state_wait_obj_active(struct ResultOwner *owner)
 {
-    if (((struct Sprite *)((struct Obj *)owner->fig)->y)->flags.byte & 8)
+    if (owner->fig->link->flags.byte & 8)
     {
         owner->state = state_hero_select_confirm;
     }
@@ -3544,7 +3544,7 @@ void state_spawn_list_entry(struct ResultOwner *owner)
 /* Draws the owner's target value as hex digits at its position. Bit 12 of the timer (set) right-aligns the digits to the number's right edge. */
 void draw_entry_flags(struct ResultOwner *owner)
 {
-    void *value = (struct Obj *)owner->fig;
+    void *value = owner->fig;
     s32 x = owner->posX;
     s32 y = owner->posY;
     u16 timer = owner->timer;
@@ -3592,7 +3592,7 @@ void state_clear_hero_flags(struct ResultOwner *owner)
     effect->flags5 = flags;
     for (i = 0; i < 8; i++)
     {
-        u8 *slotFlags = (u8 *)((struct Obj *)gWorld->slots[i]) + 0x122;
+        u8 *slotFlags = (u8 *)gWorld->slots[i] + 0x122;
 
         *(s8 *)slotFlags &= ~0x40;
     }
@@ -3730,7 +3730,7 @@ void state_free_saved_list(struct ResultOwner *owner)
     obj_release_node(((struct SavedList *)*slot)->unk4);
     ((struct SavedList *)*slot)->unk4 = 0;
     *slot = 0;
-    owner->state = (void (*)(struct ResultOwner *))((struct Work *)gWorkBuf)->savedState;
+    owner->state = ((struct Work *)gWorkBuf)->savedState;
 }
 
 /* Opens the menu from the active state, once the game is no longer busy: the owner waits for the menu
@@ -3771,7 +3771,7 @@ void state_show_figs(struct ResultOwner *owner)
 
         selOffset &= figMode;
         figs = (u8 *)gWorld + 0x80;
-        selected = (struct ResultOwner *)((u8 *)*(struct Obj **)(figs + selOffset) + 8);
+        selected = (struct ResultOwner *)((u8 *)*(struct Figure **)(figs + selOffset) + 8);
         sprite_set_action((struct Actor *)moving, 4, 0, 0);
         sprite_set_action((struct Actor *)selected, 9, 0, 0);
         owner->state = (void (*)(struct ResultOwner *))figure_sync_step;
@@ -3808,7 +3808,7 @@ void state_call_active_callback(struct ResultOwner *owner)
     }
     else
     {
-        owner->state = (void (*)(struct ResultOwner *))((struct Work *)gWorkBuf)->savedState;
+        owner->state = ((struct Work *)gWorkBuf)->savedState;
         owner->state(owner);
     }
 }
@@ -3821,7 +3821,7 @@ void state_call_saved_if_flag(struct ResultOwner *owner)
 
     if ((*curFlags & 0x20) == 0)
     {
-        owner->state = (void (*)(struct ResultOwner *))((struct Work *)gWorkBuf)->savedState;
+        owner->state = ((struct Work *)gWorkBuf)->savedState;
         owner->state(owner);
     }
 }
@@ -3871,7 +3871,7 @@ void state_restore_saved_when_flag(struct ResultOwner *owner)
     }
     else
     {
-        owner->state = (void (*)(struct ResultOwner *))((struct Work *)gWorkBuf)->savedState;
+        owner->state = ((struct Work *)gWorkBuf)->savedState;
     }
 }
 
@@ -3921,7 +3921,7 @@ void state_wait_result_then_close(struct ResultOwner *owner)
 {
     if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 1)
     {
-        struct Obj *target = (struct Obj *)owner->fig;
+        struct Figure *target = owner->fig;
         struct Cand *cand;
 
         set_mark_callbacks();

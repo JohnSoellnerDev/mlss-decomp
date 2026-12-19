@@ -18,13 +18,12 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 
-struct Obj;
-u8 step_pos_xyz(struct Obj *obj);
+u8 step_pos_xyz(struct Enemy *obj);
 void start_move_to_3d(struct Enemy *obj, s32 x, s32 y, s32 z, u16 speed, SlotFlagArg flag);
-s8 wander_to_edge(struct Obj *obj, u16 dist, s32 speed);
+s8 wander_to_edge(struct Enemy *obj, u16 dist, s32 speed);
 void start_move_2d(struct Enemy *obj, s32 x, s32 y, u16 frames, ByteArg flag);
 void start_axis_move(struct Enemy *ent, s32 a, s32 b, s32 c);
-s8 collide_react(u32 unused, struct Obj *obj, struct Obj *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
+s8 collide_react(u32 unused, struct Enemy *obj, struct Enemy *other, s32 dist, s32 speed, s32 chanceX, s32 chanceY, s32 boxFlags, s32 boxIndex);
 
 /*
  * Enemy state: lunges at a bro. Picks a random entry (0-3) of the enemy's parameter table at +0x100
@@ -62,7 +61,7 @@ void enemy_move_axis(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    collide_react((u32)owner, (struct Obj *)ent, (struct Obj *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
+    collide_react((u32)owner, ent, (struct Enemy *)bro, kick, speed, (s8)params[0x40], (s8)params[0x41], 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->steps, 0);
     obj_set_cell_coord((struct FieldObj *)ent, 0, 2);
     ent->unk214.bits.mode = 1;
@@ -93,7 +92,7 @@ void enemy_fall_landing_step(struct Room *owner, struct Enemy *ent, u32 *stateOu
         {
             ent->unk214.bits.mode = 0;
         }
-        moving = step_pos_xyz((struct Obj *)ent);
+        moving = step_pos_xyz(ent);
         if (moving == 0)
         {
             /* unk2D4: floor height, 24.8 fixed point */
@@ -198,7 +197,7 @@ void enemy_state_step_xyz(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         {
             ent->unk214.bits.mode = 0;
         }
-        moving = step_pos_xyz((struct Obj *)ent);
+        moving = step_pos_xyz(ent);
         if (moving == 0)
         {
             /* unk2D4: floor height, 24.8 fixed point */
@@ -372,7 +371,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
 
     if (find_active_entry(owner, &idx) == 0)
     {
-        wander_to_edge((struct Obj *)ent, 0x40, wanderDist);
+        wander_to_edge(ent, 0x40, wanderDist);
         start_axis_move(ent, height, 0, 1);
         ent->unk214.bits.mode = 4;
         ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;

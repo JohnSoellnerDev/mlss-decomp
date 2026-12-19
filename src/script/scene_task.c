@@ -849,7 +849,7 @@ u32 cmd_copy_if_active(struct Owner *owner, u32 *dst, u32 *args)
         active = 0;
         if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
         {
-            if (((struct Sprite *)((struct Entry *)entry)->obj8)->anim != 0)
+            if (((struct Entry *)entry)->obj8->anim != 0)
                 active = 1;
         }
         cmp = active;
@@ -882,9 +882,9 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(idx);
             else
                 entry = WORK_SLOT_ENTRY(idx);
-            keepBit4 = ((u32)((struct Sprite *)entry->obj8)->flags.byte << 27) >> 31;
-            sprite_set_action((struct Actor *)entry, ((struct Sprite *)entry->obj8)->anim, 0, 0);
-            ((struct StatusBits *)&((struct Sprite *)entry->obj8)->flags.byte)->bit4 = keepBit4;
+            keepBit4 = ((u32)entry->obj8->flags.byte << 27) >> 31;
+            sprite_set_action((struct Actor *)entry, entry->obj8->anim, 0, 0);
+            ((struct StatusBits *)&entry->obj8->flags.byte)->bit4 = keepBit4;
         }
         else
         {
@@ -946,7 +946,7 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
                 value &= ARG_FRACTION_MASK;
             else
                 value <<= 4;
-            ((struct Sprite *)entry->obj8)->animSpeed = value;
+            entry->obj8->animSpeed = value;
         }
         break;
     }
@@ -983,17 +983,17 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
                 entry = WORLD_SLOT_ENTRY(idx);
             else
                 entry = WORK_SLOT_ENTRY(idx);
-            obj = (struct Sprite *)entry->obj8;
+            obj = entry->obj8;
         }
         else if (idx == 0x10)
         {
             entry = (struct Entry *)gWorld->obj278;
-            obj = (struct Sprite *)entry->obj8;
+            obj = entry->obj8;
         }
         else if (idx <= 0x12)
         {
             entry = (struct Entry *)gWorld->slotObjs[idx - 0x11];
-            obj = (struct Sprite *)entry->obj8;
+            obj = entry->obj8;
         }
         else if (idx == 0x13)
         {
@@ -1053,9 +1053,9 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(cmd->unk4);
             else
                 entry = WORK_SLOT_ENTRY(cmd->unk4);
-            keepBit4 = ((u32)((struct Sprite *)entry->obj8)->flags.byte << 27) >> 31;
-            sprite_set_action((struct Actor *)entry, ((struct Sprite *)entry->obj8)->anim, 0, 0);
-            ((struct StatusBits *)&((struct Sprite *)entry->obj8)->flags.byte)->bit4 = keepBit4;
+            keepBit4 = ((u32)entry->obj8->flags.byte << 27) >> 31;
+            sprite_set_action((struct Actor *)entry, entry->obj8->anim, 0, 0);
+            ((struct StatusBits *)&entry->obj8->flags.byte)->bit4 = keepBit4;
         }
         else
         {

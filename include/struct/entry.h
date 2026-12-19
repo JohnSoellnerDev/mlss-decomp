@@ -3,11 +3,13 @@
 
 #include "global.h"
 
+struct Sprite;
+
 /* A task list_add_task adds; it runs its state with itself as the Owner */
 struct Entry
 {
     u8 filler0[0x8 - 0x0];
-    struct Obj *obj8;
+    struct Sprite *obj8;
     void *target; /* Owner.target of the task */
     struct Part *part;
     s32 e14;

@@ -120,7 +120,7 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
     dists = obj + 0x130;
     dist = *(u16 *)(dists + distOfs);
     speed = *(s16 *)(speeds + (rand_below(4, mt19937_next()) << 1));
-    wander_to_edge((struct Obj *)obj, dist, speed);
+    wander_to_edge((struct Enemy *)obj, dist, speed);
     vx = (u16 *)(obj + 0x242);
     vy = (u16 *)(obj + 0x244);
     vxRaw = *vx;
@@ -148,8 +148,8 @@ void obj_random_enter(struct Obj *owner, u8 *obj, u32 *state)
     u16 *waitTimes;
     u16 wait;
 
-    moving = step_pos_xy_c((struct Obj *)obj);
-    if ((u8)zone_overlap_code(owner, (struct Obj *)obj, 0) != 0)
+    moving = step_pos_xy_c((struct Enemy *)obj);
+    if ((u8)zone_overlap_code((struct Enemy *)owner, (struct Enemy *)obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }

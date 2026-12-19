@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/flags8.h"
 #include "struct/field_obj.h"
-#include "struct/obj.h"
 #include "struct/mode3.h"
 #include "struct/record.h"
 #include "struct/enemy.h"
@@ -49,7 +48,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *sta
 
     if (find_active_entry(owner, &idx) == 0)
     {
-        wander_to_edge((struct Obj *)ent, 0x40, wanderDist);
+        wander_to_edge(ent, 0x40, wanderDist);
         start_axis_move(ent, height, 0, 1);
         ent->unk214.bits.mode = 4;
         ((struct Flags8 *)&ent->unk1D6)->bit0 = 0;
@@ -188,7 +187,7 @@ void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
             speed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x10);
             dx = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
             dy = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
-            start_move_to_3d((struct Obj *)ent, dx, dy, dz, *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 8), (u8)1);
+            start_move_to_3d(ent, dx, dy, dz, *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 8), (u8)1);
             obj_load_record(ent->sprite, 0, 2, NULL, 0);
             sprite_step_e6a0(ent->sprite);
             ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 4);
@@ -205,7 +204,7 @@ void enemy_follow_or_hop(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         {
             ent->unk214.bits.mode = 5;
         }
-        if (step_pos_xyz((struct Obj *)ent) == 0)
+        if (step_pos_xyz(ent) == 0)
         {
             *stateOut = (u32)enemy_aim_at_entry;
         }
@@ -295,11 +294,11 @@ void enemy_tile_move(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     frames = *(u16 *)(*(u16 *)(ai + 0x178) * 2 + (u32)rec + 0x20);
     if (*tile_query(*(u8 **)((u8 *)owner + 0x304), ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1) & 0x80)
     {
-        start_move_to_3d((struct Obj *)ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
+        start_move_to_3d(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
     }
     else
     {
-        start_move_to_3d((struct Obj *)ent, dx, dy, dz, frames, (u8)1);
+        start_move_to_3d(ent, dx, dy, dz, frames, (u8)1);
     }
     ent->unk214.bits.mode = 4;
     ent->sprite->animSpeed = *(u8 *)(*(u16 *)(ai + 0x178) + (u32)rec + 0x1C);
@@ -409,7 +408,7 @@ void enemy_pose_move(struct Room *parent, struct Enemy *obj, u32 *slot)
     }
     indexSlot = (u16 *)(ai + 0x178);
     speed = *(u16 *)(rec + *indexSlot * 2 + 0x38);
-    start_move_to_3d((struct Obj *)obj, dx, dy, zTarget, speed, one);
+    start_move_to_3d(obj, dx, dy, zTarget, speed, one);
     ((struct ModeBits *)&obj->unk214.byte)->low3 = 4;
     ((struct Cell *)obj->sprite)->unk20 = rec[*indexSlot + 0x34];
     slot[0] = (u32)enemy_axis_limit_step;
@@ -452,7 +451,7 @@ void enemy_axis_limit_step(struct Room *parent, struct Enemy *obj, u32 *slot)
         /* mode bits 0-2 = 5 */
         *(s8 *)&obj->unk214.byte = (*(s8 *)&obj->unk214.byte & -8) | 5;
     }
-    moving = step_pos_xyz((struct Obj *)obj);
+    moving = step_pos_xyz(obj);
     homeBox[0] = homeX - 0x19;
     homeBox[3] = homeY - 0x13;
     homeBox[1] = homeX + 0x19;
@@ -535,7 +534,7 @@ void enemy_approach_target_step(struct Room *parent, struct Enemy *obj)
     u8 zero;
 
     ai = (u8 *)obj + 0x58;
-    if (find_active_entry(parent, &activeIdx) == 0 || (s8)zone_point_code((struct Obj *)parent, (struct Obj *)obj, 0) == -1)
+    if (find_active_entry(parent, &activeIdx) == 0 || (s8)zone_point_code((struct Enemy *)parent, obj, 0) == -1)
     {
         set_state(parent, obj, 0);
         return;
@@ -564,8 +563,8 @@ void enemy_approach_target_step(struct Room *parent, struct Enemy *obj)
     }
     zero = 0;
     obj->unk2 = heading;
-    start_move_to((struct Obj *)obj, bro->posX, bro->posY, speed, zero);
-    step_pos_xy_plain((struct Obj *)obj);
+    start_move_to(obj, bro->posX, bro->posY, speed, zero);
+    step_pos_xy_plain(obj);
 }
 
 /* State 2, the wind-up before the hop: plays out the sprite's animation. In phase 1 the unk20C
@@ -746,10 +745,10 @@ void idle_wander(struct Room *parent, struct Enemy *obj)
     {
         (*timer)--;
     }
-    if (!step_pos_xy_c((struct Obj *)obj))
+    if (!step_pos_xy_c(obj))
     {
         speed = wanderTab[rand_below(2, mt19937_next()) + 0x18];
-        wander_to_edge((struct Obj *)obj, speed, ((s16 *)wanderTab)[rand_below(4, mt19937_next())]);
+        wander_to_edge(obj, speed, ((s16 *)wanderTab)[rand_below(4, mt19937_next())]);
     }
 }
 
@@ -817,7 +816,7 @@ chase:
     }
     zero = 0;
     *((u8 *)obj + 2) = heading;
-    start_move_to((struct Obj *)obj, hero->posX, hero->posY, speed, zero);
+    start_move_to(obj, hero->posX, hero->posY, speed, zero);
     if ((u8)position_blocked(parent, obj, obj->posX + *(s16 *)((u8 *)obj + 0x242),
                              obj->posY + *(s16 *)((u8 *)obj + 0x244), obj->posZ + obj->unk18) != 0)
     {
@@ -826,7 +825,7 @@ to_idle:
     }
     else
     {
-        step_pos_xy_plain((struct Obj *)obj);
+        step_pos_xy_plain(obj);
     }
 }
 /*
@@ -940,7 +939,7 @@ void behavior_set_obj_state(struct Room *parent, struct Enemy *obj, u8 state)
     s32 step;
     u32 roll;
     u32 *target_ptr;
-    struct Obj *target;
+    struct Enemy *target;
 
     speeds = (u16 *)((u8 *)obj + 0x100);
     if (state == 0)
@@ -948,7 +947,7 @@ void behavior_set_obj_state(struct Room *parent, struct Enemy *obj, u8 state)
         *((u8 *)obj + 0x210) |= 0x20;
         obj->unk1D2 = 0x50;
         speed = speeds[rand_below(4, mt19937_next())];
-        wander_to_edge((struct Obj *)obj, speeds[rand_below(2, mt19937_next()) + 0x18], speed);
+        wander_to_edge(obj, speeds[rand_below(2, mt19937_next()) + 0x18], speed);
         *(u32 *)((u8 *)obj + 0x1A0) = (u32)idle_wander;
     }
     else if (state == 1)
@@ -964,11 +963,11 @@ void behavior_set_obj_state(struct Room *parent, struct Enemy *obj, u8 state)
     {
         speed = 0x580;
         target_ptr = (u32 *)&parent->subA;
-        start_move_to((struct Obj *)obj, ((struct Obj *)*target_ptr)->x, ((struct Obj *)*target_ptr)->y, speed, (u8)0);
-        target = (struct Obj *)*target_ptr;
-        obj->vx = target->x + (s16)target->vx * 6 - obj->posX;
-        obj->vy = target->y + (s16)target->vy * 6 - obj->posY;
-        distance_xy((struct Obj *)obj, target);
+        start_move_to(obj, ((struct Enemy *)*target_ptr)->posX, ((struct Enemy *)*target_ptr)->posY, speed, (u8)0);
+        target = (struct Enemy *)*target_ptr;
+        obj->vx = target->posX + (s16)target->vx * 6 - obj->posX;
+        obj->vy = target->posY + (s16)target->vy * 6 - obj->posY;
+        distance_xy(obj, target);
         obj->vx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((s16)obj->vx, 0x20);
         obj->vy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((s16)obj->vy, 0x20);
         obj->unk2D4 = obj->posZ + obj->unk18 + 0x2800;
@@ -1004,7 +1003,7 @@ void behavior_set_obj_state(struct Room *parent, struct Enemy *obj, u8 state)
     {
         roll = rand_below(4, mt19937_next());
         speed = speeds[roll];
-        start_move_to((struct Obj *)obj, obj->homeX, obj->homeY, speed, (u8)0);
+        start_move_to(obj, obj->homeX, obj->homeY, speed, (u8)0);
         *(u32 *)((u8 *)obj + 0x1A0) = (u32)walk_step_or_restart;
     }
     else if (state == 0xA)
@@ -1307,7 +1306,7 @@ void vertical_step(struct Room *parent, struct Enemy *obj)
 // object back to state 0.
 void walk_step_or_restart(struct Room *parent, struct Enemy *obj)
 {
-    if (!step_pos_xy_plain((struct Obj *)obj))
+    if (!step_pos_xy_plain(obj))
     {
         set_state(parent, obj, 0);
     }
@@ -1409,7 +1408,7 @@ void step_xyz_or_set_handler(struct Room *parent, struct Enemy *obj, u32 *slot)
     {
         ((struct ModeBits *)&obj->unk214.byte)->low3 = 5;
     }
-    if (!step_pos_xyz((struct Obj *)obj))
+    if (!step_pos_xyz(obj))
     {
         slot[0] = (u32)enemy_box_reset;
     }
@@ -1473,8 +1472,8 @@ void advance_and_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlo
     {
         obj->unk214.bits.mode = 5;
     }
-    advance_move((struct Obj *)obj);
-    if ((step_z((struct Obj *)obj) << 24) == 0)
+    advance_move(obj);
+    if ((step_z(obj) << 24) == 0)
     {
         ((struct Bits1D8 *)&obj->unk1D8)->b2 = 0;
         *handlerSlot = (u32)start_fall_to_target;
@@ -1511,8 +1510,8 @@ void walk_step_z(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot)
             obj->unk214.bits.mode = 5;
         }
     }
-    step_pos_xy_c((struct Obj *)obj);
-    if ((step_z((struct Obj *)obj) << 24) == 0)
+    step_pos_xy_c(obj);
+    if ((step_z(obj) << 24) == 0)
     {
         *handlerSlot = (u32)enemy_start_fall_alt;
     }
@@ -1525,7 +1524,7 @@ void start_axis_wander(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot
 {
     struct BitsFlag1D6 *bits;
 
-    wander_to_edge((struct Obj *)obj, 0x40, 0x200);
+    wander_to_edge(obj, 0x40, 0x200);
     start_axis_move(obj, 0x6C00, 0, 1);
     obj->unk214.bits.mode = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
@@ -1562,8 +1561,8 @@ void advance_and_step_z_alt(struct Enemy *parent, struct Enemy *obj, u32 *handle
     {
         obj->unk214.bits.mode = 5;
     }
-    advance_move((struct Obj *)obj);
-    if ((step_z((struct Obj *)obj) << 24) == 0)
+    advance_move(obj);
+    if ((step_z(obj) << 24) == 0)
     {
         ((struct Bits1D8 *)&obj->unk1D8)->b2 = 0;
         *handlerSlot = (u32)start_fall_to_target_alt;
@@ -1615,8 +1614,8 @@ void walk_step_z_plain(struct Enemy *parent, struct Enemy *obj, u32 *handlerSlot
     {
         obj->unk214.bits.mode = 5;
     }
-    step_pos_xy_c((struct Obj *)obj);
-    if ((step_z((struct Obj *)obj) << 24) == 0)
+    step_pos_xy_c(obj);
+    if ((step_z(obj) << 24) == 0)
     {
         *handlerSlot = (u32)enemy_start_fall;
     }
@@ -1629,7 +1628,7 @@ void start_axis_wander_alt(struct Enemy *parent, struct Enemy *obj, u32 *handler
 {
     struct BitsFlag1D6 *bits;
 
-    wander_to_edge((struct Obj *)obj, 0x40, 0x200);
+    wander_to_edge(obj, 0x40, 0x200);
     start_axis_move(obj, 0x6C00, 0, 1);
     obj->unk214.bits.mode = 4;
     bits = (struct BitsFlag1D6 *)&obj->unk1D6;
@@ -1911,7 +1910,7 @@ void random_cell_walk(struct Enemy *parent, struct Enemy *obj, u32 *slot)
     {
         register u16 distance asm("r4") = ((u16 *)(params + 0x30))[rand_below(2, mt19937_next())];
 
-        wander_to_edge((struct Obj *)obj, distance, ((s16 *)params)[rand_below(4, mt19937_next())]);
+        wander_to_edge(obj, distance, ((s16 *)params)[rand_below(4, mt19937_next())]);
     }
     ((struct Cell *)obj->sprite)->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     /* facing (low 3 bits of unk24) and bits 2-3 of unk216 pick the frame */
@@ -1965,11 +1964,11 @@ void entry_overlap_or_zone(struct Room *owner, struct Enemy *obj, u32 *slot)
             return;
         }
     }
-    if ((u8)step_pos_xy_c((struct Obj *)obj))
+    if ((u8)step_pos_xy_c(obj))
     {
         return;
     }
-    if (zone_point_code((struct Obj *)owner, (struct Obj *)obj, 0) != -1)
+    if (zone_point_code((struct Enemy *)owner, obj, 0) != -1)
     {
         *slot = (u32)aim_at_entry_move;
     }
@@ -2048,7 +2047,7 @@ void aim_at_entry_move(struct Room *owner, struct Enemy *obj, u32 *slot)
     }
     ((struct Flags8 *)(motion + 0x17E))->bit2 = 0;
     ((struct Flags8 *)(motion + 0x17E))->bit3 = 0;
-    start_move_to((struct Obj *)obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
+    start_move_to(obj, aimX, aimY, ((u16 *)(*(u8 **)(motion + 0x158) + 0x22))[rand_below(2, mt19937_next())], one);
     ((struct Cell *)obj->sprite)->unk20 = ((u16 *)(params + 8))[rand_below(4, mt19937_next())];
     frame = gFrameAttrTable[((((u32)obj->unk216 << 28) >> 30) << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
@@ -2107,11 +2106,11 @@ void entry_overlap_flags_zone(struct Room *owner, struct Enemy *obj, u32 *slot)
         *slot = (u32)random_cell_walk;
         return;
     }
-    if ((u8)step_pos_xy_plain((struct Obj *)obj))
+    if ((u8)step_pos_xy_plain(obj))
     {
         return;
     }
-    if (zone_point_code((struct Obj *)owner, (struct Obj *)obj, 0) != -1)
+    if (zone_point_code((struct Enemy *)owner, obj, 0) != -1)
     {
         *slot = (u32)aim_at_entry_move;
     }
@@ -2773,7 +2772,7 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
         *slot = (u32)ai_wander_random;
         return;
     }
-    switch (zone_point_code((struct Obj *)owner, (struct Obj *)obj, 0))
+    switch (zone_point_code((struct Enemy *)owner, (struct Enemy *)obj, 0))
     {
     case -1:
         target = (struct CompanionObj *)owner->subA;
@@ -2795,7 +2794,7 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
     seed = mt19937_next();
     if ((u32)rand_below(1001, seed) <= chance * 10)
     {
-        ((void (*)(struct Obj *, s32, s32, s32, ByteArg))start_move_to)((struct Obj *)obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], zero1);
+        ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)((struct Enemy *)obj, target->x, target->y, tbl[rand_below(4, mt19937_next())], zero1);
     }
     else
     {
@@ -2806,9 +2805,9 @@ void ai_choose_move_target(struct Room *owner, struct CompanionObj *obj, u32 *sl
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            ((void (*)(struct Obj *, s32, s32, s32, ByteArg))start_move_to)((struct Obj *)obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], zero2);
+            ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)((struct Enemy *)obj, target->x, obj->y, tbl[rand_below(4, mt19937_next())], zero2);
         else
-            ((void (*)(struct Obj *, s32, s32, s32, ByteArg))start_move_to)((struct Obj *)obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], zero3);
+            ((void (*)(struct Enemy *, s32, s32, s32, ByteArg))start_move_to)((struct Enemy *)obj, obj->x, target->y, tbl[rand_below(4, mt19937_next())], zero3);
     }
     ai->homeX = obj->x;
     ai->homeY = obj->y;
@@ -2855,13 +2854,13 @@ void ai_move_or_return(struct Room *owner, struct CompanionObj *obj, u32 *slot)
         obj->size272 = savedSizeX;
         obj->size274 = savedSizeY;
         obj->size276 = savedSizeZ;
-        if ((u8)step_pos_xy_plain((struct Obj *)obj) == 0)
+        if ((u8)step_pos_xy_plain((struct Enemy *)obj) == 0)
         {
             if ((u8)obj_inside_area(obj) == 0)
             {
                 roll = rand_below(4, mt19937_next());
                 speed = tbl[roll + 4];
-                start_move_to((struct Obj *)obj, ai->homeX, ai->homeY, speed, (u8)0);
+                start_move_to((struct Enemy *)obj, ai->homeX, ai->homeY, speed, (u8)0);
                 ai_set_anim_by_mode(obj, 2);
                 *slot = (u32)step_xy_or_handler;
             }
@@ -3009,7 +3008,7 @@ void ai_hold_at_home(void *parent, struct CompanionObj *obj, u32 *slot)
     {
         roll = rand_below(4, mt19937_next());
         speed = tbl[roll + 4];
-        start_move_to((struct Obj *)obj, ai->homeX, ai->homeY, speed, (u8)0);
+        start_move_to((struct Enemy *)obj, ai->homeX, ai->homeY, speed, (u8)0);
         *slot = (u32)step_xy_or_handler;
     }
     else
@@ -3179,9 +3178,9 @@ void ai_set_anim_by_mode(struct CompanionObj *obj, u8 mode)
 void ai_wander_random(void *parent, struct CompanionObj *obj, u32 *nextState)
 {
     if ((rand_below(100, mt19937_next()) & 1) != 0)
-        wander_to_edge((struct Obj *)obj, 0x10, 0x100);
+        wander_to_edge((struct Enemy *)obj, 0x10, 0x100);
     else
-        wander_diag((struct Obj *)obj, 0x10, 0x100);
+        wander_diag((struct Enemy *)obj, 0x10, 0x100);
     obj->state.bits.low3 = 1;
     *nextState = (u32)pick_next_handler;
 }
@@ -3211,7 +3210,7 @@ void run_e93c_then_handler(void *parent, struct CompanionObj *obj, u32 *nextHand
  * the next handler becomes ai_choose_move_target. */
 void step_xy_or_handler(void *parent, struct CompanionObj *obj, u32 *next_handler)
 {
-    if (step_pos_xy_plain((struct Obj *)obj) == 0)
+    if (step_pos_xy_plain((struct Enemy *)obj) == 0)
         *next_handler = (u32)ai_choose_move_target;
 }
 
@@ -3258,7 +3257,7 @@ void pick_next_handler(struct CompanionObj *parent, struct CompanionObj *obj, u3
 {
     if ((parent->entries[0]->flags20C.byte & 1) != 0 && (parent->entries[1]->flags20C.byte & 1) != 0)
         *nextHandler = (u32)ai_choose_move_target;
-    else if (step_pos_xy_c((struct Obj *)obj) == 0)
+    else if (step_pos_xy_c((struct Enemy *)obj) == 0)
         *nextHandler = (u32)ai_wander_random;
 }
 
@@ -3336,7 +3335,7 @@ void companion_chase_tick(void *owner, struct CompanionObj *companion)
         locked = body->flags216 & 0x20;
         if (locked == 0 && (body->flags20C.byte & 1) != 0)
         {
-            if (probe_body_hit((struct Obj *)owner, (struct Obj *)body, body->x, body->y, body->z + body->dz, 1, (u16 *)(u32)locked) == 0)
+            if (probe_body_hit((struct Enemy *)owner, (struct Enemy *)body, body->x, body->y, body->z + body->dz, 1, (u16 *)(u32)locked) == 0)
                 return;
         }
     }
@@ -3346,7 +3345,7 @@ void companion_chase_tick(void *owner, struct CompanionObj *companion)
         f |= 8;
         body->flags20D.byte = f;
     }
-    obj_deactivate((struct Obj *)body);
+    obj_deactivate((struct Enemy *)body);
     enter_idle_wait(companion, &companionAi->callback);
 }
 

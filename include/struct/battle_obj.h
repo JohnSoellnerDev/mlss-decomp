@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct BattleOwner;
+
 /* A battle object from obj_spawn: the command and status slot blocks (World.table2FC) */
 struct BattleObj
 {
@@ -16,7 +18,7 @@ struct BattleObj
     s32 unk38;
     s32 unk3C;
     u8 filler40[0x4C - 0x40];
-    struct Owner *owner;
+    struct BattleOwner *owner;
     u8 filler50[0x7C - 0x50];
     u16 speed;
     u8 ctrl;

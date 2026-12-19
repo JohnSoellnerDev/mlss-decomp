@@ -1323,12 +1323,13 @@ void hero_select_begin(struct StateOwner *owner)
   u8 *new_var;
   s32 hero;
   s32 k;
+  u32 pick;
   place_at_active((struct BattlePanel *)0xF);
   hero = ~((struct Battler *) gWorld->active)->slot;
   gWorld->cursor342 = 0x80;
   {
-    register u32 pick asm("r3") = gWorld->pick34A[0][hero];
     s32 i;
+    pick = gWorld->pick34A[0][hero];
     gWorld->count343 = 0x80;
     if (pick != 0xFF)
     {
@@ -1344,8 +1345,8 @@ void hero_select_begin(struct StateOwner *owner)
     }
   }
   {
-    register u32 pick asm("r3") = gWorld->pick34A[1][hero];
     s32 i;
+    pick = gWorld->pick34A[1][hero];
     gWorld->cursor344 = 0x80;
     if (pick != 0xFF)
     {
@@ -1362,8 +1363,8 @@ void hero_select_begin(struct StateOwner *owner)
   }
   gWorld->levels318 = *((u32 *) ((new_var = (u8 *)gParty) - (-(hero * 0x3C))));
   {
-    register u32 pick asm("r3") = gWorld->pick34A[2][hero];
     s32 i;
+    pick = gWorld->pick34A[2][hero];
     gWorld->unk345 = 0x80;
     if (pick != 0xFF)
     {

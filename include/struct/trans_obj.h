@@ -30,9 +30,15 @@ struct TransObj
     u8 kind; /* PlacementRecord.kind: the object pool lookups (pool_find_kind1_2) match objects by it */
     u8 unk26;
     /* copied from the InitRecord by obj_init_from_record, used by obj_create_sprite:
-     * [0] sprite bank, [3] sprite id (0xFF: none), [4] animation, [5] the sprite's unk0E,
-     * [6] the 2-bit value put in all four fields of the sprite's unk1F; [1], [2] unknown */
-    u8 filler27[0x2E - 0x27];
+     * spriteBank/spriteId (0xFF: none)/anim/byte2C (sprite's unk0E)/byte2D (the 2-bit value put
+     * in all four fields of the sprite's unk1F); width/height are the collision box */
+    u8 spriteBank;
+    u8 width;
+    u8 height;
+    u8 spriteId;
+    u8 anim;
+    u8 byte2C;
+    u8 byte2D;
     u8 flags2E; /* bit 0: near the screen */
     u8 filler2F;
     const void *behavior; /* class table (gClassE280, gClassE2c0, ... or struct ChildTable *) */
@@ -40,6 +46,7 @@ struct TransObj
     {
         struct TransObj *child;
         struct Sprite *sprite;
+        s32 word;
         struct
         {
             s16 kind;
@@ -51,6 +58,7 @@ struct TransObj
         u16 half;
         s32 word;
         struct TransObj *child;
+        struct Sprite *sprite;
     } slot38;
     union
     {
@@ -58,6 +66,11 @@ struct TransObj
         s32 word;
         struct TransObj *child;
         struct Sprite *sprite;
+        struct
+        {
+            u16 lo;
+            u16 hi;
+        } pair;
     } slot3C;
     union
     {
@@ -66,6 +79,13 @@ struct TransObj
         struct Sprite *sprite;
         struct SubObj *sub; /* sub-sprite object from create_obj_de4, released on reset */
         struct Pos16 *pos;
+        struct
+        {
+            u8 unk40;
+            u8 unk41;
+            u8 unk42;
+            u8 unk43;
+        } bytes;
     } slot40;
     s32 unk44;
 };

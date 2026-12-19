@@ -5,6 +5,7 @@
 #include "struct/dialog_voice.h"
 
 struct Actor;
+struct BattlePanel;
 struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
@@ -230,10 +231,10 @@ struct World
     u8 filler271[0x274 - 0x271];
     struct ScrollBlock *scrollBlock;
     struct Owner *obj278;
-    struct Obj *marks[2];
-    struct Obj *slotObjs[2];
+    struct BattlePanel *marks[2];
+    struct BattlePanel *slotObjs[2];
     struct WorldEffect *effect;
-    struct Obj *timerObj;
+    struct BattlePanel *timerObj;
     u8 filler294[0x29C - 0x294];
     struct DialogVoice voice29C;
     u32 word2B0;

@@ -322,9 +322,6 @@ struct SelEntry
 };
 
 
-/* Stores through a pointer to the field, so its address is taken before the value is computed */
-#define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
-
 #define KEY_INPUT_ENABLED_KEYS 0x3C /* u16 offset in gKeySettings */
 #define KEYS_ALL 0x3FF              /* all 10 GBA buttons */
 extern const u8 gWindowObjClass[];
@@ -454,8 +451,14 @@ void window_obj_step(struct WindowObj *obj)
     {
     case 0:
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
-        SET_FIELD(obj->ptr220, heap_alloc(0x800, 1, gTagMmsb, 1));
-        SET_FIELD(obj->lineTable, heap_alloc(0x140, 1, gTagMrst, 1));
+        {
+            void **slot = (void **)&obj->ptr220;
+            *slot = heap_alloc(0x800, 1, gTagMmsb, 1);
+        }
+        {
+            void **slot = (void **)&obj->lineTable;
+            *slot = heap_alloc(0x140, 1, gTagMrst, 1);
+        }
         gWinLineTableBase = gWinLineTablePtr = obj->lineTable;
         {
         s32 i;
@@ -479,8 +482,14 @@ void window_obj_step(struct WindowObj *obj)
         }
         }
         gWinLineTablePtr = gWinLineTableBase;
-        SET_FIELD(obj->slide88, heap_alloc(0x40, 1, gTagMbgw, 1));
-        SET_FIELD(obj->buf158, heap_alloc(0x300, 1, gTagMevd, 1));
+        {
+            void **slot = (void **)&obj->slide88;
+            *slot = heap_alloc(0x40, 1, gTagMbgw, 1);
+        }
+        {
+            void **slot = (void **)&obj->buf158;
+            *slot = heap_alloc(0x300, 1, gTagMevd, 1);
+        }
         if (obj->flags151 == 0xFF)
         {
             obj->state14F = 0;

@@ -35,8 +35,6 @@ extern const u8 gRowFillValuesMid[];
 extern const u8 gRowFillValuesCycle[];
 void obj_setup_slot(void *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
-struct GroupObj;
-
 /* The sprite record of a grid piece (Obj.sprite). */
 struct PieceSprite
 {
@@ -198,7 +196,7 @@ struct HudCounter *obj_create_hud_counter(struct HudCounter *obj, void *list)
     list_insert(list, (struct GroupObj *)obj->sprite0);
     obj_create_sprite_10((struct GroupObj *)obj->sprite0, 4, 0x5009, 0, 5, 2);
     obj_set_fields_18((struct GroupObj *)obj->sprite0, 0xD000, 0, 0x4C00);
-    scalePtr = (u16 *)((u8 *)obj->sprite0 + 0x50);
+    scalePtr = &obj->sprite0->depth;
     scale = 0x100;
     *scalePtr = scale;
     obj->sprite1 = (struct Piece *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterB, 0), 3);
@@ -827,7 +825,7 @@ struct SlotObj
     struct SlotObj *board;
     u8 filler34[0x38 - 0x34];
     void *shadowSrc;
-    void *counters;         /* struct HudSprite */
+    struct HudSprite *counters;
     u32 timer40;
     u32 state;
     u32 stage48;            /* slot_hud_obj_run_stage's step */
@@ -858,25 +856,6 @@ struct BigObj;
 extern const u8 gHeapTagSpritePair0[];
 extern const u8 gHeapTagSpritePair1[];
 struct Timer;
-
-struct HudSprite
-{
-    u8 filler0[0xC];
-    const void *classPtr;
-    u8 filler10[0x18 - 0x10];
-    u32 unk18;
-    u8 filler1C[0x20 - 0x1C];
-    u32 unk20;
-    u8 filler24[0x52 - 0x24];
-    u16 unk52;      // the cursor's direction: 0 up, 2 right, 4 down, 6 left
-    u8 filler54[0x56 - 0x54];
-    u16 unk56;      // 1 once it starts a move
-    u8 filler58[0x68 - 0x58];
-    u32 unk68;
-    s32 unk6C;      // the row or column the cursor is on (0-5)
-    u32 unk70;      // number of moves
-    u16 unk74;      // bit 0: no shifting the row/column, bit 1: no moving
-};
 
 // Where the slot puzzle's row cursor draws its 2x2 marks in the BG map (two map rows per board row).
 #define SLOT_MAP ((u16 *)0x0600680C)
@@ -1389,7 +1368,7 @@ void obj_reset_hud_tiles(struct SlotObj *obj)
    draws the column's arrow mark. While gate flag 1 is set the plain mark is drawn. */
 void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
 {
-    obj_copy_mode_fields((struct GroupObj *)cursor);
+    obj_copy_mode_fields(&cursor->base);
     obj_script_step((struct BigObj *)cursor);
     if (gate_flag_set(1))
     {
@@ -1402,11 +1381,11 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
         dst[0x20] = *(u16 *)0x060068FC;
         dst[0x21] = *(u16 *)0x060068FE;
     }
-    if (obj_is_done((struct GroupObj *)cursor) && !(board->flagsE8 & 0x80))
+    if (obj_is_done(&cursor->base) && !(board->flagsE8 & 0x80))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
         {
-            cursor->unk52 = 4;
+            cursor->base.unk52 = 4;
             if (!slots_in_use(board))
             {
                 if (gSys.keys[0].pressed & DPAD_UP)
@@ -1422,7 +1401,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x0600697C;
                         dst[0x21] = *(u16 *)0x0600697E;
                     }
-                    obj_set_table_fields((struct GroupObj *)cursor, (void *)gSlotHudUpScript);
+                    obj_set_table_fields(&cursor->base, (void *)gSlotHudUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
@@ -1437,7 +1416,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x060069FC;
                         dst[0x21] = *(u16 *)0x060069FE;
                     }
-                    obj_set_table_fields((struct GroupObj *)cursor, (void *)gSlotHudDownScript);
+                    obj_set_table_fields(&cursor->base, (void *)gSlotHudDownScript);
                 }
             }
         }
@@ -1449,8 +1428,8 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                 {
                     cursor->unk6C--;
                     obj_setup_slot(cursor, (cursor->unk6C << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
-                    cursor->unk56 = 1;
-                    cursor->unk52 = 6;
+                    cursor->base.unk56 = 1;
+                    cursor->base.unk52 = 6;
                     obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
@@ -1461,15 +1440,15 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
                 {
                     cursor->unk6C++;
                     obj_setup_slot(cursor, (cursor->unk6C << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
-                    cursor->unk56 = 1;
-                    cursor->unk52 = 2;
+                    cursor->base.unk56 = 1;
+                    cursor->base.unk52 = 2;
                     obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
             }
             else
             {
-                cursor->unk52 = 4;
+                cursor->base.unk52 = 4;
             }
         }
     }
@@ -1481,7 +1460,7 @@ void obj_update_slot(struct HudSprite *cursor, struct SlotObj *board)
    still moving) and draws the row's arrow mark. While gate flag 2 is set the plain mark is drawn. */
 void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
 {
-    obj_copy_mode_fields((struct GroupObj *)cursor);
+    obj_copy_mode_fields(&cursor->base);
     obj_script_step((struct BigObj *)cursor);
     if (gate_flag_set(2))
     {
@@ -1494,11 +1473,11 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
         dst[0x20] = *(u16 *)0x06006D44;
         dst[0x21] = *(u16 *)0x06006D46;
     }
-    if (obj_is_done((struct GroupObj *)cursor) && !(board->flagsE8 & 0x80))
+    if (obj_is_done(&cursor->base) && !(board->flagsE8 & 0x80))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->unk74 ^ 1) & 1))
         {
-            cursor->unk52 = 2;
+            cursor->base.unk52 = 2;
             if (!slots_in_use(board))
             {
                 if (gSys.keys[0].pressed & DPAD_LEFT)
@@ -1514,7 +1493,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x06006D48;
                         dst[0x21] = *(u16 *)0x06006D4A;
                     }
-                    obj_set_table_fields((struct GroupObj *)cursor, (void *)gSlotHudLeftScript);
+                    obj_set_table_fields(&cursor->base, (void *)gSlotHudLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
@@ -1529,7 +1508,7 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                         dst[0x20] = *(u16 *)0x06006D4C;
                         dst[0x21] = *(u16 *)0x06006D4E;
                     }
-                    obj_set_table_fields((struct GroupObj *)cursor, (void *)gSlotHudRightScript);
+                    obj_set_table_fields(&cursor->base, (void *)gSlotHudRightScript);
                 }
             }
         }
@@ -1541,8 +1520,8 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                 {
                     cursor->unk6C--;
                     obj_setup_slot(cursor, 0x3000, 0, (cursor->unk6C << 12) + 0x3C00, 8, (u8)0);
-                    cursor->unk56 = 1;
-                    cursor->unk52 = 0;
+                    cursor->base.unk56 = 1;
+                    cursor->base.unk52 = 0;
                     obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
@@ -1553,15 +1532,15 @@ void obj_update_slot_2(struct HudSprite *cursor, struct SlotObj *board)
                 {
                     cursor->unk6C++;
                     obj_setup_slot(cursor, 0x3000, 0, (cursor->unk6C << 12) + 0x3C00, 8, (u8)0);
-                    cursor->unk56 = 1;
-                    cursor->unk52 = 4;
+                    cursor->base.unk56 = 1;
+                    cursor->base.unk52 = 4;
                     obj_script_step((struct BigObj *)cursor);
                     cursor->unk70++;
                 }
             }
             else
             {
-                cursor->unk52 = 2;
+                cursor->base.unk52 = 2;
             }
         }
     }
@@ -1592,7 +1571,7 @@ struct SlotObj *obj_init_sprite_pair(struct SlotObj *obj, void *list)
     sprite = obj->childB->sprite;
     sprite[0x12] |= 0x10;
 
-    obj_release_child_sprites((struct HudObj *)obj);
+    obj_release_child_sprites((struct HudSprite *)obj);
     return obj;
 }
 
@@ -1682,9 +1661,9 @@ struct HudCounterObj
 /* Sprite of a HUD figure: sprite id, frame table and frame mode 2. */
 static inline void hud_sprite_setup(struct HudSprite *sprite, u32 id)
 {
-    obj_create_sprite_10((struct GroupObj *)sprite, 0, id, 1, 0, 3);
-    obj_set_frame_table((struct GroupObj *)sprite, (void *)gSpriteFrameBaseByMode);
-    sprite->unk52 = 2;
+    obj_create_sprite_10(&sprite->base, 0, id, 1, 0, 3);
+    obj_set_frame_table(&sprite->base, (void *)gSpriteFrameBaseByMode);
+    sprite->base.unk52 = 2;
     obj_update_frame_flags((struct BigObj *)sprite);
 }
 
@@ -1793,29 +1772,29 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         void *list = scene->list;
         struct HudSprite *sprite = heap_alloc2(0x78, 0, gHeapTagHudSpriteA, 0);
         obj_init_big((struct BigObj *)sprite, 0);
-        sprite->classPtr = gClassSpriteA;
+        sprite->base.unkC = gClassSpriteA;
         hud_sprite_setup(sprite, 0x1001);
-        sprite->unk18 = 0x4800;
-        sprite->unk20 = 0x2400;
+        sprite->base.unk18 = 0x4800;
+        sprite->base.unk20 = 0x2400;
         sprite->unk6C = 0;
         sprite->unk70 = 0;
         sprite->unk74 = 0;
         scene->spriteA = sprite;
-        list_insert(list, (struct GroupObj *)sprite);
+        list_insert(list, &sprite->base);
     }
     {
         void *list = scene->list;
         struct HudSprite *sprite = heap_alloc2(0x78, 0, gHeapTagHudSpriteB, 0);
         obj_init_big((struct BigObj *)sprite, 1);
-        sprite->classPtr = gClassSpriteB;
+        sprite->base.unkC = gClassSpriteB;
         hud_sprite_setup(sprite, 0x1002);
-        sprite->unk18 = 0x3000;
-        sprite->unk20 = 0x3C00;
+        sprite->base.unk18 = 0x3000;
+        sprite->base.unk20 = 0x3C00;
         sprite->unk6C = 0;
         sprite->unk70 = 0;
         sprite->unk74 = 0;
         scene->spriteB = sprite;
-        list_insert(list, (struct GroupObj *)sprite);
+        list_insert(list, &sprite->base);
     }
     {
         void *list = scene->list;
@@ -1827,11 +1806,11 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         void *list = scene->list;
         struct HudSprite *counters = heap_alloc2(0x78, 0, gHeapTagHudCounters, 0);
         obj_init_big((struct BigObj *)counters, 0xD);
-        counters->classPtr = gClassCounter;
-        obj_init_counters((struct HudObj *)counters);
+        counters->base.unkC = gClassCounter;
+        obj_init_counters(counters);
         obj_restore_counter_tiles((struct EffectObj *)counters);
         scene->counters = counters;
-        list_insert(list, (struct GroupObj *)counters);
+        list_insert(list, &counters->base);
     }
     scene->clearBlock = obj_clear(heap_alloc2(0x30, 0, gHeapTagHudCounterB, 0), 0xD);
     scene->hud = obj_create_hud_counter(heap_alloc2(0x110, 0, gHeapTagHudCounterObj, 0), scene->list);
@@ -1997,7 +1976,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
             counters->unk70 = res;
             if ((u8)counters->unk74 != 0)
                 obj_draw_counter((struct EffectObj *)counters);
-            obj_draw_counter(obj->counters);
+            obj_draw_counter((struct EffectObj *)obj->counters);
             break;
         }
         case 2:

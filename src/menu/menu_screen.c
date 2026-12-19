@@ -117,10 +117,6 @@ struct MenuList
 extern const u8 gScreenTagOpen[];
 
 
-/* Stores the result of a call (an allocation) into a field, the field's address taken first. */
-#define SET_FIELD(field, value) do { void **slot_ = (void **)&(field); *slot_ = (value); } while (0)
-
-
 /* An 8-byte gTileInfoTbl entry. */
 
 /* One language's strings for a menu screen (an entry of gLangTblA..D). */
@@ -721,10 +717,19 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
     gStatusScrollObj = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
     gStatusScrollObj->flags.bits.on = 1;
-    SET_FIELD(obj->driver, heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
+    {
+        void **dst = (void **)&obj->driver;
+        *dst = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1);
+    }
     text_printer_init(obj->driver, gDriverParams);
-    SET_FIELD(obj->small, heap_alloc2(0x14, 0, gTagSmall, 1));
-    SET_FIELD(obj->gfx, heap_alloc(0xF1F, 0, gTagGfx288, 1));
+    {
+        void **dst = (void **)&obj->small;
+        *dst = heap_alloc2(0x14, 0, gTagSmall, 1);
+    }
+    {
+        void **dst = (void **)&obj->gfx;
+        *dst = heap_alloc(0xF1F, 0, gTagGfx288, 1);
+    }
     obj->gfxAligned = (u8 *)(((u32)obj->gfx + 0x1F) & ~0x1F);
 
     tilemap = heap_alloc(0x800, 1, gTagTilemap, 1);
@@ -744,14 +749,32 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     gUnpackTailRoutine = 0;
 
     obj->packedSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
-    SET_FIELD(obj->packed, heap_alloc(obj->packedSize, 1, gTagUnpack, 1));
+    {
+        void **dst = (void **)&obj->packed;
+        *dst = heap_alloc(obj->packedSize, 1, gTagUnpack, 1);
+    }
     gRamDecompressRoutine(gLangPackedPtrs[gSysLang], obj->packed);
 
-    SET_FIELD(obj->banks[0], heap_alloc(0xA000, 1, gTagBanks, 1));
-    SET_FIELD(obj->banks[1], obj->banks[0] + 0x2000);
-    SET_FIELD(obj->banks[2], obj->banks[1] + 0x2000);
-    SET_FIELD(obj->banks[3], obj->banks[2] + 0x2000);
-    SET_FIELD(obj->langTiles, obj->banks[3] + 0x2000);
+    {
+        void **dst = (void **)&obj->banks[0];
+        *dst = heap_alloc(0xA000, 1, gTagBanks, 1);
+    }
+    {
+        void **dst = (void **)&obj->banks[1];
+        *dst = obj->banks[0] + 0x2000;
+    }
+    {
+        void **dst = (void **)&obj->banks[2];
+        *dst = obj->banks[1] + 0x2000;
+    }
+    {
+        void **dst = (void **)&obj->banks[3];
+        *dst = obj->banks[2] + 0x2000;
+    }
+    {
+        void **dst = (void **)&obj->langTiles;
+        *dst = obj->banks[3] + 0x2000;
+    }
     MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank0, obj->banks[0], 0x400);
     MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank1, obj->banks[1], 0x1000);
     MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank2, obj->banks[2], 0xD80);
@@ -793,10 +816,16 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     *(const u8 **)(child + 0x18) = gClassStatusChild;
     *slot = child;
     *(struct StatusObj **)(child + 0x14) = obj;
-    SET_FIELD(obj->menu, menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8));
+    {
+        void **dst = (void **)&obj->menu;
+        *dst = menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8);
+    }
     *(struct StatusObj **)((u8 *)obj->menu + 0x14) = obj;
     set_flag_2_2(obj->menu);
-    SET_FIELD(obj->map, init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, (u32)obj->menu));
+    {
+        void **dst = (void **)&obj->map;
+        *dst = init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, (u32)obj->menu);
+    }
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.linkMode)

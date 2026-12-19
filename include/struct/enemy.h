@@ -92,7 +92,10 @@ struct Enemy
     u8 filler1C[0x24 - 0x1C];
     u8 unk24;
     u8 unk25;
-    u8 filler26[0x34 - 0x26];
+    u8 filler26[0x28 - 0x26];
+    struct Enemy *unk28;
+    struct Enemy *unk2C;
+    u8 filler30[0x34 - 0x30];
     s32 unk34;
     s32 unk38;
     s32 unk3C;
@@ -191,7 +194,8 @@ struct Enemy
     u8 filler284[0x290 - 0x284];
     u8 *layer290;
     struct Sprite *sprite;
-    u8 filler298[0x2B5 - 0x298];
+    u8 filler298[0x2B4 - 0x298];
+    u8 unk2B4;
     u8 unk2B5;
     u8 unk2B6;
     u8 filler2B7[0x2BC - 0x2B7];
