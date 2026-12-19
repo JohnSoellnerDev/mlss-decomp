@@ -30,7 +30,7 @@
 #include "field/pair_state_6c_76.h"
 #include "struct/pair_aux.h"
 #include "struct/cell_attr.h"
-#include "struct/action246.h"
+#include "struct/pair_action_bits.h"
 #include "globals.h"
 #include "struct/pair_sub.h"
 

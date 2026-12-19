@@ -1,10 +1,10 @@
-#ifndef GUARD_STRUCT_WORLD_UNK2_D8_H
-#define GUARD_STRUCT_WORLD_UNK2_D8_H
+#ifndef GUARD_STRUCT_WORLD_SLOT_REC_H
+#define GUARD_STRUCT_WORLD_SLOT_REC_H
 
 #include "global.h"
 
 // The record WorldState.unk2D8 points to.
-struct WorldUnk2D8
+struct WorldSlotRec
 {
     u16 unk0;
     u8 unk2;
@@ -19,4 +19,4 @@ struct WorldUnk2D8
     u16 unkA; /* cleared by state_prepare_world */
 };
 
-#endif // GUARD_STRUCT_WORLD_UNK2_D8_H
+#endif // GUARD_STRUCT_WORLD_SLOT_REC_H

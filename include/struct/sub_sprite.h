@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* What a pair unit's sprite (SubObjA.sprite) holds at 4 and 6. */
+/* What a pair unit's sprite (PairSub.sprite) holds at 4 and 6. */
 struct SubSprite
 {
     u8 filler0[0x4 - 0x0];

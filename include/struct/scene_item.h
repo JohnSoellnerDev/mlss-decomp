@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "structs.h"
-#include "struct/word22_c.h"
+#include "struct/scene_entry_id_word.h"
 
 struct SceneItem
 {
@@ -15,7 +15,7 @@ struct SceneItem
     struct Bits8 bits20F;
     struct Bits8 bits210;
     u8 filler211[0x22C - 0x211];
-    struct Word22C bits22C;
+    struct SceneEntryIdWord bits22C;
     u8 filler230[0x239 - 0x230];
     u8 mode239;
     u8 filler23A[0x338 - 0x23A];

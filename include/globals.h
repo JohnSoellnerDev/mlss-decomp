@@ -115,6 +115,8 @@ extern const struct EepromType *gSaveLayoutCurrent;
 /* ROM tables and data */
 extern u8 sprite_hook_c[];
 extern u8 gRamRoutinesRomEnd[];
+extern u8 var_block_routines[];
+extern u8 rle_row_draw_routine[];
 extern u8 var_block_routine[];
 extern u8 tile_shift_copy[];
 extern u8 menu_obj_routine[];

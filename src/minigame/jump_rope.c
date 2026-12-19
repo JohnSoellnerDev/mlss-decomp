@@ -11,7 +11,7 @@
 #include "struct/lang_text.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/sub_obj.h"
-#include "struct/obj_a.h"
+#include "struct/vt_obj_ref.h"
 #include "struct/group_obj.h"
 #include "struct/big_obj.h"
 #include "struct/obj_list.h"
@@ -3374,8 +3374,8 @@ struct ObjB
 struct HolderObj
 {
     u8 filler0[0xC];
-    struct ObjA *unkC;
-    struct ObjA *unk10;
+    struct VtObjRef *unkC;
+    struct VtObjRef *unk10;
 };
 
 struct PosXY
@@ -3464,7 +3464,7 @@ struct ChildStatesObj
     u8 filler0[0x14];
     void *unk14;                    // passed to set_flags_2_3 when the screen is destroyed
     struct VtB *vtbl;               // slot fn(this, 3) destroys it
-    struct ObjA *list;              // third argument of grid_lines_obj_step_motion (obj_init_empty)
+    struct VtObjRef *list;              // third argument of grid_lines_obj_step_motion (obj_init_empty)
     struct GridLinesObj *controls;  // the player-steered pair
     void *region;                   // second argument of grid_lines_obj_step_motion
     void *group5005;                // create_obj_group_5005
@@ -4628,7 +4628,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
 void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
 {
     struct HolderObj *counter;
-    struct ObjA *list;
+    struct VtObjRef *list;
     struct ObjB *childTask;
 
     screen->vtbl = (void *)gClassEb68;

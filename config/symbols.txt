@@ -260,7 +260,9 @@
 080008F0 sprite_hook_c data
 08000914 serial_routine_b arm
 0800098C serial_routine_a arm
-08000AF0 gRamRoutinesRomEnd data size=2C4
+08000AF0 gRamRoutinesRomEnd data size=80
+08000B70 var_block_routines data size=178
+08000CE8 rle_row_draw_routine data size=CC
 08000DB4 rect_fill_routine data
 08000F9C var_block_routine data
 08001010 tile_shift_copy data

@@ -6,7 +6,7 @@
 #include "struct/bit0.h"
 #include "struct/flags20_c.h"
 #include "struct/sprite_flags.h"
-#include "struct/word20_c.h"
+#include "struct/obj_move_word.h"
 #include "struct/bits33_c.h"
 #include "structs.h"
 #include "field/hit_block.h"
@@ -206,7 +206,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
     ((struct Bits8 *)(obj + 0x20D))->b4 = 1;
     ((struct Bits8 *)(obj + 0x20D))->b5 = 0;
     ((struct Bits8 *)(obj + 0x20D))->b6 = 0;
-    ((struct Word20C *)(obj + 0x20C))->mv = 3;
+    ((struct ObjMoveWord *)(obj + 0x20C))->mv = 3;
     ((struct Bits8 *)(obj + 0x20E))->b2 = 1;
     ((struct Bits33C *)(obj + 0x20E))->mid3 = 7;
     ((struct Bits8 *)(obj + 0x20E))->b7 = 0;

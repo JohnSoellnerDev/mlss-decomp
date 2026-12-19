@@ -4,7 +4,7 @@
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
 #include "struct/child_obj.h"
-#include "struct/word20_c.h"
+#include "struct/obj_move_word.h"
 #include "structs.h"
 #include "enemy/enemy_motion.h"
 #include "field/obj_motion.h"
@@ -40,7 +40,7 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
     ((struct Bits8 *)(obj + 0x20D))->b3 = 0;
     ((struct Bits8 *)(obj + 0x20D))->b4 = 0;
     ((struct Bits8 *)(obj + 0x20D))->b6 = 0;
-    ((struct Word20C *)(obj + 0x20C))->mv = 0;
+    ((struct ObjMoveWord *)(obj + 0x20C))->mv = 0;
     ((struct Bits8 *)(obj + 0x20E))->b2 = 1;
     ((struct Bits8 *)(obj + 0x20F))->b0 = 0;
     ((struct MainObj *)obj)->unk214_13 = 0;

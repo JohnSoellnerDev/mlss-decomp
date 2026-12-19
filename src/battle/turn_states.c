@@ -36,8 +36,8 @@
 #include "struct/item_entry.h"
 #include "globals.h"
 #include "struct/flag_bits56.h"
-#include "struct/world_unk7_c.h"
-#include "struct/world_unk2_d8.h"
+#include "struct/actor_part.h"
+#include "struct/world_slot_rec.h"
 #include "struct/world_state.h"
 #include "struct/actor.h"
 #include "struct/draw_node.h"
@@ -125,7 +125,7 @@ void state_prepare_world(u32 *task)
         ((void (*)(u32, void *, u32))gMemRoutines)(0x33333333, (void *)0x06017600, 0x200);
         gWorld->mode.bits.lo2 = 2;
         set_cur_flags_both(1);
-        ((struct WorldUnk2D8 *)gWorld->oldEffect)->unkA = ready;
+        ((struct WorldSlotRec *)gWorld->oldEffect)->unkA = ready;
         task[1] = (u32)world_objects_tick; /* the task's state */
     }
 }
@@ -289,7 +289,7 @@ void state_select_target(u32 *task)
         }
         *(u32 *)(target + 0x120) &= 0xFFFC7FFF;
     }
-    WORLD->unk7C = (struct WorldUnk7C *)target;
+    WORLD->unk7C = (struct ActorPart *)target;
     target[0x110] |= 0x80;
     turns = *(u16 *)(target + 0x10E) + 1;
     zero = 0;

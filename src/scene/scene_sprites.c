@@ -19,7 +19,7 @@
 #include "struct/ent_desc3.h"
 #include "struct/ent_desc10.h"
 #include "struct/ent_class.h"
-#include "struct/word22_c.h"
+#include "struct/scene_entry_id_word.h"
 #include "struct/scene_item.h"
 #include "struct/room.h"
 #include "struct/hit_entry.h"

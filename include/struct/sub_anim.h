@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* SubObjA.anim368. */
+/* PairSub.frames. */
 struct SubAnim
 {
     u8 state;

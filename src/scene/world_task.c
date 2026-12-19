@@ -22,8 +22,8 @@
 #include "struct/obj_list_head.h"
 #include "struct/oam_node.h"
 #include "globals.h"
-#include "struct/world_unk7_c.h"
-#include "struct/world_unk2_d8.h"
+#include "struct/actor_part.h"
+#include "struct/world_slot_rec.h"
 #include "struct/world_state.h"
 
 
@@ -216,20 +216,20 @@ extern const u8 gEffectTag[];
 void world_init(void)
 {
     s32 i;
-    struct WorldUnk2D8 *hdr;
+    struct WorldSlotRec *hdr;
 
     gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, ((u8 *)gWorld), 0x3A8);
-    WORLD->unk2D8 = (struct WorldUnk2D8 *)gWorkBuf;
+    WORLD->unk2D8 = (struct WorldSlotRec *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, 0x8E5C, gEffectTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, 0x8E5C);
-    ((struct WorldUnk2D8 *)gWorld->oldEffect)->unk6 = 0xFFFE;
+    ((struct WorldSlotRec *)gWorld->oldEffect)->unk6 = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
     for (i = 0; i < 8; i++)
         WORLD->parts[i] = (struct WorldPart *)(gWorkBuf + i * 0x130);
     WORLD->state = task_init_sprites;
     gWorldFrameFunc = world_tick;
-    hdr = (struct WorldUnk2D8 *)gWorld->oldEffect;
+    hdr = (struct WorldSlotRec *)gWorld->oldEffect;
     gWorld->unk2B6 = hdr->unk0;
     gWorld->unk2B9 = hdr->unk5_2;
     gWorld->unk2B8 = hdr->unk2;
@@ -302,7 +302,7 @@ void world_main_frame(void)
         bit = gSys.keys[1].pressed & 1;
         gWorld->status.bits.keyBit0 = bit;
         gWorld->status.bits.keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
-        if (((struct WorldUnk7C *)gWorld->active)->unkEC == -2)
+        if (((struct ActorPart *)gWorld->active)->slot == -2)
         {
             u32 tmp = gWorld->status.bits.keyBit0;
 

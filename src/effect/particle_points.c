@@ -25,7 +25,7 @@
 #include "struct/scroll_obj.h"
 #include "struct/bits7_e.h"
 #include "struct/light_ctx.h"
-#include "struct/obj_a.h"
+#include "struct/vt_obj_ref.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
@@ -4187,7 +4187,7 @@ struct WorldRef
     u8 filler254[0x260 - 0x254];
     void *unk260; // VBlank callback saved while the HBlank scroll effect runs
     u8 filler264[0x2D8 - 0x264];
-    struct ObjA *obj2D8;
+    struct VtObjRef *obj2D8;
 };
 
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */
@@ -4201,7 +4201,7 @@ extern u8 gShadowShapes083a16c8[];
 extern u8 rect_fill_routine[];
 /* RAM copy of rect_fill_routine, copied by iwram_copy_var_routines */
 extern void *gRectFillRoutinePtr;
-/* RAM copy of the var-block routines (base of the block starting at gRamRoutinesRomEnd + 0x80) */
+/* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
 extern void *gVarBlockRoutineBase;
 extern u8 gObjPaletteOwners[];
 extern const u8 gSpriteHalfSizes[];
@@ -4682,9 +4682,9 @@ u8 world_entry_ready(void)
    is no obj2D8), then sets gSys's pending word at 0x884 to -1. */
 void run_obj_entry(u32 arg)
 {
-    struct ObjA *obj;
+    struct VtObjRef *obj;
     u32 n;
-    obj = (struct ObjA *)gWorld->oldEffect;
+    obj = (struct VtObjRef *)gWorld->oldEffect;
     n = 0;
     if (obj != 0)
         n = obj->unkA;
@@ -4723,10 +4723,10 @@ u8 poll_flag_bd0(void)
    resets the sys block's unk2 and unk0 to 0xFFFF and -1, and its unk884 to -1. */
 void clear_ewram_from_obj(void)
 {
-    struct ObjA *obj;
+    struct VtObjRef *obj;
     u32 fillValue;
 
-    obj = (struct ObjA *)gWorld->oldEffect;
+    obj = (struct VtObjRef *)gWorld->oldEffect;
     fillValue = 0;
     if (obj != 0)
         fillValue = obj->unkA;
@@ -4834,11 +4834,7 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s3
   {
     return;
   }
-  {
-    register u32 routine asm("r0");
-    u32 blockStart;
-    ((void (*)(u32 *, u8, s32, s32, s32, s32)) (((u8 *) gVarBlockRoutineBase) + ((routine = (u32)(gRamRoutinesRomEnd + 0x1F8)) - (blockStart = (u32)(gRamRoutinesRomEnd + 0x80)))))(line, pitch, x, len, color, acc);
-  }
+  ((void (*)(u32 *, u8, s32, s32, s32, s32))((u8 *)gVarBlockRoutineBase + (rle_row_draw_routine - var_block_routines)))(line, pitch, x, len, color, acc);
   acc += len;
   goto draw_run;
 }
@@ -4876,11 +4872,11 @@ u8 *iwram_copy_var_routines(u8 *buf)
 
     if (buf == 0)
     {
-        gVarBlockRoutineBase = gRamRoutinesRomEnd + 0x80;
+        gVarBlockRoutineBase = var_block_routines;
         return 0;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
-    src = gRamRoutinesRomEnd + 0x80;
+    src = var_block_routines;
     size = (u32)var_block_routine - (u32)src;
     cpu_set(src, dst, (size << 10) >> 11);
     gVarBlockRoutineBase = dst;

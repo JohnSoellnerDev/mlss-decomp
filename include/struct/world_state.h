@@ -21,7 +21,7 @@ struct WorldState
     u8 filler50[0x58 - 0x50];
     struct WorldPart *parts[8];
     u8 *objList; /* the world's objects, linked through their first word */
-    struct WorldUnk7C *unk7C;
+    struct ActorPart *unk7C;
     u8 *bro1;
     u8 *bro2;
     u8 filler88[0x1F0 - 0x88];
@@ -51,7 +51,7 @@ struct WorldState
     u8 bro2Pose : 2; /* from bro2's byte 0x12C: 0xC -> 1, 0xD -> 2, else 0 */
     u8 flags2C1; /* bit 3: START/SELECT allowed */
     u8 filler2C2[0x2D8 - 0x2C2];
-    struct WorldUnk2D8 *unk2D8;
+    struct WorldSlotRec *unk2D8;
     u8 filler2DC[0x2F0 - 0x2DC];
     void *objHook; /* reset_obj_hook */
     u8 filler2F4[0x2F8 - 0x2F4];
