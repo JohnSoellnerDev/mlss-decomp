@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/obj_class.h"
 #include "struct/field_obj.h"
-#include "struct/field_sub.h"
+#include "struct/sprite.h"
 #include "gfx/sprite_parts.h"
 #include "field/obj_state.h"
 #include "globals.h"
@@ -85,8 +85,8 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
-    obj_load_record((struct Sprite *)obj->sub, groupStart + index, loadFlags, NULL, 0);
-    ((struct Flags11 *)&obj->sub->unk11)->bit6 = flipped;
+    obj_load_record(obj->sub, groupStart + index, loadFlags, NULL, 0);
+    ((struct Flags11 *)&obj->sub->mirror.byte)->bit6 = flipped;
 }
 
 struct SlotBits
@@ -107,15 +107,15 @@ void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
 
     if (slot == 0)
     {
-        obj->anim220 = obj->sub->unk21;
-        flip = ((u32)obj->sub->unk11 << 25) >> 31;
+        obj->anim220 = obj->sub->anim;
+        flip = ((u32)obj->sub->mirror.byte << 25) >> 31;
         ((struct SlotBits *)&obj->flags215)->flip0 = flip;
         ((struct SlotBits *)&obj->flags215)->has0 = 1;
     }
     else
     {
-        obj->anim221 = obj->sub->unk21;
-        flip = ((u32)obj->sub->unk11 << 25) >> 31;
+        obj->anim221 = obj->sub->anim;
+        flip = ((u32)obj->sub->mirror.byte << 25) >> 31;
         ((struct SlotBits *)&obj->flags215)->flip1 = flip;
         ((struct SlotBits *)&obj->flags215)->has1 = 1;
     }
@@ -187,8 +187,8 @@ void obj_set_state(struct FieldObj *obj, u8 state)
             mask &= v;
             if (mask == 3)
             {
-                struct FieldSub *sub = obj->sub;
-                obj_load_record((struct Sprite *)sub, sub->unk21, 0, NULL, 0);
+                struct Sprite *sub = obj->sub;
+                obj_load_record(sub, sub->anim, 0, NULL, 0);
             }
         }
     }
@@ -313,11 +313,11 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     kind = (key >> 10) & 0xf;
     id = key & 0x3ff;
     obj->extra21E = ((kind + 1) << 12) | id;
-    ((struct MoveBits *)&obj->sub->unk1E)->hi4 = kind;
+    ((struct MoveBits *)&obj->sub->b1E.byte)->hi4 = kind;
     obj->sub->unk1C = id;
-    obj->sub->mask14 = 0;
-    for (i = 0; i < (obj->sub->count13 >> 4); i++, slot++)
+    obj->sub->slotMask = 0;
+    for (i = 0; i < (obj->sub->flags13.byte >> 4); i++, slot++)
     {
-        obj->sub->mask14 |= 1 << slot;
+        obj->sub->slotMask |= 1 << slot;
     }
 }

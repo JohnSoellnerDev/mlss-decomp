@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "struct/child_obj.h"
 #include "struct/group_obj.h"
+#include "struct/big_obj.h"
 
 struct DigitPanel;
 typedef u8 *(*InitBigFn)(void *, u32);
@@ -91,7 +92,7 @@ void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
                 }
             }
             else
-                obj_script_step((struct BigObj *)obj->digits[i]);
+                obj_script_step(obj->digits[i]);
         }
     }
 }
@@ -122,12 +123,12 @@ struct DigitPanel *obj_create_group(struct DigitPanel *obj, void *list, u32 arg)
     for (i = 0; i < 3; i++)
     {
         pa = &obj->digits[0][i];
-        *pa = (struct GroupObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
+        *pa = &obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8)->base;
         list_insert(list, *pa);
         obj_create_sprite_10(*pa, 4, 0x5007, 0, 0x11, 3);
         row = obj->digits[1];
         pb = &row[i];
-        *pb = (struct GroupObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8);
+        *pb = &obj_init_big(heap_alloc2(0x6C, 0, gHeapTagGroupChild, 0), 8)->base;
         list_insert(list, *pb);
         obj_create_sprite_10(*pb, 4, 0x5007, 0, 0x11, 3);
         obj->digits[0][i]->unk18 = (i << 12) + 0x4000;
@@ -186,7 +187,7 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
                 }
             }
             else
-                obj_script_step((struct BigObj *)obj->digits[0][i]);
+                obj_script_step(obj->digits[0][i]);
             if (obj_is_done(obj->digits[1][i]))
             {
                 if (obj->counters[1].shown[i] != digitsB[i])
@@ -200,7 +201,7 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
                 }
             }
             else
-                obj_script_step((struct BigObj *)obj->digits[1][i]);
+                obj_script_step(obj->digits[1][i]);
         }
     }
 }
@@ -989,7 +990,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   list = obj->children;
   for (i = 0; i < 2; i++)
   {
-    (&anim->unk0)[i] = (struct GroupObj *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSceneBlock, 0), 9);
+    (&anim->unk0)[i] = &obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSceneBlock, 0), 9)->base;
     list_insert(list, (&anim->unk0)[i]);
     obj_create_sprite_10((&anim->unk0)[i], 4, 0x5007, 0, 0x1B, 3);
     child = (&anim->unk0)[i];
@@ -1207,7 +1208,7 @@ void obj_step_stage2(struct StageObj *obj)
             return;
         }
     }
-    obj_script_step((struct BigObj *)obj->target);
+    obj_script_step(&obj->target->base);
     bounce = obj->partA->bounce1;
     bounce->unk70 += 0x20;
     if (bounce->unk70 > 0x100)
@@ -1219,8 +1220,8 @@ void obj_step_stage2(struct StageObj *obj)
         bounce->unk70 = 0x100;
     obj_step_bounce((struct EffectObj *)bounce);
     obj_aim_children((struct ChildObj *)obj->partA);
-    obj_script_step((struct BigObj *)obj->part30);
-    obj_script_step((struct BigObj *)obj->part34);
+    obj_script_step(&obj->part30->base);
+    obj_script_step(&obj->part34->base);
     obj_place_children((struct DigitPanel *)obj->placed38, 0);
     obj_update_anim_pair((struct DigitPair *)obj->anim3C, 0, 0);
 
@@ -1470,9 +1471,9 @@ void obj_step_stage4(struct StageObj *obj)
     u8 zero;
     s32 off;
 
-    obj_script_step((struct BigObj *)obj->target);
-    obj_script_step((struct BigObj *)obj->part30);
-    obj_script_step((struct BigObj *)obj->part34);
+    obj_script_step(&obj->target->base);
+    obj_script_step(&obj->part30->base);
+    obj_script_step(&obj->part34->base);
     bounce = obj->partA->bounce1;
     bounce->unk70 -= 0x20;
     if (bounce->unk70 < -512)

@@ -424,7 +424,7 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
 
     ((struct HalfBit0 *)&*((u8 *)obj + 0x20C))->bit0 = 0;
     ((struct SpinRecoverBits *)((u8 *)obj + 0x33C))->mid12 = 1;
-    ((struct HalfBit4 *)&((struct Sprite *)obj->sub)->flags.byte)->bit4 = 1;
+    ((struct HalfBit4 *)&obj->sub->flags.byte)->bit4 = 1;
     refreshSlot = (struct VtEntry *)((u8 *)obj->data + 0x80);
     refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);
     child = *(struct FieldObj **)((u8 *)obj + 0x344);
@@ -433,7 +433,7 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
         struct VtEntry *childRefresh;
 
         ((struct HalfBit0 *)((u8 *)child + 0x20C))->bit0 = 0;
-        ((struct HalfBit4 *)&((struct Sprite *)(*(struct FieldObj **)((u8 *)obj + 0x344))->sub)->flags.byte)->bit4 = 1;
+        ((struct HalfBit4 *)&(*(struct FieldObj **)((u8 *)obj + 0x344))->sub->flags.byte)->bit4 = 1;
         linked = *(struct FieldObj **)((u8 *)obj + 0x344);
         childRefresh = (struct VtEntry *)((u8 *)linked->data + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);

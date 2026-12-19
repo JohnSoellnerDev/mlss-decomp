@@ -29,13 +29,15 @@ struct GroupObj
     u16 unk48;
     u16 unk4A;
     u16 unk4C;
-    u8 filler4E[0x52 - 0x4E];
+    u16 unk4E;
+    u16 unk50;
     u16 unk52;
     u16 unk54;
     u16 unk56;
     u16 unk58;
     u16 unk5A;
-    u8 filler5C[0x64 - 0x5C];
+    u32 jumpPeak;  /* height offset at the top of the arc (1/256 px) */
+    u32 jumpCurve; /* (half the arc's length)^2 * 256 / its height: unk3C = peak -/+ t^2 * 65536 / jumpCurve */
     void *unk64;
 };
 

@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct Sprite;
+
 /* FieldObj.flags210 as bits */
 struct FieldObjFlags210Bits
 {
@@ -153,7 +155,7 @@ struct FieldObj
     u8 unk283; /* height in whole px */
     u8 filler284[0x290 - 0x284];
     void *owner; /* the map its cells are read from (tile_ptr_at) */
-    struct FieldSub *sub;
+    struct Sprite *sub;
     u8 subSave[14]; /* struct SubSpriteSave */
     u8 filler2A6[0x2A8 - 0x2A6];
     const u16 *idTable; /* sprite ids, picked by unk222 (obj_create_sub) */
@@ -242,7 +244,7 @@ struct FieldObj
     u16 unk364;
     u8 filler366[0x368 - 0x366];
     struct FieldSpr16 *unk368;
-    struct FieldAttrEntry *attr;
+    struct Sprite *attr;
     u16 attrSpriteId;
     u8 attrOfsX; /* s8: attr sprite's x, y and depth relative to the main sprite */
     u8 attrOfsY;

@@ -491,7 +491,7 @@ void obj_phase_count_b(struct SlideHud *obj)
         obj->stage48 = 5;
         break;
     case 5:
-        if (!(u8)obj_script_step((struct BigObj *)obj->board->child0))
+        if (!(u8)obj_script_step(obj->board->child0))
             break;
         {
             void *win = obj->window20;

@@ -8,7 +8,7 @@
 #include "struct/field_data.h"
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
-#include "struct/field_sub.h"
+#include "struct/sprite.h"
 #include "struct/flags216_bits.h"
 #include "struct/oam_node.h"
 #include "struct/contact_bits.h"
@@ -81,7 +81,7 @@ struct Word214Bits
 };
 
 /* the sub sprite's state saved in its field object (obj_copy_sub_fields) so the sprite can
- * be rebuilt from it later; each comment names the FieldSub field it is saved from */
+ * be rebuilt from it later; each comment names the Sprite field it is saved from */
 struct SubSpriteSave
 {
     u8 filler0[0x298];
@@ -177,8 +177,8 @@ void obj_refresh_dirty(struct FieldObj *obj)
             dirty |= 8;
         }
         ((struct Flags213Dirty *)&obj->flags213)->dirty = dirty & 0xF;
-        obj->unk50 = obj->sub->posX;
-        obj->unk52 = obj->sub->posY;
+        obj->unk50 = obj->sub->x;
+        obj->unk52 = obj->sub->y;
     }
 }
 
@@ -375,7 +375,7 @@ void obj_update_state(struct FieldObj *obj)
 
 void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
-    struct FieldSub *sub;
+    struct Sprite *sub;
     u32 special;
     u32 *entry;
     u8 record;
@@ -391,28 +391,28 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->table334 = table;
     if (((struct SubSpriteSave *)obj)->valid)
     {
-        sub = (struct FieldSub *)create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
+        sub = create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
         obj->spriteId = find_entry_code((u32)table, obj->id218);
     }
     else if (obj->unk222 != 0xFF)
     {
         obj->id218 = ids[obj->unk222];
         obj->extra21E = extras[obj->unk223];
-        sub = (struct FieldSub *)create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
+        sub = create_obj_de4(0, obj->id218, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, obj->extra21E);
         obj->spriteId = find_entry_code((u32)table, obj->id218);
     }
     else
     {
-        sub = (struct FieldSub *)create_obj_de4(0, 0x8006, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, -1);
+        sub = create_obj_de4(0, 0x8006, ((flags = obj->flags216) >> 1) & 1, -1, -1, -1, -1);
         obj->id218 = 0x8006;
-        obj->extra21E = (((sub->unk1E >> 4) + 1) << 12) | sub->unk1C;
+        obj->extra21E = (((sub->b1E.byte >> 4) + 1) << 12) | sub->unk1C;
     }
     special = 0;
     if ((u16)(obj->id218 - 0x1001) <= 1 || obj->id218 == 0x1028)
         special = 1;
     ((struct Flags216Bits *)obj)->bit7 = special;
     ((struct Flags216Bits *)obj)->bit6 = 0;
-    entry = (u32 *)(gTableEntryRows[((u32)sub->unk1E << 28) >> 28] + (sub->unk16 << 2));
+    entry = (u32 *)(gTableEntryRows[((u32)sub->b1E.byte << 28) >> 28] + (sub->key16 << 2));
     ((struct Flags216Bits *)obj)->dirMode = (*entry << 1) >> 30;
     ((struct Flags216Bits *)obj)->allDirsDrawn = (*entry << 3) >> 31;
     frame = -1;
@@ -439,12 +439,12 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         record = obj->unk55;
         flip = 0;
     }
-    obj_load_record((struct Sprite *)sub, record, -1, NULL, 0);
+    obj_load_record(sub, record, -1, NULL, 0);
     if (frame != -1)
-        obj_load_record((struct Sprite *)sub, record, frame, NULL, 0);
-    if (sub->gfx48 != NULL)
+        obj_load_record(sub, record, frame, NULL, 0);
+    if (sub->block48 != NULL)
     {
-        s32 width = read_varlen_plus1(*(void **)(sub->gfx48 + 4)) >> 5;
+        s32 width = read_varlen_plus1(*(void **)(sub->block48 + 1)) >> 5;
 
         if (width > ((struct SubBits28 *)sub)->width)
             ((struct SubBits28 *)sub)->width = width;
@@ -464,15 +464,15 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         ((struct SubBits12 *)sub)->bit4 = bits;
         sub->unk2A = ((struct SubSpriteSave *)obj)->unk2A;
         sub->unk2C = ((struct SubSpriteSave *)obj)->unk2C;
-        sub->scaleX = ((struct SubSpriteSave *)obj)->unk04;
-        sub->scaleY = ((struct SubSpriteSave *)obj)->unk06;
+        sub->unk04 = ((struct SubSpriteSave *)obj)->unk04;
+        sub->scale = ((struct SubSpriteSave *)obj)->unk06;
     }
     else
     {
         ((struct SubBits1F *)sub)->mid2 = 1;
         ((struct SubBits1F *)sub)->lo2 = 1;
     }
-    sub->unk20 = obj->unk239;
+    sub->animSpeed = obj->unk239;
     ((struct SubSpriteSave *)obj)->valid = 0;
     kind = obj->state214 & 7;
     if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
@@ -502,7 +502,7 @@ void obj_update_special_flag(struct FieldObj *obj)
     isDefault <<= 7;
     flags = (*pf & 0x7F) | isDefault;
     *pf = flags;
-    setup_obj_10bc((struct Sprite *)obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
+    setup_obj_10bc(obj->sub, 0, obj->id218, (flags >> 1) & 1, -1, -1, -1, obj->extra21E);
 }
 
 /* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
@@ -516,11 +516,11 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
     if (mode == 0)
     {
-        obj->spriteId = find_entry_code((u32)obj->table334, (u16)(((((u32)obj->sub->unk1E << 28) >> 16) + 0x1000) | obj->sub->unk16));
+        obj->spriteId = find_entry_code((u32)obj->table334, (u16)(((((u32)obj->sub->b1E.byte << 28) >> 16) + 0x1000) | obj->sub->key16));
         ((struct Flags216Bits *)obj)->bit6 = 0;
     }
     {
-        u32 *entry = (u32 *)(gTableEntryRows[((u32)obj->sub->unk1E << 28) >> 28] + (obj->sub->unk16 << 2));
+        u32 *entry = (u32 *)(gTableEntryRows[((u32)obj->sub->b1E.byte << 28) >> 28] + (obj->sub->key16 << 2));
 
         ((struct Flags216Bits *)obj)->dirMode = (*entry << 1) >> 30;
         ((struct Flags216Bits *)obj)->allDirsDrawn = (*entry << 3) >> 31;
@@ -532,10 +532,10 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         record = attr & 0x7F;
     if (flip == -1)
         flip = attr >> 7;
-    obj_load_record((struct Sprite *)obj->sub, record, mode == 1 ? -1 : 0, NULL, 0);
-    if (mode == 1 && obj->sub->gfx48 != NULL)
+    obj_load_record(obj->sub, record, mode == 1 ? -1 : 0, NULL, 0);
+    if (mode == 1 && obj->sub->block48 != NULL)
     {
-        s32 width = read_varlen_plus1(*(void **)(obj->sub->gfx48 + 4)) / 32;
+        s32 width = read_varlen_plus1(*(void **)(obj->sub->block48 + 1)) / 32;
 
         if (width > ((struct SubBits28 *)obj->sub)->width)
             ((struct SubBits28 *)obj->sub)->width = width;
@@ -544,12 +544,12 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     kind = obj->state214 & 7;
     if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
         ((struct SubBits12 *)obj->sub)->bit4 = 1;
-    obj->sub->unk20 = obj->unk239;
+    obj->sub->animSpeed = obj->unk239;
     if (obj->flags20F & 2)
     {
         u32 pair = ((struct SubBits12 *)obj->sub)->pair12;
 
-        obj_queue_update((struct Sprite *)obj->sub);
+        obj_queue_update(obj->sub);
         ((struct SubBits12 *)obj->sub)->pair12 = pair;
         if (mode != 0 && (obj->flags20E & 0x40))
             obj_alloc_entry(obj, 0xFF);
@@ -577,12 +577,12 @@ void obj_copy_sub_fields(struct FieldObj *obj)
     save->bit12_3 = bits;
     bits = ((struct SubBits12 *)obj->sub)->bit4;
     save->still = bits;
-    save->anim = obj->sub->unk21;
-    save->frame = obj->sub->unk23;
+    save->anim = obj->sub->anim;
+    save->frame = obj->sub->frame;
     save->unk2A = obj->sub->unk2A;
     save->unk2C = obj->sub->unk2C;
-    save->unk04 = obj->sub->scaleX;
-    save->unk06 = obj->sub->scaleY;
+    save->unk04 = obj->sub->unk04;
+    save->unk06 = obj->sub->scale;
     save->valid = 1;
 }
 
@@ -695,7 +695,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     flags = obj->flags216;
     if (!(flags & FIELD_FLAG216_FACING_MODE))
     {
-        record = obj->sub->unk21;
+        record = obj->sub->anim;
         flip = 0;
     }
     else
@@ -705,9 +705,9 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
         record = attr & 0x7F;
         flip = attr >> 7;
     }
-    if (obj->sub->unk21 != record || ((struct SubBits11 *)obj->sub)->bit6 != flip || force != 0)
+    if (obj->sub->anim != record || ((struct SubBits11 *)obj->sub)->bit6 != flip || force != 0)
     {
-        obj_load_record((struct Sprite *)obj->sub, record, 0, NULL, 0);
+        obj_load_record(obj->sub, record, 0, NULL, 0);
         ((struct SubBits11 *)obj->sub)->bit6 = flip;
     }
 }
@@ -733,9 +733,9 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     subX = obj->screenX + obj->unk23A;
     subY = obj->screenY - obj->unk18 / 256 + gMovementModeYOffsetTable[((struct Word20CBits *)&obj->flags20C)->moveMode]
         + (s16)(obj->unk23B + 1);
-    obj->sub->posX = subX;
-    obj->sub->posY = subY;
-    obj->sub->depth = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->posY / 256);
+    obj->sub->x = subX;
+    obj->sub->y = subY;
+    obj->sub->unkE = (((struct Word214Bits *)&obj->state214)->f13 << 12) | (0x800 - obj->posY / 256);
     if ((u32)((struct Word20CBits *)&obj->flags20C)->moveMode <= 2)
     {
         linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
@@ -760,11 +760,11 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     ((struct Flags216Bits *)obj)->bit5 = 0;
     if (obj->flags20F & 2)
     {
-        if (obj->sub->unk12 & 0x20)
+        if (obj->sub->flags.byte & 0x20)
         {
             ((struct ByteBits *)&obj->flags217)->b0 = 1;
             pair = ((struct SubBits12 *)obj->sub)->pair12;
-            obj_queue_update((struct Sprite *)obj->sub);
+            obj_queue_update(obj->sub);
             ((struct SubBits12 *)obj->sub)->pair12 = pair;
             if (obj->entry != 0xFF)
                 menu_entry_mark_1(obj->table334, obj->entry);
@@ -776,12 +776,12 @@ offscreen:
     ((struct Flags216Bits *)obj)->bit5 = (((u32)obj->flags20E << 29) >> 31) ^ 1;
     if (obj->flags20F & 2)
     {
-        if ((unlinked = obj->sub->unk12 & 0x20) == 0)
+        if ((unlinked = obj->sub->flags.byte & 0x20) == 0)
         {
             if (obj->entry != 0xFF)
                 menu_entry_mark_2(obj->table334, obj->entry);
             obj->unk23D = unlinked;
-            unlink_d54((struct Sprite *)obj->sub);
+            unlink_d54(obj->sub);
         }
     }
 }

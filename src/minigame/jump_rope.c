@@ -1415,7 +1415,7 @@ skip_record:
         prio |= 2;
         ((struct GridSprite *)obj->base.unk10)->prio1F = prio;
     }
-    obj_set_anim_from_offset((struct BigObj *)obj);
+    obj_set_anim_from_offset(&obj->base);
 }
 
 /* Sets obj's class to gClassEb28 and gives it four 0x6C-byte children (kinds 3-6), each put in
@@ -1905,7 +1905,7 @@ static inline u32 obj_rope_touches(struct Phase4Obj *obj, u32 x, u32 y, u32 z, u
 // obj_step_remove_when_done
 static inline void rope_child_step(struct GridObj *obj, void *list)
 {
-    obj_script_step((struct BigObj *)obj);
+    obj_script_step(&obj->base);
     if (((struct GridSprite *)obj->base.unk10)->attr12 & 0x10)
     {
         if (obj_is_done(&obj->base))
@@ -1937,7 +1937,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
         obj_copy_mode_fields(&child->base);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
             obj_set_dir_to_point((u32)obj, child, mean_x, mean_z);
-        obj_script_step((struct BigObj *)child);
+        obj_script_step(&child->base);
         obj_update_anim_state(child);
     }
 
@@ -1972,7 +1972,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
                     obj_set_table_fields(&child->base, (void *)gObjScript08215556);
             }
         }
-        obj_script_step((struct BigObj *)child);
+        obj_script_step(&child->base);
         obj_refresh_flags((u8 *)child, ((struct AvgSample *)obj->path40)[7].pad[0]);
     }
 
@@ -1985,7 +1985,7 @@ void obj_update_grid_children(struct Phase4Obj *obj)
         case 4:
         case 5:
         case 6:
-            obj_script_step((struct BigObj *)child);
+            obj_script_step(&child->base);
             break;
         case 2:
             rope_child_step(child, obj->unk1C);
@@ -3051,7 +3051,7 @@ struct GridObj *init_vt_08cdeb48(struct GridObj *obj, u32 a1, const void *a2, u3
    from `list`. */
 void obj_step_remove_when_done(struct GridObj *obj, struct ObjList *list)
 {
-    obj_script_step((struct BigObj *)obj);
+    obj_script_step(&obj->base);
     if (((struct GridSprite *)obj->base.unk10)->attr12 & 0x10)
     {
         if (obj_is_done(&obj->base))
@@ -3681,9 +3681,9 @@ void grid_lines_obj_step_motion(struct GridLinesObj *obj, void *region, void *li
     obj->vel20.y = stepY;
     obj_clamp_pos(region, &obj->pos14, &obj->vel20);
     obj_copy_mode_fields((struct GroupObj *)obj->unk0);
-    obj_script_step((struct BigObj *)obj->unk0);
+    obj_script_step((struct GroupObj *)obj->unk0);
     obj_copy_mode_fields((struct GroupObj *)obj->unk4);
-    obj_script_step((struct BigObj *)obj->unk4);
+    obj_script_step((struct GroupObj *)obj->unk4);
     obj_place_pair((struct GridGroup *)obj, moved);
 }
 
@@ -3781,8 +3781,8 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
             set_slot_value(0x36, -1);
             shot->unk80 = 120;
             obj_load_record((struct Sprite *)shot->base.unk10, 8, 0, NULL, 0);
-            obj_load_record((struct Sprite *)((struct SubObj *)pair->unk8->unk10), 0, 0, NULL, 0);
-            ((struct SubObj *)pair->unk8->unk10)->unk12.bits.mode = 1;
+            obj_load_record((struct Sprite *)((struct SubObj *)pair->unk8->base.unk10), 0, 0, NULL, 0);
+            ((struct SubObj *)pair->unk8->base.unk10)->unk12.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
             proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,
@@ -4001,7 +4001,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
 
     obj->angle = (turn + obj->baseAngle) & 0xFF;
     obj_copy_mode_fields(&obj->base);
-    obj_script_step((struct BigObj *)obj);
+    obj_script_step(&obj->base);
     switch (obj->state)
     {
     case ORBITER_APPEAR:
@@ -4179,12 +4179,12 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
 struct TimeBar *obj_init_counter(struct TimeBar *bar)
 {
     bar->icon = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagProjectile, 0), 0);
-    obj_create_sprite_10((struct GroupObj *)bar->icon, 4, 0x5006, 0, 0xE, 2);
-    bar->icon->unk1C = 0xA0 << 8;
+    obj_create_sprite_10(&bar->icon->base, 4, 0x5006, 0, 0xE, 2);
+    bar->icon->base.unk1C = 0xA0 << 8;
     bar->label = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagCounterB, 0), 0);
-    obj_create_sprite_10((struct GroupObj *)bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
-    bar->label->unk18 = 0xE0 << 8;
-    bar->label->unk1C = 0xA0 << 8;
+    obj_create_sprite_10(&bar->label->base, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
+    bar->label->base.unk18 = 0xE0 << 8;
+    bar->label->base.unk1C = 0xA0 << 8;
     bar->boostFrames = 0;
     bar->elapsed = 0;
     bar->limit = 0x1C20; /* 2 minutes at 60 frames a second */
@@ -4202,7 +4202,7 @@ void obj_counter_step(struct TimeBar *bar)
     u16 *animMode;
     u16 mode;
 
-    obj_copy_mode_fields((struct GroupObj *)bar->icon);
+    obj_copy_mode_fields(&bar->icon->base);
     elapsed = bar->elapsed;
     if (elapsed < bar->limit)
     {
@@ -4211,39 +4211,39 @@ void obj_counter_step(struct TimeBar *bar)
         {
             bar->boostFrames = boost - 1;
             bar->elapsed = elapsed + 4;
-            animMode = &bar->icon->unk56;
+            animMode = &bar->icon->base.unk56;
             boost = 1;
         }
         else
         {
             bar->elapsed = elapsed + 1;
-            animMode = &bar->icon->unk56;
+            animMode = &bar->icon->base.unk56;
         }
         // 1 while boosted, else 0
         *animMode = boost;
-        bar->icon->unk18 = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
+        bar->icon->base.unk18 = lerp_step_08164EE0(0x1000, 0xE000, bar->limit, bar->elapsed);
     }
     else
     {
-        bar->icon->unk56 = 0;
+        bar->icon->base.unk56 = 0;
     }
-    if (bar->icon->unk56 != bar->icon->unk58)
+    if (bar->icon->base.unk56 != bar->icon->base.unk58)
     {
-        mode = bar->icon->unk56;
+        mode = bar->icon->base.unk56;
         switch (mode)
         {
         case 0:
-            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->unk10), 0xE, 0, NULL, mode);
+            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->base.unk10), 0xE, 0, NULL, mode);
             break;
         case 1:
-            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->unk10), 0x14, 0, NULL, 0);
+            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->base.unk10), 0x14, 0, NULL, 0);
             break;
         }
     }
-    update_obj_sprite_pos(bar->icon, 0, 0);
-    ((struct SubObj *)bar->icon->unk10)->unkE = 0;
-    update_obj_sprite_pos(bar->label, 0, 0);
-    ((struct SubObj *)bar->label->unk10)->unkE = 4;
+    update_obj_sprite_pos(&bar->icon->base, 0, 0);
+    ((struct SubObj *)bar->icon->base.unk10)->unkE = 0;
+    update_obj_sprite_pos(&bar->label->base, 0, 0);
+    ((struct SubObj *)bar->label->base.unk10)->unkE = 4;
 }
 
 void obj_clamp_pos(void *region, struct PosXY *pos, struct PosXY *vel)
@@ -5447,7 +5447,7 @@ void obj_update_children(u8 *obj)
     while (child != NULL)
     {
         camera = *(u8 **)(obj + 0x30);
-        update_obj_sprite_pos((struct BigObj *)child, *(u32 *)(camera + 0x18), *(u32 *)(camera + 0x1C));
+        update_obj_sprite_pos((struct GroupObj *)child, *(u32 *)(camera + 0x18), *(u32 *)(camera + 0x1C));
         switch (child->state)
         {
         case 0:

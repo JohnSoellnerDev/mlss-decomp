@@ -3,12 +3,12 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
-#include "struct/field_sub.h"
+#include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "field/obj_tweens.h"
 
 /*
- * Sprite tweens: axis A moves sub->scaleX, B scaleY, C postScaleX, D postScaleY, E rotation
+ * Sprite tweens: axis A moves sub->unk04, B scaleY, C postScaleX, D postScaleY, E rotation
  * (as axisEBase + axisEOffset). Each axis has a 2-bit enum TweenMode, at moveFlags2B5 bits 4-5 (A)
  * and 6-7 (B), flags2B6 bits 0-1 (C), 2-3 (D) and 4-5 (E).
  */
@@ -38,7 +38,7 @@ struct ModeBits01
     u8 hi6 : 6;
 };
 
-/* Starts the axis A tween (sub->scaleX) toward value (added to the current scale when relative is
+/* Starts the axis A tween (sub->unk04) toward value (added to the current scale when relative is
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */
 u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
@@ -51,16 +51,16 @@ u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
     s32 now;
     s32 goal;
     s32 step;
-    struct FieldSub *sub;
+    struct Sprite *sub;
     s32 offset;
 
     if (relative == 1)
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->scaleX);
+        value = (u16)(offset + sub->unk04);
     }
-    obj->axisACur = obj->sub->scaleX;
+    obj->axisACur = obj->sub->unk04;
     obj->axisATarget = value;
     now = (s16)obj->axisACur;
     goal = (s16)value;
@@ -82,7 +82,7 @@ u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
     return 1;
 }
 
-/* Starts the axis B tween (sub->scaleY) toward value (added to the current scale when relative is
+/* Starts the axis B tween (sub->scale) toward value (added to the current scale when relative is
  * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
  * nothing) if the scale is already there, else 1. */
 u32 obj_set_motion_b(obj, mode, relative, value, speed)
@@ -95,16 +95,16 @@ u32 obj_set_motion_b(obj, mode, relative, value, speed)
     s32 now;
     s32 goal;
     s32 step;
-    struct FieldSub *sub;
+    struct Sprite *sub;
     s32 offset;
 
     if (relative == 1)
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->scaleY);
+        value = (u16)(offset + sub->scale);
     }
-    obj->axisBCur = obj->sub->scaleY;
+    obj->axisBCur = obj->sub->scale;
     obj->axisBTarget = value;
     now = (s16)obj->axisBCur;
     goal = (s16)value;
@@ -126,7 +126,7 @@ u32 obj_set_motion_b(obj, mode, relative, value, speed)
     return 1;
 }
 
-/* Starts the axis C tween (sub->postScaleX) toward value (added to the current scale when relative
+/* Starts the axis C tween (sub->unk08) toward value (added to the current scale when relative
  * is 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if there
  * is nothing to do. The game stores the start and goal in axis A's fields here (a bug), so the
  * check reads axis C's old start and goal. */
@@ -135,7 +135,7 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     s32 now;
     s32 goal;
     s32 step;
-    struct FieldSub *sub;
+    struct Sprite *sub;
     s32 offset;
     s16 *cur;
     s16 *target;
@@ -144,9 +144,9 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->postScaleX);
+        value = (u16)(offset + sub->unk08);
     }
-    obj->axisACur = obj->sub->postScaleX;
+    obj->axisACur = obj->sub->unk08;
     obj->axisATarget = value;
     cur = (s16 *)&obj->axisCCur;
     target = (s16 *)&obj->axisCTarget;
@@ -170,7 +170,7 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     return 1;
 }
 
-/* Starts the axis D tween (sub->postScaleY) toward value (added to the current scale when relative
+/* Starts the axis D tween (sub->unk0A) toward value (added to the current scale when relative
  * is 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if the
  * scale is already there, else 1. */
 u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
@@ -178,16 +178,16 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
     s32 now;
     s32 goal;
     s32 step;
-    struct FieldSub *sub;
+    struct Sprite *sub;
     s32 offset;
 
     if (relative == 1)
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->postScaleY);
+        value = (u16)(offset + sub->unk0A);
     }
-    obj->axisDCur = obj->sub->postScaleY;
+    obj->axisDCur = obj->sub->unk0A;
     obj->axisDTarget = value;
     now = (s16)obj->axisDCur;
     goal = (s16)value;
@@ -220,82 +220,82 @@ void obj_advance_axes(struct FieldObj *obj)
         if ((obj->moveFlags2B5 & 0x30) == TWEEN_STEP << 4)
         {
             obj->axisACount++;
-            obj->sub->scaleX += obj->axisAStep;
+            obj->sub->unk04 += obj->axisAStep;
             if ((s16)obj->axisAStep > 0)
             {
-                if ((s16)obj->sub->scaleX > (s16)obj->axisATarget)
-                    obj->sub->scaleX = obj->axisATarget;
+                if ((s16)obj->sub->unk04 > (s16)obj->axisATarget)
+                    obj->sub->unk04 = obj->axisATarget;
             }
             else
             {
-                if ((s16)obj->sub->scaleX < (s16)obj->axisATarget)
-                    obj->sub->scaleX = obj->axisATarget;
+                if ((s16)obj->sub->unk04 < (s16)obj->axisATarget)
+                    obj->sub->unk04 = obj->axisATarget;
             }
         }
         else if ((obj->moveFlags2B5 & 0x30) == TWEEN_TIMED << 4)
         {
             obj->axisACount++;
-            obj->sub->scaleX = obj->axisACur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisATarget - (s16)obj->axisACur) * obj->axisACount, obj->axisASpeed);
+            obj->sub->unk04 = obj->axisACur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisATarget - (s16)obj->axisACur) * obj->axisACount, obj->axisASpeed);
         }
         if ((obj->moveFlags2B5 & 0xC0) == TWEEN_STEP << 6)
         {
             obj->axisBCount++;
-            obj->sub->scaleY += obj->axisBStep;
+            obj->sub->scale += obj->axisBStep;
             if ((s16)obj->axisBStep > 0)
             {
-                if ((s16)obj->sub->scaleY > (s16)obj->axisBTarget)
-                    obj->sub->scaleY = obj->axisBTarget;
+                if ((s16)obj->sub->scale > (s16)obj->axisBTarget)
+                    obj->sub->scale = obj->axisBTarget;
             }
             else
             {
-                if ((s16)obj->sub->scaleY < (s16)obj->axisBTarget)
-                    obj->sub->scaleY = obj->axisBTarget;
+                if ((s16)obj->sub->scale < (s16)obj->axisBTarget)
+                    obj->sub->scale = obj->axisBTarget;
             }
         }
         else if ((obj->moveFlags2B5 & 0xC0) == TWEEN_TIMED << 6)
         {
             obj->axisBCount++;
-            obj->sub->scaleY = obj->axisBCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
+            obj->sub->scale = obj->axisBCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
         }
         if ((obj->flags2B6 & 3) == TWEEN_STEP)
         {
             obj->axisCCount++;
-            obj->sub->postScaleX += obj->axisCStep;
+            obj->sub->unk08 += obj->axisCStep;
             if ((s16)obj->axisCStep > 0)
             {
-                if ((s16)obj->sub->postScaleX > (s16)obj->axisCTarget)
-                    obj->sub->postScaleX = obj->axisCTarget;
+                if ((s16)obj->sub->unk08 > (s16)obj->axisCTarget)
+                    obj->sub->unk08 = obj->axisCTarget;
             }
             else
             {
-                if ((s16)obj->sub->postScaleX < (s16)obj->axisCTarget)
-                    obj->sub->postScaleX = obj->axisCTarget;
+                if ((s16)obj->sub->unk08 < (s16)obj->axisCTarget)
+                    obj->sub->unk08 = obj->axisCTarget;
             }
         }
         else if ((obj->flags2B6 & 3) == TWEEN_TIMED)
         {
             obj->axisCCount++;
-            obj->sub->postScaleX = obj->axisCCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisCTarget - (s16)obj->axisCCur) * obj->axisCCount, obj->axisCSpeed);
+            obj->sub->unk08 = obj->axisCCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisCTarget - (s16)obj->axisCCur) * obj->axisCCount, obj->axisCSpeed);
         }
         if ((obj->flags2B6 & 0xC) == TWEEN_STEP << 2)
         {
             obj->axisDCount++;
-            obj->sub->postScaleY += obj->axisDStep;
+            obj->sub->unk0A += obj->axisDStep;
             if ((s16)obj->axisDStep > 0)
             {
-                if ((s16)obj->sub->postScaleY > (s16)obj->axisDTarget)
-                    obj->sub->postScaleY = obj->axisDTarget;
+                if ((s16)obj->sub->unk0A > (s16)obj->axisDTarget)
+                    obj->sub->unk0A = obj->axisDTarget;
             }
             else
             {
-                if ((s16)obj->sub->postScaleY < (s16)obj->axisDTarget)
-                    obj->sub->postScaleY = obj->axisDTarget;
+                if ((s16)obj->sub->unk0A < (s16)obj->axisDTarget)
+                    obj->sub->unk0A = obj->axisDTarget;
             }
         }
         else if ((obj->flags2B6 & 0xC) == TWEEN_TIMED << 2)
         {
             obj->axisDCount++;
-            obj->sub->postScaleY = obj->axisDCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisDTarget - (s16)obj->axisDCur) * obj->axisDCount, obj->axisDSpeed);
+            obj->sub->unk0A = obj->axisDCur + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)obj->axisDTarget - (s16)obj->axisDCur) * obj->axisDCount, obj->axisDSpeed);
         }
         if ((obj->flags2B6 & 0x30) == TWEEN_STEP << 4)
         {

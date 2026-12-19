@@ -161,59 +161,59 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             continue;
         if (x + halfW <= other->screenX - (other->unk282 >> 1))
             continue;
-        y = (s16)((struct Sprite *)obj->sub)->y;
-        if (y >= (s16)((struct Sprite *)other->sub)->y + other->unk283)
+        y = (s16)obj->sub->y;
+        if (y >= (s16)other->sub->y + other->unk283)
             continue;
-        if (y <= (s16)((struct Sprite *)other->sub)->y - other->unk283)
+        if (y <= (s16)other->sub->y - other->unk283)
             continue;
         if ((obj->posY / 0x100 >= other->posY / 0x100
              || obj->posZ + obj->unk18 >= other->posZ + other->unk18 + other->boxHeight)
             && !(obj->unk352 & 0x40))
         {
-            if (y - 0x10 < (s16)((struct Sprite *)other->sub)->y && ((struct Sprite *)obj->sub)->unk1F.bits.prio1 > ((struct Sprite *)other->sub)->unk1F.bits.prio1)
-                ((struct Sprite *)obj->sub)->unk1F.bits.prio1 = ((struct Sprite *)other->sub)->unk1F.bits.prio1;
-            if ((s16)((struct Sprite *)obj->sub)->y - obj->unk283 < (s16)((struct Sprite *)other->sub)->y - 0x10
-                && ((struct Sprite *)obj->sub)->unk1F.bits.prio0 > ((struct Sprite *)other->sub)->unk1F.bits.prio0)
-                ((struct Sprite *)obj->sub)->unk1F.bits.prio0 = ((struct Sprite *)other->sub)->unk1F.bits.prio0;
-            if ((s16)((struct Sprite *)obj->sub)->y - 0x10 > (s16)((struct Sprite *)other->sub)->y
-                && ((struct Sprite *)obj->sub)->unk1F.bits.prio0 > ((struct Sprite *)other->sub)->unk1F.bits.prio1)
-                ((struct Sprite *)obj->sub)->unk1F.bits.prio0 = ((struct Sprite *)other->sub)->unk1F.bits.prio1;
-            if ((s16)((struct Sprite *)obj->sub)->y < (s16)((struct Sprite *)other->sub)->y
-                && ((struct Sprite *)obj->sub)->unk1F.bits.prio1 > ((struct Sprite *)other->sub)->unk1F.bits.prio0)
-                ((struct Sprite *)obj->sub)->unk1F.bits.prio1 = ((struct Sprite *)other->sub)->unk1F.bits.prio0;
+            if (y - 0x10 < (s16)other->sub->y && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio1)
+                obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio1;
+            if ((s16)obj->sub->y - obj->unk283 < (s16)other->sub->y - 0x10
+                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio0)
+                obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio0;
+            if ((s16)obj->sub->y - 0x10 > (s16)other->sub->y
+                && obj->sub->unk1F.bits.prio0 > other->sub->unk1F.bits.prio1)
+                obj->sub->unk1F.bits.prio0 = other->sub->unk1F.bits.prio1;
+            if ((s16)obj->sub->y < (s16)other->sub->y
+                && obj->sub->unk1F.bits.prio1 > other->sub->unk1F.bits.prio0)
+                obj->sub->unk1F.bits.prio1 = other->sub->unk1F.bits.prio0;
             if ((*(u32 *)&obj->state214 & 0x1E000) == (*(u32 *)&other->state214 & 0x1E000)
-                && ((struct Sprite *)obj->sub)->unkE >= ((struct Sprite *)other->sub)->unkE)
-                ((struct Sprite *)obj->sub)->unkE = ((struct Sprite *)other->sub)->unkE - 1;
+                && obj->sub->unkE >= other->sub->unkE)
+                obj->sub->unkE = other->sub->unkE - 1;
         }
         else
         {
-            if ((s16)((struct Sprite *)other->sub)->y - 0x10 < (s16)((struct Sprite *)obj->sub)->y
-                && ((struct Sprite *)other->sub)->unk1F.bits.prio1 > ((struct Sprite *)obj->sub)->unk1F.bits.prio1)
+            if ((s16)other->sub->y - 0x10 < (s16)obj->sub->y
+                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio1)
             {
-                ((struct Sprite *)other->sub)->unk1F.bits.prio1 = ((struct Sprite *)obj->sub)->unk1F.bits.prio1;
+                other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)((struct Sprite *)other->sub)->y - other->unk283 < (s16)((struct Sprite *)obj->sub)->y - 0x10
-                && ((struct Sprite *)other->sub)->unk1F.bits.prio0 > ((struct Sprite *)obj->sub)->unk1F.bits.prio0)
+            if ((s16)other->sub->y - other->unk283 < (s16)obj->sub->y - 0x10
+                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio0)
             {
-                ((struct Sprite *)other->sub)->unk1F.bits.prio0 = ((struct Sprite *)obj->sub)->unk1F.bits.prio0;
+                other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)((struct Sprite *)other->sub)->y - 0x10 > (s16)((struct Sprite *)obj->sub)->y
-                && ((struct Sprite *)other->sub)->unk1F.bits.prio0 > ((struct Sprite *)obj->sub)->unk1F.bits.prio1)
+            if ((s16)other->sub->y - 0x10 > (s16)obj->sub->y
+                && other->sub->unk1F.bits.prio0 > obj->sub->unk1F.bits.prio1)
             {
-                ((struct Sprite *)other->sub)->unk1F.bits.prio0 = ((struct Sprite *)obj->sub)->unk1F.bits.prio1;
+                other->sub->unk1F.bits.prio0 = obj->sub->unk1F.bits.prio1;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
-            if ((s16)((struct Sprite *)other->sub)->y < (s16)((struct Sprite *)obj->sub)->y
-                && ((struct Sprite *)other->sub)->unk1F.bits.prio1 > ((struct Sprite *)obj->sub)->unk1F.bits.prio0)
+            if ((s16)other->sub->y < (s16)obj->sub->y
+                && other->sub->unk1F.bits.prio1 > obj->sub->unk1F.bits.prio0)
             {
-                ((struct Sprite *)other->sub)->unk1F.bits.prio1 = ((struct Sprite *)obj->sub)->unk1F.bits.prio0;
+                other->sub->unk1F.bits.prio1 = obj->sub->unk1F.bits.prio0;
                 ((struct Bit0Byte *)&other->flags217)->bit0 = 1;
             }
             if ((*(u32 *)&other->state214 & 0x1E000) == (*(u32 *)&obj->state214 & 0x1E000)
-                && ((struct Sprite *)other->sub)->unkE >= ((struct Sprite *)obj->sub)->unkE)
-                ((struct Sprite *)other->sub)->unkE = ((struct Sprite *)obj->sub)->unkE - 1;
+                && other->sub->unkE >= obj->sub->unkE)
+                other->sub->unkE = obj->sub->unkE - 1;
         }
     }
 }

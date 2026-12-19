@@ -98,7 +98,6 @@ struct SceneByte
     u8 end[0];
 } __attribute__((packed));
 typedef union __attribute__((packed)) { struct SceneByte b; u8 value; } SceneByteArg __attribute__((transparent_union));
-void init_scene_obj();
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);

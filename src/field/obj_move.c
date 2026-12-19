@@ -4,7 +4,7 @@
 #include "struct/move_obj.h"
 #include "struct/field_obj.h"
 #include "struct/motion_bits.h"
-#include "struct/field_sub.h"
+#include "struct/sprite.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "field/obj_move.h"
@@ -451,13 +451,13 @@ void obj_advance_motion(struct FieldObj *obj)
     }
     if (obj->flags20F & 2)
     {
-        if (((struct MotionBits *)obj)->axisA && (s16)obj->sub->scaleX == (s16)obj->axisATarget)
+        if (((struct MotionBits *)obj)->axisA && obj->sub->unk04 == (s16)obj->axisATarget)
             ((struct MotionBits *)obj)->axisA = 0;
-        if (((struct MotionBits *)obj)->axisB && (s16)obj->sub->scaleY == (s16)obj->axisBTarget)
+        if (((struct MotionBits *)obj)->axisB && obj->sub->scale == (s16)obj->axisBTarget)
             ((struct MotionBits *)obj)->axisB = 0;
-        if (((struct MotionBits *)obj)->axisC && (s16)obj->sub->postScaleX == (s16)obj->axisATarget)
+        if (((struct MotionBits *)obj)->axisC && obj->sub->unk08 == (s16)obj->axisATarget)
             ((struct MotionBits *)obj)->axisC = 0;
-        if (((struct MotionBits *)obj)->axisD && (s16)obj->sub->postScaleY == (s16)obj->axisBTarget)
+        if (((struct MotionBits *)obj)->axisD && obj->sub->unk0A == (s16)obj->axisBTarget)
             ((struct MotionBits *)obj)->axisD = 0;
         if (((struct MotionBits *)obj)->axisE && obj->axisEBase + obj->axisEOffset == obj->axisETarget)
             ((struct MotionBits *)obj)->axisE = 0;
