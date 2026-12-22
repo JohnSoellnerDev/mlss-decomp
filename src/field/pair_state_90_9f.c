@@ -414,7 +414,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         subA3->animSpeed = ((struct PairSprite *)subA3->sprite)->prio20 = obj->flagsFB >> 3;
         obj->subB->flags.bits.unk20D_6 = 0;
         if (!(obj->flags209 & 0x40))
-            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 0x100,
+            contacts_obj_start_move((struct FieldObj *)obj->subB, 1, 0, obj->subA->posX / 0x100,
                                     obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);
     }
 }

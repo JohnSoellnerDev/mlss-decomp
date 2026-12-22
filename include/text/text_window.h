@@ -13,7 +13,7 @@ struct FlagRec;
 struct FreeListState;
 struct KeyGroupRecord;
 struct KeyMatchRecord;
-struct ObjSubState;
+struct FieldObj;
 struct ObjWithState;
 struct ScriptObj;
 struct ScriptThread;
@@ -149,7 +149,7 @@ u32 restore_obj_word0(void *ctx, struct ScriptObj *obj);
 /* Node command handlers run by run_node_command */
 u32 reset_cursor(void *ctx, struct ScriptObj *obj);
 void update_owner_objects(u8 *owner);
-void update_obj_sub_state(void *ctx, struct ObjSubState *obj, struct ScriptObj *other);
+void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *other);
 void set_obj_mode(u8 *owner, u8 *obj, u8 mode, u32 arg);
 u32 step_effect_slot(u8 *owner, u32 index, u8 *state);
 u32 obj_command_dispatch(u8 *owner, u8 *ent, struct ScriptThread *thread, u32 *args);

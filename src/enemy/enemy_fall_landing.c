@@ -46,7 +46,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
-    sensor = ent->ai.sensor;
+    sensor = ((s16 *)ent->ai.sensor);
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(u16 *)(params + ent->ai.index * 2);
     kick = *(u16 *)(params + rand_below(2, mt19937_next()) * 2 + 0x30);
@@ -86,7 +86,7 @@ void enemy_fall_landing_step(struct Room *owner, struct FieldObj *ent, u32 *stat
     u8 moving;
 
     params = (u8 *)ent + 0x100;
-    sensor = ent->ai.sensor;
+    sensor = ((s16 *)ent->ai.sensor);
     if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
     {
         if (ent->sprite->frame > 1)
@@ -144,8 +144,8 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, u32 *stateOu
 
     ai = (u8 *)ent + 0x58;
     params = (u8 *)ent + 0x100;
-    rec = ent->ai.rec;
-    sensor = ent->ai.sensor;
+    rec = ((struct Record *)ent->ai.rec);
+    sensor = ((s16 *)ent->ai.sensor);
     ent->ai.index = rand_below(4, mt19937_next());
     speed = *(u16 *)(ent->ai.index * 2 + (u32)rec + 0x26);
     scale = *(u8 *)(ent->ai.index + (u32)rec + 0x2E);
@@ -190,8 +190,8 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, u32 *stateOu
     s16 *sensor;
     u8 moving;
 
-    rec = ent->ai.rec;
-    sensor = ent->ai.sensor;
+    rec = ((struct Record *)ent->ai.rec);
+    sensor = ((s16 *)ent->ai.sensor);
     if (((struct Flags8 *)&ent->ai.flags.byte)->bit0 == 0)
     {
         if (ent->sprite->frame > 1)
@@ -269,7 +269,7 @@ void set_box_flag_1d8(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
     u8 activeSlot;
     struct FieldObj *partner;
 
-    sensor = ent->ai.sensor;
+    sensor = ((s16 *)ent->ai.sensor);
     if (find_active_entry(owner, &activeSlot) == 0)
     {
         ((struct Flags8 *)&ent->unk1D8)->bit0 = 0;
@@ -426,7 +426,7 @@ void enemy_check_owner_box(struct Room *owner, struct FieldObj *ent)
     u8 *handler;
 
     ai = (u8 *)ent + 0x58;
-    sensor = (s16 *)((u8 *)ent->ai.sensor + 8);
+    sensor = (s16 *)((u8 *)((s16 *)ent->ai.sensor) + 8);
     sprite = ent->sprite;
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;

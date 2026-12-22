@@ -20,7 +20,6 @@
 #include "struct/ent_desc10.h"
 #include "struct/ent_class.h"
 #include "struct/scene_entry_id_word.h"
-#include "struct/scene_item.h"
 #include "struct/room.h"
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
@@ -385,26 +384,26 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     }
 
     {
-        struct SceneItem *active = obj->entries[((struct Bits8 *)&obj->flags208)->b2];
-        struct EntDesc10 *desc = &active->info->desc10;
+        struct FieldObj *active = obj->entries[((struct Bits8 *)&obj->flags208)->b2];
+        struct EntDesc10 *desc = &((struct EntClass *)active->klass)->desc10;
         desc->cb((u8 *)active + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
     }
     {
         u32 other = ((struct Bits8 *)&obj->flags208)->b2;
-        struct SceneItem *e;
+        struct FieldObj *e;
 
         other ^= 1;
         e = obj->entries[other];
         if (e != NULL)
         {
-            struct EntDesc10 *desc = &e->info->desc10;
+            struct EntDesc10 *desc = &((struct EntClass *)e->klass)->desc10;
             desc->cb((u8 *)e + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
         }
     }
     for (i = 2; i < obj->entryCount; i++)
     {
-        struct SceneItem *entry = obj->entries[i];
-        struct EntDesc10 *desc = &entry->info->desc10;
+        struct FieldObj *entry = obj->entries[i];
+        struct EntDesc10 *desc = &((struct EntClass *)entry->klass)->desc10;
         desc->cb((u8 *)entry + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
     }
     for (i = 0; i < 8; i++)

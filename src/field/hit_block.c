@@ -19,8 +19,8 @@
 #include "field/obj_flags.h"
 #include "struct/sprite.h"
 #include "struct/obj_vtable.h"
-#include "struct/main_obj.h"
 #include "globals.h"
+#include "struct/field_obj.h"
 
 struct ObjTimer
 {
@@ -279,14 +279,14 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         {
             return;
         }
-        OBJ_PENDING_SPRITE(obj)->depth = ((struct MainObj *)obj)->sprite->depth;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio0 = ((struct MainObj *)obj)->sprite->priority.bits.prio0;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio1 = ((struct MainObj *)obj)->sprite->priority.bits.prio1;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio2 = ((struct MainObj *)obj)->sprite->priority.bits.prio2;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio3 = ((struct MainObj *)obj)->sprite->priority.bits.prio3;
+        OBJ_PENDING_SPRITE(obj)->depth = ((struct FieldObj *)obj)->sprite->depth;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio0 = ((struct FieldObj *)obj)->sprite->priority.bits.prio0;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio1 = ((struct FieldObj *)obj)->sprite->priority.bits.prio1;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio2 = ((struct FieldObj *)obj)->sprite->priority.bits.prio2;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio3 = ((struct FieldObj *)obj)->sprite->priority.bits.prio3;
         swap = OBJ_PENDING_SPRITE(obj);
-        OBJ_PENDING_SPRITE(obj) = ((struct MainObj *)obj)->sprite;
-        ((struct MainObj *)obj)->sprite = swap;
+        OBJ_PENDING_SPRITE(obj) = ((struct FieldObj *)obj)->sprite;
+        ((struct FieldObj *)obj)->sprite = swap;
         return;
     }
     if (f & 1)
@@ -323,7 +323,7 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         spr->priority.bits.prio1 = 1;
         spr->priority.bits.prio0 = 1;
     }
-    ((struct MainObj *)obj)->sprite = spr;
+    ((struct FieldObj *)obj)->sprite = spr;
     ((struct ObjShadow298 *)obj)->active = 0;
     obj_load_part_shape((struct FieldObj *)obj);
 }
@@ -589,13 +589,13 @@ void obj_clear_mask_if_timer(u8 *obj)
  * sprite for a refresh (obj_queue_update) and sets unk23D to 7. */
 void script_init_obj_refresh_sprite(u8 *obj)
 {
-    struct MainObj *o;
+    struct FieldObj *o;
     int flags;
 
-    o = (struct MainObj *)obj;
-    flags = o->flags20F;
+    o = (struct FieldObj *)obj;
+    flags = o->flags.bytes.b20F;
     flags = flags | 2;
-    o->flags20F = flags;
+    o->flags.bytes.b20F = flags;
     obj_queue_update(o->sprite);
-    o->unk23D = 7;
+    o->icon = 7;
 }

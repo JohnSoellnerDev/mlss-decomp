@@ -139,7 +139,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             (*slotB)->flags.bits.state = 3;
             obj_set_id((struct FieldObj *)(*slotB), pair->subA->index == 0 ? 0x1002 : 0x1001);
             (*slotB)->flags.bits.unk20D_6 = 0;
-            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
+            contacts_obj_start_move((struct FieldObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
                                     pair->subA->posY / 0x100, pair->subA->posZ / 0x100, (*slotB)->moveSpeed);
             (*slotB)->action += 3;
             pair->subA->action += 3;
@@ -186,7 +186,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             unlink_d54((struct Sprite *)((struct PairSprite *)(*slotB)->u.bro.attached));
             (*slotB)->flags.bits.state = 3;
             obj_set_id((struct FieldObj *)(*slotB), pair->subA->index == 0 ? 0x1002 : 0x1001);
-            contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
+            contacts_obj_start_move((struct FieldObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
                                     pair->subA->posY / 0x100, 0, (*slotB)->moveSpeed);
             (*slotB)->action++;
             pair->subA->action++;

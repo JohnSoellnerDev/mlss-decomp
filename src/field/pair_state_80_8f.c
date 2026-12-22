@@ -339,7 +339,7 @@ void pair_b_state_80_8f(struct Room *obj)
                 struct FieldObj *mover = *slot;
 
                 a = obj->subA;
-                contacts_obj_start_move((struct MoveObj *)mover, 1, 0, a->posX / 0x100, a->posY / 0x100,
+                contacts_obj_start_move((struct FieldObj *)mover, 1, 0, a->posX / 0x100, a->posY / 0x100,
                                         a->posZ / 0x100, mover->moveSpeed);
             }
             obj->subA->action++;

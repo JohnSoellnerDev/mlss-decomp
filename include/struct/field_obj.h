@@ -124,8 +124,8 @@ struct FieldObjAi
     EnemyFn handler[2]; /* the state's step functions */
     EnemyFn prep; /* a wander set-up step */
     EnemyFn nextHandler; /* the step to go on to once waitTimer is over */
-    struct Record *rec; /* the enemy's ROM record */
-    s16 *sensor; /* the box a bro has to be in to be noticed */
+    void *rec; /* the parameters of its behaviour in the ROM (their layout depends on it) */
+    void *sensor; /* more of them: often the box a bro has to be in to be noticed */
     s16 vecX; /* point of a move back, pixels */
     s16 vecY;
     s16 floorHeight; /* pixels */
@@ -221,7 +221,7 @@ struct FieldObjFlagBits
     u8 flipAnim1 : 1;
     u32 depthLayer : 4; /* above the y position in the draw order, 0-15 */
     /* 0x216 */
-    u8 unk216_1 : 1;
+    u32 unk216_1 : 1;
     u8 dirMode : 2; /* how many directions the sprite is drawn in */
     u8 allDirsDrawn : 1; /* no mirrored directions */
     u8 disabled : 1; /* no moves, no contacts */
@@ -230,6 +230,33 @@ struct FieldObjFlagBits
     /* 0x217 */
     u8 updateLevels : 1; /* look at the map cell even when not moving */
     u8 unk217_1 : 7;
+};
+
+/* The first word of FieldObj.flags again, for code that treats it as one word (object_defs) */
+struct FieldObjFlagWord
+{
+    u32 active : 1;
+    u32 contactKind : 3;
+    u32 unk20C_4 : 1;
+    u32 solidToBros : 1;
+    u32 stoppedByBros : 1;
+    u32 touchable : 1;
+    u32 stoppedByObjs : 1;
+    u32 solidToObjs : 1;
+    u32 unk20D_2 : 1;
+    u32 stoppedByTiles : 1;
+    u32 autoPriority : 1;
+    u32 airborne : 1;
+    u32 unk20D_6 : 1;
+    u32 priority : 3;
+    u32 unk20E_2 : 1;
+    u32 type : 3;
+    u32 ownEntry : 1;
+    u32 unk20E_7 : 1;
+    u32 unk20F_0 : 1;
+    u32 visible : 1;
+    u32 fixedPriority : 1;
+    u32 unk20F_3 : 5;
 };
 
 union FieldObjFlags
@@ -250,6 +277,7 @@ union FieldObjFlags
         u8 b217;
     } bytes;
     struct FieldObjFlagBits bits;
+    struct FieldObjFlagWord word;
 };
 
 struct SpriteSaveBits
@@ -497,6 +525,18 @@ struct FieldObjBlock
     u32 unk34C;
 };
 
+union FieldObjDefWord1
+{
+    u32 word;
+
+    struct
+    {
+        u32 lo10 : 10;
+        u32 flagId : 12; /* event flag that keeps it away, counted from 0x960 or 0x1160 (blocks) */
+        u32 hi10 : 10;
+    } bits;
+};
+
 /* An object on the map: a bro, enemy, person, item or block. Positions are 24.8 fixed point pixels,
  * 0x1000 is one map cell. The game allocates 0x33C bytes, plus the part of u its type has. */
 struct FieldObj
@@ -541,8 +581,8 @@ struct FieldObj
     u8 spriteKindIndex; /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
     u8 *hitTile; /* the map cell obj_step_toward_goal was last stopped by */
-    u32 unk228; /* two words of its definition */
-    u32 unk22C;
+    u32 defWord0; /* two words of its definition (object_defs) */
+    union FieldObjDefWord1 defWord1;
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
     s32 cellY;
     s8 linkIndex; /* 0x238: entry of the object it is linked to, -1: none */

@@ -3,13 +3,13 @@
 
 #include "global.h"
 
-struct CompanionObj;
+struct FieldObj;
 struct FieldObj;
 struct Room;
 
 /* Companion objects that wander in their zone, play the run animation, jump, and spawn and return home. */
 
-void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot);
+void zone_move_handler(struct Room *owner, struct FieldObj *obj, u32 *slot);
 void zone_entry_handler(struct Room *parent, struct FieldObj *obj);
 void enter_zone_move(s32 unused, struct FieldObj *obj, void **handler_slot);
 void enter_zone_entry(s32 unused, struct FieldObj *obj, void **handler_slot);

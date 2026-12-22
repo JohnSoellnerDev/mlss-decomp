@@ -4,7 +4,6 @@
 #include "global.h"
 
 struct ChildObj;
-struct CtObj;
 struct FieldObj;
 struct FieldObj;
 struct TileObj;
@@ -24,7 +23,7 @@ void obj_start_state(struct FieldObj *obj);
 void obj_start_state_4(struct FieldObj *obj);
 void obj_set_state_flags(struct FieldObj *obj, u8 table_id);
 void obj_set_state_flags_alt(struct FieldObj *obj, u8 value);
-void child_forward_obj_step_motion(struct FieldObj *obj, struct CtObj **entries);
+void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries);
 struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childArg);
 void obj_reset_movement(struct FieldObj *obj);
 void obj_update_mode(struct FieldObj *obj);

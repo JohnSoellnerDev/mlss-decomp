@@ -7,7 +7,6 @@
 #include "struct/flags8.h"
 #include "struct/sub_obj.h"
 #include "struct/record.h"
-#include "struct/entity.h"
 #include "struct/bits1.h"
 #include "struct/flags20_c.h"
 #include "struct/method_entry.h"
@@ -28,6 +27,7 @@
 #include "struct/flags20_d.h"
 #include "script/entity_cmds.h"
 #include "struct/room.h"
+#include "struct/field_obj.h"
 
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
@@ -101,7 +101,6 @@ struct SpriteBits10
     u32 hi20 : 20;
 };
 
-struct FieldObj;
 void obj_set_active(struct FieldObj *obj, u32 on);
 void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
@@ -584,7 +583,7 @@ void obj_set_stage(void *obj, u32 stage);
 u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
 {
     u32 slot;
-    struct Entity *ent;
+    struct FieldObj *ent;
 
     slot = *args++;
     ent = *(owner->room->entries + slot);
@@ -607,13 +606,13 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
 
         /* the block's bytes 6-7 hold how far back its record table starts */
         records -= (records[7] << 8) | records[6];
-        rec = records + ent->unk54 * 0x14;
-        if (ent->unk54 <= 1)
+        rec = records + ent->index * 0x14;
+        if (ent->index <= 1)
         {
             u8 *marks = gEffectState + 0x55A;
             u32 top_bits = *marks >> 6;
 
-            top_bits |= 1 << ent->unk54;
+            top_bits |= 1 << ent->index;
             top_bits <<= 6;
             *marks = (*marks & 0x3F) | top_bits;
             ((struct EntityFlagBits *)ent)->bit5_20C = 0;
@@ -664,7 +663,7 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
    Always returns 1. */
 u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
 {
-    struct Entity *ent;
+    struct FieldObj *ent;
     u32 slot;
 
     switch (*args++)
@@ -694,7 +693,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
         slot = *args++;
         ent = *(owner->room->entries + slot);
         {
-            struct SubObj *sub = ent->sub294;
+            struct SubObj *sub = (struct SubObj *)ent->sprite;
             s32 value = args[0];
             sub->unk11.bits.mode = value & 3;
         }
@@ -710,31 +709,31 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
     case 3:
         slot = *args++;
         ent = *(owner->room->entries + slot);
-        ent->unk270 = args[0];
+        ent->boxOfsY = args[0];
         break;
     case 4:
         slot = *args++;
         ent = *(owner->room->entries + slot);
         {
             u32 on = ((s32)args[0] >> 15) & 1;
-            if (ent->unk54 <= 1)
+            if (ent->index <= 1)
             {
                 u8 *marks = gEffectState + 0x55A;
                 u32 topBits = *marks >> 6;
-                topBits |= 1 << ent->unk54;
+                topBits |= 1 << ent->index;
                 topBits <<= 6;
                 *marks = (*marks & 0x3F) | topBits;
             }
             if (((s32)args[0] >> 4) & 1)
-                ((struct Flags20C *)&ent->unk20C)->bit5 = on;
+                ((struct Flags20C *)&ent->flags.bytes.b20C)->bit5 = on;
             if (((s32)args[0] >> 3) & 1)
-                ((struct Flags20C *)&ent->unk20C)->bit6 = on;
+                ((struct Flags20C *)&ent->flags.bytes.b20C)->bit6 = on;
             if (((s32)args[0] >> 2) & 1)
-                ((struct Flags20C *)&ent->unk20C)->bit7 = on;
+                ((struct Flags20C *)&ent->flags.bytes.b20C)->bit7 = on;
             if (((s32)args[0] >> 1) & 1)
-                ((struct Flags20D *)&ent->unk20D)->bit0 = on;
+                ((struct Flags20D *)&ent->flags.bytes.b20D)->bit0 = on;
             if (args[0] & 1)
-                ((struct Flags20D *)&ent->unk20D)->bit1 = on;
+                ((struct Flags20D *)&ent->flags.bytes.b20D)->bit1 = on;
         }
         break;
     }
@@ -785,17 +784,18 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
 {
     u32 index = args[0];
     struct Room *room = owner->room;
-    struct Entity *entry = *(room->entries + index);
+    struct FieldObj *entry = *(room->entries + index);
 
     obj_set_state((struct FieldObj *)entry, 0);
-    obj_load_record((struct Sprite *)entry->sub294, entry->sub294->unk21, args[1], NULL, 0);
-    ((struct Flags8 *)&entry->unk214)->bit7 = 0;
-    ((struct Flags8 *)&entry->unk215)->bit1 = 0;
-    entry->sub294->unk12.bits.mode = 0;
+    obj_load_record((struct Sprite *)((struct SubObj *)entry->sprite),
+                    ((struct SubObj *)entry->sprite)->unk21, args[1], NULL, 0);
+    ((struct Flags8 *)&entry->flags.bytes.b214)->bit7 = 0;
+    ((struct Flags8 *)&entry->flags.bytes.b215)->bit1 = 0;
+    ((struct SubObj *)entry->sprite)->unk12.bits.mode = 0;
     {
-        u32 bit = entry->sub294->unk11.bits.bit6;
+        u32 bit = ((struct SubObj *)entry->sprite)->unk11.bits.bit6;
         bit = bit ^ args[2];
-        entry->sub294->unk11.bits.bit6 = bit;
+        ((struct SubObj *)entry->sprite)->unk11.bits.bit6 = bit;
     }
     return 1;
 }
@@ -805,26 +805,27 @@ u32 reset_host_entry(struct OwnerObj *owner, void *unused, u32 *args)
    With `wait` set, the entity's id218 is saved in unk21C first (flags215 bit 0) and the animation
    plays once while the script waits; the entity then goes back to state 0 (REC_ANIM_THEN_IDLE).
    Returns 1 when the command is done at once. */
-u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *rec, struct ObjStateArgs *args)
+u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record *rec,
+                    struct ObjStateArgs *args)
 {
     struct MethodEntry *method;
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, args->wait);
     if (args->wait != 0)
     {
-        obj->unk21C = obj->unk218;
+        obj->prevSpriteKind = obj->spriteKind;
         {
-            u32 flags = obj->unk215;
+            u32 flags = obj->flags.bytes.b215;
             flags = flags | 1;
-            obj->unk215 = flags;
+            obj->flags.bytes.b215 = flags;
         }
     }
-    method = (struct MethodEntry *)(obj->unk338 + 0x90);
+    method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
     method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec,
-                                    (struct FlagRec *)obj->sub294, args->wait, args->flip);
+                                    (struct FlagRec *)((struct SubObj *)obj->sprite), args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -847,24 +848,24 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
 {
     struct MethodEntry *method;
     u32 slot = args->slot;
-    struct Entity *obj = *(owner->room->entries + slot);
+    struct FieldObj *obj = *(owner->room->entries + slot);
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     if (args->wait != 0)
     {
-        obj->unk21C = obj->unk218;
+        obj->prevSpriteKind = obj->spriteKind;
         {
-            u32 flags = obj->unk215;
+            u32 flags = obj->flags.bytes.b215;
             flags = flags | 1;
-            obj->unk215 = flags;
+            obj->flags.bytes.b215 = flags;
         }
     }
-    method = (struct MethodEntry *)(obj->unk338 + 0x90);
+    method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
     method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
-    obj->unkF8 = obj->unkF8 | 0x200; /* flags of the script record at +0x58 */
+    obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
-                                    (struct FlagRec *)obj->sub294, args->wait, args->flip);
+                                    (struct FlagRec *)((struct SubObj *)obj->sprite), args->wait, args->flip);
 }
 
 /* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */
@@ -911,7 +912,7 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     return 1;
 }
 
-u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *args)
+u32 set_effect_key(struct OwnerObj *owner, struct FieldObj *ent, void *rec, u32 *args)
 {
     u32 slot = args[1];
 
@@ -923,7 +924,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
         {
             if (ent != NULL)
             {
-                ((struct EffectKeyState *)gEffectState)->mode = ent->unk54 + 4;
+                ((struct EffectKeyState *)gEffectState)->mode = ent->index + 4;
             }
             else
             {
@@ -954,7 +955,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
    5: flag bit 0 of Entity+0x20C. Always returns 1 (go on with the script). */
 u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
 {
-    struct Entity *entity;
+    struct FieldObj *entity;
     struct Record *record;
     u32 *test;
     u8 passed;
@@ -966,27 +967,30 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
     switch ((s32)test[0] >> 1)
     {
     case 0:
-        passed = (test[0] & 1) == ((u32)entity->unk20F << 30) >> 31;
+        passed = (test[0] & 1) == ((u32)entity->flags.bytes.b20F << 30) >> 31;
         break;
     case 1:
         passed = (record->unkA0 & 1) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 2:
-        passed = ((((u32)entity->byte24 << 25) >> 28) | (((u32) * (u16 *)&entity->byte24 << 23) >> 30))
+        passed = ((((u32)entity->touch.bytes.b24 << 25) >> 28) |
+                  (((u32) * (u16 *)&entity->touch.bytes.b24 << 23) >> 30))
                      ? test[0] & 1
                      : (test[0] ^ 1) & 1;
         break;
     case 3:
-        passed = (entity->unk25 & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (entity->touch.bytes.b25 & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 4:
-        passed = ((((struct Entity *)owner->room->subA)->unk33C << 25) >> 25 == entity->unk54 ||
-                  (((struct Entity *)owner->room->subB)->unk33C << 25) >> 25 == entity->unk54)
-                     ? test[0] & 1
-                     : (test[0] ^ 1) & 1;
+        passed =
+            ((((struct FieldObj *)owner->room->subA)->u.enemy.flags.bytes.b33C << 25) >> 25 ==
+                 entity->index ||
+             (((struct FieldObj *)owner->room->subB)->u.enemy.flags.bytes.b33C << 25) >> 25 == entity->index)
+                ? test[0] & 1
+                : (test[0] ^ 1) & 1;
         break;
     case 5:
-        passed = (test[0] & 1) == ((u32)entity->unk20C << 31) >> 31;
+        passed = (test[0] & 1) == ((u32)entity->flags.bytes.b20C << 31) >> 31;
         break;
     }
     if (passed)
@@ -1011,7 +1015,7 @@ struct MoveTowardArgs
 /* Script command: start moving the entity to a point, keeping its position on args->fixed_axis
    (or not moving on it, when the targets are relative). Speed mode sets the entity's speed first.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct MoveTowardArgs *args)
+u32 cmd_move_toward(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, struct MoveTowardArgs *args)
 {
     s32 x;
     s32 y;
@@ -1033,7 +1037,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, stru
     {
     case 0:
         if (((((u8)(args->flags >> 1)) ^ 1) & 1) != 0)
-            x = ent->unkC / 0x100;
+            x = ent->posX / 0x100;
         else
             x = 0;
         y = args->first;
@@ -1045,7 +1049,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, stru
     case 1:
         x = args->first;
         if (((((u8)(args->flags >> 1)) ^ 1) & 1) != 0)
-            y = ent->unk10 / 0x100;
+            y = ent->posY / 0x100;
         else
             y = 0;
         z = args->second;
@@ -1057,7 +1061,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, stru
         x = args->first;
         y = args->second;
         if (((((u8)(args->flags >> 1)) ^ 1) & 1) != 0)
-            z = (ent->unk14 + ent->unk18) / 0x100;
+            z = (ent->posZ + ent->zOffset) / 0x100;
         else
             z = 0;
         skip_x = 0;
@@ -1103,9 +1107,9 @@ struct MoveToSlotArgs
    keeping its own position on args->fixed_axis. Speed mode first converts args->speed to 8.8 and,
    if it isn't 0, sets the entity's speed - from the low half of args->slot, as the game does.
    Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
-u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct MoveToSlotArgs *args)
+u32 cmd_move_slot(struct OwnerObj *owner, struct FieldObj *ent, u8 *record, struct MoveToSlotArgs *args)
 {
-    struct Entity *target;
+    struct FieldObj *target;
     s32 x;
     s32 y;
     s32 z;
@@ -1120,25 +1124,25 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct
     switch (fixed_axis)
     {
     case 0:
-        x = ent->unkC / 0x100;
-        y = target->unk10 / 0x100;
-        z = (target->unk14 + target->unk18) / 0x100;
+        x = ent->posX / 0x100;
+        y = target->posY / 0x100;
+        z = (target->posZ + target->zOffset) / 0x100;
         skip_x = 1;
         skip_y = 0;
         skip_z = 0;
         break;
     case 1:
-        x = target->unkC / 0x100;
-        y = ent->unk10 / 0x100;
-        z = (target->unk14 + target->unk18) / 0x100;
+        x = target->posX / 0x100;
+        y = ent->posY / 0x100;
+        z = (target->posZ + target->zOffset) / 0x100;
         skip_x = 0;
         skip_y = 1;
         skip_z = 0;
         break;
     case 2:
-        x = target->unkC / 0x100;
-        y = target->unk10 / 0x100;
-        z = (ent->unk14 + ent->unk18) / 0x100;
+        x = target->posX / 0x100;
+        y = target->posY / 0x100;
+        z = (ent->posZ + ent->zOffset) / 0x100;
         skip_x = 0;
         skip_y = 0;
         skip_z = 1;
@@ -1172,10 +1176,10 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct
  *   op 2: face the owner's list entry value (-1: the lead hero).
  *   op 3: face a random direction.
  * Always returns 1. */
-u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Record *rec, u32 *args)
+u32 apply_stage_command(struct OwnerObj *owner, struct FieldObj *obj, struct Record *rec, u32 *args)
 {
     u32 dir;
-    struct Entity *target;
+    struct FieldObj *target;
     if ((rec->unkA0 & REC_MOVE_RUNNING) != 0)
     {
         obj_finish_move_step((struct FieldObj *)obj);
@@ -1192,13 +1196,13 @@ u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Recor
         dir = *(u8 *)args;
         break;
     case 1:
-        dir = ((((u32)obj->byte24 << 29) >> 29) + *args) & 7; /* unk24 bits 0-2: current direction */
+        dir = ((((u32)obj->touch.bytes.b24 << 29) >> 29) + *args) & 7; /* unk24 bits 0-2: current direction */
         break;
     case 2:
         if (*args == -1)
             *args = ROOM_LEAD_HERO(owner->room);
         target = *(owner->room->entries + *args);
-        dir = (u8)direction_octant((u8 *)owner + 0x1C, obj->unkC, obj->unk10, target->unkC, target->unk10);
+        dir = (u8)direction_octant((u8 *)owner + 0x1C, obj->posX, obj->posY, target->posX, target->posY);
         break;
     case 3:
         dir = (u8)rand_below(8, mt19937_next());
@@ -1212,7 +1216,7 @@ u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Recor
  * cmds[0] bit 0: cmds[1..4] (left, top, right, bottom) are 16-px tiles, measured to the tile's
  * centre; bit 1: they are relative to the entity's position (24.8 fixed point, rounded toward 0).
  * Returns 1. */
-u32 set_entity_box(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
+u32 set_entity_box(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     u8 *base = (u8 *)entity + 0x100;
     s16 scale;
@@ -1224,8 +1228,8 @@ u32 set_entity_box(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
 
     scale = (*cmds & 1) ? 16 : 1;
     centre = (*cmds & 1) ? 8 : 0;
-    originY = ((*cmds & 2) ? entity->unk10 / 256 : 0) + centre;
-    originX = centre + ((*cmds++ & 2) ? entity->unkC / 256 : 0);
+    originY = ((*cmds & 2) ? entity->posY / 256 : 0) + centre;
+    originX = centre + ((*cmds++ & 2) ? entity->posX / 256 : 0);
     d = scale * *cmds++;
     left = (s16)originX + d;
     *(s16 *)(base + 0x3C) = left;
@@ -1241,7 +1245,7 @@ u32 set_entity_box(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
     return 1;
 }
 
-u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struct Track *track)
+u32 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, struct Track *track)
 {
     u8 *base = (u8 *)entity + 0x100;
     s32 kind;
@@ -1281,11 +1285,11 @@ u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struc
         {
             u32 z;
 
-            track->x += entity->unkC / 256;
-            track->y += entity->unk10 / 256;
+            track->x += entity->posX / 256;
+            track->y += entity->posY / 256;
             z = track->z;
             if (z != 0x8000)
-                z += (entity->unk14 + entity->unk18) / 256;
+                z += (entity->posZ + entity->zOffset) / 256;
             track->z = z;
         }
     }
@@ -1297,7 +1301,7 @@ u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struc
 
         *(s16 *)(xs + i) = track->x;
         *(s16 *)(ys + i) = track->y;
-        *(s16 *)(zs + i) = (track->z != 0x8000) ? track->z : (entity->unk14 + entity->unk18) / 256;
+        *(s16 *)(zs + i) = (track->z != 0x8000) ? track->z : (entity->posZ + entity->zOffset) / 256;
     }
     return 1;
 }
@@ -1305,21 +1309,21 @@ u32 step_entity_track(void *unused0, struct Entity *entity, void *unused2, struc
 /* Script command: reads a flags word and eight halfwords from the script args and stores the
  * halfwords in the entity's quad coordinates (unk146). Bit 1 of the flags word picks the entity's
  * linked partner (link344) instead of the entity itself. */
-u32 set_quad_coords(void *owner, struct Entity *entity, void *thread, u32 *cmds)
+u32 set_quad_coords(void *owner, struct FieldObj *entity, void *thread, u32 *cmds)
 {
-    struct Entity *target;
+    struct FieldObj *target;
     if ((*cmds++ & 2) != 0)
-        target = entity->link344;
+        target = entity->u.enemy.body;
     else
         target = entity;
-    target->unk146[0] = *cmds++;
-    target->unk146[1] = *cmds++;
-    target->unk146[2] = *cmds++;
-    target->unk146[3] = *cmds++;
-    target->unk146[4] = *cmds++;
-    target->unk146[5] = *cmds++;
-    target->unk146[6] = *cmds++;
-    target->unk146[7] = *cmds;
+    target->ai.params.path.x[10] = *cmds++;
+    target->ai.params.path.x[11] = *cmds++;
+    target->ai.params.path.x[12] = *cmds++;
+    target->ai.params.path.x[13] = *cmds++;
+    target->ai.params.path.x[14] = *cmds++;
+    target->ai.params.path.x[15] = *cmds++;
+    target->ai.params.path.y[0] = *cmds++;
+    target->ai.params.path.y[1] = *cmds;
     return 1;
 }
 
@@ -1328,23 +1332,23 @@ u32 set_quad_coords(void *owner, struct Entity *entity, void *thread, u32 *cmds)
  * cmds[1] selects the field and cmds[2] is the value stored in it (see the switch for each field).
  * Always returns 1.
  */
-u32 set_entity_field(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
+u32 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     if (*cmds++ != 0)
-        entity = entity->link344;
+        entity = entity->u.enemy.body;
     switch (*cmds++)
     {
     case 0:
-        entity->unk131 = *cmds;
+        entity->ai.params.path.count = *cmds;
         break;
     case 1:
-        entity->unk2F4 = *cmds;
+        entity->arcPos = *cmds;
         break;
     case 2:
-        entity->unk2F8 = *cmds;
+        entity->arcStep = *cmds;
         break;
     case 3:
-        entity->unk136 = *cmds;
+        entity->ai.params.wander.edgeMargin = *cmds;
         break;
     case 4:
         ((struct EntityBits130 *)entity)->lo3_137 = *cmds;
@@ -1356,7 +1360,7 @@ u32 set_entity_field(void *unused0, struct Entity *entity, void *unused2, u32 *c
         ((struct EntityBits130 *)entity)->bit2_130 = *cmds;
         break;
     case 7:
-        entity->unk134 = *cmds;
+        entity->ai.params.wander.linkIndex = *cmds;
         break;
     }
     return 1;
@@ -1364,9 +1368,9 @@ u32 set_entity_field(void *unused0, struct Entity *entity, void *unused2, u32 *c
 
 /* Script command: cmds[0] picks the entity (0) or its linked entity, cmds[1] picks one of its
  * four-halfword parameter groups, and cmds[2..5] are stored into it. */
-u32 set_box_fields(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
+u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
-    struct Entity *target;
+    struct FieldObj *target;
     struct EntityParams *params;
     struct EntityParams *paramsAlt;
     u32 *arg = cmds;
@@ -1374,7 +1378,7 @@ u32 set_box_fields(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
     u32 w;
 
     if (*arg++ != 0)
-        target = entity->link344;
+        target = entity->u.enemy.body;
     else
         target = entity;
     params = (struct EntityParams *)((u8 *)target + 0x100);
@@ -1492,21 +1496,21 @@ u32 set_box_fields(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
 
 /* Script command: picks the entity's mode from gEntityModeDataTable (cmds[0] is the index).
  * Indices past the table set REC_MODE_SET off instead. Always returns 1. */
-u32 set_entity_mode(void *unused0, struct Entity *entity, void *unused2, u32 *cmds)
+u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     struct Record *rec = (struct Record *)((u8 *)entity + 0x58);
-    u32 flags = entity->unk2B6 | 0x80;
+    u32 flags = entity->move.bytes.b2B6 | 0x80;
 
-    entity->unk2B6 = flags;
+    entity->move.bytes.b2B6 = flags;
     switch (cmds[0])
     {
     case 0:
         flags = flags | 0x40;
-        entity->unk2B6 = flags;
+        entity->move.bytes.b2B6 = flags;
         break;
     case 1:
         flags = flags & -0x41;
-        entity->unk2B6 = flags;
+        entity->move.bytes.b2B6 = flags;
         break;
     }
     if ((s32)cmds[0] <= 0x33)
@@ -1526,40 +1530,42 @@ u32 set_entity_mode(void *unused0, struct Entity *entity, void *unused2, u32 *cm
 /* Script command, set_entity_mode plus two words: args[0] is the mode (0 and 1 also set and clear
  * bit 6 of unk2B6; a mode past the table clears REC_MODE_SET), args[1] and args[2] go to the
  * entity's unk1B0/unk1B4 (Record unk158/unk15C) and to those of the entity linked at link344. */
-u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2, u32 *args)
+u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
 {
-    struct Record *rec = (struct Record *)((u8 *)entity + 0x58);
-    u32 flags = entity->unk2B6 | 0x80;
-    entity->unk2B6 = flags;
+    struct FieldObjAi *ai = &entity->ai;
+    struct FieldObj *body;
+    u32 flags = entity->move.bytes.b2B6 | 0x80;
+    entity->move.bytes.b2B6 = flags;
     switch (args[0])
     {
     case 0:
         flags = flags | 0x40;
-        entity->unk2B6 = flags;
+        entity->move.bytes.b2B6 = flags;
         break;
     case 1:
         flags = flags & ~0x40;
-        entity->unk2B6 = flags;
+        entity->move.bytes.b2B6 = flags;
         break;
     }
     if ((s32)args[0] < ENTITY_MODE_COUNT)
     {
-        rec->unk140 = gEntityModeDataTable[args[0]];
-        rec->unkA0 = rec->unkA0 | REC_MODE_SET;
-        rec->unk17E.bits.b1 = 0;
-        rec->unk17E.bits.bit0 = 0;
+        ai->state = gEntityModeDataTable[args[0]];
+        ai->thread.flags |= REC_MODE_SET;
+        ai->flags.bits.b1 = 0;
+        ai->flags.bits.b0 = 0;
     }
     else
     {
-        rec->unkA0 = rec->unkA0 & ~REC_MODE_SET;
+        ai->thread.flags &= ~REC_MODE_SET;
     }
     args++;
-    rec->unk158 = *args++;
-    rec->unk15C = *args;
-    if (entity->link344 != NULL)
+    ai->rec = (void *)*args++;
+    ai->sensor = (void *)*args;
+    body = entity->u.enemy.body;
+    if (body != NULL)
     {
-        entity->link344->unk1B0 = rec->unk158;
-        entity->link344->unk1B4 = rec->unk15C;
+        body->ai.rec = ai->rec;
+        body->ai.sensor = ai->sensor;
     }
     return 1;
 }
@@ -1597,7 +1603,7 @@ u32 start_track_move(struct OwnerObj *owner, struct Record *rec, struct Track *t
    duration or speed). Marks the slot as in use, converts the velocity into
    per-frame steps for the slot, clears its flags and anchors it at obj's
    height (or the default height when obj is 0). Returns 1. */
-u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmd)
+u32 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
 {
     u32 *p = cmd;
     struct MotionSlot *slot = (struct MotionSlot *)(gEffectState + ((*p << 5) + 0x2A0));
@@ -1633,7 +1639,7 @@ u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmd)
     slot->y = 0;
     slot->x = 0;
     if (obj != NULL)
-        slot->unk1C = obj->unk54 + 4;
+        slot->unk1C = obj->index + 4;
     else
         slot->unk1C = gEffectState[0x548];
     slot->xLim = p[1];

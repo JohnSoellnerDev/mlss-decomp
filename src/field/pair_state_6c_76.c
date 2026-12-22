@@ -151,7 +151,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj **slotA = &obj->subA;
 
         set_dir_and_offsets((struct FollowObj *)obj, (*slotA)->heading);
-        child_forward_obj_step_motion((*slotA), (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion((*slotA), (struct FieldObj **)obj->entries);
         moved = 1;
         break;
     }
@@ -257,7 +257,7 @@ void pair_state_6c_76_step(struct Room *obj)
     case 0x71:
     case 0x74:
         anchor_frame_update((struct FollowObj *)obj);
-        child_forward_obj_step_motion(obj->subB, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subB, (struct FieldObj **)obj->entries);
         break;
     }
 
@@ -796,7 +796,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     struct FieldObj *b = *slotB;
                     struct FieldObj *a = *slotA;
 
-                    contacts_obj_start_move((struct MoveObj *)b, MOVE_BY_SPEED, 0, a->posX / 0x100,
+                    contacts_obj_start_move((struct FieldObj *)b, MOVE_BY_SPEED, 0, a->posX / 0x100,
                                             a->posY / 0x100, a->posZ / 0x100, obj->move100);
                 }
                 {

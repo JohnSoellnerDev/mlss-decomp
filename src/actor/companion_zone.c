@@ -28,7 +28,6 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/companion_obj.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 
@@ -43,11 +42,11 @@ struct ZoneAnim
 struct FieldObj;
 struct Room;
 
-void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
+void zone_move_handler(struct Room *owner, struct FieldObj *obj, u32 *slot)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
-    struct Sensor *sensor = obj->sensor;
-    struct CompanionObj *target;
+    struct Sensor *sensor = (struct Sensor *)obj->ai.sensor;
+    struct FieldObj *target;
     s16 box[8];
     s32 dx;
     s32 dy;
@@ -63,7 +62,7 @@ void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
     case -1:
         goto halt;
     case 2:
-        target = (struct CompanionObj *)owner->subA;
+        target = (struct FieldObj *)owner->subA;
         break;
     case 0:
         target = owner->entries[0];
@@ -72,14 +71,15 @@ void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
         target = owner->entries[1];
         break;
     }
-    if ((sensor->unk18 << 8) > target->z + target->dz || (sensor->unk1A << 8) < target->z + target->dz)
+    if ((sensor->unk18 << 8) > target->posZ + target->zOffset ||
+        (sensor->unk1A << 8) < target->posZ + target->zOffset)
     {
     halt:
         obj_halt((struct FieldObj *)obj, 1);
         return;
     }
-    dx = target->x - obj->x;
-    dy = target->y - obj->y;
+    dx = target->posX - obj->posX;
+    dy = target->posY - obj->posY;
     adx = dx;
     if (dx < 0)
         adx = -dx;
@@ -93,13 +93,13 @@ void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
         dir = 2;
         if (dx < 0)
             dir = 6;
-        obj->facing.bits.dir = dir;
+        obj->touch.bits.dir = dir;
     }
     else
     {
         obj->sprite->anim = dy >= 0 ? 2 : 0;
         dir = dy >= 0 ? 4 : 0;
-        obj->facing.bits.dir = dir;
+        obj->touch.bits.dir = dir;
     }
     if ((u8)obj_target_in_reach((struct FieldObj *)obj, (struct FieldObj *)target))
     {
@@ -115,23 +115,23 @@ void zone_move_handler(struct Room *owner, struct CompanionObj *obj, u32 *slot)
         return;
     }
     {
-        s32 vx = target->x - obj->x;
-        s32 vy = target->y - obj->y;
+        s32 vx = target->posX - obj->posX;
+        s32 vy = target->posY - obj->posY;
 
-        obj->angle = (vx | vy) ? (angle_of_vector16(vx, vy) + 0x10) >> 8 : 0xFF;
+        obj->heading = (vx | vy) ? (angle_of_vector16(vx, vy) + 0x10) >> 8 : 0xFF;
     }
     obj_box_to_stack(box, (struct FieldObj *)obj, 0x28, 0x10);
     box[0] = -box[0];
     box[3] = -box[3];
     if ((u8)boxes_overlap(box, (struct FieldObj *)obj, (struct FieldObj *)target, 0x7FFF, 0x7FFF))
-        speed = obj->speed2F8;
+        speed = ((u16)obj->arcStep);
     else
-        speed = obj->speed23E;
+        speed = ((u16)obj->moveSpeed);
     if ((s32)distance_xy((struct FieldObj *)target, (struct FieldObj *)obj) <= 0x2000)
-        z = target->z + target->dz + 0x800;
+        z = target->posZ + target->zOffset + 0x800;
     else
-        z = target->z + target->dz + 0x2900;
-    start_move_to_3d((struct FieldObj *)obj, target->x, target->y, z, speed, zero);
+        z = target->posZ + target->zOffset + 0x2900;
+    start_move_to_3d((struct FieldObj *)obj, target->posX, target->posY, z, speed, zero);
     step_pos_xyz((struct FieldObj *)obj);
     ai->timer++;
 }
@@ -200,7 +200,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     struct Bits3 *fb;
 
     table = obj->ai.params.wander.speed;
-    sensor = (struct Sensor *)obj->ai.sensor;
+    sensor = (struct Sensor *)((s16 *)obj->ai.sensor);
     zone = zone_point_code((struct Room *)parent, obj, 0);
     if (zone != -1)
     {
@@ -324,7 +324,7 @@ void enter_zone_entry(s32 unused, struct FieldObj *obj, void **handler_slot)
         obj->posY = obj->homeY;
         obj->posZ = obj->homeZ;
         obj->zOffset = obj->homeZOffset;
-        obj->ai.index = *(u16 *)((s8 *)obj->ai.rec + 0x18);
+        obj->ai.index = *(u16 *)((s8 *)((struct Record *)obj->ai.rec) + 0x18);
         obj->flags.bits.touchable = 0;
         obj->flags.bits.stoppedByBros = 0;
         obj->flags.bits.solidToBros = 0;
@@ -343,7 +343,7 @@ void load_anim_tables_plain(struct FieldObj *obj)
     s8 *rec;
 
     tbl = obj->ai.params.wander.speed;
-    rec = (s8 *)obj->ai.rec;
+    rec = (s8 *)((struct Record *)obj->ai.rec);
     cpu_set(rec, tbl, 4);
     rec += 8;
     tbl[4] = rec[0];
@@ -915,7 +915,7 @@ void obj_init_from_link(struct FieldObj *obj)
     obj->flags.bits.priority = 1;
     obj->flags.bits.fixedPriority = 1;
 
-    rec = (s8 *)obj->ai.rec;
+    rec = (s8 *)((struct Record *)obj->ai.rec);
     cpu_set(rec + 0x1C, &obj->ai.params.wander.jumpSpeed[0], 4);
     tbl[12] = rec[0x24];
     tbl[13] = rec[0x25];
@@ -1194,7 +1194,6 @@ static inline u32 obj_facing(struct FieldObj *obj)
 {
     return ((u32)obj->touch.bytes.b24 << 29) >> 29;
 }
-struct CompanionObj;
 struct Room;
 
 /* Halts the object: clears its seq mid2 bits and unk2B4, then hands it to the zone entry handler when
@@ -1306,7 +1305,7 @@ void obj_reset_home(void *parent, struct FieldObj *obj)
     obj->homeY = obj->posY;
     obj->homeZ = obj->posZ;
     obj->homeZOffset = obj->zOffset;
-    obj->ai.index = ((u16 *)obj->ai.rec)[0x18 / 2];
+    obj->ai.index = ((u16 *)((struct Record *)obj->ai.rec))[0x18 / 2];
     obj->ai.state = run_state_handler;
     obj->ai.handler[0] = zone_entry_handler;
 }
@@ -1354,12 +1353,12 @@ void obj_roll_spawn(s32 unused, struct FieldObj *obj, void **slot)
         rnd = mt19937_next();
         if ((u32)rand_below(1000, rnd) > 249)
         {
-            spawn_random_offset((struct CompanionObj *)linked, 1);
+            spawn_random_offset((struct FieldObj *)linked, 1);
             linked->ai.handler[0] = spawn_big_handler;
         }
         else
         {
-            spawn_random_offset((struct CompanionObj *)linked, 0);
+            spawn_random_offset((struct FieldObj *)linked, 0);
             linked->ai.handler[0] = spawn_small_handler;
         }
         *slot = zone_pick_handler;
@@ -1424,10 +1423,10 @@ void zone_pick_handler(void *owner, struct FieldObj *obj, void **out)
     else
     {
         find_active_entry(owner, &entry);
-        if (!entry_within_reach((struct CompanionObj *)obj, ((void **)owner)[entry + 10]))
+        if (!entry_within_reach((struct FieldObj *)obj, ((void **)owner)[entry + 10]))
         {
             entry = entry == 0;
-            if (!entry_within_reach((struct CompanionObj *)obj, ((void **)owner)[entry + 10]))
+            if (!entry_within_reach((struct FieldObj *)obj, ((void **)owner)[entry + 10]))
                 return;
         }
         handler = obj_load_kind_record;

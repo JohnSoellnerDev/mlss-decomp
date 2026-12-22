@@ -4,56 +4,13 @@
 #include "field/obj_flags.h"
 #include "scene/object_defs.h"
 #include "globals.h"
-
-/* A field object as load_object_def fills it from its record and init_object_from_def copies it
-   from another object: the flag bytes at 0x20C-0x20F (with a 3-bit field in bits 15-17 of the
-   word) and the box sizes (8.8) from a gTeeheeValleyRodsAndOrbsAnim + 0x15E1E row. */
-struct DefObj
-{
-    u8 filler0[0x55];
-    u8 unk55;
-    u8 filler56[0x20C - 0x56];
-    u32 active : 1; /* 0x20C */
-    u32 f20C_1 : 3;
-    u32 f20C_4 : 1;
-    u32 f20C_5 : 1;
-    u32 f20C_6 : 1;
-    u32 f20C_7 : 1;
-    u32 f20D_0 : 1; /* 0x20D */
-    u32 f20D_1 : 1;
-    u32 f20D_2 : 1;
-    u32 f20D_3 : 1;
-    u32 f20D_4 : 1;
-    u32 f20D_5 : 1;
-    u32 f20D_6 : 1;
-    u32 layers : 3; /* bits 15-17 */
-    u32 f20E_2 : 1;
-    u32 f20E_3 : 3;
-    u32 f20E_6 : 1;
-    u32 f20E_7 : 1;
-    u32 f20F_0 : 1; /* 0x20F */
-    u32 f20F_1 : 1;
-    u32 f20F_2 : 1;
-    u32 f20F_3 : 5;
-    u8 filler210[0x216 - 0x210];
-    u32 f216_0 : 1;
-    u32 f216_1 : 1;
-    u32 f216_2 : 6;
-    u8 filler217[0x222 - 0x217];
-    u8 unk222;
-    u8 unk223;
-    u8 filler224[0x228 - 0x224];
-    u32 unk228;
-    u32 unk22C;
-    u8 filler230[0x272 - 0x230];
-    u16 box272[6];
-};
+#include "struct/field_obj.h"
 
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 
 /* Fill an object from entry `index` of object definition `def`: its start position (each axis is a 4.8
  * fixed-point value: 11 bits of tile and 5 of fraction, with a sign bit), its flags and its layer count. */
-struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
+struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
 {
     u8 *table_hdr;
     u8 *entry;
@@ -76,93 +33,93 @@ struct DefObj *load_object_def(u16 def, u8 index, struct DefObj *obj)
     z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
     obj_set_or_add_pos((struct FieldObj *)obj, x, y, z, 1, 0);
     enabled = entry[0x10] & 1;
-    obj->active = enabled;
-    obj->f20F_1 = enabled;
-    obj->f20C_1 = (entry[0x10] >> 1) & 7;
-    obj->f20C_4 = (entry[0x10] >> 4) & 1;
-    obj->f20C_5 = (entry[0x10] >> 5) & 1;
-    obj->f20C_6 = (entry[0x10] >> 6) & 1;
-    obj->f20C_7 = (entry[0x10] >> 7) & 1;
-    obj->f20D_0 = entry[0x11] & 1;
-    obj->f20D_1 = (entry[0x11] >> 1) & 1;
-    obj->f20D_3 = (entry[0x11] >> 2) & 1;
-    obj->f20D_4 = (entry[0x11] >> 3) & 1;
-    obj->f20D_2 = (entry[0x12] >> 7) & 1;
-    obj->f20D_5 = (entry[0x11] >> 4) & 1;
-    obj->f20D_6 = (entry[0x11] >> 5) & 1;
-    obj->f20E_2 = (entry[0x11] >> 6) & 1;
-    obj->f20E_3 = (entry[0x12] >> 3) & 7;
-    obj->f20E_6 = (entry[0x11] >> 7) & 1;
-    obj->f20E_7 = (entry[0x12] >> 6) & 1;
+    obj->flags.word.active = enabled;
+    obj->flags.word.visible = enabled;
+    obj->flags.word.contactKind = (entry[0x10] >> 1) & 7;
+    obj->flags.word.unk20C_4 = (entry[0x10] >> 4) & 1;
+    obj->flags.word.solidToBros = (entry[0x10] >> 5) & 1;
+    obj->flags.word.stoppedByBros = (entry[0x10] >> 6) & 1;
+    obj->flags.word.touchable = (entry[0x10] >> 7) & 1;
+    obj->flags.word.stoppedByObjs = entry[0x11] & 1;
+    obj->flags.word.solidToObjs = (entry[0x11] >> 1) & 1;
+    obj->flags.word.stoppedByTiles = (entry[0x11] >> 2) & 1;
+    obj->flags.word.autoPriority = (entry[0x11] >> 3) & 1;
+    obj->flags.word.unk20D_2 = (entry[0x12] >> 7) & 1;
+    obj->flags.word.airborne = (entry[0x11] >> 4) & 1;
+    obj->flags.word.unk20D_6 = (entry[0x11] >> 5) & 1;
+    obj->flags.word.unk20E_2 = (entry[0x11] >> 6) & 1;
+    obj->flags.word.type = (entry[0x12] >> 3) & 7;
+    obj->flags.word.ownEntry = (entry[0x11] >> 7) & 1;
+    obj->flags.word.unk20E_7 = (entry[0x12] >> 6) & 1;
     v = entry[5] & 0x7F;
-    obj->unk222 = (v == 0x7F) ? 0xFF : v;
+    obj->spriteKindIndex = (v == 0x7F) ? 0xFF : v;
     v = entry[6] & 0x3F;
-    obj->unk223 = (v == 0x3F) ? 0xFF : v;
-    obj->f216_1 = (entry[2] >> 7) & 1;
-    obj->unk55 = entry[7];
-    obj->unk228 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
-    obj->unk22C = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
-    if ((obj->layers = entry[0x12] & 7) == 0)
+    obj->spriteExtraIndex = (v == 0x3F) ? 0xFF : v;
+    obj->flags.bits.unk216_1 = (entry[2] >> 7) & 1;
+    obj->defaultRecord = entry[7];
+    obj->defWord0 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
+    obj->defWord1.word = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
+    if ((obj->flags.bits.priority = entry[0x12] & 7) == 0)
     {
-        obj->layers = 1;
-        obj->f20F_2 = 0;
+        obj->flags.bits.priority = 1;
+        obj->flags.word.fixedPriority = 0;
     }
     else
     {
-        obj->f20F_2 = 1;
+        obj->flags.word.fixedPriority = 1;
     }
-    obj->f20F_0 = 1;
+    obj->flags.word.unk20F_0 = 1;
     return obj;
 }
 
 /* Sets obj up from definition entry `index` (9 bytes per entry in the table): six box limits in
    bytes 2-7 (each << 8), and the layer count in byte 0x12 (0 means one layer, not overlaid).
    The flags and values that don't come from the table are copied from `source`. */
-void init_object_from_def(u8 index, struct DefObj *source, struct DefObj *obj)
+void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *obj)
 {
     const u8 *entry;
 
     entry = gTeeheeValleyRodsAndOrbsAnim + 0x15E1E + index * 9;
-    obj->active = 0;
-    obj->f20F_1 = 0;
-    obj->box272[3] = entry[5] << 8;
-    obj->box272[4] = entry[6] << 8;
-    obj->box272[5] = entry[7] << 8;
-    obj->box272[0] = entry[2] << 8;
-    obj->box272[1] = entry[3] << 8;
-    obj->box272[2] = entry[4] << 8;
-    obj->f20C_1 = source->f20C_1;
-    obj->f20C_4 = source->f20C_4;
-    obj->f20C_5 = source->f20C_5;
-    obj->f20C_6 = source->f20C_6;
-    obj->f20C_7 = source->f20C_7;
-    obj->f20D_0 = source->f20D_0;
-    obj->f20D_1 = source->f20D_1;
-    obj->f20D_3 = source->f20D_3;
-    obj->f20D_4 = source->f20D_4;
-    obj->f20D_2 = source->f20D_2;
-    obj->f20D_5 = source->f20D_5;
-    obj->f20D_6 = source->f20D_6;
-    obj->f20E_2 = source->f20E_2;
-    obj->f20E_3 = source->f20E_3;
-    obj->f20E_6 = source->f20E_6;
-    obj->f20E_7 = source->f20E_7;
-    obj->unk222 = source->unk222;
-    obj->unk223 = source->unk223;
-    obj->f216_1 = source->f216_1;
-    obj->unk55 = source->unk55;
-    obj->unk228 = source->unk228;
-    obj->unk22C = source->unk22C;
-    if ((obj->layers = entry[0x12] & 7) == 0)
+    obj->flags.word.active = 0;
+    obj->flags.word.visible = 0;
+    obj->tileBoxWidth = entry[5] << 8;
+    obj->tileBoxHeight = entry[6] << 8;
+    obj->tileBoxDepth = entry[7] << 8;
+    obj->boxWidth = entry[2] << 8;
+    obj->boxHeight = entry[3] << 8;
+    obj->boxDepth = entry[4] << 8;
+    obj->flags.word.contactKind = source->flags.word.contactKind;
+    obj->flags.word.unk20C_4 = source->flags.word.unk20C_4;
+    obj->flags.word.solidToBros = source->flags.word.solidToBros;
+    obj->flags.word.stoppedByBros = source->flags.word.stoppedByBros;
+    obj->flags.word.touchable = source->flags.word.touchable;
+    obj->flags.word.stoppedByObjs = source->flags.word.stoppedByObjs;
+    obj->flags.word.solidToObjs = source->flags.word.solidToObjs;
+    obj->flags.word.stoppedByTiles = source->flags.word.stoppedByTiles;
+    obj->flags.word.autoPriority = source->flags.word.autoPriority;
+    obj->flags.word.unk20D_2 = source->flags.word.unk20D_2;
+    obj->flags.word.airborne = source->flags.word.airborne;
+    obj->flags.word.unk20D_6 = source->flags.word.unk20D_6;
+    obj->flags.word.unk20E_2 = source->flags.word.unk20E_2;
+    obj->flags.word.type = source->flags.word.type;
+    obj->flags.word.ownEntry = source->flags.word.ownEntry;
+    obj->flags.word.unk20E_7 = source->flags.word.unk20E_7;
+    obj->spriteKindIndex = source->spriteKindIndex;
+    obj->spriteExtraIndex = source->spriteExtraIndex;
+    obj->flags.bits.unk216_1 = source->flags.bits.unk216_1;
+    obj->defaultRecord = source->defaultRecord;
+    obj->defWord0 = source->defWord0;
+    obj->defWord1.word = source->defWord1.word;
+    if ((obj->flags.bits.priority = entry[0x12] & 7) == 0)
     {
-        obj->layers = 1;
-        obj->f20F_2 = 0;
+        obj->flags.bits.priority = 1;
+        obj->flags.word.fixedPriority = 0;
     }
     else
     {
-        obj->f20F_2 = 1;
+        obj->flags.word.fixedPriority = 1;
     }
-    obj->f20F_0 = source->f20F_0;
+    obj->flags.word.unk20F_0 = source->flags.word.unk20F_0;
 }
 
 extern const u32 gEffectArgTable[];

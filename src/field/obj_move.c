@@ -1,7 +1,6 @@
 /* Starts and advances a field object's straight-line and timed moves. */
 
 #include "global.h"
-#include "struct/move_obj.h"
 #include "struct/field_obj.h"
 #include "struct/motion_bits.h"
 #include "struct/sprite.h"
@@ -30,7 +29,7 @@ enum MoveKind
  * MOVE_BY_SPEED steps speedOrFrames (obj->moveSpeed when 0) every frame; MOVE_BY_FRAMES arrives
  * after speedOrFrames frames. Returns 0 when obj is already there, 1 when the move has started.
  */
-u8 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
+u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
                            u16 speedOrFrames)
 {
     s32 dx;
@@ -53,25 +52,25 @@ u8 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s
     {
         x += obj->posX;
         y += obj->posY;
-        z += obj->posZ + obj->posZB;
+        z += obj->posZ + obj->zOffset;
     }
-    obj->startX = obj->posX;
-    obj->startY = obj->posY;
-    obj->startZ = obj->posZ + obj->posZB;
-    obj->targetX = x;
-    obj->targetY = y;
-    obj->targetZ = z;
+    obj->moveStartX = obj->posX;
+    obj->moveStartY = obj->posY;
+    obj->moveStartZ = obj->posZ + obj->zOffset;
+    obj->moveDestX = x;
+    obj->moveDestY = y;
+    obj->moveDestZ = z;
     /* already there in whole pixels: nothing to do */
-    if (obj->startX >> 8 == obj->targetX >> 8 && obj->startY >> 8 == obj->targetY >> 8)
+    if (obj->moveStartX >> 8 == obj->moveDestX >> 8 && obj->moveStartY >> 8 == obj->moveDestY >> 8)
     {
-        if ((obj->flags20D & MOVEOBJ_FLAT) != 0 || (obj->startZ >> 8) == (z >> 8))
+        if ((obj->flags.bytes.b20D & MOVEOBJ_FLAT) != 0 || (obj->moveStartZ >> 8) == (z >> 8))
             return 0;
     }
 
-    dx = obj->targetX - obj->startX;
-    dy = obj->startY - obj->targetY;
-    if ((obj->flags20D & MOVEOBJ_FLAT) == 0)
-        dz = obj->targetZ - obj->startZ;
+    dx = obj->moveDestX - obj->moveStartX;
+    dy = obj->moveStartY - obj->moveDestY;
+    if ((obj->flags.bytes.b20D & MOVEOBJ_FLAT) == 0)
+        dz = obj->moveDestZ - obj->moveStartZ;
     else
         dz = 0;
 
@@ -90,7 +89,7 @@ u8 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s
     angle = (u16)arc_tan2((s16)dy, (s16)dx);
     obj->heading = DIV_ROUND(angle, 0x100);
 
-    if ((obj->flags20D & MOVEOBJ_FLAT) == 0)
+    if ((obj->flags.bytes.b20D & MOVEOBJ_FLAT) == 0)
     {
         tmp = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
         angle = (u16)arc_tan2((s16)tmp, (s16)dz);
@@ -100,17 +99,17 @@ u8 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s
     if (kind == MOVE_BY_SPEED)
     {
         if (speedOrFrames == 0)
-            speed = obj->moveSpeed;
+            speed = ((u16)obj->moveSpeed);
         else
             speed = speedOrFrames;
 
-        if ((obj->flags20D & MOVEOBJ_FLAT) != 0)
+        if ((obj->flags.bytes.b20D & MOVEOBJ_FLAT) != 0)
         {
             s32 sv = (s16)speed;
-            obj->unk2D8 = DIV_ROUND(gSineTable[obj->heading] * sv, 0x4000);
-            obj->unk2DA = -DIV_ROUND(gCosineTable[obj->heading] * sv, 0x4000);
-            obj->velZ = 0;
-            ((struct Lo3 *)&obj->stepFlags)->lo3 = 4;
+            obj->moveStepX = DIV_ROUND(gSineTable[obj->heading] * sv, 0x4000);
+            obj->moveStepY = -DIV_ROUND(gCosineTable[obj->heading] * sv, 0x4000);
+            obj->moveStepZ = 0;
+            ((struct Lo3 *)&obj->move.bytes.b2B7)->lo3 = 4;
         }
         else
         {
@@ -118,30 +117,30 @@ u8 contacts_obj_start_move(struct MoveObj *obj, s32 kind, s32 relative, s32 x, s
             s32 sv = (s16)speed;
             tmp = gSineTable[obj->heading] * sv;
             flatX = DIV_ROUND(tmp, 0x4000);
-            obj->unk2D8 = DIV_ROUND(gCosineTable[obj->pitch] * flatX, 0x4000);
+            obj->moveStepX = DIV_ROUND(gCosineTable[obj->pitch] * flatX, 0x4000);
             tmp = gCosineTable[obj->heading] * sv;
             flatY = DIV_ROUND(tmp, 0x4000);
-            obj->unk2DA = -DIV_ROUND(gCosineTable[obj->pitch] * flatY, 0x4000);
-            obj->velZ = DIV_ROUND(gSineTable[obj->pitch] * sv, 0x4000);
-            ((struct Lo3 *)&obj->stepFlags)->lo3 = 0;
+            obj->moveStepY = -DIV_ROUND(gCosineTable[obj->pitch] * flatY, 0x4000);
+            obj->moveStepZ = DIV_ROUND(gSineTable[obj->pitch] * sv, 0x4000);
+            ((struct Lo3 *)&obj->move.bytes.b2B7)->lo3 = 0;
         }
-        obj->stepX = obj->unk2D8;
-        obj->stepY = obj->unk2DA;
+        obj->speedX = obj->moveStepX;
+        obj->speedY = obj->moveStepY;
     }
     else
     {
         /* step = distance / frames */
-        obj->moveFrames = speedOrFrames;
+        obj->moveDuration = speedOrFrames;
         tmp = MATH_ROUTINE(s32 (*)(s32),
                            iwram_sqrt)(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
-        tmp = (tmp << 8) / obj->moveFrames;
+        tmp = (tmp << 8) / obj->moveDuration;
         stepLen = (s16)tmp;
-        obj->stepX = (stepLen * gSineTable[obj->heading]) / 0x4000;
-        obj->stepY = -((stepLen * gCosineTable[obj->heading]) / 0x4000);
+        obj->speedX = (stepLen * gSineTable[obj->heading]) / 0x4000;
+        obj->speedY = -((stepLen * gCosineTable[obj->heading]) / 0x4000);
     }
 
-    obj->moveTimer = 0;
-    ((struct Lo3 *)&obj->moveFlags)->lo3 = kind;
+    obj->moveTime = 0;
+    ((struct Lo3 *)&obj->move.bytes.b2B5)->lo3 = kind;
     return 1;
 }
 

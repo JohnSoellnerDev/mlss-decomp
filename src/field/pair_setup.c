@@ -192,7 +192,7 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     entry = *(struct PairEntry **)(base + entryOffset);
     targetX = entry->posX / 0x100;
     targetY = entry->posY / 0x100;
-    contacts_obj_start_move((struct MoveObj *)sub0, 1, 0, targetX, targetY, 0, 0x200);
+    contacts_obj_start_move((struct FieldObj *)sub0, 1, 0, targetX, targetY, 0, 0x200);
     set_bit1_26A(obj, flag);
     flags20B = obj->flags20B;
     obj->flags20B = flags20B | 0x80;
@@ -307,7 +307,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     switch ((s16)(obj->subB->action - 0xA1))
     {
     case 0:
-        child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
         obj->timer26E += obj->subA->speedX;
         if (obj->timer26E <= 0x1FFF)
             goto L_post;
@@ -482,7 +482,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     L_7ca:
         obj->subA->speedX = obj->subA->moveSpeed * gSineTable[obj->subA->heading] / 0x4000;
         obj->subA->speedY = -obj->subA->moveSpeed * gCosineTable[obj->subA->heading] / 0x4000;
-        child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
         switch ((s16)obj->subB->action)
         {
         case 0xA5:
@@ -584,14 +584,14 @@ void pair_state_a1_b2_step(struct Room *obj)
             obj->subA->speedY = -obj->subA->moveSpeed * gCosineTable[obj->subA->heading] / 0x4000;
         }
         obj->timer26E += obj->subA->moveSpeed;
-        child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
+        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)((u8 *)obj + 0x28));
         if (obj->timer26E > 0x4FFF)
         {
             PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 1;
             PART_BITS(obj->subB)->flags20D.b5 = PART_BITS(obj->subA)->flags20D.b5 = 0;
             obj->subA->flags.bits.state = 3;
             obj_set_id((struct FieldObj *)obj->subB, 0x1001);
-            contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1,
+            contacts_obj_start_move((struct FieldObj *)obj->subB, 2, 1,
                                     -(gSineTable[obj->subA->heading] * 24) / 0x4000,
                                     gCosineTable[obj->subA->heading] * 24 / 0x4000, 0, 0x19);
             obj_set_move((struct FieldObj *)obj->subB, 1, 0x20);
@@ -671,7 +671,7 @@ void pair_state_a1_b2_step(struct Room *obj)
 
             px += gSineTable[dir] * spd / 0x4000;
             py -= gCosineTable[dir] * spd / 0x4000;
-            contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, px / 256, py / 256, 0,
+            contacts_obj_start_move((struct FieldObj *)obj->subB, 1, 0, px / 256, py / 256, 0,
                                     obj->subB->moveSpeed);
         }
         {

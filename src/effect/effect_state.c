@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/area_entry.h"
 #include "struct/layer3_info.h"
-#include "struct/entity.h"
 #include "struct/owner_obj.h"
 #include "struct/task.h"
 #include "struct/bit1_bits.h"
@@ -39,6 +38,7 @@
 #include "text/text_box.h"
 #include "struct/room.h"
 #include "struct/task_node.h"
+#include "struct/field_obj.h"
 
 /* Room.flags208 bit 2: which of the two heroes (room entries 0 and 1) leads. */
 #define ROOM_LEAD_HERO(room) (((u32)(room)->flags208 << 29) >> 31)
@@ -49,7 +49,7 @@ struct TextHolder;
  * the tail points to, keeps the box inside the screen, then draws it in the text holder gEffectTextHolder. */
 u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
 {
-    struct Entity *speaker;
+    struct FieldObj *speaker;
     s32 tmp;
     s32 boxX;
     s32 boxY;
@@ -83,13 +83,13 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     {
         struct Room *room = owner->room;
         u32 leadIdx = ROOM_LEAD_HERO(room);
-        struct Entity *partner = *(room->entries + leadIdx);
+        struct FieldObj *partner = *(room->entries + leadIdx);
 
         entity_camera_offset(room, leadIdx, &leadX, &leadY);
-        if ((speaker->unk283 >> 1) + 0x50 < boxY)
+        if ((speaker->spriteHeight >> 1) + 0x50 < boxY)
         {
             side = 2;
-            if (boxY - speaker->unk283 + partner->unk283 > leadY)
+            if (boxY - speaker->spriteHeight + partner->spriteHeight > leadY)
             {
                 side = 0x82;
                 if (0xA0 - boxY > (boxH + 3) << 3)
@@ -102,7 +102,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
             if (boxY < leadY)
             {
                 side = 0x81;
-                if (boxY - speaker->unk283 > (boxH + 3) << 3)
+                if (boxY - speaker->spriteHeight > (boxH + 3) << 3)
                     side = 2;
             }
         }
@@ -144,7 +144,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
         tailX = v;
     }
     if ((flags & 0x300) == 0x200)
-        boxY = boxY - ((((boxH + 2) << 3) + speaker->unk283) + 0xD);
+        boxY = boxY - ((((boxH + 2) << 3) + speaker->spriteHeight) + 0xD);
     else
         boxY -= 2;
     if (boxY < 0)
@@ -306,7 +306,7 @@ struct EffectWatch
 
 struct Room;
 struct ScriptObj;
-struct ObjSubState;
+struct FieldObj;
 extern u32 (*const gKindHandlerTable[])(u8 *list, struct EffectWatch *watch);
 
 extern const u8 gBgLayerTag[];
@@ -1313,8 +1313,7 @@ void update_object_states(u8 **task)
                 (u8)flag_2b5_bit3((struct FieldObj *)(*obj_slot)) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 0x40;
             if (*(u16 *)(obj_thread + 0xA0) & 0x20)
-                update_obj_sub_state(*task, (struct ObjSubState *)(*obj_slot),
-                                     (struct ScriptObj *)obj_thread);
+                update_obj_sub_state(*task, (struct FieldObj *)(*obj_slot), (struct ScriptObj *)obj_thread);
             if ((*(u16 *)(obj_thread + 0xA0) & 0x100) &&
                 (u8)obj_has_pending_bits((struct Room *)(*(u8 **)(*task + 0x14))) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 0x100;
@@ -1701,8 +1700,6 @@ struct ObjEntry
 extern const struct TaskDesc gTaskDescA;
 extern void *gLastTaskSlot;
 
-struct FieldObj;
-
 #define SCENE_CAMERA_FLAGS 0xF8  /* u8: bit 6 (SCENE_CAMERA_FOLLOW) makes the camera follow an entity */
 #define SCENE_CAMERA_FOLLOW 0x40
 #define SCENE_CAMERA_TARGET 0xFA /* u16: bits 5-9 are the index of the entity the camera follows */
@@ -1916,14 +1913,14 @@ struct VarDirCmd
  * the save variable cmd->var, through set_var at var_mid. The octant is only computed when cmd->flag is 0. */
 u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd, u8 *var_mid)
 {
-    struct Entity *from = owner->room->entries[cmd->from];
-    struct Entity *to = owner->room->entries[cmd->to];
+    struct FieldObj *from = owner->room->entries[cmd->from];
+    struct FieldObj *to = owner->room->entries[cmd->to];
     u32 direction;
     u8 *slot;
     u8 *saveFlags;
     if (cmd->flag == 0)
     {
-        direction = (u8)direction_octant((u8 *)owner + 0x1C, from->unkC, from->unk10, to->unkC, to->unk10);
+        direction = (u8)direction_octant((u8 *)owner + 0x1C, from->posX, from->posY, to->posX, to->posY);
     }
     slot = dst + 0x18;
     saveFlags = gSaveData + 0x38C;

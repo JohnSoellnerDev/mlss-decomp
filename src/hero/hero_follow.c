@@ -57,7 +57,6 @@
 #include "struct/ct_sprite.h"
 #include "struct/ct_anim.h"
 #include "struct/ct_aux.h"
-#include "struct/ct_obj.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
 #include "struct/ct_vtable.h"
@@ -112,12 +111,12 @@ struct CtBit4
    partner), in the entity list (where an entity of a CtKind > 1 he walks into head-on, or
    faces, becomes his state) and in list D. Then moves his state history on and advances his
    animation for the new state. */
-void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities)
+void obj_update_contacts(struct CtPair *room, struct FieldObj *bro, u8 skipEntities)
 {
-    struct CtObj **slot;
-    struct CtObj *entity;
-    struct CtObj *partner;
-    struct CtObj *touched;
+    struct FieldObj **slot;
+    struct FieldObj *entity;
+    struct FieldObj *partner;
+    struct FieldObj *touched;
     u32 left;
     s32 first;
     s32 broX, broY, touchedX, touchedY, halfWidths;
@@ -126,44 +125,45 @@ void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities
 
     if (bro == NULL)
         goto update_state;
-    if (((struct CtLink *)&bro->link)->idx != CT_NO_CONTACT)
+    if (((struct CtLink *)&bro->u.bro.contact.byte)->idx != CT_NO_CONTACT)
         goto update_state;
-    if (!(bro->flags20C & CT_ACTIVE))
+    if (!(bro->flags.bytes.b20C & CT_ACTIVE))
         goto update_state;
-    if (bro->flags216 & CT_DISABLED)
+    if (bro->flags.bytes.b216 & CT_DISABLED)
         goto update_state;
-    if (!(bro->flags20F & 1))
+    if (!(bro->flags.bytes.b20F & 1))
         goto update_state;
 
-    bro->boxX = bro->x - (bro->width >> 1);
-    bro->boxY = bro->y + bro->offsetY;
-    bro->boxZ = (bro->zStep > 0 || (bro->zStep < 0 && bro->zVel < 0)) ? bro->z + bro->zStep : bro->z;
+    bro->boxX = bro->posX - (bro->boxWidth >> 1);
+    bro->boxY = bro->posY + bro->boxOfsY;
+    bro->boxZ = (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0)) ? bro->posZ + bro->zOffset
+                                                                                  : bro->posZ;
 
-    if (!(room->flags208 & 0x10) && (bro->flags20C & CT_BUMPS_PARTNER))
-        obj_push_out((struct BoxObj *)bro, (struct BoxObj *)room->entries[bro->group ^ 1]);
+    if (!(room->flags208 & 0x10) && (bro->flags.bytes.b20C & CT_BUMPS_PARTNER))
+        obj_push_out((struct FieldObj *)bro, (struct FieldObj *)room->entries[bro->index ^ 1]);
 
-    if (!(bro->flags20D & 1))
+    if (!(bro->flags.bytes.b20D & 1))
         goto update_state;
-    if (bro->flags35B & 0x10)
+    if (bro->u.bro.flags.bytes.b35B & 0x10)
         goto update_state;
 
     // list C: an entity, or its partner
-    if (((struct CtLink *)&bro->link)->idx == CT_NO_CONTACT && room->cStart != 0)
+    if (((struct CtLink *)&bro->u.bro.contact.byte)->idx == CT_NO_CONTACT && room->cStart != 0)
     {
         slot = &room->entries[room->cStart];
         for (left = room->cCount; left != 0; left--, slot++)
         {
             entity = *slot;
-            if (obj_push_out((struct BoxObj *)bro, (struct BoxObj *)entity))
+            if (obj_push_out((struct FieldObj *)bro, (struct FieldObj *)entity))
             {
-                ((struct CtLink *)&bro->link)->contact = 0;
+                ((struct CtLink *)&bro->u.bro.contact.byte)->contact = 0;
                 break;
             }
-            partner = entity->partner;
-            if (partner != NULL && (partner->flags20C & CT_ACTIVE) &&
-                obj_push_out((struct BoxObj *)bro, (struct BoxObj *)partner))
+            partner = entity->u.enemy.body;
+            if (partner != NULL && (partner->flags.bytes.b20C & CT_ACTIVE) &&
+                obj_push_out((struct FieldObj *)bro, (struct FieldObj *)partner))
             {
-                ((struct CtLink *)&bro->link)->contact = 1;
+                ((struct CtLink *)&bro->u.bro.contact.byte)->contact = 1;
                 break;
             }
         }
@@ -171,12 +171,12 @@ void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities
 
     if (skipEntities != 0)
         goto update_state;
-    if (((struct CtLink *)&bro->link)->idx != CT_NO_CONTACT)
+    if (((struct CtLink *)&bro->u.bro.contact.byte)->idx != CT_NO_CONTACT)
         goto update_state;
 
     // the entity list: from list P on, or only list A
-    if ((!(room->flags208 & 0x10) || (bro->mode352 & 0x80) || ((struct CtMid *)&room->state246)->mid == 3 ||
-         ((struct CtMid *)&room->state246)->mid == 6) &&
+    if ((!(room->flags208 & 0x10) || (bro->u.bro.touch.bytes.b352 & 0x80) ||
+         ((struct CtMid *)&room->state246)->mid == 3 || ((struct CtMid *)&room->state246)->mid == 6) &&
         room->pStart != 0)
         first = room->pStart;
     else if (room->aStart != 0)
@@ -189,50 +189,53 @@ void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities
         slot = &room->entries[first];
         for (left = room->pCount + room->aCount - first + 2; left != 0; left--, slot++)
         {
-            if (obj_push_out((struct BoxObj *)bro, (struct BoxObj *)(*slot)) && !(bro->flags358 & 8))
+            if (obj_push_out((struct FieldObj *)bro, (struct FieldObj *)(*slot)) &&
+                !(bro->u.bro.flags.bytes.b358 & 8))
             {
-                touched = room->entries[((struct CtLink *)&bro->link)->idx];
-                type = touched->type20E & CT_TYPE_MASK;
-                if ((type == CT_TYPE_A && (bro->mode352 & 1)) || (type == CT_TYPE_B && (bro->mode352 & 2)))
+                touched = room->entries[((struct CtLink *)&bro->u.bro.contact.byte)->idx];
+                type = touched->flags.bytes.b20E & CT_TYPE_MASK;
+                if ((type == CT_TYPE_A && (bro->u.bro.touch.bytes.b352 & 1)) ||
+                    (type == CT_TYPE_B && (bro->u.bro.touch.bytes.b352 & 2)))
                 {
-                    if ((touched->type20E & CT_TYPE_MASK) == CT_TYPE_A &&
-                        ((struct CtKind *)&touched->flags20C)->kind > 1 && bro->zStep == 0)
+                    if ((touched->flags.bytes.b20E & CT_TYPE_MASK) == CT_TYPE_A &&
+                        ((struct CtKind *)&touched->flags.bytes.b20C)->kind > 1 && bro->zOffset == 0)
                     {
-                        broX = bro->x;
-                        broY = bro->y + bro->offsetY;
-                        touchedX = touched->x;
-                        touchedY = touched->y + touched->offsetY;
-                        halfWidths = (bro->width + touched->width) >> 1;
+                        broX = bro->posX;
+                        broY = bro->posY + bro->boxOfsY;
+                        touchedX = touched->posX;
+                        touchedY = touched->posY + touched->boxOfsY;
+                        halfWidths = (bro->boxWidth + touched->boxWidth) >> 1;
                         against = 0;
                         if (broX - halfWidths < touchedX && broX + halfWidths > touchedX &&
-                            broY - bro->height < touchedY && broY + touched->height > touchedY)
+                            broY - bro->boxDepth < touchedY && broY + touched->boxDepth > touchedY)
                         {
                             against = 1;
                         }
                         else
                         {
                             // touched on the side he faces: does he overlap it along that side?
-                            if (gDirMask[((struct CtDir *)&bro->unk2)->dir] &
-                                (sides = ((struct CtLo4 *)&bro->mask350)->lo4))
+                            if (gDirMask[((struct CtDir *)&bro->heading)->dir] &
+                                (sides = ((struct CtLo4 *)&bro->u.bro.touch.bytes.b350)->lo4))
                             {
                                 switch (sides)
                                 {
                                 case 1:
                                 case 4:
-                                    if (broX + (bro->width >> 1) > touchedX - (touched->width >> 1) &&
-                                        broX - (bro->width >> 1) < touchedX + (touched->width >> 1))
+                                    if (broX + (bro->boxWidth >> 1) > touchedX - (touched->boxWidth >> 1) &&
+                                        broX - (bro->boxWidth >> 1) < touchedX + (touched->boxWidth >> 1))
                                         against = 1;
                                     break;
                                 case 2:
                                 case 8:
-                                    if (broY > touchedY - touched->height && broY - bro->height < touchedY)
+                                    if (broY > touchedY - touched->boxDepth &&
+                                        broY - bro->boxDepth < touchedY)
                                         against = 1;
                                     break;
                                 }
                             }
                         }
                         if (against)
-                            bro->state = ((struct CtKind *)&touched->flags20C)->kind;
+                            bro->u.bro.contactKind = ((struct CtKind *)&touched->flags.bytes.b20C)->kind;
                     }
                     break;
                 }
@@ -241,42 +244,45 @@ void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities
     }
 
     // list D: the first entity touched
-    if (((struct CtLink *)&bro->link)->idx == CT_NO_CONTACT && room->dStart != 0)
+    if (((struct CtLink *)&bro->u.bro.contact.byte)->idx == CT_NO_CONTACT && room->dStart != 0)
     {
-        struct CtObj **dSlot = &room->entries[room->dStart];
+        struct FieldObj **dSlot = &room->entries[room->dStart];
         u32 dLeft;
 
         for (dLeft = room->dCount; dLeft != 0; dLeft--, dSlot++)
         {
-            if (obj_push_out((struct BoxObj *)bro, (struct BoxObj *)(*dSlot)))
+            if (obj_push_out((struct FieldObj *)bro, (struct FieldObj *)(*dSlot)))
                 break;
         }
     }
 
 update_state:
     if (!(room->flags209 & 1) && room->action != 0 && room->action <= 2 &&
-        ((room->flags208 & 0x10) || (bro->mode352 & 0x80)))
+        ((room->flags208 & 0x10) || (bro->u.bro.touch.bytes.b352 & 0x80)))
     {
-        state = bro->state;
+        state = bro->u.bro.contactKind;
         if (state == 2)
         {
             obj_set_slot_value((struct FieldObj *)bro, 1);
-            advance_anim_frame((struct Room *)room, (struct FieldObj *)bro,
-                               (bro->mode352 & 0x80) ? 0 : ((struct CtBit4 *)&room->flags208)->bit4, 0);
+            advance_anim_frame(
+                (struct Room *)room, (struct FieldObj *)bro,
+                (bro->u.bro.touch.bytes.b352 & 0x80) ? 0 : ((struct CtBit4 *)&room->flags208)->bit4, 0);
         }
-        else if ((bro->mode352 & 0x80) && state == 3)
+        else if ((bro->u.bro.touch.bytes.b352 & 0x80) && state == 3)
         {
             obj_set_slot_value((struct FieldObj *)bro, 2);
-            advance_anim_frame((struct Room *)room, (struct FieldObj *)bro,
-                               (bro->mode352 & 0x80) ? 0 : ((struct CtBit4 *)&room->flags208)->bit4, 0);
+            advance_anim_frame(
+                (struct Room *)room, (struct FieldObj *)bro,
+                (bro->u.bro.touch.bytes.b352 & 0x80) ? 0 : ((struct CtBit4 *)&room->flags208)->bit4, 0);
         }
         else
         {
-            if (bro->prevState == bro->state)
+            if (bro->u.bro.prevContactKind == bro->u.bro.contactKind)
                 return;
             obj_shift_state_slots((struct FieldObj *)bro);
-            advance_anim_frame((struct Room *)room, (struct FieldObj *)bro,
-                               (bro->mode352 & 0x80) ? 0 : ((struct CtBit4 *)&room->flags208)->bit4, 0);
+            advance_anim_frame(
+                (struct Room *)room, (struct FieldObj *)bro,
+                (bro->u.bro.touch.bytes.b352 & 0x80) ? 0 : ((struct CtBit4 *)&room->flags208)->bit4, 0);
         }
         return;
     }
@@ -1635,7 +1641,7 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         entry = (struct Entry **)&obj->entries[obj->listAStart];
         for (countA = obj->listACount; countA != 0; countA--, entry++)
         {
-            if (objects_overlap((struct BoxObj *)sub, (struct BoxObj *)(*entry)))
+            if (objects_overlap((struct FieldObj *)sub, (struct FieldObj *)(*entry)))
                 return 1;
         }
     }
@@ -1650,7 +1656,7 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         entry = (struct Entry **)&obj->entries[startB];
         for (countB = obj->listB1Count + obj->listB2Count; countB != 0; countB--, entry++)
         {
-            if (objects_overlap((struct BoxObj *)sub, (struct BoxObj *)(*entry)))
+            if (objects_overlap((struct FieldObj *)sub, (struct FieldObj *)(*entry)))
                 return 1;
         }
     }
@@ -1931,7 +1937,7 @@ void follow_anchor(struct Room *obj, u32 allowMove)
     if (allowMove == 0 && (spotX >= follower->posX + 0x100 || spotX <= follower->posX - 0x100 ||
                            spotY >= follower->posY + 0x100 || spotY <= follower->posY - 0x100))
     {
-        contacts_obj_start_move((struct MoveObj *)follower, 1, 0, spotX / 256, spotY / 256, 0,
+        contacts_obj_start_move((struct FieldObj *)follower, 1, 0, spotX / 256, spotY / 256, 0,
                                 follower->moveSpeed);
         follower->move.bits.unk2B6_7 = 1;
         follower->move.bits.unk2B6_6 = 1;
@@ -2093,11 +2099,11 @@ void swap_sub_pair(struct Room *obj, s32 mode)
     {
         obj->subA->flags.bits.state = 2;
         obj->subB->flags.bits.state = 2;
-        contacts_obj_start_move((struct MoveObj *)obj->subA, 1, 0, obj->subB->posX / 256,
+        contacts_obj_start_move((struct FieldObj *)obj->subA, 1, 0, obj->subB->posX / 256,
                                 obj->subB->posY / 256, 0, (0x200 >> ((struct PairFlagBits32 *)obj)->faBit10));
         obj->subA->move.bits.unk2B6_6 = 1;
         obj->subA->move.bits.unk2B6_7 = 1;
-        contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 256,
+        contacts_obj_start_move((struct FieldObj *)obj->subB, 1, 0, obj->subA->posX / 256,
                                 obj->subA->posY / 256, 0, (0x200 >> ((struct PairFlagBits32 *)obj)->faBit10));
         obj->subB->move.bits.unk2B6_6 = 1;
         obj->subB->move.bits.unk2B6_7 = 1;
@@ -2488,7 +2494,7 @@ void pair_ring_pair_step(struct Room *obj)
     else
     {
         obj->subA->flags.bits.unk20D_6 = 0;
-        contacts_obj_start_move((struct MoveObj *)obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
+        contacts_obj_start_move((struct FieldObj *)obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
     }
     if (obj->state246.bits.mode != 7)
     {
@@ -2512,7 +2518,7 @@ void pair_ring_pair_step(struct Room *obj)
             if (obj->state246.bits.mode <= 4)
             {
                 obj->subB->flags.bits.unk20D_6 = 0;
-                contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
+                contacts_obj_start_move((struct FieldObj *)obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
             }
         }
         pair_turn_and_sample(obj, 0);

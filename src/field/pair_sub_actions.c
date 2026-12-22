@@ -742,7 +742,7 @@ void step_sub_pair(struct Room *pair)
         else
         {
             ((struct PairSprite *)pair->subA->sprite)->flags12.bits.bit4 = 1;
-            child_forward_obj_step_motion(pair->subA, (struct CtObj **)pair->entries);
+            child_forward_obj_step_motion(pair->subA, (struct FieldObj **)pair->entries);
         }
         if (is_member_step_state((s16)pair->subB->action))
         {
@@ -751,7 +751,7 @@ void step_sub_pair(struct Room *pair)
         else
         {
             ((struct PairSprite *)pair->subB->sprite)->flags12.bits.bit4 = 1;
-            child_forward_obj_step_motion(pair->subB, (struct CtObj **)pair->entries);
+            child_forward_obj_step_motion(pair->subB, (struct FieldObj **)pair->entries);
         }
     }
 }

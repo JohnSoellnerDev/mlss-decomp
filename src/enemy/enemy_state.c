@@ -461,7 +461,7 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
     {
         return 0;
     }
-    lock = anchor->u.enemy.flags.bytes.b33C & 6;
+    lock = anchor->u.bro.contact.byte & 6;
     if (lock != 0)
     {
         return 0;

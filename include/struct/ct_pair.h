@@ -6,8 +6,8 @@
 struct CtPair
 {
     u8 filler0[0x28 - 0x0];
-    struct CtObj *entries[42];
-    struct CtObj *followD0;
+    struct FieldObj *entries[42];
+    struct FieldObj *followD0;
     u8 fillerD4[0xF9 - 0xD4];
     u8 flagsF9;
     u8 fillerFA;
@@ -31,7 +31,7 @@ struct CtPair
     u8 filler11C[0x12A - 0x11C];
     u8 action;
     u8 filler12B[0x200 - 0x12B];
-    struct CtObj *subs[2];
+    struct FieldObj *subs[2];
     u8 flags208;
     u8 flags209;
     u8 filler20A[0x246 - 0x20A];

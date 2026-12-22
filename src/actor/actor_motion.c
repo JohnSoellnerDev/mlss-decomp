@@ -2,7 +2,7 @@
  * boxes. */
 
 #include "global.h"
-#include "struct/move_obj.h"
+#include "struct/field_obj.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
@@ -216,33 +216,33 @@ void start_motion(struct Actor *m)
     m->progress = 0x100;
 }
 
-static inline s32 move_obj_height(struct MoveObj *o, s32 tm)
+static inline s32 move_obj_height(struct Actor *o, s32 tm)
 {
     s32 h;
 
-    if (o->phase != 0)
+    if (o->dhStep != 0)
     {
         s32 inv = 0x4000 - tm;
-        s32 u = o->unk98;
-        s32 bh = o->baseH;
+        s32 u = o->ground;
+        s32 bh = o->targetZ;
 
         if (u < 0)
         {
-            s32 a = (o->phase * (0x4000 - inv)) / 0x4000 - u;
-            s32 b = o->phase - u;
+            s32 a = (o->dhStep * (0x4000 - inv)) / 0x4000 - u;
+            s32 b = o->dhStep - u;
 
             h = bh - (u * u) / 0x100 - (b * b) / 0x100 + (a * a) / 0x100;
         }
         else
         {
-            s32 x = (o->phase * inv) / 0x4000 - u;
+            s32 x = (o->dhStep * inv) / 0x4000 - u;
 
             h = bh - (x * x) / 0x100;
         }
     }
     else
     {
-        h = o->baseH - (o->velH * tm) / 0x1000;
+        h = o->targetZ - (o->dh * tm) / 0x1000;
     }
     return h;
 }
@@ -252,22 +252,22 @@ static inline s32 move_obj_height(struct MoveObj *o, s32 tm)
 // Returns 1 once the timer runs out and the object sits on the base point, 0 while still moving.
 u32 glide_step_to_base(u8 *obj)
 {
-    struct MoveObj *mover = (struct MoveObj *)obj;
+    struct Actor *mover = (struct Actor *)obj;
     s32 remaining;
 
-    mover->timer = mover->timer - mover->rate;
-    if ((s16)mover->timer > 0)
+    mover->progress = ((u16)mover->progress) - ((u16)mover->motionSpeed);
+    if ((s16)((u16)mover->progress) > 0)
     {
-        remaining = (s16)mover->timer;
-        mover->posY = mover->baseX - (mover->velX * remaining) / 0x1000;
-        mover->posZ = mover->baseY - (mover->velY * remaining) / 0x1000;
-        mover->posZB = move_obj_height(mover, remaining);
+        remaining = (s16)((u16)mover->progress);
+        mover->posX = mover->targetX - (mover->dx * remaining) / 0x1000;
+        mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
+        mover->posZ = move_obj_height(mover, remaining);
         return 0;
     }
-    mover->posY = mover->baseX;
-    mover->posZ = mover->baseY;
-    mover->posZB = move_obj_height(mover, 0);
-    mover->timer = 0;
+    mover->posX = mover->targetX;
+    mover->posY = mover->targetY;
+    mover->posZ = move_obj_height(mover, 0);
+    mover->progress = 0;
     return 1;
 }
 

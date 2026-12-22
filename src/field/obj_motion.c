@@ -139,7 +139,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj_set_motion_params(obj, 0x200, 0x200, 0x52C, 0x75);
     if (def != -1)
     {
-        load_object_def(def, index, (struct DefObj *)obj);
+        load_object_def(def, index, (struct FieldObj *)obj);
     }
     return obj;
 }

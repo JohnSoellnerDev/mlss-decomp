@@ -3,16 +3,15 @@
 
 #include "global.h"
 
-struct CtObj;
+struct FieldObj;
 struct CtPair;
 struct FollowObj;
-struct FieldObj;
 struct Room;
 
 /* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object states, pair
  * ring movement and the test-level check. */
 
-void obj_update_contacts(struct CtPair *room, struct CtObj *bro, u8 skipEntities);
+void obj_update_contacts(struct CtPair *room, struct FieldObj *bro, u8 skipEntities);
 u32 obj_follow_step(struct FollowObj *obj);
 void set_dir_and_offsets(struct FollowObj *obj, u8 dir);
 void follow_obj_move_step(struct FollowObj *obj, u16 *keys);

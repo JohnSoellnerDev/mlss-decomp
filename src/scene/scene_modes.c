@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
-#include "struct/entity.h"
 #include "struct/bits2_a9.h"
 #include "struct/part_obj.h"
 #include "struct/io_shadow.h"
@@ -40,6 +39,7 @@
 #include "globals.h"
 #include "struct/save_ctl.h"
 #include "struct/key_flag_bits.h"
+#include "struct/field_obj.h"
 
 struct Bits2A8
 {
@@ -944,11 +944,12 @@ ByteArg f;
         {
             ((struct Bits2D8 *)&obj->flags2D8)->slot = (((u32)flags << 29) >> 31) ^ 1;
             obj->unk2DA = obj->room;
-            ((struct Bits2D8 *)&obj->flags2D8)->pal = ((u32)((struct Entity *)obj->subB)->byte24 << 29) >> 29;
-            obj->unk2DC = ((struct Entity *)obj->subB)->unkC;
-            obj->unk2E0 = ((struct Entity *)obj->subB)->unk10;
-            obj->unk2E4 = ((struct Entity *)obj->subB)->unk14;
-            obj->unk2E8 = ((struct Entity *)obj->subB)->unk18;
+            ((struct Bits2D8 *)&obj->flags2D8)->pal =
+                ((u32)((struct FieldObj *)obj->subB)->touch.bytes.b24 << 29) >> 29;
+            obj->unk2DC = ((struct FieldObj *)obj->subB)->posX;
+            obj->unk2E0 = ((struct FieldObj *)obj->subB)->posY;
+            obj->unk2E4 = ((struct FieldObj *)obj->subB)->posZ;
+            obj->unk2E8 = ((struct FieldObj *)obj->subB)->zOffset;
         }
     }
     obj_destroy_children(obj);
@@ -1071,18 +1072,18 @@ void *tile_query(void *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC, Slo
 // entities share a palette when the object's pal flags are set.
 void update_entity_render(struct Room *obj)
 {
-    struct Entity *partner = (struct Entity *)obj->subB;
-    struct Entity *entity = (struct Entity *)obj->subA;
+    struct FieldObj *partner = (struct FieldObj *)obj->subB;
+    struct FieldObj *entity = (struct FieldObj *)obj->subA;
     s32 x;
     s32 y;
 
     x = obj->unk2BC;
-    entity->unkC = x;
+    entity->posX = x;
     y = obj->unk2C0;
-    entity->unk10 = y;
-    entity->unk18 = obj->unk2C8;
+    entity->posY = y;
+    entity->zOffset = obj->unk2C8;
     if (obj->unk2C4 >= 0)
-        entity->unk14 = obj->unk2C4;
+        entity->posZ = obj->unk2C4;
     else
     {
         s32 outA;
@@ -1091,39 +1092,39 @@ void update_entity_render(struct Room *obj)
         s32 height;
         void *tile;
 
-        entity->layer290 = obj->map304;
+        entity->map = obj->map304;
         tile = tile_query(obj->map304, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
         if (obj->unk2C4 == -2)
         {
             height = outC;
-            ((struct Bits8 *)&entity->flags26)->b1 = 1;
+            ((struct Bits8 *)&entity->touch.bytes.b26)->b1 = 1;
         }
         else
         {
             height = outA;
-            ((struct Bits8 *)&entity->flags26)->b1 = 0;
+            ((struct Bits8 *)&entity->touch.bytes.b26)->b1 = 0;
         }
-        entity->unk14 = height;
-        entity->tile20 = tile;
+        entity->posZ = height;
+        entity->tile = (u32 *)tile;
     }
-    entity->unk34 = entity->unkC;
-    entity->unk38 = entity->unk10;
-    entity->unk3C = entity->unk14;
-    entity->unk40 = entity->unk18;
-    ((struct Low3Bits *)&entity->byte24)->low3 = (obj->flags2B8 << 28) >> 29;
-    entity->byte2 = (((u32)obj->flags2B8 << 28) >> 29) << 5;
-    ((struct EntityClass *)entity->unk338)
-        ->refresh((u8 *)entity + ((struct EntityClass *)entity->unk338)->refreshThisAdj, 1);
+    entity->prev.posX = entity->posX;
+    entity->prev.posY = entity->posY;
+    entity->prev.posZ = entity->posZ;
+    entity->prev.zOffset = entity->zOffset;
+    ((struct Low3Bits *)&entity->touch.bytes.b24)->low3 = (obj->flags2B8 << 28) >> 29;
+    entity->heading = (((u32)obj->flags2B8 << 28) >> 29) << 5;
+    ((struct EntityClass *)((u8 *)entity->klass))
+        ->refresh((u8 *)entity + ((struct EntityClass *)((u8 *)entity->klass))->refreshThisAdj, 1);
     if (partner != NULL)
     {
-        partner->unk18 = entity->unk18;
+        partner->zOffset = entity->zOffset;
         if (obj->flags208 & 0x50)
         {
-            ((struct Low3Bits *)&partner->byte24)->low3 = ((u32)entity->byte24 << 29) >> 29;
+            ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = ((u32)entity->touch.bytes.b24 << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
-            ((struct EntityClass *)partner->unk338)
-                ->refresh((u8 *)partner + ((struct EntityClass *)partner->unk338)->refreshThisAdj, 1);
+            ((struct EntityClass *)((u8 *)partner->klass))
+                ->refresh((u8 *)partner + ((struct EntityClass *)((u8 *)partner->klass))->refreshThisAdj, 1);
             obj->flags2D8 |= 0x1F;
         }
         else
@@ -1136,7 +1137,7 @@ void update_entity_render(struct Room *obj)
                 {
                     obj_set_or_add_pos((struct FieldObj *)partner, obj->unk2DC, obj->unk2E0,
                                        obj->unk2E4 + obj->unk2E8, 1, add);
-                    ((struct Low3Bits *)&partner->byte24)->low3 = obj->flags2D8 >> 5;
+                    ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = obj->flags2D8 >> 5;
                     obj->flags2D8 |= 0x1F;
                 }
                 else
@@ -1151,16 +1152,16 @@ void update_entity_render(struct Room *obj)
     {
         u8 pal = obj->byte2BB;
 
-        ((struct Low3Bits *)&partner->byte24)->low3 = pal;
-        ((struct Low3Bits *)&entity->byte24)->low3 = pal;
-        partner->byte2 = obj->byte2BA;
-        entity->byte2 = obj->byte2BA;
+        ((struct Low3Bits *)&partner->touch.bytes.b24)->low3 = pal;
+        ((struct Low3Bits *)&entity->touch.bytes.b24)->low3 = pal;
+        partner->heading = obj->byte2BA;
+        entity->heading = obj->byte2BA;
     }
 }
 
 void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
 {
-    struct Entity *ent;
+    struct FieldObj *ent;
     s32 oldX;
     s32 oldY;
     s32 newX;
@@ -1176,8 +1177,8 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
         oldX = obj->scrollX;
         oldY = obj->scrollY;
         ent = obj->entries[idx];
-        relX = (ent->unkC / 0x100) - oldX;
-        relY = (((ent->unk10 - ent->unk14) - ent->unk18) / 0x100) - oldY;
+        relX = (ent->posX / 0x100) - oldX;
+        relY = (((ent->posY - ent->posZ) - ent->zOffset) / 0x100) - oldY;
         if ((relX < obj->byte28A) || (relX > obj->byte28B))
         {
             obj->scrollX = (relX + oldX) - 0x78;
@@ -1218,21 +1219,21 @@ void camera_track_entity(struct Room *obj, s32 idx, u32 snap)
             }
         }
         obj->unk274 = relX;
-        if (ent->unk25C >= 0)
+        if (ent->jumpFrame >= 0)
         {
-            base = ent->unk24C;
+            base = ent->jumpStartZ;
         }
         else
         {
-            base = ent->unk14;
+            base = ent->posZ;
         }
-        if (ent->unk18 < 0)
+        if (ent->zOffset < 0)
         {
-            base += ent->unk18;
+            base += ent->zOffset;
         }
-        h = (ent->unk10 - base) / 0x100;
+        h = (ent->posY - base) / 0x100;
         obj->unk278 = h;
-        obj->unk276 = h - (((ent->unk14 + ent->unk18) - base) / 0x100);
+        obj->unk276 = h - (((ent->posZ + ent->zOffset) - base) / 0x100);
     }
     obj->camX = obj->scrollX + obj->half12E;
     obj->camY = obj->scrollY + obj->half130;
@@ -1257,7 +1258,7 @@ extern const u8 gTagEndd[];
  * scene): the view moves only when the entity crosses an edge, and is clamped to the map. */
 void camera_update(struct Room *obj, s32 focus_idx)
 {
-    struct Entity *focus;
+    struct FieldObj *focus;
     s16 prev_cell_x;
     s32 prev_y;
     u16 rel_x;
@@ -1276,9 +1277,9 @@ void camera_update(struct Room *obj, s32 focus_idx)
     {
         focus = obj->entries[focus_idx];
         prev_cell_x = obj->unk274;
-        obj->unk274 = focus->unkC / 256;
-        rel_x = obj->unk274 - obj->scrollX - focus->width / 2;
-        rel_right = focus->width;
+        obj->unk274 = focus->posX / 256;
+        rel_x = obj->unk274 - obj->scrollX - focus->spriteWidth / 2;
+        rel_right = focus->spriteWidth;
         rel_right += rel_x;
         dead_left = (obj->flagsF9 & 4) == 0 ? obj->byte28A : 0x78;
         dead_right = (obj->flagsF9 & 4) == 0 ? obj->byte28B : 0x78;
@@ -1294,17 +1295,17 @@ void camera_update(struct Room *obj, s32 focus_idx)
         }
 
         prev_y = obj->unk276;
-        top_y = focus->unk25C >= 0 ? focus->unk24C : focus->unk14 + focus->unk18;
-        base_y = focus->unk25C >= 0 ? focus->unk24C : focus->unk3C + focus->unk40;
-        low_y = (focus->unk38 - base_y) / 256;
-        obj->unk278 = (focus->unk10 - top_y) / 256;
-        obj->unk276 = obj->unk278 - (focus->unk14 + focus->unk18 - top_y) / 256;
+        top_y = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
+        base_y = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
+        low_y = (focus->prev.posY - base_y) / 256;
+        obj->unk278 = (focus->posY - top_y) / 256;
+        obj->unk276 = obj->unk278 - (focus->posZ + focus->zOffset - top_y) / 256;
         rel_y = obj->unk276 - obj->scrollY;
-        if (focus->unk25C >= 0)
+        if (focus->jumpFrame >= 0)
         {
             dead_top = obj->byte28E;
             dead_bottom = obj->byte28F;
-            rel_y -= focus->unk283;
+            rel_y -= focus->spriteHeight;
         }
         else
         {
@@ -1319,23 +1320,23 @@ void camera_update(struct Room *obj, s32 focus_idx)
         }
         if (!scrolled_y)
         {
-            if (focus->unk10 > focus->unk38)
+            if (focus->posY > focus->prev.posY)
             {
                 rel_y = obj->unk276 - obj->scrollY;
                 if ((s16)rel_y > (s16)dead_bottom)
                 {
-                    if (focus->unk18 > 0)
+                    if (focus->zOffset > 0)
                         obj->scrollY += obj->unk276 - prev_y;
                     else
                         obj->scrollY += obj->unk278 - low_y;
                 }
-                else if (focus->unk25C >= 0 && focus->unk14 == focus->unk24C)
+                else if (focus->jumpFrame >= 0 && focus->posZ == focus->jumpStartZ)
                 {
                     if ((s16)(obj->unk278 - obj->scrollY) > (s16)dead_bottom)
                         obj->scrollY += obj->unk278 - low_y;
                 }
             }
-            else if (focus->unk14 + focus->unk18 < focus->unk3C + focus->unk40)
+            else if (focus->posZ + focus->zOffset < focus->prev.posZ + focus->prev.zOffset)
             {
                 rel_y = obj->unk276 - obj->scrollY;
                 if ((s16)rel_y > (s16)dead_bottom)
@@ -1586,14 +1587,14 @@ u16 obj_has_pending_bits(struct Room *obj)
    with yAdj1 and yAdj2 taken off y) minus the camera position. */
 void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
-    struct Entity *entity = obj->entries[index];
-    s32 x = entity->unkC;
+    struct FieldObj *entity = obj->entries[index];
+    s32 x = entity->posX;
     s32 y;
 
     if (x < 0)
         x += 0xFF;
     *screenX = (x >> 8) - obj->camX;
-    y = entity->unk10 - entity->unk14 - entity->unk18;
+    y = entity->posY - entity->posZ - entity->zOffset;
     if (y < 0)
         y += 0xFF;
     *screenY = (y >> 8) - obj->camY;

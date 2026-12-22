@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct Entity;
+struct FieldObj;
 struct ListEntryArgs;
 struct OwnerObj;
 
@@ -14,7 +14,7 @@ u32 obj_request_command(struct OwnerObj *owner, void *unused, u32 *block);
 u32 obj_entry_mode(void *unused0, void *obj, void *unused2, s32 *args);
 u32 obj_request_halfword(void *unused0, void *obj, void *unused2, u16 *args);
 u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args);
-u32 obj_state_direct(struct OwnerObj *owner, struct Entity *obj, u8 *dst, s32 *block);
+u32 obj_state_direct(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, s32 *block);
 u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args);
 u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block);
 u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args);
@@ -22,12 +22,12 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
 u32 obj_set_state_entry(struct OwnerObj *owner, void *unused, u32 *block);
 u32 cmd_apply_list_entry(struct OwnerObj *owner, void *unused, u32 *cmd);
 u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block);
-u32 obj_state_read_command(void *unused0, struct Entity *obj, void *unused2, u32 *block);
-u32 cmd_set_obj_state(struct OwnerObj *owner, struct Entity *obj, u8 *dst, u32 *args);
-u32 cmd_place_object_toggle(struct OwnerObj *owner, struct Entity *obj, u8 *dst, u32 *args);
+u32 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u32 *block);
+u32 cmd_set_obj_state(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, u32 *args);
+u32 cmd_place_object_toggle(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, u32 *args);
 u32 cmd_set_obj_state_b(u8 *owner, u8 *obj, u32 *dst, u32 *args);
 u32 cmd_commit_or_activate(void *unused0, void *obj, void *unused2, u32 *kind);
-u32 cmd_toggle_flag(struct OwnerObj *owner, struct Entity *obj, void *unused, volatile u32 *block);
+u32 cmd_toggle_flag(struct OwnerObj *owner, struct FieldObj *obj, void *unused, volatile u32 *block);
 u32 cmd_set_sprite_slot(struct OwnerObj *owner, void *obj, void *unused, volatile u32 *block);
 u32 cmd_set_obj_bit(void *owner, u8 *obj, void *thread, u32 *block);
 u32 copy_word(void *unused, u32 *dst, u32 *src);

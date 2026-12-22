@@ -14,7 +14,6 @@
 #include "struct/obj_vtable.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "struct/main_obj.h"
 #include "struct/field_obj.h"
 
 struct HookObj
@@ -45,7 +44,7 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
     ((struct ObjMoveWord *)(obj + 0x20C))->mv = 0;
     ((struct Bits8 *)(obj + 0x20E))->b2 = 1;
     ((struct Bits8 *)(obj + 0x20F))->b0 = 0;
-    ((struct MainObj *)obj)->unk214_13 = 0;
+    ((struct FieldObj *)obj)->flags.bits.depthLayer = 0;
     return (u32)obj;
 }
 
@@ -53,11 +52,11 @@ u32 obj_init_flags(u8 *obj, u32 def, u32 index)
    sprite's unkE from unk214_13) when flags20F bit 1 is set. */
 void script_init_obj_sync_sprite_pos(u8 *obj)
 {
-    if (((struct MainObj *)obj)->flags20F & 2)
+    if (((struct FieldObj *)obj)->flags.bytes.b20F & 2)
     {
-        ((struct MainObj *)obj)->sprite->x = ((struct MainObj *)obj)->x / 0x100;
-        ((struct MainObj *)obj)->sprite->y = ((struct MainObj *)obj)->y / 0x100;
-        ((struct MainObj *)obj)->sprite->depth = ((struct MainObj *)obj)->unk214_13 << 12;
+        ((struct FieldObj *)obj)->sprite->x = ((struct FieldObj *)obj)->posX / 0x100;
+        ((struct FieldObj *)obj)->sprite->y = ((struct FieldObj *)obj)->posY / 0x100;
+        ((struct FieldObj *)obj)->sprite->depth = ((struct FieldObj *)obj)->flags.bits.depthLayer << 12;
     }
 }
 
@@ -68,7 +67,7 @@ void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *anim
     struct Sprite *sprite;
 
     obj_create_sub((struct FieldObj *)obj, spriteIds, animIds, codes);
-    sprite = ((struct MainObj *)obj)->sprite;
+    sprite = ((struct FieldObj *)obj)->sprite;
     sprite->priority.bits.prio1 = 0;
     sprite->priority.bits.prio0 = 0;
 }

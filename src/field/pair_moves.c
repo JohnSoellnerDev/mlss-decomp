@@ -205,7 +205,7 @@ void pair_b_jump_onto_a_40(struct Room *obj)
     jumpHeight = ((*slotA)->posZ - jumper->posZ) / 0x100 + 20;
     gravity = PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31);
     motion_obj_set_move_target((struct FieldObj *)jumper, jumpHeight, gravity, obj->move100);
-    contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (*slotA)->posX / 0x100,
+    contacts_obj_start_move((struct FieldObj *)(*slotB), MOVE_BY_FRAMES, 0, (*slotA)->posX / 0x100,
                             (*slotA)->posY / 0x100, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 18 : 12);
     ((struct HalfBit7 *)&((u8 *)obj)[0x20B])->bit7 = 1;
     set_slot_value(0x2B, -1);
@@ -300,7 +300,7 @@ void pair_state_step(struct Room *obj)
         ((struct PairSprite *)(*slotA)->sprite)->half6 = 0x100;
         (*slotB)->flags.bits.unk20D_6 = 0;
         if (!(((u8 *)obj)[0x209] & 0x40))
-            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
+            contacts_obj_start_move((struct FieldObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
                                     (*slotA)->posY / 0x100, (*slotA)->posZ / 0x100, obj->move100);
         subB2 = obj->subB;
         subA2 = obj->subA;
@@ -456,7 +456,7 @@ void pair_state_step(struct Room *obj)
                 break;
             motion_obj_set_move_target((struct FieldObj *)(*slotB), 0x14,
                                        PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)obj->pixX,
+            contacts_obj_start_move((struct FieldObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)obj->pixX,
                                     (s16)obj->pixY, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 18 : 12);
             slotA = &obj->subA;
             (*slotA)->spriteOfsY = 0;
@@ -701,7 +701,7 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     jumpHeight = ((*slotA)->posZ - jumper->posZ) / 0x100 + 26;
     gravity = PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31);
     motion_obj_set_move_target((struct FieldObj *)jumper, jumpHeight, gravity, obj->move100);
-    contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (*slotA)->posX / 0x100,
+    contacts_obj_start_move((struct FieldObj *)(*slotB), MOVE_BY_FRAMES, 0, (*slotA)->posX / 0x100,
                             (*slotA)->posY / 0x100, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
     ((struct HalfBit7 *)&((u8 *)obj)[0x20B])->bit7 = 1;
     set_slot_value(0x2B, -1);
@@ -786,7 +786,7 @@ void pair_state_a_49_4c(struct Room *obj)
         subA->walkSpeed = obj->move100;
         subB->walkSpeed = obj->move100;
         if (!(((u8 *)obj)[0x209] & 0x40))
-            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
+            contacts_obj_start_move((struct FieldObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
                                     (*slotA)->posY / 0x100, (*slotA)->posZ / 0x100, obj->move100);
         subB2 = obj->subB;
         subA2 = obj->subA;
@@ -880,7 +880,7 @@ void pair_b_hop_off_a_56(struct Room *obj)
     struct FieldObj *subB;
     u32 gravity = PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31);
     motion_obj_set_move_target((struct FieldObj *)jumper, 4, gravity, obj->move100);
-    contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0,
+    contacts_obj_start_move((struct FieldObj *)obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0,
                             (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
     slotA = &obj->subA;
     (*slotA)->spriteOfsY = 0;

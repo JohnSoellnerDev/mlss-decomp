@@ -182,7 +182,7 @@ void pair_b_jump_to_a_65(struct Room *obj)
         height = limit;
     motion_obj_set_move_target((struct FieldObj *)obj->subB, height,
                                (obj->flagsFB & PAIR_SLOW_JUMP) ? 0x35 : 0x6B, obj->move100);
-    contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100,
+    contacts_obj_start_move((struct FieldObj *)obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100,
                             obj->subA->posY / 0x100, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
     ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     set_slot_value(0x2B, -1);
@@ -272,7 +272,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                         subB2->action = 0x67;
                         frames = (*slotB2)->moveTime;
                         obj_finish_move_step((struct FieldObj *)(*slotB2));
-                        contacts_obj_start_move((struct MoveObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX,
+                        contacts_obj_start_move((struct FieldObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX,
                                                 obj->pixY, 0, frames);
                         obj_set_id((struct FieldObj *)(*slotB2), 0x1002);
                         (*slotB2)->flags.bits.state = 2;
@@ -384,7 +384,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                     motion_obj_set_move_target((struct FieldObj *)(*slotB2), 4,
                                                PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31),
                                                obj->move100);
-                    contacts_obj_start_move((struct MoveObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX,
+                    contacts_obj_start_move((struct FieldObj *)(*slotB2), MOVE_BY_FRAMES, 0, obj->pixX,
                                             obj->pixY, 0, (obj->flagsFB & PAIR_SLOW_JUMP) ? 16 : 10);
                 }
                 {
@@ -565,7 +565,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             (*slotB)->flags.bits.unk212_6 = 0;
             (*slotB)->flags.bits.unk20D_6 = 0;
             if (!(obj->flags209 & 0x40))
-                contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
+                contacts_obj_start_move((struct FieldObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
                                         (*slotA)->posY / 0x100, ((*slotA)->posZ + (*slotA)->zOffset) / 0x100,
                                         obj->move100);
             subB2 = obj->subB;
@@ -742,7 +742,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 if ((*slotA)->index == 0 && !(obj->flags209 & 0x40))
                 {
                     mover->flags.bits.unk20D_6 = 0;
-                    contacts_obj_start_move((struct MoveObj *)mover, MOVE_BY_SPEED, 0, partner->posX / 0x100,
+                    contacts_obj_start_move((struct FieldObj *)mover, MOVE_BY_SPEED, 0, partner->posX / 0x100,
                                             partner->posY / 0x100, (partner->posZ + partner->zOffset) / 0x100,
                                             obj->move100);
                 }

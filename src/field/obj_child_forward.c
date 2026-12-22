@@ -294,7 +294,7 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
 /* Moves an object that forwards to a child, while its bit 0 of flags20C is set: unless flags2B5's low three bits are set,
  * the position advances by the velocity (ofsX242 on x, ofsY244 on y); then motion_obj_step_motion runs, unless flags2B5
  * bit 3 is set. */
-void child_forward_obj_step_motion(struct FieldObj *obj, struct CtObj **entries)
+void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries)
 {
     if (obj->flags.bits.active != 0)
     {
@@ -330,7 +330,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     }
     obj->u.enemy.flags.bits.unk33C_0 = 1;
     obj->u.enemy.flags.bits.linkMode = 0;
-    if (test_flag(gSaveData + 0x38C, NULL, ((obj->unk22C << 10) >> 20) + 0x960) == 1)
+    if (test_flag(gSaveData + 0x38C, NULL, ((obj->defWord1.word << 10) >> 20) + 0x960) == 1)
     {
         obj->flags.bits.active = 0;
         obj->flags.bits.visible = 0;
@@ -387,7 +387,7 @@ void obj_update_mode(struct FieldObj *obj)
             {
                 obj->heading = 0x80;
                 obj->zOffset = 0;
-                obj->u.enemy.spinTimer = 3;
+                obj->u.bro.contactKind = 3;
                 obj->u.enemy.flags.bits.spinStep = 2;
             }
             else
@@ -397,22 +397,22 @@ void obj_update_mode(struct FieldObj *obj)
             break;
         case 2:
         {
-            u32 timer = obj->u.enemy.spinTimer - 1;
+            u32 timer = obj->u.bro.contactKind - 1;
 
-            obj->u.enemy.spinTimer = timer;
+            obj->u.bro.contactKind = timer;
             if ((timer << 24) == 0)
             {
-                obj->u.enemy.spinTimer = 60;
+                obj->u.bro.contactKind = 60;
                 obj->u.enemy.flags.bits.spinStep = 3;
             }
             break;
         }
         case 3:
         {
-            u32 timer = obj->u.enemy.spinTimer - 1;
+            u32 timer = obj->u.bro.contactKind - 1;
             s32 left;
 
-            obj->u.enemy.spinTimer = timer;
+            obj->u.bro.contactKind = timer;
             left = (s8)timer;
             if (left == 0)
             {
@@ -422,7 +422,7 @@ void obj_update_mode(struct FieldObj *obj)
                 obj->heading = ((u8)((s8)obj->u.enemy.savedHeading));
                 obj->spriteOfsX = left;
                 obj->u.enemy.flags.bits.unk33C_0 = 1;
-                if (obj->u.bro.contact.bits.child)
+                if (obj->u.enemy.flags.bits.statePending)
                 {
                     obj->u.enemy.flags.bits.pendingState = obj->u.enemy.flags.bits.savedState;
                 }
@@ -481,7 +481,7 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
         childRefresh = (struct VtEntry *)((u8 *)((struct FieldData *)linked->klass) + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
-    set_flag(gSaveData + 0x38C, NULL, ((obj->unk22C << 10) >> 20) + 0x960, 1);
+    set_flag(gSaveData + 0x38C, NULL, ((obj->defWord1.word << 10) >> 20) + 0x960, 1);
 }
 
 struct Mid2At1
@@ -603,7 +603,7 @@ u32 obj_attach_child(u8 *obj, u32 a, u32 b, u32 defIndex, u8 *linked)
     d8 = defIndex;
     obj_init((struct FieldObj *)obj, a, b);
     ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjAttachedChildClass;
-    init_object_from_def(d8, (struct DefObj *)linked, (struct DefObj *)obj);
+    init_object_from_def(d8, (struct FieldObj *)linked, (struct FieldObj *)obj);
     ((struct Bit0 *)(obj + 0x20C))->b0 = 0;
     ((struct Bit1 *)(obj + 0x20F))->b1 = 0;
     ((struct ChildObj *)obj)->child = (struct ChildObj *)linked;

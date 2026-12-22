@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
-#include "struct/entity.h"
 #include "struct/bit1_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -295,11 +294,11 @@ void destroy_obj_children(struct Room *obj)
 
     for (i = 0; i < obj->entryCount; i++)
     {
-        struct Entity *e = obj->entries[i];
+        struct FieldObj *e = obj->entries[i];
 
         if (e != NULL)
         {
-            struct EntryProc *p = (struct EntryProc *)e->unk338;
+            struct EntryProc *p = (struct EntryProc *)((u8 *)e->klass);
 
             p->fn((u8 *)e + p->offset, 3);
         }

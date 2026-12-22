@@ -195,8 +195,8 @@ void pair_state_7a_7f(struct Room *obj)
             anchor_frame_update((struct FollowObj *)obj);
         }
 
-        child_forward_obj_step_motion(obj->subA, (struct CtObj **)obj->entries);
-        child_forward_obj_step_motion(obj->subB, (struct CtObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subB, (struct FieldObj **)obj->entries);
         {
             u8 *fa = &obj->subA->u.bro.touch.bytes.b353;
 
@@ -437,7 +437,7 @@ void pair_state_7a_7f(struct Room *obj)
             entry = &obj->entries[2];
             for (i = 0; i < obj->entryCount - 2; i++, entry++)
             {
-                if (objects_overlap((struct BoxObj *)obj->subB, *entry))
+                if (objects_overlap((struct FieldObj *)obj->subB, *entry))
                     break;
             }
             if (i == obj->entryCount - 2)
@@ -511,7 +511,7 @@ void pair_state_7a_7f(struct Room *obj)
 
                 for (i = 0; i < obj->entryCount - 2; i++, entry++)
                 {
-                    if (objects_overlap((struct BoxObj *)obj->subB, *entry))
+                    if (objects_overlap((struct FieldObj *)obj->subB, *entry))
                         break;
                 }
                 if (i == obj->entryCount - 2)
@@ -616,7 +616,7 @@ void pair_state_7a_7f(struct Room *obj)
             {
                 struct FieldObj *b = *slotB;
                 struct FieldObj *a = *slotA;
-                contacts_obj_start_move((struct MoveObj *)b, 1, 0, a->posX / 0x100, a->posY / 0x100,
+                contacts_obj_start_move((struct FieldObj *)b, 1, 0, a->posX / 0x100, a->posY / 0x100,
                                         (a->posZ + a->zOffset) / 0x100, *move);
             }
             {

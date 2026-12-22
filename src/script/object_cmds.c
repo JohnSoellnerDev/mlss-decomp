@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/flags8.h"
 #include "struct/owner_obj.h"
-#include "struct/entity.h"
 #include "struct/sprite_bits12.h"
 #include "struct/method_entry.h"
 #include "struct/sub_obj.h"
@@ -27,6 +26,7 @@
 #include "struct/slot_entry.h"
 #include "script/object_cmds.h"
 #include "struct/room.h"
+#include "struct/field_obj.h"
 
 typedef void (*ObjMethod)(void *self, u32 arg);
 
@@ -114,15 +114,15 @@ u32 obj_request_halfword(void *unused0, void *obj, void *unused2, u16 *args)
  */
 u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args)
 {
-    struct Entity *target;
+    struct FieldObj *target;
     target = *(owner->room->entries + args[0]);
     obj_set_state((struct FieldObj *)target, 1);
     obj_sync_sub_slot((struct FieldObj *)target, args[3]);
     obj_set_cell_coord((struct FieldObj *)target, args[1], 0);
     if (args[3] != 0)
-        ((struct Flags8 *)&target->unk215)->bit0 = 0;
+        ((struct Flags8 *)&target->flags.bytes.b215)->bit0 = 0;
     else
-        ((struct Flags8 *)&target->unk214)->bit7 = 0;
+        ((struct Flags8 *)&target->flags.bytes.b214)->bit7 = 0;
     {
         struct
         {
@@ -133,21 +133,21 @@ u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args)
         fo->flags |= 0x200;
     }
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)target + 0x58),
-                                    (struct FlagRec *)target->sub294, args[3], args[2]);
+                                    (struct FlagRec *)((struct SubObj *)target->sprite), args[3], args[2]);
 }
 
 /* Sets an object's state from its setup block: block[0] is its cell coordinate, block[2]
    picks the sub slot (and which of the object's two flag bits is cleared), block[1] is passed
    on to flags_vars_set_obj_state. Marks the destination's flags 0x200 (bit 9) on the way. */
-u32 obj_state_direct(struct OwnerObj *owner, struct Entity *obj, u8 *dst, s32 *block)
+u32 obj_state_direct(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, s32 *block)
 {
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, block[2]);
     obj_set_cell_coord((struct FieldObj *)obj, block[0], 0);
     if (block[2] != 0)
-        ((struct Flags8 *)&obj->unk215)->bit0 = 0;
+        ((struct Flags8 *)&obj->flags.bytes.b215)->bit0 = 0;
     else
-        ((struct Flags8 *)&obj->unk214)->bit7 = 0;
+        ((struct Flags8 *)&obj->flags.bytes.b214)->bit7 = 0;
     {
         struct
         {
@@ -158,27 +158,27 @@ u32 obj_state_direct(struct OwnerObj *owner, struct Entity *obj, u8 *dst, s32 *b
         fo->flags |= 0x200;
     }
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst,
-                                    (struct FlagRec *)obj->sub294, block[2], block[1]);
+                                    (struct FlagRec *)((struct SubObj *)obj->sprite), block[2], block[1]);
 }
 
 /* Command: resets the object in slot args[0] of the owner's list to state 0 at cell args[1] (load flags
    args[2]), clears its bit7 and its sub-record's field1, and toggles the sub-record's bit6 by args[3]. Returns 1. */
 u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
 {
-    struct Entity *obj;
+    struct FieldObj *obj;
     u32 slot = args[0];
     u32 list = (u32)owner->room;
     u32 entry = slot * 4 + list;
-    obj = *(struct Entity **)(entry + 0x28);
+    obj = *(struct FieldObj **)(entry + 0x28);
     obj_set_state((struct FieldObj *)obj, 0);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     obj_set_cell_coord((struct FieldObj *)obj, args[1], args[2]);
-    ((struct Flags8 *)&obj->unk214)->bit7 = 0;
-    obj->sub294->unk12.bits.mode = 0;
+    ((struct Flags8 *)&obj->flags.bytes.b214)->bit7 = 0;
+    ((struct SubObj *)obj->sprite)->unk12.bits.mode = 0;
     {
-        u32 bit = obj->sub294->unk11.bits.bit6;
+        u32 bit = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
         bit ^= args[3];
-        obj->sub294->unk11.bits.bit6 = bit;
+        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = bit;
     }
     return 1;
 }
@@ -188,17 +188,17 @@ u32 obj_reset_command(struct OwnerObj *owner, u32 unused, u32 *args)
  * set, bit 7 of unk214 otherwise), and returns the result of flags_vars_set_obj_state with block[2]. */
 u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block)
 {
-    struct Entity *obj;
+    struct FieldObj *obj;
     obj = *(owner->room->entries + block[0]);
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, block[3]);
     obj_set_cell_coord((struct FieldObj *)obj, block[1], 0);
     if (block[3] != 0)
-        ((struct Flags8 *)&obj->unk215)->bit0 = 0;
+        ((struct Flags8 *)&obj->flags.bytes.b215)->bit0 = 0;
     else
-        ((struct Flags8 *)&obj->unk214)->bit7 = 0;
+        ((struct Flags8 *)&obj->flags.bytes.b214)->bit7 = 0;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
-                                    (struct FlagRec *)obj->sub294, block[3], block[2]);
+                                    (struct FlagRec *)((struct SubObj *)obj->sprite), block[3], block[2]);
 }
 
 /* Script command: entry args[0] of the owner's object list is set to state 0 and synced; its placement
@@ -209,18 +209,18 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
     u32 index = args[0];
     u32 list_addr = (u32)owner->room;
     u32 slot_addr = index * 4 + list_addr;
-    struct Entity *entity = *(struct Entity **)(slot_addr + 0x28);
+    struct FieldObj *entity = *(struct FieldObj **)(slot_addr + 0x28);
     struct MethodEntry *method;
     obj_set_state((struct FieldObj *)entity, 0);
     obj_sync_sub_slot((struct FieldObj *)entity, 0);
-    method = (struct MethodEntry *)(entity->unk338 + 0x90);
+    method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x90);
     method->fn((u8 *)entity + method->offset, (u8)args[1]);
     obj_set_cell_coord((struct FieldObj *)entity, args[2], args[3]);
-    entity->sub294->unk12.bits.mode = 0;
+    ((struct SubObj *)entity->sprite)->unk12.bits.mode = 0;
     {
-        u32 bit6 = entity->sub294->unk11.bits.bit6;
+        u32 bit6 = ((struct SubObj *)entity->sprite)->unk11.bits.bit6;
         bit6 ^= args[4];
-        entity->sub294->unk11.bits.bit6 = bit6;
+        ((struct SubObj *)entity->sprite)->unk11.bits.bit6 = bit6;
     }
     return 1;
 }
@@ -230,7 +230,7 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
  * with args->unk4, sets its cell coordinate to args->unk8, then returns the flags_vars result. */
 u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryArgs *args)
 {
-    struct Entity *entity;
+    struct FieldObj *entity;
     u32 index = args->index;
     struct Room *room = owner->room;
 
@@ -239,17 +239,18 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
     obj_sync_sub_slot((struct FieldObj *)entity, 0);
     if (args->unk10 != 0)
     {
-        struct MethodEntry *method = (struct MethodEntry *)(entity->unk338 + 0x98);
+        struct MethodEntry *method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x98);
         method->fn((u8 *)entity + method->offset, args->unk4);
     }
     else
     {
-        struct MethodEntry *method = (struct MethodEntry *)(entity->unk338 + 0x90);
+        struct MethodEntry *method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x90);
         method->fn((u8 *)entity + method->offset, args->unk4);
     }
     obj_set_cell_coord((struct FieldObj *)entity, args->unk8, 0);
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)entity + 0x58),
-                                    (struct FlagRec *)entity->sub294, args->unk10, args->unkC);
+                                    (struct FlagRec *)((struct SubObj *)entity->sprite), args->unk10,
+                                    args->unkC);
 }
 
 /* Command handler: reads an entry index (u32) from the command block, then sets that entry's object state
@@ -318,18 +319,18 @@ u32 obj_sub_pair_command(struct OwnerObj *owner, void *unused, u32 *block)
 /* Reads a state command from the script block: block[0] and block[1] are the
  * cell coordinates (block[0] == 0xFF means the sub-object's default value,
  * unk21), and block[2] toggles bit6 of the sub-object's flags. Returns 1. */
-u32 obj_state_read_command(void *unused0, struct Entity *obj, void *unused2, u32 *block)
+u32 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
 {
     obj_set_state((struct FieldObj *)obj, 0);
     if (block[0] == 0xFF)
-        block[0] = obj->sub294->unk21;
+        block[0] = ((struct SubObj *)obj->sprite)->unk21;
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     obj_set_cell_coord((struct FieldObj *)obj, block[0], block[1]);
-    ((struct Flags8 *)&obj->unk214)->bit7 = 0;
+    ((struct Flags8 *)&obj->flags.bytes.b214)->bit7 = 0;
     {
-        u32 bit = obj->sub294->unk11.bits.bit6;
+        u32 bit = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
         bit ^= block[2];
-        obj->sub294->unk11.bits.bit6 = bit;
+        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = bit;
     }
     return 1;
 }
@@ -337,34 +338,34 @@ u32 obj_state_read_command(void *unused0, struct Entity *obj, void *unused2, u32
 /* Script command set-object-state. args: [0] cell (frame index), [1] flip, [2] wait. Puts the object on its
  * cell, syncs its sub-slot to the wait flag, clears the matching flag (bit 0 of unk215 when waiting, bit 7
  * of unk214 otherwise), and returns flags_vars_set_obj_state's result for the script. */
-u32 cmd_set_obj_state(struct OwnerObj *owner, struct Entity *obj, u8 *dst, u32 *args)
+u32 cmd_set_obj_state(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, u32 *args)
 {
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, args[2]);
     obj_set_cell_coord((struct FieldObj *)obj, args[0], 0);
     if (args[2] != 0)
-        ((struct Flags8 *)&obj->unk215)->bit0 = 0;
+        ((struct Flags8 *)&obj->flags.bytes.b215)->bit0 = 0;
     else
-        ((struct Flags8 *)&obj->unk214)->bit7 = 0;
+        ((struct Flags8 *)&obj->flags.bytes.b214)->bit7 = 0;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst,
-                                    (struct FlagRec *)obj->sub294, args[2], args[1]);
+                                    (struct FlagRec *)((struct SubObj *)obj->sprite), args[2], args[1]);
 }
 
 /* Script command place-object-toggle: sets the object to state 0 and saves its animation in sub-slot 0,
  * calls the object's method (table entry 0x90) with args[0] as a byte, puts the object on cell args[1]
  * with load flags args[2], and flips the sub-object's flip bit by args[3]. Returns 1. */
-u32 cmd_place_object_toggle(struct OwnerObj *owner, struct Entity *obj, u8 *dst, u32 *args)
+u32 cmd_place_object_toggle(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, u32 *args)
 {
     struct MethodEntry *method;
     obj_set_state((struct FieldObj *)obj, 0);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
-    method = (struct MethodEntry *)(obj->unk338 + 0x90);
+    method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
     method->fn((u8 *)obj + method->offset, *(u8 *)args);
     obj_set_cell_coord((struct FieldObj *)obj, args[1], args[2]);
     {
-        u32 flip = obj->sub294->unk11.bits.bit6;
+        u32 flip = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
         flip ^= args[3];
-        obj->sub294->unk11.bits.bit6 = flip;
+        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = flip;
     }
     return 1;
 }
@@ -414,16 +415,16 @@ u32 cmd_commit_or_activate(void *unused0, void *obj, void *unused2, u32 *kind)
 
 /* Script command: XORs the flip bit (bit 6 of byte 0x11) of an entity's sub-object with the next word.
  * The first word selects the entity: 0x3F is the current one, anything else an entry of the owner's list. */
-u32 cmd_toggle_flag(struct OwnerObj *owner, struct Entity *obj, void *unused, volatile u32 *block)
+u32 cmd_toggle_flag(struct OwnerObj *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
 {
     u32 index = *block;
     if (index != 0x3F)
         obj = *(owner->room->entries + index);
     ++block;
     {
-        u32 flip = obj->sub294->unk11.bits.bit6;
+        u32 flip = ((struct SubObj *)obj->sprite)->unk11.bits.bit6;
         flip ^= *block;
-        obj->sub294->unk11.bits.bit6 = flip;
+        ((struct SubObj *)obj->sprite)->unk11.bits.bit6 = flip;
     }
     return 1;
 }
@@ -629,15 +630,15 @@ u32 cmd_find_slot(u8 *owner, u8 *objRef, u32 *out, u32 *rec, u32 kindArg, u32 co
  * (cmd[0] == 0) or clears (cmd[0] == 1) bit 2 (0x4) of its u16 flags at 0xF8. Always returns 1. */
 u32 cmd_set_clear_flag4(u8 *owner, u32 unused, u32 *cmd)
 {
-    struct Entity *obj = ((struct Entity **)(*(u8 **)(owner + 0x14) + 0x28))[cmd[1]];
+    struct FieldObj *obj = ((struct FieldObj **)(*(u8 **)(owner + 0x14) + 0x28))[cmd[1]];
 
     switch (cmd[0])
     {
     case 0:
-        obj->unkF8 |= 4;
+        obj->ai.thread.flags |= 4;
         break;
     case 1:
-        obj->unkF8 &= ~4;
+        obj->ai.thread.flags &= ~4;
         break;
     }
     return 1;

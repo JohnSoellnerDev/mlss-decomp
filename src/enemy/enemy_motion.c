@@ -709,7 +709,7 @@ void load_record_fields(struct FieldObj *obj, s16 index)
     s16 mask;
     s16 i;
 
-    src = (u16 *)obj->ai.rec + index;
+    src = (u16 *)((struct Record *)obj->ai.rec) + index;
     mask = *src++;
     if (mask & 1)
     {
@@ -778,7 +778,7 @@ void load_record_fields_scaled(struct FieldObj *obj, s16 index)
     s16 flags;
     s16 i;
 
-    cursor = (u8 *)((u16 *)obj->ai.rec + index);
+    cursor = (u8 *)((u16 *)((struct Record *)obj->ai.rec) + index);
     flags = *(u16 *)cursor;
     cursor += 2;
     if (flags & 1)
@@ -826,7 +826,7 @@ void load_record_fields_scaled(struct FieldObj *obj, s16 index)
 void load_hit_box(struct FieldObj *obj, s16 index)
 {
     struct HitBox *hit = (struct HitBox *)((u8 *)obj + 0x100);
-    s16 *box = obj->ai.sensor + index;
+    s16 *box = ((s16 *)obj->ai.sensor) + index;
     s16 *entry = box;
     s16 *edge = box + 2;
     s32 v;
@@ -871,7 +871,7 @@ static inline u16 dec_u16(u16 c)
 
 void load_path_points(struct FieldObj *obj, s16 index)
 {
-    u8 *rec = (u8 *)(obj->ai.sensor + index);
+    u8 *rec = (u8 *)(((s16 *)obj->ai.sensor) + index);
     register u16 *src asm("r5") = (u16 *)(rec + 2);
     register s32 mode asm("r0") = rec[0];
     struct PathFlags130 *flags = (struct PathFlags130 *)&((struct EnemyPath *)obj)->flags;
@@ -911,7 +911,7 @@ void load_path_points(struct FieldObj *obj, s16 index)
 void load_part_offsets(struct FieldObj *obj, s16 index)
 {
     struct PartOffsets *parts = (struct PartOffsets *)((u8 *)obj + 0x100);
-    u16 *src = (u16 *)((u8 *)obj->ai.rec + index * 2);
+    u16 *src = (u16 *)((u8 *)((struct Record *)obj->ai.rec) + index * 2);
     s8 *bytes = (s8 *)(src + 4);
     s16 i;
 
@@ -1118,7 +1118,7 @@ fail:
  * the first halfword, the phase step (unk2F8) from the second. */
 void load_hop_entry(struct FieldObj *ent, s16 index)
 {
-    s16 *entry = (s16 *)ent->ai.rec + index;
+    s16 *entry = (s16 *)((struct Record *)ent->ai.rec) + index;
 
     ent->arcPos = entry[0];
     ent->arcStep = entry[1];
@@ -1127,7 +1127,7 @@ void load_hop_entry(struct FieldObj *ent, s16 index)
 /* Sets the enemy's timer (unk1D4) from entry index of the u16 table in its record. */
 void set_timer_from_table(struct FieldObj *ent, s16 index)
 {
-    ent->ai.timer = ((u16 *)ent->ai.rec)[index];
+    ent->ai.timer = ((u16 *)((struct Record *)ent->ai.rec))[index];
 }
 
 /* Sets the enemy's hit box (struct HitBox at +0x100) from the four signed bytes of its record at index * 2:
@@ -1135,7 +1135,7 @@ void set_timer_from_table(struct FieldObj *ent, s16 index)
 void load_hit_box_bytes(struct FieldObj *ent, s16 index)
 {
     struct HitBox *hit = (struct HitBox *)((u8 *)ent + 0x100);
-    s8 *edges = (s8 *)ent->ai.rec + index * 2;
+    s8 *edges = (s8 *)((struct Record *)ent->ai.rec) + index * 2;
 
     hit->hitLeft = (edges[0] << 4) + 8;
     edges++;
@@ -1150,7 +1150,7 @@ void load_hit_box_bytes(struct FieldObj *ent, s16 index)
 void load_hit_box_words(struct FieldObj *obj, s16 index)
 {
     struct HitBox *hit = (struct HitBox *)((u8 *)obj + 0x100);
-    s16 *entry = obj->ai.sensor + index;
+    s16 *entry = ((s16 *)obj->ai.sensor) + index;
     s32 tile = entry[0];
 
     hit->hitLeft = (tile << 4) + 8;
@@ -1167,7 +1167,7 @@ void load_hit_box_words(struct FieldObj *obj, s16 index)
 /* Copies the four wait times (unk128) from the enemy's record, starting at entry index. */
 void load_record_words_128(struct FieldObj *ent, s16 index)
 {
-    u16 *src = (u16 *)ent->ai.rec + index;
+    u16 *src = (u16 *)((struct Record *)ent->ai.rec) + index;
     s16 i;
 
     for (i = 0; i < 4; i++, src++)
@@ -1768,7 +1768,7 @@ void reset_record_fields(struct FieldObj *obj)
     u32 maskWord;
     u32 mask;
 
-    src = (u8 *)obj->ai.rec;
+    src = (u8 *)((struct Record *)obj->ai.rec);
     maskWord = *(u16 *)src;
     src += 2;
     maskWord <<= 16;
@@ -1840,7 +1840,7 @@ void obj_box_to_stack(s16 *box, struct FieldObj *obj, u16 flags, u16 index)
     if (flags & 1)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)&obj->ai.rec;
+        u8 *base = (u8 *)(struct Record **)&obj->ai.rec;
         u8 *entry = *(u8 **)(base + off) + index;
         box[0] = *entry++ << 4;
         box[3] = *entry++ << 4;
@@ -1850,7 +1850,7 @@ void obj_box_to_stack(s16 *box, struct FieldObj *obj, u16 flags, u16 index)
     else if (flags & 2)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)&obj->ai.rec;
+        u8 *base = (u8 *)(struct Record **)&obj->ai.rec;
         u16 *entry = (u16 *)(*(u8 **)(base + off) + index);
         box[0] = *entry++ << 4;
         box[3] = *entry++ << 4;
@@ -1860,7 +1860,7 @@ void obj_box_to_stack(s16 *box, struct FieldObj *obj, u16 flags, u16 index)
     else if (flags & 4)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)&obj->ai.rec;
+        u8 *base = (u8 *)(struct Record **)&obj->ai.rec;
         s8 *entry = *(s8 **)(base + off) + index;
         box[0] = *entry++ << 4;
         box[3] = *entry++ << 4;
@@ -1870,7 +1870,7 @@ void obj_box_to_stack(s16 *box, struct FieldObj *obj, u16 flags, u16 index)
     else if (flags & 8)
     {
         u32 off = sel * sizeof(void *);
-        u8 *base = (u8 *)&obj->ai.rec;
+        u8 *base = (u8 *)(struct Record **)&obj->ai.rec;
         s16 *entry = (s16 *)(*(u8 **)(base + off) + index);
         box[0] = *entry++ * 16;
         box[3] = *entry++ * 16;
@@ -2076,7 +2076,7 @@ enum ZoneHit
  */
 s8 zone_point_code(struct Room *obj, struct FieldObj *zone, s32 margin)
 {
-    s16 *p = zone->ai.sensor;
+    s16 *p = (s16 *)zone->ai.sensor;
     s16 box[8];
     s8 code = -1;
 
@@ -2341,7 +2341,7 @@ void start_move_to_3d(struct FieldObj *obj, s32 x, s32 y, s32 z, s32 speed, Byte
 
 s8 wander_to_edge(struct FieldObj *obj, u16 dist, s32 speed)
 {
-    s16 *p = obj->ai.sensor;
+    s16 *p = (s16 *)obj->ai.sensor;
     s32 x = obj->posX;
     s32 y = obj->posY;
     s32 step = dist << 8;
@@ -2423,7 +2423,7 @@ s8 wander_to_edge(struct FieldObj *obj, u16 dist, s32 speed)
  */
 s8 wander_diag(struct FieldObj *obj, u16 dist, s32 speed)
 {
-    s16 *box = obj->ai.sensor;
+    s16 *box = (s16 *)obj->ai.sensor;
     s32 cur_x = obj->posX;
     s32 cur_y = obj->posY;
     s32 reach = dist << 8;
@@ -3598,7 +3598,7 @@ void active_hit_state(struct Room *owner, struct FieldObj *ent, void **nextState
     {
         /* owner->entries[activeIdx[0]] */
         partner = *(owner->entries + activeIdx[0]);
-        rect = (s8 *)ent->ai.rec;
+        rect = (s8 *)((struct Record *)ent->ai.rec);
         /* hit box bytes in 1/16 px: x0, y0, z above, x1, y1, z below */
         box[0] = rect[0x1A] << 4;
         box[2] = rect[0x1B] << 4;
@@ -3949,7 +3949,7 @@ void box_hit_state_d4ed(struct Room *owner, struct FieldObj *obj)
     {
         if (find_active_entry(owner, &broIdx) != 0)
         {
-            tile = obj->ai.sensor;
+            tile = ((s16 *)obj->ai.sensor);
             bro = *(owner->entries + broIdx);
             out = bounds;
             coord = tile[0];
@@ -4087,7 +4087,7 @@ void timer_overlap_state(struct Room *owner, struct FieldObj *obj)
     {
         if (find_active_entry(owner, activeIdx) != 0)
         {
-            rect = (s8 *)obj->ai.rec;
+            rect = (s8 *)((struct Record *)obj->ai.rec);
             /* owner->entries[activeIdx[0]] */
             target = *(owner->entries + activeIdx[0]);
             /* hit box bytes in 1/16 px: x0, y0, z above, x1, y1, z below */
@@ -4204,7 +4204,7 @@ void timer_overlap_state_b(struct Room *owner, struct FieldObj *obj)
     {
         if (find_active_entry(owner, activeIdx) != 0)
         {
-            zone = obj->ai.sensor;
+            zone = ((s16 *)obj->ai.sensor);
             target = *(owner->entries + activeIdx[0]);
             /* zone tiles to tile centres in pixels: left, right, bottom, top */
             bp = box;
@@ -4219,7 +4219,7 @@ void timer_overlap_state_b(struct Room *owner, struct FieldObj *obj)
             if (point_in_box(bp, target, 0x7FFF, 0) != 0)
             {
                 /* hit box bytes: x0, y0, z above, x1, y1, z below */
-                rect = (s8 *)obj->ai.rec;
+                rect = (s8 *)((struct Record *)obj->ai.rec);
                 bp[0] = rect[0x18] << 4;
                 bp[2] = rect[0x19] << 4;
                 bp[4] = rect[0x1A] << 4;
@@ -4340,7 +4340,7 @@ void timer_overlap_state_c(struct Room *owner, struct FieldObj *obj)
             /* owner->entries[activeIdx[0]] */
             target = *(owner->entries + activeIdx[0]);
             /* hit box bytes in 1/16 px: x0, y0, z above, x1, y1, z below */
-            rect = (s8 *)obj->ai.rec;
+            rect = (s8 *)((struct Record *)obj->ai.rec);
             box[0] = rect[0x18] << 4;
             box[2] = rect[0x19] << 4;
             box[4] = rect[0x1A] << 4;
@@ -4569,7 +4569,7 @@ void seek_partner(void *ctx, struct FieldObj *obj)
         }
         partner = *(struct FieldObj **)(ctx + 0x28 + (loc.idx << 2)); /* ctx->party[loc.idx] */
         /* the zone: tile coordinates to pixel centres */
-        zone = obj->ai.sensor;
+        zone = ((s16 *)obj->ai.sensor);
         bounds = loc.box;
         bounds[0] = zone[4] * 0x10 + 8;
         bounds[3] = zone[5] * 0x10 + 8;
@@ -4580,7 +4580,7 @@ void seek_partner(void *ctx, struct FieldObj *obj)
             return;
         }
         /* the record's hit box, 6 signed bytes in tiles; [4] and [5] are its z extent */
-        rec = obj->ai.rec;
+        rec = ((struct Record *)obj->ai.rec);
         bounds[0] = ((s8 *)rec)[0x18] * 0x10;
         bounds[2] = ((s8 *)rec)[0x19] * 0x10;
         bounds[4] = ((s8 *)rec)[0x1A] * 0x10;
@@ -4623,7 +4623,7 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
         {
             partner = *(owner->entries + loc.idx);
             /* the zone: tile coordinates to pixel centres */
-            zone = ent->ai.sensor;
+            zone = ((s16 *)ent->ai.sensor);
             bounds = loc.box;
             bounds[0] = zone[4] * 0x10 + 8;
             bounds[3] = zone[5] * 0x10 + 8;
@@ -4632,7 +4632,7 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
             if (point_in_box(bounds, partner, 0x7FFF, 0) != 0)
             {
                 /* the record's hit box, 6 signed bytes in tiles; [4] and [5] are its z extent */
-                rec = ent->ai.rec;
+                rec = ((struct Record *)ent->ai.rec);
                 bounds[0] = ((s8 *)rec)[0x18] * 0x10;
                 bounds[2] = ((s8 *)rec)[0x19] * 0x10;
                 bounds[4] = ((s8 *)rec)[0x1A] * 0x10;
@@ -4791,7 +4791,7 @@ void random_branch_state(void *ctx, struct FieldObj *obj)
     {
         s32 roll = rand_below(0x64, mt19937_next());
 
-        if (roll < (u32)(s16)obj->ai.rec->speeds[0])
+        if (roll < (u32)(s16)((struct Record *)obj->ai.rec)->speeds[0])
         {
             load_record_words_128(obj, 0x1C);
             stateSlot[0] = obj_begin_glide;
@@ -4904,7 +4904,7 @@ found:
  * centre), the enemy switches to tile_step_probe and flags1D6 is set to bit 1 (bit 0 cleared). */
 void probe_zone_point(void *ctx, struct FieldObj *obj, EnemyFn *out)
 {
-    s16 *cells = obj->ai.sensor;
+    s16 *cells = (s16 *)obj->ai.sensor;
     struct ZoneLocals loc;
     struct FieldObj *partner;
     s16 *bounds;
@@ -5306,7 +5306,7 @@ void step_with_box_check(void *ctx, struct FieldObj *ent, EnemyFn *out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *moves = ent->ai.params.wander.speed;
-    struct Record *rec = ent->ai.rec;
+    struct Record *rec = (struct Record *)ent->ai.rec;
     struct FieldObj *partner;
     s16 box[8];
     u16 checkInterval;
@@ -5316,7 +5316,7 @@ void step_with_box_check(void *ctx, struct FieldObj *ent, EnemyFn *out)
     {
         if (find_partner_in_box(ctx, ent, (struct FieldObj **)&partner))
         {
-            if (((u16 *)ent->ai.sensor)[4] == 0)
+            if (((u16 *)((s16 *)ent->ai.sensor))[4] == 0)
             {
                 out[0] = load_record_state;
                 return;
@@ -5351,7 +5351,7 @@ void step_with_box_check(void *ctx, struct FieldObj *ent, EnemyFn *out)
  * sprite's flag before loading the record. */
 void load_record_state(u8 *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    struct Record *rec = ent->ai.rec;
+    struct Record *rec = (struct Record *)ent->ai.rec;
 
     ent->ai.index = rand_below(4, mt19937_next());
     ent->sprite->animSpeed = ((u8 *)rec)[ent->ai.index + 0x22];
@@ -5368,7 +5368,7 @@ void load_record_state(u8 *owner, struct FieldObj *ent, EnemyFn *out)
  * enemy_dash_to_owner_target after it. */
 void load_record_state_b(u8 *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    struct Record *rec = ent->ai.rec;
+    struct Record *rec = (struct Record *)ent->ai.rec;
 
     ent->sprite->animSpeed = ((u8 *)rec)[ent->ai.index + 0x22];
     ent->flags.bits.state = 1;
@@ -5387,7 +5387,7 @@ void load_record_state_b(u8 *owner, struct FieldObj *ent, EnemyFn *out)
 void aim_and_start_move(void *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)obj + 0x58);
-    u8 *rec = (u8 *)obj->ai.rec;
+    u8 *rec = (u8 *)((struct Record *)obj->ai.rec);
     s32 dx = obj->homeX - obj->posX;
     s32 dy = obj->homeY - obj->posY;
     u32 heading;
@@ -5442,8 +5442,8 @@ void aim_and_start_move(void *ctx, struct FieldObj *obj, EnemyFn *out)
  * enemy_hop_start_kick). */
 void init_state_from_box(void *ctx, struct FieldObj *obj)
 {
-    struct Record *rec = obj->ai.rec;
-    s16 *params = obj->ai.sensor;
+    struct Record *rec = (struct Record *)obj->ai.rec;
+    s16 *params = (s16 *)obj->ai.sensor;
     u8 *flags;
 
     flags = &obj->u.enemy.flags.bytes.b33E;
@@ -5472,7 +5472,7 @@ void init_state_from_box(void *ctx, struct FieldObj *obj)
    base drifts towards Record.unk24 * 16 px above posZ by Record.unk26 per frame. */
 void enemy_hop_state_runner(u8 *owner, struct FieldObj *ent)
 {
-    struct Record *rec = ent->ai.rec;
+    struct Record *rec = (struct Record *)ent->ai.rec;
     EnemyFn *subState = ent->ai.handler;
     EnemyFn current;
     u8 amplitude;
@@ -5570,7 +5570,7 @@ void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *pauses = ent->ai.params.wander.speed;
-    struct Record *rec = ent->ai.rec;
+    struct Record *rec = (struct Record *)ent->ai.rec;
     u16 *waitLeft = &ent->ai.timer;
     s32 left = *waitLeft;
     s32 next;
@@ -5611,7 +5611,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     u16 variant;
     u16 variant2;
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
-    struct Record *rec = ent->ai.rec;
+    struct Record *rec = (struct Record *)ent->ai.rec;
     u8 activeIdx;
     u32 partnerIdx;
     struct FieldObj *partner;
@@ -5742,7 +5742,7 @@ static inline struct FieldObj *enemy_target_partner(struct Room *owner)
 void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct Enemy58 *hop = (struct Enemy58 *)((u8 *)ent + 0x58);
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = (u8 *)((struct Record *)ent->ai.rec);
     struct FieldObj *partner;
     s32 (*div)(s32, s32);
     u16 speed;
@@ -6183,7 +6183,7 @@ void enemy_hop_prepare_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     u32 cell;
     s32 pick;
 
-    rec = (u8 *)ent->ai.rec;
+    rec = (u8 *)((struct Record *)ent->ai.rec);
     ent->flags.bits.state = 1;
     cell = gFrameAttrTable[((((u32)ent->flags.bytes.b216 << 28) >> 30) << 4) +
                            (((u32)ent->touch.bytes.b24 << 29) >> 29) + 8] +
@@ -6193,9 +6193,9 @@ void enemy_hop_prepare_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     sprite = ent->sprite;
     sprite->animSpeed = rec[ent->ai.index + 0x44];
     pick = rand_below(4, mt19937_next());
-    ent->ai.waitTimer = ((u8 *)ent->ai.rec)[pick + 0x48];
-    ent->moveStepZ = ent->ai.rec->unk4C;
-    ent->gravity = ent->ai.rec->unk54;
+    ent->ai.waitTimer = ((u8 *)((struct Record *)ent->ai.rec))[pick + 0x48];
+    ent->moveStepZ = ((struct Record *)ent->ai.rec)->unk4C;
+    ent->gravity = ((struct Record *)ent->ai.rec)->unk54;
     *out = enemy_hop_fall_then_next;
 }
 
@@ -6219,7 +6219,7 @@ void enemy_hop_fall_to_tile(struct Room *owner, struct FieldObj *ent, EnemyFn *o
         floorH = upperFloorH;
     }
     pick = rand_below(4, mt19937_next());
-    speed = ((u16 *)((u8 *)ent->ai.rec + 0x58))[pick];
+    speed = ((u16 *)((u8 *)((struct Record *)ent->ai.rec) + 0x58))[pick];
     start_move_to_3d(ent, ent->posX, ent->posY, floorH + 0x3000, speed, zero);
     ent->flags.bits.state = 4;
     cell = gFrameAttrTable[((((u32)ent->flags.bytes.b216 << 28) >> 30) << 4) +
@@ -6244,7 +6244,7 @@ void enemy_hop_return_home(u32 r0, struct FieldObj *ent, EnemyFn *out)
     u8 zero;
     u32 cell;
 
-    rec = (u8 *)ent->ai.rec;
+    rec = (u8 *)((struct Record *)ent->ai.rec);
     dx = ent->homeX - ent->posX;
     dy = ent->homeY - ent->posY;
     if ((dx | dy) != 0)
@@ -6284,7 +6284,7 @@ u8 enemy_partner_in_sensor(struct Room *owner, struct FieldObj *ent)
         return 0;
     }
     partner = *(owner->entries + partnerIndex);
-    if (((u16 *)ent->ai.sensor)[4] != 0)
+    if (((u16 *)((s16 *)ent->ai.sensor))[4] != 0)
     {
         obj_box_to_stack(sensorBox, ent, 0x12, 0);
         if (point_in_box(sensorBox, (struct FieldObj *)partner, 0x7FFF, 0) != 0)
@@ -6351,7 +6351,7 @@ check_floor:
 // height, and hands over to enemy_fall_step with movement mode 1.
 void enemy_hop_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = (u8 *)((struct Record *)ent->ai.rec);
     u8 activeIdx;
     struct FieldObj *partner;
     s32 (*divide)(s32, s32);
@@ -6390,7 +6390,7 @@ void enemy_group_sibling_setup(struct Room *owner, struct FieldObj *ent)
     s32 siblingOffset;
 
     ((struct Bit4 *)&ent->u.enemy.flags.bytes.b33E)->bit4 = 0;
-    sensor = ent->ai.sensor;
+    sensor = ((s16 *)ent->ai.sensor);
     selfIdx = ent->index;
     siblingOffset = (s8)((u8 *)sensor)[0xA];
     // owner->party[selfIdx + siblingOffset]
@@ -6437,7 +6437,7 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     u8 stillMoving;
     u16 vxBits;
 
-    sensor = ent->ai.sensor;
+    sensor = ((s16 *)ent->ai.sensor);
     nextX = ent->posX + ent->speedX;
     nextY = ent->posY + ent->speedY;
     if (ent->moveTime != 0)
@@ -6552,8 +6552,8 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
 {
     struct Enemy58 *wait = (struct Enemy58 *)((u8 *)ent + 0x58);
     u8 *timer_table = (u8 *)ent + 0x100;
-    u8 *rec = (u8 *)ent->ai.rec;
-    u16 *sensor = ent->ai.sensor;
+    u8 *rec = (u8 *)((struct Record *)ent->ai.rec);
+    u16 *sensor = (s16 *)ent->ai.sensor;
     s16 box[8];
     u8 probe;
     s32 nextX;
@@ -6640,7 +6640,7 @@ void enemy_start_approach(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     ((struct Bit2 *)&ent->flags.bytes.b20F)->bit2 = 1;
     ent->ai.index = rand_below(4, mt19937_next());
     choice = ent->ai.index;
-    rec = (u8 *)ent->ai.rec;
+    rec = (u8 *)((struct Record *)ent->ai.rec);
     // rec + 0x22: u16 rise heights[4], rec + 0x2A: u16 rise speeds[4].
     entry = (u8 *)((choice * 2) + (u32)rec);
     speed = *(u16 *)(entry + 0x2A);
@@ -6706,8 +6706,8 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, void **out
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
     u16 *table = ent->ai.params.wander.speed;
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
-    u8 *sensor = (u8 *)ent->ai.sensor;
+    struct EnemyRec *rec = (struct EnemyRec *)((struct Record *)ent->ai.rec);
+    u8 *sensor = (u8 *)((s16 *)ent->ai.sensor);
     u8 activeIdx;
     u32 index;
     struct FieldObj *partner;
@@ -6790,8 +6790,8 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, void **out
 void enemy_init_group_random(struct Room *owner, struct FieldObj *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
-    u8 *sensor = (u8 *)ent->ai.sensor;
+    struct EnemyRec *rec = (struct EnemyRec *)((struct Record *)ent->ai.rec);
+    u8 *sensor = (u8 *)((s16 *)ent->ai.sensor);
     u8 n;
     s32 pick;
     u16 waitTime;
@@ -6832,7 +6832,7 @@ void enemy_init_group_random(struct Room *owner, struct FieldObj *ent)
 void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
 {
     u8 *ai = (u8 *)ent + 0x58;
-    struct HoverRec *rec = (struct HoverRec *)ent->ai.rec;
+    struct HoverRec *rec = (struct HoverRec *)((struct Record *)ent->ai.rec);
     u8 idx;
     u8 bobAmp;
     s32 *landZ;
@@ -6881,7 +6881,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
                 *landZ = ent->posZ + targetHeight;
         }
     }
-    for (i = 1; i < ((u8 *)ent->ai.sensor)[0] + 1; i++)
+    for (i = 1; i < ((u8 *)((s16 *)ent->ai.sensor))[0] + 1; i++)
     {
         sibling = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[i];
         if (((struct Byte56 *)&sibling->ai.flags.byte)->bit5 != 0)
@@ -6922,7 +6922,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
  * enemy_switch_to_free_partner takes over. */
 void enemy_timer_then_cell(u8 *owner, struct FieldObj *ent, void **out)
 {
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
+    struct EnemyRec *rec = (struct EnemyRec *)((struct Record *)ent->ai.rec);
     u16 *timer = &ent->ai.waitTimer;
     s32 left = *timer - 1;
 
@@ -6991,8 +6991,8 @@ static inline u8 active_entry(struct Room *owner, u8 *idx)
 void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void **out)
 {
     struct Behavior *ai = (struct Behavior *)((u8 *)ent + 0x58);
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
-    u8 *sensor = (u8 *)ent->ai.sensor;
+    struct EnemyRec *rec = (struct EnemyRec *)((struct Record *)ent->ai.rec);
+    u8 *sensor = (u8 *)((s16 *)ent->ai.sensor);
     struct FieldObj *target;
     struct FieldObj *cand;
     s16 box[8];
@@ -7031,7 +7031,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
             return;
     }
     ai->timer = 0;
-    limit = ent->ai.sensor[0] + 1;
+    limit = ((s16 *)ent->ai.sensor)[0] + 1;
     for (k = 1; k < limit; k++)
     {
         cand = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[k];
@@ -7161,7 +7161,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
 void enemy_step_or_bump_update(struct Room *owner, struct FieldObj *ent)
 {
     struct FieldObj *bro = ((struct FieldObj **)((u8 *)owner + ent->index * 4 + 0x28))[ent->ai.timer];
-    u8 *sensor = (u8 *)ent->ai.sensor;
+    u8 *sensor = (u8 *)((s16 *)ent->ai.sensor);
     s16 box[8];
     s32 nextX = bro->posX + bro->speedX;
     s32 nextY = bro->posY + bro->speedY;
@@ -7199,8 +7199,8 @@ void enemy_step_or_bump_update(struct Room *owner, struct FieldObj *ent)
 void enemy_prepare_move_to_partner(struct Room *owner, struct FieldObj *ent, void **state)
 {
     u8 *aiState = (u8 *)ent + 0x58;
-    struct EnemyRec *rec = (struct EnemyRec *)ent->ai.rec;
-    u8 *sensor = (u8 *)ent->ai.sensor;
+    struct EnemyRec *rec = (struct EnemyRec *)((struct Record *)ent->ai.rec);
+    u8 *sensor = (u8 *)((s16 *)ent->ai.sensor);
     u8 idx;
     struct FieldObj *partner;
     s16 box[8];
