@@ -15,534 +15,250 @@
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "globals.h"
+#include "hero/dodge_moves.h"
 #include "hero/hero_moves.h"
 
 /* Not used, like float_jump_mario_rise */
 void shell_float_mario_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (gSys.keys[1].held & A_BUTTON)
-    {
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
-    }
-    else
-    {
-        self->dhStep = -0x7A;
-    }
-    if (self->dh <= 0)
-    {
-        ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
-        self->touchFlags.bits.contact = CONTACT_JUMP;
-        self->state = shell_float_mario_fall;
-    }
+    FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
+    if (self->dh > 0)
+        return;
+    ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
+    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->state = shell_float_mario_fall;
 }
 
 void shell_float_mario_fall(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (gSys.keys[1].held & A_BUTTON)
-    {
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
-    }
-    else
-    {
-        self->dhStep = -0x7A;
-    }
+    FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
     if (self->posZ <= self->part->homeZ)
     {
         self->touchFlags.bits.contact = CONTACT_BODY;
         self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
+        ACTOR_PLAY(self, HERO_LAND, SPRITE_MARIO);
         self->state = shell_float_mario_land;
     }
 }
 
 void shell_float_luigi_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (gSys.keys[1].held & B_BUTTON)
-    {
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
-    }
-    else
-    {
-        self->dhStep = -0x7A;
-    }
-    if (self->dh <= 0)
-    {
-        ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
-        self->touchFlags.bits.contact = CONTACT_JUMP;
-        self->state = shell_float_luigi_fall;
-    }
+    FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
+    if (self->dh > 0)
+        return;
+    ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
+    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->state = shell_float_luigi_fall;
 }
 
 void shell_float_luigi_fall(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (gSys.keys[1].held & B_BUTTON)
-    {
-        self->dhStep = self->dhStep + ((-0x7A - self->dhStep) * 10) / 256;
-    }
-    else
-    {
-        self->dhStep = -0x7A;
-    }
+    FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
     if (self->posZ <= self->part->homeZ)
     {
         self->touchFlags.bits.contact = CONTACT_BODY;
         self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
+        ACTOR_PLAY(self, HERO_LAND, SPRITE_LUIGI);
         self->state = shell_float_luigi_land;
     }
 }
 
 void shell_float_luigi_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_LUIGI, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_LUIGI);
 }
 
 void shell_float_mario_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_MARIO, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_MARIO);
 }
 
 s32 shell_jump_start(struct Actor *self)
 {
-    if (self->part->id == PART_ID_MARIO)
-    {
-        shell_jump_mario_start(self);
-    }
-    else if (self->part->id == PART_ID_LUIGI)
-    {
-        shell_jump_luigi_start(self);
-    }
-    self->handler68 = actor_end_attack;
+    DODGE_JUMP_BY(self, shell_jump_mario_start, shell_jump_luigi_start);
     return 1;
 }
 
 s32 shell_jump_luigi_start(struct Actor *self)
 {
-    struct BroStats *stats;
-
-    self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
-    self->part->damageScale = stats->jumpScale;
+    DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     self->state = shell_jump_luigi_take_off;
     return 1;
 }
 
 s32 shell_jump_mario_start(struct Actor *self)
 {
-    struct BroStats *stats;
-
-    self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
-    self->part->damageScale = stats->jumpScale;
+    DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     self->state = shell_jump_mario_take_off;
     return 1;
 }
 
 void shell_jump_luigi_take_off(struct Actor *self)
 {
-    play_sound(0x2B, -1);
-    self->dh = jump_speed(28 << 8, 0x48);
-    self->dhStep = -0x48;
-    ACTOR_PLAY_ONCE(self, HERO_JUMP, SPRITE_LUIGI);
-    self->state = shell_jump_luigi_rise;
+    DODGE_TAKE_OFF_TO(self, 28, 0x48, SPRITE_LUIGI, shell_jump_luigi_rise);
 }
 
 void shell_jump_mario_take_off(struct Actor *self)
 {
-    play_sound(0x2B, -1);
-    self->dh = jump_speed(28 << 8, 0x58);
-    self->dhStep = -0x58;
-    ACTOR_PLAY_ONCE(self, HERO_JUMP, SPRITE_MARIO);
-    self->state = shell_jump_mario_rise;
+    DODGE_TAKE_OFF_TO(self, 28, 0x58, SPRITE_MARIO, shell_jump_mario_rise);
 }
 
 void shell_jump_luigi_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->dh <= 0)
-    {
-        self->state = shell_jump_luigi_fall;
-        if (!dodge_jump_try_float(self))
-        {
-            ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
-            self->touchFlags.bits.contact = CONTACT_JUMP;
-        }
-    }
+    DODGE_RISE(self, SPRITE_LUIGI, shell_jump_luigi_fall);
 }
 
 void shell_jump_mario_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->dh <= 0)
-    {
-        self->state = shell_jump_mario_fall;
-        if (!dodge_jump_try_float(self))
-        {
-            ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
-            self->touchFlags.bits.contact = CONTACT_JUMP;
-        }
-    }
+    DODGE_RISE(self, SPRITE_MARIO, shell_jump_mario_fall);
 }
 
 void shell_jump_luigi_fall(struct Actor *self)
 {
-    s32 height;
-
-    self->dh += self->dhStep;
-    height = self->baseZ + self->dh;
-    self->posZ = height;
-    if (height <= self->part->homeZ)
-    {
-        self->touchFlags.bits.contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
-        self->state = shell_jump_luigi_land;
-    }
+    DODGE_FALL(self, ACTOR_PLAY, SPRITE_LUIGI, shell_jump_luigi_land);
 }
 
 void shell_jump_mario_fall(struct Actor *self)
 {
-    s32 height;
-
-    self->dh += self->dhStep;
-    height = self->baseZ + self->dh;
-    self->posZ = height;
-    if (height <= self->part->homeZ)
-    {
-        self->touchFlags.bits.contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
-        self->state = shell_jump_mario_land;
-    }
+    DODGE_FALL(self, ACTOR_PLAY, SPRITE_MARIO, shell_jump_mario_land);
 }
 
 void shell_jump_luigi_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_LUIGI, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_LUIGI);
 }
 
 void shell_jump_mario_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_MARIO, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_MARIO);
 }
 
 s32 shell_heavy_start(struct Actor *self)
 {
-    if (self->part->id == PART_ID_MARIO)
-    {
-        shell_heavy_mario_start(self);
-    }
-    else if (self->part->id == PART_ID_LUIGI)
-    {
-        shell_heavy_luigi_start(self);
-    }
-    self->handler68 = actor_end_attack;
+    DODGE_JUMP_BY(self, shell_heavy_mario_start, shell_heavy_luigi_start);
     return 1;
 }
 
 u32 shell_heavy_luigi_start(struct Actor *self)
 {
-    struct BroStats *stats;
-
-    self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
-    self->part->damageScale = stats->jumpScale;
+    DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     self->state = shell_heavy_luigi_take_off;
     return 1;
 }
 
 u32 shell_heavy_mario_start(struct Actor *self)
 {
-    struct BroStats *stats;
-
-    self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
-    self->part->damageScale = stats->jumpScale;
+    DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     self->state = shell_heavy_mario_take_off;
     return 1;
 }
 
 void shell_heavy_luigi_take_off(struct Actor *self)
 {
-    play_sound(0x2B, -1);
-    self->dh = jump_speed(28 << 8, 0xAC);
-    self->dhStep = -0xAC;
-    ACTOR_PLAY_ONCE(self, HERO_JUMP, SPRITE_LUIGI);
-    self->state = shell_heavy_luigi_rise;
+    DODGE_TAKE_OFF_TO(self, 28, 0xAC, SPRITE_LUIGI, shell_heavy_luigi_rise);
 }
 
 void shell_heavy_mario_take_off(struct Actor *self)
 {
-    play_sound(0x2B, -1);
-    self->dh = jump_speed(28 << 8, 0xBC);
-    self->dhStep = -0xBC;
-    ACTOR_PLAY_ONCE(self, HERO_JUMP, SPRITE_MARIO);
-    self->state = shell_heavy_mario_rise;
+    DODGE_TAKE_OFF_TO(self, 28, 0xBC, SPRITE_MARIO, shell_heavy_mario_rise);
 }
 
 void shell_heavy_luigi_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->dh <= 0)
-    {
-        self->state = shell_heavy_luigi_fall;
-        if (dodge_jump_try_float(self) == 0)
-        {
-            ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
-            self->touchFlags.bits.contact = CONTACT_JUMP;
-        }
-    }
+    DODGE_RISE(self, SPRITE_LUIGI, shell_heavy_luigi_fall);
 }
 
 void shell_heavy_mario_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->dh <= 0)
-    {
-        self->state = shell_heavy_mario_fall;
-        if (dodge_jump_try_float(self) == 0)
-        {
-            ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
-            self->touchFlags.bits.contact = CONTACT_JUMP;
-        }
-    }
+    DODGE_RISE(self, SPRITE_MARIO, shell_heavy_mario_fall);
 }
 
 void shell_heavy_luigi_fall(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
-    {
-        self->touchFlags.bits.contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
-        self->state = shell_heavy_luigi_land;
-    }
+    DODGE_FALL(self, ACTOR_PLAY, SPRITE_LUIGI, shell_heavy_luigi_land);
 }
 
 void shell_heavy_mario_fall(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
-    {
-        self->touchFlags.bits.contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
-        self->state = shell_heavy_mario_land;
-    }
+    DODGE_FALL(self, ACTOR_PLAY, SPRITE_MARIO, shell_heavy_mario_land);
 }
 
 void shell_heavy_luigi_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_LUIGI, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_LUIGI);
 }
 
 void shell_heavy_mario_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_MARIO, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_MARIO);
 }
 
 u32 shell_light_start(struct Actor *self)
 {
-    s16 slot;
-
-    slot = self->part->id;
-    if (slot == PART_ID_MARIO)
-    {
-        shell_light_mario_start(self);
-    }
-    else if (slot == PART_ID_LUIGI)
-    {
-        shell_light_luigi_start(self);
-    }
-    self->handler68 = actor_end_attack;
+    DODGE_JUMP_BY(self, shell_light_mario_start, shell_light_luigi_start);
     return 1;
 }
 
 u32 shell_light_luigi_start(struct Actor *self)
 {
-    struct BroStats *stats;
-
-    self->attack = gLuigiSoloAttacks;
-    stats = &gParty->bros[PARTY_LUIGI];
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
-    self->part->damageScale = stats->jumpScale;
-    sprite_set_action(self, HERO_WIND_UP, SPRITE_LUIGI, 0);
-    self->sprite->animSpeed = 0x60;
-    self->work.swing.wait = 1;
-    self->state = shell_light_luigi_wind_up;
+    DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
+    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 0x60, 1, shell_light_luigi_wind_up);
     return 1;
 }
 
 u32 shell_light_mario_start(struct Actor *self)
 {
-    struct BroStats *stats;
-
-    self->attack = gMarioSoloAttacks;
-    stats = &gParty->bros[PARTY_MARIO];
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
-    self->part->damageScale = stats->jumpScale;
-    sprite_set_action(self, HERO_WIND_UP, SPRITE_MARIO, 0);
-    self->sprite->animSpeed = 0x60;
-    self->work.swing.wait = 1;
-    self->state = shell_light_mario_wind_up;
+    DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
+    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 0x60, 1, shell_light_mario_wind_up);
     return 1;
 }
 
 void shell_light_luigi_wind_up(struct Actor *self)
 {
-    if (--self->work.swing.wait <= 0)
-    {
-        self->sprite->animSpeed = 0x10;
-        shell_light_luigi_take_off(self);
-    }
+    DODGE_WIND_UP(self, shell_light_luigi_take_off);
 }
 
 void shell_light_mario_wind_up(struct Actor *self)
 {
-    if (--self->work.swing.wait <= 0)
-    {
-        self->sprite->animSpeed = 0x10;
-        shell_light_mario_take_off(self);
-    }
+    DODGE_WIND_UP(self, shell_light_mario_take_off);
 }
 
 void shell_light_luigi_take_off(struct Actor *self)
 {
-    play_sound(0x2B, -1);
-    self->dh = jump_speed(28 << 8, 0x2B);
-    self->dhStep = -0x2B;
-    ACTOR_PLAY_ONCE(self, HERO_JUMP, SPRITE_LUIGI);
-    self->state = shell_light_luigi_rise;
+    DODGE_TAKE_OFF_TO(self, 28, 0x2B, SPRITE_LUIGI, shell_light_luigi_rise);
 }
 
 void shell_light_mario_take_off(struct Actor *self)
 {
-    play_sound(0x2B, -1);
-    self->dh = jump_speed(28 << 8, 0x2F);
-    self->dhStep = -0x2F;
-    ACTOR_PLAY_ONCE(self, HERO_JUMP, SPRITE_MARIO);
-    self->state = shell_light_mario_rise;
+    DODGE_TAKE_OFF_TO(self, 28, 0x2F, SPRITE_MARIO, shell_light_mario_rise);
 }
 
 void shell_light_luigi_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->dh <= 0)
-    {
-        self->state = shell_light_luigi_fall;
-        if (dodge_jump_try_float(self) == 0)
-        {
-            ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
-            self->touchFlags.bits.contact = CONTACT_JUMP;
-        }
-    }
+    DODGE_RISE(self, SPRITE_LUIGI, shell_light_luigi_fall);
 }
 
 void shell_light_mario_rise(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->dh <= 0)
-    {
-        self->state = shell_light_mario_fall;
-        if (dodge_jump_try_float(self) == 0)
-        {
-            ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
-            self->touchFlags.bits.contact = CONTACT_JUMP;
-        }
-    }
+    DODGE_RISE(self, SPRITE_MARIO, shell_light_mario_fall);
 }
 
 void shell_light_luigi_fall(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
-    {
-        self->touchFlags.bits.contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_LUIGI, 0);
-        self->state = shell_light_luigi_land;
-    }
+    DODGE_FALL(self, ACTOR_PLAY, SPRITE_LUIGI, shell_light_luigi_land);
 }
 
 void shell_light_mario_fall(struct Actor *self)
 {
-    self->dh += self->dhStep;
-    self->posZ = self->baseZ + self->dh;
-    if (self->posZ <= self->part->homeZ)
-    {
-        self->touchFlags.bits.contact = CONTACT_BODY;
-        self->posZ = self->part->homeZ;
-        sprite_set_action(self, HERO_LAND, SPRITE_MARIO, 0);
-        self->state = shell_light_mario_land;
-    }
+    DODGE_FALL(self, ACTOR_PLAY, SPRITE_MARIO, shell_light_mario_land);
 }
 
 void shell_light_luigi_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_LUIGI, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_LUIGI);
 }
 
 void shell_light_mario_land(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(self, HERO_STAND, SPRITE_MARIO, 0);
-        self->state = NULL;
-    }
+    DODGE_LAND(self, SPRITE_MARIO);
 }

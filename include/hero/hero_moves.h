@@ -13,7 +13,10 @@
 /* The last steps of a hero's action. They are macros because the compiler orders the arguments of the calls
  * differently in inline functions. */
 
-/* Starts an action of a picture: once, holding the last frame, or over and over */
+/* Starts an action of a picture (0: the picture stays): as the picture says, from a frame on, once holding the
+ * last frame, or over and over */
+#define ACTOR_PLAY(actor, action, picture) sprite_set_action(actor, action, picture, 0)
+#define ACTOR_PLAY_FROM(actor, action, picture, frame) sprite_set_action(actor, action, picture, frame)
 #define ACTOR_PLAY_ONCE(actor, action, picture)            \
     {                                                      \
         sprite_set_action(actor, action, picture, 0);      \
