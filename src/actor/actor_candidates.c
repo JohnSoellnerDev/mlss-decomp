@@ -202,7 +202,7 @@ static inline void set_step_toward(s16 *stepX, s16 *stepY, s16 *stepZ, s32 dx, s
     else
     {
         /* gMathRoutines starts with the integer square root */
-        len = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + dh * dh);
+        len = SQRT(dx * dx + dy * dy + dh * dh);
         *stepX = DIV(speed * dx, len);
         *stepY = DIV(speed * dy, len);
         *stepZ = DIV(speed * dh, len);
@@ -2360,7 +2360,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         child->u.dx = obj->work.args.delay;
         dx = child->u.dx;
         v1 = dx + (len << 3);
-        child->dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-dx * dx + v1 / 2, v1);
+        child->dy = DIV(-dx * dx + v1 / 2, v1);
         set_slot_value(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;

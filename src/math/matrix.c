@@ -433,7 +433,7 @@ void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *con
         nx = e1y * e2z - e1z * e2y;
         ny = e1z * e2x - e1x * e2z;
         nz = e1x * e2y - e1y * e2x;
-        len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(nx * nx + ny * ny + nz * nz);
+        len = SQRT(nx * nx + ny * ny + nz * nz);
         nx /= len;
         ny /= len;
         nz /= len;
@@ -524,7 +524,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
         memcpy(&t.v.ret, &t.v.ret, sizeof t.v.ret);
         vec3_assign(&p, &t.v.ret);
         vec3_set_class(&t.v.ret);
-        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, p.z);
+        scale = DIV(400, p.z);
         node->vertices[i].screenX = p.x * scale + 120;
         node->vertices[i].screenY = 80 - p.y * scale;
     }
@@ -1105,19 +1105,18 @@ struct Vec3 *vec3_xform_inplace(struct Vec3 *point, struct Mat4 *matrix)
 /* Scales v to unit length in Q8 (length 0x100): v = v * (0x10000 / |v|) / 0x100. */
 void vec3_normalize_q24(struct Vec3 *v)
 {
-    s32 invLength = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        0x10000, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z));
+    s32 invLength = DIV(0x10000, SQRT(v->x * v->x + v->y * v->y + v->z * v->z));
 
-    v->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->x * invLength, 0x100);
-    v->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->y * invLength, 0x100);
-    v->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->z * invLength, 0x100);
+    v->x = DIV(v->x * invLength, 0x100);
+    v->y = DIV(v->y * invLength, 0x100);
+    v->z = DIV(v->z * invLength, 0x100);
 }
 
 /* Length of a fixed-point 3D vector: the square root (from the game's math routine table) of x*x + y*y +
  * z*z. */
 s32 vec3_length(struct Vec3 *v)
 {
-    return MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v->x * v->x + v->y * v->y + v->z * v->z);
+    return SQRT(v->x * v->x + v->y * v->y + v->z * v->z);
 }
 
 static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
@@ -1168,9 +1167,9 @@ void vec3_zero(struct Vec3 *v)
 /* Scales each component of v by the Q8 factor scale (0x100 = 1.0), in place. */
 struct Vec3 *vec3_scale_q8(struct Vec3 *v, s32 scale)
 {
-    v->x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->x * scale, 0x100);
-    v->y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->y * scale, 0x100);
-    v->z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(v->z * scale, 0x100);
+    v->x = DIV(v->x * scale, 0x100);
+    v->y = DIV(v->y * scale, 0x100);
+    v->z = DIV(v->z * scale, 0x100);
     return v;
 }
 

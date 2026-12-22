@@ -240,7 +240,7 @@ void cam_build_line_table(struct CamObj *cam, struct Vec2 *pos)
         else
         {
             s32 dy = i - cy;
-            s32 halfWidth = ((s32 (*)(s32))gMathRoutines)(r * r - dy * dy);
+            s32 halfWidth = SQRT(r * r - dy * dy);
             lines[i].unk0 = 0x80 - cx;
             lines[i].unk2 = halfWidth - i;
         }
@@ -308,7 +308,7 @@ s32 cam_target_within_range(struct CamObj *cam, struct Vec2 *target, struct Vec2
     originY = origin->y + cam->offset.y;
     dx = target->x - originX;
     dy = target->y - originY;
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    dist = SQRT(dx * dx + dy * dy);
     factor = &cam->radius;
     radius = cam->scale / 0x100 * *factor;
     reach = (radius << 1) + radius;
@@ -2388,7 +2388,7 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, str
             obj->sprite->scaleY = 0x100;
             dx = gHblankFxState->heroA->pos.x - obj->pos.x;
             dy = gHblankFxState->heroA->pos.y - (obj->pos.y + heightOffset);
-            dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+            dist = USQRT(dx * dx + dy * dy);
             dy = (dy << 7) / dist;
             dx = (dx << 7) / dist;
             obj->speedX = dx;
@@ -2949,7 +2949,7 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
     banner->accel = 30;
     banner->x = -0x2000;
     banner->y = 0x3C00;
-    banner->speed = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(banner->accel * 0xF000);
+    banner->speed = SQRT(banner->accel * 0xF000);
     banner->unk44 = 0;
     i = 0;
     none = -1;

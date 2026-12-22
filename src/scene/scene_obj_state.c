@@ -227,7 +227,7 @@ void clear_bd4_bit6(struct BdObj *obj)
     gSys.cpuCopy = 0;
     if (obj->unk6 == 6)
     {
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x0600C000, 0x20);
+        MEM_FILL(0, (void *)0x0600C000, 0x20);
         gBg0CntShadow = 0x1508;
     }
 }
@@ -480,7 +480,7 @@ void init_obj_slots(struct Room *obj)
 {
     s32 slot;
 
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->slots, sizeof obj->slots);
+    MEM_FILL(0, obj->slots, sizeof obj->slots);
     for (slot = 0; slot < 2; slot++)
     {
         obj->slots[slot].actionSet = 0;

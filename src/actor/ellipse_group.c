@@ -401,7 +401,7 @@ void place_chain_nodes(struct Actor *body)
     dx = other->posX - owner->posX;
     dy = other->posY - owner->posY;
     dz = other->posZ - (owner->posZ + 0x2000);
-    len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
+    len = SQRT((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 0x24)
         len = 0x24;
     ofsX = DIV(dx * 36 * progress, len);
@@ -422,7 +422,7 @@ void place_chain_nodes(struct Actor *body)
     dx = other->posX - owner->posX;
     dy = other->posY - owner->posY;
     dz = other->posZ - (owner->posZ + 0x2000);
-    len = ((s32 (*)(s32))gMathRoutines)((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
+    len = SQRT((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16;
     if (len < 0x24)
         len = 0x24;
     ofsX = DIV(dx * 36 * progress, len);
@@ -558,7 +558,7 @@ void start_script_step(struct Actor *body)
     body->dy = (s8)gEllipseStepScript[pos];
     body->work.script.pos = pos + 1;
     /* gMathRoutines + 0 is the square root */
-    body->dh = ((s32 (*)(s32))gMathRoutines)(0x4C4) / 2;
+    body->dh = SQRT(0x4C4) / 2;
     if (body->dy < 0)
     {
         angle = body->targetX / 0x100;

@@ -225,7 +225,7 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, EnemyFn 
             dir = -1;
         }
         facing = divide(dir, 2);
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2) != facing)
+        if (DIV(ent->dir, 2) != facing)
         {
             obj_set_cell_coord(ent, facing + 4, 0);
         }
@@ -382,7 +382,7 @@ void enemy_turn_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
         dir8 = -1;
     }
     facing = divide(dir8, 2);
-    if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2) != facing)
+    if (DIV(ent->dir, 2) != facing)
     {
         obj_set_cell_coord(ent, facing, 0);
     }
@@ -716,7 +716,7 @@ void enemy_collide_then_idle(struct Room *owner, struct FieldObj *ent, EnemyFn *
     partner = *(owner->entries + partnerIdx);
     collide_react(owner, ent, partner, kick, speed, (s8)offX, (s8)offY, 0x22, 0);
     // facing (Facing3.dir at 0x24) / 2
-    cell = ((s32 (*)(s32, s32))(gMathRoutines + (iwram_div - iwram_sqrt)))(ent->dir, 2);
+    cell = DIV(ent->dir, 2);
     obj_set_cell_coord(ent, cell + (s8)cellOffset, 0);
     *out = enemy_idle_handler;
 }
@@ -761,7 +761,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *state
         if (--home->waitTimer == 0)
         {
             ent->state = 2;
-            cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2);
+            cell = DIV(ent->dir, 2);
             obj_set_cell_coord(ent, cell, 0);
             home->homeZOffset = *(u16 *)(rec + 0x3A);
             home->bit4 = 0;
@@ -779,7 +779,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *state
         (u8)rand_below(100, mt19937_next()) < *(u16 *)(rec + 0x22))
     {
         ent->state = 2;
-        cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2);
+        cell = DIV(ent->dir, 2);
         obj_set_cell_coord(ent, cell + 4, 0);
         home->bit4 = 1;
         *state_out = enemy_begin_motion;
@@ -826,7 +826,7 @@ void enemy_engage_setup(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     facing = facing_towards(ent, partner);
     face = (struct Facing3 *)&FIELD_OBJ_BYTE(ent, 0x24);
     face->dir = facing;
-    cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(face->dir, 2);
+    cell = DIV(face->dir, 2);
     obj_set_cell_coord(ent, cell, 0);
     {
         u8 wait = rec[home->index + 0x3C];
@@ -874,7 +874,7 @@ void enemy_charge_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *out
         facing = facing_towards(ent, partner);
         face = (struct Facing3 *)&FIELD_OBJ_BYTE(ent, 0x24);
         face->dir = facing;
-        cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(face->dir, 2);
+        cell = DIV(face->dir, 2);
         obj_set_cell_coord(ent, cell, 0);
         speed = *(u16 *)(rec + home->index * 2 + 0x44);
         start_move_to(ent, partner->posX + partner->speedX * 20, partner->posY + partner->speedY * 20, speed,
@@ -1944,7 +1944,7 @@ void enemy_start_move(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     ent->state = 3;
     ent->sprite->flags.bits.mode = 0;
     ent->sprite->animSpeed = table[side + WANDER_ANIM_SPEED];
-    cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2);
+    cell = DIV(ent->dir, 2);
     obj_set_cell_coord(ent, cell, 0);
     ai->index = side;
     *state_out = enemy_walk;
@@ -2045,7 +2045,7 @@ void enemy_wait_timer(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
         }
         /* broIdx's slot is reused for the new facing */
         *facing = div(dir, 2);
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2) != broIdx)
+        if (DIV(ent->dir, 2) != broIdx)
         {
             obj_set_cell_coord(ent, broIdx, ent->sprite->frame);
         }
@@ -2780,15 +2780,15 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, EnemyFn *state
         {
             if (collide_react(owner, ent, partner, speed, kind, ((s8 *)table)[0x40], ((s8 *)table)[0x41],
                               0x22, 0) == -1)
-                collide_react(owner, ent, partner, (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed, 2),
-                              kind, ((s8 *)table)[0x40], ((s8 *)table)[0x41], 0x22, 0);
+                collide_react(owner, ent, partner, (u16)DIV(speed, 2), kind, ((s8 *)table)[0x40],
+                              ((s8 *)table)[0x41], 0x22, 0);
         }
         else
         {
             if (collide_wander_diag(owner, ent, partner, speed, kind, ((u8 *)table)[0x40],
                                     ((u8 *)table)[0x41], 0x22, 0) == -1)
-                collide_wander_diag(owner, ent, partner, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed, 2),
-                                    kind, ((u8 *)table)[0x40], ((u8 *)table)[0x41], 0x22, 0);
+                collide_wander_diag(owner, ent, partner, DIV(speed, 2), kind, ((u8 *)table)[0x40],
+                                    ((u8 *)table)[0x41], 0x22, 0);
         }
     }
     break;
@@ -2798,7 +2798,7 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, EnemyFn *state
         break;
     }
     ent->state = 4;
-    obj_set_cell_coord(ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2), 0);
+    obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
     ent->sprite->animSpeed = table[ai->index + WANDER_ANIM_SPEED];
     *state_out = enemy_wait_sense;
 }
@@ -2897,12 +2897,11 @@ void enemy_chase_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *st
         partner = *(owner->entries + memberIdx);
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
-        dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 0x10);
-        dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 0x10);
-        dist = MATH_ROUTINE(s32 (*)(s32, s32),
-                            iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x10);
-        ent->speedX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 4, dist) / 2;
-        ent->speedY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 4, dist) / 2;
+        dx = DIV(dx, 0x10);
+        dy = DIV(dy, 0x10);
+        dist = DIV(SQRT(dx * dx + dy * dy), 0x10);
+        ent->speedX = DIV(dx << 4, dist) / 2;
+        ent->speedY = DIV(dy << 4, dist) / 2;
         ent->posX += ent->speedX;
         ent->posY += ent->speedY;
         {
@@ -2925,7 +2924,7 @@ void enemy_chase_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *st
         ent->heading = (toX | toY) ? (angle_of_vector16(toX, toY) + 0x10) >> 8 : 0xff;
         prevAnim = ent->sprite->anim;
         ent->sprite->oam.bits.flipX = 0;
-        quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
+        quadrant = UDIV(ent->dir, 2);
         switch (quadrant)
         {
         case 0:
@@ -2960,7 +2959,7 @@ void enemy_face_idle(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     s32 quadrant;
 
     ent->state = 4;
-    quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
+    quadrant = UDIV(ent->dir, 2);
     switch (quadrant)
     {
     case 0:
@@ -3029,7 +3028,7 @@ void enemy_face_companion(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     }
     ent->dir = facing;
     ent->sprite->oam.bits.flipX = 0;
-    quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
+    quadrant = UDIV(ent->dir, 2);
     switch (quadrant)
     {
     case 0:
@@ -3108,7 +3107,7 @@ void enemy_start_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
 
     ai = &ent->ai;
     ent->sprite->oam.bits.flipX = 0; /* not mirrored */
-    quadrant = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
+    quadrant = UDIV(ent->dir, 2);
     switch (quadrant)
     {
     case 0:
@@ -3146,9 +3145,7 @@ void enemy_wait_count(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     if (ent->ai.waitTimer == 0)
     {
         ent->state = 4;
-        obj_set_cell_coord(
-            ent, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 29, 2),
-            0);
+        obj_set_cell_coord(ent, UDIV(((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 29, 2), 0);
         obj_box_to_stack(box, ent, 0x22, 0);
         ent->ai.waitTimer = rec[ent->ai.index + 0x40];
         if (point_in_box(box, ent, 0x7FFF, 0))
@@ -3455,7 +3452,7 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
                 dir8 = -1;
             }
             *facingOut = div(dir8, 2);
-            if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2) != facing)
+            if (UDIV(ent->dir, 2) != facing)
             {
                 obj_set_cell_coord(ent, facing, 0);
             }
@@ -3533,7 +3530,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
     else
     {
         ent->dir = rand_below(8, mt19937_next());
-        randomFacing = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
+        randomFacing = UDIV(ent->dir, 2);
         obj_set_cell_coord(ent, randomFacing, 0);
         *turnTimer = 30;
     }
@@ -3555,7 +3552,7 @@ void enemy_wait_scan(struct Room *owner, struct FieldObj *ent, EnemyFn *state_ou
             dir8 = -1;
         }
         facing = div(dir8, 2);
-        if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2) != facing)
+        if (UDIV(ent->dir, 2) != facing)
         {
             obj_set_cell_coord(ent, facing, 0);
         }
@@ -3655,7 +3652,7 @@ void enemy_chase_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
     partner = *(owner->entries + party_idx);
     for (attempt = 0; attempt < 4; attempt++)
     {
-        s32 quadrant = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(partner->dir, 2);
+        s32 quadrant = DIV(partner->dir, 2);
 
         anchor = partner;
         switch (quadrant)
@@ -3869,7 +3866,7 @@ void enemy_align_body_to_partner(struct Room *owner, struct FieldObj *ent, Enemy
         k = owner->playerSteers;
     }
     target = *(owner->entries + k);
-    cell = (u8)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(ent->dir, 2);
+    cell = (u8)UDIV(ent->dir, 2);
 
     enemy_clear_body_flags(body);
     obj_set_active(body, 1);
@@ -4051,7 +4048,7 @@ void enemy_body_step(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         if (--ent->ai.waitTimer == 0)
         {
             /* direction (unk24 bits 0-2) / 2 */
-            obj_set_cell_coord(ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2), 0);
+            obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
             ent->ai.bit4 = 1;
         }
     }
@@ -4069,7 +4066,7 @@ void enemy_body_step(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
             return;
         }
     }
-    obj_set_cell_coord(ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2), 0);
+    obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
     obj_set_active(body, 0);
     obj_set_sprite_link(body, 0);
     ai->waitTimer = 1;
@@ -4682,7 +4679,7 @@ void enemy_hop_start(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         dir8 = -1;
     }
     kind = divFn(dir8, 2);
-    if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2) != kind)
+    if (DIV(ent->dir, 2) != kind)
     {
         obj_set_cell_coord(ent, kind, 0);
     }
@@ -4920,7 +4917,7 @@ void enemy_place_on_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     }
     enemy_place_body_quadrant(body);
     /* direction 0-7 (unk24 & 7) to a quarter: 0 up, 1 right, 2 down, 3 left */
-    facing = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->dir, 2);
+    facing = DIV(ent->dir, 2);
     switch (facing)
     {
     case 0:
@@ -5066,10 +5063,8 @@ void enemy_after_step_906c(struct Room *owner, struct FieldObj *ent, EnemyFn *ne
 
             cosX = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
             sinY = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
-            body->posX =
-                body->pivotX + cosX * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcPos, 0x100);
-            body->posY =
-                body->pivotY + sinY * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcAngle, 0x100);
+            body->posX = body->pivotX + cosX * DIV(body->arcPos, 0x100);
+            body->posY = body->pivotY + sinY * DIV(body->arcAngle, 0x100);
         }
         body->zOffset += body->gravity;
         body->rotationOffset = (((body->rotationOffset + (s16)body->stretchXStep) / 0x100) & 0xFF) << 8;
@@ -5138,8 +5133,8 @@ void bump_attack_enemy_move_3d_step(struct Room *owner, struct FieldObj *ent, En
     body = ent->u.enemy.body;
     cosScaled = gCosineTable[(body->rotationOffset / 0x100) & 0xFF] / 0x40;
     sinScaled = gSineTable[(body->rotationTarget / 0x100) & 0xFF] / 0x40;
-    body->posX = body->pivotX + cosScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcPos, 0x100);
-    body->posY = body->pivotY + sinScaled * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(body->arcAngle, 0x100);
+    body->posX = body->pivotX + cosScaled * DIV(body->arcPos, 0x100);
+    body->posY = body->pivotY + sinScaled * DIV(body->arcAngle, 0x100);
     riseStep = *(u16 *)(body->ai.index * 2 + body->ai.rec + 0x42);
     body->zOffset += riseStep;
     body->scaleXStep = riseStep;

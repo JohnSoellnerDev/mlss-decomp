@@ -28,7 +28,7 @@ s32 lerp_step_08164EE0(s32 from, s32 to, s32 steps, s32 step)
     {
         step = count;
     }
-    return from + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((to - from) * step, count);
+    return from + DIV((to - from) * step, count);
 }
 
 /* Eases from start to end over `steps` steps (smoothstep: 3t^2 - 2t^3 with t = step / steps),

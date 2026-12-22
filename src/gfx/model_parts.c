@@ -142,7 +142,7 @@ void vram_slots_draw_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 p
         if (x + 7 > maxTiles * 8)
             return;
         value *= 10;
-        digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place);
+        digit = DIV(value, place);
         glyph = digit + '0';
         text_draw_glyph((u32 *)base, maxTiles,
                         x + ((6 - ((font[glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF)) >> 1), y, font,
@@ -250,8 +250,7 @@ void refresh_sprite_state(void)
         if (i >= 1 && i <= 12)
         {
             gModelCtx->palSlots[i] = gModelCtx->palSlots[13];
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow,
-                                                               gObjPaletteShadow + i * 0x20, 0x20);
+            MEM_COPY(gObjPalette13Shadow, gObjPaletteShadow + i * 0x20, 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
                 if (!obj->flags.bits.refresh && (obj->palMask & 0x2000))
@@ -268,8 +267,7 @@ void refresh_sprite_state(void)
             }
         }
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 13 * 0x20,
-                                                           gObjPaletteShadow + 13 * 0x20, 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes + 13 * 0x20, gObjPaletteShadow + 13 * 0x20, 0x20);
         gSys.objPalDirty |= 0x2000;
     }
 }
@@ -279,8 +277,7 @@ void refresh_sprite_state(void)
    refresh_sprite_state acts on. */
 void sprite_refresh_display(void)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow,
-                                                       gWorkBuf->savedPalettes + 13 * 0x20, 0x20);
+    MEM_COPY(gObjPalette13Shadow, gWorkBuf->savedPalettes + 13 * 0x20, 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
     gWorld->flagsC.bits.bit0 = 1;
 }
@@ -317,11 +314,11 @@ void apply_offset_row(struct Sprite *sprite, u32 row)
     dstOfs = entry[2] << 5;
     if (srcOfs < 0)
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, tiles + dstOfs, size);
+        MEM_FILL(0, tiles + dstOfs, size);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(tiles + srcOfs, tiles + dstOfs, size);
+        MEM_COPY(tiles + srcOfs, tiles + dstOfs, size);
     }
 }
 
@@ -402,7 +399,7 @@ s32 to_bcd(s32 value)
     while (--digits != -1)
     {
         value *= 10;
-        digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place);
+        digit = DIV(value, place);
         value -= digit * place;
         bcd = (bcd << 4) | digit;
     }
@@ -432,7 +429,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     while (count != 0)
     {
         value *= 10;
-        digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place);
+        digit = DIV(value, place);
         value -= digit * place;
         count--;
         put_digit(count, digit, arg);

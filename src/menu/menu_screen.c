@@ -142,7 +142,7 @@ void menu_redraw_step(struct ViewFrame *menu)
 
         if (m->stepB9 != 1)
         {
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text5C, 0xA20);
+            MEM_FILL(0, m->text5C, 0xA20);
             if (m->unkBD == 0)
             {
                 if ((m->cursorC4 & 0x7F) < m->firstAA)
@@ -178,7 +178,7 @@ void menu_redraw_step(struct ViewFrame *menu)
         }
         if (m->stepB9 != 2)
         {
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text60, 0x18C0);
+            MEM_FILL(0, m->text60, 0x18C0);
             if (m->unkBD == 0)
             {
                 s32 pos;
@@ -282,7 +282,7 @@ void menu_redraw_step(struct ViewFrame *menu)
         }
         if (m->stepB9 != 1)
         {
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text64, 0xD00);
+            MEM_FILL(0, m->text64, 0xD00);
             switch (m->unkBA)
             {
             case 1:
@@ -388,29 +388,29 @@ void menu_redraw_step(struct ViewFrame *menu)
     }
     else if (m->flagB8 == 2)
     {
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text5C, 0xA20);
+        MEM_FILL(0, m->text5C, 0xA20);
         free_list_move(m->heap34, (u32)(m->text5C - m->view24->ref28->info->vramBase));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text60, 0x18C0);
+        MEM_FILL(0, m->text60, 0x18C0);
         free_list_move(m->heap34, (u32)(m->text60 - m->view24->ref28->info->vramBase));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text64, 0xD00);
+        MEM_FILL(0, m->text64, 0xD00);
         free_list_move(m->heap34, (u32)(m->text64 - m->view24->ref28->info->vramBase));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->map38, 0x800);
+        MEM_FILL(0, m->map38, 0x800);
     }
     else if (m->flagB8 == 3)
     {
         m->text5C = (u8 *)(free_list_alloc(m->heap34, 0xA20) + m->view24->ref28->info->vramBase);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text5C, 0xA20);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text5C - m->view24->ref28->info->vramBase, 0xA20);
+        MEM_FILL(0, m->text5C, 0xA20);
+        MEM_FILL(0, m->text5C - m->view24->ref28->info->vramBase, 0xA20);
         fill_tile_rect(m->map38, 0x10, 0x88, 0x1B, 3,
                        vram_tile_index((u32)(m->text5C - m->view24->ref28->info->vramBase)) | 0xE000, 1);
         m->text60 = (u8 *)(free_list_alloc(m->heap34, 0x18C0) + m->view24->ref28->info->vramBase);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text60, 0x18C0);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text60 - m->view24->ref28->info->vramBase, 0x18C0);
+        MEM_FILL(0, m->text60, 0x18C0);
+        MEM_FILL(0, m->text60 - m->view24->ref28->info->vramBase, 0x18C0);
         fill_tile_rect(m->map38, 0x10, 8, 0x12, 0xB,
                        vram_tile_index((u32)(m->text60 - m->view24->ref28->info->vramBase)) | 0xE000, 1);
         m->text64 = (u8 *)(free_list_alloc(m->heap34, 0xD00) + m->view24->ref28->info->vramBase);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text64, 0xD00);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, m->text64 - m->view24->ref28->info->vramBase, 0xD00);
+        MEM_FILL(0, m->text64, 0xD00);
+        MEM_FILL(0, m->text64 - m->view24->ref28->info->vramBase, 0xD00);
         fill_tile_rect(m->map38, 0x10, 0x68, 0x1A, 4,
                        vram_tile_index((u32)(m->text64 - m->view24->ref28->info->vramBase)) | 0xE000, 1);
     }
@@ -446,8 +446,7 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
 
     if (kind == 3)
     {
-        stache =
-            MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gParty->bros[0].stache + gParty->bros[1].stache, 2);
+        stache = UDIV(gParty->bros[0].stache + gParty->bros[1].stache, 2);
     }
     else
     {
@@ -461,15 +460,15 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
         {
             if (amount)
             {
-                u32 bonus = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(amount, 4);
+                u32 bonus = UDIV(amount, 4);
 
-                bonus += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gMenuValueStart[index] * bonus * 2, 100);
+                bonus += UDIV(gMenuValueStart[index] * bonus * 2, 100);
                 return bonus;
             }
             return gMenuValueStart[index] << 1;
         }
         if (amount)
-            return amount - MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gMenuValueStart[index] * amount, 100);
+            return amount - UDIV(gMenuValueStart[index] * amount, 100);
         return gMenuValueStart[index];
     }
     stache -= gMenuItemBaseTable[index];
@@ -480,10 +479,8 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
             prevLimit = gMenuValueLimit[index][tier - 1];
         else
             prevLimit = gMenuValueStart[index] << 8;
-        steps = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gMenuValueLimit[index][tier] - prevLimit,
-                                                           gMenuValueRate[index][tier]);
-        if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(gMenuValueLimit[index][tier],
-                                                                 gMenuValueRate[index][tier]) != 0)
+        steps = UDIV(gMenuValueLimit[index][tier] - prevLimit, gMenuValueRate[index][tier]);
+        if (UMOD(gMenuValueLimit[index][tier], gMenuValueRate[index][tier]) != 0)
             steps++;
         if (steps >= stache)
         {
@@ -505,15 +502,15 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
     {
         if (amount)
         {
-            u32 bonus = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(amount, 4);
+            u32 bonus = UDIV(amount, 4);
 
-            bonus += MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(value * bonus * 2, 0x6400);
+            bonus += UDIV(value * bonus * 2, 0x6400);
             return bonus;
         }
         return (value >> 8) << 1;
     }
     if (amount)
-        return amount - MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(value * amount, 0x6400);
+        return amount - UDIV(value * amount, 0x6400);
     return value >> 8;
 }
 
@@ -724,7 +721,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     sys->maySleep = 1;
     slot_reset(0);
     frame_update();
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->groups, 0xC0);
+    MEM_FILL(0, obj->groups, 0xC0);
     gStatusScrollObj = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
     gStatusScrollObj->flags.bits.on = 1;
     {
@@ -751,10 +748,10 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
             *p++ = tile++;
         p += 2;
     }
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(tilemap, (void *)0x0600F800, 0x800);
+    MEM_COPY(tilemap, (void *)0x0600F800, 0x800);
     if (tilemap != NULL)
         heap_free_a(tilemap);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x7800);
+    MEM_FILL(0, (void *)0x06008000, 0x7800);
     init_obj_09a8(0, 0, 0, 0x80);
     gUnpackTailRoutine = NULL;
 
@@ -785,12 +782,11 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         void **dst = (void **)&obj->langTiles;
         *dst = obj->banks[3] + 0x2000;
     }
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank0, obj->banks[0], 0x400);
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank1, obj->banks[1], 0x1000);
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank2, obj->banks[2], 0xD80);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x10001, obj->banks[3], 0x800);
-    MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gLangTilePtrs[gSysLang], obj->langTiles,
-                                                                 gLangTileBytes[gSysLang]);
+    MEM_COPY(gRomGfxBank0, obj->banks[0], 0x400);
+    MEM_COPY(gRomGfxBank1, obj->banks[1], 0x1000);
+    MEM_COPY(gRomGfxBank2, obj->banks[2], 0xD80);
+    MEM_FILL(0x10001, obj->banks[3], 0x800);
+    MEM_COPY(gLangTilePtrs[gSysLang], obj->langTiles, gLangTileBytes[gSysLang]);
     for (t = 0; t < (gLangTileBytes[gSysLang] >> 1); t++)
     {
         obj->langTiles[t] &= 0xFFF;
@@ -918,7 +914,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         u32 frac;
 
         obj->timer24--;
-        frac = (u8)MATH_ROUTINE(u32 (*)(s32, u32), iwram_div)(obj->timer24 << 4, obj->timerLen26);
+        frac = (u8)UDIV(obj->timer24 << 4, obj->timerLen26);
         switch (obj->mode23)
         {
         case 1:
@@ -1005,9 +1001,9 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 u32 b2 = (*src >> 10) & 0x1F;
                 u32 r;
 
-                r = r2 - MATH_ROUTINE(u32 (*)(s32, u32), iwram_div)((r2 - r1) * steps, len);
-                g2 = g2 - MATH_ROUTINE(u32 (*)(s32, u32), iwram_div)((g2 - g1) * steps, len);
-                b2 = b2 - MATH_ROUTINE(u32 (*)(s32, u32), iwram_div)((b2 - b1) * steps, len);
+                r = r2 - UDIV((r2 - r1) * steps, len);
+                g2 = g2 - UDIV((g2 - g1) * steps, len);
+                b2 = b2 - UDIV((b2 - b1) * steps, len);
                 (*((u16(*)[16])0x02000080 + slot))[k] = r | (g2 << 5) | (b2 << 10);
             }
             if (slot < 16)
@@ -1269,9 +1265,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     case 4:
                     {
                         struct Sys *sys;
-                        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(
-                            (sys = &gSys, sys->gbPlayer == 0) ? gStatusPaletteA : gStatusPaletteB,
-                            gBgPalette1Shadow, 0x20);
+                        MEM_COPY((sys = &gSys, sys->gbPlayer == 0) ? gStatusPaletteA : gStatusPaletteB,
+                                 gBgPalette1Shadow, 0x20);
                         sys->bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
@@ -1343,8 +1338,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                                                  ? gPartListsB[bank][n]
                                                  : gPartListsA[bank][n];
                             obj->palCount[k] = obj->palLen[k] = obj->curRec->c;
-                            MEM_ROUTINE(void (*)(const void *, void *, u32),
-                                        iwram_copy)(gObjPaletteShadow + bit * 32, obj->palCur[k], 0x20);
+                            MEM_COPY(gObjPaletteShadow + bit * 32, obj->palCur[k], 0x20);
                             break;
                         }
                     }
@@ -1361,8 +1355,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                                                  ? gItemPalettePtrsAlt[obj->curRec->b]
                                                  : gItemPalettePtrs[obj->curRec->b];
                             obj->palCount[j] = obj->palLen[j] = obj->curRec->c;
-                            MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(
-                                (u16 *)0x02000080 + obj->curRec->a * 16, obj->palCur[j], 0x20);
+                            MEM_COPY((u16 *)0x02000080 + obj->curRec->a * 16, obj->palCur[j], 0x20);
                             break;
                         }
                     }
@@ -1441,15 +1434,11 @@ void status_obj_step_0a54(struct StatusObj *obj)
     tick = (gBandSlideCounter & 0x7FF) == 0;
     if (tick)
     {
-        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned + 0x3C0, obj->gfxAligned,
-                                                                     0x3C0);
-        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned + 0x780,
-                                                                     obj->gfxAligned + 0x3C0, 0x3C0);
-        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(obj->gfxAligned + 0xB40,
-                                                                     obj->gfxAligned + 0x780, 0x3C0);
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->gfxAligned + 0xB40, 0x3C0);
-        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(
-            obj->gfxAligned, (void *)((gBandSlideCounter >> 11) * 0x3C0 + 0x06008000), 0x3C0);
+        MEM_COPY(obj->gfxAligned + 0x3C0, obj->gfxAligned, 0x3C0);
+        MEM_COPY(obj->gfxAligned + 0x780, obj->gfxAligned + 0x3C0, 0x3C0);
+        MEM_COPY(obj->gfxAligned + 0xB40, obj->gfxAligned + 0x780, 0x3C0);
+        MEM_FILL(0, obj->gfxAligned + 0xB40, 0x3C0);
+        MEM_COPY(obj->gfxAligned, (void *)((gBandSlideCounter >> 11) * 0x3C0 + 0x06008000), 0x3C0);
     }
 
     if (obj->flag1 && obj->trackIdx <= 0x21B)

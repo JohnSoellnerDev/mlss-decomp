@@ -43,7 +43,7 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, u8 *
     size = sizeof *state;
     state = heap_alloc_raw(1, size, gOwnerStateTag);
     script->state = state;
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, state, size);
+    MEM_FILL(0, state, size);
     set_script_commands(gSaveData, SCRIPT_COMMANDS_BATTLE);
     i = 2;
     text = script->texts;
@@ -394,12 +394,12 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
         covered += 0xF;
     }
     dist = covered >> 4;
-    length = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    length = SQRT(dx * dx + dy * dy);
     if (dist < length)
     {
         map = gWorld->battleMap;
-        x = gWorld->scrollStartX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * dist, length);
-        y = gWorld->scrollStartY - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * dist, length);
+        x = gWorld->scrollStartX + DIV(dx * dist, length);
+        y = gWorld->scrollStartY - DIV(dy * dist, length);
         set_obj_target(map, x, y);
     }
     else

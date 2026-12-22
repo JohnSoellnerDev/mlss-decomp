@@ -443,7 +443,7 @@ void window_obj_step(struct WindowObj *obj)
     switch (obj->task.state)
     {
     case 0:
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
+        MEM_FILL(0, (void *)0x06000000, 0x10000);
         {
             void **slot = &obj->ptr220;
             *slot = heap_alloc(0x800, 1, gTagMmsb, 1);
@@ -467,7 +467,7 @@ void window_obj_step(struct WindowObj *obj)
                     dy = dy - 46;
                 halfWidth = 0;
                 if (dy < 30)
-                    halfWidth = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(841 - dy * dy);
+                    halfWidth = SQRT(841 - dy * dy);
                 win = 0;
                 if (halfWidth < 40)
                     win = ((40 - halfWidth) << 8) | (40 + halfWidth);
@@ -732,7 +732,7 @@ void window_obj_step(struct WindowObj *obj)
 
         obj->owner24 = owner;
         owner->parent = &obj->task;
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x4000);
+        MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->unk15C =
             owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->ptr220, 0, 0x7000, 0xF, 0);
         obj->redraw152 = 3;
@@ -763,8 +763,8 @@ void window_obj_step(struct WindowObj *obj)
                 ((obj->size178 / 4) & 0x1FFFFF) | 0x04000000);
         heap_free(obj->work174);
         obj->vram17C += obj->size178;
-        if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
-            obj->vram17C = (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
+        if (UMOD(obj->vram17C, 0x800) != 0)
+            obj->vram17C = (UDIV(obj->vram17C, 0x800) << 11) + 0x800;
         obj->task.state = 9;
         break;
     case 9:
@@ -778,13 +778,11 @@ void window_obj_step(struct WindowObj *obj)
         {
             obj->packed170 = (void *)rom_table_entry(ids[i], NULL);
             obj->h1C8[i] = obj->vram17C;
-            MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)(obj->vram17C + 0x06000000),
-                                                                0x800);
+            MEM_FILL(0, (void *)(obj->vram17C + 0x06000000), 0x800);
             obj->size178 = unpack_to_block(obj->packed170, (void *)(obj->vram17C + 0x06000000), 0);
             obj->vram17C += obj->size178;
-            if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(obj->vram17C, 0x800) != 0)
-                obj->vram17C =
-                    (MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->vram17C, 0x800) << 11) + 0x800;
+            if (UMOD(obj->vram17C, 0x800) != 0)
+                obj->vram17C = (UDIV(obj->vram17C, 0x800) << 11) + 0x800;
         }
         for (i = 0; i <= 10; i++, k++)
         {

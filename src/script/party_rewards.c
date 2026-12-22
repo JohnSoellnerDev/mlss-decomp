@@ -190,9 +190,9 @@ u32 give_reward(u8 kind, u8 id, u8 amount)
         result = 1;
         break;
     case 5:
-        if (gParty->flagBits[id >> 8] >> MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(id, 8))
+        if (gParty->flagBits[id >> 8] >> UMOD(id, 8))
             break;
-        gParty->flagBits[id >> 8] |= 1 << MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(id, 8);
+        gParty->flagBits[id >> 8] |= 1 << UMOD(id, 8);
         result = 1;
         break;
     case 3:

@@ -1,6 +1,7 @@
 /* Script commands on owner parts and slot nodes, with small text-entry and slot helpers. */
 
 #include "global.h"
+#include "system/ram_routines.h"
 #include "struct/battle_work.h"
 #include "struct/script.h"
 #include "struct/slot_entry.h"
@@ -23,7 +24,6 @@ struct HeapOwner
     void *block;
 };
 
-extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern const u8 gTextEntryTag[];
 extern const u8 gLayerEntryTag[];
 
@@ -504,9 +504,9 @@ void owner_clear_slot_buffers(struct BattleScript *script, u8 idx)
     struct BattleThread *node;
 
     node = &script->state->parts[idx];
-    gMemRoutines(0, node, sizeof *node);
+    MEM_FILL(0, node, sizeof *node);
     node = &script->state->slots[idx];
-    gMemRoutines(0, node, sizeof *node);
+    MEM_FILL(0, node, sizeof *node);
 }
 
 /* Stops part idx's thread and starts script pc in it. */

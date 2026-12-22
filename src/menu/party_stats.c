@@ -305,8 +305,7 @@ u16 speed;
         s32 vel;
 
         screen->tweens[index].duration = spd;
-        vel = (s16)((MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dxPixels * dxPixels + dyPixels * dyPixels) << 8) /
-                    screen->tweens[index].duration);
+        vel = (s16)((SQRT(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / screen->tweens[index].duration);
         screen->tweens[index].unk36 = (gSineTable[screen->tweens[index].angle] * vel) / 0x4000;
         screen->tweens[index].unk38 = -((gCosineTable[screen->tweens[index].angle] * vel) / 0x4000);
     }
@@ -334,13 +333,11 @@ u8 tween_step(struct ScreenView *screen, u8 index)
         {
             screen->tweens[index].x =
                 screen->tweens[index].startX +
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    (screen->tweens[index].endX - screen->tweens[index].startX) * screen->tweens[index].frame,
+                DIV((screen->tweens[index].endX - screen->tweens[index].startX) * screen->tweens[index].frame,
                     screen->tweens[index].duration);
             screen->tweens[index].y =
                 screen->tweens[index].startY +
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    (screen->tweens[index].endY - screen->tweens[index].startY) * screen->tweens[index].frame,
+                DIV((screen->tweens[index].endY - screen->tweens[index].startY) * screen->tweens[index].frame,
                     screen->tweens[index].duration);
             screen->tweens[index].sprite->x = screen->tweens[index].x / 256;
             screen->tweens[index].sprite->y = screen->tweens[index].y / 256;
@@ -888,8 +885,8 @@ u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 widt
             }
             for (j = 0; j < count - i - 1; j++)
                 place *= 10;
-            tile = bases.tile[fl & 3] + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * 2 + 0x20;
-            value -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, place) * place;
+            tile = bases.tile[fl & 3] + DIV(value, place) * 2 + 0x20;
+            value -= DIV(value, place) * place;
             if (palette != -1)
                 pal = (u8)palette;
             else if (fl & 4)
@@ -951,10 +948,10 @@ u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
         for (j = 0; j < digits - i - 1; j++)
             placeValue *= 10;
         if (flags & 1)
-            oam->tileNum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, placeValue) * 2 + 0x35;
+            oam->tileNum = DIV(value, placeValue) * 2 + 0x35;
         else
-            oam->tileNum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, placeValue) * 2 + 0x21;
-        value -= MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, placeValue) * placeValue;
+            oam->tileNum = DIV(value, placeValue) * 2 + 0x21;
+        value -= DIV(value, placeValue) * placeValue;
         oam->priority = 1;
         if (flags & 4)
             oam->paletteNum = 4;

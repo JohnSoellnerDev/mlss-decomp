@@ -290,7 +290,7 @@ void obj_build_iris_rows(struct IrisObj *iris, struct Vec2 *hero)
             else
             {
                 dy = line - centerY;
-                halfWidth = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(radius * radius - dy * dy);
+                halfWidth = SQRT(radius * radius - dy * dy);
                 left = centerX - halfWidth;
                 if (left <= 0)
                 {
@@ -417,7 +417,7 @@ u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *her
     centreY = hero->y + iris->offset.y;
     dx = point->x - centreX;
     dy = point->y - centreY;
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    dist = SQRT(dx * dx + dy * dy);
     radius = iris->scale / 0x100 * iris->radius;
     reach = (radius << 1) + radius;
     if (reach < 0)
@@ -1525,7 +1525,7 @@ void scene_update_screen(struct Task *task)
         WAVE_ROWS->phase += 4;
         phase = WAVE_ROWS->phase;
         WAVE_ROWS->start = ((gSineTable[(phase >> 1) & 0xFF] / 0x40) * 2 + (wave_amp << 8)) >> 8;
-        ((void (*)(u32, s32, u32))gMemRoutines)(0, WAVE_ROWS->start, 0x1C8);
+        MEM_FILL(0, (void *)(u32)WAVE_ROWS->start, 0x1C8);
         for (row = WAVE_ROWS->start; row < 0xA0; row++)
         {
             WAVE_ROWS->rows[row] = scroll_x + (gCosineTable[phase & 0xFF] / 0x40 >> 7);

@@ -1754,7 +1754,7 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
     clamp_reflect_offsets(&offsetX, &offsetY, obj->posZ, height, kind);
     obj->work.vars[2] = offsetX;
     obj->work.vars[3] = offsetY;
-    obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2CC000, offsetX / 32 * offsetX / 64);
+    obj->motionSpeed = DIV(0x2CC000, offsetX / 32 * offsetX / 64);
     obj->targetX = x;
     obj->targetY = y;
     obj->targetZ = height;
@@ -2148,7 +2148,7 @@ void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     }
     oam = gSys.oamCur;
     slot = gWorld->affine.bits.affineNext--;
-    invScale = ((s32 (*)(s32, s32))(gMathRoutines + ((u32)iwram_div - (u32)iwram_sqrt)))(0x10000, scale);
+    invScale = DIV(0x10000, scale);
     affine = OAM_AFFINE(slot);
     affine->pa = invScale;
     affine->pb = 0;
@@ -2419,7 +2419,7 @@ void start_voice_message(struct VoiceTask *owner)
     text = next_text_id();
     owner->fits = measure_text(3, (void *)text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, tiles, 0x440);
+    MEM_FILL(0, tiles, 0x440);
     voice->textId = text;
     voice->unkC = 0;
     voice->unkD = 0xd;
@@ -2454,7 +2454,7 @@ void update_voice_message(struct RasterNode *owner)
         timerNext -= 0x800;
         timerObj->scroll = timerNext;
         buf = slot_block_ptr(gWorld->slot4, 4);
-        MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(buf + 0x20, buf, 0x420);
+        MEM_COPY(buf + 0x20, buf, 0x420);
         *(s32 *)(buf + 0x200) = 0;
         *(s32 *)(buf + 0x204) = 0;
         *(s32 *)(buf + 0x208) = 0;
@@ -2619,7 +2619,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
     }
     if (row == 0)
     {
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, bank, 0x10E0);
+        MEM_FILL(0, bank, 0x10E0);
     }
     scroll = gWorld->listScroll[kind];
 

@@ -353,7 +353,7 @@ s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
     dy = obj->targetY - (obj->dy << 8);
 
     /* gMathRoutines starts with the integer square root */
-    frames = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy) / 0x400;
+    frames = SQRT(dx * dx + dy * dy) / 0x400;
     curve = 0x3800 / ((frames / 2) * (frames / 2));
     if (curve == 1)
     {
@@ -503,7 +503,7 @@ void spawn_child_4049_move(struct Actor *obj)
         if (obj->work.vars[0] == 0)
         {
             sprite_set_action(obj, 4, 0, 0);
-            dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy);
+            dist = SQRT(dx * dx + dy * dy);
             child->targetZ = dist / 0x300;
         }
         else
@@ -513,7 +513,7 @@ void spawn_child_4049_move(struct Actor *obj)
             child->targetY = dy * 2 / 3;
             dx = child->targetX;
             dy = child->targetY;
-            dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy);
+            dist = SQRT(dx * dx + dy * dy);
             child->targetZ = dist / 0x200;
             if (child->targetZ <= 0x2F)
             {

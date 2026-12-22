@@ -208,7 +208,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     aux->prev = NULL;
     aux->size = 0x0003FFB8;
     aux->kind = 0;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x40);
+    MEM_FILL(0, obj, 0x40);
     obj->rangeEnd = obj->unk0A = a0;
     SET_BYTE_PAIR(obj->unk04, obj->unk03, a1);
     SET_BYTE_PAIR(obj->unk06, obj->unk05, a2);

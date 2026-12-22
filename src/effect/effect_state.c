@@ -481,7 +481,7 @@ u32 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
         cmds[0] = fill;
         *flagWord = fill;
         flagWord = &vars->flags[0x960 / 32 + 1];
-        ((void (*)(u32, void *, u32))gMemRoutines)(cmds[0], flagWord, 0xFC);
+        MEM_FILL(cmds[0], flagWord, 0xFC);
         flagWord = &vars->flags[0x960 / 32 + 63];
         *flagWord = cmds[0];
     }
@@ -808,7 +808,7 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
     }
 
     gEffectState = heap_alloc_raw(1, sizeof(struct FieldScriptState), gEffectStateTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gEffectState, sizeof(struct FieldScriptState));
+    MEM_FILL(0, gEffectState, sizeof(struct FieldScriptState));
     vars = gSaveData;
     vars->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
     vars->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
@@ -1065,11 +1065,11 @@ void update_setup_bg_layer(struct FieldScript *script, u16 screenOfs, u16 charOf
     /* BG0CNT shadow: screen base block in bits 8-12, character base block in bits 2-3 */
     *reg = (((screen >> 11) & 0x1F) << 8) | (((chars >> 14) & 3) << 2);
     gEffectTextHolder = init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + chars, 0x4AE0, 6);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, (void *)(0x06000000 + screen), 0x800);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(0x06000000 + chars), 0x20);
+    MEM_FILL(0x01800180, (void *)(0x06000000 + screen), 0x800);
+    MEM_FILL(0, (void *)(0x06000000 + chars), 0x20);
     mapBuf = heap_alloc_raw(1, 0x800, gBgBufferTag);
     gEffectState->mapBuf = mapBuf;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0x01800180, mapBuf, 0x800);
+    MEM_FILL(0x01800180, mapBuf, 0x800);
     flags_vars_setup_bg_layer(gEffectTextHolder, 0, 0xF, gEffectState->mapBuf, 2, 0x180,
                               (u32)&state->vars[SCRIPT_VAR(52)], (u32)&state->vars[SCRIPT_VAR(50)],
                               (u32)&state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
@@ -1090,13 +1090,13 @@ void reset_effect_state(struct FieldScript *script)
     {
         if (i != FIELD_THREAD_3)
         {
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, thread, sizeof(struct ScriptThread));
+            MEM_FILL(0, thread, sizeof(struct ScriptThread));
         }
         thread++;
     }
     zero = 0;
     cpu_set((void *)&zero, gEffectState->heldObj, CPU_SET_FILL_16(1));
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData->roomFlags, 8);
+    MEM_FILL(0, gSaveData->roomFlags, 8);
     zero = 0;
     cpu_set((void *)&zero, gSaveData->roomVars8, CPU_SET_FILL_16(0x10));
     gEffectState->eventsOverlap = 0;

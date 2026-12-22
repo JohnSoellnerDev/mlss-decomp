@@ -90,7 +90,7 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
 
     if (!obj->followsFloor)
     {
-        tmp = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        tmp = SQRT(dx * dx + dy * dy);
         angle = (u16)arc_tan2((s16)tmp, (s16)dz);
         obj->pitch = DIV_ROUND(angle, 0x100);
     }
@@ -130,8 +130,7 @@ u8 contacts_obj_start_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     {
         /* step = distance / frames */
         obj->moveDuration = speedOrFrames;
-        tmp = MATH_ROUTINE(s32 (*)(s32),
-                           iwram_sqrt)(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
+        tmp = SQRT(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
         tmp = (tmp << 8) / obj->moveDuration;
         stepLen = (s16)tmp;
         obj->speedX = (stepLen * gSineTable[obj->heading]) / 0x4000;
@@ -201,12 +200,9 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
             dist_x = (obj->pivotX - obj->moveStartX) * (0x100 - skip_x) / 0x100;
             dist_y = (obj->pivotY - obj->moveStartY) * (0x100 - skip_y) / 0x100;
             dist_z = (obj->pivotZ - obj->moveStartZ) * (0x100 - skip_z) / 0x100;
-            arc_len =
-                (MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dist_x * dist_x + dist_y * dist_y + dist_z * dist_z)
-                 << 1) *
-                0x3243;
-            frames = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(arc_len, speed);
-            speed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000000, frames);
+            arc_len = (SQRT(dist_x * dist_x + dist_y * dist_y + dist_z * dist_z) << 1) * 0x3243;
+            frames = DIV(arc_len, speed);
+            speed = DIV(0x10000000, frames);
         }
         obj->arcStep = speed * direction;
     }
@@ -244,17 +240,14 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
                 break;
             case 2:
                 obj->posX = obj->moveStartX +
-                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                                (obj->moveDestX - obj->moveStartX) * obj->moveTime, obj->moveDuration);
+                            DIV((obj->moveDestX - obj->moveStartX) * obj->moveTime, obj->moveDuration);
                 obj->posY = obj->moveStartY +
-                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                                (obj->moveDestY - obj->moveStartY) * obj->moveTime, obj->moveDuration);
+                            DIV((obj->moveDestY - obj->moveStartY) * obj->moveTime, obj->moveDuration);
                 if (!obj->followsFloor && obj->jumpFrame == -1)
                 {
                     obj->zOffset =
                         obj->moveStartZ +
-                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                            (obj->moveDestZ - obj->moveStartZ) * obj->moveTime, obj->moveDuration) -
+                        DIV((obj->moveDestZ - obj->moveStartZ) * obj->moveTime, obj->moveDuration) -
                         obj->prev.posZ;
                 }
                 break;
@@ -263,8 +256,7 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
             case 5:
                 if (obj->moveMode == 4)
                 {
-                    obj->arcPos = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->arcAngle * obj->moveTime,
-                                                                             obj->moveDuration);
+                    obj->arcPos = DIV(obj->arcAngle * obj->moveTime, obj->moveDuration);
                 }
                 else
                 {

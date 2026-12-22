@@ -126,7 +126,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
                 d = size - n;
                 if (d > 0)
                 {
-                    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->tiles + n, d);
+                    MEM_FILL(0, obj->tiles + n, d);
                     obj->gfx.bits.tileCount = n / 0x20;
                 }
                 gRamDecompressRoutine(obj->tileJob->src, obj->tileJob->dst);
@@ -415,14 +415,14 @@ static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct Sprit
     shrink = obj->stretchX;
     if (shrink != 0x100)
     {
-        oam[0] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[0] << 8, shrink);
-        oam[8] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[8] << 8, shrink);
+        oam[0] = DIV(oam[0] << 8, shrink);
+        oam[8] = DIV(oam[8] << 8, shrink);
     }
     shrink = obj->stretchY;
     if (shrink != 0x100)
     {
-        oam[4] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[4] << 8, shrink);
-        oam[12] = MATH_ROUTINE(MathDivFn, iwram_div)(oam[12] << 8, shrink);
+        oam[4] = DIV(oam[4] << 8, shrink);
+        oam[12] = DIV(oam[12] << 8, shrink);
     }
 }
 
@@ -539,12 +539,12 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
                         s32 a;
 
                         v = cur[2] | (cur[3] << 8);
-                        q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleX * v);
+                        q = DIV(0x01000000, obj->scaleX * v);
                         if (obj->oam.bits.flipX)
                             q = -q;
                         affA.sx = q;
                         v = cur[4] | (cur[5] << 8);
-                        q = MATH_ROUTINE(MathDivFn, iwram_div)(0x01000000, obj->scaleY * v);
+                        q = DIV(0x01000000, obj->scaleY * v);
                         if (obj->oam.bits.flipY)
                             q = -q;
                         affA.sy = q;
@@ -596,13 +596,13 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
                     oam = (s16 *)(oamBase + slots[i] * 32);
                     pa = obj->scaleX;
                     if (pa != 0x100)
-                        pa = MATH_ROUTINE(MathDivFn, iwram_div)(0x10000, pa);
+                        pa = DIV(0x10000, pa);
                     if (i & 1)
                         pa = -pa;
                     affB.sx = pa;
                     pd = obj->scaleY;
                     if (pd != 0x100)
-                        pd = MATH_ROUTINE(MathDivFn, iwram_div)(0x10000, pd);
+                        pd = DIV(0x10000, pd);
                     if (i & 2)
                         pd = -pd;
                     affB.sy = pd;

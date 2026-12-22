@@ -42,13 +42,13 @@ u16 *draw_party_overview(u8 *screen, u16 *oam)
     }
     else
     {
-        time = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(frames, 60);
+        time = DIV(frames, 60);
         for (i = 0; i <= 1; i++)
         {
             digitX = 0xAC;
             time = time / 60;
-            value = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(time, i != 0 ? 99 : 60);
-            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(value, 10) == 0)
+            value = MOD(time, i != 0 ? 99 : 60);
+            if (DIV(value, 10) == 0)
             {
                 oam = draw_decimal_sprites(2, 0, oam, (u16)(0xAC - i * 14), 8, 1, -1, -1);
                 digitX = 0xB2;

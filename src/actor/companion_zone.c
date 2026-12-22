@@ -466,9 +466,9 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
         {
             if (deltaY < 0)
                 dist = -deltaY;
-            edgeX = targetX - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(target->boxWidth, 2) - dist;
+            edgeX = targetX - DIV(target->boxWidth, 2) - dist;
             edgeX = objX - edgeX;
-            edgeY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(target->boxWidth, 2) + targetX + dist;
+            edgeY = DIV(target->boxWidth, 2) + targetX + dist;
             edgeY -= objX;
             if (deltaY < 0)
                 return edge_facing_ok(target, edgeX, edgeY, 4, 5, 3);
@@ -703,9 +703,9 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj->u.enemy.body->state = 0;
             dx = target->posX - obj->posX;
             dy = target->posY - obj->posY;
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
-            obj->u.enemy.body->speedX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
-            obj->u.enemy.body->speedY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+            dist = SQRT(dx * dx + dy * dy) / 256;
+            obj->u.enemy.body->speedX = DIV(dx, dist);
+            obj->u.enemy.body->speedY = DIV(dy, dist);
             obj->ai.timer++;
         }
         break;
@@ -739,18 +739,16 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         {
             dx = target->posX - obj->u.enemy.body->posX;
             dy = target->posY - obj->u.enemy.body->posY;
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
+            dist = SQRT(dx * dx + dy * dy) / 256;
             if (obj->u.enemy.body->speedX == 0)
-                obj->u.enemy.body->speedX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
+                obj->u.enemy.body->speedX = DIV(dx, dist);
             if (obj->u.enemy.body->speedY == 0)
-                obj->u.enemy.body->speedY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+                obj->u.enemy.body->speedY = DIV(dy, dist);
         }
         else
         {
-            obj->u.enemy.body->speedX -=
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->u.enemy.body->speedY, 2);
-            obj->u.enemy.body->speedY -=
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->u.enemy.body->speedY, 2);
+            obj->u.enemy.body->speedX -= DIV(obj->u.enemy.body->speedY, 2);
+            obj->u.enemy.body->speedY -= DIV(obj->u.enemy.body->speedY, 2);
         }
         ai->timer++;
     case 5:
@@ -766,9 +764,9 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         {
             dx = target->posX - obj->u.enemy.body->posX;
             dy = target->posY - obj->u.enemy.body->posY;
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 256;
-            obj->u.enemy.body->speedX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
-            obj->u.enemy.body->speedY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+            dist = SQRT(dx * dx + dy * dy) / 256;
+            obj->u.enemy.body->speedX = DIV(dx, dist);
+            obj->u.enemy.body->speedY = DIV(dy, dist);
             ai->bit4 = 0;
             ai->timer++;
             return;

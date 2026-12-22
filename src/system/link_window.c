@@ -339,7 +339,7 @@ void vec4_normalize(s32 *v)
 {
     s32 len;
 
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
+    len = SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
     if (len != 0)
     {
         v[0] = (v[0] << 16) / len / 0x100;
@@ -392,7 +392,7 @@ void vec3_normalize_0801B540(s32 *vec)
 {
     s32 len;
 
-    len = ((s32 (*)(s32))gMathRoutines)(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
+    len = SQRT(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
     if (len != 0)
     {
         vec[0] = (vec[0] << 16) / len / 0x100;
@@ -681,7 +681,7 @@ void timer_draw(struct TimerObj *timer)
     for (; n != 0; n--)
         tileOfs += 2;
     digits[4] = tileOfs;
-    n = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(timer->frames * 100, 60);
+    n = DIV(timer->frames * 100, 60);
     timer->hundredths = n;
     tileOfs = 0;
     for (; n > 9; n -= 10)
@@ -727,7 +727,7 @@ void timer_set_time(u8 *timer, s8 h, s8 m, s8 s)
     *field = m;
     field++;
     *field = s;
-    fraction = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * 100, 0x3C);
+    fraction = DIV(s * 100, 0x3C);
     timer[0x25] = fraction;
     timer[0x29] = zero;
     ((struct Flag1 *)&timer[0x28])->b1 = 0;

@@ -217,8 +217,7 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->scaleXCount++;
             obj->sprite->scaleX =
                 obj->scaleXStart +
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->scaleXTarget - (s16)obj->scaleXStart) * obj->scaleXCount, obj->scaleXFrames);
+                DIV(((s16)obj->scaleXTarget - (s16)obj->scaleXStart) * obj->scaleXCount, obj->scaleXFrames);
         }
         if (obj->scaleYMode == TWEEN_STEP)
         {
@@ -240,8 +239,7 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->scaleYCount++;
             obj->sprite->scaleY =
                 obj->scaleYStart +
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->scaleYTarget - (s16)obj->scaleYStart) * obj->scaleYCount, obj->scaleYFrames);
+                DIV(((s16)obj->scaleYTarget - (s16)obj->scaleYStart) * obj->scaleYCount, obj->scaleYFrames);
         }
         if (obj->stretchXMode == TWEEN_STEP)
         {
@@ -263,8 +261,7 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->stretchXCount++;
             obj->sprite->stretchX =
                 obj->stretchXStart +
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->stretchXTarget - (s16)obj->stretchXStart) * obj->stretchXCount,
+                DIV(((s16)obj->stretchXTarget - (s16)obj->stretchXStart) * obj->stretchXCount,
                     obj->stretchXFrames);
         }
         if (obj->stretchYMode == TWEEN_STEP)
@@ -287,8 +284,7 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->stretchYCount++;
             obj->sprite->stretchY =
                 obj->stretchYStart +
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                    ((s16)obj->stretchYTarget - (s16)obj->stretchYStart) * obj->stretchYCount,
+                DIV(((s16)obj->stretchYTarget - (s16)obj->stretchYStart) * obj->stretchYCount,
                     obj->stretchYFrames);
         }
         if (obj->rotationMode == TWEEN_STEP)
@@ -311,8 +307,8 @@ void obj_advance_axes(struct FieldObj *obj)
         else if (obj->rotationMode == TWEEN_TIMED)
         {
             obj->rotationCount++;
-            offset = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                (obj->rotationTarget - obj->rotationStart) * obj->rotationCount, obj->rotationFrames);
+            offset =
+                DIV((obj->rotationTarget - obj->rotationStart) * obj->rotationCount, obj->rotationFrames);
             obj->rotationOffset = offset;
             obj->sprite->rotation = obj->rotationStart + offset;
         }

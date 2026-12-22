@@ -40,8 +40,8 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
     u32 block;
     u32 aligned;
 
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gTextBoxState, 0x34);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gTextInsertState, 0x34);
+    MEM_FILL(0, gTextBoxState, 0x34);
+    MEM_FILL(0, gTextInsertState, 0x34);
     state = gTextBoxState;
     state->nextKeys = 1;
     state->chooseKeys = 1;
@@ -49,7 +49,7 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
     state->skipKeys = 1;
     state->cancelChoice = 1;
     holder->obj = heap_alloc_raw(1, 0x1BC, gTextObjTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, holder->obj, 0x1BC);
+    MEM_FILL(0, holder->obj, 0x1BC);
     table = heap_alloc2(0x10, 1, gTextTableTag, 0);
     holder->records = build_record_chain(table, regionBase, regionSize, recordCount);
     block = (u32)heap_alloc_raw(1, regionSize + 0x20, gTextBlockTag);
@@ -218,7 +218,7 @@ u8 **langTable;
     slot->ofsX = 0;
     size = (width + 1) * (height + 1) * 32;
     tileBuf = slot->buffer = free_list_alloc(holder->records, size) + holder->obj->bufferOffset;
-    ((void (*)(u32, u32, u32))gMemRoutines)(0, tileBuf, size);
+    MEM_FILL(0, (void *)tileBuf, size);
     sx = left;
     sy = top;
     fill_tile_map_rect(holder, slot, sx, sy, width + 1, height + 1);
@@ -245,7 +245,7 @@ u8 **langTable;
         fill_rect_88((u32)holder, tileBuf, left, top, width, height);
         break;
     default:
-        ((void (*)(u32, u32, u32))gMemRoutines)(0, tileBuf, (width + 1) * 4 * (height + 1) * 8);
+        MEM_FILL(0, (void *)tileBuf, (width + 1) * 4 * (height + 1) * 8);
         break;
     }
     obj = holder->obj;
@@ -316,7 +316,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     slot->ofsX = 0;
     byteSize = (width + 1) * (height + 1) * 32;
     tiles = slot->buffer = free_list_alloc(holder->records, byteSize) + holder->obj->bufferOffset;
-    ((void (*)(u32, u32, u32))gMemRoutines)(0, tiles, byteSize);
+    MEM_FILL(0, (void *)tiles, byteSize);
     sx = x;
     sy = y;
     fill_tile_map_rect(holder, slot, sx, sy, width + 1, height + 1);
@@ -354,7 +354,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
         fill_rect_88((u32)holder, tiles, x, y, width, height);
         break;
     default:
-        ((void (*)(u32, u32, u32))gMemRoutines)(0, tiles, (width + 1) * 4 * (height + 1) * 8);
+        MEM_FILL(0, (void *)tiles, (width + 1) * 4 * (height + 1) * 8);
         break;
     }
     obj = holder->obj;
@@ -900,7 +900,7 @@ void set_box_and_flags(struct TextHolder *holder, u8 mode, s16 x, s16 y, s16 spe
     }
     if (((mode >> 1) & 3) == 1)
     {
-        s32 dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((x * x + y * y) << 4);
+        s32 dist = SQRT((x * x + y * y) << 4);
         s16 speedCode = speed;
 
         if (speedCode & 0x40)

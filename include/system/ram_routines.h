@@ -19,9 +19,17 @@ extern u8 iwram_math_08199424[];  // (a, b) -> a % b
 #define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
 #define MATH_ROUTINE(type, name) MATH_ROUTINE_AT(gMathRoutines, type, name)
 
+/* Fills size bytes at dst with a 32-bit value. */
+#define MEM_FILL(value, dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(value, dst, size)
+#define MEM_COPY(src, dst, size) MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, size)
+
+/* Division, remainder and square root. The U variants return an unsigned result. */
 #define DIV(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
 #define MOD(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(num, den)
 #define SQRT(x) MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
+#define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
+#define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(num, den)
+#define USQRT(x) MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
 // Sine and cosine over 256 steps (1.0 = 0x1000). The two tables overlap in ROM (the cosine
 // table starts 64 entries into the sine table) but the code always uses them by name. Not const:

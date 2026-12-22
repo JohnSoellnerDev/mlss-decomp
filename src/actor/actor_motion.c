@@ -198,7 +198,7 @@ void start_motion(struct Actor *m)
         tx = (tx - m->posX) / 4;
         ty = (ty - m->posY) / 4;
         th = (th - m->posZ) / 4;
-        len = ((s32 (*)(s32))gMathRoutines)(tx * tx + ty * ty + th * th);
+        len = SQRT(tx * tx + ty * ty + th * th);
         index = DIV(len << 6, m->motionSpeed / 16);
     }
     m->motionLeft = index;
@@ -318,8 +318,8 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         else if (top < z)
             top = z;
         /* gMathRoutines starts with the integer square root */
-        fallRoot = ((s32 (*)(s32))gMathRoutines)((top - z) << 8);
-        riseRoot = ((s32 (*)(s32))gMathRoutines)((top - startZ) << 8);
+        fallRoot = SQRT((top - z) << 8);
+        riseRoot = SQRT((top - startZ) << 8);
         *arcTotal = riseRoot + fallRoot;
         *arcRise = riseRoot;
         if (flip)

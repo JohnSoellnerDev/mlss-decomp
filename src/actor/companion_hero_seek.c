@@ -523,7 +523,7 @@ void fx_then_stop(struct Actor *body)
         effect_spawn_at(0x11F0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
         if (body->part->hp != 0)
         {
-            body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(PROGRESS_FULL, 40);
+            body->motionStart = UDIV(PROGRESS_FULL, 40);
             body->progress = 0;
             body->flags.bits.absTarget = 0; /* BODY_FLAG_PROGRESS_DONE */
         }
@@ -576,7 +576,7 @@ void rise_stop(struct Actor *body)
     body->posZ = 0x2600;
     if (body->part->hp != 0)
     {
-        body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(PROGRESS_FULL, 24);
+        body->motionStart = UDIV(PROGRESS_FULL, 24);
         body->progress = 0;
         body->flags.bits.absTarget = 0; /* BODY_FLAG_PROGRESS_DONE */
     }
@@ -874,7 +874,7 @@ void rise_stop_b(struct Actor *body)
     body->posZ = 0x2600;
     if (body->part->hp != 0)
     {
-        body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x28);
+        body->motionStart = UDIV(0x4000, 0x28);
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
@@ -977,7 +977,7 @@ void start_wander_timers(struct Actor *body)
         obj_detach_active(body->sprite);
         if (body->part->hp != 0)
         {
-            body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x20);
+            body->motionStart = UDIV(0x4000, 0x20);
             body->progress = 0;
             body->flags.bits.absTarget = 0;
         }

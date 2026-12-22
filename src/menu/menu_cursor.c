@@ -186,12 +186,9 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 6;
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[0], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[1], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[2], (void *)(obj->vram17C + 0x06001000), 0x800);
+            MEM_COPY(obj->screenGfx[0], (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_COPY(obj->screenGfx[1], (void *)(obj->vram17C + 0x06000800), 0x800);
+            MEM_COPY(obj->screenGfx[2], (void *)(obj->vram17C + 0x06001000), 0x800);
             obj->blend17E = 0x3C40;
             gWinInShadow = 0x1B;
             obj->byte154 = 1;
@@ -225,14 +222,10 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 8;
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[7], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[8], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[9], (void *)(obj->vram17C + 0x06001000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[10], (void *)(obj->vram17C + 0x06001800), 0x800);
+            MEM_COPY(obj->screenGfx[7], (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_COPY(obj->screenGfx[8], (void *)(obj->vram17C + 0x06000800), 0x800);
+            MEM_COPY(obj->screenGfx[9], (void *)(obj->vram17C + 0x06001000), 0x800);
+            MEM_COPY(obj->screenGfx[10], (void *)(obj->vram17C + 0x06001800), 0x800);
             obj->h1C8[3] = obj->vram17C;
             obj->h1C8[4] = obj->vram17C + 0x800;
             obj->h1C8[5] = obj->vram17C + 0x1000;
@@ -270,14 +263,10 @@ u8 menu_cursor_state0(struct WindowObj *obj)
             display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 10;
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[3], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[4], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[5], (void *)(obj->vram17C + 0x06001000), 0x800);
-            MEM_ROUTINE(void (*)(void *, void *, u32),
-                        iwram_copy)(obj->screenGfx[6], (void *)(obj->vram17C + 0x06001800), 0x800);
+            MEM_COPY(obj->screenGfx[3], (void *)(obj->vram17C + 0x06000000), 0x800);
+            MEM_COPY(obj->screenGfx[4], (void *)(obj->vram17C + 0x06000800), 0x800);
+            MEM_COPY(obj->screenGfx[5], (void *)(obj->vram17C + 0x06001000), 0x800);
+            MEM_COPY(obj->screenGfx[6], (void *)(obj->vram17C + 0x06001800), 0x800);
             obj->h1C8[3] = obj->vram17C;
             obj->h1C8[4] = obj->vram17C + 0x800;
             obj->h1C8[5] = obj->vram17C + 0x1000;
@@ -939,8 +928,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     obj->anim1B0[4] = 0x64;
                     obj->anim1B0[5] = 8;
                     obj->anim1B0[2] = 0x50;
-                    obj->anim1B0[3] =
-                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->anim1B0[1] + obj->anim1B0[5], 2);
+                    obj->anim1B0[3] = DIV(obj->anim1B0[1] + obj->anim1B0[5], 2);
                     init_anim_record(obj->buf2C, obj->anim1B0, 3, 0x1000);
                     obj->path1A8 = 0x6400;
                     obj->path1AC = (obj->column1A5 * 11 + 0x18) << 8;

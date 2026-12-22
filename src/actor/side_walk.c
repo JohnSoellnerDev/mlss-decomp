@@ -1359,7 +1359,7 @@ void obj_aim_at_owner(struct Actor *obj)
     deltaX = obj->targetX - (obj->u.dx << 8);
     deltaY = obj->targetY - (obj->dy << 8);
     /* gMathRoutines + 0 is the square root */
-    frames = ((s32 (*)(s32))gMathRoutines)(deltaX * deltaX + deltaY * deltaY) / 0x380;
+    frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x380;
     halfFrames = frames / 2;
     steep = 0x3000 / (halfFrames * halfFrames);
     if (steep == 1)
@@ -1532,7 +1532,7 @@ void obj_arc_start(struct Actor *obj)
     spanX = *targetX - (obj->u.dx << 8);
     spanY = obj->targetY - (obj->dy << 8);
     /* gMathRoutines starts with the integer square root */
-    duration = ((s32 (*)(s32))gMathRoutines)(spanX * spanX + spanY * spanY) / 0x280;
+    duration = SQRT(spanX * spanX + spanY * spanY) / 0x280;
     halfTime = duration / 2;
     steepness = 0x2800 / (halfTime * halfTime);
     if (steepness == 1)

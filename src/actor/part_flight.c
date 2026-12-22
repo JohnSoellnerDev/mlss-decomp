@@ -760,8 +760,7 @@ void part_refresh_tiles(struct PartTileTask *task)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 15 * 0x20,
-                                                           gObjPalette15Shadow, 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes + 15 * 0x20, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -915,8 +914,7 @@ void enter_wait_index_state(struct Actor *obj)
 // part_refresh_tiles and hands the object over to part_spawn_timed.
 void part_setup_render(struct Actor *obj)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow,
-                                                       gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
+    MEM_COPY(gObjPalette15Shadow, gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);

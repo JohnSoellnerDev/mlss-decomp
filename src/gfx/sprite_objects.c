@@ -133,7 +133,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     world->taskList = task;
     node = (*pworld)->nodePool.popups;
     (*pworld)->nodePool.popups = node->next;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
+    MEM_FILL(0, node, sizeof(struct PopupNode));
     /* world point to screen */
     offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     if (out != NULL)
@@ -223,7 +223,7 @@ struct TaskNode *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     world->taskList = task;
     node = (*pworld)->nodePool.popups;
     (*pworld)->nodePool.popups = node->next;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
+    MEM_FILL(0, node, sizeof(struct PopupNode));
     /* world point to screen */
     offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     node->x = (x - 12) << 8;
@@ -326,7 +326,7 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
         struct PopupNode *n = (*pworld)->nodePool.popups;
 
         (*pworld)->nodePool.popups = n->next;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, n, 0x1C);
+        MEM_FILL(0, n, 0x1C);
         node = n;
     }
     offset_three_words((*pworld)->battleMap, &x, &y, &z, zero);
@@ -392,7 +392,7 @@ void oam_write_number(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     }
     oam = gSys.oamCur;
     affineSlot = gWorld->affine.bits.affineNext--;
-    invScale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, scale);
+    invScale = DIV(0x10000, scale);
     params = OAM_AFFINE(affineSlot);
     params->pa = invScale;
     params->pb = 0;
@@ -1244,10 +1244,10 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
+        affine->pa = DIV(0x800, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pd = DIV(0x2000, h);
         x = (x - (8 - w) / 2) & 0x1FF;
         y = (y - (0x20 - h) / 2) & 0xFF;
         oam[0] = y | 0x8500;
@@ -1263,10 +1263,10 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x800, w);
+        affine->pa = DIV(0x800, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pd = DIV(0x2000, h);
         x = (x - (0x10 - w) / 2) & 0x1FF;
         y = (y - (0x40 - h) / 2) & 0xFF;
         oam[0] = y | 0x8700;
@@ -1282,10 +1282,10 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x1000, w);
+        affine->pa = DIV(0x1000, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pd = DIV(0x2000, h);
         x = (x - (0x20 - w) / 2) & 0x1FF;
         y = (y - (0x40 - h) / 2) & 0xFF;
         oam[0] = y | 0x8700;
@@ -1301,10 +1301,10 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     {
         struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-        affine->pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, w);
+        affine->pa = DIV(0x2000, w);
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x2000, h);
+        affine->pd = DIV(0x2000, h);
         x = (x - (0x40 - w) / 2) & 0x1FF;
         y = (y - (0x40 - h) / 2) & 0xFF;
         oam[0] = y | 0x700;
@@ -1363,16 +1363,14 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 
             if (zero != 0)
                 return;
-            display_start_fade(
-                (void *)gWorld->menu248, 4, 0,
-                (u16)MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)((tileRow << 8) + ((s32)tileCol / 2), tileCol),
-                0xFF, zero, zero, zero);
+            display_start_fade((void *)gWorld->menu248, 4, 0,
+                               (u16)UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, zero, zero,
+                               zero);
         }
         ((struct DispObj *)gWorld->menu248)->unk4A = tileRow;
         obj_draw_tile_rows(
             (void *)gWorld->menu248, ((struct DispObj *)gWorld->menu248)->rows, gBgPaletteShadow,
-            MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(((struct DispObj *)gWorld->menu248)->unk4A << 5,
-                                                       ((struct DispObj *)gWorld->menu248)->unk34),
+            UDIV(((struct DispObj *)gWorld->menu248)->unk4A << 5, ((struct DispObj *)gWorld->menu248)->unk34),
             ((struct DispObj *)gWorld->menu248)->unk36, ((struct DispObj *)gWorld->menu248)->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)gWorld->menu248)->unk36;
         display_save_frame_count((void *)gWorld->menu248);
@@ -1637,7 +1635,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         x = 0xF0 - xLimit;
     if (y < 0x1C)
         y = 0x1C;
-    if (part_key(part) != poseKeys[MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(sys->lang, 5)][art])
+    if (part_key(part) != poseKeys[UMOD(sys->lang, 5)][art])
     {
         u16 key = poseKeys[sys->lang][art];
 
@@ -2251,7 +2249,7 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
     struct SpriteNode *node = gWorld->nodePool.points;
 
     gWorld->nodePool.points = node->next;
-    ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, sizeof(struct SpriteNode));
+    MEM_FILL(0, node, sizeof(struct SpriteNode));
     node->x = x;
     node->y = y;
     node->z = z;
@@ -2265,7 +2263,7 @@ struct SpriteNode *sprite_node_alloc_default(void)
     struct SpriteNode *node = gWorld->nodePool.points;
 
     gWorld->nodePool.points = node->next;
-    ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, sizeof(struct SpriteNode));
+    MEM_FILL(0, node, sizeof(struct SpriteNode));
     return node;
 }
 
@@ -3493,8 +3491,8 @@ void sprite_sum_parts(struct Actor *obj)
             count++;
         }
     }
-    sumX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, count);
-    sumY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumY, count);
+    sumX = DIV(sumX, count);
+    sumY = DIV(sumY, count);
     obj->posX = sumX;
     obj->baseX = sumX;
     obj->posY = sumY;
@@ -3725,7 +3723,7 @@ void state_random_step(struct SpriteTask *task)
     homeX = &obj->part->homeX;
     three = 3;
     hopX = div((*homeX + obj->baseX * three) / 0x100, 4);
-    hopY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->part->homeY + obj->baseY * three) / 0x100, 4);
+    hopY = DIV((obj->part->homeY + obj->baseY * three) / 0x100, 4);
     place_targets(obj, hopX, hopY, 0, 0x100);
     set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x18);
     task->timer--;
@@ -3750,10 +3748,8 @@ void state_timed_motion(struct SpriteTask *task)
     {
         hopsLeft = (s16)task->timer;
         /* (home + position * (n - 1)) / n, in whole pixels */
-        hopX = MATH_ROUTINE(s32 (*)(s32, s32),
-                            iwram_div)((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
-        hopY = MATH_ROUTINE(s32 (*)(s32, s32),
-                            iwram_div)((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopX = DIV((obj->part->homeX + obj->baseX * (hopsLeft - 1)) / 0x100, hopsLeft);
+        hopY = DIV((obj->part->homeY + obj->baseY * (hopsLeft - 1)) / 0x100, hopsLeft);
         place_targets(obj, hopX, hopY, 0, 0x100);
         set_step_and_offsets(obj, 0x700, obj->baseZ / 0x100 + 0x14);
         task->timer--;
@@ -4448,7 +4444,7 @@ void refresh_sprite_display(u8 startLine)
             {
                 if ((dirty & 1) != 0)
                 {
-                    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(palDst, palSrc, 0x20);
+                    MEM_COPY(palDst, palSrc, 0x20);
                 }
                 dirty >>= 1;
                 palDst += 0x20;
@@ -4474,9 +4470,8 @@ void refresh_sprite_display(u8 startLine)
             switch (mode)
             {
             case UPLOAD_CPU:
-                MEM_ROUTINE(void (*)(u8 *, u32, s32), iwram_copy)((u8 *)upload->unpackBuf + upload->srcOffset,
-                                                                  upload->dstAddr,
-                                                                  (((s16)upload->tileInfo) >> 2) << 5);
+                MEM_COPY((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr,
+                         (((s16)upload->tileInfo) >> 2) << 5);
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
                 dma_copy_or_queue((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr,

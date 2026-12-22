@@ -454,9 +454,8 @@ void owner_reset(struct MenuScript *owner)
             count--;
         } while (count > 0);
     }
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, &owner->state->localFlags,
-                                                        sizeof owner->state->localFlags);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, owner->state->vars, sizeof owner->state->vars);
+    MEM_FILL(0, &owner->state->localFlags, sizeof owner->state->localFlags);
+    MEM_FILL(0, owner->state->vars, sizeof owner->state->vars);
     owner->state->mode = 0;
 }
 
@@ -1678,7 +1677,7 @@ void clear_command_records(struct MenuScript *owner)
 
     do
     {
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, thread, sizeof *thread);
+        MEM_FILL(0, thread, sizeof *thread);
         thread++;
         remaining--;
     } while (remaining > 0);
@@ -1807,7 +1806,7 @@ struct MenuScript *owner_create(struct MenuScript *owner, u32 prio, u8 *arg)
     owner->slotTable = NULL;
     state = heap_alloc_raw(1, sizeof *state, gStateTag);
     owner->state = state;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, state, sizeof *state);
+    MEM_FILL(0, state, sizeof *state);
     set_script_commands(gSaveData, SCRIPT_COMMANDS_MENU);
     return owner;
 }

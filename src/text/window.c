@@ -519,7 +519,7 @@ u16 vram;
     u16 *right;
     u16 *row;
 
-    ((void (*)(u32, u16 *, u32))gMemRoutines)(0, map, 0x800);
+    MEM_FILL(0, map, 0x800);
     map[y * 32 + x] = 0x68;
     map[y * 32 + x + w - 1] = 0x468;
     map[(y + h - 1) * 32 + x] = 0x868;
@@ -654,7 +654,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     menu->lang = gSys.lang;
     menu->options = (gSys.easySleep | (gSys.rumble << 1)) | (gSaveImageBuf->opts.autoSleep << 2);
     menu->inputDelay = 0;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, &menu->window, 8);
+    MEM_FILL(0, &menu->window, 8);
     buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, buf);
     cpu_fast_set(buf, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
@@ -744,7 +744,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     zeroWord = 0;
     cpu_fast_set(&zeroWord, (void *)0x06004000, 0x01000008);
     load_tiles_and_voice(menu, 0);
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, menu->pageTiles, 0xE100);
+    MEM_FILL(0, menu->pageTiles, 0xE100);
     textbox_draw_rows(menu, 1);
     frame_update();
     textbox_draw_rows(menu, 2);
@@ -1213,7 +1213,7 @@ void load_tiles_and_voice(struct OptionsMenu *menu, u32 queue)
     s32 item;
     u32 ch;
 
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(0, menu->itemTiles, 0x2000);
+    MEM_FILL(0, menu->itemTiles, 0x2000);
     item = 0;
     do
     {
@@ -1276,8 +1276,8 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
 
     if (stage <= 1)
     {
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageTiles, 0xE100);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageMaps, 0xF00);
+        MEM_FILL(0, menu->pageTiles, 0xE100);
+        MEM_FILL(0, menu->pageMaps, 0xF00);
         if (stage == 1)
             return;
     }
@@ -1363,8 +1363,8 @@ void textbox_setup_tiles(struct OptionsMenu *menu)
     s32 row;
     s32 col;
 
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageTiles, OPTION_PAGE_TILES);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, menu->pageMaps, OPTION_PAGE_MAP * 2);
+    MEM_FILL(0, menu->pageTiles, OPTION_PAGE_TILES);
+    MEM_FILL(0, menu->pageMaps, OPTION_PAGE_MAP * 2);
     lang = menu->lang;
     boxWidth = gBoxStyleSizes[lang * 2];
     yOffset = (lang * 2 + 1) * 2;

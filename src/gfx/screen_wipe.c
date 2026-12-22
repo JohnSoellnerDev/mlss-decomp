@@ -197,7 +197,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 6, task->duration);
+        scale = DIV(t << 6, task->duration);
         if (task->kind == 0)
             t = -t;
         for (i = 0; i < task->vertexCount; i++)
@@ -228,8 +228,8 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * FX8(SCREEN_WIDTH / 2), task->duration);
-        y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * FX8(SCREEN_HEIGHT / 2), task->duration);
+        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->duration);
+        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->duration);
         v = WIPE_VERTS(task);
         v[0].x = x;
         v[0].y = y;
@@ -253,8 +253,8 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * FX8(SCREEN_WIDTH / 2), task->duration);
-        y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * FX8(SCREEN_HEIGHT / 2), task->duration);
+        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->duration);
+        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->duration);
         v = WIPE_VERTS(task);
         v[1].y = y;
         v[3].x = FX8(SCREEN_WIDTH) - x;
@@ -274,7 +274,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        angle = MATH_ROUTINE(u32 (*)(s32, s32), iwram_div)(t << 6, task->duration);
+        angle = UDIV(t << 6, task->duration);
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
         v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
@@ -292,7 +292,7 @@ void iris_timer_step(struct ShapeTask *task)
         else
             t = task->duration - task->framesLeft;
         /* t becomes the progress in 1/1024: it sizes the corners, and t / 8 is the angle */
-        t = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t << 10, task->duration);
+        t = DIV(t << 10, task->duration);
         a = t * -120 / 1024;
         b = t * -80 / 1024;
         if (task->kind == 8)
@@ -322,8 +322,8 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(size * t, task->duration);
-        radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(size * t, task->duration);
+        scale = DIV(size * t, task->duration);
+        radius = DIV(size * t, task->duration);
         fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
         break;
     }
@@ -337,7 +337,7 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * 0x96, task->duration);
+        radius = DIV(t * 0x96, task->duration);
         fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 0x96, radius);
         break;
     }
@@ -361,8 +361,8 @@ void iris_timer_step(struct ShapeTask *task)
             t = task->framesLeft;
         else
             t = task->duration - task->framesLeft;
-        scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * size, task->duration);
-        radius = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(t * size, task->duration);
+        scale = DIV(t * size, task->duration);
+        radius = DIV(t * size, task->duration);
         fill_iris_spans(cx, cy, scale, radius);
         break;
     }

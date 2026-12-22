@@ -2846,8 +2846,8 @@ void grid_lines_obj_draw_grid(void *obj)
             sumX += rope->pts[i].x;
             sumY += rope->pts[i].y + rope->pts[i].z;
         }
-        sumX = (-MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumX, 15) >> 8) + 0x40;
-        sumY = ((anchorZ - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(sumY, 15)) >> 8) + 0x40;
+        sumX = (-DIV(sumX, 15) >> 8) + 0x40;
+        sumY = ((anchorZ - DIV(sumY, 15)) >> 8) + 0x40;
         obj_set_offset((u8 *)self->base.script, sumX, sumY);
         for (i = 0; i < 14;)
         {
@@ -3745,13 +3745,12 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         }
         if (proj < 0)
         {
-            dist = ((s32 (*)(s32))gMathRoutines)(relX * relX + relY * relY);
+            dist = SQRT(relX * relX + relY * relY);
             insideSegment = 0;
         }
         else
         {
-            dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-                (cross = relX * dy - relY * dx) < 0 ? -cross : cross, ((s32 (*)(s32))gMathRoutines)(distSq));
+            dist = DIV((cross = relX * dy - relY * dx) < 0 ? -cross : cross, SQRT(distSq));
             insideSegment = 1;
         }
         if (dist <= 3)
@@ -3763,8 +3762,7 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
             pair->unk8->base.sprite->flags.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
-            proj = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((shot->unk70 * dx + shot->unk78 * dy) << 4,
-                                                              (dx * dx + dy * dy) >> 8);
+            proj = DIV((shot->unk70 * dx + shot->unk78 * dy) << 4, (dx * dx + dy * dy) >> 8);
             dx = (((dx * proj) >> 12) - shot->unk70) << 1;
             dy = (((dy * proj) >> 12) - shot->unk78) << 1;
             if (insideSegment)

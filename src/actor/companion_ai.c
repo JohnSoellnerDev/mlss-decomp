@@ -63,7 +63,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, Enemy
         partner = *(owner->entries + idx);
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
-        scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
+        scale = SQRT(dx * dx + dy * dy + 0x2D900000) / 0x100;
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
         zTarget = partner->posZ + partner->zOffset + 0x2000;
@@ -177,12 +177,11 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
             obj_set_or_add_pos(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
-            dist = MATH_ROUTINE(s32 (*)(s32, s32),
-                                iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
+            dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
             dz = partner->posZ + ((u16)sensor[5] << 8) - (ent->posZ + ent->zOffset);
             speed = *(u8 *)(ai->index + (u32)rec + 0x10);
-            dx = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist);
-            dy = speed * MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist);
+            dx = speed * DIV(dx, dist);
+            dy = speed * DIV(dy, dist);
             start_move_to_3d(ent, dx, dy, dz, *(u16 *)(ai->index * 2 + (u32)rec + 8), (u8)1);
             obj_load_record(ent->sprite, 0, 2, NULL, 0);
             sprite_step_e6a0(ent->sprite);
@@ -279,13 +278,12 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     }
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
-    dist = MATH_ROUTINE(s32 (*)(s32, s32),
-                        iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
+    dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
     rise = (u16)sensor[5] << 8;
     dz = partner->posZ + rise - (ent->posZ + ent->zOffset);
     speed = *(u8 *)(ai->index + (u32)rec + 0x28);
-    dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * speed;
-    dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * speed;
+    dx = DIV(dx, dist) * speed;
+    dy = DIV(dy, dist) * speed;
     frames = *(u16 *)(ai->index * 2 + (u32)rec + 0x20);
     if (tile_query(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
@@ -379,11 +377,10 @@ void enemy_pose_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     rec = obj->ai.rec;
     dx = obj->ai.homeX - obj->posX;
     dy = obj->ai.homeY - obj->posY;
-    dist = MATH_ROUTINE(s32 (*)(s32, s32),
-                        iwram_div)(MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy), 0x100);
+    dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
     stepLen = rec[obj->ai.index + 0x40];
-    dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, dist) * stepLen;
-    dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, dist) * stepLen;
+    dx = DIV(dx, dist) * stepLen;
+    dy = DIV(dy, dist) * stepLen;
     curZ = obj->posZ + obj->zOffset;
     homeZ = obj->ai.homeZ + obj->ai.homeZOffset;
     if (curZ > homeZ)
@@ -432,9 +429,9 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
         pos += 0xff;
     }
     homeY = pos >> 8;
-    x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->posX, 0x100);
-    y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->posY, 0x100);
-    halfWidth = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->tileBoxWidth, 0x200);
+    x = DIV(obj->posX, 0x100);
+    y = DIV(obj->posY, 0x100);
+    halfWidth = DIV(obj->tileBoxWidth, 0x200);
     if (obj->sprite->frame == 2)
     {
         /* mode bits 0-2 = 5 */
@@ -446,8 +443,7 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
     homeBox[1] = homeX + 0x19;
     homeBox[2] = homeY + 0x13;
     if (slot[1] != start_vertical_move && x + halfWidth >= homeBox[0] && x - halfWidth <= homeBox[1] &&
-        y >= homeBox[3] &&
-        y - MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->tileBoxDepth, 0x100) <= homeBox[2])
+        y >= homeBox[3] && y - DIV(obj->tileBoxDepth, 0x100) <= homeBox[2])
     {
         slot[1] = start_vertical_move;
     }
@@ -605,12 +601,12 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     s32 vy;
     s32 targetVy;
 
-    dir = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->moveDestZ - obj->moveStartZ, 4);
+    dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
     {
         /* zspeed, signed toward zNextAdj */
-        absDir = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dir * dir);
-        rise = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dir * obj->moveStepZ, absDir);
+        absDir = SQRT(dir * dir);
+        rise = DIV(dir * obj->moveStepZ, absDir);
         obj->zOffset += rise;
     }
     obj->moveStepZ -= obj->gravity;
@@ -851,7 +847,7 @@ static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
 {
     s32 sum = height * 2 + speed;
 
-    return MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((sum >> 1) - gravity, sum);
+    return DIV((sum >> 1) - gravity, sum);
 }
 
 /* Hop: phase 0 sets the hop up (heights, speed 0x200 on both speed fields, step length); phase 1
@@ -883,11 +879,11 @@ void hop_fall(struct Room *parent, struct FieldObj *obj)
     {
         return;
     }
-    scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->moveDestZ - obj->moveStartZ, 4);
+    scale = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (scale != 0)
     {
-        dzPart = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(scale * scale);
-        obj->zOffset += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(scale * obj->moveStepZ, dzPart);
+        dzPart = SQRT(scale * scale);
+        obj->zOffset += DIV(scale * obj->moveStepZ, dzPart);
     }
     obj->moveStepZ -= obj->gravity;
     if (obj->moveStepZ < 0 && obj->zOffset <= 0x400)
@@ -945,15 +941,15 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->speedX = target->posX + target->speedX * 6 - obj->posX;
         obj->speedY = target->posY + target->speedY * 6 - obj->posY;
         distance_xy(obj, target);
-        obj->speedX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->speedX, 0x20);
-        obj->speedY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->speedY, 0x20);
+        obj->speedX = DIV(obj->speedX, 0x20);
+        obj->speedY = DIV(obj->speedY, 0x20);
         obj->moveDestZ = obj->posZ + obj->zOffset + 0x2800;
         obj->moveStartZ = obj->posZ + obj->zOffset;
-        obj->ai.zSpan = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->moveDestZ - obj->moveStartZ, 1);
+        obj->ai.zSpan = DIV(obj->moveDestZ - obj->moveStartZ, 1);
         obj->moveStepZ = speed;
         obj->moveSpeed = speed;
         z_sum = obj->ai.zSpan * 2 + speed;
-        step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((z_sum >> 1) - 0x1E4000, z_sum);
+        step = DIV((z_sum >> 1) - 0x1E4000, z_sum);
         obj->gravity = -step;
         if (obj->gravity == 0)
         {
@@ -1263,12 +1259,12 @@ void vertical_step(struct Room *parent, struct FieldObj *obj)
     s32 dir;
     s32 absDir;
 
-    dir = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->moveDestZ - obj->moveStartZ, 4);
+    dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
     {
         /* zspeed, signed toward zNextAdj */
-        absDir = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dir * dir);
-        obj->zOffset += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dir * obj->moveStepZ, absDir);
+        absDir = SQRT(dir * dir);
+        obj->zOffset += DIV(dir * obj->moveStepZ, absDir);
     }
     obj->moveStepZ -= obj->gravity;
     if (obj->moveStepZ < 0 && obj->zOffset <= 0)
@@ -1644,7 +1640,7 @@ void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     {
         partner = *(owner->entries + idx);
         obj_box_to_stack(box, ent, 0x22, 0);
-        z = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posZ + ent->zOffset, 0x100);
+        z = DIV(ent->posZ + ent->zOffset, 0x100);
         if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
             *out = enemy_pick_entry_sprite;
@@ -1988,8 +1984,8 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             aimX = obj->posX;
             aimY = target->posY;
         }
-        aimX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(aimX - obj->posX, 2);
-        aimY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(aimY - obj->posY, 2);
+        aimX = DIV(aimX - obj->posX, 2);
+        aimY = DIV(aimY - obj->posY, 2);
     }
     motion->bit2 = 0;
     motion->bit3 = 0;
@@ -2115,7 +2111,7 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
         obj->dir = dir;
         facing = &FIELD_OBJ_BYTE(obj, 0x24);
     }
-    cell = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((u32)*facing << 29) >> 29, 2);
+    cell = DIV(((u32)*facing << 29) >> 29, 2);
     obj_set_cell_coord(obj, cell + 4, 0);
     obj->state = 1;
     dx = target->posX - obj->posX;
@@ -2199,7 +2195,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
             ai->waitTimer = wait;
             ai->index = wait;
         }
-        obj_set_cell_coord(obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->dir, 2) + 8, 0);
+        obj_set_cell_coord(obj, DIV(obj->dir, 2) + 8, 0);
         obj->sprite->animSpeed = (((u8 *)ai->rec) + 0x2E)[rand_below(2, mt19937_next())];
         ai->timer = 8;
     }
@@ -2215,7 +2211,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
             }
             else
             {
-                obj_set_cell_coord(obj, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->dir, 2) + 0xC, 0);
+                obj_set_cell_coord(obj, DIV(obj->dir, 2) + 0xC, 0);
                 ai->timer = 0xC;
             }
         }
@@ -2319,7 +2315,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     u8 hit;
 
     shot = obj->u.enemy.body;
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->spriteWidth, 2); /* result unused */
+    DIV(obj->spriteWidth, 2); /* result unused */
     if (obj->sprite->flags.bits.animDone)
     {
         obj->state = 0;
@@ -2837,7 +2833,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     else
         facingDir = -1;
     obj->dir = facingDir;
-    cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->dir, 2);
+    cell = UDIV(obj->dir, 2);
     obj_set_cell_coord(obj, cell, 0);
     obj->state = 1;
     obj->sprite->flags.bits.mode = 1;
@@ -3036,7 +3032,7 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
             dir = -1;
     }
     obj->dir = dir;
-    cell = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->dir, 2);
+    cell = UDIV(obj->dir, 2);
     obj_set_cell_coord(obj, cell, 0);
     roll = rand_below(4, mt19937_next());
     obj->sprite->animSpeed = params[roll + 20];
@@ -3580,12 +3576,12 @@ u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct BoxVol *bo
     s32 zUp;
     s32 zDown;
 
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->posX, 0x100);
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->posY, 0x100);
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->posZ + obj->zOffset, 0x100);
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(box->x, 0x100);
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(box->y, 0x100);
-    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(box->z + box->dz, 0x100);
+    DIV(obj->posX, 0x100);
+    DIV(obj->posY, 0x100);
+    DIV(obj->posZ + obj->zOffset, 0x100);
+    DIV(box->x, 0x100);
+    DIV(box->y, 0x100);
+    DIV(box->z + box->dz, 0x100);
     switch (obj->ai.hopHeight)
     {
     case 0:
@@ -3635,7 +3631,7 @@ u8 entry_within_reach(struct FieldObj *obj, struct FieldObj *other)
     {
         if (sensor->kind == 1)
         {
-            u16 half = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->tileBoxWidth, 2);
+            u16 half = DIV(obj->tileBoxWidth, 2);
 
             if (obj->posX - half <= other->posX && obj->posX + half >= other->posX)
                 return 1;

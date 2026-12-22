@@ -3103,7 +3103,7 @@ extern const u8 gTagGrdt[];
 /* One colour component of a gradient: from + (to - from) * step / steps. */
 static inline s32 gradient_step(s32 from, s32 to, s32 step, s32 steps)
 {
-    return (s16)from + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((s16)to - (s16)from) * step, (s16)steps);
+    return (s16)from + DIV(((s16)to - (s16)from) * step, (s16)steps);
 }
 
 /* Like map_loader_map_obj_setup_sprites for the state sprite slots: frees obj's 4 state sprite slots

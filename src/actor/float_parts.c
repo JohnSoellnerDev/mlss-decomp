@@ -432,7 +432,7 @@ void orbit_parts_falling(struct Actor *body)
     partner = body->owner;
     dx = (partner->baseX - body->targetX) / 0x100;
     dy = (partner->baseY - body->targetY) / 0x100;
-    dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
+    dist = SQRT(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
         (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
     {
@@ -444,7 +444,7 @@ void orbit_parts_falling(struct Actor *body)
         cand = &cand_data->body;
         dx = (cand->baseX - body->targetX) / 0x100;
         dy = (cand->baseY - body->targetY) / 0x100;
-        dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
+        dist = SQRT(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
             (cand->mode.bits.side == SIDE_HERO && !cand->mode.bits.hurt))
         {
@@ -564,7 +564,7 @@ void orbit_parts_gentle(struct Actor *body)
     partner = body->owner;
     dx = (partner->baseX - body->targetX) / 0x100;
     dy = (partner->baseY - body->targetY) / 0x100;
-    dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
+    dist = SQRT(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
         (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
     {
@@ -576,7 +576,7 @@ void orbit_parts_gentle(struct Actor *body)
         cand = &candData->body;
         dx = (cand->baseX - body->targetX) / 0x100;
         dy = (cand->baseY - body->targetY) / 0x100;
-        dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
+        dist = SQRT(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
             (candData->body.mode.bits.side == SIDE_HERO && !candData->body.mode.bits.hurt))
         {

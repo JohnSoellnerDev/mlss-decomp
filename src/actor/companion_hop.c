@@ -84,7 +84,7 @@ void child_jump_to_pose(struct Actor *body)
     struct ActorPart *partnerData = partner->part;
     s32 dx = (partnerData->homeX - body->baseX) / 4;
     s32 dy = (partnerData->homeY - body->baseY) / 4;
-    s32 dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
+    s32 dist = USQRT(dx * dx + dy * dy);
     s32 arcBias;
     s32 peakZ;
     s32 riseHeight;
@@ -126,10 +126,8 @@ void child_jump_to_pose(struct Actor *body)
             break;
         }
     }
-    body->targetX =
-        body->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
-    body->targetY =
-        body->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
+    body->targetX = body->baseX + DIV(dx * ((arcBias << 6) + dist), dist) * 4;
+    body->targetY = body->baseY + DIV(dy * ((arcBias << 6) + dist), dist) * 4;
     body->targetZ = partner->part->homeZ + 0x400;
     switch (body->ground & 3)
     {

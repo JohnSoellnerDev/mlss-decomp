@@ -763,7 +763,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         rel->y += ofs->y;
         dx = game->heroB->pos.x - pos.x;
         dy = game->heroB->pos.y - rel->y;
-        if (((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy) > 0xFFF)
+        if (SQRT(dx * dx + dy * dy) > 0xFFF)
             break;
         game->flags &= 0xFFFF & ~GAME_FLAG_LIGHT_KEYS;
         obj_update_scroll(step, DDF_TEXT(0x11CA40));
@@ -1855,7 +1855,7 @@ struct SlideSprite *obj_init_timer(struct SlideSprite *title)
     title->accel = frames;
     title->x = 0;
     title->y = 0x3C00;
-    timer = ((s32 (*)(s32))gMathRoutines)(((frames << 4) - frames) << 12);
+    timer = SQRT(((frames << 4) - frames) << 12);
     title->speed = timer;
     title->unk18 = 0;
     title->sprite = NULL;

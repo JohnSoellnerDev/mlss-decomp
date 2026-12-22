@@ -824,7 +824,7 @@ void random_launch_step(struct Actor *obj)
         launched->dh = launched->baseZ / 0x100;
         deltaX = launched->targetX - (launched->u.dx << 8);
         deltaY = launched->targetY - (launched->dy << 8);
-        dist = ((s32 (*)(s32))gMathRoutines)(deltaX * deltaX + deltaY * deltaY);
+        dist = SQRT(deltaX * deltaX + deltaY * deltaY);
 
         switch (side)
         {

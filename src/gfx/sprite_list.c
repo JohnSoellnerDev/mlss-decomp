@@ -528,7 +528,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
     anim_copy_state(h, &gWorld->savedPart);
     release_object(h);
     task_list_remove(h);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, h, 0x130);
+    MEM_FILL(0, h, 0x130);
     h->body.part = h;
     h->sprite = gWorld->savedPart.sprite;
     h->slot = slot;
@@ -1108,7 +1108,7 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
         } while (obj->mode.bits.side);
     }
     record = obj->sprite;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0xD0);
+    MEM_FILL(0, obj, 0xD0);
     obj->sprite = record;
     obj->part = parent;
     obj->next = gWorld->layers;
@@ -1209,7 +1209,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
         return NULL;
     }
     rec = obj->sprite;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, sizeof(struct Actor));
+    MEM_FILL(0, obj, sizeof(struct Actor));
     obj->sprite = rec;
     obj->next = gWorld->layers;
     gWorld->layers = obj;
@@ -1632,9 +1632,9 @@ u16 *emit_active_parts_oam(u16 *oam)
                 offX = (s16)frame[0];
                 offY = (s16)frame[2];
                 if (offX != 0)
-                    offX = ((s32 (*)(s32, s32))(gMathRoutines + (iwram_div - iwram_sqrt)))(offX << 8, scale);
+                    offX = DIV(offX << 8, scale);
                 if (offY != 0)
-                    offY = ((s32 (*)(s32, s32))(gMathRoutines + (iwram_div - iwram_sqrt)))(offY << 8, scale);
+                    offY = DIV(offY << 8, scale);
                 out[0] = ((entryY + offX) & 0xFF) | frame[1] | 0x100;
                 out[1] = ((entryX + offY) & 0x1FF) | frame[3] | (level << 9);
                 out[2] = frame[4];

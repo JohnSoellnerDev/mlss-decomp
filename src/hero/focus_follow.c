@@ -799,8 +799,7 @@ void update_layer_tiles(struct LayerTileTask *task)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 15 * 0x20,
-                                                           gObjPalette15Shadow, 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes + 15 * 0x20, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -931,8 +930,7 @@ void trail_follow_partner(struct Actor *body)
  * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct Actor *body)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow,
-                                                       gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
+    MEM_COPY(gObjPalette15Shadow, gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(update_layer_tiles, body);

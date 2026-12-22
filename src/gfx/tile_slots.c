@@ -25,8 +25,8 @@ struct TileWindow *init_sprite_object(struct TileWindow *win)
 
     tilemap = heap_alloc_raw(1, TILE_WINDOW_MAP_SIZE, gSpriteObjectTag);
     win->tilemap = (u16 *)tilemap;
-    MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, tilemap, TILE_WINDOW_MAP_SIZE);
-    MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)win, sizeof win->slots);
+    MEM_FILL(0, tilemap, TILE_WINDOW_MAP_SIZE);
+    MEM_FILL(0, (u8 *)win, sizeof win->slots);
     win->dirtySpans = NULL;
     spans = win->freeSpans = win->spanPool;
     for (i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)
@@ -52,8 +52,8 @@ void load_vram_tiles(void *p)
     u32 indexOfs;
     u32 altPalette;
 
-    MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)0x06004000, 0x9000);
-    MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)0x0600F000, 0x1000);
+    MEM_FILL(0, (u8 *)0x06004000, 0x9000);
+    MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
     archiveIndex = gGlyphIndexTable[0];
     entryOfs = gMapTable + archiveIndex;
     queue_display_entry(2, (u8 *)gMapTable + *entryOfs, (u8 *)0x06008000, 0x2C0, 0, 0);
@@ -211,7 +211,7 @@ void alloc_tile_slot(u8 *obj, u8 idx, u8 palette)
         block = free_list_alloc(list, bytes);
         slot->block = (u8 *)block;
         tile = ((block - 0x06004000) << 11) >> 16;
-        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)block, bytes);
+        MEM_FILL(0, (u8 *)block, bytes);
         width = slot->maxTiles;
         rows = slot->unk3;
         cell = *(u16 **)(obj + 0x288) + slot->pos;
@@ -467,11 +467,11 @@ void fill_map_rect(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 valu
     dst = (u16 *)((u8 *)win->tilemap + ((map * 5) << 8));
     if (src != NULL)
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)src, (u8 *)dst, rows << 6);
+        MEM_COPY((u8 *)src, (u8 *)dst, rows << 6);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)((value << 16) | value, (u8 *)dst, rows << 6);
+        MEM_FILL((value << 16) | value, (u8 *)dst, rows << 6);
     }
     insert_span((u8 *)win, (map * 5) << 7, rows << 5);
     if (value != 0 && src != NULL)
@@ -507,7 +507,7 @@ void copy_into_slot(u8 *window, u8 slotIdx, u8 *src, u8 palette)
     struct TileSlot *slot = slot_at(window, slotIdx);
 
     alloc_tile_slot(window, slotIdx, palette);
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(src, slot->block, ((u32)slot->size << 18) >> 13);
+    MEM_COPY(src, slot->block, ((u32)slot->size << 18) >> 13);
 }
 
 /* Fills tile slot idx of window obj with one colour: colors holds the palette in its high nibble and
@@ -524,7 +524,7 @@ void fill_slot(u8 *obj, u8 idx, u32 colors)
     pattern = (nibble << 4) + nibble;
     pattern += pattern << 8;
     pattern += pattern << 16;
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(pattern, slot->block, ((u32)slot->size << 18) >> 13);
+    MEM_FILL(pattern, slot->block, ((u32)slot->size << 18) >> 13);
 }
 
 /* Draws the number 'value' into tile slot idx of a window (obj) at column x, row y. The slot's tile

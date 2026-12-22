@@ -146,7 +146,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         spanX = shot->targetX - (shot->u.dx << 8);
         spanY = shot->targetY - (shot->dy << 8);
         /* gMathRoutines starts with the integer square root */
-        root = ((s32 (*)(s32))gMathRoutines)(spanX * spanX + spanY * spanY);
+        root = SQRT(spanX * spanX + spanY * spanY);
         duration = root / 0x100;
         halfTime = duration / 2;
         steepness = 0x4000 / (halfTime * halfTime);

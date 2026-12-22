@@ -809,7 +809,7 @@ void pair_action_approach(struct Actor *body)
     /* distances in 1/16 px */
     dx = (partner->posX - body_b->posX) / 0x10;
     dy = (partner->posY - body_b->posY) / 0x10;
-    dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy);
+    dist = SQRT(dx * dx + dy * dy);
     if (dist > 0x2D0)
     {
         if (ACTOR_ACTIVE(body_b))

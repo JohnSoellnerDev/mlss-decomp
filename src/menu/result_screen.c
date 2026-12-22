@@ -273,7 +273,7 @@ void state_draw_rows(struct TaskNode *owner)
         rowCount = gWorld->status.bits.count;
     if (row == 0)
     {
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, tiles, 0x10E0);
+        MEM_FILL(0, tiles, 0x10E0);
         gWorld->digitObj = task_create_list_48(oam_add_status_icons, NULL);
     }
     for (;;)
@@ -431,7 +431,7 @@ void state_display_entry_draw(struct DisplayEntry *entry)
     {
         if (subX < dataY)
         {
-            pos = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dataY - subX) * srcVal, subH);
+            pos = DIV((dataY - subX) * srcVal, subH);
             leftDigits = to_bcd(srcVal - pos);
             w = to_bcd(leftBase + pos);
             drawW = w;
@@ -1131,20 +1131,17 @@ void state_digits_slide(struct TaskNode *obj)
         x = obj->x;
         if (obj->index <= 8)
         {
-            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x68 - x) * obj->timer) << 8,
-                                                            ((0x100 - obj->timer) * 3) << 8);
+            x += DIV(((0x68 - x) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
         }
         else
         {
-            x += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x78 - x) * obj->timer) << 8,
-                                                            ((0x100 - obj->timer) * 3) << 8);
+            x += DIV(((0x78 - x) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
             if (obj->index == 9)
             {
                 x += 4;
             }
         }
-        y = obj->y + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((0x44 - obj->y) * obj->timer) << 8,
-                                                                ((0x100 - obj->timer) * 3) << 8);
+        y = obj->y + DIV(((0x44 - obj->y) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
         sys = &gSys;
@@ -1444,7 +1441,7 @@ void task_draw_sprite_row(struct TaskNode *owner)
     oam = gSys.oamCur;
     for (i = 0; i < 7; i++)
     {
-        y = owner->y + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(i * rowLen, 6);
+        y = owner->y + DIV(i * rowLen, 6);
         oam[0] = (y & 0xFF) | 0x8000;
         oam[1] = x;
         oam[2] = 0xB0A5;
@@ -1900,7 +1897,7 @@ u32 draw_digit_cycle(struct TaskNode *owner, s32 framesPerDigit)
     }
     rowY = gWorld->commandCursor * 0x10 + 0x28;
     /* roll progress: 0..63 is a quarter turn of the sine table */
-    angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(frame << 6, framesPerDigit);
+    angle = UDIV(frame << 6, framesPerDigit);
     draw_number_rotated(owner->index, prevBcd, number_right_edge(owner->index, 0xB8), rowY, angle);
     return frame | digit << ROULETTE_DIGIT_SHIFT;
 }
@@ -2217,17 +2214,13 @@ void state_draw_pose_digits(struct TaskNode *owner)
         memRoutines = &gMemRoutines;
         vramBase = 0x06010000;
         ((void (*)(u32, void *, u32))*memRoutines)(0, (void *)0x06017200, 0x400);
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(
-            (u8 *)((((digits & 0xF) * 2 + 0x49) << 5) + vramBase), (u8 *)(vramBase + 0x72C0), 0x20);
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(
-            (u8 *)((((digits & 0xF) * 2 + 0x4A) << 5) + vramBase), (u8 *)(vramBase + 0x7340), 0x20);
+        MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x49) << 5) + vramBase), (u8 *)(vramBase + 0x72C0), 0x20);
+        MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x4A) << 5) + vramBase), (u8 *)(vramBase + 0x7340), 0x20);
         digits >>= 4;
         if (digits != 0)
         {
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(
-                (u8 *)((((digits & 0xF) * 2 + 0x49) << 5) + vramBase), (u8 *)(vramBase + 0x74A0), 0x20);
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(
-                (u8 *)((((digits & 0xF) * 2 + 0x4A) << 5) + vramBase), (u8 *)(vramBase + 0x7520), 0x20);
+            MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x49) << 5) + vramBase), (u8 *)(vramBase + 0x74A0), 0x20);
+            MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x4A) << 5) + vramBase), (u8 *)(vramBase + 0x7520), 0x20);
         }
         owner->fn = state_build_hero_sprites;
     }
@@ -2284,7 +2277,7 @@ void state_build_hero_sprites(struct TaskNode *owner)
     orbitLink->chain = &orbit->nodes;
     for (i = 1; i < 12; i++)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
+        angle = UDIV(i << 8, 0xC);
         node = sprite_node_alloc(
             orbit->baseX + (gCosineTable[angle & 0xFF] / 0x40) * orbit->work.circle.radius, orbit->baseY,
             orbit->baseZ + (gSineTable[angle & 0xFF] / 0x40) * orbit->work.circle.radius);
@@ -2311,7 +2304,7 @@ void state_orbit_sprites(struct TaskNode *owner)
     chain->work.circle.radius += 6;
     for (node = ACTOR_NODE(chain), i = 0; i < 12; i++)
     {
-        angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i << 8, 0xC);
+        angle = UDIV(i << 8, 0xC);
         scale = &chain->work.circle.radius;
         centerX = ((obj_last_x(gWorld->battleMap) << 16) >> 8) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
@@ -3118,8 +3111,8 @@ void state_menu_scroll_wait(struct TaskNode *owner)
 void menu_init_clear(void)
 {
     gWorld->menu248->unk44 = 0;
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gBgPaletteShadow, 0x200);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gObjPaletteShadow, 0x200);
+    MEM_FILL(0, gBgPaletteShadow, 0x200);
+    MEM_FILL(0, gObjPaletteShadow, 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
     ((struct TaskNode *)task_create_list_4c(state_clear_menu_flag_and_end, NULL))->timer = 0x20;
@@ -3195,7 +3188,7 @@ void state_menu_clear_vram(struct TaskNode *owner)
     bg += 8;
     gBg3VOfsShadow = 0;
     *bg = gBg3VOfsShadow;
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x11111111, (void *)0x06008000, 0x20);
+    MEM_FILL(0x11111111, (void *)0x06008000, 0x20);
     owner->timer = 0x40;
     owner->step = 0;
     owner->fn = state_menu_scroll_wait;
@@ -3232,7 +3225,7 @@ void menu_open_setup(void)
     world->flags2BF.bits.menuOpen = 1;
     ensure_code_entry(0x7009);
     alloc_code_entry(0x7009);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x80008000, (void *)0x0600F800, 0x500);
+    MEM_FILL(0x80008000, (void *)0x0600F800, 0x500);
     ((struct TaskNode *)task_create_list_4c(state_menu_build, NULL))->timer = 0;
 }
 

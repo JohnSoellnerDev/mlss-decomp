@@ -339,8 +339,7 @@ void vblank_irq_callback(void)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)gSys.oam[gSys.oamBank ^ gSys.oamSwap],
-                                                           (u8 *)OAM, 0x400);
+        MEM_COPY((u8 *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
     }
     flush_palette_blocks();
     dma_queue_drain();
@@ -417,7 +416,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
         {
             if (gSys.cpuCopy)
             {
-                MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, len);
+                MEM_COPY(src, dst, len);
             }
             else
             {
@@ -507,7 +506,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
     {
         if (unit == 0x20)
         {
-            ((void (*)(u32, void *, u32))gMemRoutines)(value, dst, len);
+            MEM_FILL(value, dst, len);
         }
         else if (gSys.cpuCopy)
         {
@@ -636,7 +635,7 @@ void dma_queue_drain(void)
             }
             else if (e->is32 != 0)
             {
-                ((void (*)(u32, u32, u32))gMemRoutines)(e->unk0, e->dst, e->len);
+                MEM_FILL(e->unk0, (void *)e->dst, e->len);
             }
             else
             {
@@ -661,7 +660,7 @@ void dma_queue_drain(void)
             if (e->queued == 0)
             {
                 if (e->is32 != 0)
-                    MEM_ROUTINE(void (*)(u32, u32, u32), iwram_copy)(e->unk0, e->dst, e->len);
+                    MEM_COPY((void *)e->unk0, (void *)e->dst, e->len);
                 else
                     cpu_set((void *)e->unk0, (void *)e->dst, e->len / 2);
             }
@@ -669,7 +668,7 @@ void dma_queue_drain(void)
             {
                 if (e->is32 != 0)
                 {
-                    ((void (*)(u32, u32, u32))gMemRoutines)(e->unk0, e->dst, e->len);
+                    MEM_FILL(e->unk0, (void *)e->dst, e->len);
                 }
                 else
                 {

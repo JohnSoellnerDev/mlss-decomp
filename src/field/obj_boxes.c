@@ -528,25 +528,19 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                 {
                                     if (ez <= oz && obj->prev.zOffset > 0)
                                     {
-                                        ew =
-                                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ew * dz, e->boxHeight);
+                                        ew = DIV(ew * dz, e->boxHeight);
                                         ex = e->posX - ew / 2;
-                                        eh =
-                                            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eh * dz, e->boxHeight);
-                                        eyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(eyo * dz,
-                                                                                         e->boxHeight);
+                                        eh = DIV(eh * dz, e->boxHeight);
+                                        eyo = DIV(eyo * dz, e->boxHeight);
                                         ey = e->posY + eyo;
                                         kind = 1;
                                     }
                                     else if (vert == 0 && oz <= ez && e->prev.zOffset > 0)
                                     {
-                                        ow = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ow * dz,
-                                                                                        obj->boxHeight);
+                                        ow = DIV(ow * dz, obj->boxHeight);
                                         ox = obj->posX - ow / 2;
-                                        oh = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oh * dz,
-                                                                                        obj->boxHeight);
-                                        oyo = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(oyo * dz,
-                                                                                         obj->boxHeight);
+                                        oh = DIV(oh * dz, obj->boxHeight);
+                                        oyo = DIV(oyo * dz, obj->boxHeight);
                                         oy = obj->posY + oyo;
                                         kind = 2;
                                     }
@@ -612,10 +606,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                         s32 eb = e->prev.posZ + e->prev.zOffset;
                                         s32 d = eb + e->boxHeight - ob;
 
-                                        eh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxDepth * d,
-                                                                                         e->boxHeight);
-                                        eyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e->boxOfsY * d,
-                                                                                          e->boxHeight);
+                                        eh2 = DIV(e->boxDepth * d, e->boxHeight);
+                                        eyo2 = DIV(e->boxOfsY * d, e->boxHeight);
                                     }
                                     else if (kind == 2)
                                     {
@@ -623,10 +615,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                         s32 eb = e->prev.posZ + e->prev.zOffset;
                                         s32 d = ob + obj->boxHeight - eb;
 
-                                        oh2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxDepth * d,
-                                                                                         obj->boxHeight);
-                                        oyo2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->boxOfsY * d,
-                                                                                          obj->boxHeight);
+                                        oh2 = DIV(obj->boxDepth * d, obj->boxHeight);
+                                        oyo2 = DIV(obj->boxOfsY * d, obj->boxHeight);
                                     }
                                     if (sy + oyo2 - oh2 < esy + eyo2 && sy + oyo2 > esy + eyo2 - eh2)
                                     {

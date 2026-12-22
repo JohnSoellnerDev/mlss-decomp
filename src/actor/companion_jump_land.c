@@ -447,9 +447,9 @@ void arrange_child_nodes(struct Actor *body)
     dz = 0;
     for (node = (struct SpriteNode *)&child->nodes, step = 1; node != NULL; node = node->next, step += 2)
     {
-        node->x = baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * step, 0x18);
-        node->y = baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * step, 0x18);
-        node->z = baseZ + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dz * step, 0x18);
+        node->x = baseX + DIV(dx * step, 0x18);
+        node->y = baseY + DIV(dy * step, 0x18);
+        node->z = baseZ + DIV(dz * step, 0x18);
     }
 }
 
@@ -622,7 +622,7 @@ void spawn_child_part(struct Actor *body)
         dx = (partnerData->homeX - child->baseX) / 4;
         dy = (partnerData->homeY - child->baseY) / 4;
         dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
-        distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
+        distance = SQRT(dx * dx + dy * dy + dz * dz);
         child->u.dx = body->work.vars[0];
         jumpDX = child->u.dx;
         span = jumpDX + (distance << 3);
@@ -1007,7 +1007,7 @@ void anim4_with_effect_rate(struct Actor *body)
         body->sprite->flags.bits.mode = 0;
         if (body->part->hp != 0)
         {
-            body->motionStart = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, 0x3C);
+            body->motionStart = UDIV(0x4000, 0x3C);
             body->progress = 0;
             body->flags.bits.absTarget = 0;
         }

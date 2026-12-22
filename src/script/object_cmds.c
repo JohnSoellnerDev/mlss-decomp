@@ -724,7 +724,7 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
     entries = heap_alloc_raw(1, 0x40, gSlotTableTag);
     table->entries = entries;
     entry = entries;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, entries, 0x40);
+    MEM_FILL(0, entries, 0x40);
     find_or_alloc_obj_slots(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     ensure_code_entry(0x8004);
     alloc_code_entry(0x8004);

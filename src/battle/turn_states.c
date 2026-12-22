@@ -110,7 +110,7 @@ void state_prepare_world(struct TaskNode *task)
             gWorld->lastPick[2][bro] = 0xFF;
             gWorld->lastTarget[bro] = 0x80;
         }
-        ((void (*)(u32, void *, u32))gMemRoutines)(0x33333333, (void *)0x06017600, 0x200);
+        MEM_FILL(0x33333333, (void *)0x06017600, 0x200);
         gWorld->mode.bits.phase = 2;
         set_cur_flags_both(1);
         gWorld->params->fadeColour = ready;

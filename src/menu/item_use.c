@@ -171,10 +171,10 @@ u32 text_block_state(void)
         return PARTY_MARIO;
     }
     marioPercent = heroes[PARTY_MARIO].hp * 100;
-    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].maxHp);
+    marioPercent = DIV(marioPercent, heroes[PARTY_MARIO].maxHp);
     heroes = gParty->bros;
     luigiScaled = heroes[PARTY_LUIGI].hp * 100;
-    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, heroes[PARTY_LUIGI].maxHp);
+    luigiPercent = DIV(luigiScaled, heroes[PARTY_LUIGI].maxHp);
     return marioPercent > luigiPercent;
 }
 
@@ -211,10 +211,10 @@ u32 text_block_busy(void)
     if (marioHp == 0 || marioBp == marioBpMax)
         return PARTY_LUIGI;
     marioPercent = heroes[PARTY_MARIO].bp * 100;
-    marioPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(marioPercent, heroes[PARTY_MARIO].maxBp);
+    marioPercent = DIV(marioPercent, heroes[PARTY_MARIO].maxBp);
     luigiSide = (struct BroStats *)*party;
     luigiScaled = luigiSide[PARTY_LUIGI].bp * 100;
-    luigiPercent = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(luigiScaled, luigiSide[PARTY_LUIGI].maxBp);
+    luigiPercent = DIV(luigiScaled, luigiSide[PARTY_LUIGI].maxBp);
     if (marioPercent == 0 && luigiPercent == 0)
         result =
             ((struct BroStats *)*party)[PARTY_MARIO].maxBp > ((struct BroStats *)*party)[PARTY_LUIGI].maxBp;

@@ -918,12 +918,10 @@ void obj_set_motion_from_keys(struct Actor *obj, u32 speed, u32 b)
         s16 lo = key;
         spanZ = hi - lo;
     }
-    first = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(((out1 * ((s32)b - (s16)obj->targetY)) / 0x40) * out1,
-                                                       out2 * (out2 / 0x40));
+    first = DIV(((out1 * ((s32)b - (s16)obj->targetY)) / 0x40) * out1, out2 * (out2 / 0x40));
     lenSq = spanX * spanX + first * first + spanZ * spanZ;
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq);
-    obj->motionStart =
-        len != 0 ? MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((speed << 6) + len / 2, len) : 0x4000;
+    len = SQRT(lenSq);
+    obj->motionStart = len != 0 ? DIV((speed << 6) + len / 2, len) : 0x4000;
     obj->flags.bits.absTarget = 0;
     obj->dhStep = out1;
     obj->ground = out2;
@@ -1648,7 +1646,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
     obj->vz = obj->baseZ / 0x100;
     dx = obj->targetX - obj->baseX;
     dy = obj->targetY - obj->baseY;
-    dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+    dist = SQRT(dx * dx + dy * dy);
     frames = dist / 0x1CC;
     fall = obj->baseZ / (frames * frames);
     phase = &obj->work.scene.phase;
@@ -1782,7 +1780,7 @@ s32 obj_query_contact_step(struct Actor *obj, struct Actor *other, s32 kind)
         obj->vy = obj->baseY / 0x100;
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
-        dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
+        dist = SQRT(dx * dx + dy * dy);
         steps = dist / 0x280;
         q = obj->baseZ / (steps * steps);
         phase = &obj->work.scene.phase;

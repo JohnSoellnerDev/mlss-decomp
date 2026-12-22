@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "system/ram_routines.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/obj_flags28.h"
@@ -377,7 +378,6 @@ struct TextPair
 #define PARTY_HERO_COUNT 2
 
 extern u32 (*gVarBitsDecodeFn)(u32 *pc, s16 *bits, u32 count);
-extern void (*gMemRoutines)(u32 a, void *b, u32 c);
 extern u8 gTagTextState[];
 extern u8 gFlagBlockTag[];
 extern u8 gVarBlockTag[];
@@ -397,7 +397,7 @@ void *init_slot_table(struct SlotTable *table)
     struct Sprite *obj;
 
     entry = (table->entries = heap_alloc_raw(1, 0x40, gTagSlots));
-    gMemRoutines(0, entry, 0x40);
+    MEM_FILL(0, entry, 0x40);
     find_or_alloc_obj_slots(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     count = SLOT_TABLE_COUNT;
     do
@@ -767,7 +767,7 @@ void text_state_alloc(void)
     void *state = heap_alloc_raw(1, sizeof(struct TextStreamState), gTagTextState);
 
     *statePtr = state;
-    gMemRoutines(0, state, sizeof(struct TextStreamState));
+    MEM_FILL(0, state, sizeof(struct TextStreamState));
 }
 
 /* Closes the text window: frees the engine block, the text box state (gTextBoxState) and the insert state. */
@@ -811,7 +811,7 @@ void text_window_open(void)
     boxSlot = (u8 **)&gTextBoxState;
     box = heap_alloc_raw(1, 0x34, gTagWindow);
     *boxSlot = box;
-    gMemRoutines(0, box, 0x34);
+    MEM_FILL(0, box, 0x34);
     text_state_alloc();
     windowData = (struct WindowData *)gWindowData;
     gfxRecord = windowData->unk1C;
@@ -1246,7 +1246,7 @@ struct FreeListState *build_record_chain(struct FreeListState *state, u32 start,
     {
         bytes = count * sizeof(struct FreeDesc);
         state->unkC = heap_alloc_raw(1, bytes, gRecordChainTag);
-        gMemRoutines(0, state->unkC, bytes);
+        MEM_FILL(0, state->unkC, bytes);
         state->unk4 = state->unkC;
         state->unkC->next = NULL;
         state->unkC->start = start;
@@ -1785,7 +1785,7 @@ void alloc_flag_block(void)
     void *block = heap_alloc_raw(1, size, gFlagBlockTag);
 
     *dst = block;
-    gMemRoutines(0, block, size);
+    MEM_FILL(0, block, size);
 }
 
 /* Draws one text item from its record: args[0] slot, args[1] top, args[2] the size index (height from

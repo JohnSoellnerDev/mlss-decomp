@@ -1364,7 +1364,7 @@ u32 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd
     }
     if (((s32)p[0] >> 1 & 3) == 1)
     {
-        s32 magnitude = ((s32 (*)(s32))gMathRoutines)((p[1] * p[1] + p[2] * p[2]) << 4);
+        s32 magnitude = SQRT((p[1] * p[1] + p[2] * p[2]) << 4);
         if ((p[3] & 0x40) != 0)
             p[3] = (p[3] & 0xF) << 2;
         else

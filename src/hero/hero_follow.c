@@ -985,7 +985,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             s32 dx = sub->posX - sub->u.bro.partner->posX;
             s32 dy = sub->posY - sub->u.bro.partner->posY;
 
-            if (((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy) > 0x1000)
+            if (SQRT(dx * dx + dy * dy) > 0x1000)
                 obj->forceQueue = 1;
         }
         if (sub->jumpFrame == -1)

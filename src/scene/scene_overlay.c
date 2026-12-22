@@ -257,7 +257,7 @@ next:
     goto next;
 done:
     cpu_fast_set(obj->tiles24, (void *)0x06000000, 0x800);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles24, 0x1800);
+    MEM_FILL(0, obj->tiles24, 0x1800);
     text_printer_setup(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
     if (obj->flags34.bits.hasSave)
     {
@@ -304,7 +304,7 @@ done:
     cpu_fast_set(obj->tiles24, (void *)0x06002000, 0x600);
     map = obj->heap20;
     tile = 0xE000;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, map, 0x400);
+    MEM_FILL(0, map, 0x400);
     row = 0;
     do
     {
@@ -319,7 +319,7 @@ done:
     cpu_fast_set(obj->heap20, (void *)0x0600C000, 0x100);
     map = obj->heap20;
     tile = 0xE100;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, map, 0x180);
+    MEM_FILL(0, map, 0x180);
     for (row = 0; row < 6; row++)
         for (x = 0; x < 32; x++)
             *map++ = tile++;
@@ -498,7 +498,7 @@ void overlay_update(struct OverlayObj *obj)
             state_free();
             gBgRequestPtr->effect = 0;
             gSaveSlotCtl.bits.bit1 = 1;
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, sizeof(struct GameVars));
+            MEM_FILL(0, gSaveData, sizeof(struct GameVars));
             load_save_slot();
             state_load();
             set_sys24_request(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].playTime);
@@ -600,10 +600,8 @@ void textbox_draw_oam(struct TextBoxObj *obj)
     if (owner[0x34] & 2)
         statBytes = owner + 0x3B;
     oam = draw_two_values(oam, member[0x30], member[0x6C], 0);
-    hours = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(playSeconds, 0xE10);
-    oam = text_sprites_b(oam, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hours, 0x3C),
-                         MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(hours, 0x3C),
-                         *(u16 *)(member + 0x88));
+    hours = UDIV(playSeconds, 0xE10);
+    oam = text_sprites_b(oam, UDIV(hours, 0x3C), UMOD(hours, 0x3C), *(u16 *)(member + 0x88));
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
@@ -1459,8 +1457,8 @@ void map_scene_update(struct MapScene *obj)
                         obj->parts[1] = -1;
                     break;
                 }
-                obj->affSrc.sx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, obj->tweens[0].scaleX);
-                obj->affSrc.sy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, obj->tweens[0].scaleY);
+                obj->affSrc.sx = DIV(0x10000, obj->tweens[0].scaleX);
+                obj->affSrc.sy = DIV(0x10000, obj->tweens[0].scaleY);
                 obj->affSrc.scrY = obj->tweens[0].y / 256;
                 bg_affine_set(&obj->affSrc, &obj->affDst, 1);
                 *(vu16 *)0x02000020 = obj->affDst.pa;

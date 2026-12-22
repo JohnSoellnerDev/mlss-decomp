@@ -154,10 +154,10 @@ void world_init(void)
     struct BattleParams *hdr;
 
     gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorld, 0x3A8);
+    MEM_FILL(0, gWorld, 0x3A8);
     gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, sizeof(struct BattleWork), gEffectTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, sizeof(struct BattleWork));
+    MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->scriptValue = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);
     for (i = 0; i < 8; i++)

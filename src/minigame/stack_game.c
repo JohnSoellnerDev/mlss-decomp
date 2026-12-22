@@ -64,9 +64,9 @@ void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
         }
     }
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-    rest = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->value, 100);
+    rest = MOD(obj->value, 100);
     digit[0] = divide(rest, 10);
-    digit[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->value, 10);
+    digit[1] = MOD(obj->value, 10);
 
     if (snap != 0)
     {
@@ -154,16 +154,12 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
     s32 digitsB[3];
     s32 i;
 
-    digitsA[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[0].value, 1000), 100);
-    digitsA[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[0].value, 100), 10);
-    digitsA[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[0].value, 10);
-    digitsB[0] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[1].value, 1000), 100);
-    digitsB[1] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
-        MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[1].value, 100), 10);
-    digitsB[2] = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->counters[1].value, 10);
+    digitsA[0] = DIV(MOD(obj->counters[0].value, 1000), 100);
+    digitsA[1] = DIV(MOD(obj->counters[0].value, 100), 10);
+    digitsA[2] = MOD(obj->counters[0].value, 10);
+    digitsB[0] = DIV(MOD(obj->counters[1].value, 1000), 100);
+    digitsB[1] = DIV(MOD(obj->counters[1].value, 100), 10);
+    digitsB[2] = MOD(obj->counters[1].value, 10);
 
     if (flag != 0)
     {
@@ -505,9 +501,9 @@ void obj_aim_children(struct ChildObj *obj)
     *(u16 *)(obj->sprite + 0xC) = obj->unk84;
     obj->unk18 = obj->part6C->unk74 + (dx >> 1);
     obj->unk1C = obj->part6C->unk78 + (dy >> 1);
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
-    dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 14, len);
-    dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 14, len);
+    len = SQRT(dx * dx + dy * dy);
+    dx = DIV(dx << 14, len);
+    dy = DIV(dy << 14, len);
     *(s32 *)&obj->part74 = obj->unk18 - dx;
     obj->unk78 = obj->unk1C - dy;
     obj->unk7C = obj->unk18 + dx;
@@ -743,7 +739,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         }
         if (dot < 0)
         {
-            dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(px * px + py * py);
+            dist = SQRT(px * px + py * py);
         }
         else
         {
@@ -751,19 +747,18 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
             cross = px * dy - py * dx;
             if (cross < 0)
                 cross = -cross;
-            dist = divFn(cross, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(lenSq));
+            dist = divFn(cross, SQRT(lenSq));
         }
         if (dist < ball->radius)
         {
             px = nx - line->x1;
             py = ny - line->y1;
-            dot = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * px + dy * py, lenSq >> 8);
+            dot = DIV(dx * px + dy * py, lenSq >> 8);
             px = ((dx * dot) >> 8) - px;
             py = ((dy * dot) >> 8) - py;
             ball->base.unk18 = nx + px - px * ball->radius / dist;
             ball->base.unk1C = ny + py - py * ball->radius / dist;
-            dot =
-                MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dx * ball->vx + dy * ball->vy) << 4, lenSq >> 8);
+            dot = DIV((dx * ball->vx + dy * ball->vy) << 4, lenSq >> 8);
             ball->vx += ((((dx * dot) >> 12) - ball->vx) * 3) >> 1;
             ball->vy += ((((dy * dot) >> 12) - ball->vy) * 3) >> 1;
         }

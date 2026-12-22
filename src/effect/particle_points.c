@@ -404,7 +404,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
         }
         height += receiver->baseZ / 0x100;
         heightSq = height * height;
-        height += MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x640, heightSq / 0x40 + 0x28);
+        height += DIV(0x640, heightSq / 0x40 + 0x28);
         itemObj->arcHeight = height;
         set_motion_offsets(itemObj, 0x480);
     }
@@ -1744,7 +1744,7 @@ u32 spawn_random_particle(struct Particle *obj, s16 *src)
     elev = rnd & 0xFF;
     rnd = rnd >> 8;
     vert = elev * elev;
-    horiz = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(~(vert * vert));
+    horiz = SQRT(~(vert * vert));
     heading = rnd & 0xFF;
     rnd = rnd >> 8;
     v = gCosineTable[heading & 0xFF];
@@ -2013,11 +2013,10 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = (u8 *)gPartListsB[7][1];
             else
                 pal = (u8 *)gPartListsA[7][1];
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gObjPalette15Shadow, 0x20);
+            MEM_COPY(pal, gObjPalette15Shadow, 0x20);
             gSys.objPalDirty |= 1 << 15;
             if ((u8)display_fade_running((void *)gWorld->menu248))
-                MEM_ROUTINE(void (*)(u8 *, u8 *, u32),
-                            iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
+                MEM_COPY(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
         }
         obj->callback = 0;
         return;
@@ -2078,11 +2077,11 @@ void effect_obj_frame(struct NodeFxObj *obj)
         y = node->y;
         if ((s16)mode != 0)
         {
-            x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x << 8, depth) + pos[0];
+            x = DIV(x << 8, depth) + pos[0];
             if ((s16)mode == 0x40)
-                y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y << 8, depth) + pos[1];
+                y = DIV(y << 8, depth) + pos[1];
             else
-                y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((y + 0x3000) << 8, depth) + pos[1] - 0x60;
+                y = DIV((y + 0x3000) << 8, depth) + pos[1] - 0x60;
         }
         else
         {
@@ -2125,11 +2124,10 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = (u8 *)gPartListsB[7][1];
         else
             pal = (u8 *)gPartListsA[7][1];
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(pal, gObjPalette15Shadow, 0x20);
+        MEM_COPY(pal, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 1 << 15;
         if ((u8)display_fade_running((void *)gWorld->menu248))
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32),
-                        iwram_copy)(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
+            MEM_COPY(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
     }
     obj->callback = 0;
 }
@@ -2226,7 +2224,7 @@ void enter_special_mode(u32 mode)
         gWinOutShadow = 0x3F3B;
         gWin0HShadow = (u32)savedIrq; /* 0 */
         set_irq_callback(2, reset_display_step);
-        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)gWorkBuf->lines.windows, 4);
+        MEM_FILL(0, (u8 *)gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
         *(u32 *)0x06007FF8 = 0xEEEEEEEE;
         *(u32 *)0x06007FF4 = 0xEEEEEEEE;
@@ -2257,7 +2255,7 @@ void leave_special_mode(void)
         gWorld->tile26C = 0;
         gWorld->tile26E = 0;
         gWorld->savedIrq = NULL;
-        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)0x0600F000, 0x500);
+        MEM_FILL(0, (u8 *)0x0600F000, 0x500);
         dma = (struct DmaChannel *)0x040000B0;
         *&dma->cnt.half.control = dma->cnt.half.control & 0xC5FF;
         *&dma->cnt.half.control = dma->cnt.half.control & 0x7FFF;
@@ -2299,7 +2297,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
                 *out++ = 0;
                 continue;
             }
-            half = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(half);
+            half = SQRT(half);
             right = x + half;
             if (right < 0)
             {
@@ -2496,7 +2494,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
     pts = gWorkBuf->points;
     n = gWorld->count270;
-    ((void (*)(s32, u8 *, u32))gMemRoutines)(-1, rows, 0x280);
+    MEM_FILL(-1, rows, 0x280);
     p = pts + n - 1;
     cur.x = p->x / 0x100 + x;
     cur.y = p->y / 0x100 + y;
@@ -2691,7 +2689,7 @@ void frame_copy_fade_clear(void)
     palSize = *palEndOfs;
     palSize -= *palOfs;
     bgPal = gBgPalette8Shadow;
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 0x300, bgPal, palSize);
+    MEM_COPY(gWorkBuf->savedPalettes + 0x300, bgPal, palSize);
     sys = &gSys;
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     if (palSize < 0)
@@ -2778,22 +2776,22 @@ void build_corner_affine_inverse(void)
         c = (vx - ox) * scaleX / 256;
         d = (vy - ox) * scaleY / 256;
         det = (a * d - b * c) / 256;
-        pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(d << 12, det);
+        pa = DIV(d << 12, det);
         if (pa > 0x7FFF)
             return;
         if (pa < -0x7FFF)
             return;
-        pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-c << 12, det);
+        pb = DIV(-c << 12, det);
         if (pb > 0x7FFF)
             return;
         if (pb < -0x7FFF)
             return;
-        pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-b << 12, det);
+        pc = DIV(-b << 12, det);
         if (pc > 0x7FFF)
             return;
         if (pc < -0x7FFF)
             return;
-        pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a << 12, det);
+        pd = DIV(a << 12, det);
         if (pd > 0x7FFF)
             return;
         if (pd < -0x7FFF)
@@ -2831,11 +2829,11 @@ void upload_strip_from_rec(struct Sprite *obj, struct StripRec *rec)
     dstOfs = rec->second << 5;
     if (srcOfs < 0)
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, dst + dstOfs, size);
+        MEM_FILL(0, dst + dstOfs, size);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(dst + srcOfs, dst + dstOfs, size);
+        MEM_COPY(dst + srcOfs, dst + dstOfs, size);
     }
 }
 
@@ -2853,12 +2851,11 @@ void upload_obj_strip(struct ObjStripRec *obj)
     second = rec->second << 5;
     if (first < 0)
     {
-        MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)(second + 0x06004000), count);
+        MEM_FILL(0, (u8 *)(second + 0x06004000), count);
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)((u8 *)(first + 0x06004000),
-                                                           (u8 *)(second + 0x06004000), count);
+        MEM_COPY((u8 *)(first + 0x06004000), (u8 *)(second + 0x06004000), count);
     }
     obj->unk4 = 0;
 }
@@ -2986,7 +2983,7 @@ void reset_display_step(void)
     gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
-    ((void (*)(u32, u8 *, u32))gMemRoutines)(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);
+    MEM_FILL(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);
     set_irq_callback(IRQ_SLOT_SPECIAL_MODE, dma_win0_from_buffer);
 }
 
@@ -3578,22 +3575,22 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x20 || pos[1] < -0x20 || pos[0] > 0x110 || pos[1] > 0xC0)
             continue;
-        invA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e2y << 13, det);
+        invA = DIV(e2y << 13, det);
         if (invA > 0x7FFF)
             continue;
         if (invA < -0x7FFF)
             continue;
-        invB = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-e2x) << 13, det);
+        invB = DIV((-e2x) << 13, det);
         if (invB > 0x7FFF)
             continue;
         if (invB < -0x7FFF)
             continue;
-        invC = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-e1y) << 13, det);
+        invC = DIV((-e1y) << 13, det);
         if (invC > 0x7FFF)
             continue;
         if (invC < -0x7FFF)
             continue;
-        invD = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(e1x << 13, det);
+        invD = DIV(e1x << 13, det);
         if (invD > 0x7FFF)
             continue;
         if (invD < -0x7FFF)
@@ -3622,7 +3619,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
         len = (nx * nx + ny * ny + nz * nz) / 0x100;
         len *= (lx * lx + ly * ly + lz * lz) / 0x100;
         dot = nx * lx + ny * ly + nz * lz;
-        light = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dot, MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(len));
+        light = DIV(dot, SQRT(len));
         light = ((light + 0x100) * ((s8)model->unk3C - (s8)model->unk3D)) / 0x200 + (s8)model->unk3D;
         color = face->tile;
         if (light != 0)
@@ -3811,22 +3808,22 @@ void spin_model_draw(struct SpinModel *arg, u32 *arg1)
         offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
             continue;
-        pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(b2 << 12, det);
+        pa = DIV(b2 << 12, det);
         if (pa > 0x7FFF)
             continue;
         if (pa < -0x7FFF)
             continue;
-        pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-a2) << 12, det);
+        pb = DIV((-a2) << 12, det);
         if (pb > 0x7FFF)
             continue;
         if (pb < -0x7FFF)
             continue;
-        pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-b1) << 12, det);
+        pc = DIV((-b1) << 12, det);
         if (pc > 0x7FFF)
             continue;
         if (pc < -0x7FFF)
             continue;
-        pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(a1 << 12, det);
+        pd = DIV(a1 << 12, det);
         if (pd > 0x7FFF)
             continue;
         if (pd < -0x7FFF)
@@ -4049,7 +4046,7 @@ void bg2_setup_text_layer(s32 n)
         *(u32 *)(map + off) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
     }
     dma_copy_or_queue(WORK_TILES, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gPaletteGrayPink, gBgPalette8Shadow, 0x20);
+    MEM_COPY(gPaletteGrayPink, gBgPalette8Shadow, 0x20);
     sys = &gSys;
     allBanks = 0xFFFF;
     sys->bgPalDirty = allBanks;
@@ -4195,7 +4192,7 @@ void zoom_spin_task(struct TaskNode *task)
     cosv = gCosineTable[angle & 0xFF] / 64;
     top = ((0x100 - cosv - sinv) * 0x50) / 0x100;
     rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
-    step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosv) - 0x100;
+    step = DIV(0x10000, cosv) - 0x100;
     dst = (u32 *)gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer];
     h0 = gBg0HOfsShadow;
     h1 = gBg1HOfsShadow;
@@ -4219,7 +4216,7 @@ void zoom_spin_task(struct TaskNode *task)
         dst[3] = (vofs << 16) | h3;
         dst += 4;
     }
-    step2 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, sinv) - 0x100;
+    step2 = DIV(0x10000, sinv) - 0x100;
     for (; (s32)task < 160; task = (struct TaskNode *)((s32)task + 1))
     {
         t = (((s32)task - rows) * step2) / 0x100 - rows;
@@ -4443,10 +4440,8 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     tile1 = map[idx + 1];
     chars = (u8 *)VRAM + (((bgcnt >> 2) & 3) << 14);
     objTiles = (u8 *)0x06010000;
-    MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32,
-                                                           0x20);
-    MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(chars + (tile1 & 0x3FF) * 32,
-                                                           objTiles + (slot + 1) * 32, 0x20);
+    MEM_COPY(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, 0x20);
+    MEM_COPY(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, 0x20);
     pal = tile0 >> 12;
     for (i = 0; i < 16; i++)
     {
@@ -4553,8 +4548,8 @@ void run_obj_entry(u32 arg)
    (the function name is historical: it clears BG memory, not OBJ). Both fills go through the IWRAM fill routine. */
 void clear_obj_bg_vram(void)
 {
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06004000, 0x9000);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x0600F000, 0x1000);
+    MEM_FILL(0, (void *)0x06004000, 0x9000);
+    MEM_FILL(0, (void *)0x0600F000, 0x1000);
 }
 
 /* Polled each frame while the world is being set up (task_wait_poll_flag). Returns 1 while a state is
@@ -4584,9 +4579,9 @@ void clear_ewram_from_obj(void)
     fillValue = 0;
     if (obj != NULL)
         fillValue = obj->fadeColour;
-    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x200);
+    MEM_FILL(fillValue, gBgPaletteShadow, 0x200);
     fillValue |= fillValue << 16;
-    ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x400);
+    MEM_FILL(fillValue, gBgPaletteShadow, 0x400);
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;
@@ -4608,17 +4603,17 @@ s32 arc_coeffs_from_endpoints(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 
     h1 = endY - groundY;
     if (h0 <= 0 || h1 <= 0)
         return 0;
-    h0 = ((s32 (*)(s32))gMathRoutines)((h0 << 1) * scale);
+    h0 = SQRT((h0 << 1) * scale);
     *outB = -h0;
     dy = startY - endY;
     if (dy != 0)
     {
-        h1 = ((s32 (*)(s32))gMathRoutines)((h1 << 1) * scale);
-        *outA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((endX - startX) * (h0 - h1) - dy, dy << 1);
+        h1 = SQRT((h1 << 1) * scale);
+        *outA = DIV((endX - startX) * (h0 - h1) - dy, dy << 1);
     }
     else
     {
-        *outA = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((endX - startX) * scale, h0) / 2;
+        *outA = DIV((endX - startX) * scale, h0) / 2;
     }
     return 1;
 }
@@ -4902,8 +4897,8 @@ void chain_links_step(struct ChainLink *links, s32 count)
             restLen = cur->len;
             if (restLen * restLen < dist)
             {
-                dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dist);
-                dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dist - restLen) << 12, dist);
+                dist = SQRT(dist);
+                dist = DIV((dist - restLen) << 12, dist);
                 dx = dx * dist / 0x10000;
                 dy = dy * dist / 0x10000;
                 dz = dz * dist / 0x10000;
@@ -4925,8 +4920,8 @@ void chain_links_step(struct ChainLink *links, s32 count)
             restLen = cur->len;
             if (restLen * restLen < dist)
             {
-                dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dist);
-                dist = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((dist - restLen) << 12, dist);
+                dist = SQRT(dist);
+                dist = DIV((dist - restLen) << 12, dist);
                 dx = dx * dist / 0x10000;
                 dy = dy * dist / 0x10000;
                 dz = dz * dist / 0x10000;
@@ -5108,27 +5103,27 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                     continue;
                 x = (bx + cx) / 2 - face->mask * 256;
                 y = (by + cy) / 2 - face->mask * 256;
-                x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
-                y = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
+                x = DIV((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
+                y = DIV((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
                 if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
                     continue;
                 s = face->mask * pos[2] / 16;
-                pa = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * dy2, area);
+                pa = DIV(s * dy2, area);
                 if (pa > 0x7FFF)
                     continue;
                 if (pa < -0x7FFF)
                     continue;
-                pb = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * -dx2, area);
+                pb = DIV(s * -dx2, area);
                 if (pb > 0x7FFF)
                     continue;
                 if (pb < -0x7FFF)
                     continue;
-                pc = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(s * -dy1, area);
+                pc = DIV(s * -dy1, area);
                 if (pc > 0x7FFF)
                     continue;
                 if (pc < -0x7FFF)
                     continue;
-                pd = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx1 * s, area);
+                pd = DIV(dx1 * s, area);
                 if (pd > 0x7FFF)
                     continue;
                 if (pd < -0x7FFF)
@@ -5164,7 +5159,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
     if (gLightShadeCtx == NULL)
     {
         gLightShadeCtx = heap_alloc_raw(1, 0x60, gTagOb3l);
-        MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, gLightShadeCtx, 0x60);
+        MEM_FILL(0, gLightShadeCtx, 0x60);
         gLightShadeCtx->min = -0x10;
         gLightShadeCtx->max = 0x10;
         gLightShadeCtx->start = 0;
@@ -5201,10 +5196,10 @@ s32 mesh_face_shade(struct MeshFace *face)
     /* Product of both squared lengths, multiplied in place. */
     len = (nx * nx + ny * ny + nz * nz) / 256;
     len *= (lx * lx + ly * ly + lz * lz) / 256;
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(len);
+    len = SQRT(len);
     /* The dot product is computed before the division routine's address. */
     dot = nx * lx + ny * ly + nz * lz;
-    d = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dot, len);
+    d = DIV(dot, len);
     lo = gLightShadeCtx->min;
     hi = gLightShadeCtx->max;
     return (d + 256) * (hi - lo) / 512 + lo;
@@ -5269,7 +5264,7 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     gSys.objPalDirty |= 1 << slot;
     if (shade == 0)
     {
-        MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(pal, dst, 0x20);
+        MEM_COPY(pal, dst, 0x20);
     }
     else
     {
@@ -5306,7 +5301,7 @@ void light_ctx_free(void)
 /* Clears the 16 source-palette pointers (src) of the PalSlots table, so every OBJ palette slot is free. */
 void light_ctx_clear_pal_slots(void)
 {
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gLightShadeCtx->src, sizeof gLightShadeCtx->src);
+    MEM_FILL(0, gLightShadeCtx->src, sizeof gLightShadeCtx->src);
 }
 
 /* Removes key from the list along with the nodes it owns (owner), directly or through other owned
@@ -5482,7 +5477,7 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
     u8 left;
 
     line = gWindowLineTable + ((gWindowLineBank * 5) << 7);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0xFFFFFFFF, line, 0x280);
+    MEM_FILL(0xFFFFFFFF, line, 0x280);
     prev = pts + count - 1;
     while (--count != -1)
     {
@@ -5581,17 +5576,17 @@ void fill_iris_spans(s32 cx, s32 cy, s32 scale, s32 radius)
     u8 *line;
 
     line = gWindowLineTable + ((gWindowLineBank * 5) << 7);
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0xFFFFFFFF, line, 0x280);
+    MEM_FILL(0xFFFFFFFF, line, 0x280);
     midY = cy;
     radSq = radius * radius;
-    rcp = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x40000000, radSq);
+    rcp = DIV(0x40000000, radSq);
     for (cy = 0; cy < 160; line += 4, cy++)
     {
         dy = cy - midY;
         dySq = dy * dy;
         if (dySq >= radSq)
             continue;
-        half = scale * MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(0x4000 - dySq * rcp / 0x10000) / 128;
+        half = scale * SQRT(0x4000 - dySq * rcp / 0x10000) / 128;
         left = cx - half;
         if (left > 239)
             continue;
@@ -5683,7 +5678,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     }
     for (k = 0, i = lines; i < 0xA0; i++)
     {
-        off = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(freq << 8, k + start);
+        off = DIV(freq << 8, k + start);
         off = k * 2 + amp * (k + start) * (gSineTable[(off + phase) & 0xFF] / 64 + 0x100) / 0x10000;
         k++;
         end = gLineScrollFirstCol + gLineScrollColCount;
@@ -5743,7 +5738,7 @@ void line_scroll_start(s32 first, s32 last)
     gLineScrollFirstCol = first;
     gLineScrollColCount = last - first + 1;
     gLineScrollBuf = heap_alloc_raw(1, (gLineScrollColCount * 5) << 8, gTagYwav);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gLineScrollBuf, (gLineScrollColCount * 5) << 8);
+    MEM_FILL(0, gLineScrollBuf, (gLineScrollColCount * 5) << 8);
     gLineScrollBank = 0;
     set_irq_callback(2, start_dma0_line_copy);
 }

@@ -305,8 +305,7 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
         {
             save_slot_store();
             save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(gParty, &save->slots[CUR_SAVE_SLOT].party,
-                                                                   0x1BC);
+            MEM_COPY(gParty, &save->slots[CUR_SAVE_SLOT].party, 0x1BC);
         }
         save->slotsUsed |= 1 << CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT & 3;
@@ -1360,39 +1359,39 @@ void save_screen_task(struct SaveScreen *obj)
         ofs -= 1;
         *ofs = 0;
         obj->dataC8 = (u8 *)rom_table_entry(0x25, NULL);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
+        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         sys = &gSys;
         obj->dataC8 = (u8 *)rom_table_entry(sys->lang + 0x26, NULL);
         unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06001400), 0);
         obj->vramD8 += obj->sizeD4;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->vramD8, 0x800) != 0)
+            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
         obj->task.state = 8;
         break;
     }
     case 8:
         obj->dataC8 = (u8 *)rom_table_entry(0x2F, NULL);
         obj->vramDA = obj->vramD8;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
+        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->vramD8, 0x800) != 0)
+            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
         obj->dataC8 = (u8 *)rom_table_entry(0x2E, NULL);
         obj->vramDC = obj->vramD8;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
+        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->vramD8, 0x800) != 0)
+            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
         obj->dataC8 = (u8 *)rom_table_entry(0x2E, NULL);
         obj->vramDE = obj->vramD8;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
+        MEM_FILL(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
-            obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->vramD8, 0x800) != 0)
+            obj->vramD8 = DIV(obj->vramD8, 0x800) * 0x800 + 0x800;
         fill_tile_rect((void *)(obj->vramDE + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
         obj->task.state = 9;
         break;
@@ -1443,7 +1442,7 @@ void save_screen_task(struct SaveScreen *obj)
         owner = &obj->auxObj160;
         *owner = owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, (u8 *)gSaveScreenOwnerTag);
         ((struct SaveScreen *)*owner)->task.parent = &obj->task;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x20);
+        MEM_FILL(0, (void *)0x06008000, 0x20);
         obj->entry60 =
             owner_init_entry(*owner, 0, 0xF, 0x06008000, 0x4B00, obj->heapBlock54, 0, 0x7000, 0xF, 1);
         obj->unkEE = 3;
@@ -1688,9 +1687,9 @@ void save_screen_task(struct SaveScreen *obj)
 
         if (child_busy(obj))
             break;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
+        MEM_FILL(0, obj->tiles58, 0xF20);
         free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
+        MEM_FILL(0, obj->heapBlock54, 0x800);
         *(u16 *)gBgPaletteShadow = 0;
         sys = &gSys;
         dirty = 1;
@@ -2243,7 +2242,7 @@ void obj_redraw_box(struct SaveScreen *obj)
     if (mode == 1)
     {
         tbl = gLangTracksA[gSys.lang];
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
+        MEM_FILL(0, obj->tiles58, 0xF20);
         if (obj->modeF0 > 1)
         {
             u32 i;
@@ -2322,7 +2321,7 @@ void obj_redraw_box(struct SaveScreen *obj)
 
         /* common tail of the mode 1 path */
         dma_copy_or_queue(obj->tiles58, obj->tiles58 - OWNER_VRAM_BASE(obj), 0xF20, 0x20, 0);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
+        MEM_FILL(0, obj->unk5C, 0x8A0);
         if (obj->rows100[obj->slotFA].area == 0xFFFF)
         {
             u8 **tblB = gLangTracksB[gSys.lang];
@@ -2352,26 +2351,26 @@ void obj_redraw_box(struct SaveScreen *obj)
     }
     else if (mode == 2)
     {
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
+        MEM_FILL(0, obj->tiles58, 0xF20);
         free_list_move((void *)obj->entry60, (u32)(obj->tiles58 - OWNER_VRAM_BASE(obj)));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
+        MEM_FILL(0, obj->unk5C, 0x8A0);
         free_list_move((void *)obj->entry60, (u32)(obj->unk5C - OWNER_VRAM_BASE(obj)));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->heapBlock54, 0x800);
+        MEM_FILL(0, obj->heapBlock54, 0x800);
     }
     else if (mode == 3)
     {
         obj->tiles58 = (u8 *)free_list_alloc((void *)obj->entry60, 0xF20) + OWNER_VRAM_BASE(obj);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
+        MEM_FILL(0, obj->tiles58, 0xF20);
         fill_tile_rect(obj->heapBlock54, 0x20, 0x20, 0xB, 0xB,
                        (vram_tile_index((u32)(obj->tiles58 - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
         obj->unk5C = (u8 *)free_list_alloc((void *)obj->entry60, 0x8A0) + OWNER_VRAM_BASE(obj);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
+        MEM_FILL(0, obj->unk5C, 0x8A0);
         fill_tile_rect(obj->heapBlock54, 0x20, 0x78, 0x17, mode,
                        (vram_tile_index((u32)(obj->unk5C - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
     }
 
     obj->unkEE = 0;
-    MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(obj->heapBlock54, (void *)0x0600D000, 0x800);
+    MEM_COPY(obj->heapBlock54, (void *)0x0600D000, 0x800);
 }
 
 void update_entry_flags(struct SaveScreen *obj)
@@ -2507,7 +2506,7 @@ void save_slot_info(struct SaveSlotInfo *info, u8 slotIndex)
     info->sprites[0] = *save->slots[slotIndex].party.sprites;
     info->sprites[1] = *(save->slots[slotIndex].party.sprites + 1);
     info->coins = save->slots[slotIndex].party.coins;
-    t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(save->slots[slotIndex].playTime, 60 * 60 * 60);
+    t = UDIV(save->slots[slotIndex].playTime, 60 * 60 * 60);
     if (t > 99)
     {
         info->minutes = 59;
@@ -2516,8 +2515,8 @@ void save_slot_info(struct SaveSlotInfo *info, u8 slotIndex)
     else
     {
         info->hours = t;
-        t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(save->slots[slotIndex].playTime, 60 * 60);
-        info->minutes = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 60);
+        t = UDIV(save->slots[slotIndex].playTime, 60 * 60);
+        info->minutes = UMOD(t, 60);
     }
     t = save->slots[slotIndex].room.leader;
     info->area = save->slots[slotIndex].room.bros[t].room;
@@ -2841,7 +2840,7 @@ void save_menu_step(struct SaveMenu *obj)
         if (((obj->saveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) == 0)
         {
             obj->slotEmpty = 1;
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, &obj->slot, 0x1C);
+            MEM_FILL(0, &obj->slot, 0x1C);
             obj->unkB4 = 0;
         }
         else
@@ -2852,7 +2851,7 @@ void save_menu_step(struct SaveMenu *obj)
                 {
                     tables = gLangTracksB[gSys.lang];
                     obj->slotEmpty = 1;
-                    ((void (*)(u32, void *, u32))gMemRoutines)(0, &obj->slot, 0x1C);
+                    MEM_FILL(0, &obj->slot, 0x1C);
                     obj->slot.area = 0xFFFF;
                     text = tables[10];
                 }
@@ -2963,7 +2962,7 @@ void save_menu_step(struct SaveMenu *obj)
         owner = owner_create(heap_alloc2(0x2C, 0, gSaveMenuOwnerTag, 0), 7, (u8 *)gSaveMenuOwnerTag);
         obj->owner = owner;
         ((struct Task *)owner)->parent = (struct Task *)obj;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
+        MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->tileHeap = owner_init_entry(obj->owner, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
         obj->unk67 = 3;
         status_view_redraw(obj);
@@ -2984,8 +2983,8 @@ void save_menu_step(struct SaveMenu *obj)
         cpu_set(obj->unk98, (void *)(obj->unkA0 + 0x06000000), (obj->unk9C / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->unk98);
         obj->unkA0 += obj->unk9C;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unkA0, 0x800) != 0)
-            obj->unkA0 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unkA0, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->unkA0, 0x800) != 0)
+            obj->unkA0 = DIV(obj->unkA0, 0x800) * 0x800 + 0x800;
         obj->task.state = 8;
         break;
     case 8:
@@ -2998,19 +2997,19 @@ void save_menu_step(struct SaveMenu *obj)
         {
             obj->unk94 = (const u8 *)rom_table_entry(keys[i], NULL);
             obj->unkC0[i] = obj->unkA0;
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->unkA0 + 0x06000000), 0x800);
+            MEM_FILL(0, (void *)(obj->unkA0 + 0x06000000), 0x800);
             obj->unk9C = unpack_to_block(obj->unk94, (void *)(obj->unkA0 + 0x06000000), 0);
             obj->unkA0 += obj->unk9C;
-            if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unkA0, 0x800) != 0)
-                obj->unkA0 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unkA0, 0x800) * 0x800 + 0x800;
+            if (MOD(obj->unkA0, 0x800) != 0)
+                obj->unkA0 = DIV(obj->unkA0, 0x800) * 0x800 + 0x800;
         }
         obj->unk94 = (const u8 *)rom_table_entry(keys[1], NULL);
         obj->unkC0[2] = obj->unkA0;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->unkA0 + 0x06000000), 0x800);
+        MEM_FILL(0, (void *)(obj->unkA0 + 0x06000000), 0x800);
         obj->unk9C = unpack_to_block(obj->unk94, (void *)(obj->unkA0 + 0x06000000), 0);
         obj->unkA0 += obj->unk9C;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unkA0, 0x800) != 0)
-            obj->unkA0 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unkA0, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->unkA0, 0x800) != 0)
+            obj->unkA0 = DIV(obj->unkA0, 0x800) * 0x800 + 0x800;
         fill_tile_rect((u16 *)(obj->unkC0[2] + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
         obj->task.state = 9;
         break;
@@ -3802,8 +3801,7 @@ u16 *member_panel_draw(struct SaveMenu *view, u16 *oam)
     {
         u32 t;
 
-        t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(view->saveFile->slots[gSaveSlotCtl.bits.slot].playTime,
-                                                       216000);
+        t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].playTime, 216000);
         if (t > 0x63)
         {
             minutes = 0x3B;
@@ -3812,9 +3810,8 @@ u16 *member_panel_draw(struct SaveMenu *view, u16 *oam)
         else
         {
             hoursCl = t;
-            t = MATH_ROUTINE(u32 (*)(u32, u32),
-                             iwram_div)(view->saveFile->slots[gSaveSlotCtl.bits.slot].playTime, 0xE10);
-            minutes = MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(t, 0x3C);
+            t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].playTime, 0xE10);
+            minutes = UMOD(t, 0x3C);
         }
         oam =
             text_sprites_b(oam, hoursCl, minutes, view->saveFile->slots[gSaveSlotCtl.bits.slot].party.coins);
@@ -3842,7 +3839,7 @@ void status_view_redraw(struct SaveMenu *view)
         if (view->unk68 != 2)
         {
             if (view->unkBC == 0)
-                ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufA, 0xF20);
+                MEM_FILL(0, view->bufA, 0xF20);
             if (view->nextBlock == 0xFFFF)
             {
                 u32 i;
@@ -3957,8 +3954,7 @@ void status_view_redraw(struct SaveMenu *view)
                 }
             }
             if (view->unkBC == 0)
-                MEM_ROUTINE(void (*)(void *, void *, u32),
-                            iwram_copy)(view->bufA, view->bufA - VIEW_VRAM_BASE(view), 0xF20);
+                MEM_COPY(view->bufA, view->bufA - VIEW_VRAM_BASE(view), 0xF20);
         }
 
         if (view->unk68 != 1)
@@ -3969,7 +3965,7 @@ void status_view_redraw(struct SaveMenu *view)
                 view->win0H = 0;
                 view->unkB2 = 1;
             }
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufB, 0x8A0);
+            MEM_FILL(0, view->bufB, 0x8A0);
             if (view->nextBlock == 0xFFFF || view->slot.area == 0xFFFF)
                 area = tbl[10];
             else if (view->windowStep == 1 || view->unkB7 != 0)
@@ -3990,27 +3986,26 @@ void status_view_redraw(struct SaveMenu *view)
                         view->areaPrinter.text = cp + 2;
                 } while ((s16)text_print_char(&view->areaPrinter) != 0);
             }
-            MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(view->bufB,
-                                                                   view->bufB - VIEW_VRAM_BASE(view), 0x8A0);
+            MEM_COPY(view->bufB, view->bufB - VIEW_VRAM_BASE(view), 0x8A0);
             view->unk68 = 0;
         }
     }
     else if (mode == 2)
     {
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufA, 0xF20);
+        MEM_FILL(0, view->bufA, 0xF20);
         free_list_move(view->tileHeap, (u32)(view->bufA - VIEW_VRAM_BASE(view)));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufB, 0x8A0);
+        MEM_FILL(0, view->bufB, 0x8A0);
         free_list_move(view->tileHeap, (u32)(view->bufB - VIEW_VRAM_BASE(view)));
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, view->map, 0x800);
+        MEM_FILL(0, view->map, 0x800);
     }
     else if (mode == 3)
     {
         view->bufA = (u8 *)free_list_alloc(view->tileHeap, 0xF20) + VIEW_VRAM_BASE(view);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufA, 0xF20);
+        MEM_FILL(0, view->bufA, 0xF20);
         fill_tile_rect(view->map, 0x20, 0x20, 0xB, 0xB,
                        vram_tile_index((u32)(view->bufA - VIEW_VRAM_BASE(view))) | 0xE000, 1);
         view->bufB = (u8 *)free_list_alloc(view->tileHeap, 0x8A0) + VIEW_VRAM_BASE(view);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, view->bufB, 0x8A0);
+        MEM_FILL(0, view->bufB, 0x8A0);
         fill_tile_rect(view->map, 0x20, 0x78, 0x17, 3,
                        vram_tile_index((u32)(view->bufB - VIEW_VRAM_BASE(view))) | 0xE000, 1);
     }
@@ -4022,7 +4017,7 @@ void status_view_redraw(struct SaveMenu *view)
         else
             view->unk68 = 2;
     }
-    MEM_ROUTINE(void (*)(void *, void *, u32), iwram_copy)(view->map, (void *)0x0600D000, 0x800);
+    MEM_COPY(view->map, (void *)0x0600D000, 0x800);
 }
 
 void window_state_update(struct SaveMenu *view)

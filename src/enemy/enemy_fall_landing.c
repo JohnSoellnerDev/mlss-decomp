@@ -155,11 +155,11 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
         bro = *(owner->entries + owner->playerSteers);
     dx = bro->posX - ent->posX;
     dy = bro->posY - ent->posY;
-    dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, 0x10);
-    dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, 0x10);
-    len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) << 4;
-    dx = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx, len) * scale;
-    dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy, len) * scale;
+    dx = DIV(dx, 0x10);
+    dy = DIV(dy, 0x10);
+    len = SQRT(dx * dx + dy * dy) << 4;
+    dx = DIV(dx, len) * scale;
+    dy = DIV(dy, len) * scale;
     z = bro->posZ + (rise << 8) - (ent->posZ + ent->zOffset);
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
@@ -402,7 +402,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *
         partner = *(owner->entries + idx);
         dx = partner->posX - ent->posX;
         dy = partner->posY - ent->posY;
-        scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
+        scale = SQRT(dx * dx + dy * dy + 0x2D900000) / 0x100;
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
         zTarget = partner->posZ + partner->zOffset + 0x2000;

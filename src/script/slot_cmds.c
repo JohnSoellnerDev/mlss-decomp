@@ -268,7 +268,7 @@ u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args)
     distance = args[1];
     speed = args[0];
     divisor = speed + distance * 512;
-    entry->dhStep = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-speed * speed + divisor / 2, divisor);
+    entry->dhStep = DIV(-speed * speed + divisor / 2, divisor);
     task_spawn_wait_idle(entry);
     return 1;
 }
@@ -810,9 +810,8 @@ u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread
         b.x = b.x / 0x10;
         b.y = b.y / 0x10;
         b.z = b.z / 0x10;
-        distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(
-                       (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) /
-                   0x10;
+        distance =
+            SQRT((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) / 0x10;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *(s16 *)cmd, distance);
     return 1;
@@ -1743,7 +1742,7 @@ u32 cmd_world_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
     s32 scaled;
     s32 diagonal;
 
-    sqrt512 = ((s32 (*)(s32))gMathRoutines)(0x200);
+    sqrt512 = SQRT(0x200);
     scaled = sqrt512 * cmd[1];
     if (scaled < 0)
     {
@@ -1835,8 +1834,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
     {
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gBgPaletteShadow, gWorkBuf->savedPalettes,
-                                                               0x400);
+            MEM_COPY(gBgPaletteShadow, gWorkBuf->savedPalettes, 0x400);
             gWorld->flags2BF.bits.bit3 = 1;
             fader = (u8 *)gWorld->menu248;
             if ((*cmd & 2) != 0)

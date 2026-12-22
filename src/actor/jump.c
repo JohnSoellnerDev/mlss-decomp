@@ -176,7 +176,7 @@ void actor_aim_and_count(struct Actor *obj)
             obj->dy = obj->baseY / 0x100;
             distX = goalX - (obj->u.dx << 8);
             distY = goalY - (obj->dy << 8);
-            ((s32 (*)(s32))gMathRoutines)(distX * distX + distY * distY); /* result unused */
+            SQRT(distX * distX + distY * distY); /* result unused */
             /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
             curve = (peak << 8) / 400;
             if (curve == 1)
@@ -233,7 +233,7 @@ void actor_jump_to_target_a(struct Actor *obj)
             distX = distX - (obj->u.dx << 8);
             distY = landY - (obj->dy << 8);
         }
-        ((s32 (*)(s32))gMathRoutines)(distX * distX + distY * distY); /* result unused */
+        SQRT(distX * distX + distY * distY); /* result unused */
         /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
         curve = (peak << 8) / 400;
         if (curve == 1)
@@ -282,7 +282,7 @@ void actor_jump_to_target_b(struct Actor *obj)
         obj->dh = obj->baseZ / 0x100;
         distX = goalX - (obj->u.dx << 8);
         distY = goalY - (obj->dy << 8);
-        ((s32 (*)(s32))gMathRoutines)(distX * distX + distY * distY); /* result unused */
+        SQRT(distX * distX + distY * distY); /* result unused */
         /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
         curve = (peak << 8) / 400;
         if (curve == 1)

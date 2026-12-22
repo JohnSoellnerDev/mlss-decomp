@@ -312,7 +312,7 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
     s32 dx = a->posX - b->posX;
     s32 dy = a->posY - b->posY;
 
-    return ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy);
+    return SQRT(dx * dx + dy * dy);
 }
 
 /* One step of the scene object's state machine: states 0-13 build the scene over several frames and
@@ -408,7 +408,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->blockTable = (void *)table_085213d0(obj->area->unk16);
         obj->e0 = table_083b0dac(obj->room);
         reset_effect_state(obj->effect31C);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->entries, 0x80);
+        MEM_FILL(0, obj->entries, 0x80);
         build_scene_children(obj, obj->unk126);
         if (obj->unkF8_1)
         {

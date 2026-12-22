@@ -372,7 +372,7 @@ void menu_screen_state_step(struct MenuObj *obj)
     case 5:
         obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
         ((struct Task *)obj->owner24)->parent = &obj->task;
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
+        MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->entry34 =
             owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);
         obj->flagB8 = 3;
@@ -391,8 +391,8 @@ void menu_screen_state_step(struct MenuObj *obj)
         cpu_set(obj->buf9C, (void *)(obj->vramA4 + 0x06000000), (obj->sizeA0 / 4 & 0x1FFFFF) | 0x04000000);
         heap_free(obj->buf9C);
         obj->vramA4 += obj->sizeA0;
-        if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramA4, 0x800) != 0)
-            obj->vramA4 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
+        if (MOD(obj->vramA4, 0x800) != 0)
+            obj->vramA4 = DIV(obj->vramA4, 0x800) * 0x800 + 0x800;
         obj->task.state = 8;
         break;
     case 8:
@@ -407,12 +407,11 @@ void menu_screen_state_step(struct MenuObj *obj)
             {
                 obj->data98 = (const void *)rom_table_entry(ids[i], NULL);
                 obj->vram7C[i] = obj->vramA4;
-                ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramA4 + 0x06000000), 0x800);
+                MEM_FILL(0, (void *)(obj->vramA4 + 0x06000000), 0x800);
                 obj->sizeA0 = unpack_to_block(obj->data98, (void *)(obj->vramA4 + 0x06000000), 0);
                 obj->vramA4 += obj->sizeA0;
-                if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramA4, 0x800) != 0)
-                    obj->vramA4 =
-                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramA4, 0x800) * 0x800 + 0x800;
+                if (MOD(obj->vramA4, 0x800) != 0)
+                    obj->vramA4 = DIV(obj->vramA4, 0x800) * 0x800 + 0x800;
             }
             obj->task.state = 9;
         }
@@ -935,7 +934,7 @@ u8 menu_amount_input(struct MenuObj *obj)
     if (keys->pressed & A_BUTTON)
     {
         u16 price = obj->unk58[obj->cursorC4];
-        u16 most = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gParty->coins, price);
+        u16 most = UDIV(gParty->coins, price);
         struct Party *party = gParty;
         u8 owned;
 
@@ -1075,8 +1074,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                     obj->points70[4] = 0x10;
                     obj->points70[5] = 0x48;
                     obj->points70[2] = 0;
-                    obj->points70[3] =
-                        MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->points70[1] + obj->points70[5], 2);
+                    obj->points70[3] = DIV(obj->points70[1] + obj->points70[5], 2);
                     set_slot_value(0x60, -1);
                 }
                 else
@@ -1487,9 +1485,7 @@ u16 *draw_party_panel(struct MenuObj *obj, u16 *oam)
         oam = draw_sprite(oam, 0xA5, 0xD, 0, 1, 1, 0x144, 1, 0, 0, 0);
         if (obj->flagsBD == 0)
         {
-            oam = draw_decimal_sprites(
-                9, MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(obj->unk54[obj->cursorC4 & 0x7F], 4), oam, 0xA8,
-                8, 3, -1, -1);
+            oam = draw_decimal_sprites(9, UDIV(obj->unk54[obj->cursorC4 & 0x7F], 4), oam, 0xA8, 8, 3, -1, -1);
             oam = draw_decimal_sprites(0x12, obj->valueB0, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, 0xF5, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, 0xF2, 2, 1, 0, 0);

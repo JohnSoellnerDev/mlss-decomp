@@ -189,7 +189,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
             size = (size + 3) & ~3;
         }
         obj = alloc_list_entry(1, 0x6C, 0, 0);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
+        MEM_FILL(0, obj, 0x6C);
         obj->oam.bits.sizeFixed = 1;
         obj->x = 0x78;
         obj->y = 0x50;
@@ -211,7 +211,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
     else
     {
         obj = alloc_list_entry(1, 0x6C, 0, 0);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
+        MEM_FILL(0, obj, 0x6C);
         obj->oam.bits.sizeFixed = 1;
         obj->x = 0x78;
         obj->y = 0x50;
@@ -436,7 +436,7 @@ void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         if (entry == NULL)
         {
             entry = alloc_list_entry(2, tiles + 0x10, bank8, dataIndex);
-            ((void (*)(u32, void *, u32))gMemRoutines)(0, entry, tiles + 0x10);
+            MEM_FILL(0, entry, tiles + 0x10);
             *(u32 *)entry = 1;
             *(u8 **)(entry + 4) = src;
             *(u8 **)(entry + 8) = entry + 0x10;

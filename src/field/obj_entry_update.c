@@ -173,8 +173,8 @@ void update_obj_gfx_state(struct Room *obj)
         if (gPointModelScale > 0xEF)
         {
             gSys.palMask = 0;
-            ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, gBgPaletteShadow, 0x400);
-            ((void (*)(u32, void *, u32))gMemRoutines)(0x03DE03DE, (void *)0x05000000, 0x400);
+            MEM_FILL(0x03DE03DE, gBgPaletteShadow, 0x400);
+            MEM_FILL(0x03DE03DE, (void *)0x05000000, 0x400);
             obj->gfxState++;
             gPointModelScale = 0;
             gPointModelAngleX = 0;
@@ -201,10 +201,8 @@ void update_obj_gfx_state(struct Room *obj)
                        0x4000;
                 v[1] = (gSineTable[gPointModelAngleZ] * a + gCosineTable[gPointModelAngleZ] * b) / 0x4000;
                 v[2] -= 0x800;
-                v[0] =
-                    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[0] << 11), v[2]) * gPointModelScale / 16;
-                v[1] =
-                    MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(-(v[1] << 11), v[2]) * gPointModelScale / 16;
+                v[0] = DIV(-(v[0] << 11), v[2]) * gPointModelScale / 16;
+                v[1] = DIV(-(v[1] << 11), v[2]) * gPointModelScale / 16;
                 v[0] += 0x78;
                 v[1] += 0x50;
                 v += 3;

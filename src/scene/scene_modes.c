@@ -87,8 +87,8 @@ void apply_display_state(struct Room *obj)
     if (obj->unk291_1)
     {
         gBg0CntShadow = obj->half294; // REG_BG0CNT shadow
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600C000, 0x20);
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x0600C800, 0x800);
+        MEM_FILL(0, (void *)0x0600C000, 0x20);
+        MEM_FILL(0, (void *)0x0600C800, 0x800);
         obj->unk291_1 = 0;
     }
     // DISPCNT bit 13 (window 0 on) in the buffered I/O copy
@@ -199,8 +199,8 @@ u16 y;
 
     refresh_bg_layer(obj->effect31C);
     obj->byte10A = 0;
-    ((void (*)(u32, void *, u32))gMemRoutines)(0x99999999, (void *)0x0600C000, 0x20);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0xF000F000, (void *)0x0600C800, 0x800);
+    MEM_FILL(0x99999999, (void *)0x0600C000, 0x20);
+    MEM_FILL(0xF000F000, (void *)0x0600C800, 0x800);
     switch (mode)
     {
     case 6:
@@ -230,7 +230,7 @@ u16 y;
         dist_x = pos < 0x78 ? 0xF0 - pos : pos;
         pos = y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
-        obj->half106 = ((s32 (*)(s32))gMathRoutines)((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
+        obj->half106 = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
         *wipe_slot =
             spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8, duration,
@@ -795,7 +795,7 @@ void scene_transition_step(struct Room *obj)
         if (obj != NULL)
             obj_teardown_subs(obj, 3);
         state_free();
-        ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, sizeof(struct GameVars));
+        MEM_FILL(0, gSaveData, sizeof(struct GameVars));
         if (save_slot_in_use() != 0)
         {
             gSaveSlotCtl.bits.bit1 = 1;
@@ -1197,7 +1197,7 @@ void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 t
     {
         s32 dx = (s16)obj->scrollToX - (s16)obj->scrollFromX;
         s32 dy = (s16)obj->scrollToY - (s16)obj->scrollFromY;
-        s32 dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy); /* square root */
+        s32 dist = SQRT(dx * dx + dy * dy); /* square root */
         s32 frames;
         u16 *duration;
 
