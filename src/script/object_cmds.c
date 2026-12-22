@@ -275,12 +275,12 @@ s8 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
             }
         }
         stored = block[0];
-        set_208_bit1_copy_100(SCRIPT_ROOM(owner));
+        room_give_control(SCRIPT_ROOM(owner));
     }
     else
     {
         stored = 0xFF;
-        clear_208_bit1_set_351_bit6(SCRIPT_ROOM(owner));
+        room_take_control(SCRIPT_ROOM(owner));
     }
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = stored;
     return 0;

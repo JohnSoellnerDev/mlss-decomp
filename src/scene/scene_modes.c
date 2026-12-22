@@ -550,7 +550,7 @@ extern const u16 gSpriteKeyTable[];
 
 /* Takes the bros through the exit into the next room. They come in at the exit's point there, or on the same
  * line as they left on. Actions that cannot go on there are ended first. */
-void draw_entity_sprite(struct Room *obj)
+void room_take_exit(struct Room *obj)
 {
     struct RoomExit *exit;
     s32 posX;

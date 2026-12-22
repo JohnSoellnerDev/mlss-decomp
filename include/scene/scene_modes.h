@@ -27,7 +27,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
 void obj_set_draw_attrs(struct Room *obj, s32 idArg, u8 index, s32 bodyArg, u32 start, u32 background,
                         u32 music, u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro);
 void obj_start_battle(struct Room *obj);
-void draw_entity_sprite(struct Room *obj);
+void room_take_exit(struct Room *obj);
 void obj_reinit(struct Room *obj, u16 id, s32 flag, u8 dir, s32 x, s32 y, s32 z, s32 zero, s32 w, s32 v,
                 ByteArg f);
 void scene_transition_step(struct Room *obj);

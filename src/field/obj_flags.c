@@ -523,13 +523,13 @@ struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index)
     return obj;
 }
 
-extern u8 *gBroDoingByAction[];
+extern s8 *gBroDoingByAction[];
 
 /* Works out what the scripts are told that the bro is doing (enum BroDoing): by his action and by the pair
- * move he is in (`move`). A hammer that has hit something, or was already down, counts as another swing. */
+ * move he is in (`move`). A hammer that has hit something, or was already down, counts as used. */
 void bro_update_doing(struct FieldObj *obj, u32 move)
 {
-    s32 doing = *(s8 *)(gBroDoingByAction[obj->index] + obj->action);
+    s32 doing = gBroDoingByAction[obj->index][obj->action];
 
     if ((obj->action >= ACTION_STAND && obj->action <= BRO_SWIM) || obj->action == BRO_APPROACH)
     {

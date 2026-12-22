@@ -384,16 +384,15 @@ void reset_obj_fc(struct Room *obj, s32 flag)
     }
 }
 
-/* Takes sub A back: clears playerSteers and sets sub A's busy bit (busy). */
-void clear_208_bit1_set_351_bit6(struct Room *obj)
+/* Takes the control of the bros away from the player, so that a script can move them. */
+void room_take_control(struct Room *obj)
 {
     obj->playerSteers = 0;
     obj->front->u.bro.busy = 1;
 }
 
-/* Releases sub A of the pair: sets playerSteers, copies the pair's base speed (move100) into sub A's
- * moveSpeed, and clears its busy flag. clear_208_bit1_set_351_bit6 is the opposite. */
-void set_208_bit1_copy_100(struct Room *obj)
+/* Gives the player the control of the bros back; the one in front walks at the room's speed again. */
+void room_give_control(struct Room *obj)
 {
     obj->playerSteers = 1;
     obj->front->moveSpeed = obj->walkSpeed;

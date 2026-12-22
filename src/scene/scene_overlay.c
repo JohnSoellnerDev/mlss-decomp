@@ -548,7 +548,7 @@ void overlay_update(struct GameOver *obj)
                 bros_join(owner, 1);
             }
             bros_set_pair_move(owner, PAIR_MOVE_NONE, 0);
-            draw_entity_sprite(owner);
+            room_take_exit(owner);
             owner->unkF8_2 = 1;
             gSys.tickOn = 1;
             bros = gParty->bros;

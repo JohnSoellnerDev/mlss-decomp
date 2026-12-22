@@ -504,7 +504,7 @@
 080277D8 obj_reset_sprites_and_state thumb
 08027A18 obj_set_draw_attrs thumb
 08027AD8 obj_start_battle thumb
-08027D78 draw_entity_sprite thumb
+08027D78 room_take_exit thumb
 08027EA4 obj_reinit thumb
 08028160 scene_transition_step thumb
 0802825C update_entity_render thumb
@@ -550,8 +550,8 @@
 0802979C finish_obj_fc thumb
 080297CC release_obj_resource_if_idle thumb
 080297EC reset_obj_fc thumb
-08029818 clear_208_bit1_set_351_bit6 thumb
-08029844 set_208_bit1_copy_100 thumb
+08029818 room_take_control thumb
+08029844 room_give_control thumb
 0802988C play_buzzer thumb
 0802989C set_0d80_slot thumb
 080298C4 reset_0d80_table thumb

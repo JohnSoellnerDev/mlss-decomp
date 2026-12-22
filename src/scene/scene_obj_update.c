@@ -242,7 +242,7 @@ void scene_obj_update(struct Room *obj)
                 obj->exitHeading = obj->front->heading;
             }
             obj->front->u.bro.busy = 0;
-            draw_entity_sprite(obj);
+            room_take_exit(obj);
             obj->cameSurfing = obj->phase == ROOM_CHANGE_ROOM_SURFING;
             break;
         case ROOM_UNLOAD:
