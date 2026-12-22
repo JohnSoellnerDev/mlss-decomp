@@ -6290,97 +6290,97 @@
 0816C500 obj_flags6c_any_bit thumb
 0816C510 obj_flags6c_clear thumb
 0816C520 obj_flags6c_set thumb
-0816C530 obj_update_anim_pair thumb
-0816C684 obj_create_group thumb
-0816C764 obj_place_children thumb
-0816CA84 obj_create_pair_children thumb
-0816CB88 obj_step_child_speeds thumb
-0816CC44 obj_aim_children thumb
-0816CD20 obj_create_stack thumb
-0816CE4C obj_move_child_step thumb
-0816CEE4 obj_sync_children_pos thumb
-0816CF98 obj_chase_step thumb
-0816D2F0 obj_scene_init thumb
-0816D820 obj_step_stages thumb
-0816D908 obj_step_children thumb
-0816DA44 obj_step_stage2 thumb
-0816DE78 obj_spawn_phase thumb
-0816E114 obj_step_stage4 thumb
-0816E57C obj_tween_state thumb
-0816E60C obj_frame_callback thumb
-0816E654 obj_destroy_parts thumb
-0816E6DC obj_destroy_ec08 thumb
-0816E6F0 init_vt_08cdec08 thumb
-0816E76C obj_flag78_test thumb
-0816E780 obj_flag78_is_zero thumb
-0816E794 obj_destroy_ec18 thumb
-0816E7A8 obj_clear_flag88_slot97 thumb
-0816E7C4 obj_set_flag88_slot97 thumb
-0816E7E4 obj_destroy_ec28 thumb
-0816E7F8 obj_pos_copy_18_1c thumb
-0816E808 obj_step_bounce thumb
-0816E84C obj_step70_add20_sub20 thumb
-0816E86C obj_step70_sub20 thumb
-0816E88C obj_destroy_ec38 thumb
-0816E8A0 init_vt_08cdec38 thumb
-0816E8E8 obj_clear_class_flag50 thumb
-0816E8F0 obj_timer_clamp_18 thumb
-0816E924 obj_free_flag_e924 thumb
-0816E93C obj_both_children_done thumb
-0816E96C obj_set_wait_60 thumb
-0816E978 obj_free_flag_e976 thumb
-0816E990 obj_init_pair_e990 thumb
-0816EA40 obj_remove_ebf0 thumb
-0816EA54 init_vt_08cdebf0 thumb
-0816EA78 obj_draw_counter thumb
-0816EB64 obj_restore_counter_tiles thumb
-0816EBE4 obj_create_hud_counter thumb
-0816ED9C obj_build_jitter_table thumb
-0816EF80 obj_setup_slots_6x3 thumb
-0816F058 obj_fill_row_shuffled thumb
-0816F1E8 obj_fill_col_shuffled thumb
-0816F368 owner_update_children thumb
-081702A4 obj_setup_row_slots_a thumb
-08170440 obj_setup_row_slots_b thumb
-081705EC obj_setup_row_slots_c thumb
-08170750 obj_fill_slot_group thumb
-081708BC draw_two_numbers thumb
-081709AC hud_update_tiles thumb
-08170BB0 obj_reset_hud_tiles thumb
-08170CA4 obj_update_slot thumb
-08170F1C obj_update_slot_2 thumb
-081711B8 obj_init_sprite_pair thumb
-0817127C obj_update_sprite_mode thumb
-08171338 scene_build_hud thumb
-081717EC slot_hud_obj_run_state thumb
-081718D0 slot_hud_obj_run_stage thumb
-08171CAC obj_phase_slide_a thumb
-0817236C obj_phase_count_b thumb
-08172BD0 slot_hud_obj_list_pass_store thumb
-08172C18 slot_hud_obj_state4_if_flag8 thumb
-08172C34 obj_destroy_task thumb
-08172CC4 obj_release_child_sprites thumb
-08172CDC obj_update_sprites_6c_70 thumb
-08172CF4 obj_destroy_ec78 thumb
-08172D08 slide_part_c_setup thumb
-08172D5C obj_destroy_ec88 thumb
-08172D70 init_vt_08cdec88 thumb
-08172DD8 slide_part_b_setup thumb
-08172E2C obj_destroy_ec98 thumb
-08172E40 init_vt_08cdec98 thumb
-08172EA8 obj_release_slot_97 thumb
-08172EC4 obj_claim_slot_97 thumb
-08172EE4 obj_clear_bit8_e8 thumb
-08172F00 owner_has_children thumb
-08172F84 stage_class_e0 thumb
-08172FA0 stage_switch_2fa0 thumb
-08173000 free_if_bit0_c thumb
-08173018 obj_init_counters thumb
-08173024 obj_frame_timer_step thumb
-08173058 obj_destroy_eca8 thumb
-0817306C init_vt_08cdeca8 thumb
-08173094 obj_set_ec60_remove thumb
-081730A8 init_vt_08cdec60 thumb
+0816C530 stache_clock_step thumb
+0816C684 stache_scores_init thumb
+0816C764 stache_scores_step thumb
+0816CA84 stache_bar_init thumb
+0816CB88 stache_bar_step thumb
+0816CC44 stache_bar_place thumb
+0816CD20 stache_mouth_init thumb
+0816CE4C stache_mouth_step thumb
+0816CEE4 stache_mouth_place thumb
+0816CF98 stache_star_step thumb
+0816D2F0 stache_game_init thumb
+0816D820 stache_game_step thumb
+0816D908 stache_game_step_objs thumb
+0816DA44 stache_game_intro thumb
+0816DE78 stache_game_play thumb
+0816E114 stache_game_results thumb
+0816E57C stache_game_paused thumb
+0816E60C stache_draw_task_step thumb
+0816E654 stache_game_destroy thumb
+0816E6DC stache_star_destroy thumb
+0816E6F0 stache_star_init thumb
+0816E76C stache_mouth_is_closed thumb
+0816E780 stache_mouth_is_open thumb
+0816E794 stache_mouth_destroy thumb
+0816E7A8 stache_bar_stop_sound thumb
+0816E7C4 stache_bar_start_sound thumb
+0816E7E4 stache_bar_destroy thumb
+0816E7F8 stache_bar_end_place thumb
+0816E808 stache_bar_end_move thumb
+0816E84C stache_bar_end_rise thumb
+0816E86C stache_bar_end_fall thumb
+0816E88C stache_bar_end_destroy thumb
+0816E8A0 stache_bar_end_init thumb
+0816E8E8 stache_scores_reset thumb
+0816E8F0 stache_scores_add thumb
+0816E924 stache_scores_destroy thumb
+0816E93C stache_clock_is_done thumb
+0816E96C stache_clock_wind_up thumb
+0816E978 stache_clock_destroy thumb
+0816E990 stache_clock_init thumb
+0816EA40 stache_draw_task_destroy thumb
+0816EA54 stache_draw_task_init thumb
+0816EA78 barrel_clock_draw thumb
+0816EB64 barrel_clock_hide thumb
+0816EBE4 barrel_board_init thumb
+0816ED9C barrel_board_deal thumb
+0816EF80 barrel_board_empty thumb
+0816F058 barrel_board_refill_row thumb
+0816F1E8 barrel_board_refill_column thumb
+0816F368 barrel_board_step thumb
+081702A4 barrel_board_slide_left thumb
+08170440 barrel_board_slide_right thumb
+081705EC barrel_board_slide_up thumb
+08170750 barrel_board_slide_down thumb
+081708BC barrel_board_draw_scores thumb
+081709AC barrel_board_show_scores thumb
+08170BB0 barrel_board_hide_scores thumb
+08170CA4 barrel_mario_step thumb
+08170F1C barrel_luigi_step thumb
+081711B8 barrel_marks_init thumb
+0817127C barrel_marks_step thumb
+08171338 barrel_game_init thumb
+081717EC barrel_game_step thumb
+081718D0 barrel_game_menu thumb
+08171CAC barrel_game_tutorial thumb
+0817236C barrel_game_play thumb
+08172BD0 barrel_draw_task_step thumb
+08172C18 barrel_game_paused thumb
+08172C34 barrel_game_destroy thumb
+08172CC4 barrel_marks_hide thumb
+08172CDC barrel_marks_show thumb
+08172CF4 barrel_marks_destroy thumb
+08172D08 barrel_luigi_go_home thumb
+08172D5C barrel_luigi_destroy thumb
+08172D70 barrel_luigi_init thumb
+08172DD8 barrel_mario_go_home thumb
+08172E2C barrel_mario_destroy thumb
+08172E40 barrel_mario_init thumb
+08172EA8 barrel_board_stop_sound thumb
+08172EC4 barrel_board_start_sound thumb
+08172EE4 barrel_board_reset_score thumb
+08172F00 barrel_board_is_moving thumb
+08172F84 barrel_board_level thumb
+08172FA0 barrel_board_set_color thumb
+08173000 barrel_board_destroy thumb
+08173018 barrel_clock_wind_up thumb
+08173024 barrel_clock_step thumb
+08173058 barrel_clock_destroy thumb
+0817306C barrel_clock_init thumb
+08173094 barrel_draw_task_destroy thumb
+081730A8 barrel_draw_task_init thumb
 081730CC fx_puff_pair_tiny thumb
 081732B0 fx_puff_pair_small thumb
 08173494 fx_puff_pair_medium thumb
@@ -8189,77 +8189,77 @@
 08217B24 gKeyStepTable data size=40
 08217B64 gObjScript08217b64 data size=6
 08217B6A gCounterSpriteRecordByLang data size=A
-08217B74 gHeapTagSceneBlock data size=8
-08217B7C gHeapTagGroupChild data size=8
-08217B84 gHeapTagPairPart data size=8
-08217B8C gHeapTagPairPartB data size=8
-08217B94 gHeapTagStackPart1 data size=8
-08217B9C gHeapTagStackPart2 data size=8
-08217BA4 gHeapTagStackPart3 data size=8
-08217BAC gHeapTagAnimTaskData data size=8
-08217BB4 gHeapTagListBlock data size=8
-08217BBC gHeapTagWindow08217bbc data size=8
-08217BC4 gHeapTagTween data size=8
-08217BCC gHeapTagTaskPart data size=8
-08217BD4 gHeapTagPairChildren data size=8
-08217BDC gHeapTagStackA data size=8
-08217BE4 gHeapTagStackB data size=8
-08217BEC gHeapTagPair data size=8
-08217BF4 gHeapTagSpriteA data size=8
-08217BFC gHeapTagSpriteB data size=8
-08217C04 gHeapTagPuff data size=4
-08217C09 gRingSceneScreenMap6800 data size=634
-0821823D gScoreLabelsMultilangMarioLuigiFaces data size=1AF7
-08219D34 gUnidentifiedDitherStrip08219d34 data size=111
-08219E45 gUnidentifiedDitherStrip08219e45 data size=10C
-08219F52 gTileSetSourceByLang data size=3C
-08219F8E gChaseReturnTable data size=4
-08219F92 gPuffBaseTable data size=4
-08219F98 gHeapTagHudCounterA data size=8
-08219FA0 gHeapTagHudCounterB data size=8
-08219FA8 gHeapTagSpawnChild data size=8
-08219FB0 gHeapTagSpritePair0 data size=8
-08219FB8 gHeapTagSpritePair1 data size=8
-08219FC0 gAnim9fc0 data size=8
-08219FC8 gHeapTagSceneList data size=8
-08219FD0 gHeapTagHudWindow data size=8
-08219FD8 gHeapTagHudTask data size=8
-08219FE0 gHeapTagHudSpriteA data size=8
-08219FE8 gHeapTagHudSpriteB data size=8
-08219FF0 gHeapTagHudPair data size=8
-08219FF8 gHeapTagHudCounters data size=8
-0821A000 gHeapTagHudCounterObj data size=4
-0821A005 gHudScreenMap6800 data size=15F
-0821A164 gHudScreenMap7000 data size=26C
-0821A3D0 gMinigameResultLabels data size=1365
-0821B735 gUnidentifiedDitherStrip0821b735 data size=11C
-0821B851 gUnidentifiedDitherStrip0821b851 data size=11D
-0821B96E gSparkleStars data size=B2
-0821BA20 gSlotPuzzleGfxSolo data size=24
-0821BA44 gSlotPuzzleGfxLink data size=26
+08217B74 gHeapTagStacheDigit data size=8
+08217B7C gHeapTagStacheScoreDigit data size=8
+08217B84 gHeapTagStacheLeftEnd data size=8
+08217B8C gHeapTagStacheRightEnd data size=8
+08217B94 gHeapTagStacheUpperLip data size=8
+08217B9C gHeapTagStacheLowerLip data size=8
+08217BA4 gHeapTagStacheEyes data size=8
+08217BAC gHeapTagStacheFade data size=8
+08217BB4 gHeapTagStacheObjs data size=8
+08217BBC gHeapTagStacheWindow data size=8
+08217BC4 gHeapTagStacheScroller data size=8
+08217BCC gHeapTagStacheDrawTask data size=8
+08217BD4 gHeapTagStacheBar data size=8
+08217BDC gHeapTagStacheLeftMouth data size=8
+08217BE4 gHeapTagStacheRightMouth data size=8
+08217BEC gHeapTagStacheClock data size=8
+08217BF4 gHeapTagStacheHost data size=8
+08217BFC gHeapTagStacheClockStop data size=8
+08217C04 gHeapTagStacheStar data size=4
+08217C09 gStacheMap data size=634
+0821823D gStacheTiles data size=1AF7
+08219D34 gStachePalettes data size=111
+08219E45 gStachePalettesBright data size=10C
+08219F52 gStacheLabelPlaces data size=3C
+08219F8E gStacheStarPoints data size=4
+08219F92 gStacheStarRadii data size=4
+08219F98 gHeapTagBarrelBink data size=8
+08219FA0 gHeapTagBarrelView data size=8
+08219FA8 gHeapTagBarrelPiece data size=8
+08219FB0 gHeapTagBarrelRowMark data size=8
+08219FB8 gHeapTagBarrelColumnMark data size=8
+08219FC0 gHeapTagBarrelFade data size=8
+08219FC8 gHeapTagBarrelObjs data size=8
+08219FD0 gHeapTagBarrelWindow data size=8
+08219FD8 gHeapTagBarrelDrawTask data size=8
+08219FE0 gHeapTagBarrelMario data size=8
+08219FE8 gHeapTagBarrelLuigi data size=8
+08219FF0 gHeapTagBarrelMarks data size=8
+08219FF8 gHeapTagBarrelClock data size=8
+0821A000 gHeapTagBarrelBoard data size=4
+0821A005 gBarrelBoardMap data size=15F
+0821A164 gBarrelHudMap data size=26C
+0821A3D0 gBarrelTiles data size=1365
+0821B735 gBarrelPalettes data size=11C
+0821B851 gBarrelPalettesBright data size=11D
+0821B96E gBarrelCellTiles data size=B2
+0821BA20 gBarrelCellPalette data size=24
+0821BA44 gBarrelCellPaletteBright data size=26
 0821BA6A gSpriteFrameBaseByMode data size=4
-0821BA6E gLanguageRowOffsets data size=A
-0821BA78 gPartBScriptAfterARelease data size=26
-0821BA9E gPartCScriptAfterARelease data size=26
-0821BAC4 gPartBScriptWindowLayout data size=22
-0821BAE6 gPartCScriptWindowLayout data size=22
-0821BB08 gPartBScriptModes34 data size=26
-0821BB2E gPartCScriptModes34 data size=26
-0821BB54 gSlidePartBTimerScript data size=A
-0821BB5E gSlidePartCTimerScript data size=A
-0821BB68 gSlotHudUpScript data size=32
-0821BB9A gSlotHudDownScript data size=32
-0821BBCC gSlotHudLeftScript data size=32
-0821BBFE gSlotHudRightScript data size=32
-0821BC30 gOwnerInnerScript data size=2E
-0821BC5E gCountOwnerJitterTable data size=24
-0821BC82 gSlideOwnerJitterTableStage0 data size=24
-0821BCA6 gSlideOwnerJitterTableStage8 data size=24
-0821BCCA gRowFillValuesLow data size=6
-0821BCD2 gRowFillValuesMid data size=6
-0821BCDA gRowFillValuesCycle data size=8
-0821BCE2 gCounterScriptStage3 data size=1E
-0821BD00 gCounterScriptStage4 data size=1E
+0821BA6E gBarrelLabelRows data size=A
+0821BA78 gBarrelMarioToBoardScript data size=26
+0821BA9E gBarrelLuigiToBoardScript data size=26
+0821BAC4 gBarrelMarioNoScript data size=22
+0821BAE6 gBarrelLuigiNoScript data size=22
+0821BB08 gBarrelMarioPracticeScript data size=26
+0821BB2E gBarrelLuigiPracticeScript data size=26
+0821BB54 gBarrelMarioTurnScript data size=A
+0821BB5E gBarrelLuigiTurnScript data size=A
+0821BB68 gBarrelMarioPushUpScript data size=32
+0821BB9A gBarrelMarioPushDownScript data size=32
+0821BBCC gBarrelLuigiPushLeftScript data size=32
+0821BBFE gBarrelLuigiPushRightScript data size=32
+0821BC30 gBarrelBinkRestScript data size=2E
+0821BC5E gBarrelDeal data size=24
+0821BC82 gBarrelTutorialDeal1 data size=24
+0821BCA6 gBarrelTutorialDeal2 data size=24
+0821BCCA gBarrelRefillEasy data size=6
+0821BCD2 gBarrelRefillMedium data size=6
+0821BCDA gBarrelRefillHard data size=8
+0821BCE2 gBarrelThreeLinesScript data size=1E
+0821BD00 gBarrelFourLinesScript data size=1E
 0821BD1E gBrosAttackAndEnemyNames data size=1D46
 0821DA64 gVoiceTrackClass data size=1C
 0821DA80 gPsgFreqTable data size=CC
@@ -17006,18 +17006,18 @@
 08CDEBA8 gClassEba8 data size=10
 08CDEBB8 gClassEbb8 data size=10
 08CDEBC8 gClassEbc8 data size=10
-08CDEBD8 gStageClass data size=18
-08CDEBF0 gPartClass data size=18
-08CDEC08 gParticleClass data size=10
-08CDEC18 gStackClass data size=10
-08CDEC28 gPairClass data size=10
-08CDEC38 gPairPartClass data size=10
-08CDEC48 gClassScene data size=18
-08CDEC60 gClassTask data size=18
-08CDEC78 gClassEc78 data size=10
-08CDEC88 gClassSpriteB data size=10
-08CDEC98 gClassSpriteA data size=10
-08CDECA8 gClassCounter data size=10
+08CDEBD8 gClassStacheGame data size=18
+08CDEBF0 gClassStacheDrawTask data size=18
+08CDEC08 gClassStacheStar data size=10
+08CDEC18 gClassStacheMouth data size=10
+08CDEC28 gClassStacheBar data size=10
+08CDEC38 gClassStacheBarEnd data size=10
+08CDEC48 gClassBarrelGame data size=18
+08CDEC60 gClassBarrelDrawTask data size=18
+08CDEC78 gClassBarrelMarks data size=10
+08CDEC88 gClassBarrelLuigi data size=10
+08CDEC98 gClassBarrelMario data size=10
+08CDECA8 gClassBarrelClock data size=10
 08F50000 mb_rom_entry_branch thumb
 08F50004 gMbRomHeader data size=BC
 08F500C0 mb_stub_c0 thumb

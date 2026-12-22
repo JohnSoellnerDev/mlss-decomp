@@ -22,13 +22,13 @@
 #include "struct/task.h"
 #include "struct/sprite.h"
 
-extern const s16 gLanguageRowOffsets[];
+extern const s16 gBarrelLabelRows[];
 
 /* The BG map with the board and the marks of the two cursors; off screen it has the arrows for the marks. */
 #define BOARD_MAP ((u16 *)(VRAM + 0x6800))
 
 /* The BG map with the scores and the clock. Off screen it has the labels in each language (4x2 tiles at row
- * gLanguageRowOffsets[lang]) and the digits 0 to 9 (1x2 tiles, from (16, 20) on). */
+ * gBarrelLabelRows[lang]) and the digits 0 to 9 (1x2 tiles, from (16, 20) on). */
 #define HUD_MAP ((u16 *)(VRAM + 0x7000))
 
 static inline void draw_hud_digit(s32 digit, s32 x, s32 y)
@@ -64,30 +64,30 @@ static inline void draw_hud_number(s32 value, s32 x, s32 y)
     draw_hud_digit(value, x + 2, y);
 }
 
-extern const u8 gHeapTagHudCounterA[];
-extern const u8 gHeapTagHudCounterB[];
-extern const u8 gRowFillValuesLow[];
-extern const u8 gRowFillValuesMid[];
-extern const u8 gRowFillValuesCycle[];
+extern const u8 gHeapTagBarrelBink[];
+extern const u8 gHeapTagBarrelView[];
+extern const u8 gBarrelRefillEasy[];
+extern const u8 gBarrelRefillMedium[];
+extern const u8 gBarrelRefillHard[];
 void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 offset, SlotFlagArg flag);
 
 // A value placed in the grid, with the random key it is shuffled by.
-struct FillEntry
+struct BarrelDraw
 {
     u16 value;
     u16 key;
 };
 
 /* Draws the clock's seconds (0-999) with its label on the BG map, and marks it as visible. */
-void obj_draw_counter(struct SlotClock *clock)
+void barrel_clock_draw(struct BarrelClock *clock)
 {
     clock->visible = 1;
-    copy_map_tiles_4x2(HUD_MAP, 0, gLanguageRowOffsets[gSys.lang], 23, 0);
+    copy_map_tiles_4x2(HUD_MAP, 0, gBarrelLabelRows[gSys.lang], 23, 0);
     draw_hud_number(clock->seconds, 25, 2);
 }
 
 /* Takes the clock off the BG map again: copies blank cells over its label and digits. */
-void obj_restore_counter_tiles(struct SlotClock *clock)
+void barrel_clock_hide(struct BarrelClock *clock)
 {
     clock->visible = 0;
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 23, 0);
@@ -95,21 +95,21 @@ void obj_restore_counter_tiles(struct SlotClock *clock)
 }
 
 /* Makes the board: empty and locked, with the dealer at its right. */
-struct SlotBoard *obj_create_hud_counter(struct SlotBoard *board, struct MiniObjList *list)
+struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjList *list)
 {
     s32 i;
     s32 j;
     u16 *scalePtr;
     s32 scale;
 
-    board->dealer = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagHudCounterA, 0), 2);
+    board->dealer = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelBink, 0), 2);
     mini_obj_list_append(list, board->dealer);
     mini_obj_create_sprite(board->dealer, 4, 0x5009, 0, 5, 2);
     mini_obj_set_pos(board->dealer, 0xD000, 0, 0x4C00);
     scalePtr = &board->dealer->depth;
     scale = 0x100;
     *scalePtr = scale;
-    board->cheer = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagHudCounterB, 0), 3);
+    board->cheer = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelView, 0), 3);
     mini_obj_list_append(list, board->cheer);
     mini_obj_create_sprite(board->cheer, 4, 0x5009, 0, 8, 3);
     mini_obj_set_pos(board->cheer, 0xFA00, 0, 0x9000);
@@ -122,13 +122,13 @@ struct SlotBoard *obj_create_hud_counter(struct SlotBoard *board, struct MiniObj
     }
     for (i = 0; i < 6; i++)
     {
-        board->timers[SLOT_ROWS][i] = 0;
+        board->timers[BARREL_ROWS][i] = 0;
     }
     for (i = 0; i < 6; i++)
     {
-        board->timers[SLOT_COLUMNS][i] = 0;
+        board->timers[BARREL_COLUMNS][i] = 0;
     }
-    board->flags = SLOT_BOARD_LOCKED;
+    board->flags = BARREL_BOARD_LOCKED;
     board->bestScore = 0;
     board->score = 0;
     board->linesCleared = 0;
@@ -140,20 +140,20 @@ struct SlotBoard *obj_create_hud_counter(struct SlotBoard *board, struct MiniObj
 // Fills the 6x6 grid of a board from a 36-byte table. Each cell gets a random key; with
 // shuffle set the cells are sorted by key, so the table's values land in random order.
 // With reset set, the board's flags and column timers are cleared first.
-void obj_build_jitter_table(struct SlotBoard *board, const u8 *src, u8 shuffle, u8 reset)
+void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 reset)
 {
-    struct FillEntry cells[36];
-    struct FillEntry swap;
+    struct BarrelDraw cells[36];
+    struct BarrelDraw swap;
     s32 i;
     s32 j;
 
     if (reset)
     {
-        board->flags |= SLOT_BOARD_DEALING;
-        board->flags &= ~(SLOT_BOARD_MOVING | SLOT_BOARD_NEW_BEST);
-        board->timers[SLOT_COLUMNS][0] = 0;
-        board->timers[SLOT_COLUMNS][1] = 0;
-        board->timers[SLOT_COLUMNS][2] = 0;
+        board->flags |= BARREL_BOARD_DEALING;
+        board->flags &= ~(BARREL_BOARD_MOVING | BARREL_BOARD_NEW_BEST);
+        board->timers[BARREL_COLUMNS][0] = 0;
+        board->timers[BARREL_COLUMNS][1] = 0;
+        board->timers[BARREL_COLUMNS][2] = 0;
     }
     for (i = 0; i < 6; i++)
     {
@@ -188,13 +188,13 @@ void obj_build_jitter_table(struct SlotBoard *board, const u8 *src, u8 shuffle, 
 }
 
 /* Empties the board: every piece falls out at the bottom, the lowest row first. */
-void obj_setup_slots_6x3(struct SlotBoard *board)
+void barrel_board_empty(struct BarrelBoard *board)
 {
     s32 row;
     s32 col;
 
-    board->flags |= SLOT_BOARD_EMPTYING;
-    board->flags &= ~(SLOT_BOARD_MOVING | SLOT_BOARD_NEW_BEST);
+    board->flags |= BARREL_BOARD_EMPTYING;
+    board->flags &= ~(BARREL_BOARD_MOVING | BARREL_BOARD_NEW_BEST);
     for (row = 0; row < 6; row++)
     {
         for (col = 0; col < 6; col++)
@@ -204,7 +204,7 @@ void obj_setup_slots_6x3(struct SlotBoard *board)
                                  (u8)0);
         }
     }
-    board->timers[SLOT_COLUMNS][0] = 1;
+    board->timers[BARREL_COLUMNS][0] = 1;
 }
 
 /*
@@ -212,10 +212,10 @@ void obj_setup_slots_6x3(struct SlotBoard *board)
  * (levels 0-7 use the low table, 8-15 the mid table, above that a table that rotates with
  * fillCount). The cells are then sorted by key, which shuffles them, and written into the row.
  */
-void obj_fill_row_shuffled(struct SlotBoard *board, s32 row)
+void barrel_board_refill_row(struct BarrelBoard *board, s32 row)
 {
-    struct FillEntry cells[6];
-    struct FillEntry swap;
+    struct BarrelDraw cells[6];
+    struct BarrelDraw swap;
     s32 i;
     s32 j;
     s32 tier;
@@ -232,14 +232,14 @@ void obj_fill_row_shuffled(struct SlotBoard *board, s32 row)
         switch (tier)
         {
         case 0:
-            cells[i].value = gRowFillValuesLow[i];
+            cells[i].value = gBarrelRefillEasy[i];
             break;
         case 1:
-            cells[i].value = gRowFillValuesMid[i];
+            cells[i].value = gBarrelRefillMedium[i];
             break;
         case 2:
             j = (board->linesDealt + i) & 7;
-            cells[i].value = gRowFillValuesCycle[j];
+            cells[i].value = gBarrelRefillHard[j];
             break;
         }
     }
@@ -260,13 +260,13 @@ void obj_fill_row_shuffled(struct SlotBoard *board, s32 row)
     board->linesDealt++;
 }
 
-/* Fills column col of the grid with six values, the column version of obj_fill_row_shuffled: the
- * value set depends on the level (low, mid, or cycling through gRowFillValuesCycle by fillCount).
+/* Fills column col of the grid with six values, the column version of barrel_board_refill_row: the
+ * value set depends on the level (low, mid, or cycling through gBarrelRefillHard by fillCount).
  * The values are shuffled by random keys, then written down the column, and fillCount advances. */
-void obj_fill_col_shuffled(struct SlotBoard *board, s32 col)
+void barrel_board_refill_column(struct BarrelBoard *board, s32 col)
 {
-    struct FillEntry cells[6];
-    struct FillEntry swap;
+    struct BarrelDraw cells[6];
+    struct BarrelDraw swap;
     s32 i;
     s32 j;
     s32 tier;
@@ -283,14 +283,14 @@ void obj_fill_col_shuffled(struct SlotBoard *board, s32 col)
         switch (tier)
         {
         case 0:
-            cells[i].value = gRowFillValuesLow[i];
+            cells[i].value = gBarrelRefillEasy[i];
             break;
         case 1:
-            cells[i].value = gRowFillValuesMid[i];
+            cells[i].value = gBarrelRefillMedium[i];
             break;
         case 2:
             j = (board->linesDealt + i) & 7;
-            cells[i].value = gRowFillValuesCycle[j];
+            cells[i].value = gBarrelRefillHard[j];
             break;
         }
     }
@@ -337,7 +337,7 @@ static inline void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
 }
 
 // Gives a piece the look of grid value `value` (1-5).
-static inline void piece_set_value(struct MiniObj *piece, u8 value)
+static inline void barrel_set_color(struct MiniObj *piece, u8 value)
 {
     if (value != 0)
     {
@@ -372,14 +372,14 @@ static inline void piece_set_value(struct MiniObj *piece, u8 value)
 
 void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 z, u32 y, s32 dist, s32 target, SlotFlagArg flag,
                       SlotFlagArg useRam);
-extern const u8 gHeapTagSpawnChild[];
-extern const u8 gCounterScriptStage3[];
-extern const u8 gCounterScriptStage4[];
+extern const u8 gHeapTagBarrelPiece[];
+extern const u8 gBarrelThreeLinesScript[];
+extern const u8 gBarrelFourLinesScript[];
 
 /* One frame of the board: moves its pieces and goes on with what is under way (emptying, dealing, clearing
    lines, sliding). Then clears each row and column of six equal pieces and counts the score: 1, 4, 8 and
    16 points for one to four lines at once. */
-void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
+void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
 {
     s32 result;
     s32 count;
@@ -403,7 +403,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
         }
     }
 
-    if (board->flags & SLOT_BOARD_EMPTYING)
+    if (board->flags & BARREL_BOARD_EMPTYING)
     {
         for (row = 0, count = 0; row < 6; row++)
         {
@@ -425,20 +425,20 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
         }
         if (count == 0)
         {
-            board->timers[SLOT_COLUMNS][0] = 0;
-            board->flags &= ~SLOT_BOARD_EMPTYING;
+            board->timers[BARREL_COLUMNS][0] = 0;
+            board->flags &= ~BARREL_BOARD_EMPTYING;
         }
     }
-    else if (board->flags & SLOT_BOARD_DEALING)
+    else if (board->flags & BARREL_BOARD_DEALING)
     {
-        if (board->timers[SLOT_COLUMNS][1] <= 5 && ++board->timers[SLOT_COLUMNS][0] > 15)
+        if (board->timers[BARREL_COLUMNS][1] <= 5 && ++board->timers[BARREL_COLUMNS][0] > 15)
         {
-            row = board->timers[SLOT_COLUMNS][1];
-            col = board->timers[SLOT_COLUMNS][2];
+            row = board->timers[BARREL_COLUMNS][1];
+            col = board->timers[BARREL_COLUMNS][2];
             if (board->values[row][col] != 0)
             {
                 struct MiniObj *child =
-                    mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagSpawnChild, 0), 0);
+                    mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelPiece, 0), 0);
 
                 mini_obj_list_append(list, child);
                 mini_obj_create_sprite(child, 4, 0x5009, 0, 0, 2);
@@ -447,17 +447,17 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                                  (u8)0);
                 child->depth = 5 - col;
                 child->frame = 1;
-                piece_set_value(child, board->values[row][col]);
+                barrel_set_color(child, board->values[row][col]);
                 board->pieces[row][col] = child;
                 sprite_set_anim(board->dealer->sprite, 6, 0, NULL, 0);
                 board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
-            if (++board->timers[SLOT_COLUMNS][2] > 5)
+            if (++board->timers[BARREL_COLUMNS][2] > 5)
             {
                 play_sound(0xA7, -1);
-                board->timers[SLOT_COLUMNS][0] = 0;
-                board->timers[SLOT_COLUMNS][1]++;
-                board->timers[SLOT_COLUMNS][2] = 0;
+                board->timers[BARREL_COLUMNS][0] = 0;
+                board->timers[BARREL_COLUMNS][1]++;
+                board->timers[BARREL_COLUMNS][2] = 0;
             }
         }
         count = 0;
@@ -479,22 +479,22 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                 }
             }
         }
-        if (board->timers[SLOT_COLUMNS][1] > 5 && count == 0)
+        if (board->timers[BARREL_COLUMNS][1] > 5 && count == 0)
         {
-            board->flags &= ~SLOT_BOARD_DEALING;
-            board->timers[SLOT_COLUMNS][0] = board->timers[SLOT_COLUMNS][1] = board->timers[SLOT_COLUMNS][2] =
-                0;
+            board->flags &= ~BARREL_BOARD_DEALING;
+            board->timers[BARREL_COLUMNS][0] = board->timers[BARREL_COLUMNS][1] =
+                board->timers[BARREL_COLUMNS][2] = 0;
             sprite_set_anim(board->dealer->sprite, 5, 0, NULL, 0);
         }
     }
-    else if (board->flags & SLOT_BOARD_CLEARING)
+    else if (board->flags & BARREL_BOARD_CLEARING)
     {
-        if (board->flags & SLOT_BOARD_ROW)
+        if (board->flags & BARREL_BOARD_ROW)
         {
             result = 0;
             for (row = 0; row < 6; row++)
             {
-                if (board->timers[SLOT_ROWS][row] == 0)
+                if (board->timers[BARREL_ROWS][row] == 0)
                     continue;
                 for (col = 0; col < 6; col++)
                 {
@@ -504,7 +504,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                         switch (piece->frame)
                         {
                         case 1:
-                            piece_set_value(piece, board->values[row][col]);
+                            barrel_set_color(piece, board->values[row][col]);
                             piece->sprite->priority.bits.prio0 = 2;
                             mini_obj_set_pos(piece, 0xC800, 0, 0x3400);
                             mini_obj_jump_to(piece, 0x4600, 0, row * 0x1000 + 0x3A00, -0x20, 0x20, (u8)0,
@@ -522,9 +522,9 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                         }
                     }
                 }
-                if (--board->timers[SLOT_ROWS][row] == 0)
+                if (--board->timers[BARREL_ROWS][row] == 0)
                     result = 2;
-                grid_draw_cells(8, row * 2 + 5, 6, 1, (board->timers[SLOT_ROWS][row] >> 2) % 6 * 2);
+                grid_draw_cells(8, row * 2 + 5, 6, 1, (board->timers[BARREL_ROWS][row] >> 2) % 6 * 2);
             }
             if (result == 1)
             {
@@ -534,7 +534,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             }
             else if (result == 2)
             {
-                board->flags &= ~SLOT_BOARD_MOVING;
+                board->flags &= ~BARREL_BOARD_MOVING;
                 sprite_set_anim(board->dealer->sprite, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
@@ -548,7 +548,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             result = 0;
             for (col = 0; col < 6; col++)
             {
-                if (board->timers[SLOT_COLUMNS][col] == 0)
+                if (board->timers[BARREL_COLUMNS][col] == 0)
                     continue;
                 for (row = 0; row < 6; row++)
                 {
@@ -558,7 +558,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                         switch (piece->frame)
                         {
                         case 1:
-                            piece_set_value(piece, board->values[row][col]);
+                            barrel_set_color(piece, board->values[row][col]);
                             piece->sprite->priority.bits.prio0 = 2;
                             mini_obj_set_pos(piece, 0xC800, 0, 0x3400);
                             mini_obj_jump_to(piece, col * 0x1000 + 0x4600, 0, 0x3A00, -0x20, 0x20, (u8)0,
@@ -576,9 +576,9 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                         }
                     }
                 }
-                if (--board->timers[SLOT_COLUMNS][col] == 0)
+                if (--board->timers[BARREL_COLUMNS][col] == 0)
                     result = 2;
-                grid_draw_cells(col * 2 + 8, 5, 1, 6, (board->timers[SLOT_COLUMNS][col] >> 2) % 6 * 2);
+                grid_draw_cells(col * 2 + 8, 5, 1, 6, (board->timers[BARREL_COLUMNS][col] >> 2) % 6 * 2);
             }
             if (result == 1)
             {
@@ -588,7 +588,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             }
             else if (result == 2)
             {
-                board->flags &= ~SLOT_BOARD_MOVING;
+                board->flags &= ~BARREL_BOARD_MOVING;
                 sprite_set_anim(board->dealer->sprite, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
@@ -598,36 +598,36 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             }
         }
     }
-    else if (board->flags & SLOT_BOARD_ROW)
+    else if (board->flags & BARREL_BOARD_ROW)
     {
         for (row = 0; row < 6; row++)
         {
-            if (board->timers[SLOT_ROWS][row] != 0 && --board->timers[SLOT_ROWS][row] == 0)
+            if (board->timers[BARREL_ROWS][row] != 0 && --board->timers[BARREL_ROWS][row] == 0)
             {
-                if (board->flags & SLOT_BOARD_LEFT)
-                    obj_setup_row_slots_a(board, row);
+                if (board->flags & BARREL_BOARD_LEFT)
+                    barrel_board_slide_left(board, row);
                 else
-                    obj_setup_row_slots_b(board, row);
+                    barrel_board_slide_right(board, row);
                 break;
             }
         }
     }
-    else if (board->flags & SLOT_BOARD_COLUMN)
+    else if (board->flags & BARREL_BOARD_COLUMN)
     {
         for (col = 0; col < 6; col++)
         {
-            if (board->timers[SLOT_COLUMNS][col] != 0 && --board->timers[SLOT_COLUMNS][col] == 0)
+            if (board->timers[BARREL_COLUMNS][col] != 0 && --board->timers[BARREL_COLUMNS][col] == 0)
             {
-                if (board->flags & SLOT_BOARD_UP)
-                    obj_setup_row_slots_c(board, col);
+                if (board->flags & BARREL_BOARD_UP)
+                    barrel_board_slide_up(board, col);
                 else
-                    obj_fill_slot_group(board, col);
+                    barrel_board_slide_down(board, col);
                 break;
             }
         }
     }
 
-    if (!owner_has_children(board))
+    if (!barrel_board_is_moving(board))
     {
         for (row = 0; row < 6; row++)
         {
@@ -650,16 +650,16 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                                      (6 - col) * 16, (u8)0);
                     board->pieces[row][col]->frame = 1;
                 }
-                board->timers[SLOT_ROWS][row] = 0x82;
-                board->flags |= SLOT_BOARD_CLEARING | SLOT_BOARD_ROW;
+                board->timers[BARREL_ROWS][row] = 0x82;
+                board->flags |= BARREL_BOARD_CLEARING | BARREL_BOARD_ROW;
                 lines++;
                 rowsCleared++;
-                if (!(board->flags & SLOT_BOARD_NO_REFILL))
-                    obj_fill_row_shuffled(board, row);
+                if (!(board->flags & BARREL_BOARD_NO_REFILL))
+                    barrel_board_refill_row(board, row);
             }
         }
     }
-    if (!owner_has_children(board))
+    if (!barrel_board_is_moving(board))
     {
         for (col = 0; col < 6; col++)
         {
@@ -682,12 +682,12 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                                      (6 - row) * 16, (u8)0);
                     board->pieces[row][col]->frame = 1;
                 }
-                board->timers[SLOT_COLUMNS][col] = 0x82;
-                board->flags |= SLOT_BOARD_CLEARING | SLOT_BOARD_COLUMN;
+                board->timers[BARREL_COLUMNS][col] = 0x82;
+                board->flags |= BARREL_BOARD_CLEARING | BARREL_BOARD_COLUMN;
                 lines++;
                 colsCleared++;
-                if (!(board->flags & SLOT_BOARD_NO_REFILL))
-                    obj_fill_col_shuffled(board, col);
+                if (!(board->flags & BARREL_BOARD_NO_REFILL))
+                    barrel_board_refill_column(board, col);
             }
         }
     }
@@ -703,13 +703,13 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
         board->score += 4;
         break;
     case 3:
-        if (board->flags & SLOT_BOARD_SCORE_SHOWN)
-            mini_obj_start_script(board->cheer, gCounterScriptStage3);
+        if (board->flags & BARREL_BOARD_SCORE_SHOWN)
+            mini_obj_start_script(board->cheer, gBarrelThreeLinesScript);
         board->score += 8;
         break;
     case 4:
-        if (board->flags & SLOT_BOARD_SCORE_SHOWN)
-            mini_obj_start_script(board->cheer, gCounterScriptStage4);
+        if (board->flags & BARREL_BOARD_SCORE_SHOWN)
+            mini_obj_start_script(board->cheer, gBarrelFourLinesScript);
         board->score += 16;
         break;
     }
@@ -718,47 +718,34 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
     else if (colsCleared != 0)
         play_sound(0x7B, -1);
     board->linesCleared += lines;
-    if (board->flags & SLOT_BOARD_SCORE_SHOWN)
+    if (board->flags & BARREL_BOARD_SCORE_SHOWN)
     {
         if (board->score > board->bestScore)
         {
             board->bestScore = board->score;
-            board->flags |= SLOT_BOARD_NEW_BEST;
+            board->flags |= BARREL_BOARD_NEW_BEST;
         }
-        draw_two_numbers(board);
+        barrel_board_draw_scores(board);
     }
     mini_obj_run_script(board->cheer);
 }
 
-extern const u8 gHeapTagSpritePair0[];
-extern const u8 gHeapTagSpritePair1[];
+extern const u8 gHeapTagBarrelRowMark[];
+extern const u8 gHeapTagBarrelColumnMark[];
 
-extern const u8 gSlotHudUpScript[];
-extern const u8 gSlotHudDownScript[];
-extern const u8 gSlotHudLeftScript[];
-extern const u8 gSlotHudRightScript[];
-
-/* Whether a line is still moving. */
-static inline u8 slots_in_use(struct SlotBoard *board)
-{
-    s32 i;
-
-    for (i = 0; i < 12; i++)
-    {
-        if (board->timers[0][i] != 0)
-            return TRUE;
-    }
-    return FALSE;
-}
+extern const u8 gBarrelMarioPushUpScript[];
+extern const u8 gBarrelMarioPushDownScript[];
+extern const u8 gBarrelLuigiPushLeftScript[];
+extern const u8 gBarrelLuigiPushRightScript[];
 
 /* Slides the pieces of a row left by one cell where there is room, with the sliding sound. */
-void obj_setup_row_slots_a(struct SlotBoard *board, s32 row)
+void barrel_board_slide_left(struct BarrelBoard *board, s32 row)
 {
     u32 moved;
     s32 col;
 
     moved = 0;
-    for (col = 1; col < SLOT_BOARD_SIZE; col++)
+    for (col = 1; col < BARREL_BOARD_SIZE; col++)
     {
         if (board->pieces[row][col - 1] == NULL && board->pieces[row][col] != NULL)
         {
@@ -772,20 +759,20 @@ void obj_setup_row_slots_a(struct SlotBoard *board, s32 row)
     }
     if (moved != 0)
     {
-        obj_claim_slot_97(board);
-        board->timers[SLOT_ROWS][row] = 8;
-        board->flags |= SLOT_BOARD_ROW | SLOT_BOARD_LEFT;
+        barrel_board_start_sound(board);
+        board->timers[BARREL_ROWS][row] = 8;
+        board->flags |= BARREL_BOARD_ROW | BARREL_BOARD_LEFT;
     }
     else
     {
-        obj_release_slot_97(board);
-        board->timers[SLOT_ROWS][row] = 0;
-        board->flags &= ~SLOT_BOARD_MOVING;
+        barrel_board_stop_sound(board);
+        board->timers[BARREL_ROWS][row] = 0;
+        board->flags &= ~BARREL_BOARD_MOVING;
     }
 }
 
 /* Slides the pieces of a row right by one cell where there is room, with the sliding sound. */
-void obj_setup_row_slots_b(struct SlotBoard *board, s32 row)
+void barrel_board_slide_right(struct BarrelBoard *board, s32 row)
 {
     u32 moved;
     s32 col;
@@ -805,26 +792,26 @@ void obj_setup_row_slots_b(struct SlotBoard *board, s32 row)
     }
     if (moved != 0)
     {
-        obj_claim_slot_97(board);
-        board->timers[SLOT_ROWS][row] = 8;
-        board->flags |= SLOT_BOARD_ROW | SLOT_BOARD_RIGHT;
+        barrel_board_start_sound(board);
+        board->timers[BARREL_ROWS][row] = 8;
+        board->flags |= BARREL_BOARD_ROW | BARREL_BOARD_RIGHT;
     }
     else
     {
-        obj_release_slot_97(board);
-        board->timers[SLOT_ROWS][row] = 0;
-        board->flags &= ~SLOT_BOARD_MOVING;
+        barrel_board_stop_sound(board);
+        board->timers[BARREL_ROWS][row] = 0;
+        board->flags &= ~BARREL_BOARD_MOVING;
     }
 }
 
 /* Slides the pieces of a column up by one cell where there is room, with the sliding sound. */
-void obj_setup_row_slots_c(struct SlotBoard *board, s32 col)
+void barrel_board_slide_up(struct BarrelBoard *board, s32 col)
 {
     u32 moved;
     s32 row;
 
     moved = 0;
-    for (row = 1; row < SLOT_BOARD_SIZE; row++)
+    for (row = 1; row < BARREL_BOARD_SIZE; row++)
     {
         if (board->pieces[row - 1][col] == NULL && board->pieces[row][col] != NULL)
         {
@@ -838,20 +825,20 @@ void obj_setup_row_slots_c(struct SlotBoard *board, s32 col)
     }
     if (moved != 0)
     {
-        obj_claim_slot_97(board);
-        board->timers[SLOT_COLUMNS][col] = 8;
-        board->flags |= SLOT_BOARD_COLUMN | SLOT_BOARD_UP;
+        barrel_board_start_sound(board);
+        board->timers[BARREL_COLUMNS][col] = 8;
+        board->flags |= BARREL_BOARD_COLUMN | BARREL_BOARD_UP;
     }
     else
     {
-        obj_release_slot_97(board);
-        board->timers[SLOT_COLUMNS][col] = 0;
-        board->flags &= ~SLOT_BOARD_MOVING;
+        barrel_board_stop_sound(board);
+        board->timers[BARREL_COLUMNS][col] = 0;
+        board->flags &= ~BARREL_BOARD_MOVING;
     }
 }
 
 /* Slides the pieces of a column down by one cell where there is room, with the sliding sound. */
-void obj_fill_slot_group(struct SlotBoard *board, s32 col)
+void barrel_board_slide_down(struct BarrelBoard *board, s32 col)
 {
     u32 moved;
     s32 row;
@@ -871,20 +858,20 @@ void obj_fill_slot_group(struct SlotBoard *board, s32 col)
     }
     if (moved != 0)
     {
-        obj_claim_slot_97(board);
-        board->timers[SLOT_COLUMNS][col] = 8;
-        board->flags |= SLOT_BOARD_COLUMN | SLOT_BOARD_DOWN;
+        barrel_board_start_sound(board);
+        board->timers[BARREL_COLUMNS][col] = 8;
+        board->flags |= BARREL_BOARD_COLUMN | BARREL_BOARD_DOWN;
     }
     else
     {
-        obj_release_slot_97(board);
-        board->timers[SLOT_COLUMNS][col] = 0;
-        board->flags &= ~SLOT_BOARD_MOVING;
+        barrel_board_stop_sound(board);
+        board->timers[BARREL_COLUMNS][col] = 0;
+        board->flags &= ~BARREL_BOARD_MOVING;
     }
 }
 
 /* Draws the score (upper) and the best score (lower) on the HUD map, three digits each. */
-void draw_two_numbers(struct SlotBoard *board)
+void barrel_board_draw_scores(struct BarrelBoard *board)
 {
     draw_hud_number(board->score, 2, 5);
     draw_hud_number(board->bestScore, 2, 15);
@@ -892,30 +879,30 @@ void draw_two_numbers(struct SlotBoard *board)
 
 /* Shows the score and the best score with their labels. In the languages 2 to 4 the best score has a label
    of its own; in the others it is a word above the score's label. */
-void hud_update_tiles(struct SlotBoard *board)
+void barrel_board_show_scores(struct BarrelBoard *board)
 {
-    board->flags |= SLOT_BOARD_SCORE_SHOWN;
+    board->flags |= BARREL_BOARD_SCORE_SHOWN;
     switch (gSys.lang)
     {
     case 2:
     case 3:
     case 4:
-        copy_map_tiles_4x2(HUD_MAP, 12, gLanguageRowOffsets[gSys.lang], 0, 3);
-        copy_map_tiles_4x2(HUD_MAP, 8, gLanguageRowOffsets[gSys.lang], 0, 13);
+        copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
+        copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
     default:
-        copy_map_tiles_4x2(HUD_MAP, 12, gLanguageRowOffsets[gSys.lang], 0, 3);
-        copy_map_tiles_4x2(HUD_MAP, 8, gLanguageRowOffsets[gSys.lang], 0, 11);
-        copy_map_tiles_4x2(HUD_MAP, 12, gLanguageRowOffsets[gSys.lang], 0, 13);
+        copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
+        copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 11);
+        copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
     }
-    draw_two_numbers(board);
+    barrel_board_draw_scores(board);
 }
 
 /* Takes the two scores and their labels off the HUD map. */
-void obj_reset_hud_tiles(struct SlotBoard *board)
+void barrel_board_hide_scores(struct BarrelBoard *board)
 {
-    board->flags &= ~SLOT_BOARD_SCORE_SHOWN;
+    board->flags &= ~BARREL_BOARD_SCORE_SHOWN;
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 3);
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 11);
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 13);
@@ -925,34 +912,34 @@ void obj_reset_hud_tiles(struct SlotBoard *board)
 
 /* One frame of Mario: LEFT and RIGHT walk to another column, UP and DOWN slide the column while A is held.
    An arrow at the column shows the slide until gate flag 1. */
-void obj_update_slot(struct SlotCursor *cursor, struct SlotBoard *board)
+void barrel_mario_step(struct BarrelBro *cursor, struct BarrelBoard *board)
 {
     mini_obj_keep_frame(&cursor->base);
     mini_obj_run_script(&cursor->base);
     if (script_gate_is_closed(1))
         copy_map_tiles_2x2(BOARD_MAP, 30, 2, cursor->line * 2 + 8, 4);
-    if (mini_obj_is_done(&cursor->base) && !(board->flags & SLOT_BOARD_LOCKED))
+    if (mini_obj_is_done(&cursor->base) && !(board->flags & BARREL_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
         {
             cursor->base.frame = 4;
-            if (!slots_in_use(board))
+            if (!board_is_moving(board))
             {
                 if (gSys.keys[0].pressed & DPAD_UP)
                 {
-                    obj_setup_row_slots_c(board, cursor->line);
+                    barrel_board_slide_up(board, cursor->line);
                     copy_map_tiles_2x2(BOARD_MAP, 30, 4, cursor->line * 2 + 8, 4);
-                    mini_obj_start_script(&cursor->base, gSlotHudUpScript);
+                    mini_obj_start_script(&cursor->base, gBarrelMarioPushUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
-                    obj_fill_slot_group(board, cursor->line);
+                    barrel_board_slide_down(board, cursor->line);
                     copy_map_tiles_2x2(BOARD_MAP, 30, 6, cursor->line * 2 + 8, 4);
-                    mini_obj_start_script(&cursor->base, gSlotHudDownScript);
+                    mini_obj_start_script(&cursor->base, gBarrelMarioPushDownScript);
                 }
             }
         }
-        else if (!(cursor->flags & SLOT_CURSOR_NO_MOVE))
+        else if (!(cursor->flags & BARREL_BRO_NO_MOVE))
         {
             if (gSys.keys[0].held & DPAD_LEFT)
             {
@@ -989,34 +976,34 @@ void obj_update_slot(struct SlotCursor *cursor, struct SlotBoard *board)
 
 /* One frame of Luigi: UP and DOWN walk to another row, LEFT and RIGHT slide the row while A is held. An
    arrow at the row shows the slide until gate flag 2. */
-void obj_update_slot_2(struct SlotCursor *cursor, struct SlotBoard *board)
+void barrel_luigi_step(struct BarrelBro *cursor, struct BarrelBoard *board)
 {
     mini_obj_keep_frame(&cursor->base);
     mini_obj_run_script(&cursor->base);
     if (script_gate_is_closed(2))
         copy_map_tiles_2x2(BOARD_MAP, 2, 20, 6, cursor->line * 2 + 6);
-    if (mini_obj_is_done(&cursor->base) && !(board->flags & SLOT_BOARD_LOCKED))
+    if (mini_obj_is_done(&cursor->base) && !(board->flags & BARREL_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
         {
             cursor->base.frame = 2;
-            if (!slots_in_use(board))
+            if (!board_is_moving(board))
             {
                 if (gSys.keys[0].pressed & DPAD_LEFT)
                 {
-                    obj_setup_row_slots_a(board, cursor->line);
+                    barrel_board_slide_left(board, cursor->line);
                     copy_map_tiles_2x2(BOARD_MAP, 4, 20, 6, cursor->line * 2 + 6);
-                    mini_obj_start_script(&cursor->base, gSlotHudLeftScript);
+                    mini_obj_start_script(&cursor->base, gBarrelLuigiPushLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
-                    obj_setup_row_slots_b(board, cursor->line);
+                    barrel_board_slide_right(board, cursor->line);
                     copy_map_tiles_2x2(BOARD_MAP, 6, 20, 6, cursor->line * 2 + 6);
-                    mini_obj_start_script(&cursor->base, gSlotHudRightScript);
+                    mini_obj_start_script(&cursor->base, gBarrelLuigiPushRightScript);
                 }
             }
         }
-        else if (!(cursor->flags & SLOT_CURSOR_NO_MOVE))
+        else if (!(cursor->flags & BARREL_BRO_NO_MOVE))
         {
             if (gSys.keys[0].held & DPAD_UP)
             {
@@ -1052,36 +1039,36 @@ void obj_update_slot_2(struct SlotCursor *cursor, struct SlotBoard *board)
 }
 
 /* Makes the two bars that mark the cursors' row and column, hidden at first. */
-struct SlotMarks *obj_init_sprite_pair(struct SlotMarks *marks, struct MiniObjList *list)
+struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjList *list)
 {
     struct Sprite *sprite;
 
     mini_obj_init(&marks->base, 0xA);
-    marks->base.vtable = gClassEc78;
-    marks->row = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagSpritePair0, 0), 0xB);
+    marks->base.vtable = gClassBarrelMarks;
+    marks->row = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelRowMark, 0), 0xB);
     mini_obj_list_append(list, marks->row);
     mini_obj_create_sprite(marks->row, 4, 0x5009, 0, 0x11, 2);
     marks->row->pos.x = 0x6E00;
     sprite = marks->row->sprite;
     sprite->flags.bits.hold = 1;
 
-    marks->column = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagSpritePair1, 0), 0xC);
+    marks->column = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelColumnMark, 0), 0xC);
     mini_obj_list_append(list, marks->column);
     mini_obj_create_sprite(marks->column, 4, 0x5009, 0, 0x10, 2);
     marks->column->pos.z = 0x5C00;
     sprite = marks->column->sprite;
     sprite->flags.bits.hold = 1;
 
-    obj_release_child_sprites(marks);
+    barrel_marks_hide(marks);
     return marks;
 }
 
 /* Moves the bars to the cursors: x of the column, y of the row. They light up (animation 5) while A is
    held and the board isn't locked. */
-void obj_update_sprite_mode(struct SlotMarks *marks, struct SlotBoard *board, u32 x, u32 y)
+void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32 x, u32 y)
 {
     mini_obj_keep_frame(&marks->base);
-    if ((gSys.keys[0].held & A_BUTTON) && !(board->flags & SLOT_BOARD_LOCKED))
+    if ((gSys.keys[0].held & A_BUTTON) && !(board->flags & BARREL_BOARD_LOCKED))
         marks->base.anim = 5;
     else
         marks->base.anim = 0;
@@ -1105,25 +1092,25 @@ void obj_update_sprite_mode(struct SlotMarks *marks, struct SlotBoard *board, u3
     marks->row->pos.z = y - 0x500;
 }
 
-extern const u8 gHeapTagSceneList[];
-extern const u8 gHeapTagHudWindow[];
-extern const u8 gHeapTagHudTask[];
-extern const u8 gHeapTagHudSpriteA[];
-extern const u8 gHeapTagHudSpriteB[];
-extern const u8 gHeapTagHudPair[];
-extern const u8 gHeapTagHudCounters[];
-extern const u8 gHeapTagHudCounterObj[];
-extern const u8 gMinigameResultLabels[];
-extern const u8 gHudScreenMap7000[];
-extern const u8 gHudScreenMap6800[];
-extern const u8 gSparkleStars[];
-extern const u8 gUnidentifiedDitherStrip0821b851[];
-extern const u8 gUnidentifiedDitherStrip0821b735[];
-extern const u8 gSlotPuzzleGfxSolo[];
-extern const u8 gSlotPuzzleGfxLink[];
+extern const u8 gHeapTagBarrelObjs[];
+extern const u8 gHeapTagBarrelWindow[];
+extern const u8 gHeapTagBarrelDrawTask[];
+extern const u8 gHeapTagBarrelMario[];
+extern const u8 gHeapTagBarrelLuigi[];
+extern const u8 gHeapTagBarrelMarks[];
+extern const u8 gHeapTagBarrelClock[];
+extern const u8 gHeapTagBarrelBoard[];
+extern const u8 gBarrelTiles[];
+extern const u8 gBarrelHudMap[];
+extern const u8 gBarrelBoardMap[];
+extern const u8 gBarrelCellTiles[];
+extern const u8 gBarrelPalettesBright[];
+extern const u8 gBarrelPalettes[];
+extern const u8 gBarrelCellPalette[];
+extern const u8 gBarrelCellPaletteBright[];
 
 /* Sprite of a HUD figure: sprite id, frame table and frame mode 2. */
-static inline void hud_sprite_setup(struct SlotCursor *sprite, u32 id)
+static inline void barrel_bro_set_sprite(struct BarrelBro *sprite, u32 id)
 {
     mini_obj_create_sprite(&sprite->base, 0, id, 1, 0, 3);
     mini_obj_set_records(&sprite->base, gSpriteFrameBaseByMode);
@@ -1133,7 +1120,7 @@ static inline void hud_sprite_setup(struct SlotCursor *sprite, u32 id)
 
 /* Makes the slot puzzle: graphics, backgrounds and palettes, the text window, the two brothers, the bars,
    the clock and the board. On the first visit it greets the player and offers the tutorial first. */
-struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
+struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *tag)
 {
     u16 found;
     u32 zero;
@@ -1142,19 +1129,20 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     struct MiniDrawTask *task;
 
     task_insert(&game->task, prio, tag);
-    game->task.vtable = gClassScene;
+    game->task.vtable = gClassBarrelGame;
     timer_init_default(&game->timer);
     script_gates_open_all();
     timer_set(&game->timer, 0x20);
-    fade_task_create(heap_new(sizeof(struct FadeTask), 0, gAnim9fc0, 0), 8, gAnim9fc0, FADE_FROM_BLACK, 0x20);
+    fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBarrelFade, 0), 8, gHeapTagBarrelFade,
+                     FADE_FROM_BLACK, 0x20);
     game->flags = 0;
     if (game_flag_get(0x1F2) == 0)
     {
         game_flag_set(0x1F2, 1);
-        game->flags |= SLOT_GAME_OFFER_TUTORIAL | SLOT_GAME_FIRST_TEXT;
+        game->flags |= BARREL_GAME_OFFER_TUTORIAL | BARREL_GAME_FIRST_TEXT;
     }
     if (game_flag_get(0x1F3) != 0)
-        game->flags |= SLOT_GAME_WON;
+        game->flags |= BARREL_GAME_WON;
     // tiles and palettes of the marks 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
     spriteId = 0x1001;
     sprite_load_tiles(0, spriteId, -1, 1);
@@ -1181,26 +1169,26 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     sprite_load_tile_map(4, spriteId, -1, 1);
     obj_palettes_load(4, spriteId, 0, 0, 0, &found, -1);
 
-    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagSceneList, 0));
+    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBarrelObjs, 0));
     game->window =
-        window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
+        window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBarrelWindow, 0), 1, 2, 0x17, 0xE);
     soundId = 0x93;
     game->window->soundId = soundId;
     // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
     // + 0x6800 (BG3) and + 0x7800 (BG0, cleared)
-    vram_load_packed(gMinigameResultLabels, (void *)VRAM);
-    vram_load_packed(gHudScreenMap7000, (void *)(VRAM + 0x7000));
-    vram_load_packed(gHudScreenMap6800, (void *)(VRAM + 0x6800));
-    vram_load_packed(gSparkleStars, (void *)(VRAM + 0x4000));
+    vram_load_packed(gBarrelTiles, (void *)VRAM);
+    vram_load_packed(gBarrelHudMap, (void *)(VRAM + 0x7000));
+    vram_load_packed(gBarrelBoardMap, (void *)(VRAM + 0x6800));
+    vram_load_packed(gBarrelCellTiles, (void *)(VRAM + 0x4000));
     if (gSys.gbPlayer == 1)
     {
-        vram_load_packed(gUnidentifiedDitherStrip0821b851, BG_PALETTE(0));
-        vram_load_packed(gSlotPuzzleGfxLink + 1, BG_PALETTE(15));
+        vram_load_packed(gBarrelPalettesBright, BG_PALETTE(0));
+        vram_load_packed(gBarrelCellPaletteBright + 1, BG_PALETTE(15));
     }
     else
     {
-        vram_load_packed(gUnidentifiedDitherStrip0821b735, BG_PALETTE(0));
-        vram_load_packed(gSlotPuzzleGfxSolo, BG_PALETTE(15));
+        vram_load_packed(gBarrelPalettes, BG_PALETTE(0));
+        vram_load_packed(gBarrelCellPalette, BG_PALETTE(15));
     }
     zero = 0;
     cpu_set(&zero, (void *)(VRAM + 0x7800),
@@ -1212,22 +1200,22 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
 
-    task = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagHudTask, 0);
-    task_insert(&task->task, 8, gHeapTagHudTask);
-    task->task.vtable = gClassTask;
+    task = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagBarrelDrawTask, 0);
+    task_insert(&task->task, 8, gHeapTagBarrelDrawTask);
+    task->task.vtable = gClassBarrelDrawTask;
     task->scrollY = 0;
     task->scrollX = 0;
     game->drawTask = task;
     task->task.parent = &game->task;
-    game->state = SLOT_GAME_START;
+    game->state = BARREL_GAME_START;
     game->step = 0;
     // the two brothers
     {
         struct MiniObjList *list = game->objs;
-        struct SlotCursor *cursor = heap_new(sizeof(struct SlotCursor), 0, gHeapTagHudSpriteA, 0);
+        struct BarrelBro *cursor = heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelMario, 0);
         mini_obj_init(&cursor->base, 0);
-        cursor->base.vtable = gClassSpriteA;
-        hud_sprite_setup(cursor, 0x1001);
+        cursor->base.vtable = gClassBarrelMario;
+        barrel_bro_set_sprite(cursor, 0x1001);
         cursor->base.pos.x = 0x4800;
         cursor->base.pos.z = 0x2400;
         cursor->line = 0;
@@ -1238,10 +1226,10 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     }
     {
         struct MiniObjList *list = game->objs;
-        struct SlotCursor *cursor = heap_new(sizeof(struct SlotCursor), 0, gHeapTagHudSpriteB, 0);
+        struct BarrelBro *cursor = heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelLuigi, 0);
         mini_obj_init(&cursor->base, 1);
-        cursor->base.vtable = gClassSpriteB;
-        hud_sprite_setup(cursor, 0x1002);
+        cursor->base.vtable = gClassBarrelLuigi;
+        barrel_bro_set_sprite(cursor, 0x1002);
         cursor->base.pos.x = 0x3000;
         cursor->base.pos.z = 0x3C00;
         cursor->line = 0;
@@ -1252,24 +1240,24 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     }
     {
         struct MiniObjList *list = game->objs;
-        struct SlotMarks *marks =
-            obj_init_sprite_pair(heap_new(sizeof(struct SlotMarks), 0, gHeapTagHudPair, 0), game->objs);
+        struct BarrelMarks *marks =
+            barrel_marks_init(heap_new(sizeof(struct BarrelMarks), 0, gHeapTagBarrelMarks, 0), game->objs);
         game->marks = marks;
         mini_obj_list_append(list, &marks->base);
     }
     {
         struct MiniObjList *list = game->objs;
-        struct SlotClock *clock = heap_new(sizeof(struct SlotClock), 0, gHeapTagHudCounters, 0);
+        struct BarrelClock *clock = heap_new(sizeof(struct BarrelClock), 0, gHeapTagBarrelClock, 0);
         mini_obj_init(&clock->base, 0xD);
-        clock->base.vtable = gClassCounter;
-        obj_init_counters(clock);
-        obj_restore_counter_tiles(clock);
+        clock->base.vtable = gClassBarrelClock;
+        barrel_clock_wind_up(clock);
+        barrel_clock_hide(clock);
         game->clock = clock;
         mini_obj_list_append(list, &clock->base);
     }
-    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagHudCounterB, 0), 0xD);
+    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBarrelView, 0), 0xD);
     game->board =
-        obj_create_hud_counter(heap_new(sizeof(struct SlotBoard), 0, gHeapTagHudCounterObj, 0), game->objs);
+        barrel_board_init(heap_new(sizeof(struct BarrelBoard), 0, gHeapTagBarrelBoard, 0), game->objs);
     game->bestScore = 9;
     game_flag_set(0x1EC, 0);
     write_var(0x1CDC, 0);
@@ -1283,37 +1271,37 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
 }
 
 /* One frame of the slot puzzle. */
-void slot_hud_obj_run_state(struct SlotGame *game)
+void barrel_game_step(struct BarrelGame *game)
 {
     rand_scaled(0, 2);
     switch (game->state)
     {
-    case SLOT_GAME_START:
+    case BARREL_GAME_START:
         gSys.palMask = -1; /* reload every palette */
         music_play(0, 3, -1);
-        game->state = SLOT_GAME_FADE_IN;
+        game->state = BARREL_GAME_FADE_IN;
         /* fall through */
-    case SLOT_GAME_FADE_IN:
+    case BARREL_GAME_FADE_IN:
         if (timer_tick(&game->timer))
-            game->state = SLOT_GAME_MENU;
+            game->state = BARREL_GAME_MENU;
         break;
-    case SLOT_GAME_MENU:
-        slot_hud_obj_run_stage(game);
+    case BARREL_GAME_MENU:
+        barrel_game_menu(game);
         break;
-    case SLOT_GAME_TUTORIAL:
-        obj_phase_slide_a(game);
+    case BARREL_GAME_TUTORIAL:
+        barrel_game_tutorial(game);
         break;
-    case SLOT_GAME_PLAY:
-        obj_phase_count_b(game);
+    case BARREL_GAME_PLAY:
+        barrel_game_play(game);
         break;
-    case SLOT_GAME_PAUSED:
-        slot_hud_obj_state4_if_flag8(game);
+    case BARREL_GAME_PAUSED:
+        barrel_game_paused(game);
         break;
-    case SLOT_GAME_FADE_OUT:
+    case BARREL_GAME_FADE_OUT:
         if (timer_tick(&game->timer))
-            game->state = SLOT_GAME_EXIT;
+            game->state = BARREL_GAME_EXIT;
         break;
-    case SLOT_GAME_EXIT:
+    case BARREL_GAME_EXIT:
         palette_fill(0);
         music_stop(0);
         REG_BUF_BLDCNT = 0;
@@ -1328,11 +1316,11 @@ void slot_hud_obj_run_state(struct SlotGame *game)
     scroller_apply(game->view);
 }
 
-extern const u8 gPartBScriptModes34[];
-extern const u8 gPartCScriptModes34[];
+extern const u8 gBarrelMarioPracticeScript[];
+extern const u8 gBarrelLuigiPracticeScript[];
 
 /* The menu before a game: a timed game, leave, practice or the tutorial. */
-void slot_hud_obj_run_stage(struct SlotGame *game)
+void barrel_game_menu(struct BarrelGame *game)
 {
     struct Sprite *anchor;
     s32 textX;
@@ -1352,21 +1340,21 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
             break;
         if (!mini_obj_is_done(&game->mario->base))
             break;
-        game->flags &= ~(SLOT_GAME_NO_CLOCK | SLOT_GAME_AFTER_MENU_TUTORIAL);
-        if (game->flags & SLOT_GAME_FIRST_TEXT)
+        game->flags &= ~(BARREL_GAME_NO_CLOCK | BARREL_GAME_AFTER_MENU_TUTORIAL);
+        if (game->flags & BARREL_GAME_FIRST_TEXT)
         {
             win_draw_text(game->window, LANG_TEXT(0x11C590), textX, textY, drawFlags);
             game->step = 1;
             break;
         }
-        if (game->flags & SLOT_GAME_WON)
+        if (game->flags & BARREL_GAME_WON)
             win_draw_text(game->window, LANG_TEXT(0x11C93C), textX, textY, drawFlags);
         else
         {
             win_draw_text(game->window, LANG_TEXT(0x11C928), textX, textY, drawFlags);
-            if (game->flags & SLOT_GAME_OFFER_TUTORIAL)
+            if (game->flags & BARREL_GAME_OFFER_TUTORIAL)
             {
-                game->flags &= ~SLOT_GAME_OFFER_TUTORIAL;
+                game->flags &= ~BARREL_GAME_OFFER_TUTORIAL;
                 game->window->startChoice = 3;
                 game->window->choice = 3;
             }
@@ -1379,7 +1367,7 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
 
         if (res != 0)
             break;
-        game->flags &= ~SLOT_GAME_FIRST_TEXT;
+        game->flags &= ~BARREL_GAME_FIRST_TEXT;
         game->step = res;
         break;
     }
@@ -1391,56 +1379,56 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
         {
         case 1:
         {
-            struct SlotBoard *board;
-            struct SlotClock *clock;
+            struct BarrelBoard *board;
+            struct BarrelClock *clock;
 
             obj_release_and_flush(game->window, 0);
-            mini_obj_start_script(&game->mario->base, gPartBScriptAfterARelease);
-            mini_obj_start_script(&game->luigi->base, gPartCScriptAfterARelease);
+            mini_obj_start_script(&game->mario->base, gBarrelMarioToBoardScript);
+            mini_obj_start_script(&game->luigi->base, gBarrelLuigiToBoardScript);
             game->step = 6;
             board = game->board;
             board->score = 0;
             board->linesCleared = 0;
-            board->flags &= ~SLOT_BOARD_NEW_BEST;
-            hud_update_tiles(game->board);
+            board->flags &= ~BARREL_BOARD_NEW_BEST;
+            barrel_board_show_scores(game->board);
             clock = game->clock;
-            clock->seconds = SLOT_GAME_SECONDS;
+            clock->seconds = BARREL_GAME_SECONDS;
             clock->frames = res;
             if (clock->visible)
-                obj_draw_counter(clock);
-            obj_draw_counter(game->clock);
+                barrel_clock_draw(clock);
+            barrel_clock_draw(game->clock);
             break;
         }
         case 2:
         case DIALOG_CANCEL:
             obj_release_and_flush(game->window, 0);
-            mini_obj_start_script(&game->mario->base, gPartBScriptWindowLayout);
-            mini_obj_start_script(&game->luigi->base, gPartCScriptWindowLayout);
+            mini_obj_start_script(&game->mario->base, gBarrelMarioNoScript);
+            mini_obj_start_script(&game->luigi->base, gBarrelLuigiNoScript);
             game->step = 7;
             break;
         case 3:
         {
-            struct SlotBoard *board;
+            struct BarrelBoard *board;
 
             obj_release_and_flush(game->window, 0);
-            mini_obj_start_script(&game->mario->base, gPartBScriptModes34);
-            mini_obj_start_script(&game->luigi->base, gPartCScriptModes34);
-            game->flags |= SLOT_GAME_NO_CLOCK;
+            mini_obj_start_script(&game->mario->base, gBarrelMarioPracticeScript);
+            mini_obj_start_script(&game->luigi->base, gBarrelLuigiPracticeScript);
+            game->flags |= BARREL_GAME_NO_CLOCK;
             game->step = 4;
             board = game->board;
             board->score = 0;
             board->linesCleared = 0;
-            board->flags &= ~SLOT_BOARD_NEW_BEST;
-            obj_reset_hud_tiles(game->board);
+            board->flags &= ~BARREL_BOARD_NEW_BEST;
+            barrel_board_hide_scores(game->board);
             break;
         }
         case 4:
             obj_release_and_flush(game->window, 0);
-            mini_obj_start_script(&game->mario->base, gPartBScriptModes34);
-            mini_obj_start_script(&game->luigi->base, gPartCScriptModes34);
-            game->flags |= SLOT_GAME_AFTER_MENU_TUTORIAL;
+            mini_obj_start_script(&game->mario->base, gBarrelMarioPracticeScript);
+            mini_obj_start_script(&game->luigi->base, gBarrelLuigiPracticeScript);
+            game->flags |= BARREL_GAME_AFTER_MENU_TUTORIAL;
             game->step = 5;
-            obj_reset_hud_tiles(game->board);
+            barrel_board_hide_scores(game->board);
             break;
         }
         break;
@@ -1463,10 +1451,10 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
         if (!mini_obj_is_done(&game->mario->base))
             break;
         obj_release_and_flush(game->window, 0);
-        if (game->flags & SLOT_GAME_AFTER_MENU_TUTORIAL)
-            game->state = SLOT_GAME_TUTORIAL;
+        if (game->flags & BARREL_GAME_AFTER_MENU_TUTORIAL)
+            game->state = BARREL_GAME_TUTORIAL;
         else
-            game->state = SLOT_GAME_PLAY;
+            game->state = BARREL_GAME_PLAY;
         game->step = 0;
         break;
     case 7:
@@ -1480,9 +1468,9 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
             break;
         obj_release_and_flush(game->window, 0);
         timer_set(&game->timer, 0x20);
-        fade_task_create(heap_new(sizeof(struct FadeTask), 0, gAnim9fc0, 0), 8, gAnim9fc0, FADE_TO_BLACK,
-                         0x20);
-        game->state = SLOT_GAME_FADE_OUT;
+        fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBarrelFade, 0), 8, gHeapTagBarrelFade,
+                         FADE_TO_BLACK, 0x20);
+        game->state = BARREL_GAME_FADE_OUT;
         break;
     }
     mini_obj_list_place_sprites(game->objs, 0, 0);

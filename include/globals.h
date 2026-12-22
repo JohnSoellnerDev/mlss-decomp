@@ -109,12 +109,12 @@ extern u8 iwram_text_routine_9[];
 extern u8 iwram_text_routine_10[];
 extern u8 iwram_text_routine_11[];
 extern const u8 gHeapTagWindowObj[];
-extern const u8 gAnim9fc0[];
+extern const u8 gHeapTagBarrelFade[];
 extern const u8 gSpriteFrameBaseByMode[];
-extern const u8 gPartBScriptAfterARelease[];
-extern const u8 gPartCScriptAfterARelease[];
-extern const u8 gPartBScriptWindowLayout[];
-extern const u8 gPartCScriptWindowLayout[];
+extern const u8 gBarrelMarioToBoardScript[];
+extern const u8 gBarrelLuigiToBoardScript[];
+extern const u8 gBarrelMarioNoScript[];
+extern const u8 gBarrelLuigiNoScript[];
 extern s16 gLightShapePoints[];
 extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
 extern const u32 gSpriteTables[]; /* addresses of the banks' sprite tables */
@@ -174,12 +174,12 @@ extern const u8 gPauseMenuViewClass[];
 extern const u8 gClassShopDrawTask[];
 extern const u8 gCartDrawTaskClass[];
 extern const struct BaseObjClass gBaseObjClass;
-extern const u8 gClassScene[];
-extern const u8 gClassTask[];
-extern const struct MiniObjClass gClassEc78[];
-extern const struct MiniObjClass gClassSpriteB[];
-extern const struct MiniObjClass gClassSpriteA[];
-extern const struct MiniObjClass gClassCounter[];
+extern const u8 gClassBarrelGame[];
+extern const u8 gClassBarrelDrawTask[];
+extern const struct MiniObjClass gClassBarrelMarks[];
+extern const struct MiniObjClass gClassBarrelLuigi[];
+extern const struct MiniObjClass gClassBarrelMario[];
+extern const struct MiniObjClass gClassBarrelClock[];
 
 /* Routines that are copied to RAM and run there */
 extern u8 clear_spans_routine[];

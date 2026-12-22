@@ -70,7 +70,7 @@ void minigame_start(s32 minigame)
     case MINIGAME_STACK:
         sprites_init(0, 0, 0, 0);
         state = heap_new(0x70, 0, gHeapTagMinigamePach, 0);
-        obj_scene_init(state, 8, gHeapTagMinigamePach);
+        stache_game_init(state, 8, gHeapTagMinigamePach);
         break;
     case MINIGAME_JUMP_ROPE:
         sprites_init(0, 0, 0, 0);
@@ -80,7 +80,7 @@ void minigame_start(s32 minigame)
     case MINIGAME_SLOT_PUZZLE:
         sprites_init(0, 0, 0, 0);
         state = heap_new(0x54, 0, gHeapTagMinigameKOr, 0);
-        scene_build_hud(state, 8, gHeapTagMinigameKOr);
+        barrel_game_init(state, 8, gHeapTagMinigameKOr);
         break;
     case MINIGAME_RINGS:
         sprites_init(0, 0, 0, 0);
