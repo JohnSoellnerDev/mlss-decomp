@@ -18,6 +18,9 @@
 /* One of the first `count` values of an array of the parameters, by chance */
 #define RANDOM_OF(values, count) (*((values) + RANDOM(count)))
 
+/* The one of the four values that belongs to the enemy's mood (FieldObjAi.index) */
+#define OF_MOOD(values, ai) (*((values) + (ai)->index))
+
 /* Where in the parameters enemy_load_wander and the like start, in u16 */
 #define PARAM_INDEX(type, member) (OFFSET_OF(type, member) / 2)
 

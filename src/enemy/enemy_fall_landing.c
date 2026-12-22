@@ -109,8 +109,8 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
     s32 z;
 
     enemy->ai.index = RANDOM(4);
-    speed = *(rec->hopSpeed + enemy->ai.index);
-    scale = *(rec->hopLength + enemy->ai.index);
+    speed = OF_MOOD(rec->hopSpeed, &enemy->ai);
+    scale = OF_MOOD(rec->hopLength, &enemy->ai);
     rise = sensor->flyHeight;
     bro = enemy_target_bro(room);
     dx = bro->posX - enemy->posX;
@@ -147,7 +147,7 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
         {
             /* moveDestZ: floor height, 24.8 fixed point */
             enemy->moveDestZ = PIXELS(sensor->dropHeight);
-            enemy->moveStepZ = *(rec->fallSpeed + enemy->ai.index);
+            enemy->moveStepZ = OF_MOOD(rec->fallSpeed, &enemy->ai);
             enemy->state = OBJ_STATE_PLAY;
             enemy->dir = DIR8_UP;
             enemy->ai.ready = 1;
