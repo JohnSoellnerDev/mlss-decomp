@@ -1,0 +1,192 @@
+#ifndef GUARD_STRUCT_PAUSE_MENU_H
+#define GUARD_STRUCT_PAUSE_MENU_H
+
+#include "global.h"
+#include "struct/task.h"
+
+struct KeyRecord;
+struct MapPicture;
+struct MenuScript;
+struct MenuTable;
+struct Sprite;
+
+/* A background layer of the pause menu. The first one is its slider, which uses pos and state the same way. */
+struct BgLayer
+{
+    s16 x;        /* horizontal scroll */
+    s16 pos;      /* vertical scroll */
+    u16 charBase; /* above 0x8000: second character bank; bits 11-15: screen block */
+    s16 target;   /* where state 1 stops (0: no target) */
+    s16 end;      /* position set by state 2, state 3 runs back from it */
+    s8 step;
+    s8 stepBack;
+    u8 state;
+    u8 on;        /* set once the layer was switched on in DISPCNT */
+    u8 fillerE[2];
+};
+
+/* A sprite of the menu that moves around. */
+struct TweenEntry
+{
+    struct Sprite *sprite;
+    /* the sprite's state, kept while it is set up again (tween_save_sprite_state) */
+    u16 savedX;
+    u16 savedY;
+    u16 savedSpriteId;
+    u16 savedSpeed; /* copies of speed, height and shown */
+    u8 savedAnim;
+    u8 savedFrame;
+    u8 savedHeight;
+    u8 savedAnimSpeed;
+    /* 0x10 */
+    u8 savedShown : 1;
+    u16 savedHold : 1;
+    u16 savedFlipX : 1;
+    u8 savedPrio0 : 2;
+    u8 savedPrio1 : 2;
+    u16 savedPrio2 : 2;
+    u8 savedPrio3 : 2;
+    u16 savedDepth;
+    s32 x; /* position, 24.8 fixed point */
+    s32 y;
+    s32 startX;
+    s32 startY;
+    s32 endX;
+    s32 endY;
+    s16 velX; /* per-frame step in velocity mode */
+    s16 velY;
+    u16 frame;
+    u16 duration; /* frames from start to end in interpolate mode */
+    u8 angle; /* direction of travel, 256 steps (tween_move_to) */
+    u8 filler35;
+    s16 stepX; /* about how far it moves per frame, 0 while it stands */
+    s16 stepY;
+    u16 speed; /* of moves that give none, 8.8 pixels per frame */
+    /* 0x3C */
+    u8 shown : 1; /* 0: the sprite's slots are released */
+    u8 mode : 2; /* 0 idle, 2 to the end in duration frames, else by the velocity until it is there */
+    u8 height; /* text boxes point to a place this far above it */
+};
+
+/* PauseMenu.page */
+enum PauseMenuPage
+{
+    PAUSE_PAGE_OVERVIEW,
+    PAUSE_PAGE_ITEMS,
+    PAUSE_PAGE_GEAR,
+    PAUSE_PAGE_STATUS,
+    PAUSE_PAGE_MAP,
+    /* the page slides in or out (the slider's state) */
+    PAUSE_SLIDE_ITEMS = 6,
+    PAUSE_SLIDE_GEAR = 8,
+    PAUSE_SLIDE_STATUS = 10,
+    PAUSE_SLIDE_MAP = 12
+};
+
+/* The pause menu, a task whose parent is the room. */
+struct PauseMenu
+{
+    struct Task task;
+    struct Task *child;
+    struct MenuTable *fader; /* fades the palettes */
+    struct MenuScript *script;
+    struct MapPicture *mapPicture;
+    void *spline; /* path of the icon (init_anim_record) */
+    struct Sprite *cursor;
+    struct Sprite *title;
+    struct Sprite *pageTitle;
+    struct Sprite *bro;
+    struct Sprite *item;
+    struct Sprite *bros[2];
+    struct Sprite *marks[2]; /* map: where the bros are */
+    struct Sprite *mark; /* map: where to go */
+    struct Sprite *keys[4];
+    struct Sprite *beans[7];
+    struct Sprite *badge;
+    struct BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
+    u8 items[26]; /* item list 0: gItemTable ids */
+    u8 symbols[52]; /* item list 1: gSymbolTable ids */
+    u8 pieces[4]; /* item list 2: gStringTable12 ids */
+    u8 gear[46]; /* gear list 0: gRowTable ids */
+    u8 gearC[44]; /* gear list 1: gRowTableC ids */
+    u8 gear8[12]; /* gear list 2: gRowTable8 ids */
+    void *lineTable; /* WIN0H per line */
+    u16 slotMask; /* what find_or_alloc_obj_slots returned, not read */
+    u8 slideMax;
+    u8 slideStep;
+    s8 slideMin;
+    u8 blendLo; /* BLDALPHA */
+    u8 blendHi;
+    u8 page; /* enum PauseMenuPage */
+    u8 filler150;
+    u8 mode; /* 0xFF: opened by the player, else row of gSelTableA (opened by a script) */
+    u8 redraw; /* 1: redraw the texts, 2: free their buffers, 3: allocate them */
+    u8 redrawStep;
+    u8 transActive;
+    u8 transTicks;
+    u8 busy; /* a page is opening or closing */
+    u8 filler157;
+    struct TweenEntry *tweens; /* 12 sprites the scripts move */
+    void *textHeap; /* free list the text buffers come from */
+    u8 filler160[0x164 - 0x160];
+    s16 slideSpeed;
+    u8 filler166;
+    u8 slidePhase;
+    u8 waveTimer;
+    u8 filler169[0x16C - 0x169];
+    s32 gfxSize; /* size of the unpacked graphics in work */
+    void *packed; /* ROM data being unpacked */
+    void *work;
+    s32 mapSize; /* size of the unpacked tilemap */
+    u16 vramEnd; /* VRAM offset after the graphics loaded so far */
+    u16 dispcnt;
+    struct KeyRecord *keySettings;
+    u16 savedKeyMask; /* the key settings from before the menu was opened */
+    u8 savedKeyDelay;
+    u8 savedKeyInterval;
+    u8 waveFlag;
+    u8 row; /* overview: entry under the cursor */
+    u8 rowCount;
+    u8 itemPick[3]; /* per item list: entry under the cursor, bit 7: chosen */
+    u8 itemRow[3]; /* per item list: rows it is scrolled by */
+    u8 itemCount[3]; /* per item list: number of entries */
+    u8 itemList; /* the item list shown */
+    u8 filler195;
+    u8 target; /* target of the chosen item (0xFD both bros, 0xFF none) */
+    u8 rebuildItem; /* the item's sprite has to be set up again */
+    u8 reelMode; /* 0 rolling, 1 stopped, 2 holding */
+    u8 reelStat; /* stat picked by the reel (0xFF: none) */
+    u8 reelPrev;
+    u8 reelTimer;
+    u8 filler19C[0x19E - 0x19C];
+    u8 gearList; /* bits 0-6 the gear list, bit 7 set while it is open */
+    u8 gearBro; /* the bro whose gear is shown */
+    u8 gearState; /* 0 browse, 1 switch the bro, 2 open */
+    u8 gearCount[3]; /* entries per gear list */
+    u8 gearCursor;
+    u8 gearScroll;
+    u8 gearSwap; /* 1: the icon of the changed gear flies to its place, 2: it lands */
+    u8 filler1A7;
+    s32 iconX; /* 24.8 fixed point */
+    s32 iconY;
+    s16 iconPath[3][2];
+    u8 statusBro; /* the bro whose status is shown */
+    u8 statusState; /* 1 switch the bro, 2 leave */
+    u8 mapForm; /* frame of the bros' mark, 0xFF: no map */
+    u8 area[2]; /* area ids of the two map labels */
+    u8 labelWidth[2]; /* pixel width of each label, rounded up */
+    u8 labelX[2];
+    u8 labelY[2];
+    u8 filler1C7;
+    u16 bgBase[12]; /* VRAM offsets of the tilemaps, bits 11-15: screen block */
+    void *pageMaps[11]; /* the tilemaps of the pages */
+    u8 filler20C[0x220 - 0x20C];
+    u16 *textMap; /* tilemap of the texts */
+    u8 filler224[0x24C - 0x224];
+    u8 *textA; /* text buffers (screen_pending_redraw) */
+    u8 *textB;
+    u8 *textC;
+    void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
+};
+
+#endif // GUARD_STRUCT_PAUSE_MENU_H

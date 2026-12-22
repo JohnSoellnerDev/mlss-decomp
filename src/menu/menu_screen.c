@@ -2,12 +2,12 @@
 /* Main menu screen (list, views and values) and the status screen opened from it. */
 
 #include "global.h"
+#include "struct/pause_menu.h"
 #include "struct/tile_info.h"
 #include "struct/status_scroll.h"
 #include "struct/status_obj_rec.h"
 #include "struct/party.h"
 #include "struct/menu_sub.h"
-#include "struct/view_owner.h"
 #include "struct/sys.h"
 #include "struct/status_obj.h"
 #include "struct/bro_stats.h"
@@ -596,9 +596,9 @@ void menu_list_build(struct MenuList *menu)
 
 /* Draws one frame of the view's sprites: when the view mode is above 3, redraws the menu if flagB8 is set,
    updates the object lists, and adds the party panel to the OAM cursor kept in gSys at 0x880. */
-void obj_view_frame(struct ViewOwner *ctx)
+void obj_view_frame(struct Task *task)
 {
-    struct ViewFrame *view = (struct ViewFrame *)ctx->screen;
+    struct ViewFrame *view = (struct ViewFrame *)task->parent;
     u16 *oam = gSys.oamCur;
 
     if (view->mode > 3)
@@ -1958,20 +1958,14 @@ struct GaugeGroup
     u8 filler3;
 };
 
-struct GaugeCtx
-{
-    u8 filler0[0x14];
-    u8 *view;
-};
-
 extern u8 gMenuGaugeBandTable[];
 
 /* Turns the gauge bars into sprites for this frame: every gauge slot with frames left gets one
  * sprite (position from the slot, frame from the countdown), the list is sorted and emitted to OAM,
  * and the OAM position is kept in gSys. */
-void gauge_oam_fill(struct GaugeCtx *ctx)
+void gauge_oam_fill(struct Task *task)
 {
-    u8 *view = ctx->view;
+    u8 *view = (u8 *)task->parent;
     struct Sys *sys;
     u16 *oamPos;
     struct ObjListHead *list;

@@ -4,36 +4,32 @@
 #include "global.h"
 
 struct OamAttrs;
-struct ObjList;
-struct ScreenView;
-struct StatsCtx;
-struct ViewOwner;
-struct WindowObj;
+struct PauseMenu;
 
 /* Party stats screen: tweens, window waves, stat numbers, OAM sprite helpers, and opening of party menus. */
 
-u32 screen_wave_frame(struct ScreenView *screen);
+u32 screen_wave_frame(struct PauseMenu *screen);
 /* Old-style definition: callers pass the arguments as full words. */
-void tween_move_to(struct ScreenView *screen, s32 index, u32 mode, u32 relative, s32 x, s32 y, s32 speed);
-u8 tween_step(struct ScreenView *screen, u8 index);
-void tween_save_sprite_state(struct ScreenView *screen);
-void screen_view_update(struct ViewOwner *owner);
+void tween_move_to(struct PauseMenu *screen, s32 index, u32 mode, u32 relative, s32 x, s32 y, s32 speed);
+u8 tween_step(struct PauseMenu *screen, u8 index);
+void tween_save_sprite_state(struct PauseMenu *screen);
+void screen_view_update(struct Task *task);
 void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode);
 u32 vram_addr_to_tile_num(u32 unused, u32 addr);
-void release_obj_slots(struct StatsCtx *ctx);
-void update_sprite_obj(struct StatsCtx *ctx);
-u32 stub_return_0(struct ObjList *list);
-void set_tween_anim(struct StatsCtx *ctx, u8 tweenIndex, u32 animId, s32 cell);
-void ensure_tween_sprite(struct StatsCtx *ctx, u8 idx, s32 spriteId);
+void release_obj_slots(struct PauseMenu *ctx);
+void update_sprite_obj(struct PauseMenu *ctx);
+u32 stub_return_0(struct PauseMenu *screen);
+void set_tween_anim(struct PauseMenu *ctx, u8 tweenIndex, u32 animId, s32 cell);
+void ensure_tween_sprite(struct PauseMenu *ctx, u8 idx, s32 spriteId);
 u32 unpack_queue_empty(void);
-void stats_tween_create_sprite(struct StatsCtx *stats, u8 index, s32 resourceId);
-u8 stats_sub_obj_busy(struct StatsCtx *ctx);
-void start_sub_obj(struct StatsCtx *ctx);
-void start_sub_obj_display(struct StatsCtx *ctx);
+void stats_tween_create_sprite(struct PauseMenu *stats, u8 index, s32 resourceId);
+u8 stats_sub_obj_busy(struct PauseMenu *ctx);
+void start_sub_obj(struct PauseMenu *ctx);
+void start_sub_obj_display(struct PauseMenu *ctx);
 void window_v_shadow_set(void *unused, s16 value, u8 index);
-u16 *draw_bro_levels(void *unused, u16 *oam);
+u16 *draw_bro_levels(struct PauseMenu *screen, u16 *oam);
 void window_irq_callback(void);
-struct WindowObj *window_child_init(struct WindowObj *window, u8 kind, u8 *data);
+struct PauseMenu *window_child_init(struct PauseMenu *window, u8 kind, u8 *data);
 u16 *draw_decimal_sprites(u32 flags, u32 value, u16 *oam, u32 x, u32 y, u32 width, u32 palette, u32 spacing);
 u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
 u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value);

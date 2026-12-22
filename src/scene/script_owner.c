@@ -1,10 +1,12 @@
 /* Script owner: its per-frame step, script records and record commands, and create/destroy. */
 
 #include "global.h"
+#include "struct/pause_menu.h"
+#include "struct/room.h"
+#include "struct/field_obj.h"
 #include "struct/text_obj.h"
 #include "struct/script.h"
 #include "struct/slot_entry.h"
-#include "struct/slot_object_entry.h"
 #include "struct/obj_list.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -22,7 +24,7 @@
 #include "struct/sprite.h"
 
 /* the menu screen a script runs in */
-#define SCRIPT_SCREEN(script) ((struct ObjList *)(script)->task.parent)
+#define SCRIPT_SCREEN(script) ((struct PauseMenu *)(script)->task.parent)
 
 // Script command opcodes, the byte at +0xA7 of a command record; record_dispatch
 // runs them. Names follow their handlers.
@@ -156,19 +158,19 @@ void owner_step(struct MenuScript *owner)
             {
                 if (entry->follow != 0)
                 {
-                    struct SlotObjectEntry *obj = &SCRIPT_SCREEN(owner)->slots[entry->objIndex];
-                    s32 v = obj->xFix;
+                    struct TweenEntry *obj = &SCRIPT_SCREEN(owner)->tweens[entry->objIndex];
+                    s32 v = obj->x;
                     if (v < 0)
                     {
                         v += 0xFF;
                     }
                     entry->offsetX = v >> 8;
-                    v = obj->yFix;
+                    v = obj->y;
                     if (v < 0)
                     {
                         v += 0xFF;
                     }
-                    entry->offsetY = (v >> 8) - obj->unk3D;
+                    entry->offsetY = (v >> 8) - obj->height;
                 }
                 update_slot_bounds(owner->slotTable, i);
             }
@@ -183,7 +185,7 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
     u16 sx16;
     u32 attr;
     u32 idx;
-    u8 *ent;
+    struct FieldObj *ent;
     s32 cx;
     s32 cy;
     u32 mode;
@@ -194,13 +196,13 @@ void text_bubble_show_at(struct MenuScript *owner, s32 x, s32 y, u32 arg)
     s32 len;
     sx16 = x;
     attr = 9;
-    idx = (((u32)((u8 *)SCRIPT_SCREEN(owner))[0x208]) << 29) >> 31;
-    ent = ((u8 **)(((u8 *)SCRIPT_SCREEN(owner)) + 0x28))[idx];
+    idx = ((struct Room *)SCRIPT_SCREEN(owner))->leader;
+    ent = *(((struct Room *)SCRIPT_SCREEN(owner))->entries + idx);
     entity_camera_offset((struct Room *)SCRIPT_SCREEN(owner), idx, &cx, &cy);
     if (y > 0x54)
     {
         mode = 2;
-        if (((y - 8) + ent[0x283]) > cy)
+        if (((y - 8) + ent->spriteHeight) > cy)
         {
             mode = 0x82;
             if ((0xA0 - y) > 0x30)
@@ -364,20 +366,20 @@ void *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u32 vramAddr,
     owner->state->ownSlots = keep_slots == 0;
     if (keep_slots == 0)
     {
-        struct SlotObjectEntry *slot;
+        struct TweenEntry *slot;
         s16 count;
         struct Sprite *none;
         s32 speed;
 
         count = 12;
-        slot = SCRIPT_SCREEN(owner)->slots;
+        slot = SCRIPT_SCREEN(owner)->tweens;
         none = NULL;
         speed = 0x100;
         for (; count > 0; count--, slot++)
         {
-            slot->obj = none;
-            slot->moveSpeed = speed;
-            slot->flag0 = 1;
+            slot->sprite = none;
+            slot->speed = speed;
+            slot->shown = 1;
         }
     }
     return (void *)load_u32((u32 *)owner->text);
@@ -439,7 +441,7 @@ void owner_reset(struct MenuScript *owner)
     if (owner->state->ownSlots)
     {
         count = 12;
-        slot = (u8 *)SCRIPT_SCREEN(owner)->slots;
+        slot = (u8 *)SCRIPT_SCREEN(owner)->tweens;
         do
         {
             if (*(u32 *)slot != 0)
@@ -459,51 +461,50 @@ void owner_reset(struct MenuScript *owner)
     owner->state->mode = 0;
 }
 
-/* Saves the settings of a slot's sprite (unkE, animSpeed and the four 2-bit priority fields of
- * unk1F) in its slot entry, or the defaults when the slot has no sprite yet, so that they survive the
+/* Saves the settings of a slot's sprite (depth, animSpeed and the four priorities) in
+ * its entry, or the defaults when the slot has no sprite yet, so that they survive the
  * sprite being set up again; slot_store_object writes them back. */
 void slot_load_object(struct MenuScript *owner, u32 index)
 {
     u32 shifted = index << 24;
-    struct SlotObjectEntry **slots = &SCRIPT_SCREEN(owner)->slots;
-    struct SlotObjectEntry *entry = (struct SlotObjectEntry *)((u8 *)*slots + (shifted >> 18));
-    struct Sprite *sprite = entry->obj;
+    struct TweenEntry **slots = &SCRIPT_SCREEN(owner)->tweens;
+    struct TweenEntry *entry = (struct TweenEntry *)((u8 *)*slots + (shifted >> 18));
+    struct Sprite *sprite = entry->sprite;
 
     if (sprite != NULL)
     {
-        entry->spriteAttr0E = sprite->depth;
-        entry->spriteByte20 = sprite->animSpeed;
-        entry->spriteBits0 = sprite->priority.bits.prio0;
-        entry->spriteBits2 = sprite->priority.bits.prio1;
-        entry->spriteBits4 = sprite->priority.bits.prio2;
-        entry->spriteBits6 = sprite->priority.bits.prio3;
+        entry->savedDepth = sprite->depth;
+        entry->savedAnimSpeed = sprite->animSpeed;
+        entry->savedPrio0 = sprite->priority.bits.prio0;
+        entry->savedPrio1 = sprite->priority.bits.prio1;
+        entry->savedPrio2 = sprite->priority.bits.prio2;
+        entry->savedPrio3 = sprite->priority.bits.prio3;
     }
     else
     {
-        entry->spriteAttr0E = 0x8000;
-        entry->spriteByte20 = 0x10;
-        entry->spriteBits6 = 1;
-        entry->spriteBits4 = 1;
-        entry->spriteBits2 = 1;
-        entry->spriteBits0 = 1;
+        entry->savedDepth = 0x8000;
+        entry->savedAnimSpeed = 0x10;
+        entry->savedPrio3 = 1;
+        entry->savedPrio2 = 1;
+        entry->savedPrio1 = 1;
+        entry->savedPrio0 = 1;
     }
 }
 
-/* Writes the sprite settings saved in slot entry idx (see slot_load_object) back into its sprite:
- * unkE, animSpeed and the four 2-bit priority fields of unk1F. */
+/* Writes the sprite settings saved in slot entry idx (see slot_load_object) back into its sprite. */
 void slot_store_object(struct MenuScript *owner, u32 idx)
 {
     u32 offset = idx << 24;
-    struct SlotObjectEntry **slots = &SCRIPT_SCREEN(owner)->slots;
-    struct SlotObjectEntry *entry = (struct SlotObjectEntry *)((u8 *)*slots + (offset >> 18));
-    struct Sprite *node = entry->obj;
+    struct TweenEntry **slots = &SCRIPT_SCREEN(owner)->tweens;
+    struct TweenEntry *entry = (struct TweenEntry *)((u8 *)*slots + (offset >> 18));
+    struct Sprite *node = entry->sprite;
 
-    node->depth = entry->spriteAttr0E;
-    node->animSpeed = entry->spriteByte20;
-    node->priority.bits.prio0 = entry->spriteBits0;
-    node->priority.bits.prio1 = entry->spriteBits2;
-    node->priority.bits.prio2 = entry->spriteBits4;
-    node->priority.bits.prio3 = entry->spriteBits6;
+    node->depth = entry->savedDepth;
+    node->animSpeed = entry->savedAnimSpeed;
+    node->priority.bits.prio0 = entry->savedPrio0;
+    node->priority.bits.prio1 = entry->savedPrio1;
+    node->priority.bits.prio2 = entry->savedPrio2;
+    node->priority.bits.prio3 = entry->savedPrio3;
 }
 
 /* Called for a thread that may have reached the end of its script. Returns 0 while it hasn't, or when
@@ -815,9 +816,8 @@ invalid:
     return 1;
 }
 
-struct ScreenView;
+struct PauseMenu;
 
-struct StatsCtx;
 struct Sprite;
 
 /*
@@ -880,24 +880,24 @@ u32 cmd_slot_value_by_kind(struct MenuScript *owner, void *unused, u32 *args)
     {
     case 0:
     case 1:
-        SCRIPT_SCREEN(owner)->slots[owner->state->curThread - 1].flag0 = args[0] & 1;
+        SCRIPT_SCREEN(owner)->tweens[owner->state->curThread - 1].shown = args[0] & 1;
         break;
     case 2:
-        obj = SCRIPT_SCREEN(owner)->slots[owner->state->curThread - 1].obj;
+        obj = SCRIPT_SCREEN(owner)->tweens[owner->state->curThread - 1].sprite;
         {
             u32 value = 0;
             obj->depth = value;
         }
         break;
     case 3:
-        obj = SCRIPT_SCREEN(owner)->slots[owner->state->curThread - 1].obj;
+        obj = SCRIPT_SCREEN(owner)->tweens[owner->state->curThread - 1].sprite;
         {
             u32 value = 0xF000;
             obj->depth = value;
         }
         break;
     case 4:
-        obj = SCRIPT_SCREEN(owner)->slots[owner->state->curThread - 1].obj;
+        obj = SCRIPT_SCREEN(owner)->tweens[owner->state->curThread - 1].sprite;
         {
             u32 value = 0x8000;
             obj->depth = value;
@@ -909,8 +909,8 @@ u32 cmd_slot_value_by_kind(struct MenuScript *owner, void *unused, u32 *args)
 
 // Script command on the current slot (cur9A0 - 1), chosen by its first word: 0 sets the move speed,
 // 1 sets the sprite's animSpeed from the low or high nibble, 2 counts its unkE down and 3 counts it up
-// (each taking the counter from another slot), 4 sets unk3D, 5 sets the priority bits prio0/prio1 of
-// the sprite's unk1F. Returns 1.
+// (each taking the counter from another slot), 4 sets the height, 5 sets the sprite's priorities prio0
+// and prio1. Returns 1.
 u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
 {
     u8 slot = owner->state->curThread - 1;
@@ -924,9 +924,9 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
         u32 value = *args;
 
         if (value & 0x40)
-            SCRIPT_SCREEN(owner)->slots[slot].moveSpeed = (value & 0xF) << 4;
+            SCRIPT_SCREEN(owner)->tweens[slot].speed = (value & 0xF) << 4;
         else
-            SCRIPT_SCREEN(owner)->slots[slot].moveSpeed = value << 8;
+            SCRIPT_SCREEN(owner)->tweens[slot].speed = value << 8;
         break;
     }
     case 1:
@@ -935,14 +935,14 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
 
         if (value & 0x40)
         {
-            struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[slot].obj;
+            struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
             u32 low = value & 0xF;
 
             obj->animSpeed = low;
         }
         else
         {
-            struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[slot].obj;
+            struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
             u32 high = value << 4;
 
             obj->animSpeed = high;
@@ -951,8 +951,8 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
     }
     case 2:
     {
-        struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[slot].obj;
-        struct Sprite *src = SCRIPT_SCREEN(owner)->slots[*args].obj;
+        struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
+        struct Sprite *src = SCRIPT_SCREEN(owner)->tweens[*args].sprite;
 
         frames = src->depth;
         if (frames != 0)
@@ -961,8 +961,8 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
     }
     case 3:
     {
-        struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[slot].obj;
-        struct Sprite *src = SCRIPT_SCREEN(owner)->slots[*args].obj;
+        struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
+        struct Sprite *src = SCRIPT_SCREEN(owner)->tweens[*args].sprite;
 
         frames = src->depth;
         if (frames > 0xF000)
@@ -970,11 +970,11 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
         break;
     }
     case 4:
-        SCRIPT_SCREEN(owner)->slots[slot].unk3D = *args;
+        SCRIPT_SCREEN(owner)->tweens[slot].height = *args;
         break;
     case 5:
     {
-        struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[slot].obj;
+        struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
         u32 value = *args & 3;
 
         obj->priority.bits.prio1 = value;
@@ -1000,9 +1000,9 @@ u32 cmd_slot_field(struct MenuScript *owner, void *unused, u32 *args)
         u32 value = *args;
 
         if (value & 0x40)
-            SCRIPT_SCREEN(owner)->slots[index].moveSpeed = (value & 0xF) << 4;
+            SCRIPT_SCREEN(owner)->tweens[index].speed = (value & 0xF) << 4;
         else
-            SCRIPT_SCREEN(owner)->slots[index].moveSpeed = value << 8;
+            SCRIPT_SCREEN(owner)->tweens[index].speed = value << 8;
         break;
     }
     case 1:
@@ -1011,14 +1011,14 @@ u32 cmd_slot_field(struct MenuScript *owner, void *unused, u32 *args)
 
         if (value & 0x40)
         {
-            struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[index].obj;
+            struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[index].sprite;
             u32 low = value & 0xF;
 
             obj->animSpeed = low;
         }
         else
         {
-            struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[index].obj;
+            struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[index].sprite;
             u32 high = value << 4;
 
             obj->animSpeed = high;
@@ -1036,10 +1036,10 @@ u32 cmd_place_object(struct MenuScript *owner, struct ScriptThread *thread, u32 
     struct Sprite *sprite;
 
     slot_load_object(owner, (u8)args[0]);
-    ensure_tween_sprite((struct StatsCtx *)SCRIPT_SCREEN(owner), args[0], args[1]);
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), args[0], args[2], 0);
+    ensure_tween_sprite(SCRIPT_SCREEN(owner), args[0], args[1]);
+    set_tween_anim(SCRIPT_SCREEN(owner), args[0], args[2], 0);
     slot_store_object(owner, (u8)args[0]);
-    sprite = SCRIPT_SCREEN(owner)->slots[args[0]].obj;
+    sprite = SCRIPT_SCREEN(owner)->tweens[args[0]].sprite;
     sprite->flags.bits.hold = 0;
     sprite_set_flip(sprite, args[3]);
     return flags_vars_set_obj_state(owner->ctx, thread, sprite, args[4], 0);
@@ -1069,10 +1069,9 @@ u32 cmd_start_move_list(struct MenuScript *owner, struct ScriptThread *thread, s
         else
             data[4] = data[4] << 8;
         if (data[4] != 0)
-            SCRIPT_SCREEN(owner)->slots[index].moveSpeed = data[4];
+            SCRIPT_SCREEN(owner)->tweens[index].speed = data[4];
     }
-    tween_move_to((struct ScreenView *)SCRIPT_SCREEN(owner), index, mode, relative, data[2], data[3],
-                  (s16)data[4]);
+    tween_move_to(SCRIPT_SCREEN(owner), index, mode, relative, data[2], data[3], (s16)data[4]);
     thread->flags = thread->flags | SCRIPT_WAIT_MOVE;
     return 0;
 }
@@ -1100,18 +1099,18 @@ u32 cmd_set_position(struct MenuScript *owner, void *unused, u32 *data)
     }
     if (data[0] & 1)
     {
-        baseX = SCRIPT_SCREEN(owner)->slots[index].xFix;
-        baseY = SCRIPT_SCREEN(owner)->slots[index].yFix;
+        baseX = SCRIPT_SCREEN(owner)->tweens[index].x;
+        baseY = SCRIPT_SCREEN(owner)->tweens[index].y;
     }
     else
     {
         baseY = 0;
         baseX = 0;
     }
-    SCRIPT_SCREEN(owner)->slots[index].xFix = (data[1] << 8) + baseX;
-    SCRIPT_SCREEN(owner)->slots[index].yFix = (data[2] << 8) + baseY;
-    SCRIPT_SCREEN(owner)->slots[index].obj->x = data[1] + baseX / 0x100;
-    SCRIPT_SCREEN(owner)->slots[index].obj->y = data[2] + baseY / 0x100;
+    SCRIPT_SCREEN(owner)->tweens[index].x = (data[1] << 8) + baseX;
+    SCRIPT_SCREEN(owner)->tweens[index].y = (data[2] << 8) + baseY;
+    SCRIPT_SCREEN(owner)->tweens[index].sprite->x = data[1] + baseX / 0x100;
+    SCRIPT_SCREEN(owner)->tweens[index].sprite->y = data[2] + baseY / 0x100;
     return 0;
 }
 
@@ -1141,9 +1140,9 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
     s32 x2;
     s32 drawW;
 
-    x = SCRIPT_SCREEN(owner)->slots[args[1]].xFix / 0x100;
-    y = SCRIPT_SCREEN(owner)->slots[args[1]].yFix / 0x100;
-    slotOfs = SCRIPT_SCREEN(owner)->slots[args[1]].unk3D;
+    x = SCRIPT_SCREEN(owner)->tweens[args[1]].x / 0x100;
+    y = SCRIPT_SCREEN(owner)->tweens[args[1]].y / 0x100;
+    slotOfs = SCRIPT_SCREEN(owner)->tweens[args[1]].height;
     boxX = x;
     tileH = gTextWidthTable[(u8)args[2]];
     attr = (u16)((args[3] & 0x1F) | ((args[3] << 1) & 0x3C0) | ((args[3] << 2) & 0x800));
@@ -1288,15 +1287,15 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
 
     if (data[2] != 0)
     {
-        s32 t = SCRIPT_SCREEN(owner)->slots[index].xFix;
+        s32 t = SCRIPT_SCREEN(owner)->tweens[index].x;
 
         if (t < 0)
             t += 0xFF;
         offX = t >> 8;
-        t = SCRIPT_SCREEN(owner)->slots[index].yFix;
+        t = SCRIPT_SCREEN(owner)->tweens[index].y;
         if (t < 0)
             t += 0xFF;
-        offY = (t >> 8) - SCRIPT_SCREEN(owner)->slots[index].unk3D;
+        offY = (t >> 8) - SCRIPT_SCREEN(owner)->tweens[index].height;
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];
@@ -1318,7 +1317,7 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
 // cmd[0] and returns 0 (done). Until then it returns 1 so the script keeps waiting.
 u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread)
 {
-    if (stats_sub_obj_busy((struct StatsCtx *)SCRIPT_SCREEN(owner)) != 0)
+    if (stats_sub_obj_busy(SCRIPT_SCREEN(owner)) != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1331,9 +1330,9 @@ u32 cmd_latch_when_ready(struct MenuScript *owner, struct ScriptThread *thread)
 u32 cmd_list_toggle(struct MenuScript *owner, void *unused, u32 *args)
 {
     if (*args & 1)
-        start_sub_obj((struct StatsCtx *)SCRIPT_SCREEN(owner));
+        start_sub_obj(SCRIPT_SCREEN(owner));
     else
-        start_sub_obj_display((struct StatsCtx *)SCRIPT_SCREEN(owner));
+        start_sub_obj_display(SCRIPT_SCREEN(owner));
     return 1;
 }
 
@@ -1363,7 +1362,7 @@ u32 cmd_start_move(struct MenuScript *owner, struct ScriptThread *thread, u32 *d
 
     unpack_stream_values(owner->ctx, data, &x, &y, &h);
     data += 3;
-    tween_move_to((struct ScreenView *)SCRIPT_SCREEN(owner), index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
+    tween_move_to(SCRIPT_SCREEN(owner), index, data[0] & 3, 1, x, y, *(s16 *)&data[1]);
     thread->flags = thread->flags | SCRIPT_WAIT_MOVE;
     return 0;
 }
@@ -1375,10 +1374,10 @@ u32 cmd_list_mode(struct MenuScript *owner, void *unused, u32 *args)
     switch (*args)
     {
     case 0:
-        release_obj_slots((struct StatsCtx *)SCRIPT_SCREEN(owner));
+        release_obj_slots(SCRIPT_SCREEN(owner));
         break;
     case 1:
-        update_sprite_obj((struct StatsCtx *)SCRIPT_SCREEN(owner));
+        update_sprite_obj(SCRIPT_SCREEN(owner));
         break;
     }
     return 1;
@@ -1432,10 +1431,10 @@ u32 cmd_push_handle(struct MenuScript *owner, void *unused, u32 *args)
  * flag. Returns 1. */
 u32 cmd_set_object_flags_list(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), cmd[0],
-                   SCRIPT_SCREEN(owner)->slots[cmd[0]].obj->animCount, cmd[1]);
-    sprite_set_flip(SCRIPT_SCREEN(owner)->slots[cmd[0]].obj, cmd[2]);
-    SCRIPT_SCREEN(owner)->slots[cmd[0]].obj->flags.bits.hold = 1;
+    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->animCount,
+                   cmd[1]);
+    sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[2]);
+    SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1443,9 +1442,9 @@ u32 cmd_set_object_flags_list(struct MenuScript *owner, void *unused, u32 *cmd)
  * mirror bit from cmd[3], and sets its sprite's hold flag. Returns 1. */
 u32 cmd_set_obj_flags_list2(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), cmd[0], cmd[1], cmd[2]);
-    sprite_set_flip(SCRIPT_SCREEN(owner)->slots[cmd[0]].obj, cmd[3]);
-    SCRIPT_SCREEN(owner)->slots[cmd[0]].obj->flags.bits.hold = 1;
+    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], cmd[2]);
+    sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[3]);
+    SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1456,8 +1455,8 @@ u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *
 {
     struct Sprite *spr;
 
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), cmd[0], cmd[1], 0);
-    spr = SCRIPT_SCREEN(owner)->slots[cmd[0]].obj;
+    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[1], 0);
+    spr = SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite;
     sprite_set_flip(spr, cmd[2]);
     spr->flags.bits.hold = 0;
     return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[3], 0);
@@ -1469,11 +1468,11 @@ u32 cmd_obj_op_ae49(struct MenuScript *owner, struct ScriptThread *thread, u32 *
 u32 cmd_place_slot_flags(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     slot_load_object(owner, (u8)cmd[0]);
-    ensure_tween_sprite((struct StatsCtx *)SCRIPT_SCREEN(owner), cmd[0], cmd[1]);
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), cmd[0], cmd[2], cmd[3]);
+    ensure_tween_sprite(SCRIPT_SCREEN(owner), cmd[0], cmd[1]);
+    set_tween_anim(SCRIPT_SCREEN(owner), cmd[0], cmd[2], cmd[3]);
     slot_store_object(owner, (u8)cmd[0]);
-    sprite_set_flip(SCRIPT_SCREEN(owner)->slots[cmd[0]].obj, cmd[4]);
-    SCRIPT_SCREEN(owner)->slots[cmd[0]].obj->flags.bits.hold = 1;
+    sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite, cmd[4]);
+    SCRIPT_SCREEN(owner)->tweens[cmd[0]].sprite->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1483,9 +1482,9 @@ u32 cmd_set_pos_for_current(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u8 slot = owner->state->curThread - 1;
 
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), slot, cmd[0], cmd[1]);
-    sprite_set_flip(SCRIPT_SCREEN(owner)->slots[slot].obj, cmd[2]);
-    SCRIPT_SCREEN(owner)->slots[slot].obj->flags.bits.hold = 1;
+    set_tween_anim(SCRIPT_SCREEN(owner), slot, cmd[0], cmd[1]);
+    sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[slot].sprite, cmd[2]);
+    SCRIPT_SCREEN(owner)->tweens[slot].sprite->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1496,8 +1495,8 @@ u32 cmd_object_op_cur(struct MenuScript *owner, struct ScriptThread *thread, u32
     u8 slot = owner->state->curThread - 1;
     struct Sprite *spr;
 
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), slot, cmd[0], 0);
-    spr = SCRIPT_SCREEN(owner)->slots[slot].obj;
+    set_tween_anim(SCRIPT_SCREEN(owner), slot, cmd[0], 0);
+    spr = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[1]);
     return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[2], 0);
@@ -1510,11 +1509,11 @@ u32 cmd_place_obj_sync(struct MenuScript *owner, void *unused, u32 *cmd)
     u8 index = owner->state->curThread - 1;
 
     slot_load_object(owner, index);
-    ensure_tween_sprite((struct StatsCtx *)SCRIPT_SCREEN(owner), index, cmd[0]);
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), index, cmd[1], cmd[2]);
+    ensure_tween_sprite(SCRIPT_SCREEN(owner), index, cmd[0]);
+    set_tween_anim(SCRIPT_SCREEN(owner), index, cmd[1], cmd[2]);
     slot_store_object(owner, index);
-    sprite_set_flip(SCRIPT_SCREEN(owner)->slots[index].obj, cmd[3]);
-    SCRIPT_SCREEN(owner)->slots[index].obj->flags.bits.hold = 1;
+    sprite_set_flip(SCRIPT_SCREEN(owner)->tweens[index].sprite, cmd[3]);
+    SCRIPT_SCREEN(owner)->tweens[index].sprite->flags.bits.hold = 1;
     return 1;
 }
 
@@ -1526,10 +1525,10 @@ u32 cmd_place_obj_flags3(struct MenuScript *owner, struct ScriptThread *thread, 
     struct Sprite *spr;
 
     slot_load_object(owner, slot);
-    ensure_tween_sprite((struct StatsCtx *)SCRIPT_SCREEN(owner), slot, cmd[0]);
-    set_tween_anim((struct StatsCtx *)SCRIPT_SCREEN(owner), slot, cmd[1], 0);
+    ensure_tween_sprite(SCRIPT_SCREEN(owner), slot, cmd[0]);
+    set_tween_anim(SCRIPT_SCREEN(owner), slot, cmd[1], 0);
     slot_store_object(owner, slot);
-    spr = SCRIPT_SCREEN(owner)->slots[slot].obj;
+    spr = SCRIPT_SCREEN(owner)->tweens[slot].sprite;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[2]);
     return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[3], 0);
@@ -1550,7 +1549,7 @@ u32 cmd_reset_next_record(struct MenuScript *owner, void *unused, u32 *cmd)
 {
     u32 idx = cmd[0];
     struct ScriptThread *thread = &(&owner->state->threads[idx])[1];
-    struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[idx].obj;
+    struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[idx].sprite;
 
     thread->flags = 0;
     thread->pc = thread->end;
@@ -1565,7 +1564,7 @@ extern u8 gStateTag[];
  * value for the slot's flag0 bit. */
 u32 cmd_set_slot_flag(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    SCRIPT_SCREEN(owner)->slots[cmd[0]].flag0 = cmd[1];
+    SCRIPT_SCREEN(owner)->tweens[cmd[0]].shown = cmd[1];
     return 1;
 }
 
@@ -1688,7 +1687,7 @@ void clear_command_records(struct MenuScript *owner)
  * (loop). At zero the sprite gets its hold flag and the timer's halfA0 bit 0x20 flips. */
 void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 index)
 {
-    struct Sprite *obj = SCRIPT_SCREEN(owner)->slots[index].obj;
+    struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[index].sprite;
 
     obj->flags.bits.mode = 1;
     if (obj->flags.bits.animDone)
@@ -1705,7 +1704,7 @@ void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 i
 /* Flips bit 1 of the word at +0xA0 of the script thread once the tween of object slot `slot` has finished. */
 void toggle_on_motion_done(struct MenuScript *owner, struct ScriptThread *thread, u8 slot)
 {
-    if (tween_step((struct ScreenView *)SCRIPT_SCREEN(owner), slot) == 1)
+    if (tween_step(SCRIPT_SCREEN(owner), slot) == 1)
         thread->flags ^= SCRIPT_WAIT_MOVE;
 }
 
@@ -1735,12 +1734,12 @@ void clear_slot_marks(struct MenuScript *owner)
     if (owner->state->ownSlots)
     {
         s16 remaining = 12;
-        struct SlotObjectEntry *slot = SCRIPT_SCREEN(owner)->slots;
+        struct TweenEntry *slot = SCRIPT_SCREEN(owner)->tweens;
 
         do
         {
-            if (slot->obj != NULL)
-                slot->obj->animSpeed = 0;
+            if (slot->sprite != NULL)
+                slot->sprite->animSpeed = 0;
             slot++;
             remaining--;
         } while (remaining > 0);

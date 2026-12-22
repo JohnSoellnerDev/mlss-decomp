@@ -3,6 +3,10 @@
  * sprites. */
 
 #include "global.h"
+#include "struct/pause_menu.h"
+#include "struct/room.h"
+#include "struct/menu_table.h"
+#include "struct/script.h"
 #include "struct/sys.h"
 #include "struct/party_sprite_rec.h"
 #include "struct/menu_parent.h"
@@ -27,21 +31,12 @@
 #include "struct/obj_list_head.h"
 #include "struct/map_anim_slot.h"
 #include "globals.h"
-#include "struct/window_obj.h"
 #include "struct/bro_stats.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/map_picture.h"
 
-struct WindowObj;
-
-struct MenuHead
-{
-    u8 filler0[0x34];
-    u16 unk34;
-    u8 filler36[0x4A - 0x36];
-    u16 unk4A;
-};
+struct PauseMenu;
 
 static inline u8 menu_cancel(u32 se)
 {
@@ -50,92 +45,91 @@ static inline u8 menu_cancel(u32 se)
 }
 
 /*
- * Runs one frame of the screen-helper window. While a menu is opening or closing (sub156) it waits for the
- * menu to finish. Otherwise it runs the window's state: 0 is the cursor menu (returns 2 when the menu is
- * closed), 1 is the reel, 2 scrolls the text along its spline path and then loads the record and the first
- * text row, 3 and 4 hand off to the sprite helpers. Returns 2 when the window is done.
+ * Runs one frame of the open pause menu. While a page is opening or closing (busy) it waits for the
+ * fade to finish. Otherwise it runs the page; on the gear page the icon of a newly chosen gear flies to its
+ * place first. Returns 2 when the menu is to close.
  */
-u8 screen_helpers_obj_state_step(struct WindowObj *obj)
+u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
 {
-    struct MenuHead *menu;
+    struct MenuTable *menu;
 
-    if (obj->sub156 != 0)
+    if (obj->busy != 0)
     {
-        menu = obj->menu20;
+        menu = obj->fader;
         if (menu->unk34 - menu->unk4A == 5)
         {
-            display_save_frame_count((struct MenuTable *)menu);
-            obj->sub156 = 2;
+            display_save_frame_count(menu);
+            obj->busy = 2;
         }
-        if (obj->sub156 == 2)
+        if (obj->busy == 2)
         {
-            if (obj->state14F <= 4)
+            if (obj->page <= PAUSE_PAGE_MAP)
             {
-                display_run_update(obj->menu20, 1);
-                obj->sub156 = 3;
+                display_run_update(obj->fader, 1);
+                obj->busy = 3;
             }
         }
-        else if (obj->sub156 == 3)
+        else if (obj->busy == 3)
         {
-            if ((u8)display_fade_running(obj->menu20) == 0)
+            if ((u8)display_fade_running(obj->fader) == 0)
             {
-                obj->sub156 = 0;
-                if (obj->state14F == 1 && obj->place194 == 1)
-                    sprite_update_cd0(obj->icon40);
+                obj->busy = 0;
+                if (obj->page == PAUSE_PAGE_ITEMS && obj->itemList == 1)
+                    sprite_update_cd0(obj->item);
             }
         }
         return 0;
     }
-    if (obj->flags151 != 0xFF && state_mode(obj->owner24) == 0)
+    if (obj->mode != 0xFF && state_mode(obj->script) == 0)
     {
-        clear_slot_marks(obj->owner24);
+        clear_slot_marks(obj->script);
         return 2;
     }
-    switch (obj->state14F)
+    switch (obj->page)
     {
-    case 0:
+    case PAUSE_PAGE_OVERVIEW:
         if (menu_cursor_state0(obj) == 2)
             return 2;
         break;
-    case 1:
+    case PAUSE_PAGE_ITEMS:
         menu_reel_state1(obj);
         break;
-    case 2:
-        if (obj->b1A6 == 1)
+    case PAUSE_PAGE_GEAR:
+        if (obj->gearSwap == 1)
         {
-            if (poll_spline_path(obj->buf2C, &obj->path1A8, &obj->path1AC) == 0)
+            if (poll_spline_path(obj->spline, &obj->iconX, &obj->iconY) == 0)
             {
                 u8 *rows[3];
                 u32 row;
 
-                rows[0] = obj->textDE;
-                rows[1] = obj->text10C;
-                rows[2] = obj->text138;
-                obj_load_record(obj->sprite84, 6, -1, NULL, 0);
-                sprite_update_cd0(obj->sprite84);
-                obj->sprite84->flags.bits.mode = 2;
-                row = obj->sel19E & 0x7F;
-                char_menu_cell(row, rows[row][obj->row1A4], obj->side19F, 0);
-                obj->b1A6 = 2;
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
+                rows[0] = obj->gear;
+                rows[1] = obj->gearC;
+                rows[2] = obj->gear8;
+                obj_load_record(obj->badge, 6, -1, NULL, 0);
+                sprite_update_cd0(obj->badge);
+                obj->badge->flags.bits.mode = 2;
+                row = obj->gearList & 0x7F;
+                char_menu_cell(row, rows[row][obj->gearCursor], obj->gearBro, 0);
+                obj->gearSwap = 2;
+                obj->redraw = 1;
+                obj->redrawStep = 1;
                 set_slot_value(0x67, -1);
             }
         }
-        else if (obj->b1A6 == 2)
+        else if (obj->gearSwap == 2)
         {
-            if (obj->sprite84->flags.bits.animDone)
-                obj->b1A6 = 0;
+            if (obj->badge->flags.bits.animDone)
+                obj->gearSwap = 0;
         }
         else
         {
             char_menu_cursor_step(obj);
         }
         break;
-    case 3:
+    case PAUSE_PAGE_STATUS:
         obj_sprite_state_step(obj);
         break;
-    case 4:
+    case PAUSE_PAGE_MAP:
         obj_sprite_refresh(obj);
         break;
     }
@@ -145,165 +139,165 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
 /* Menu cursor, state 0: the up and down keys move the cursor over the list and slide its marker
    sprites to the new row; A opens the chosen entry (its screen's tiles are loaded and its state is
    set), B returns 2, and the last check returns menu_cancel's result. */
-u8 menu_cursor_state0(struct WindowObj *obj)
+u8 menu_cursor_state0(struct PauseMenu *obj)
 {
-    struct KeyRecord *menuKeys = obj->keys180;
+    struct KeyRecord *menuKeys = obj->keySettings;
 
     if (menuKeys->fired & 0x40)
     {
-        if (obj->cursor189 == 0)
-            obj->cursor189 = obj->count18A - 1;
+        if (obj->row == 0)
+            obj->row = obj->rowCount - 1;
         else
-            obj->cursor189--;
+            obj->row--;
         set_slot_value(0x5F, -1);
-        obj->redraw152 = 1;
-        obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->cursor189 == obj->count18A)
-            obj_load_record(obj->sprite34, obj->cursor189 + 2, 0, NULL, 0);
+        obj->redraw = 1;
+        obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
+        obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
+        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
+            obj_load_record(obj->title, obj->row + 2, 0, NULL, 0);
         else
-            obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
+            obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
     }
     else if (menuKeys->fired & 0x80)
     {
-        if (obj->cursor189 == obj->count18A - 1)
-            obj->cursor189 = 0;
+        if (obj->row == obj->rowCount - 1)
+            obj->row = 0;
         else
-            obj->cursor189++;
+            obj->row++;
         set_slot_value(0x5F, -1);
-        obj->redraw152 = 1;
-        obj->sprite30->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        obj->sprite34->y = obj->cursor189 * 24 - (obj->count18A * 8 - 0x46);
-        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->cursor189 == obj->count18A)
-            obj_load_record(obj->sprite34, obj->cursor189 + 2, 0, NULL, 0);
+        obj->redraw = 1;
+        obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
+        obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
+        if (!test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->row == obj->rowCount)
+            obj_load_record(obj->title, obj->row + 2, 0, NULL, 0);
         else
-            obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
+            obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
     }
     else if (menuKeys->pressed & 1)
     {
-        if (obj->cursor189 == 0 && (*(u32 *)&obj->row18E[2] & 0xFFFFFF00)) /* any menu list non-empty */
+        if (obj->row == 0 && (*(u32 *)&obj->itemRow[2] & 0xFFFFFF00)) /* any menu list non-empty */
         {
-            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-            obj->sub156 = 1;
-            obj->state14F = 6;
-            MEM_COPY(obj->screenGfx[0], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_COPY(obj->screenGfx[1], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_COPY(obj->screenGfx[2], (void *)(obj->vram17C + 0x06001000), 0x800);
-            obj->blend17E = 0x3C40;
+            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->busy = 1;
+            obj->page = PAUSE_SLIDE_ITEMS;
+            MEM_COPY(obj->pageMaps[0], (void *)(obj->vramEnd + 0x06000000), 0x800);
+            MEM_COPY(obj->pageMaps[1], (void *)(obj->vramEnd + 0x06000800), 0x800);
+            MEM_COPY(obj->pageMaps[2], (void *)(obj->vramEnd + 0x06001000), 0x800);
+            obj->dispcnt = 0x3C40;
             gWinInShadow = 0x1B;
-            obj->byte154 = 1;
-            obj->slide88->state = 1;
-            obj->slide88->layers[0].tile = obj->vram17C;
-            obj->slide88->layers[0].on = 1;
-            obj->slide88->layers[0].x = 0xFF78;
-            obj->slide88->layers[0].dx = 0xF0;
-            obj->slide88->layers[0].y = 0xFFB0;
-            obj->slide88->layers[0].dy = 9;
-            obj->slide88->layers[0].unkD = 1;
-            obj->slide88->layers[1].tile = obj->vram17C + 0x1000;
-            obj->slide88->layers[1].on = 1;
-            obj->slide88->layers[1].x = 0;
-            obj->slide88->layers[1].dx = 2;
-            obj->slide88->layers[1].y = 0x50;
-            obj->slide88->layers[1].dy = 0xFA;
-            obj->slide88->layers[1].unkD = 0;
-            obj->redraw152 = 3;
-            obj->unk164 = 1;
-            obj->unk167 = 0;
-            obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
-            obj->sprite34->flags.bits.hold = 1;
+            obj->transActive = 1;
+            obj->layers->state = 1;
+            obj->layers[1].charBase = obj->vramEnd;
+            obj->layers[1].state = 1;
+            obj->layers[1].target = -0x88;
+            obj->layers[1].step = -0x10;
+            obj->layers[1].end = -0x50;
+            obj->layers[1].stepBack = 9;
+            obj->layers[1].on = 1;
+            obj->layers[2].charBase = obj->vramEnd + 0x1000;
+            obj->layers[2].state = 1;
+            obj->layers[2].target = 0;
+            obj->layers[2].step = 2;
+            obj->layers[2].end = 0x50;
+            obj->layers[2].stepBack = -0x6;
+            obj->layers[2].on = 0;
+            obj->redraw = 3;
+            obj->slideSpeed = 1;
+            obj->slidePhase = 0;
+            obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
+            obj->title->flags.bits.hold = 1;
             set_slot_value(0x60, -1);
-            obj->slideMax14A = obj->sprite34->y;
-            obj->slideStep14B = (obj->sprite34->y + 16) / 16;
-            obj->slideMin14C = 0xF0;
+            obj->slideMax = obj->title->y;
+            obj->slideStep = (obj->title->y + 16) / 16;
+            obj->slideMin = 0xF0;
         }
-        else if (obj->cursor189 == 1)
+        else if (obj->row == 1)
         {
-            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-            obj->sub156 = 1;
-            obj->state14F = 8;
-            MEM_COPY(obj->screenGfx[7], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_COPY(obj->screenGfx[8], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_COPY(obj->screenGfx[9], (void *)(obj->vram17C + 0x06001000), 0x800);
-            MEM_COPY(obj->screenGfx[10], (void *)(obj->vram17C + 0x06001800), 0x800);
-            obj->h1C8[3] = obj->vram17C;
-            obj->h1C8[4] = obj->vram17C + 0x800;
-            obj->h1C8[5] = obj->vram17C + 0x1000;
-            obj->h1C8[6] = obj->vram17C + 0x1800;
-            obj->blend17E = 0x3C40;
+            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->busy = 1;
+            obj->page = PAUSE_SLIDE_GEAR;
+            MEM_COPY(obj->pageMaps[7], (void *)(obj->vramEnd + 0x06000000), 0x800);
+            MEM_COPY(obj->pageMaps[8], (void *)(obj->vramEnd + 0x06000800), 0x800);
+            MEM_COPY(obj->pageMaps[9], (void *)(obj->vramEnd + 0x06001000), 0x800);
+            MEM_COPY(obj->pageMaps[10], (void *)(obj->vramEnd + 0x06001800), 0x800);
+            obj->bgBase[3] = obj->vramEnd;
+            obj->bgBase[4] = obj->vramEnd + 0x800;
+            obj->bgBase[5] = obj->vramEnd + 0x1000;
+            obj->bgBase[6] = obj->vramEnd + 0x1800;
+            obj->dispcnt = 0x3C40;
             gWinInShadow = 0x1B;
-            obj->byte154 = 1;
-            obj->slide88->state = 1;
-            obj->slide88->layers[0].tile = obj->h1C8[obj->side19F + 3];
-            obj->slide88->layers[0].on = 1;
-            obj->slide88->layers[0].x = 0xFF78;
-            obj->slide88->layers[0].dx = 0xF0;
-            obj->slide88->layers[0].y = 0xFF60;
-            obj->slide88->layers[0].dy = 0x14;
-            obj->slide88->layers[0].unkD = 1;
-            obj->slide88->layers[1].tile = obj->h1C8[6];
-            obj->slide88->layers[1].on = 1;
-            obj->slide88->layers[1].x = 0;
-            obj->slide88->layers[1].dx = 2;
-            obj->slide88->layers[1].y = 0x50;
-            obj->slide88->layers[1].dy = 0xF8;
-            obj->slide88->layers[1].unkD = 0;
-            obj->redraw152 = 3;
-            obj->unk164 = 1;
-            obj->unk167 = 0;
-            obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
-            obj->sprite34->flags.bits.hold = 1;
+            obj->transActive = 1;
+            obj->layers->state = 1;
+            obj->layers[1].charBase = obj->bgBase[obj->gearBro + 3];
+            obj->layers[1].state = 1;
+            obj->layers[1].target = -0x88;
+            obj->layers[1].step = -0x10;
+            obj->layers[1].end = -0xA0;
+            obj->layers[1].stepBack = 0x14;
+            obj->layers[1].on = 1;
+            obj->layers[2].charBase = obj->bgBase[6];
+            obj->layers[2].state = 1;
+            obj->layers[2].target = 0;
+            obj->layers[2].step = 2;
+            obj->layers[2].end = 0x50;
+            obj->layers[2].stepBack = -0x8;
+            obj->layers[2].on = 0;
+            obj->redraw = 3;
+            obj->slideSpeed = 1;
+            obj->slidePhase = 0;
+            obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
+            obj->title->flags.bits.hold = 1;
             set_slot_value(0x60, -1);
-            obj->slideMax14A = obj->sprite34->y;
-            obj->slideStep14B = (obj->sprite34->y + 16) / 16;
-            obj->slideMin14C = 0xF0;
+            obj->slideMax = obj->title->y;
+            obj->slideStep = (obj->title->y + 16) / 16;
+            obj->slideMin = 0xF0;
         }
-        else if (obj->cursor189 == 2)
+        else if (obj->row == 2)
         {
-            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-            obj->sub156 = 1;
-            obj->state14F = 10;
-            MEM_COPY(obj->screenGfx[3], (void *)(obj->vram17C + 0x06000000), 0x800);
-            MEM_COPY(obj->screenGfx[4], (void *)(obj->vram17C + 0x06000800), 0x800);
-            MEM_COPY(obj->screenGfx[5], (void *)(obj->vram17C + 0x06001000), 0x800);
-            MEM_COPY(obj->screenGfx[6], (void *)(obj->vram17C + 0x06001800), 0x800);
-            obj->h1C8[3] = obj->vram17C;
-            obj->h1C8[4] = obj->vram17C + 0x800;
-            obj->h1C8[5] = obj->vram17C + 0x1000;
-            obj->h1C8[6] = obj->vram17C + 0x1800;
-            obj->blend17E = 0x3C40;
+            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->busy = 1;
+            obj->page = PAUSE_SLIDE_STATUS;
+            MEM_COPY(obj->pageMaps[3], (void *)(obj->vramEnd + 0x06000000), 0x800);
+            MEM_COPY(obj->pageMaps[4], (void *)(obj->vramEnd + 0x06000800), 0x800);
+            MEM_COPY(obj->pageMaps[5], (void *)(obj->vramEnd + 0x06001000), 0x800);
+            MEM_COPY(obj->pageMaps[6], (void *)(obj->vramEnd + 0x06001800), 0x800);
+            obj->bgBase[3] = obj->vramEnd;
+            obj->bgBase[4] = obj->vramEnd + 0x800;
+            obj->bgBase[5] = obj->vramEnd + 0x1000;
+            obj->bgBase[6] = obj->vramEnd + 0x1800;
+            obj->dispcnt = 0x3C40;
             gWinInShadow = 0x19;
-            obj->byte154 = 1;
-            obj->slide88->state = 1;
-            obj->slide88->layers[0].tile = obj->h1C8[obj->b1BC * 2 + 4];
-            obj->slide88->layers[0].on = 1;
-            obj->slide88->layers[0].x = 0xFF88;
-            obj->slide88->layers[0].dx = 0xF1;
-            obj->slide88->layers[0].y = 0xFF60;
-            obj->slide88->layers[0].dy = 0x14;
-            obj->slide88->layers[0].unkD = 1;
-            obj->slide88->layers[1].tile = obj->h1C8[obj->b1BC * 2 + 3];
-            obj->slide88->layers[1].on = 1;
-            obj->slide88->layers[1].x = 0;
-            obj->slide88->layers[1].dx = 8;
-            obj->slide88->layers[1].y = 0xFF60;
-            obj->slide88->layers[1].dy = 0x14;
-            obj->slide88->layers[1].unkD = 0;
-            obj->redraw152 = 3;
-            obj->unk164 = 1;
-            obj->unk167 = 0;
-            obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
-            obj->sprite34->flags.bits.hold = 1;
+            obj->transActive = 1;
+            obj->layers->state = 1;
+            obj->layers[1].charBase = obj->bgBase[obj->statusBro * 2 + 4];
+            obj->layers[1].state = 1;
+            obj->layers[1].target = -0x78;
+            obj->layers[1].step = -0xF;
+            obj->layers[1].end = -0xA0;
+            obj->layers[1].stepBack = 0x14;
+            obj->layers[1].on = 1;
+            obj->layers[2].charBase = obj->bgBase[obj->statusBro * 2 + 3];
+            obj->layers[2].state = 1;
+            obj->layers[2].target = 0;
+            obj->layers[2].step = 8;
+            obj->layers[2].end = -0xA0;
+            obj->layers[2].stepBack = 0x14;
+            obj->layers[2].on = 0;
+            obj->redraw = 3;
+            obj->slideSpeed = 1;
+            obj->slidePhase = 0;
+            obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
+            obj->title->flags.bits.hold = 1;
             set_slot_value(0x60, -1);
-            obj->slideMax14A = obj->sprite34->y;
-            obj->slideStep14B = (obj->sprite34->y + 16) / 16;
-            obj->slideMin14C = 0xF0;
+            obj->slideMax = obj->title->y;
+            obj->slideStep = (obj->title->y + 16) / 16;
+            obj->slideMin = 0xF0;
         }
-        else if (obj->cursor189 == obj->count18A - 1 && test_flag(gSaveData->roomFlags, NULL, 0x225))
+        else if (obj->row == obj->rowCount - 1 && test_flag(gSaveData->roomFlags, NULL, 0x225))
         {
-            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-            obj->sub156 = 1;
-            obj->state14F = 12;
+            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->busy = 1;
+            obj->page = PAUSE_SLIDE_MAP;
             dma_copy_or_queue(obj->mapPicture->tileBuf, (void *)0x06008000, 0x6000, 0x20, 0);
             dma_copy_or_queue(obj->mapPicture->bgBuf, (void *)0x0600E000, 0x1800, 0x20, 0);
             if (obj->labelGfx[0] != NULL)
@@ -313,42 +307,42 @@ u8 menu_cursor_state0(struct WindowObj *obj)
                 cpu_fast_set((void *)(((u32)obj->labelGfx[1] + 0x1F) & ~0x1F),
                              (void *)(0x06018000 - obj->labelWidth[0] * 8 - obj->labelWidth[1] * 8),
                              obj->labelWidth[1] * 2);
-            obj->blend17E = 0x3C40;
-            obj->byte154 = 1;
-            obj->slide88->state = 1;
-            obj->slide88->layers[0].tile = 0xF600;
-            obj->slide88->layers[0].on = 1;
-            obj->slide88->layers[0].x = 0xFF88;
-            obj->slide88->layers[0].dx = 0xF1;
-            obj->slide88->layers[0].y = 0xA0;
-            obj->slide88->layers[0].dy = 0xEC;
-            obj->slide88->layers[0].unkD = 1;
-            obj->slide88->layers[1].tile = 0xE800;
-            obj->slide88->layers[1].on = 1;
-            obj->slide88->layers[1].x = 0;
-            obj->slide88->layers[1].dx = 8;
-            obj->slide88->layers[1].y = 0xA0;
-            obj->slide88->layers[1].dy = 0xEC;
-            obj->slide88->layers[1].unkD = 0;
+            obj->dispcnt = 0x3C40;
+            obj->transActive = 1;
+            obj->layers->state = 1;
+            obj->layers[1].charBase = 0xF600;
+            obj->layers[1].state = 1;
+            obj->layers[1].target = -0x78;
+            obj->layers[1].step = -0xF;
+            obj->layers[1].end = 0xA0;
+            obj->layers[1].stepBack = -0x14;
+            obj->layers[1].on = 1;
+            obj->layers[2].charBase = 0xE800;
+            obj->layers[2].state = 1;
+            obj->layers[2].target = 0;
+            obj->layers[2].step = 8;
+            obj->layers[2].end = 0xA0;
+            obj->layers[2].stepBack = -0x14;
+            obj->layers[2].on = 0;
             if (test_flag(gSaveData->roomFlags, NULL, 0x226))
             {
-                obj->slide88->layers[2].tile = 0xE000;
-                obj->slide88->layers[2].on = 1;
-                obj->slide88->layers[2].x = 0;
-                obj->slide88->layers[2].dx = 8;
-                obj->slide88->layers[2].y = 0xA0;
-                obj->slide88->layers[2].dy = 0xEC;
-                obj->slide88->layers[2].unkD = 0;
+                obj->layers[3].charBase = 0xE000;
+                obj->layers[3].state = 1;
+                obj->layers[3].target = 0;
+                obj->layers[3].step = 8;
+                obj->layers[3].end = 0xA0;
+                obj->layers[3].stepBack = -0x14;
+                obj->layers[3].on = 0;
             }
             gWinInShadow = 0x18;
-            obj->unk164 = 1;
-            obj->unk167 = 0;
-            obj_load_record(obj->sprite34, obj->cursor189 + 1, 0, NULL, 0);
-            obj->sprite34->flags.bits.hold = 1;
+            obj->slideSpeed = 1;
+            obj->slidePhase = 0;
+            obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
+            obj->title->flags.bits.hold = 1;
             set_slot_value(0x60, -1);
-            obj->slideMax14A = obj->sprite34->y;
-            obj->slideStep14B = (obj->sprite34->y + 16) / 16;
-            obj->slideMin14C = 0xF0;
+            obj->slideMax = obj->title->y;
+            obj->slideStep = (obj->title->y + 16) / 16;
+            obj->slideMin = 0xF0;
         }
         else
         {
@@ -381,99 +375,99 @@ struct Sprite;
 #define menu_flag(id) test_flag(gSaveData->roomFlags, 0, id)
 
 /* Puts the cursor on the current category; the flags 0x220 and 0x222 decide which categories exist. */
-#define place_category(obj)                                                                  \
-    ((obj)->sprite30->y = 0x2C - ((u8)menu_flag(0x220) << 4) - ((u8)menu_flag(0x222) << 3) + \
-                          (obj)->sel19E * (0x20 - ((u8)menu_flag(0x222) << 3)))
+#define place_category(obj)                                                                \
+    ((obj)->cursor->y = 0x2C - ((u8)menu_flag(0x220) << 4) - ((u8)menu_flag(0x222) << 3) + \
+                        (obj)->gearList * (0x20 - ((u8)menu_flag(0x222) << 3)))
 
 /* After the entries of the current place were collected again: clamps the chosen entry and the
  * cursor row to the new count (oldCount is the count before). */
 #define REEL_FIX_COUNTS(obj, oldCount)                                                    \
     {                                                                                     \
-        if ((obj)->count191[(obj)->place194] == 0)                                        \
+        if ((obj)->itemCount[(obj)->itemList] == 0)                                       \
         {                                                                                 \
-            (obj)->symbol18B[(obj)->place194] &= 0x7F;                                    \
-            obj_release_slots((obj)->sprite30);                                           \
+            (obj)->itemPick[(obj)->itemList] &= 0x7F;                                     \
+            obj_release_slots((obj)->cursor);                                             \
         }                                                                                 \
-        else if ((oldCount) == 7 && (obj)->count191[(obj)->place194] == 6)                \
+        else if ((oldCount) == 7 && (obj)->itemCount[(obj)->itemList] == 6)               \
         {                                                                                 \
-            (obj)->symbol18B[(obj)->place194] = 0;                                        \
-            (obj)->row18E[(obj)->place194] = 0;                                           \
+            (obj)->itemPick[(obj)->itemList] = 0;                                         \
+            (obj)->itemRow[(obj)->itemList] = 0;                                          \
         }                                                                                 \
         else                                                                              \
         {                                                                                 \
-            (obj)->symbol18B[(obj)->place194] &= 0x7F;                                    \
-            if ((obj)->count191[(obj)->place194] - 1 < (obj)->symbol18B[(obj)->place194]) \
+            (obj)->itemPick[(obj)->itemList] &= 0x7F;                                     \
+            if ((obj)->itemCount[(obj)->itemList] - 1 < (obj)->itemPick[(obj)->itemList]) \
             {                                                                             \
-                (obj)->symbol18B[(obj)->place194] = (obj)->count191[(obj)->place194] - 1; \
-                if ((obj)->count191[(obj)->place194] - 1 <= 5 &&                          \
-                    (obj)->symbol18B[(obj)->place194] < (obj)->row18E[(obj)->place194])   \
-                    (obj)->row18E[(obj)->place194] = (obj)->symbol18B[(obj)->place194];   \
+                (obj)->itemPick[(obj)->itemList] = (obj)->itemCount[(obj)->itemList] - 1; \
+                if ((obj)->itemCount[(obj)->itemList] - 1 <= 5 &&                         \
+                    (obj)->itemPick[(obj)->itemList] < (obj)->itemRow[(obj)->itemList])   \
+                    (obj)->itemRow[(obj)->itemList] = (obj)->itemPick[(obj)->itemList];   \
             }                                                                             \
         }                                                                                 \
     }
 
 /* Puts the marker on the cursor row of the current place */
-static inline void reel_place_marker(struct WindowObj *obj)
+static inline void reel_place_marker(struct PauseMenu *obj)
 {
-    obj->sprite30->x = 0x4E;
-    obj->sprite30->y = obj->row18E[obj->place194] * 11 + 12;
+    obj->cursor->x = 0x4E;
+    obj->cursor->y = obj->itemRow[obj->itemList] * 11 + 12;
 }
 
 /* Shows the marker again if the current place has entries, then puts it on the cursor row */
-static inline void reel_show_marker(struct WindowObj *obj)
+static inline void reel_show_marker(struct PauseMenu *obj)
 {
-    if (obj->count191[obj->place194] != 0)
-        sprite_update_cd0(obj->sprite30);
-    obj->sprite30->x = 0x4E;
-    obj->sprite30->y = obj->row18E[obj->place194] * 11 + 12;
+    if (obj->itemCount[obj->itemList] != 0)
+        sprite_update_cd0(obj->cursor);
+    obj->cursor->x = 0x4E;
+    obj->cursor->y = obj->itemRow[obj->itemList] * 11 + 12;
 }
 
 /* BG2 control value of place 0 for the entry kinds 4 to 9, which use the second tile block */
-static inline u16 reel_bg_scroll(struct WindowObj *obj)
+static inline u16 reel_bg_scroll(struct PauseMenu *obj)
 {
-    return ((((obj->vram17C + 0x800) / 0x800) & 0x1F) << 8) | 2;
+    return ((((obj->vramEnd + 0x800) / 0x800) & 0x1F) << 8) | 2;
 }
 
 /* The same marker placement, written out where the place address is shared with the code around it */
-#define PLACE_MARKER(obj)                                              \
-    {                                                                  \
-        (obj)->sprite30->x = 0x4E;                                     \
-        (obj)->sprite30->y = (obj)->row18E[(obj)->place194] * 11 + 12; \
+#define PLACE_MARKER(obj)                                             \
+    {                                                                 \
+        (obj)->cursor->x = 0x4E;                                      \
+        (obj)->cursor->y = (obj)->itemRow[(obj)->itemList] * 11 + 12; \
     }
 
 /* The kind of the entry chosen in the current place */
-#define REEL_ITEM_KIND(obj) (gItemTable[(obj)->list8C[(obj)->symbol18B[(obj)->place194] & 0x7F]].kind)
+#define REEL_ITEM_KIND(obj) (gItemTable[(obj)->items[(obj)->itemPick[(obj)->itemList] & 0x7F]].kind)
 
 /* After the entry of a place changed: redraws its marker, background or icon */
 #define REEL_ENTRY_CHANGED(obj, oldSprite)                                                                 \
     {                                                                                                      \
-        if ((obj)->count191[(obj)->place194] != 1)                                                         \
+        if ((obj)->itemCount[(obj)->itemList] != 1)                                                        \
             set_slot_value(0x5F, -1);                                                                      \
         PLACE_MARKER(obj);                                                                                 \
-        if ((obj)->place194 == 0)                                                                          \
+        if ((obj)->itemList == 0)                                                                          \
         {                                                                                                  \
             if ((u8)(REEL_ITEM_KIND(obj) - 4) <= 5)                                                        \
                 gBg2CntShadow = reel_bg_scroll(obj);                                                       \
             else                                                                                           \
-                gBg2CntShadow = (((obj)->vram17C / 0x800) << 8) | 2;                                       \
+                gBg2CntShadow = (((obj)->vramEnd / 0x800) << 8) | 2;                                       \
         }                                                                                                  \
-        else if ((obj)->place194 == 1)                                                                     \
+        else if ((obj)->itemList == 1)                                                                     \
         {                                                                                                  \
-            if ((oldSprite) != gSymbolTable[(obj)->kindA6[(obj)->symbol18B[(obj)->place194]]].sprite)      \
+            if ((oldSprite) != gSymbolTable[(obj)->symbols[(obj)->itemPick[(obj)->itemList]]].sprite)      \
             {                                                                                              \
-                (obj)->rebuild197 = 1;                                                                     \
+                (obj)->rebuildItem = 1;                                                                    \
             }                                                                                              \
             else                                                                                           \
             {                                                                                              \
-                obj_load_record((obj)->icon40,                                                             \
-                                gSymbolTable[(obj)->kindA6[(obj)->symbol18B[(obj)->place194]]].record, -1, \
+                obj_load_record((obj)->item,                                                               \
+                                gSymbolTable[(obj)->symbols[(obj)->itemPick[(obj)->itemList]]].record, -1, \
                                 0, 0);                                                                     \
-                sprite_update_cd0((obj)->icon40);                                                          \
+                sprite_update_cd0((obj)->item);                                                            \
             }                                                                                              \
         }                                                                                                  \
-        (obj)->redraw152 = 1;                                                                              \
-        (obj)->redraw153 = 1;                                                                              \
-        (obj)->mode198 = 0;                                                                                \
+        (obj)->redraw = 1;                                                                                 \
+        (obj)->redrawStep = 1;                                                                             \
+        (obj)->reelMode = 0;                                                                               \
     }
 
 /* After L or R switched the place: shows its marker, icon and background */
@@ -481,30 +475,30 @@ static inline u16 reel_bg_scroll(struct WindowObj *obj)
     {                                                                                     \
         u8 kind_;                                                                         \
                                                                                           \
-        if ((obj)->count191[(obj)->place194] == 0)                                        \
-            obj_release_slots((obj)->sprite30);                                           \
+        if ((obj)->itemCount[(obj)->itemList] == 0)                                       \
+            obj_release_slots((obj)->cursor);                                             \
         else                                                                              \
-            sprite_update_cd0((obj)->sprite30);                                           \
-        if ((obj)->place194 == 1)                                                         \
-            sprite_update_cd0((obj)->icon40);                                             \
-        else if ((obj)->place194 == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
+            sprite_update_cd0((obj)->cursor);                                             \
+        if ((obj)->itemList == 1)                                                         \
+            sprite_update_cd0((obj)->item);                                               \
+        else if ((obj)->itemList == 0 && (kind_ = REEL_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
             gBg2CntShadow = reel_bg_scroll(obj);                                          \
         else                                                                              \
-            gBg2CntShadow = (((obj)->vram17C / 0x800) << 8) | 2;                          \
+            gBg2CntShadow = (((obj)->vramEnd / 0x800) << 8) | 2;                          \
         set_slot_value(0x5F, -1);                                                         \
         PLACE_MARKER(obj);                                                                \
-        (obj)->redraw152 = 1;                                                             \
-        (obj)->redraw153 = 1;                                                             \
-        (obj)->mode198 = 0;                                                               \
+        (obj)->redraw = 1;                                                                \
+        (obj)->redrawStep = 1;                                                            \
+        (obj)->reelMode = 0;                                                              \
     }
 
 /* State 1 of the character menu: the reel of the three places (entry, row and count each). Mode 0
  * rolls a random stat every sixth frame; mode 2 waits 60 frames, then uses the chosen entry and
  * collects the entries again. Then the keys move the cursor, choose entries and targets, switch
  * places with L and R, or close the menu with B (returns 2 then, otherwise 0). */
-u8 menu_reel_state1(struct WindowObj *obj)
+u8 menu_reel_state1(struct PauseMenu *obj)
 {
-    struct MenuParent *parent;
+    struct Room *room;
     struct IconPair icons;
     u8 mode;
     u8 count;
@@ -513,19 +507,19 @@ u8 menu_reel_state1(struct WindowObj *obj)
     u32 aPlace; /* place under the cursor when A is pressed (0 in that path) */
     u8 done;
 
-    parent = (void *)obj->task.parent;
+    room = (struct Room *)obj->task.parent;
     icons = gIconPtrs;
-    mode = obj->mode198;
+    mode = obj->reelMode;
     if (mode == 0)
     {
-        if ((++obj->timer19B % 6) == 0)
+        if ((++obj->reelTimer % 6) == 0)
         {
-            obj->pickPrev19A = obj->pick199;
-            obj->pick199 = mt19937_next() % 6;
-            if (obj->pick199 == obj->pickPrev19A)
+            obj->reelPrev = obj->reelStat;
+            obj->reelStat = mt19937_next() % 6;
+            if (obj->reelStat == obj->reelPrev)
             {
-                if (++obj->pick199 > 5)
-                    obj->pick199 = mode;
+                if (++obj->reelStat > 5)
+                    obj->reelStat = mode;
             }
         }
     }
@@ -533,74 +527,74 @@ u8 menu_reel_state1(struct WindowObj *obj)
     {
         u8 oldCount;
 
-        if (++obj->timer19B <= 60)
+        if (++obj->reelTimer <= 60)
             goto end;
-        oldCount = obj->count191[obj->place194];
-        text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], obj->mark196, obj->pick199);
-        obj->mark196 = 0;
-        obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
+        oldCount = obj->itemCount[obj->itemList];
+        text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target, obj->reelStat);
+        obj->target = 0;
+        obj->itemCount[obj->itemList] = build_menu_list(obj->items, 3, 0);
         REEL_FIX_COUNTS(obj, oldCount);
-        obj_load_record(obj->sprite30, 0, 0, NULL, 0);
+        obj_load_record(obj->cursor, 0, 0, NULL, 0);
         reel_show_marker(obj);
         set_slot_value(0x67, -1);
-        obj->redraw152 = 1;
-        obj->redraw153 = 1;
-        obj->mode198 = 1;
-        obj->timer19B = 0;
+        obj->redraw = 1;
+        obj->redrawStep = 1;
+        obj->reelMode = 1;
+        obj->reelTimer = 0;
         goto end;
     }
 
     /* the icon sprite of place 1 is set up again once the redraw is done */
-    if (obj->rebuild197 != 0 && (done = obj->redraw152) == 0)
+    if (obj->rebuildItem != 0 && (done = obj->redraw) == 0)
     {
-        setup_obj_10bc(obj->icon40, 7, gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].sprite, 1, -1,
+        setup_obj_10bc(obj->item, 7, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite, 1, -1,
                        -1, -1, -1);
-        obj_load_record(obj->icon40, gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].record, -1,
-                        NULL, done);
-        sprite_update_cd0(obj->icon40);
-        obj->rebuild197 = done;
+        obj_load_record(obj->item, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].record, -1, NULL,
+                        done);
+        sprite_update_cd0(obj->item);
+        obj->rebuildItem = done;
         goto end;
     }
 
-    if (obj->symbol18B[obj->place194] & 0x80)
+    if (obj->itemPick[obj->itemList] & 0x80)
     {
         /* an entry is chosen: R and L pick the target, A uses it, B takes the choice back */
-        if ((obj->keys180->pressed & 0x20) && obj->mark196 != 0xFD)
+        if ((obj->keySettings->pressed & 0x20) && obj->target != 0xFD)
         {
-            if (obj->mark196 == 1)
+            if (obj->target == 1)
                 goto end;
-            obj->mark196 = 1;
+            obj->target = 1;
             set_slot_value(0x5F, -1);
-            obj->sprite30->x = icons.image[obj->mark196];
-            obj->sprite30->y = 0x5D;
+            obj->cursor->x = icons.image[obj->target];
+            obj->cursor->y = 0x5D;
             goto end;
         }
-        if ((obj->keys180->pressed & 0x10) && obj->mark196 != 0xFD)
+        if ((obj->keySettings->pressed & 0x10) && obj->target != 0xFD)
         {
-            if (obj->mark196 == 0)
+            if (obj->target == 0)
                 goto end;
-            obj->mark196 = 0;
+            obj->target = 0;
             set_slot_value(0x5F, -1);
-            obj->sprite30->x = icons.image[obj->mark196];
-            obj->sprite30->y = 0x5D;
+            obj->cursor->x = icons.image[obj->target];
+            obj->cursor->y = 0x5D;
             goto end;
         }
-        pressed = obj->keys180->pressed & 1;
+        pressed = obj->keySettings->pressed & 1;
         if (pressed)
         {
             u16 stats[6] = {
-                gParty->bros[obj->mark196].maxHpBase,  gParty->bros[obj->mark196].speedBase,
-                gParty->bros[obj->mark196].stacheBase, gParty->bros[obj->mark196].maxBpBase,
-                gParty->bros[obj->mark196].powBase,    gParty->bros[obj->mark196].defBase,
+                gParty->bros[obj->target].maxHpBase,  gParty->bros[obj->target].speedBase,
+                gParty->bros[obj->target].stacheBase, gParty->bros[obj->target].maxBpBase,
+                gParty->bros[obj->target].powBase,    gParty->bros[obj->target].defBase,
             };
 
             result = 0;
-            if (gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].kind == 0xA)
+            if (gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].kind == 0xA)
             {
                 /* the reel: stop at a stat that is not maxed out yet */
-                if (!parent->flags208.bits.sameArea && parent->flags208.bits.side == obj->mark196)
+                if (!room->together && room->leader == obj->target)
                 {
-                    obj->pick199 = 0xFF;
+                    obj->reelStat = 0xFF;
                 }
                 else
                 {
@@ -608,47 +602,47 @@ u8 menu_reel_state1(struct WindowObj *obj)
 
                     for (tries = 0; tries < 6; tries++)
                     {
-                        if (stats[obj->pick199] <= 0x3E6)
+                        if (stats[obj->reelStat] <= 0x3E6)
                         {
-                            obj->mode198 = 1;
+                            obj->reelMode = 1;
                             break;
                         }
-                        if (++obj->pick199 == 6)
-                            obj->pick199 = 0;
+                        if (++obj->reelStat == 6)
+                            obj->reelStat = 0;
                     }
                     if (tries == 6)
-                        obj->pick199 = 0xFF;
+                        obj->reelStat = 0xFF;
                 }
-                if (obj->pick199 == 0xFF)
+                if (obj->reelStat == 0xFF)
                 {
                     set_slot_value(0x50, -1);
                     goto end;
                 }
                 set_slot_value(0x67, -1);
-                obj_release_slots(obj->sprite30);
-                obj->mode198 = 2;
-                obj->timer19B = 0;
+                obj_release_slots(obj->cursor);
+                obj->reelMode = 2;
+                obj->reelTimer = 0;
                 goto end;
             }
 
-            obj->pick199 = 0xFF;
-            if (!parent->flags208.bits.sameArea)
+            obj->reelStat = 0xFF;
+            if (!room->together)
             {
-                if ((s8)parent->flags208.bits.side == obj->mark196 &&
-                    (u8)text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], obj->mark196,
-                                      obj->pick199) == 1)
+                if ((s8)room->leader == obj->target &&
+                    (u8)text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                      obj->reelStat) == 1)
                     result = 1;
             }
             else
             {
-                if ((u8)(obj->list8C[obj->symbol18B[obj->place194] & 0x7F] - 4) <= 3)
+                if ((u8)(obj->items[obj->itemPick[obj->itemList] & 0x7F] - 4) <= 3)
                 {
-                    if ((u8)text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], obj->mark196,
-                                          obj->pick199) == 1)
+                    if ((u8)text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                          obj->reelStat) == 1)
                         result = 1;
                 }
-                else if ((u8)text_slot_set(obj->list8C[obj->symbol18B[obj->place194] & 0x7F], obj->mark196,
-                                           obj->pick199) == 1)
+                else if ((u8)text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target,
+                                           obj->reelStat) == 1)
                 {
                     result = 1;
                 }
@@ -661,177 +655,177 @@ u8 menu_reel_state1(struct WindowObj *obj)
 
             /* the entry was used: collect the entries again */
             {
-                u8 oldCount = obj->count191[obj->place194];
+                u8 oldCount = obj->itemCount[obj->itemList];
 
-                obj->mark196 = 0;
-                obj->count191[obj->place194] = build_menu_list(obj->list8C, 3, 0);
+                obj->target = 0;
+                obj->itemCount[obj->itemList] = build_menu_list(obj->items, 3, 0);
                 REEL_FIX_COUNTS(obj, oldCount);
             }
-            obj_load_record(obj->sprite30, 0, 0, NULL, 0);
+            obj_load_record(obj->cursor, 0, 0, NULL, 0);
             reel_place_marker(obj);
             set_slot_value(0x67, -1);
-            obj->redraw152 = 1;
-            obj->redraw153 = 1;
+            obj->redraw = 1;
+            obj->redrawStep = 1;
             goto end;
         }
-        if (!(obj->keys180->pressed & 2))
+        if (!(obj->keySettings->pressed & 2))
             goto end;
-        obj->symbol18B[obj->place194] &= 0x7F;
-        obj->mark196 = pressed;
+        obj->itemPick[obj->itemList] &= 0x7F;
+        obj->target = pressed;
         set_slot_value(0x61, -1);
-        obj_load_record(obj->sprite30, 0, 0, NULL, pressed);
+        obj_load_record(obj->cursor, 0, 0, NULL, pressed);
         PLACE_MARKER(obj);
-        obj->redraw152 = 1;
-        obj->redraw153 = 1;
+        obj->redraw = 1;
+        obj->redrawStep = 1;
         goto end;
     }
 
     /* up: the previous entry of the place */
-    if ((obj->keys180->fired & 0x40) && (count = obj->count191[obj->place194]) != 0)
+    if ((obj->keySettings->fired & 0x40) && (count = obj->itemCount[obj->itemList]) != 0)
     {
         u16 oldSprite;
         u8 place;
 
-        if (obj->place194 == 1)
-            oldSprite = gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].sprite;
-        if (obj->symbol18B[obj->place194] == 0)
-            obj->symbol18B[obj->place194] = count - 1;
+        if (obj->itemList == 1)
+            oldSprite = gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite;
+        if (obj->itemPick[obj->itemList] == 0)
+            obj->itemPick[obj->itemList] = count - 1;
         else
-            obj->symbol18B[obj->place194] = obj->symbol18B[obj->place194] - 1;
-        place = obj->place194;
-        if (obj->count191[place] <= 6 && obj->symbol18B[place] == obj->count191[place] - 1)
-            obj->row18E[place] = obj->symbol18B[place];
-        else if (obj->row18E[obj->place194] != 0)
-            obj->row18E[obj->place194]--;
+            obj->itemPick[obj->itemList] = obj->itemPick[obj->itemList] - 1;
+        place = obj->itemList;
+        if (obj->itemCount[place] <= 6 && obj->itemPick[place] == obj->itemCount[place] - 1)
+            obj->itemRow[place] = obj->itemPick[place];
+        else if (obj->itemRow[obj->itemList] != 0)
+            obj->itemRow[obj->itemList]--;
         REEL_ENTRY_CHANGED(obj, oldSprite);
         goto end;
     }
 
     /* down: the next entry of the place */
-    if ((obj->keys180->fired & 0x80) && obj->count191[obj->place194] != 0)
+    if ((obj->keySettings->fired & 0x80) && obj->itemCount[obj->itemList] != 0)
     {
         u16 oldSprite;
         u8 place;
 
-        if (obj->place194 == 1)
-            oldSprite = gSymbolTable[obj->kindA6[obj->symbol18B[obj->place194]]].sprite;
-        if (obj->symbol18B[obj->place194] == obj->count191[obj->place194] - 1)
-            obj->symbol18B[obj->place194] = 0;
+        if (obj->itemList == 1)
+            oldSprite = gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite;
+        if (obj->itemPick[obj->itemList] == obj->itemCount[obj->itemList] - 1)
+            obj->itemPick[obj->itemList] = 0;
         else
-            obj->symbol18B[obj->place194]++;
-        place = obj->place194;
-        if (obj->count191[place] <= 6 && obj->symbol18B[place] == 0)
-            obj->row18E[place] = 0;
-        else if (obj->row18E[obj->place194] != 5)
-            obj->row18E[obj->place194]++;
+            obj->itemPick[obj->itemList]++;
+        place = obj->itemList;
+        if (obj->itemCount[place] <= 6 && obj->itemPick[place] == 0)
+            obj->itemRow[place] = 0;
+        else if (obj->itemRow[obj->itemList] != 5)
+            obj->itemRow[obj->itemList]++;
         REEL_ENTRY_CHANGED(obj, oldSprite);
         goto end;
     }
 
     /* A on place 0: choose the entry and find out whom it can be used on */
-    if ((obj->keys180->pressed & 1) && (aPlace = obj->place194) == 0)
+    if ((obj->keySettings->pressed & 1) && (aPlace = obj->itemList) == 0)
     {
         u32 savedHp = 0;
         u32 side;
 
-        if (!parent->flags208.bits.sameArea)
+        if (!room->together)
         {
-            savedHp = gParty->bros[(side = parent->flags208.bits.side) ^ 1].hp;
+            savedHp = gParty->bros[(side = room->leader) ^ 1].hp;
             gParty->bros[side ^ 1].hp = aPlace;
         }
-        obj->mark196 = text_slot_status(obj->list8C[obj->symbol18B[obj->place194]]);
-        if (!(gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].flags4 & 1))
-            obj->mark196 |= 0xFF;
-        if (gParty->bros[(side = parent->flags208.bits.side) ^ 1].hp == 0)
+        obj->target = text_slot_status(obj->items[obj->itemPick[obj->itemList]]);
+        if (!(gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]].flags4 & 1))
+            obj->target |= 0xFF;
+        if (gParty->bros[(side = room->leader) ^ 1].hp == 0)
             gParty->bros[side ^ 1].hp = savedHp;
-        if (obj->mark196 == 0xFF)
+        if (obj->target == 0xFF)
         {
             set_slot_value(0x50, -1);
             goto end;
         }
-        if (obj->mark196 == 0xFD)
+        if (obj->target == 0xFD)
         {
-            if (!parent->flags208.bits.sameArea)
+            if (!room->together)
             {
-                obj->mark196 = parent->flags208.bits.side;
-                obj->sprite30->x = icons.image[obj->mark196];
-                obj->sprite30->y = 0x5D;
+                obj->target = room->leader;
+                obj->cursor->x = icons.image[obj->target];
+                obj->cursor->y = 0x5D;
             }
             else
             {
-                obj->sprite30->x = 0x66;
-                obj->sprite30->y = 0x35;
-                obj_load_record(obj->sprite30, 5, 0, NULL, aPlace);
+                obj->cursor->x = 0x66;
+                obj->cursor->y = 0x35;
+                obj_load_record(obj->cursor, 5, 0, NULL, aPlace);
             }
-            obj->symbol18B[obj->place194] |= 0x80;
+            obj->itemPick[obj->itemList] |= 0x80;
             set_slot_value(0x60, -1);
-            obj->redraw152 = 1;
-            obj->redraw153 = 1;
+            obj->redraw = 1;
+            obj->redrawStep = 1;
             goto end;
         }
-        obj->symbol18B[obj->place194] |= 0x80;
+        obj->itemPick[obj->itemList] |= 0x80;
         set_slot_value(0x60, -1);
-        obj->redraw152 = 1;
-        obj->redraw153 = 1;
-        obj->mode198 = aPlace;
-        obj->sprite30->x = icons.image[obj->mark196];
-        obj->sprite30->y = 0x5D;
+        obj->redraw = 1;
+        obj->redrawStep = 1;
+        obj->reelMode = aPlace;
+        obj->cursor->x = icons.image[obj->target];
+        obj->cursor->y = 0x5D;
         goto end;
     }
 
     /* B: close the menu */
-    if (obj->keys180->pressed & 2)
+    if (obj->keySettings->pressed & 2)
     {
-        display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-        obj->sub156 = 1;
-        if (obj->place194 == 1)
-            obj_release_slots(obj->icon40);
-        obj->state14F = 6;
-        obj->blend17E = 0x3E40;
-        obj->byte154 = 1;
+        display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        obj->busy = 1;
+        if (obj->itemList == 1)
+            obj_release_slots(obj->item);
+        obj->page = PAUSE_SLIDE_ITEMS;
+        obj->dispcnt = 0x3E40;
+        obj->transActive = 1;
         set_slot_value(0x61, -1);
-        obj->slide88->state = 3;
-        obj->slide88->layers[0].tile = obj->h1C8[1];
-        obj->slide88->layers[0].on = 1;
-        obj->slide88->layers[0].y = 0xFF80;
-        obj->slide88->layers[0].dy = 0x10;
-        obj->slide88->layers[0].x = 0xFFB0;
-        obj->slide88->layers[0].dx = 0xF8;
-        obj->slide88->layers[0].unkD = 1;
-        obj->slide88->layers[1].tile = 0;
-        obj->slide88->layers[1].on = 1;
-        obj->slide88->layers[1].x = 0x50;
-        obj->slide88->layers[1].dx = 6;
-        obj->slide88->layers[1].y = 0;
-        obj->slide88->layers[1].dy = 0;
-        obj->slide88->layers[1].unkD = 1;
-        obj->redraw152 = 2;
-        obj->unk164 = 1;
-        obj->unk167 = 0;
-        obj->mode198 = 0;
+        obj->layers->state = 3;
+        obj->layers[1].charBase = obj->bgBase[1];
+        obj->layers[1].state = 1;
+        obj->layers[1].end = -0x80;
+        obj->layers[1].stepBack = 0x10;
+        obj->layers[1].target = -0x50;
+        obj->layers[1].step = -0x8;
+        obj->layers[1].on = 1;
+        obj->layers[2].charBase = 0;
+        obj->layers[2].state = 1;
+        obj->layers[2].target = 0x50;
+        obj->layers[2].step = 6;
+        obj->layers[2].end = 0;
+        obj->layers[2].stepBack = 0;
+        obj->layers[2].on = 1;
+        obj->redraw = 2;
+        obj->slideSpeed = 1;
+        obj->slidePhase = 0;
+        obj->reelMode = 0;
         return 2;
     }
 
     /* L and R: the previous or next place */
-    if ((obj->keys180->pressed & 0x200))
+    if ((obj->keySettings->pressed & 0x200))
     {
-        if (obj->place194 == 1)
-            obj_release_slots(obj->icon40);
-        if (obj->place194 == 0)
-            obj->place194 = 2;
+        if (obj->itemList == 1)
+            obj_release_slots(obj->item);
+        if (obj->itemList == 0)
+            obj->itemList = 2;
         else
-            obj->place194--;
+            obj->itemList--;
         REEL_PLACE_CHANGED(obj);
         goto end;
     }
-    if (obj->keys180->pressed & 0x100)
+    if (obj->keySettings->pressed & 0x100)
     {
-        if (obj->place194 == 1)
-            obj_release_slots(obj->icon40);
-        if (obj->place194 == 2)
-            obj->place194 = 0;
+        if (obj->itemList == 1)
+            obj_release_slots(obj->item);
+        if (obj->itemList == 2)
+            obj->itemList = 0;
         else
-            obj->place194++;
+            obj->itemList++;
         REEL_PLACE_CHANGED(obj);
     }
 end:
@@ -840,43 +834,43 @@ end:
 
 /* One frame of the character menu cursor. Mode 0 browses the categories and their cells, mode 1
  * flips the page side once the page sprite is idle, mode 2 opens the menu. */
-u8 char_menu_cursor_step(struct WindowObj *obj)
+u8 char_menu_cursor_step(struct PauseMenu *obj)
 {
-    struct MenuParent *parent;
+    struct Room *room;
     u8 *tables[3];
     u8 mode;
 
-    parent = (void *)obj->task.parent;
-    mode = obj->mode1A0;
+    room = (struct Room *)obj->task.parent;
+    mode = obj->gearState;
     if (mode != 0)
     {
         if (mode == 2)
         {
-            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-            obj->sub156 = 1;
-            obj->state14F = 8;
-            obj->blend17E = 0x3E40;
+            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->busy = 1;
+            obj->page = PAUSE_SLIDE_GEAR;
+            obj->dispcnt = 0x3E40;
             *(u16 *)0x02000040 = 0xF0; /* WIN0H shadow */
             REG_BUF_WININ = 0x19; /* WININ shadow */
             REG_BUF_WINOUT = 0x1F; /* WINOUT shadow */
-            obj->byte154 = 1;
+            obj->transActive = 1;
             set_slot_value(0x61, -1);
-            obj->slide88->state = 3;
-            obj->slide88->layers[0].tile = obj->h1C8[1];
-            obj->slide88->layers[0].on = 1;
-            obj->slide88->layers[0].y = 0xFF78;
-            obj->slide88->layers[0].dy = 0x10;
-            obj->slide88->layers[0].x = 0xFF60;
-            obj->slide88->layers[0].dx = 0xEC;
-            obj->slide88->layers[0].unkD = 1;
-            obj->slide88->layers[1].tile = 0;
-            obj->slide88->layers[1].on = 1;
-            obj->slide88->layers[1].x = 0x50;
-            obj->slide88->layers[1].dx = 8;
-            obj->slide88->layers[1].y = 0;
-            obj->slide88->layers[1].dy = 0;
-            obj->slide88->layers[1].unkD = 1;
-            obj->redraw152 = mode;
+            obj->layers->state = 3;
+            obj->layers[1].charBase = obj->bgBase[1];
+            obj->layers[1].state = 1;
+            obj->layers[1].end = -0x88;
+            obj->layers[1].stepBack = 0x10;
+            obj->layers[1].target = -0xA0;
+            obj->layers[1].step = -0x14;
+            obj->layers[1].on = 1;
+            obj->layers[2].charBase = 0;
+            obj->layers[2].state = 1;
+            obj->layers[2].target = 0x50;
+            obj->layers[2].step = 8;
+            obj->layers[2].end = 0;
+            obj->layers[2].stepBack = 0;
+            obj->layers[2].on = 1;
+            obj->redraw = mode;
             set_irq_callback(2, NULL);
             {
                 vu16 *dma = (vu16 *)0x040000B0;
@@ -884,54 +878,54 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 dma[5] &= 0x7FFF;
                 dma[5];
             }
-            obj->unk164 = 1;
-            obj->unk167 = 0;
-            obj->mode1A0 = 0;
+            obj->slideSpeed = 1;
+            obj->slidePhase = 0;
+            obj->gearState = 0;
         }
         else
         {
-            struct Sprite *page = obj->page3C;
+            struct Sprite *page = obj->bro;
             if (page->flags.bits.animDone || (page->frame == 0 && page->animSpeed < 0))
             {
-                obj->mode1A0 = 0;
-                obj->side19F ^= 1;
-                obj_load_record(obj->page3C, obj->side19F + 1, -1, NULL, 0);
-                sprite_update_cd0(obj->page3C);
-                gBg2CntShadow = ((obj->h1C8[obj->side19F + 3] >> 11) << 8) | 2;
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
+                obj->gearState = 0;
+                obj->gearBro ^= 1;
+                obj_load_record(obj->bro, obj->gearBro + 1, -1, NULL, 0);
+                sprite_update_cd0(obj->bro);
+                gBg2CntShadow = ((obj->bgBase[obj->gearBro + 3] >> 11) << 8) | 2;
+                obj->redraw = 1;
+                obj->redrawStep = 1;
             }
         }
     }
     else
     {
-        u8 entered = obj->sel19E & 0x80;
+        u8 entered = obj->gearList & 0x80;
 
         if (entered)
         {
-            if (obj->keys180->pressed & 1)
+            if (obj->keySettings->pressed & 1)
             {
                 u8 cat;
-                tables[0] = obj->textDE;
-                tables[1] = obj->text10C;
-                tables[2] = obj->text138;
-                if (!parent->flags208.bits.sameArea && (s8)parent->flags208.bits.side != obj->side19F)
+                tables[0] = obj->gear;
+                tables[1] = obj->gearC;
+                tables[2] = obj->gear8;
+                if (!room->together && (s8)room->leader != obj->gearBro)
                 {
                     set_slot_value(0x50, -1);
                 }
-                else if (cat = obj->sel19E & 0x7F,
-                         char_menu_cell(cat, tables[cat][obj->row1A4], obj->side19F, 1))
+                else if (cat = obj->gearList & 0x7F,
+                         char_menu_cell(cat, tables[cat][obj->gearCursor], obj->gearBro, 1))
                 {
-                    obj->b1A6 = 1;
-                    obj->anim1B0[0] = 0x64;
-                    obj->anim1B0[1] = obj->column1A5 * 11 + 0x18;
-                    obj->anim1B0[4] = 0x64;
-                    obj->anim1B0[5] = 8;
-                    obj->anim1B0[2] = 0x50;
-                    obj->anim1B0[3] = DIV(obj->anim1B0[1] + obj->anim1B0[5], 2);
-                    init_anim_record(obj->buf2C, obj->anim1B0, 3, 0x1000);
-                    obj->path1A8 = 0x6400;
-                    obj->path1AC = (obj->column1A5 * 11 + 0x18) << 8;
+                    obj->gearSwap = 1;
+                    obj->iconPath[0][0] = 0x64;
+                    obj->iconPath[0][1] = obj->gearScroll * 11 + 0x18;
+                    obj->iconPath[2][0] = 0x64;
+                    obj->iconPath[2][1] = 8;
+                    obj->iconPath[1][0] = 0x50;
+                    obj->iconPath[1][1] = DIV(obj->iconPath[0][1] + obj->iconPath[2][1], 2);
+                    init_anim_record(obj->spline, obj->iconPath[0], 3, 0x1000);
+                    obj->iconX = 0x6400;
+                    obj->iconY = (obj->gearScroll * 11 + 0x18) << 8;
                     set_slot_value(0x60, -1);
                 }
                 else
@@ -939,140 +933,140 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(0x50, -1);
                 }
             }
-            else if ((obj->keys180->pressed & 2))
+            else if ((obj->keySettings->pressed & 2))
             {
-                obj->sel19E = obj->sel19E & 0x7F;
-                gBg1CntShadow = ((obj->h1C8[6] >> 11) << 8) | 2;
+                obj->gearList = obj->gearList & 0x7F;
+                gBg1CntShadow = ((obj->bgBase[6] >> 11) << 8) | 2;
                 place_category(obj);
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
+                obj->redraw = 1;
+                obj->redrawStep = 1;
                 set_slot_value(0x61, -1);
             }
-            else if (obj->keys180->fired & 0x40)
+            else if (obj->keySettings->fired & 0x40)
             {
-                u8 row = obj->row1A4;
+                u8 row = obj->gearCursor;
                 u8 count;
-                if (row == obj->counts1A1[obj->sel19E & 0x7F] - 1)
-                    obj->row1A4 = 0;
+                if (row == obj->gearCount[obj->gearList & 0x7F] - 1)
+                    obj->gearCursor = 0;
                 else
-                    obj->row1A4 = row + 1;
-                count = obj->counts1A1[obj->sel19E & 0x7F];
-                if (count <= 6 && obj->row1A4 == 0)
-                    obj->column1A5 = count - 1;
-                else if (obj->column1A5 != 0)
-                    obj->column1A5--;
+                    obj->gearCursor = row + 1;
+                count = obj->gearCount[obj->gearList & 0x7F];
+                if (count <= 6 && obj->gearCursor == 0)
+                    obj->gearScroll = count - 1;
+                else if (obj->gearScroll != 0)
+                    obj->gearScroll--;
                 set_slot_value(0x5F, -1);
-                obj->sprite30->y = obj->column1A5 * 11 + 0x1C;
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
+                obj->cursor->y = obj->gearScroll * 11 + 0x1C;
+                obj->redraw = 1;
+                obj->redrawStep = 1;
             }
-            else if (obj->keys180->fired & 0x80)
+            else if (obj->keySettings->fired & 0x80)
             {
-                if (obj->row1A4 == 0)
-                    obj->row1A4 = obj->counts1A1[obj->sel19E & 0x7F] - 1;
+                if (obj->gearCursor == 0)
+                    obj->gearCursor = obj->gearCount[obj->gearList & 0x7F] - 1;
                 else
-                    obj->row1A4--;
-                if (obj->counts1A1[obj->sel19E & 0x7F] <= 6 &&
-                    obj->row1A4 == obj->counts1A1[obj->sel19E & 0x7F] - 1)
-                    obj->column1A5 = 0;
-                else if (obj->column1A5 != 5)
-                    obj->column1A5++;
+                    obj->gearCursor--;
+                if (obj->gearCount[obj->gearList & 0x7F] <= 6 &&
+                    obj->gearCursor == obj->gearCount[obj->gearList & 0x7F] - 1)
+                    obj->gearScroll = 0;
+                else if (obj->gearScroll != 5)
+                    obj->gearScroll++;
                 set_slot_value(0x5F, -1);
-                obj->sprite30->y = obj->column1A5 * 11 + 0x1C;
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
+                obj->cursor->y = obj->gearScroll * 11 + 0x1C;
+                obj->redraw = 1;
+                obj->redrawStep = 1;
             }
         }
         else
         {
-            if (obj->keys180->pressed & 1)
+            if (obj->keySettings->pressed & 1)
             {
-                obj->row1A4 = obj->counts1A1[obj->sel19E] - 1;
-                obj->column1A5 = 0;
-                obj->sel19E |= 0x80;
-                obj->sprite30->y = obj->column1A5 * 11 + 0x1C;
-                gBg1CntShadow = ((obj->h1C8[5] >> 11) << 8) | 2;
-                obj->redraw152 = 1;
-                obj->redraw153 = 1;
+                obj->gearCursor = obj->gearCount[obj->gearList] - 1;
+                obj->gearScroll = 0;
+                obj->gearList |= 0x80;
+                obj->cursor->y = obj->gearScroll * 11 + 0x1C;
+                gBg1CntShadow = ((obj->bgBase[5] >> 11) << 8) | 2;
+                obj->redraw = 1;
+                obj->redrawStep = 1;
                 set_slot_value(0x5F, -1);
             }
-            else if (obj->keys180->pressed & 2)
+            else if (obj->keySettings->pressed & 2)
             {
-                obj->mode1A0 = 2;
-                obj_release_slots(obj->page3C);
+                obj->gearState = 2;
+                obj_release_slots(obj->bro);
             }
             else
             {
-                if ((obj->keys180->fired & 0x40))
+                if ((obj->keySettings->fired & 0x40))
                 {
-                    u8 before = obj->sel19E;
+                    u8 before = obj->gearList;
                     if (menu_flag(0x220))
                     {
                         if (menu_flag(0x222))
                         {
-                            if (obj->sel19E == 0)
+                            if (obj->gearList == 0)
                             {
-                                obj->sel19E = 2;
+                                obj->gearList = 2;
                                 goto back_done;
                             }
                         }
-                        else if (obj->sel19E == 0)
+                        else if (obj->gearList == 0)
                         {
-                            obj->sel19E = 1;
+                            obj->gearList = 1;
                             goto back_done;
                         }
-                        obj->sel19E--;
+                        obj->gearList--;
                     }
                 back_done:
-                    if (before != obj->sel19E)
+                    if (before != obj->gearList)
                     {
                         set_slot_value(0x5F, -1);
-                        obj->redraw152 = 1;
-                        obj->redraw153 = 1;
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
                         place_category(obj);
                     }
                 }
-                else if (obj->keys180->fired & 0x80)
+                else if (obj->keySettings->fired & 0x80)
                 {
-                    u8 before = obj->sel19E;
+                    u8 before = obj->gearList;
                     if (menu_flag(0x220))
                     {
-                        if (menu_flag(0x222) && obj->sel19E == 2)
+                        if (menu_flag(0x222) && obj->gearList == 2)
                         {
-                            obj->sel19E = 0;
-                            obj->redraw152 = 1;
-                            obj->redraw153 = 1;
+                            obj->gearList = 0;
+                            obj->redraw = 1;
+                            obj->redrawStep = 1;
                         }
-                        else if (!menu_flag(0x222) && obj->sel19E == 1)
+                        else if (!menu_flag(0x222) && obj->gearList == 1)
                         {
-                            obj->sel19E = 0;
-                            obj->redraw152 = 1;
-                            obj->redraw153 = 1;
+                            obj->gearList = 0;
+                            obj->redraw = 1;
+                            obj->redrawStep = 1;
                         }
                         else
                         {
-                            obj->sel19E++;
-                            obj->redraw152 = 1;
-                            obj->redraw153 = 1;
+                            obj->gearList++;
+                            obj->redraw = 1;
+                            obj->redrawStep = 1;
                         }
                     }
-                    if (before != obj->sel19E)
+                    if (before != obj->gearList)
                     {
                         set_slot_value(0x5F, -1);
-                        obj->redraw152 = 1;
-                        obj->redraw153 = 1;
+                        obj->redraw = 1;
+                        obj->redrawStep = 1;
                         place_category(obj);
                     }
                 }
             }
         }
-        if (obj->keys180->pressed & 0x300)
+        if (obj->keySettings->pressed & 0x300)
         {
-            if (obj->side19F == 1)
+            if (obj->gearBro == 1)
             {
-                if (!(parent->flags208.bits.sameArea || parent->flags208.bits.bit6))
+                if (!(room->together || room->switching))
                 {
-                    if (!parent->flags208.bits.side)
+                    if (!ROOM_LUIGI_LEADS(room))
                         set_slot_value(6, -1);
                     else
                         set_slot_value(0x15, -1);
@@ -1081,17 +1075,17 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 {
                     set_slot_value(6, -1);
                 }
-                obj->mode1A0 = 1;
-                obj_load_record(obj->page3C, 0, 5, NULL, 0);
-                sprite_update_cd0(obj->page3C);
-                obj->page3C->animSpeed = 0xF0;
-                obj->page3C->flags.bits.mode = 1;
+                obj->gearState = 1;
+                obj_load_record(obj->bro, 0, 5, NULL, 0);
+                sprite_update_cd0(obj->bro);
+                obj->bro->animSpeed = 0xF0;
+                obj->bro->flags.bits.mode = 1;
             }
-            if ((obj->keys180->pressed & 0x300) && obj->side19F == 0)
+            if ((obj->keySettings->pressed & 0x300) && obj->gearBro == 0)
             {
-                if (!(parent->flags208.bits.sameArea || parent->flags208.bits.bit6))
+                if (!(room->together || room->switching))
                 {
-                    if (!parent->flags208.bits.side)
+                    if (!ROOM_LUIGI_LEADS(room))
                         set_slot_value(3, -1);
                     else
                         set_slot_value(0x19, -1);
@@ -1100,100 +1094,93 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 {
                     set_slot_value(0x19, -1);
                 }
-                obj->mode1A0 = 1;
-                obj_load_record(obj->page3C, 0, 0, NULL, 0);
-                sprite_update_cd0(obj->page3C);
-                obj->page3C->animSpeed = 0x10;
-                obj->page3C->flags.bits.mode = 1;
+                obj->gearState = 1;
+                obj_load_record(obj->bro, 0, 0, NULL, 0);
+                sprite_update_cd0(obj->bro);
+                obj->bro->animSpeed = 0x10;
+                obj->bro->flags.bits.mode = 1;
             }
         }
     }
     return 0;
 }
 
-/* The object's second group of sprite slot lists (at +0x68: two words, then five lists). */
-struct SlotGroup
+u32 obj_sprite_state_step(struct PauseMenu *obj)
 {
-    u8 filler0[8];
-    void *lists[5];
-};
-
-u32 obj_sprite_state_step(struct WindowObj *obj)
-{
-    struct MenuParent *party;
-    struct WindowSlide *volatile *slide;
+    struct Room *room;
+    struct BgLayer *volatile *layers;
     struct Sprite *sprite;
     vu16 *dma;
 
-    party = (void *)obj->task.parent;
-    if (obj->b1BD != 0)
+    room = (struct Room *)obj->task.parent;
+    if (obj->statusState != 0)
     {
-        if (obj->b1BD == 2)
+        if (obj->statusState == 2)
         {
-            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-            obj->sub156 = 1;
-            obj->state14F = 10;
-            obj->blend17E = 0x3E40;
+            display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            obj->busy = 1;
+            obj->page = PAUSE_SLIDE_STATUS;
+            obj->dispcnt = 0x3E40;
             *(vu16 *)0x02000040 = 0xF0;
             *(vu16 *)0x02000048 = 0x19;
             *(vu16 *)0x0200004A = 0x1F;
-            obj->byte154 = 1;
+            obj->transActive = 1;
             set_slot_value(0x61, -1);
-            slide = &obj->slide88;
-            (*slide)->state = 3;
-            (*slide)->layers[0].tile = obj->h1C8[1];
-            (*slide)->layers[0].on = 1;
-            (*slide)->layers[0].y = 0xFF88;
-            (*slide)->layers[0].dy = 0xF;
-            (*slide)->layers[0].x = 0xFF60;
-            (*slide)->layers[0].dx = 0xF0;
-            (*slide)->layers[0].unkD = 1;
-            (*slide)->layers[1].tile = 0;
-            (*slide)->layers[1].on = 1;
-            (*slide)->layers[1].x = 0xFF60;
-            (*slide)->layers[1].dx = 0xF0;
-            (*slide)->layers[1].y = 0;
-            (*slide)->layers[1].dy = 0;
-            (*slide)->layers[1].unkD = 1;
-            obj->redraw152 = 2;
+            layers = &obj->layers;
+            (*layers)->state = 3;
+            (*layers)[1].charBase = obj->bgBase[1];
+            (*layers)[1].state = 1;
+            (*layers)[1].end = -0x78;
+            (*layers)[1].stepBack = 0xF;
+            (*layers)[1].target = -0xA0;
+            (*layers)[1].step = -0x10;
+            (*layers)[1].on = 1;
+            (*layers)[2].charBase = 0;
+            (*layers)[2].state = 1;
+            (*layers)[2].target = -0xA0;
+            (*layers)[2].step = -0x10;
+            (*layers)[2].end = 0;
+            (*layers)[2].stepBack = 0;
+            (*layers)[2].on = 1;
+            obj->redraw = 2;
             set_irq_callback(2, NULL);
             dma = (vu16 *)0x040000B0;
             dma[5] &= 0xC5FF;
             dma[5] &= 0x7FFF;
             dma[5];
-            obj->unk164 = 1;
-            obj->unk167 = 0;
-            obj->b1BD = 0;
+            obj->slideSpeed = 1;
+            obj->slidePhase = 0;
+            obj->statusState = 0;
         }
         else
         {
-            sprite = obj->page3C;
+            sprite = obj->bro;
             if (sprite->flags.bits.animDone || (sprite->frame == 0 && sprite->animSpeed < 0))
             {
-                obj->b1BD = 0;
-                obj->b1BC ^= 1;
-                obj_load_record(obj->page3C, obj->b1BC + 1, -1, NULL, 0);
-                sprite_update_cd0(obj->page3C);
-                *(vu16 *)0x0200000C = ((obj->h1C8[obj->b1BC * 2 + 4] >> 11) << 8) | 2;
-                *(vu16 *)0x0200000A = ((obj->h1C8[obj->b1BC * 2 + 3] >> 11) << 8) | 2;
-                obj->redraw152 = 1;
+                obj->statusState = 0;
+                obj->statusBro ^= 1;
+                obj_load_record(obj->bro, obj->statusBro + 1, -1, NULL, 0);
+                sprite_update_cd0(obj->bro);
+                *(vu16 *)0x0200000C = ((obj->bgBase[obj->statusBro * 2 + 4] >> 11) << 8) | 2;
+                *(vu16 *)0x0200000A = ((obj->bgBase[obj->statusBro * 2 + 3] >> 11) << 8) | 2;
+                obj->redraw = 1;
             }
         }
     }
     else
     {
-        if (obj->keys180->pressed & 2)
+        if (obj->keySettings->pressed & 2)
         {
-            obj->b1BD = 2;
-            obj_release_slots(obj->page3C);
+            obj->statusState = 2;
+            obj_release_slots(obj->bro);
         }
-        if (obj->keys180->pressed & 0x300)
+        if (obj->keySettings->pressed & 0x300)
         {
-            if (obj->b1BC == 0)
+            if (obj->statusBro == 0)
             {
-                if ((party->flags208.byte & 0x50) == 0)
+                if (!room->together && !room->switching)
                 {
-                    if (!party->flags208.bits.side)
+                    if (!ROOM_LUIGI_LEADS(room))
                         set_slot_value(3, -1);
                     else
                         set_slot_value(0x19, -1);
@@ -1202,17 +1189,17 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
                 {
                     set_slot_value(0x19, -1);
                 }
-                obj->b1BD = 1;
-                obj_load_record(obj->page3C, 0, 0, NULL, 0);
-                sprite_update_cd0(obj->page3C);
-                obj->page3C->animSpeed = 0x10;
-                obj->page3C->flags.bits.mode = 1;
+                obj->statusState = 1;
+                obj_load_record(obj->bro, 0, 0, NULL, 0);
+                sprite_update_cd0(obj->bro);
+                obj->bro->animSpeed = 0x10;
+                obj->bro->flags.bits.mode = 1;
             }
-            if ((obj->keys180->pressed & 0x300) && obj->b1BC == 1)
+            if ((obj->keySettings->pressed & 0x300) && obj->statusBro == 1)
             {
-                if ((party->flags208.byte & 0x50) == 0)
+                if (!room->together && !room->switching)
                 {
-                    if (!party->flags208.bits.side)
+                    if (!ROOM_LUIGI_LEADS(room))
                         set_slot_value(6, -1);
                     else
                         set_slot_value(0x15, -1);
@@ -1221,164 +1208,121 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
                 {
                     set_slot_value(6, -1);
                 }
-                obj->b1BD = 1;
-                obj_load_record(obj->page3C, 0, 5, NULL, 0);
-                sprite_update_cd0(obj->page3C);
-                obj->page3C->animSpeed = 0xF0;
-                obj->page3C->flags.bits.mode = 1;
+                obj->statusState = 1;
+                obj_load_record(obj->bro, 0, 5, NULL, 0);
+                sprite_update_cd0(obj->bro);
+                obj->bro->animSpeed = 0xF0;
+                obj->bro->flags.bits.mode = 1;
             }
         }
     }
     return 0;
 }
 
-s32 obj_sprite_refresh(struct WindowObj *obj)
+s32 obj_sprite_refresh(struct PauseMenu *obj)
 {
     struct KeyRecord *keys;
     u16 pressed;
-    u32 **slots;
-    struct SlotGroup *group;
-    struct WindowSlide *volatile *slide;
+    struct Sprite **sprites;
+    struct Sprite **beans;
+    struct BgLayer *volatile *layers;
     s32 i;
     u8 *form;
 
-    keys = obj->keys180;
+    keys = obj->keySettings;
     pressed = keys->pressed & 2;
     if (pressed)
     {
-        group = (struct SlotGroup *)obj->words68;
-        slide = &obj->slide88;
-        slots = (u32 **)obj->words4C;
+        beans = obj->beans;
+        layers = &obj->layers;
+        sprites = obj->marks;
         for (i = 0; i < 9; i++)
         {
-            if (slots[i] != NULL)
-                obj_release_slots((struct Sprite *)slots[i]);
+            if (sprites[i] != NULL)
+                obj_release_slots(sprites[i]);
         }
-        if (group->lists[0] != NULL)
-            obj_release_slots(group->lists[0]);
-        if (group->lists[1] != NULL)
-            obj_release_slots(group->lists[1]);
-        if (group->lists[2] != NULL)
-            obj_release_slots(group->lists[2]);
-        if (group->lists[3] != NULL)
-            obj_release_slots(group->lists[3]);
-        if (group->lists[4] != NULL)
-            obj_release_slots(group->lists[4]);
-        display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
-        obj->sub156 = 1;
-        obj->state14F = 0xC;
+        if (beans[2] != NULL)
+            obj_release_slots(beans[2]);
+        if (beans[3] != NULL)
+            obj_release_slots(beans[3]);
+        if (beans[4] != NULL)
+            obj_release_slots(beans[4]);
+        if (beans[5] != NULL)
+            obj_release_slots(beans[5]);
+        if (beans[6] != NULL)
+            obj_release_slots(beans[6]);
+        display_start_fade(obj->fader, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        obj->busy = 1;
+        obj->page = PAUSE_SLIDE_MAP;
         if (test_flag(gSaveData->roomFlags, NULL, 0x226))
-            obj->blend17E = 0x3F40;
+            obj->dispcnt = 0x3F40;
         else
-            obj->blend17E = 0x3E40;
-        obj->byte154 = 1;
+            obj->dispcnt = 0x3E40;
+        obj->transActive = 1;
         set_slot_value(0x61, -1);
-        (*slide)->state = 3;
-        (*slide)->layers[0].tile = obj->h1C8[1];
-        (*slide)->layers[0].on = 1;
-        (*slide)->layers[0].y = 0xFF88;
-        (*slide)->layers[0].dy = 0xF;
-        (*slide)->layers[0].x = 0xA0;
-        (*slide)->layers[0].dx = 0x14;
-        (*slide)->layers[0].unkD = 1;
-        (*slide)->layers[1].tile = 0;
-        (*slide)->layers[1].on = 1;
-        (*slide)->layers[1].x = 0xA0;
-        (*slide)->layers[1].dx = 0x14;
-        (*slide)->layers[1].y = 0;
-        (*slide)->layers[1].dy = 0;
-        (*slide)->layers[1].unkD = 1;
+        (*layers)->state = 3;
+        (*layers)[1].charBase = obj->bgBase[1];
+        (*layers)[1].state = 1;
+        (*layers)[1].end = -0x78;
+        (*layers)[1].stepBack = 0xF;
+        (*layers)[1].target = 0xA0;
+        (*layers)[1].step = 0x14;
+        (*layers)[1].on = 1;
+        (*layers)[2].charBase = 0;
+        (*layers)[2].state = 1;
+        (*layers)[2].target = 0xA0;
+        (*layers)[2].step = 0x14;
+        (*layers)[2].end = 0;
+        (*layers)[2].stepBack = 0;
+        (*layers)[2].on = 1;
         if (test_flag(gSaveData->roomFlags, NULL, 0x226))
         {
-            (*slide)->layers[2].tile = 0;
-            (*slide)->layers[2].on = 1;
-            (*slide)->layers[2].x = 0xA0;
-            (*slide)->layers[2].dx = 0x14;
-            (*slide)->layers[2].y = 0;
-            (*slide)->layers[2].dy = 0;
-            (*slide)->layers[2].unkD = 1;
+            (*layers)[3].charBase = 0;
+            (*layers)[3].state = 1;
+            (*layers)[3].target = 0xA0;
+            (*layers)[3].step = 0x14;
+            (*layers)[3].end = 0;
+            (*layers)[3].stepBack = 0;
+            (*layers)[3].on = 1;
         }
-        obj->unk164 = 1;
-        obj->unk167 = 0;
+        obj->slideSpeed = 1;
+        obj->slidePhase = 0;
     }
     else if (keys->pressed & 1)
     {
-        form = &obj->b1BE;
+        form = &obj->mapForm;
         if (*form != 0xFF)
         {
             set_slot_value(0x5F, -1);
             *form ^= 1;
-            obj_load_record(obj->sprite30, *form, -1, NULL, 0);
-            sprite_update_cd0(obj->sprite30);
+            obj_load_record(obj->cursor, *form, -1, NULL, 0);
+            sprite_update_cd0(obj->cursor);
         }
     }
 }
-
-/* Byte 0x208 of the party state: bit 2 is the bro shown first. */
-struct PartyBits208
-{
-    u8 b0_1 : 2;
-    u8 row : 1;
-    u8 rest : 5;
-} __attribute__((packed));
-
-/* The window object whose sprites window_obj_create_sprites makes. */
-struct SpriteWindow
-{
-    u8 filler0[0x14];
-    u8 *party;
-    u8 filler18[0x30 - 0x18];
-    struct Sprite *cursor;
-    struct Sprite *page;
-    struct Sprite *title;
-    struct Sprite *bro;
-    struct Sprite *item;
-    struct Sprite *bros[2];
-    struct Sprite *marks[2];
-    struct Sprite *mark;
-    struct Sprite *keys[4];
-    struct Sprite *beans[7];
-    struct Sprite *badge;
-    u8 filler88[0xA6 - 0x88];
-    u8 itemIds[0x148 - 0xA6];
-    u8 slots[7];
-    u8 page14F;
-    u8 filler150;
-    u8 mode151;
-    u8 filler152[0x189 - 0x152];
-    u8 cursor189;
-    u8 count18A;
-    u8 order18B[7];
-    u8 hasItem192;
-    u8 filler193;
-    u8 itemPos194;
-    u8 filler195[0x1BE - 0x195];
-    u8 form1BE;
-    u8 sel1BF[2];
-};
 
 extern const struct LayoutPos gLayoutTable[];
 
 // Creates the sprites of the save/status window: the cursor and page sprites, then (when the
 // save has the extra items on) the key marks, the beans and the item sprite, the brother
 // sprites and the title, and finally refreshes the object list.
-void window_obj_create_sprites(struct SpriteWindow *obj)
+void window_obj_create_sprites(struct PauseMenu *obj)
 {
-    u8 *party;
+    struct Room *room;
     s32 i;
     s32 k;
 
-    party = obj->party;
-    find_or_alloc_obj_slots(5, 0x6000, 0, 0, 0, obj->slots, -1);
+    room = (struct Room *)obj->task.parent;
+    find_or_alloc_obj_slots(5, 0x6000, 0, 0, 0, &obj->slotMask, -1);
     obj->cursor = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
     obj_load_record(obj->cursor, 0, -1, NULL, 0);
     sprite_update_cd0(obj->cursor);
-    if (obj->mode151 != 0xFF)
+    if (obj->mode != 0xFF)
     {
-        if (obj->page14F == 0)
+        if (obj->page == PAUSE_PAGE_OVERVIEW)
         {
             obj->cursor->x = 0x18;
-            obj->cursor->y = 0x46 - obj->count18A * 8 + obj->cursor189 * 24;
+            obj->cursor->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
             obj->cursor->priority.bits.prio0 = 1;
             obj->cursor->priority.bits.prio1 = 1;
             obj->cursor->priority.bits.prio2 = 1;
@@ -1388,7 +1332,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     else
     {
         obj->cursor->x = 0x18;
-        obj->cursor->y = 0x46 - obj->count18A * 8 + obj->cursor189 * 24;
+        obj->cursor->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
         obj->cursor->priority.bits.prio0 = 1;
         obj->cursor->priority.bits.prio1 = 1;
         obj->cursor->priority.bits.prio2 = 1;
@@ -1399,30 +1343,30 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->cursor->gfx.bits.callAlways = 0;
     obj->cursor->gfx.bits.unpackNow = 0;
 
-    obj->page = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    if (obj->mode151 != 0xFF && obj->page14F != 0)
-        obj_load_record(obj->page, obj->page14F + 1, -1, NULL, 0);
+    obj->title = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    if (obj->mode != 0xFF && obj->page != PAUSE_PAGE_OVERVIEW)
+        obj_load_record(obj->title, obj->page + 1, -1, NULL, 0);
     else
-        obj_load_record(obj->page, 1, -1, NULL, 0);
-    sprite_update_cd0(obj->page);
-    obj->page->x = 0x18;
-    if (obj->mode151 != 0xFF && obj->page14F != 0)
+        obj_load_record(obj->title, 1, -1, NULL, 0);
+    sprite_update_cd0(obj->title);
+    obj->title->x = 0x18;
+    if (obj->mode != 0xFF && obj->page != PAUSE_PAGE_OVERVIEW)
     {
-        obj->page->y = 0x10;
-        obj->page->flags.bits.hold = 1;
+        obj->title->y = 0x10;
+        obj->title->flags.bits.hold = 1;
     }
     else
     {
-        obj->page->y = 0x46 - obj->count18A * 8 + obj->cursor189 * 24;
+        obj->title->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
     }
-    obj->page->depth = 0xEFFF;
-    obj->page->priority.bits.prio0 = 1;
-    obj->page->priority.bits.prio1 = 1;
-    obj->page->priority.bits.prio2 = 1;
-    obj->page->priority.bits.prio3 = 1;
-    obj->page->oam.bits.affineSlot = 0;
-    obj->page->gfx.bits.callAlways = 0;
-    obj->page->gfx.bits.unpackNow = 0;
+    obj->title->depth = 0xEFFF;
+    obj->title->priority.bits.prio0 = 1;
+    obj->title->priority.bits.prio1 = 1;
+    obj->title->priority.bits.prio2 = 1;
+    obj->title->priority.bits.prio3 = 1;
+    obj->title->oam.bits.affineSlot = 0;
+    obj->title->gfx.bits.callAlways = 0;
+    obj->title->gfx.bits.unpackNow = 0;
 
     obj->badge = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
     obj_load_record(obj->badge, 6, -1, NULL, 0);
@@ -1438,9 +1382,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->badge->gfx.bits.unpackNow = 0;
     obj->badge->flags.bits.mode = 2;
 
-    if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode151 == 0xFF && obj->form1BE != 0xFF)
+    if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF && obj->mapForm != 0xFF)
     {
-        find_or_alloc_obj_slots(7, 0x80B2, 0, 0, 0, obj->slots, -1);
+        find_or_alloc_obj_slots(7, 0x80B2, 0, 0, 0, &obj->slotMask, -1);
         for (i = 0; i < 2; i++)
         {
             obj->marks[i] = create_obj_de4(7, 0x80D8, 1, -1, -1, -1, -1);
@@ -1460,20 +1404,20 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             }
             else
             {
-                if (obj->sel1BF[0] == obj->sel1BF[1])
+                if (obj->area[0] == obj->area[1])
                 {
                     struct Sprite *mark = obj->marks[i];
-                    s32 x = gLayoutTable[obj->sel1BF[i]].x + (i != 0 ? -5 : 6);
+                    s32 x = gLayoutTable[obj->area[i]].x + (i != 0 ? -5 : 6);
 
                     mark->x = x;
                 }
                 else
                 {
-                    obj->marks[i]->x = gLayoutTable[obj->sel1BF[i]].x;
+                    obj->marks[i]->x = gLayoutTable[obj->area[i]].x;
                 }
-                obj->marks[i]->y = gLayoutTable[obj->sel1BF[i]].y;
+                obj->marks[i]->y = gLayoutTable[obj->area[i]].y;
             }
-            if (i == ((struct PartyBits208 *)&party[0x208])->row)
+            if (i == room->leader)
                 obj->marks[i]->depth = 0xDFFF;
             else
                 obj->marks[i]->depth = 0xEFFF;
@@ -1486,7 +1430,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             obj->marks[i]->gfx.bits.unpackNow = 0;
         }
 
-        find_or_alloc_obj_slots(7, 0x80B4, 0, 0, 0, obj->slots, -1);
+        find_or_alloc_obj_slots(7, 0x80B4, 0, 0, 0, &obj->slotMask, -1);
         if ((read_var(0x1B9A) & 0x80) != 0)
         {
             u8 bit = 1;
@@ -1542,7 +1486,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
             u8 bit = 1;
             s32 j;
 
-            find_or_alloc_obj_slots(7, 0x80B3, 0, 0, 0, obj->slots, -1);
+            find_or_alloc_obj_slots(7, 0x80B3, 0, 0, 0, &obj->slotMask, -1);
             for (j = 0; j < 7; j++, bit <<= 1)
             {
                 s32 slot = j + 31;
@@ -1566,10 +1510,10 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
     }
 
-    find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, obj->slots, -1);
-    if ((party[0x208] & 0x50) == 0)
+    find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
+    if (!room->together && !room->switching)
     {
-        if ((party[0x208] & 4) == 0)
+        if (!ROOM_LUIGI_LEADS(room))
             obj->bro = create_obj_de4(5, 0x6003, 1, -1, -1, -1, -1);
         else
             obj->bro = create_obj_de4(5, 0x6004, 1, -1, -1, -1, -1);
@@ -1590,12 +1534,12 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     obj->bro->gfx.bits.callAlways = 0;
     obj->bro->gfx.bits.unpackNow = 0;
 
-    if (obj->hasItem192 != 0)
+    if (obj->itemCount[1] != 0)
     {
-        obj->item = create_obj_de4(7, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].sprite, 1,
-                                   -1, -1, -1, -1);
-        obj_load_record(obj->item, gSymbolTable[obj->itemIds[obj->order18B[obj->itemPos194]]].record, -1,
-                        NULL, 0);
+        obj->item = create_obj_de4(7, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].sprite, 1, -1,
+                                   -1, -1, -1);
+        obj_load_record(obj->item, gSymbolTable[obj->symbols[obj->itemPick[obj->itemList]]].record, -1, NULL,
+                        0);
         obj->item->x = 0xC8;
         obj->item->y = 0x34;
         obj->item->depth = 0xEFFF;
@@ -1610,10 +1554,9 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
 
     for (k = 0; k < 2; k++)
     {
-        if (gPartySpriteRecs[k].spriteId == 0 ||
-            ((party[0x208] & 0x50) == 0 && ((struct PartyBits208 *)&party[0x208])->row != k))
+        if (gPartySpriteRecs[k].spriteId == 0 || (!room->together && !room->switching && room->leader != k))
         {
-            find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, obj->slots, -1);
+            find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
             obj->bros[k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
             obj_load_record(obj->bros[k], k, -1, NULL, 0);
             sprite_update_cd0(obj->bros[k]);
@@ -1632,7 +1575,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         {
             find_or_alloc_obj_slots(
                 0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0, 0,
-                obj->slots, -1);
+                &obj->slotMask, -1);
             obj->bros[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
             obj_load_record(obj->bros[k], gPartySpriteRecs[k].record, -1, NULL, 0);
             obj_load_record(obj->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);
@@ -1652,21 +1595,21 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
     }
 
-    obj->title = create_obj_de4(5, 0x6001, 1, -1, -1, -1, -1);
-    obj_load_record(obj->title, 0, -1, NULL, 0);
-    sprite_update_cd0(obj->title);
-    obj->title->x = 0x78;
-    obj->title->y = 0x20;
-    obj->title->depth = 0xEFFF;
-    obj->title->priority.bits.prio0 = 0;
-    obj->title->priority.bits.prio1 = 0;
-    obj->title->priority.bits.prio2 = 0;
-    obj->title->priority.bits.prio3 = 0;
-    obj->title->oam.bits.affineSlot = 0;
-    obj->title->gfx.bits.callAlways = 0;
-    obj->title->gfx.bits.unpackNow = 0;
-    obj->title->flags.bits.mode = 1;
-    obj->title->flags.bits.hold = 1;
+    obj->pageTitle = create_obj_de4(5, 0x6001, 1, -1, -1, -1, -1);
+    obj_load_record(obj->pageTitle, 0, -1, NULL, 0);
+    sprite_update_cd0(obj->pageTitle);
+    obj->pageTitle->x = 0x78;
+    obj->pageTitle->y = 0x20;
+    obj->pageTitle->depth = 0xEFFF;
+    obj->pageTitle->priority.bits.prio0 = 0;
+    obj->pageTitle->priority.bits.prio1 = 0;
+    obj->pageTitle->priority.bits.prio2 = 0;
+    obj->pageTitle->priority.bits.prio3 = 0;
+    obj->pageTitle->oam.bits.affineSlot = 0;
+    obj->pageTitle->gfx.bits.callAlways = 0;
+    obj->pageTitle->gfx.bits.unpackNow = 0;
+    obj->pageTitle->flags.bits.mode = 1;
+    obj->pageTitle->flags.bits.hold = 1;
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);

@@ -324,19 +324,6 @@ struct ShadowOamEntry
     u32 affine : 16;
 };
 
-/* One scrolling layer of a WindowSlide (0x10 bytes) */
-struct SlideLayer
-{
-    u16 tile;
-    u16 x;
-    u16 y;
-    u8 dx;
-    u8 dy;
-    u8 on;
-    u8 unkD;
-    u8 fillerA[0x10 - 0xA];
-};
-
 struct SlotSource
 {
     u8 filler0[0x10];
@@ -355,14 +342,6 @@ struct Triple
     s32 x;
     s32 y;
     s32 z;
-};
-
-struct WindowSlide
-{
-    u8 filler0[0xC];
-    u8 state;
-    u8 fillerD[0x14 - 0xD];
-    struct SlideLayer layers[3];
 };
 
 #endif // GUARD_STRUCTS_H
