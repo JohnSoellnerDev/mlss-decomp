@@ -1257,7 +1257,7 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     obj->sprite = sprite;
     obj_load_record(sprite, 4, -1, NULL, 0);
     sprite_update_cd0(obj->sprite);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->sprite->x = 80;
     obj->sprite->y = 120;
     CpuFastCopy(gScreenBgTilesBlock0, (void *)0x06000000, 0x780);

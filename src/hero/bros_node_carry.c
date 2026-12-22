@@ -113,7 +113,7 @@ void hero_a_spawn_node(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroA, 0, 0x2026, 0);
-            heroA->sprite->flags.bits.mode = 1;
+            heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         heroA->link.heroNode = spawn_obj_by_id(0x208A, 0, 2, 1);
         if (ACTOR_ACTIVE(heroA))
@@ -188,7 +188,7 @@ void hero_a_node_step_with_input(struct Actor *body)
     set_slot_value(0x158, -1);
     spr = body_a->link.heroNode;
     obj_load_record(spr, 1, -1, NULL, 0);
-    spr->flags.bits.mode = 0;
+    spr->flags.bits.mode = ANIM_LOOP;
     if (ACTOR_ACTIVE(body_a))
     {
         START_PATH(body_a, 0x78);
@@ -274,7 +274,7 @@ void hero_a_release_node(struct Actor *body)
     if (ACTOR_ACTIVE(&hero->body))
     {
         sprite_set_action(body_a, 2, 0x2026, 0);
-        body_a->sprite->flags.bits.mode = 1;
+        body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (ACTOR_ACTIVE(body_a))
     {
@@ -317,7 +317,7 @@ void hero_a_prepare_step_b(struct Actor *body)
         {
             sprite_set_action(body_a, 0, -1, 0);
             body_a->sprite->oam.bits.flipX = 0;
-            body_a->sprite->flags.bits.mode = 0;
+            body_a->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(body_a))
         {
@@ -389,7 +389,7 @@ void hero_a_drop_node_5f18(struct Actor *body)
     if (ACTOR_ACTIVE(&heroA->body))
     {
         sprite_set_action(bodyA, 1, 0x2026, 0);
-        bodyA->sprite->flags.bits.mode = 1;
+        bodyA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (ACTOR_ACTIVE(bodyA))
     {
@@ -429,7 +429,7 @@ void hero_a_ready_step_6044(struct Actor *body)
         {
             sprite_set_action(bodyA, 0, 0xFFFFFFFF, 0);
             bodyA->sprite->oam.bits.flipX = 0;
-            bodyA->sprite->flags.bits.mode = 0;
+            bodyA->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(bodyA))
         {
@@ -609,7 +609,7 @@ void hero_b_spawn_node_66c8(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroB, 0, 0x2055, 0);
-            heroB->sprite->flags.bits.mode = 1;
+            heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         heroB->link.heroNode = spawn_obj_by_id(0x208B, 0, 2, 1);
         if (ACTOR_ACTIVE(heroB))
@@ -683,7 +683,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     rec = heroBody->link.heroNode;
 
     obj_load_record(rec, 1, -1, NULL, 0);
-    rec->flags.bits.mode = 0;
+    rec->flags.bits.mode = ANIM_LOOP;
     if (ACTOR_ACTIVE(heroBody))
     {
         START_PATH(heroBody, 0x78);
@@ -772,7 +772,7 @@ void hero_b_drop_node_6c40(struct Actor *body)
     if (ACTOR_ACTIVE(&hero->body))
     {
         sprite_set_action(heroB, 2, 0x2055, 0);
-        heroB->sprite->flags.bits.mode = 1;
+        heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (ACTOR_ACTIVE(heroB))
     {
@@ -815,7 +815,7 @@ void hero_b_ready_step_6d78(struct Actor *body)
         {
             sprite_set_action(body_b, 0, 0xFFFFFFFF, 0);
             body_b->sprite->oam.bits.flipX = 0;
-            body_b->sprite->flags.bits.mode = 0;
+            body_b->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(body_b))
         {
@@ -851,7 +851,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
             HERO_SET_REST(bodyA);
             /* face left unless the move goes right */
             bodyA->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyA);
-            bodyA->sprite->flags.bits.mode = 0;
+            bodyA->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(bodyA))
         {
@@ -869,7 +869,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         {
             HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyB);
-            bodyB->sprite->flags.bits.mode = 0;
+            bodyB->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (MODE_IS_ACTIVE(bodyB->mode.byte))
         {
@@ -893,7 +893,7 @@ void hero_b_drop_node_702c(struct Actor *body)
     if (ACTOR_ACTIVE(&hero->body))
     {
         sprite_set_action(heroB, 1, 0x2055, 0);
-        heroB->sprite->flags.bits.mode = 1;
+        heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (ACTOR_ACTIVE(heroB))
     {
@@ -933,7 +933,7 @@ void hero_b_ready_step_7160(struct Actor *body)
         {
             sprite_set_action(bodyB, 0, 0xFFFFFFFF, 0);
             bodyB->sprite->oam.bits.flipX = 0;
-            bodyB->sprite->flags.bits.mode = 0;
+            bodyB->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(bodyB))
         {
@@ -968,7 +968,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         {
             HERO_SET_REST(bodyA);
             bodyA->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyA);
-            bodyA->sprite->flags.bits.mode = 0;
+            bodyA->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(bodyA))
         {
@@ -986,7 +986,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         {
             HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyB);
-            bodyB->sprite->flags.bits.mode = 0;
+            bodyB->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (MODE_IS_ACTIVE(bodyB->mode.byte))
         {

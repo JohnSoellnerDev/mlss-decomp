@@ -95,7 +95,7 @@ void start_child_chain(struct Actor *body)
         else
         {
             sprite_set_action(body, 3, -1, 0);
-            body->sprite->flags.bits.mode = 1;
+            body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             apply_pose_to_parts(body);
             child = body->child;
             srcTime = &body->work.vars[0];
@@ -122,7 +122,7 @@ void start_child_chain(struct Actor *body)
                     set_slot_value(0x86, -1);
                     child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
-                    child->sprite->flags.bits.mode = 0;
+                    child->sprite->flags.bits.mode = ANIM_LOOP;
                     child->owner = body->owner;
                     child->work.vars[0] = *srcTime;
                     child->work.vars[1] = *srcA0;
@@ -281,7 +281,7 @@ void start_pose_4(struct Actor *body)
 {
     spawn_five_children(body);
     sprite_set_action(body, 4, -1, 0);
-    body->sprite->flags.bits.mode = 1;
+    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     apply_pose_to_parts(body);
     set_slot_value(0x122, -1);
     body->state = anim_stop_if_sprite_active;
@@ -292,7 +292,7 @@ void start_pose_4(struct Actor *body)
 void start_pose_2(struct Actor *body)
 {
     sprite_set_action(body, 2, -1, 0);
-    body->sprite->flags.bits.mode = 1;
+    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     body->state = start_child_chain;
 }
 
@@ -653,8 +653,8 @@ void start_pair_anims_a(struct Actor *body)
     {
         sprite_set_action(body, 0, 0x410A, 0);
         sprite_set_action(body->child, 0, 0x410B, 0);
-        body->sprite->flags.bits.mode = 0;
-        body->child->sprite->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = ANIM_LOOP;
+        body->child->sprite->flags.bits.mode = ANIM_LOOP;
         body->timer = 0x32;
         body->state = pair_wait_then_spawn_small;
     }
@@ -669,8 +669,8 @@ void start_pair_anims_b(struct Actor *body)
     {
         sprite_set_action(body, 0, 0x410A, 0);
         sprite_set_action(body->child, 0, 0x410B, 0);
-        body->sprite->flags.bits.mode = 0;
-        body->child->sprite->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = ANIM_LOOP;
+        body->child->sprite->flags.bits.mode = ANIM_LOOP;
         body->timer = 0;
         body->state = pair_wait_then_spawn_part;
     }
@@ -751,7 +751,7 @@ void hero_helper_spawn(struct Actor *body)
     if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
     {
         sprite_set_action(body, 10, 0, 0);
-        body->sprite->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = ANIM_LOOP;
     }
     if (--body->timer <= 0)
     {

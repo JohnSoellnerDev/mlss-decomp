@@ -703,7 +703,7 @@ void actor_wait_index_action6(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 2;
+        obj->sprite->flags.bits.mode = ANIM_VANISH;
         obj->state = actor_link_partners_jump;
         if (obj->u.dx == 0)
         {

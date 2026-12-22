@@ -103,7 +103,7 @@ u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
                 rows[2] = obj->gear8;
                 obj_load_record(obj->badge, 6, -1, NULL, 0);
                 sprite_update_cd0(obj->badge);
-                obj->badge->flags.bits.mode = 2;
+                obj->badge->flags.bits.mode = ANIM_VANISH;
                 row = obj->gearList & 0x7F;
                 char_menu_cell(row, rows[row][obj->gearCursor], obj->gearBro, 0);
                 obj->gearSwap = 2;
@@ -1062,7 +1062,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 obj_load_record(obj->bro, 0, 5, NULL, 0);
                 sprite_update_cd0(obj->bro);
                 obj->bro->animSpeed = 0xF0;
-                obj->bro->flags.bits.mode = 1;
+                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
             if ((obj->keySettings->pressed & 0x300) && obj->gearBro == 0)
             {
@@ -1081,7 +1081,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 obj_load_record(obj->bro, 0, 0, NULL, 0);
                 sprite_update_cd0(obj->bro);
                 obj->bro->animSpeed = 0x10;
-                obj->bro->flags.bits.mode = 1;
+                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
         }
     }
@@ -1172,7 +1172,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 obj_load_record(obj->bro, 0, 0, NULL, 0);
                 sprite_update_cd0(obj->bro);
                 obj->bro->animSpeed = 0x10;
-                obj->bro->flags.bits.mode = 1;
+                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
             if ((obj->keySettings->pressed & 0x300) && obj->statusBro == 1)
             {
@@ -1191,7 +1191,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 obj_load_record(obj->bro, 0, 5, NULL, 0);
                 sprite_update_cd0(obj->bro);
                 obj->bro->animSpeed = 0xF0;
-                obj->bro->flags.bits.mode = 1;
+                obj->bro->flags.bits.mode = ANIM_HOLD_LAST;
             }
         }
     }
@@ -1355,7 +1355,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->badge->oam.bits.affineSlot = 0;
     obj->badge->gfx.bits.callAlways = 0;
     obj->badge->gfx.bits.unpackNow = 0;
-    obj->badge->flags.bits.mode = 2;
+    obj->badge->flags.bits.mode = ANIM_VANISH;
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x225) && obj->mode == 0xFF && obj->mapForm != 0xFF)
     {
@@ -1565,7 +1565,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
             obj->bros[k]->gfx.bits.callAlways = 0;
             obj->bros[k]->gfx.bits.unpackNow = 0;
             obj->bros[k]->flags.bits.hold = 1;
-            obj->bros[k]->flags.bits.mode = 1;
+            obj->bros[k]->flags.bits.mode = ANIM_HOLD_LAST;
         }
     }
 
@@ -1582,7 +1582,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->pageTitle->oam.bits.affineSlot = 0;
     obj->pageTitle->gfx.bits.callAlways = 0;
     obj->pageTitle->gfx.bits.unpackNow = 0;
-    obj->pageTitle->flags.bits.mode = 1;
+    obj->pageTitle->flags.bits.mode = ANIM_HOLD_LAST;
     obj->pageTitle->flags.bits.hold = 1;
     update_obj_list();
     obj_list_pass_0a8c();

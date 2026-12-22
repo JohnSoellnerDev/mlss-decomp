@@ -45,7 +45,7 @@ void build_part_chain(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x19, 0, 0);
-        body->sprite->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = ANIM_LOOP;
         part = obj_spawn_linked(body, 0x4032, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
@@ -340,7 +340,7 @@ void land_group_with_effect(struct Actor *body)
         body = &body->part->body;
         sprite_set_action(body, 0x18, 0, 0);
         /* SpriteModeBits.mode = 0 */
-        body->sprite->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = ANIM_LOOP;
         effect_spawn_at(0x2AB7, POS_PX(body), body);
         body->state = end_anim_when_active_b;
     }
@@ -435,7 +435,7 @@ void build_twin_part_chain(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x21, 0, 0);
-        body->sprite->flags.bits.mode = 1;
+        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         set_slot_value(0x118, -1); /* plays sound 0x118 */
 
         partA = obj_spawn_linked(body, 0x4034, NULL);
@@ -821,7 +821,7 @@ s32 set_state_fx_part_chain(struct Actor *body)
 void start_fx_then_twin_chain(struct Actor *body)
 {
     sprite_set_action(body, 0x20, 0, 0);
-    body->sprite->flags.bits.mode = 1;
+    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     effect_spawn_at(0x2AC7, POS_PX(body), body);
     set_slot_value(0xD5, -1);
     body->state = build_twin_part_chain;
@@ -832,7 +832,7 @@ void start_fx_then_twin_chain(struct Actor *body)
 void start_fx_then_part_chain(struct Actor *body)
 {
     sprite_set_action(body, 0x18, 0, 0);
-    body->sprite->flags.bits.mode = 0;
+    body->sprite->flags.bits.mode = ANIM_LOOP;
     effect_spawn_at(0x2AAF, POS_PX(body), body);
     body->state = build_part_chain;
 }

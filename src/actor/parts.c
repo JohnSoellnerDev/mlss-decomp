@@ -31,7 +31,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x1079, BASE_PX(obj), obj);
         if (obj->work.vars[0] == 0)
         {
@@ -307,7 +307,7 @@ void parts_obj_wait_ready_place_sprite(struct Actor *obj)
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x1089, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = obj_timer_up_then_idle;
@@ -379,7 +379,7 @@ void obj_wait_ready_choose_state(struct Actor *obj)
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         if (obj->work.vars[0] == 0)
         {
             obj->state = parts_obj_pose_active_clear_state;
@@ -476,7 +476,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         {
             sprite_set_action(obj, 0xA, 0, 0);
         }
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->timer = 0;
         shot = obj_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);

@@ -209,7 +209,7 @@ void chain_link_step(struct Actor *obj)
     child->attack = partObj->attack;
     obj_list_push_arg(child, NULL);
     copy_part_flags(child, part);
-    child->sprite->flags.bits.mode = 0;
+    child->sprite->flags.bits.mode = ANIM_LOOP;
     child->state = obj_chain_cull;
     child->timer = 6;
     obj->child = child;
@@ -990,7 +990,7 @@ void obj_countdown_then_action1(struct Actor *obj)
     if (frames <= 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_active_action0_ext;
     }
 }

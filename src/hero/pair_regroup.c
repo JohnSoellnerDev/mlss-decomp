@@ -58,12 +58,12 @@ void hero_a_active_anims(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0, 0x2032, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body->state = hero_b_place_from_a;
     }
@@ -195,12 +195,12 @@ void hero_b_step_end_d354(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 6, 0x2032, 0);
-        body_a->sprite->flags.bits.mode = 1;
+        body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 7, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 0;
+        body_b->sprite->flags.bits.mode = ANIM_LOOP;
     }
     body->state = hero_b_follow_tracked_object;
 }
@@ -222,7 +222,7 @@ void hero_b_follow_tracked_object(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 8, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 0;
+            body_b->sprite->flags.bits.mode = ANIM_LOOP;
         }
         if (ACTOR_ACTIVE(body_b))
         {
@@ -333,7 +333,7 @@ void hero_b_join_partner(struct Actor *body)
                 if (ACTOR_ACTIVE(body_b))
                 {
                     sprite_set_action(body_b, 0, 0x2005, 0);
-                    body_b->sprite->flags.bits.mode = 1;
+                    body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 }
                 body_b->sprite->oam.bits.flipX = 1;
                 body->state = hero_b_set_fall_timers;
@@ -479,12 +479,12 @@ void pair_regroup(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 2, 0x2032, 0);
-        body_a->sprite->flags.bits.mode = 0;
+        body_a->sprite->flags.bits.mode = ANIM_LOOP;
     }
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 2, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 0;
+        body_b->sprite->flags.bits.mode = ANIM_LOOP;
     }
     body_b->work.queue.next = body_a->work.queue.next;
     body_b->work.queue.turns = 1;
@@ -566,12 +566,12 @@ void pair_action_a_start(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 3, 0x2032, 0);
-        body_a->sprite->flags.bits.mode = 0;
+        body_a->sprite->flags.bits.mode = ANIM_LOOP;
     }
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 3, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 0;
+        body_b->sprite->flags.bits.mode = ANIM_LOOP;
     }
     body_b->work.queue.turns = 2;
     body_b->work.queue.height = 0xF00;
@@ -643,13 +643,13 @@ void pair_action_a_hold(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 4, 0x2032, 0);
-        body_a->sprite->flags.bits.mode = 0;
+        body_a->sprite->flags.bits.mode = ANIM_LOOP;
     }
     pose_kind = body_b->mode.byte & MODE_SIDE;
     if (pose_kind == 2 || pose_kind == 4)
     {
         sprite_set_action(body_b, 4, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 0;
+        body_b->sprite->flags.bits.mode = ANIM_LOOP;
     }
     body_a->drawDepth = body_b->drawDepth - 1;
     body_b->work.queue.turns = 5;
@@ -756,7 +756,7 @@ void pair_action_b_follow_a(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 5, 0x2032, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body_b->baseX = body_b->posX = body_a->baseX + 0xA00;
         body_b->baseY = body_b->posY = body_a->baseY;
@@ -781,7 +781,7 @@ void pair_action_approach(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xC, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     /* distances in 1/16 px */
     dx = (partner->posX - body_b->posX) / 0x10;
@@ -833,12 +833,12 @@ void pair_action_settle(struct Actor *body)
     if (arc_mark_reached(body_b) && ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xB, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (body_b->sprite->anim == 0xB && body_b->posZ <= 0x25FF && ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xA, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (body_b->flags.motion.done)
     {
@@ -847,7 +847,7 @@ void pair_action_settle(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0xB, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (ACTOR_ACTIVE(body))
             body->state = pair_action_approach;
@@ -870,12 +870,12 @@ void hero_b_motion_end_edac(struct Actor *body)
     if (arc_mark_reached(body_b) && ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xB, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (body_b->sprite->anim == 0xB && body_b->posZ <= 0x25FF && ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 0xA, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (!body_b->flags.motion.done)
         return;
@@ -922,12 +922,12 @@ void pair_action_b_follow_partner(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 5, 0x2032, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 5, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body_b->baseX = body_b->posX = body_a->baseX + 0xA00;
         body_b->baseY = body_b->posY = body_a->baseY;
@@ -999,7 +999,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0xD, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         partner->part->battleFlags.bits.staysUp = 1;
         body_b->statusArg.bits.value = 0;
@@ -1028,7 +1028,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 6, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;
@@ -1071,12 +1071,12 @@ void hero_b_to_partner_slow(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 5, 0x2032, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 5, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body_b->baseX = body_b->posX = body_a->baseX + (10 << 8);
         body_b->baseY = body_b->posY = body_a->baseY;
@@ -1148,7 +1148,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0xD, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         partner->part->battleFlags.bits.staysUp = 1;
         body_b->statusArg.bits.value = 0;
@@ -1177,7 +1177,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 6, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;
@@ -1220,12 +1220,12 @@ void hero_b_to_partner_fast(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 5, 0x2032, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 5, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         /* positions are 24.8 fixed point */
         body_b->posX = body_a->baseX + 0xA00;
@@ -1301,7 +1301,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0xD, 0x2061, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         partner->part->battleFlags.bits.staysUp = 1;
         body_b->statusArg.bits.value = 0;
@@ -1330,7 +1330,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         sprite_set_action(body_b, 6, 0x2061, 0);
-        body_b->sprite->flags.bits.mode = 1;
+        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;

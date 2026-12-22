@@ -2045,7 +2045,7 @@ s32 obj_mode_update(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32 u
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
             sprite = obj_get_sprite(obj);
-            sprite->flags.bits.mode = 1;
+            sprite->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         }
     }

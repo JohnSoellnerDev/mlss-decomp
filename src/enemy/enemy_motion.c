@@ -4431,7 +4431,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
         {
             obj_set_cell_coord(body, 0xC, 0);
             body->state = 1;
-            body->sprite->flags.bits.mode = 1;
+            body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj_set_sprite_link(body, 1);
             obj_settle_on_tiles(body, 1);
             body->updateLevels = 1;
@@ -4470,7 +4470,7 @@ void face_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
         obj->stoppedByBros = 1;
         obj->touchable = 1;
         obj->savedSolidToBros = 1;
-        sprite->flags.bits.mode = 1;
+        sprite->flags.bits.mode = ANIM_HOLD_LAST;
         sprite->flags.bits.animDone = 0;
         ai->timer = 0;
         *out = timed_step_state;
@@ -4502,7 +4502,7 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
             sprite->flags.bits.animDone = 0;
             if (*holdTimer != 0)
             {
-                sprite->flags.bits.mode = 0;
+                sprite->flags.bits.mode = ANIM_LOOP;
                 return;
             }
         }
@@ -4530,7 +4530,7 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
         }
     }
     obj_set_cell_coord(obj, (obj->dir >> 1) + 8, 0);
-    sprite->flags.bits.mode = 1;
+    sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sprite->flags.bits.animDone = 0;
     *out = finish_state;
     finish_state(ctx, obj, out);
@@ -4548,7 +4548,7 @@ void finish_state(struct Room *ctx, struct FieldObj *enemy, EnemyFn *state)
 
     if (sprite->flags.bits.animDone)
     {
-        sprite->flags.bits.mode = 1;
+        sprite->flags.bits.mode = ANIM_HOLD_LAST;
         enemy->activeOffscreen = 0;
         obj_set_sprite_link(enemy, 0);
         if (enemy->ai.waitTimer != 0)
@@ -4662,7 +4662,7 @@ void random_collide(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     pick = rand_below(4, mt19937_next());
     ent->sprite->animSpeed = *(wander->animSpeed + pick);
     ent->state = 4;
-    ent->sprite->flags.bits.mode = 0;
+    ent->sprite->flags.bits.mode = ANIM_LOOP;
     pick = rand_below(4, mt19937_next());
     speed = *(wander->speed + pick);
     distPick = rand_below(2, mt19937_next());
@@ -4728,10 +4728,10 @@ void load_record_state(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     ent->ai.index = rand_below(4, mt19937_next());
     ent->sprite->animSpeed = *(rec->noticeAnimSpeed + ent->ai.index);
     ent->state = 1;
-    ent->sprite->flags.bits.mode = 1;
+    ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj_load_record(ent->sprite, 3, 0, NULL, 0);
     sprite_step_e6a0(ent->sprite);
-    ent->sprite->flags.bits.mode = 1;
+    ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     out[0] = enemy_wait_sprite_flag_then_load;
 }
 
@@ -4744,7 +4744,7 @@ void load_record_state_b(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 
     ent->sprite->animSpeed = *(rec->noticeAnimSpeed + ent->ai.index);
     ent->state = 1;
-    ent->sprite->flags.bits.mode = 0;
+    ent->sprite->flags.bits.mode = ANIM_LOOP;
     obj_load_record(ent->sprite, 4, 0, NULL, 0);
     sprite_step_e6a0(ent->sprite);
     ent->ai.waitTimer = *(rec->noticeTime + ent->ai.index);
@@ -4771,7 +4771,7 @@ void aim_and_start_move(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     obj->heading = heading;
     obj->sprite->animSpeed = *(rec->homeAnimSpeed + ai->index);
     obj->state = 4;
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     cell = DIV(vector_dir8(ai->homeX - obj->posX, ai->homeY - obj->posY), 2);
     obj_set_cell_coord(obj, cell, 0);
     speed = *(rec->homeSpeed + ai->index);
@@ -4872,7 +4872,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     pick = rand_below(4, mt19937_next());
     ent->sprite->animSpeed = *(wander->animSpeed + pick);
     ent->state = 4;
-    ent->sprite->flags.bits.mode = 0;
+    ent->sprite->flags.bits.mode = ANIM_LOOP;
     ent->state = 4;
     obj_set_cell_coord(ent, gFrameAttrTable[ent->dirMode * 0x10 + ent->dir + 8], 0);
     partner = enemy_target_partner(owner);
@@ -6030,7 +6030,7 @@ void enemy_timer_then_cell(struct Room *owner, struct FieldObj *ent, EnemyFn *ou
     if ((left << 16) == 0)
     {
         ent->state = 4;
-        ent->sprite->flags.bits.mode = 1; /* play the animation once */
+        ent->sprite->flags.bits.mode = ANIM_HOLD_LAST; /* play the animation once */
         ent->sprite->animSpeed = *(rec->sendAnimSpeed + ent->ai.index);
         dir4 = DIV(ent->dir, 2);
         obj_set_cell_coord(ent, dir4 + 4, 0);
@@ -6240,7 +6240,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
     if (ai->timer == 0)
         return;
 
-    ent->sprite->flags.bits.mode = 0;
+    ent->sprite->flags.bits.mode = ANIM_LOOP;
     obj_set_cell_coord(ent, DIV(ent->dir, 2), 0);
     ai->waitTimer = *(rec->wait + ai->index);
     *out = enemy_timer_then_cell;

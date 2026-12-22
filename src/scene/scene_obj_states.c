@@ -41,7 +41,7 @@ void obj_spawn_part_chain(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, (-obj->owner->part->id != 1) ? 8 : 5, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         companion = obj_spawn_linked(obj, (-obj->owner->part->id != 1) ? 0x40A8 : 0x40A7, NULL);
         companion->posX = companion->baseX = obj->baseX - 0x1B00;
         companion->posY = companion->baseY = obj->baseY + 0x200;
@@ -152,7 +152,7 @@ void obj_anim_6_or_9_unless_held(struct Actor *obj)
             anim = 9;
         }
         sprite_set_action(obj, anim, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_stop_anim_if_active;
     }
 }
@@ -217,7 +217,7 @@ void obj_anim_11_or_12(struct Actor *obj)
         anim = 0x12;
     }
     sprite_set_action(obj, anim, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = obj_anim_10_or_11_if_active;
 }
 
@@ -245,7 +245,7 @@ void obj_anim_15_or_16(struct Actor *obj)
         anim = 0x10;
     }
     sprite_set_action(obj, anim, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = obj_anim_4_or_7_if_active;
     set_slot_value(0x89, -1);
 }
@@ -283,7 +283,7 @@ void obj_anim_10_or_11_if_active(struct Actor *obj)
             anim = 0xB;
         }
         sprite_set_action(obj, anim, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_stop_anim_if_active;
     }
 }
@@ -302,7 +302,7 @@ void obj_anim_4_or_7_if_active(struct Actor *obj)
             anim = 7;
         }
         sprite_set_action(obj, anim, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_spawn_part_chain;
         sound_stop_song(0x89);
     }
@@ -524,7 +524,7 @@ void obj_countdown_then_place(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->state = obj_anim6_spawn_child;
         }
     }
@@ -547,7 +547,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone != 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x270E, BASE_PX(obj), obj);
         child = obj_spawn_linked(obj, 0x4040, NULL);
         /* positions are in 1/256 pixels */
@@ -605,7 +605,7 @@ void obj_random_chance_or_wait(struct Actor *obj)
     if ((u32)rand_below(100, mt19937_next()) < gPhaseChanceTable[obj->work.scene.phase])
     {
         sprite_set_action(obj, 0xF, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_spawn_and_place_part;
         obj->work.scene.phase++;
     }
@@ -630,7 +630,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
     s32 z;
 
     sprite_set_action(obj, 0x10, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     part = obj->child;
     if (part == NULL)
     {
@@ -727,7 +727,7 @@ void obj_anim_c_link_pair(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         first = gWorld->fig[0];
         second = gWorld->fig[1];
         firstMode = first->body.mode.byte & MODE_SIDE;
@@ -761,7 +761,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     s32 count;
     s32 level;
 
-    if (obj->sprite->flags.bits.mode == 1 && obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST && obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj_list_push_default(obj);
@@ -802,7 +802,7 @@ void obj_wait_scene_b4_then_anim4(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_start_anim4_if_active;
         set_slot_value(0x88, -1);
     }
@@ -850,8 +850,8 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     childA->owner = owner;
     childB->owner = owner;
     spriteB = childB->sprite;
-    childA->sprite->flags.bits.mode = 1;
-    spriteB->flags.bits.mode = 1;
+    childA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    spriteB->flags.bits.mode = ANIM_HOLD_LAST;
     childA->state = state;
     childB->state = state;
     /* draw layer */
@@ -999,7 +999,7 @@ void obj_anim_d_if_timer(struct Actor *obj)
     if (obj->timer != 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_anim_stop_timer_up;
     }
 }
@@ -1060,7 +1060,7 @@ void obj_anim_d_if_active(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_anim_e_if_active;
     }
 }
@@ -1158,7 +1158,7 @@ void obj_timer_anim5(struct Actor *obj)
     if (obj->timer == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_anim6_owner_flag;
         set_slot_value(0xA3, -1);
     }
@@ -1245,7 +1245,7 @@ void obj_idle_anim_b_part(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         if (gWorld->blockingTasks == NULL && obj->work.scene.phase == 0)
         {
             world_set_link_callback(obj_detach_from_scene);
@@ -1276,7 +1276,7 @@ void obj_anim6_owner_flag(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner = obj->owner;
         flag = 0;
         if (owner->part->hp == 0)
@@ -1312,7 +1312,7 @@ void obj_idle_anim_b(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_anim_c_link_pair;
         sound_stop_song(0x11B);
     }
@@ -1325,7 +1325,7 @@ void obj_idle_anim_3(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_place_part_timer;
         sound_stop_song(0x11B);
     }
@@ -1474,7 +1474,7 @@ void obj_track_scene_part(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, obj->part->enemyState + 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_anim_mode5_timer3;
     }
 }
@@ -1493,7 +1493,7 @@ void obj_timer_anim_6(struct Actor *obj)
         if (obj->timer == 0)
         {
             sprite_set_action(obj, obj->part->enemyState + 6, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->sprite->animSpeed = 6;
             modeByte = obj->part->enemyState;
             effectId = 0x18A6;
@@ -1521,7 +1521,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, obj->part->enemyState + 7, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = 0x10;
         mode = obj->part->enemyState;
         effect = 0x27F5;
@@ -1886,7 +1886,7 @@ void obj_timer_countdown_anim17(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0x17, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->state = obj_spawn_child;
         }
     }

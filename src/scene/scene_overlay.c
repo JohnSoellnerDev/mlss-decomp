@@ -813,7 +813,7 @@ void scene_step(struct LogoScene *obj)
         {
             obj->timer = 0x78;
             obj->developer->flags.bits.hold = 0;
-            obj->developer->flags.bits.mode = 1;
+            obj->developer->flags.bits.mode = ANIM_HOLD_LAST;
             obj->task.state = DEVELOPER_HOLD;
         }
         break;
@@ -874,11 +874,11 @@ void scene_step(struct LogoScene *obj)
                 obj_load_record(obj->mario, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->mario);
                 obj->mario->oam.flip.x ^= 1;
-                obj->mario->flags.bits.mode = 1;
+                obj->mario->flags.bits.mode = ANIM_HOLD_LAST;
                 setup_obj_10bc(obj->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
                 obj_load_record(obj->luigi, 0, -1, NULL, 0);
                 sprite_update_cd0(obj->luigi);
-                obj->luigi->flags.bits.mode = 1;
+                obj->luigi->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->brosMove = 0;
             }
         }
@@ -1324,7 +1324,7 @@ void map_scene_update(struct TitleScreen *obj)
                     {
                         obj->heroY = 0x8C00;
                         obj_load_record(obj->sprites[TITLE_HERO], 1, 0, NULL, 0);
-                        obj->sprites[TITLE_HERO]->flags.bits.mode = 1;
+                        obj->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
                         obj->parts[0] = 1;
                     }
                     break;
@@ -1332,7 +1332,7 @@ void map_scene_update(struct TitleScreen *obj)
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
                         obj_load_record(obj->sprites[TITLE_HERO], 2, 0, NULL, 0);
-                        obj->sprites[TITLE_HERO]->flags.bits.mode = 1;
+                        obj->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
                         obj->parts[0] = 2;
                     }
                     break;
@@ -1340,7 +1340,7 @@ void map_scene_update(struct TitleScreen *obj)
                     if (obj->sprites[TITLE_HERO]->flags.bits.animDone)
                     {
                         obj_load_record(obj->sprites[TITLE_HERO], 3, 0, NULL, 0);
-                        obj->sprites[TITLE_HERO]->flags.bits.mode = 1;
+                        obj->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
                         obj->parts[0] = 3;
                     }
                     break;

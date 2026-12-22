@@ -90,7 +90,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
     obj->animCount = set->animCount;
     anim = (u8 *)set + READ_U16(*(set->anims + id));
     obj->flags.bits.hold = 0;
-    obj->flags.bits.mode = 0;
+    obj->flags.bits.mode = ANIM_LOOP;
     obj->callback = cb;
     obj->callbackArg = cbArg;
     if (cell == -1)
@@ -318,7 +318,7 @@ void sprite_step_e6a0(struct Sprite *s)
         store = 1;
         if (s->flags.bits.animDone)
         {
-            if (s->flags.bits.mode == 1)
+            if (s->flags.bits.mode == ANIM_HOLD_LAST)
             {
                 s->flags.bits.hold = 1;
                 frame = count - 1;
@@ -327,7 +327,7 @@ void sprite_step_e6a0(struct Sprite *s)
                 left = 1;
                 time = 0;
             }
-            else if (s->flags.bits.mode == 2)
+            else if (s->flags.bits.mode == ANIM_VANISH)
             {
                 s->flags.bits.refresh = 1;
                 store = 0;

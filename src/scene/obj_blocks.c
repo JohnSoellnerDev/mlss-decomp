@@ -33,7 +33,7 @@ void sprite_update_cd0(struct Sprite *obj)
     if (obj->flags.bits.refresh)
     {
         obj->flags.bits.refresh = 0;
-        obj->flags.bits.mode = 0;
+        obj->flags.bits.mode = ANIM_LOOP;
         if (obj->palettes != NULL)
         {
             result = find_or_alloc_obj_slots(obj->banks.byte >> 4, obj->paletteId, obj->gfx.bits.ownPalette,
@@ -316,7 +316,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s3
     if (mapSize == -1)
         mapSize = cells * parts + 1;
     mapSize = (mapSize + 3) & ~3;
-    obj->flags.bits.mode = 0;
+    obj->flags.bits.mode = ANIM_LOOP;
     obj->flags13.bits.paletteCount = paletteCount;
     obj->spriteId = index;
     obj->animSetId = animSetId;

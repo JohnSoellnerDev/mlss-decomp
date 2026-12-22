@@ -59,7 +59,7 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     brother->u.bro.drawnBelowAll = 0;
     brother->state = 4;
     obj_set_id(brother, 0x1044);
-    brother->sprite->flags.bits.mode = 1;
+    brother->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     set_slot_value(0x38, -1);
 }
 

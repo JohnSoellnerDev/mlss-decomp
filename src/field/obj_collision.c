@@ -523,7 +523,7 @@ void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
                         }
                         obj_load_record(obj->sprite, obj->sprite->anim, frame, NULL, 0);
                     }
-                    obj->sprite->flags.bits.mode = 2;
+                    obj->sprite->flags.bits.mode = ANIM_VANISH;
                 }
                 sweep_obj_motion(obj);
             }

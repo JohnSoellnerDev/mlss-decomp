@@ -455,7 +455,7 @@ void screen_view_update(struct Task *task)
                 screen->cursor->y = 0x46 - screen->rowCount * 8 + screen->row * 0x18;
                 sprite_update_cd0(screen->cursor);
                 screen->cursor->flags.bits.hold = 0;
-                screen->cursor->flags.bits.mode = 0;
+                screen->cursor->flags.bits.mode = ANIM_LOOP;
                 screen->bros[0]->x = 0xCC;
                 screen->bros[1]->x = 0x6C;
                 screen->bros[0]->y = 0x50;

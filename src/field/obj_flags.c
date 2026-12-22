@@ -1157,7 +1157,7 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
     else
         spriteId = 0x103F;
     obj_set_id(obj, spriteId);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (flag == 0)
         set_slot_value(0x3C, -1);
     else
@@ -1251,7 +1251,7 @@ void obj_setup_aux_sprite(struct FieldObj *obj, u32 offsetSet)
     obj->u.bro.attached->x = obj->u.bro.attachedX + obj->sprite->x;
     obj->u.bro.attached->y = obj->u.bro.attachedY + obj->sprite->y;
     obj->u.bro.attached->depth = obj->u.bro.attachedDepth + obj->sprite->depth;
-    obj->u.bro.attached->flags.bits.mode = 0;
+    obj->u.bro.attached->flags.bits.mode = ANIM_LOOP;
 }
 
 /* Shows sprite 0x1045 (animation 1) as the unit's attached sprite: it takes the first two priorities of the
@@ -1282,7 +1282,7 @@ void obj_setup_aux_1045(struct FieldObj *obj)
     obj->u.bro.attached->x = obj->sprite->x;
     obj->u.bro.attached->y = obj->sprite->y;
     obj->u.bro.attached->depth = obj->sprite->depth;
-    obj->u.bro.attached->flags.bits.mode = 2;
+    obj->u.bro.attached->flags.bits.mode = ANIM_VANISH;
 }
 
 /* Shows sprite 0x1054 as the unit's attached sprite: it takes the first two priorities of the unit's sprite
@@ -1314,7 +1314,7 @@ void obj_setup_aux_1054(struct FieldObj *obj)
     obj->u.bro.attached->x = obj->u.bro.attachedX + obj->sprite->x;
     obj->u.bro.attached->y = obj->u.bro.attachedY + obj->sprite->y;
     obj->u.bro.attached->depth = obj->u.bro.attachedDepth + obj->sprite->depth;
-    obj->u.bro.attached->flags.bits.mode = 0;
+    obj->u.bro.attached->flags.bits.mode = ANIM_LOOP;
 }
 
 /* Shows sprite 0x8004 as the unit's attached sprite: it takes the first two priorities of the unit's sprite
@@ -1346,7 +1346,7 @@ void obj_setup_aux_8004(struct FieldObj *obj)
     obj->u.bro.attached->x = obj->u.bro.attachedX + obj->sprite->x;
     obj->u.bro.attached->y = obj->u.bro.attachedY + obj->sprite->y;
     obj->u.bro.attached->depth = obj->u.bro.attachedDepth + obj->sprite->depth;
-    obj->u.bro.attached->flags.bits.mode = 0;
+    obj->u.bro.attached->flags.bits.mode = ANIM_LOOP;
 }
 
 /* Shows sprite 0x800B (bank 2, animation 2) as the unit's attached sprite, unlinked from the body
@@ -1374,7 +1374,7 @@ void attach_sprite_setup(struct FieldObj *obj)
     obj->u.bro.attached->x = obj->sprite->x;
     obj->u.bro.attached->y = obj->sprite->y;
     obj->u.bro.attached->depth = obj->sprite->depth;
-    obj->u.bro.attached->flags.bits.mode = 2;
+    obj->u.bro.attached->flags.bits.mode = ANIM_VANISH;
 }
 
 /* Mode 0: shows the attached sprite 0x800B (bank 2) with animation `anim`, unlinked from the body

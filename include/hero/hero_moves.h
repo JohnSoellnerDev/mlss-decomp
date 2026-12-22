@@ -41,7 +41,7 @@
     {                                                          \
         HERO_SET_REST(body);                                   \
         (body)->sprite->oam.bits.flipX = PATH_GOES_LEFT(body); \
-        (body)->sprite->flags.bits.mode = 0;                   \
+        (body)->sprite->flags.bits.mode = ANIM_LOOP;           \
     }
 
 /* Ends the hero's action once its last move is over */

@@ -366,7 +366,7 @@ void pair_state_7a_7f(struct Room *obj)
                     struct FieldObj *b = *slotB;
                     OBJ_CALL(b, syncFacing, 1);
                 }
-                (*slotB)->sprite->flags.bits.mode = 1;
+                (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 set_slot_value(0xDA, -1);
             }
             break;
@@ -384,7 +384,7 @@ void pair_state_7a_7f(struct Room *obj)
                 b2->action = 0x79;
             }
             obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-            (*slotB)->u.bro.attached->flags.bits.mode = 1;
+            (*slotB)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         }
         case 0x79:

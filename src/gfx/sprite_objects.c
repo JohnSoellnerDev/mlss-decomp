@@ -720,7 +720,7 @@ void draw_obj_pose(struct Actor *obj)
             add_late_task(obj_step_task, gWorld)->obj = obj;
             shift = ring->id + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->mode.bits.hold = 1;
         }
         else
@@ -832,7 +832,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     default:
         return;
     }
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->mode.bits.hold = 1;
     obj->jumpInit = 0;
     step = obj_step_task;
@@ -895,7 +895,7 @@ void task_release_obj(struct TaskNode *task)
         sprite_set_action(obj, 1, 0x2057, 0);
         set_slot_value(0x71, -1);
     }
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     place_targets(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
     set_motion_start(obj, 0x80);
     task->fn = obj_update_pose;
@@ -1555,7 +1555,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     part->x = x;
     part->y = y;
     part->depth = z;
-    part->flags.bits.mode = 1;
+    part->flags.bits.mode = ANIM_HOLD_LAST;
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
@@ -1847,7 +1847,7 @@ void obj_list_push_default(struct Actor *obj)
 void obj_start_pose(struct Actor *obj)
 {
     sprite_set_action(obj, 0xB, obj->part->id == PART_ID_MARIO ? 0x2039 : 0x2068, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     place_targets(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
     set_step_and_offsets(obj, 0x400, 0x10);
     obj->state = obj_start_anim;
@@ -1866,7 +1866,7 @@ void obj_update_pose(struct TaskNode *task)
             sprite_set_action(obj, 0, 0x2039, 0);
         else
             sprite_set_action(obj, 0, 0x2068, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
         task->fn = task_finish_anim;
     }
@@ -2543,7 +2543,7 @@ void obj_start_anim(struct Actor *obj)
             anim = 0x2068;
         }
         sprite_set_action(obj, 0xC, anim, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
         obj->state = obj_finish_anim;
     }
@@ -2568,7 +2568,7 @@ void task_finish_anim(struct TaskNode *task)
             sprite_set_action(obj, 1, 0x2068, 0);
             set_slot_value(0x14E, -1);
         }
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         set_cur_flags_pending(0x80000);
         obj->part->battleFlags.bits.goingDown = 0;
         task->fn = NULL;
@@ -2648,7 +2648,7 @@ void obj_finish_anim(struct Actor *obj)
         {
             sprite_set_action(obj, 1, 0x2068, 0);
         }
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = NULL;
     }
 }
@@ -3400,7 +3400,7 @@ void state_show_and_scale(struct SpriteTask *task)
         anim -= 0x2F;
     }
     sprite_set_action(obj, 3, anim, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     effect_spawn_at(0x1E0, BASE_PX(obj), obj);
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
@@ -3450,7 +3450,7 @@ void state_random_step(struct SpriteTask *task)
         anim++;
     }
     sprite_set_action(obj, 0, anim, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -3523,7 +3523,7 @@ void state_wait_arrival(struct SpriteTask *task)
     else
     {
         sprite_set_action(obj, 0, -1, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         task->next = state_set_flags_and_run;
     }
 }
@@ -3595,7 +3595,7 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     place_targets(obj, x, y, 0, 0x100);
     set_step_and_offsets(obj, 0x600, obj->baseZ / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     task->timer = 0x14;
     task->next = state_countdown_start;
 }
@@ -3940,7 +3940,7 @@ void state_countdown_reset(struct SpriteTask *task)
     else
     {
         sprite_set_action(obj, 0, -1, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         task->next = state_set_flags_and_run;
     }
 }
@@ -3999,7 +3999,7 @@ void state_move_then_check(struct SpriteTask *task)
     if (obj->baseZ >= obj->posZ)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         task->next = state_move_then_image;
     }
 }
@@ -4049,7 +4049,7 @@ void state_move_then_check_bit3(struct SpriteTask *task)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         task->next = state_wait_mode_bit1;
     }
 }

@@ -1122,7 +1122,7 @@ void state_figure_begin(struct TaskNode *owner)
     {
         sprite_set_action(obj, 5, 0, 0);
     }
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     owner->fn = state_figure_move;
 }
 
@@ -1150,7 +1150,7 @@ void state_figure_move(struct TaskNode *owner)
     {
         sprite_set_action(obj, 6, 0, 0);
     }
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->touchFlags.bits.contact = CONTACT_JUMP;
     owner->fn = state_figure_limit;
 }

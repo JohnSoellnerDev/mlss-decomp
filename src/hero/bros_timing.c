@@ -107,12 +107,12 @@ void hero_a_active_anims_pair(struct Actor *body)
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             sprite_set_action(body_a, 0, 0x202F, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0, 0x205F, 0);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body->state = hero_a_sprite_place_at_b;
     }
@@ -145,7 +145,7 @@ void hero_a_sprite_place_at_b(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0xE, 0x2030, 0);
-            body_a->sprite->flags.bits.mode = 1;
+            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body_a->work.press.hits = 0;
         SET_TIMING_RESULT(body_a, TIMING_PENDING);
@@ -253,7 +253,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
     }
     body_a->sprite->flags.bits.hold = 0;
     body_a->sprite->animSpeed = 8;
-    body_a->sprite->flags.bits.mode = 1;
+    body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     set_slot_value(0x2B, -1);
     if (ACTOR_ACTIVE(body_a))
     {
@@ -363,7 +363,7 @@ void hero_a_step_end_82ec(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 2, 0x2030, 0);
-            body_a->sprite->flags.bits.mode = 0;
+            body_a->sprite->flags.bits.mode = ANIM_LOOP;
         }
     }
 
@@ -433,7 +433,7 @@ void hero_b_ready_a_place_anim(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 3, 0x2030, 0);
-        body_a->sprite->flags.bits.mode = 0;
+        body_a->sprite->flags.bits.mode = ANIM_LOOP;
     }
     body->state = hero_a_wait_reach_rate;
 }
@@ -738,7 +738,7 @@ void hero_a_timing_window_9804(struct Actor *body)
         if (ACTOR_ACTIVE(a_body))
         {
             sprite_set_action(a_body, 4, 0x2030, 0);
-            a_body->sprite->flags.bits.mode = 0;
+            a_body->sprite->flags.bits.mode = ANIM_LOOP;
         }
     }
 

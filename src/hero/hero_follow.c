@@ -804,7 +804,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sound_stop_song(sub->index == 0 ? 0x158 : 0x156);
         sub->action = 0xB;
         OBJ_CALL(sub, syncFacing, 1);
-        sub->sprite->flags.bits.mode = 1;
+        sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         set_slot_value(sub->index == 0 ? 0x9C : 0x9A, -1);
         break;
     case 11:
@@ -817,7 +817,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->state = 0;
         sub->action = 0xC;
         obj_load_record(sub->u.bro.attached, 5, 0, NULL, 0);
-        sub->u.bro.attached->flags.bits.mode = 1;
+        sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case 12:
         if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)

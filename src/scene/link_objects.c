@@ -83,7 +83,7 @@ void obj_timer_release_hold(struct Actor *obj)
         obj = obj->child->child; /* from here on: the held object */
         obj->drawDepth = obj->owner->drawDepth - 1;
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x2ABF, BASE_PX(obj), obj);
         effect_from_table_obj(obj, 0x18CE);
         obj->handlers[0] = obj_claim_partner;
@@ -257,7 +257,7 @@ void obj_begin_effect(struct Actor *obj)
     s32 mode;
 
     sprite_set_action(obj, 0x1E, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->u.dx = 0;
     scene = obj->part;
     mode = 0;
@@ -283,7 +283,7 @@ void obj_spawn_effect_part(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x1F, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         piece = obj_spawn_linked(obj, 0x4036, NULL);
         piece->posX = piece->baseX = gModeStartX[*(sceneMode = &obj->part->enemyState)] << 8;
         piece->posY = piece->baseY = gModeStartY[*sceneMode] << 8;
@@ -310,7 +310,7 @@ void obj_circle_step(struct Actor *obj)
     s32 next;
     s32 mask;
 
-    if (obj->sprite->flags.bits.mode == 1)
+    if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST)
     {
         if (obj->sprite->flags.bits.animDone)
         {
@@ -374,7 +374,7 @@ s32 obj_partner_step(struct Actor *obj, struct Actor *other, s32 kind)
     if (obj->u.dx >= obj->work.vars[0])
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     effect_spawn_at(0x2AFB, BASE_PX(obj), obj);
     set_slot_value(0x119, -1);
@@ -390,7 +390,7 @@ void obj_finish_motion(struct Actor *obj)
     s32 sceneMode;
     u32 startAngle;
 
-    if (obj->sprite->flags.bits.mode == 1)
+    if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST)
     {
         if (obj->sprite->flags.bits.animDone)
         {
@@ -567,7 +567,7 @@ void obj_wait_target_anim6(struct Actor *obj)
     if (target->sprite->flags.bits.animDone)
     {
         sprite_set_action(target, 6, 0, 0);
-        target->sprite->flags.bits.mode = 1;
+        target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_wait_then_callback;
     }
 }
@@ -835,19 +835,19 @@ void world_links_release(struct Actor *obj)
     struct Actor *cursor;
 
     sprite_set_action(obj, 0x1D, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     cursor = &gWorld->slots[2]->body;
     while (cursor->child != NULL)
     {
         obj_release(cursor->child);
     }
-    cursor->sprite->flags.bits.mode = 1;
+    cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     cursor = &gWorld->slots[3]->body;
     while (cursor->child != NULL)
     {
         obj_release(cursor->child);
     }
-    cursor->sprite->flags.bits.mode = 1;
+    cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = obj_unlink_if_flagged;
 }
 
@@ -856,7 +856,7 @@ void world_links_release(struct Actor *obj)
 void screen_helpers_obj_show_at(struct Actor *obj)
 {
     sprite_set_action(obj, 0x1B, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     effect_spawn_at(0x2AAF, BASE_PX(obj), obj);
     obj->state = obj_setup_world_links;
 }
@@ -876,7 +876,7 @@ s32 obj_step_path(struct Actor *obj, struct Actor *partner, s32 kind)
     if (obj->u.dx >= obj->work.vars[0])
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = screen_helpers_obj_release_when_idle;
     }
     effect_spawn_at(0x2B03, BASE_PX(obj), partner);

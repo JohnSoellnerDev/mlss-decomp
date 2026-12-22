@@ -49,7 +49,7 @@ void hero_b_end_a(struct Actor *obj)
         {
             sprite_set_action(body, 0, -1, 0);
             body->sprite->oam.bits.flipX = 0;
-            body->sprite->flags.bits.mode = 0;
+            body->sprite->flags.bits.mode = ANIM_LOOP;
         }
         obj->state = hero_b_step16_when_a_free;
     }
@@ -90,7 +90,7 @@ void obj_start_move_a(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0x10;
     obj->state = obj_timed_move_a;
 }
@@ -233,7 +233,7 @@ void obj_spawn_child_a(struct Actor *obj)
             jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, NULL);
         obj->attack = NULL;
         sprite_set_action(obj, (obj->owner->part->id == PART_ID_MARIO) ? 5 : 9, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_update_if_active;
     }
 }
@@ -401,7 +401,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
                                       0x4CC, 0xFD, NULL);
         obj->attack = NULL;
         sprite_set_action(obj, (obj->owner->part->id == PART_ID_MARIO) ? 5 : 9, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_update_b;
     }
 }
@@ -439,7 +439,7 @@ void obj_retarget_b(struct Actor *obj)
 
 static inline void pose_set_mode_2(struct Actor *obj)
 {
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
 // One frame of a falling bounce: adds the vertical speed to dh and places the object at its base

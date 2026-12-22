@@ -450,7 +450,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
                 piece_set_value(child, board->values[row][col]);
                 board->pieces[row][col] = child;
                 obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
-                board->dealer->sprite->flags.bits.mode = 1;
+                board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             if (++board->timers[SLOT_COLUMNS][2] > 5)
             {
@@ -530,7 +530,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             {
                 set_slot_value(0xA7, -1);
                 obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
-                board->dealer->sprite->flags.bits.mode = 1;
+                board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             else if (result == 2)
             {
@@ -584,7 +584,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             {
                 set_slot_value(0xA7, -1);
                 obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
-                board->dealer->sprite->flags.bits.mode = 1;
+                board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             else if (result == 2)
             {
@@ -1088,12 +1088,12 @@ void obj_update_sprite_mode(struct SlotMarks *marks, struct SlotBoard *board, u3
         case 5:
             marks->row->sprite->flags.bits.hold = 0;
             marks->column->sprite->flags.bits.hold = 0;
-            marks->row->sprite->flags.bits.mode = 0;
-            marks->column->sprite->flags.bits.mode = 0;
+            marks->row->sprite->flags.bits.mode = ANIM_LOOP;
+            marks->column->sprite->flags.bits.mode = ANIM_LOOP;
             break;
         case 0:
-            marks->row->sprite->flags.bits.mode = 1;
-            marks->column->sprite->flags.bits.mode = 1;
+            marks->row->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            marks->column->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         }
     }

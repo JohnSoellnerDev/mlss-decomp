@@ -826,7 +826,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
     {
         sprite_set_action(obj, gOrbitRequestedAction, 0, 0);
         if ((gOrbitCurAction = gOrbitRequestedAction) == 2)
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     spread = (gCosineTable[angle & 0xFF] / 0x40) * radius;
     ringY = (gCosineTable[tilt & 0xFF] / 0x40) * (spread / 0x100);

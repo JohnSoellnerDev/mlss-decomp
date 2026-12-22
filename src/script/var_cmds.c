@@ -519,11 +519,11 @@ u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *thread, struct Sprit
     {
         thread->waitTimer = wait;
         thread->flags |= SCRIPT_WAIT_ANIM;
-        sprite->flags.bits.mode = 1;
+        sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     else
     {
-        sprite->flags.bits.mode = 0;
+        sprite->flags.bits.mode = ANIM_LOOP;
     }
     return wait == 0;
 }
@@ -1496,8 +1496,8 @@ void update_owner_objects(struct ScriptTask *owner)
  * goes back to state 0 (FIELD_SCRIPT_THEN_IDLE) or to the animation it had. */
 void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    if (obj->sprite->flags.bits.mode != 1)
-        obj->sprite->flags.bits.mode = 1;
+    if (obj->sprite->flags.bits.mode != ANIM_HOLD_LAST)
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (obj->sprite->flags.bits.animDone)
     {
         if (--thread->waitTimer == 0)
@@ -1511,7 +1511,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *
             obj_apply_state_b(obj);
             thread->flags ^= SCRIPT_WAIT_ANIM;
         }
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
     }
 }
 

@@ -35,10 +35,17 @@ union SpriteOam
     struct SpriteFlipBits flip;
 } __attribute__((packed, aligned(2)));
 
+enum AnimEnd
+{
+    ANIM_LOOP, /* starts over */
+    ANIM_HOLD_LAST, /* stays on the last frame */
+    ANIM_VANISH /* the sprite is no longer drawn */
+};
+
 struct SpriteFlagsBits
 {
     u8 unused0 : 1;
-    u8 mode : 2; /* at the animation's end: 0 loop, 1 hold the last frame, 2 stop */
+    u8 mode : 2; /* what happens at the animation's end: ANIM_LOOP, ... */
     u8 animDone : 1; /* set when the animation has reached its end */
     u8 hold : 1; /* freezes the animation on its current frame */
     u8 refresh : 1; /* not in the object list: obj_queue_update puts it back */

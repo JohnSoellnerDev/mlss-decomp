@@ -542,7 +542,7 @@ void obj_update_entry(struct Task *task)
                                 break;
                             ent->state = 1;
                             obj_load_record(ent->sprite, 1, 0, NULL, 0);
-                            ent->sprite->flags.bits.mode = 2;
+                            ent->sprite->flags.bits.mode = ANIM_VANISH;
                             obj_set_active(ent, 0);
                             set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
                             break;
@@ -551,7 +551,7 @@ void obj_update_entry(struct Task *task)
                                 break;
                             ent->state = 1;
                             obj_load_record(ent->sprite, 1, 0, NULL, 0);
-                            ent->sprite->flags.bits.mode = 1;
+                            ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                             obj_set_active(ent, 0);
                             break;
                         }

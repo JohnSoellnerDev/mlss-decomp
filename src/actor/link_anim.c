@@ -404,7 +404,7 @@ void spawn_child_4025_adopt(struct Actor *obj)
     hitCheck->owner = parentBody->owner;
     hitCheck->attack = parentBody->attack;
     pass_hit_flags(hitCheck, obj);
-    hitCheck->sprite->flags.bits.mode = 0;
+    hitCheck->sprite->flags.bits.mode = ANIM_LOOP;
     hitCheck->state = link_actor_if_free;
     hitCheck->timer = 30;
     hitCheck->child = obj->child;

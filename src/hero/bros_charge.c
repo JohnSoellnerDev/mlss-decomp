@@ -25,10 +25,6 @@
 #define ANIM_ORBIT_WINDUP \
     0x2054 /* sprite_set_action arg: the second orbit's wind-up animation (frames 0-3) */
 
-/* Pose.mode */
-#define POSE_MODE_LOOP 0
-#define POSE_MODE_HOLD_LAST 1
-
 /*
  * Mario's jump after a random wait (slot PART_ID_MARIO of random_jump_dispatch_slot_random_jump):
  * switches to Mario's animation table (gAnim278), takes over his jumpScale, then crouches in a loop for 4-9 frames (random_jump_timer_arc_e) before
@@ -49,7 +45,7 @@ u32 random_jump_a(struct Actor *obj)
     if (waitFrames != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = POSE_MODE_LOOP;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->work.swing.wait = waitFrames;
         obj->state = random_jump_timer_arc_e;
     }
@@ -81,7 +77,7 @@ u32 random_jump_b(struct Actor *obj)
     if (waitFrames != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = POSE_MODE_LOOP;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->work.swing.wait = waitFrames;
         obj->state = random_jump_timer_arc_f;
     }
@@ -157,7 +153,7 @@ void random_jump_orbit_step_a(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = action; /* 0 */
         obj->state = random_jump_orbit_hold_a;
     }
@@ -184,7 +180,7 @@ void random_jump_orbit_step_b(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = DIV(0xC0, 0xA);
         obj->sprite->flags.bits.hold = 0;
         obj->state = random_jump_end_action_if_pose_visible;
@@ -235,7 +231,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
     {
         obj->work.swing.wait = rand_below(0x16, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = orbit_timer_a;
         obj->timer = 0;
         return;
@@ -247,7 +243,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
             if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->animSpeed = DIV(0xC0, 10);
             }
             else
@@ -259,7 +255,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->sprite->flags.bits.hold = 0;
         obj->state = random_jump_end_action_if_pose_visible;
@@ -312,7 +308,7 @@ void random_jump_orbit_circle_a(struct Actor *obj)
         child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = 0;
         obj->state = random_jump_orbit_end_a;
         if (obj->part != NULL)
@@ -391,7 +387,7 @@ void random_jump_orbit_step_c(struct Actor *obj)
     {
         /* fully wound up */
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = action;
         obj->state = random_jump_orbit_hold_b;
     }
@@ -415,7 +411,7 @@ void random_jump_orbit_step_d(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = DIV(0xC0, 12);
         obj->sprite->flags.bits.hold = 0;
         obj->state = random_jump_end_action_if_pose_visible;
@@ -459,7 +455,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
     {
         obj->work.swing.wait = rand_below(6, mt19937_next()) + 8;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = orbit_timer_b;
         obj->timer = 0;
         return;
@@ -471,7 +467,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
             if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->animSpeed = DIV(0xC0, 0xC);
             }
             else
@@ -483,7 +479,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->sprite->flags.bits.hold = 0;
         obj->state = random_jump_end_action_if_pose_visible;
@@ -535,7 +531,7 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     {
         child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = random_jump_orbit_end_b;
@@ -679,7 +675,7 @@ void random_jump_start_jump_arc_f(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_orbit_arc_rise_f;
 }
 
@@ -700,7 +696,7 @@ void random_jump_start_jump_arc_e(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_orbit_arc_rise_e;
 }
 
@@ -761,7 +757,7 @@ void hold_orbit_arc_rise_f(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -781,7 +777,7 @@ void hold_orbit_arc_rise_e(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -798,7 +794,7 @@ void arc_land_f(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = finish_if_pose_visible_g;
     }
 }
@@ -822,7 +818,7 @@ void hold_orbit_arc_land_e(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = finish_if_pose_visible_h;
     }
 }
@@ -867,7 +863,7 @@ s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->work.swing.wait = delay;
         next = timer_start_jump_b;
     }
@@ -898,7 +894,7 @@ s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->work.swing.wait = delay;
         next = timer_start_jump_a;
     }
@@ -976,7 +972,7 @@ void hold_charge_a(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop */
         obj->timer = interrupt; /* 0: counts the frames held from now on */
         obj->state = charge_release_hold_idle_a;
     }
@@ -1001,7 +997,7 @@ void charge_release_hold_release_a(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = DIV(0xC0, 8);
         obj->sprite->flags.bits.hold = 0;
         obj->state = charge_release_end_action_if_busy;
@@ -1043,7 +1039,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 0xA;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = charge_release_timer_start_orbit_a;
         obj->timer = 0;
         return;
@@ -1055,7 +1051,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
             if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->animSpeed = DIV(0xC0, 8);
             }
             else
@@ -1067,7 +1063,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->sprite->flags.bits.hold = 0;
         obj->state = charge_release_end_action_if_busy;
@@ -1120,7 +1116,7 @@ void charge_release_orbit_circle_a(struct Actor *obj)
         child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = 0;
         obj->state = step_end_action_b;
         if (obj->part != NULL)
@@ -1198,7 +1194,7 @@ void charge_release_hold_step_a(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = interrupt; /* 0 */
         obj->state = charge_release_hold_idle_b;
     }
@@ -1221,7 +1217,7 @@ void hold_release_b(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = DIV(0xC0, 12);
         obj->sprite->flags.bits.hold = 0;
         obj->state = charge_release_end_action_if_busy;
@@ -1261,7 +1257,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 0xA;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = charge_release_timer_start_orbit_b;
         obj->timer = 0;
         return;
@@ -1273,7 +1269,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
             if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->animSpeed = DIV(0xC0, 0xC);
             }
             else
@@ -1285,7 +1281,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->sprite->flags.bits.hold = 0;
         obj->state = charge_release_end_action_if_busy;
@@ -1337,7 +1333,7 @@ void charge_release_orbit_circle_b(struct Actor *obj)
     {
         child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = step_end_action_a;
@@ -1479,7 +1475,7 @@ void charge_release_start_jump_arc_a(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = charge_release_arc_rise_a;
 }
 
@@ -1506,7 +1502,7 @@ void charge_release_start_jump_arc_b(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = charge_release_arc_rise_b;
 }
 
@@ -1573,7 +1569,7 @@ void charge_release_arc_rise_a(struct Actor *obj)
         if (!try_park_in_slot(obj))
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -1593,7 +1589,7 @@ void charge_release_arc_rise_b(struct Actor *obj)
         if (!try_park_in_slot(obj))
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -1614,7 +1610,7 @@ void charge_release_arc_land_a(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = charge_release_finish_if_pose_visible_a;
     }
 }
@@ -1633,7 +1629,7 @@ void charge_release_arc_land_b(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = charge_release_finish_if_pose_visible_b;
     }
 }
@@ -1725,7 +1721,7 @@ void hold_charge_b(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop */
         obj->timer = interrupt; /* 0: counts the frames held from now on */
         obj->state = hold_decay_hold_idle_a;
     }
@@ -1747,7 +1743,7 @@ void hold_release_c(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = DIV(0xC0, 8);
         obj->sprite->flags.bits.hold = 0;
         obj->state = hold_decay_end_action_if_busy;
@@ -1788,7 +1784,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = hold_decay_timer_start_orbit_a;
         obj->timer = 0;
         return;
@@ -1800,7 +1796,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
             if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->animSpeed = DIV(0xC0, 8);
             }
             else
@@ -1812,7 +1808,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->sprite->flags.bits.hold = 0;
         obj->state = hold_decay_end_action_if_busy;
@@ -1866,7 +1862,7 @@ void hold_decay_orbit_step_a(struct Actor *obj)
         child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.hold = 0;
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = 0;
         obj->state = step_end_action_19;
         if (obj->part != NULL)
@@ -1956,7 +1952,7 @@ void hold_decay_hold_step_a(struct Actor *obj)
     {
         /* fully charged */
         sprite_set_action(obj, 1, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = action;
         obj->state = hold_decay_hold_idle_b;
     }
@@ -1981,7 +1977,7 @@ void hold_decay_hold_release_a(struct Actor *obj)
     if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->sprite->animSpeed = DIV(0xC0, 0xC);
         obj->sprite->flags.bits.hold = 0;
         obj->state = hold_decay_end_action_if_busy;
@@ -2027,7 +2023,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = hold_decay_timer_start_orbit_b;
         obj->timer = 0;
         return;
@@ -2039,7 +2035,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
             if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->animSpeed = DIV(0xC0, 0xC);
             }
             else
@@ -2051,7 +2047,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->sprite->flags.bits.hold = 0;
         obj->state = hold_decay_end_action_if_busy;
@@ -2105,7 +2101,7 @@ void hold_decay_orbit_step_b(struct Actor *obj)
     {
         child->mode.bits.side = SIDE_OUT;
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = step_end_action_23;
@@ -2285,7 +2281,7 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_a;
     }
@@ -2313,7 +2309,7 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_b;
     }
@@ -2331,7 +2327,7 @@ void hold_decay_start_jump_arc_a(struct Actor *obj)
     obj->dh = jump_speed(40 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_decay_arc_rise_a;
 }
 
@@ -2353,7 +2349,7 @@ void hold_decay_start_jump_arc_b(struct Actor *obj)
     obj->dh = jump_speed(40 << 8, 0x58);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_decay_arc_rise_b;
 }
 
@@ -2381,7 +2377,7 @@ void hold_decay_arc_rise_a(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -2400,7 +2396,7 @@ void hold_decay_arc_rise_b(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -2420,7 +2416,7 @@ void hold_decay_arc_land_a(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = hold_decay_finish_if_pose_visible_a;
     }
 }
@@ -2440,7 +2436,7 @@ void hold_decay_arc_land_b(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = hold_decay_finish_if_pose_visible_b;
     }
 }

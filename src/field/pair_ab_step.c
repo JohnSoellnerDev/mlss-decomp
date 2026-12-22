@@ -106,7 +106,7 @@ void pair_ab_jump_start(struct Room *obj)
         mover->dir += 4;
     obj_set_id(mover, 0x103F);
     motion_obj_set_move_target(mover, 16, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
-    mover->sprite->flags.bits.mode = 1;
+    mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     mover->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->pairMove = PAIR_MOVE_MINI;
     set_slot_value(0x3C, -1);
@@ -602,8 +602,8 @@ void pair_ab_step_59_6a(struct Room *obj)
             partner->action = 0x5D;
             mover->action = 0x5D;
             mover->state = 0;
-            mover->sprite->flags.bits.mode = 1;
-            partner->sprite->flags.bits.mode = 1;
+            mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            partner->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             partner->state = 3;
             obj_set_id(partner, 0x1001);
             partner->sprite->scaleY = gSprite06Offsets[0] << 4;

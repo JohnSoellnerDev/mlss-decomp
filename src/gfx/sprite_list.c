@@ -910,7 +910,7 @@ void sprite_entry_update(struct Sprite *ent)
             return;
         }
         ent->flags.bits.refresh = 0;
-        ent->flags.bits.mode = 0;
+        ent->flags.bits.mode = ANIM_LOOP;
         ent->palMask = 0x7800;
         ent->flags13.bits.palReady = 0;
     }

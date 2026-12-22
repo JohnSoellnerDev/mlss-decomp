@@ -2382,7 +2382,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             break;
         case FOLLOW_TRIGGERED:
             obj_set_sprite_kind(obj, 0x2F);
-            obj_get_sprite(obj)->flags.bits.mode = 1;
+            obj_get_sprite(obj)->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         }
         break;
@@ -3716,7 +3716,7 @@ s32 obj_set_state_by_mode(struct TransObj *obj, struct TileRing *ctx, u16 speed,
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
             sprite = obj_get_sprite(obj);
-            sprite->flags.bits.mode = 1;
+            sprite->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         }
     }

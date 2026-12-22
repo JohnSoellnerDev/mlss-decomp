@@ -132,7 +132,7 @@ void obj_update_entities(struct Room *obj)
                 obj_set_sprite_link(e, 0);
                 (*slot)->state = 0;
                 obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
-                (*slot)->sprite->flags.bits.mode = 0;
+                (*slot)->sprite->flags.bits.mode = ANIM_LOOP;
                 (*slot)->sprite->flags.bits.animDone = 0;
             }
             remaining--;

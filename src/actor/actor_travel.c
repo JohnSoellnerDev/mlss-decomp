@@ -33,12 +33,12 @@ void spawn_child_405a(struct Actor *obj)
         set_cur_flags_both(0x40000000);
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x9D, -1);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         /* bit 6 of pose->oam: facing (mirrored) */
         obj->child = obj_spawn(obj->part, 0x405A, POS_PX(obj), obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
-        obj->child->sprite->flags.bits.mode = 1;
+        obj->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->child->drawGroup = 0xFF;
         obj->state = await_child_pose;
     }
@@ -60,7 +60,7 @@ void finish_child_and_move(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->sprite->oam.bits.flipX = 0;
         obj->state = turn_and_arrive;
     }
@@ -156,7 +156,7 @@ void release_then_move(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
             obj->state = wait_for_index;
         }
     }
@@ -569,7 +569,7 @@ void travel_then_spawn_home(struct Actor *obj)
         spawned->attack = template->attack;
         obj_list_push_arg(spawned, NULL);
         copy_template_flags(spawned, data);
-        spawned->sprite->flags.bits.mode = 0;
+        spawned->sprite->flags.bits.mode = ANIM_LOOP;
         spawned->state = wait_then_remove_part;
         spawned->timer = 6;
         obj->child = spawned;
@@ -706,7 +706,7 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned = obj_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
                         data->body.targetZ / 0x100, 0, 1);
     sprite_set_action(spawned, 1, 0, 0);
-    spawned->sprite->flags.bits.mode = 0;
+    spawned->sprite->flags.bits.mode = ANIM_LOOP;
     spawned->drawGroup = 0xFF;
     spawned->owner = template->owner;
     spawned->flags.bits.noShadow = 1;
@@ -796,7 +796,7 @@ void set_action_by_mode(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         break;
     }
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     switch (obj->ground)
     {
     case 1:
@@ -1355,7 +1355,7 @@ void await_child_pose(struct Actor *obj)
     if (child->sprite->flags.bits.animDone)
     {
         sprite_set_action(child, 1, 0, 0);
-        obj->child->sprite->flags.bits.mode = 0;
+        obj->child->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = 8;
         obj->state = wait_release_child;
     }
@@ -1500,7 +1500,7 @@ void move_to_owner_base_3000(struct Actor *obj)
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
     set_slot_value(0x81, -1);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = begin_motion_wait_a;
 }
 
@@ -1543,7 +1543,7 @@ void wait_release_child(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         sprite_set_action(obj->child, 2, 0, 0);
-        obj->child->sprite->flags.bits.mode = 1;
+        obj->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = finish_child_and_move;
     }
 }
@@ -1578,7 +1578,7 @@ void state_advance_pos_by_vel(struct Actor *obj)
 void begin_wait_act7(struct Actor *obj)
 {
     sprite_set_action(obj, 7, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0x2d;
     obj->state = wait_then_act8;
 }
@@ -1588,7 +1588,7 @@ void begin_wait_act7(struct Actor *obj)
 void begin_wait_act3(struct Actor *obj)
 {
     sprite_set_action(obj, 3, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0x2d;
     obj->state = wait_then_act4;
 }
@@ -1598,7 +1598,7 @@ void begin_wait_act3(struct Actor *obj)
 void begin_wait_act7_b(struct Actor *obj)
 {
     sprite_set_action(obj, 7, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0x2d;
     obj->state = wait_then_act8_b;
 }
@@ -1607,7 +1607,7 @@ void begin_wait_act7_b(struct Actor *obj)
 void begin_wait_act3_b(struct Actor *obj)
 {
     sprite_set_action(obj, 3, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0x2d;
     obj->state = wait_then_act4_b;
 }
@@ -1631,7 +1631,7 @@ void begin_motion_wait_a(struct Actor *obj)
 void begin_wait_act8(struct Actor *obj)
 {
     sprite_set_action(obj, 8, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0xc;
     obj->state = wait_then_act9;
 }
@@ -1641,7 +1641,7 @@ void begin_wait_act8(struct Actor *obj)
 void begin_wait_act3_c(struct Actor *obj)
 {
     sprite_set_action(obj, 3, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->timer = 0xc;
     obj->state = wait_then_act5;
 }
@@ -1720,7 +1720,7 @@ void start_move_to_owner_b(struct Actor *obj)
     start_motion(obj);
     obj->timer = 0xA;
     sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     set_slot_value(0xD5, -1);
     obj->state = release_then_move;
 }
@@ -1751,7 +1751,7 @@ void wait_then_act5(struct Actor *obj)
 void begin_wait_act4(struct Actor *obj)
 {
     sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = wait_then_act5_b;
     obj->timer = 0x1E;
 }

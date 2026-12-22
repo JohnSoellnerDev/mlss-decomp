@@ -542,7 +542,7 @@ s8 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
     obj_load_record(entry->sprite, entry->sprite->anim, args[1], NULL, 0);
     entry->idOverridden = 0;
     entry->hasAnim0 = 0;
-    entry->sprite->flags.bits.mode = 0;
+    entry->sprite->flags.bits.mode = ANIM_LOOP;
     bit = entry->sprite->oam.flip.x;
     bit = bit ^ args[2];
     entry->sprite->oam.flip.x = bit;

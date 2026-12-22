@@ -140,7 +140,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             (*slotB)->action++;
             pair->subA->action++;
             OBJ_CALL(*slotB, syncFacing, 1);
-            (*slotB)->sprite->flags.bits.mode = 1;
+            (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
@@ -157,7 +157,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             (*slot)->action++;
             pair->subA->action++;
             obj_load_record((*slot)->u.bro.attached, 5, 0, NULL, 0);
-            (*slot)->u.bro.attached->flags.bits.mode = 1;
+            (*slot)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
     }

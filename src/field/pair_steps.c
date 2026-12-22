@@ -924,7 +924,7 @@ void pair_start_state_37(struct Room *obj)
         aSprite->animSpeed = value;
         a->animSpeed = value;
     }
-    obj->subB->sprite->flags.bits.mode = 1;
+    obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->inAction = 1;
     set_slot_value(0x3C, -1);
 }

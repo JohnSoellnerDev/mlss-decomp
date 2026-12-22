@@ -35,7 +35,7 @@ void enter_fall_a(struct Actor *obj)
     if (obj->dh <= 0)
     {
         sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->touchFlags.bits.contact = CONTACT_JUMP;
         obj->state = fall_a;
     }
@@ -84,7 +84,7 @@ void enter_fall_b(struct Actor *obj)
     if (obj->dh <= 0)
     {
         sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->touchFlags.bits.contact = CONTACT_JUMP;
         obj->state = fall_b;
     }
@@ -190,7 +190,7 @@ void hold_orbit_start_jump_arc_c(struct Actor *obj)
     obj->dh = jump_speed(28 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_orbit_arc_rise_c;
 }
 
@@ -201,7 +201,7 @@ void hold_orbit_start_jump_arc_d(struct Actor *obj)
     obj->dh = jump_speed(28 << 8, 0x58);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_orbit_arc_rise_d;
 }
 
@@ -218,7 +218,7 @@ void hold_orbit_arc_rise_c(struct Actor *obj)
         if (!try_park_in_slot(obj))
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -237,7 +237,7 @@ void hold_orbit_arc_rise_d(struct Actor *obj)
         if (!try_park_in_slot(obj))
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -320,9 +320,6 @@ s32 dispatch_slot_list(struct Actor *obj)
     return 1;
 }
 
-/* sprite_set_action actions of a hero's jump */
-#define POSE_MODE_HOLD_LAST 1
-
 /* Starts the random jump for the list slot of Luigi (gParty's second hero record): uses the
  * animation gAnim374, takes over his jumpScale and sets the first jump state. */
 u32 random_jump_setup_list_slot_a(struct Actor *obj)
@@ -360,7 +357,7 @@ void random_jump_start_jump_arc_a(struct Actor *obj)
     obj->dh = jump_speed(28 << 8, 0xAC);
     obj->dhStep = -0xAC;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = random_jump_arc_rise_a;
 }
 
@@ -371,7 +368,7 @@ void random_jump_start_jump_arc_b(struct Actor *obj)
     obj->dh = jump_speed(28 << 8, 0xBC);
     obj->dhStep = -0xBC;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = random_jump_arc_rise_b;
 }
 
@@ -389,7 +386,7 @@ void random_jump_arc_rise_a(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -408,7 +405,7 @@ void random_jump_arc_rise_b(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -553,7 +550,7 @@ void random_jump_start_jump_arc_c(struct Actor *obj)
     obj->dh = jump_speed(28 << 8, 0x2B);
     obj->dhStep = -0x2B;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = random_jump_arc_rise_c;
 }
 
@@ -564,7 +561,7 @@ void random_jump_start_jump_arc_d(struct Actor *obj)
     obj->dh = jump_speed(28 << 8, 0x2F);
     obj->dhStep = -0x2F;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = random_jump_arc_rise_d;
 }
 
@@ -582,7 +579,7 @@ void random_jump_arc_rise_c(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -601,7 +598,7 @@ void random_jump_arc_rise_d(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }

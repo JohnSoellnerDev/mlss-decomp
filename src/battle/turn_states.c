@@ -659,8 +659,8 @@ void figure_pair_begin(struct TaskNode *owner)
     sprite_set_action(part_other, 5, gWorld->ko.bits.hero ? 0x2039 : 0x2068, 0);
     sprite_set_action(part_active, 0xA, gWorld->ko.bits.hero ? 0x2068 : 0x2039, 0);
     sprite_other = part_other->sprite;
-    part_active->sprite->flags.bits.mode = 1;
-    sprite_other->flags.bits.mode = 1;
+    part_active->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    sprite_other->flags.bits.mode = ANIM_HOLD_LAST;
     part_active->posX -= 0x1600;
     owner->fn = figure_pair_place;
 }

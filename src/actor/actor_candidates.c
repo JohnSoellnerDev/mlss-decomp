@@ -454,7 +454,7 @@ void obj_place_start(struct Actor *obj)
     if (obj->part->id == PART_ID_LUIGI)
         action += 1;
     sprite_set_action(obj, 0, action, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->work.vars[3] = 3;
     x = DIV((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
     y = DIV((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
@@ -507,7 +507,7 @@ void obj_finish_placement(struct Actor *obj)
         set_motion_start(obj, 0x400);
         sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
         obj->sprite->oam.bits.flipX = 1;
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = NULL;
         enter_finish_rebuild(obj);
     }
@@ -869,7 +869,7 @@ void timed_wait_step(struct Actor *obj)
             return;
         }
         sprite_set_action(obj, 0, -1, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         nextState = NULL;
     }
     obj->state = nextState;
@@ -926,11 +926,11 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
         if (duration > 0x7E)
             duration = 0x7F;
         pose->animSpeed = duration;
-        pose->flags.bits.mode = 1;
+        pose->flags.bits.mode = ANIM_HOLD_LAST;
     }
     else
     {
-        pose->flags.bits.mode = 0;
+        pose->flags.bits.mode = ANIM_LOOP;
     }
     obj->state = timed_motion_done;
 }
@@ -1354,7 +1354,7 @@ void finish_step_and_place(struct Actor *obj)
         set_slot_value(0x2E, -1);
         obj->sprite->flags.bits.hold = 0;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_finish_placement;
     }
 }
@@ -1425,7 +1425,7 @@ void start_rebuild(struct Actor *obj)
         if (ACTOR_ACTIVE(obj))
         {
             HERO_SET_ACTION(obj, HERO_LAND);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->state = finish_rebuild;
     }
@@ -1745,7 +1745,7 @@ void finish_rebuild(struct Actor *obj)
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
             obj->sprite->oam.bits.flipX = 0;
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
         }
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -1760,7 +1760,7 @@ void start_action_5(struct Actor *obj)
     if (ACTOR_ACTIVE(obj))
     {
         HERO_SET_ACTION(obj, HERO_JUMP);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     obj->state = start_rebuild;
 }
@@ -1773,7 +1773,7 @@ void start_action_4(struct Actor *obj)
     if (ACTOR_ACTIVE(obj))
     {
         HERO_SET_ACTION(obj, HERO_WIND_UP);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     obj->savedState = obj->state;
     obj->state = start_action_6_if_posed;
@@ -1804,7 +1804,7 @@ void start_action_6_if_posed(struct Actor *obj)
         if (ACTOR_ACTIVE(obj))
         {
             HERO_SET_ACTION(obj, HERO_FALL);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         obj->state = start_rebuild;
     }
@@ -1834,7 +1834,7 @@ void finish_rebuild_checked(struct Actor *obj)
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
             obj->sprite->oam.bits.flipX = 0;
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
         }
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -1971,7 +1971,7 @@ void setup_motion_from_owner(struct Actor *obj)
     obj->timer = obj->work.args.delay;
     obj_list_push_default(obj);
     sprite_set_action(obj, 7, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     sound_stop_song(0x81);
     set_slot_value(0x83, -1);
     obj->state = timed_move_3000;
@@ -1994,7 +1994,7 @@ void timed_move_3000(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
             obj->state = wait_for_index;
         }
     }
@@ -2055,7 +2055,7 @@ void begin_countdown(struct Actor *obj)
     start_motion(obj);
     obj->timer = 0x10;
     sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = countdown_then_move_2800;
 }
 
@@ -2080,7 +2080,7 @@ void countdown_then_move_2800(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
             obj->state = wait_for_index;
         }
     }
@@ -2162,7 +2162,7 @@ void timed_move_3800(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
             obj->state = wait_for_index;
         }
     }
@@ -2401,7 +2401,7 @@ void setup_motion_with_callbacks(struct Actor *obj)
     obj->handlers[1] = find_part_6c;
     obj->handlers[2] = find_link_slot_6c;
     sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = timed_move_3400;
 }
 
@@ -2423,7 +2423,7 @@ void timed_move_3400(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
-            obj->sprite->flags.bits.mode = 0;
+            obj->sprite->flags.bits.mode = ANIM_LOOP;
             obj->state = wait_for_index;
         }
     }
@@ -2558,7 +2558,7 @@ void count_down_then_idle(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = wait_for_index;
     }
 }
@@ -3090,6 +3090,6 @@ void prepare_jump(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 4, 0, 0);
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = start_jump;
 }

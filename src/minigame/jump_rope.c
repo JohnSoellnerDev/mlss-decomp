@@ -1641,7 +1641,7 @@ static inline struct MiniObj *panel_sprite_init(struct MiniObj *obj, u32 arg, u3
     obj_init_big(obj, 2);
     obj->vtable = gClassEb58;
     obj_create_sprite_10(obj, 2, 0x8004, 0, arg, 1);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj_set_fields_18(obj, x, y, z);
     obj_init_class_38fa(obj, 0x1E);
     return obj;
@@ -2811,7 +2811,7 @@ struct MiniObj *init_vt_08cdeb58(struct MiniObj *obj, u32 anim, u32 x, u32 y, u3
     obj_init_big(obj, 2);
     obj->vtable = gClassEb58;
     obj_create_sprite_10(obj, 2, 0x8004, 0, anim, 1);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj_set_fields_18(obj, x, y, z);
     obj_init_class_38fa(obj, 0x1E);
     return obj;
@@ -3467,7 +3467,7 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
             shot->time = SHOT_LIFETIME;
             obj_load_record(shot->base.sprite, 8, 0, NULL, 0);
             obj_load_record(pair->middle->sprite, 0, 0, NULL, 0);
-            pair->middle->sprite->flags.bits.mode = 1;
+            pair->middle->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             dx = pair->lineEnd.x - pair->lineStart.x;
             dy = pair->lineEnd.z - pair->lineStart.z;
             proj = DIV((shot->velocity.x * dx + shot->velocity.z * dy) << 4, (dx * dx + dy * dy) >> 8);
@@ -3756,7 +3756,7 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
                                   obj->base.pos.z + (proj->velocity.z << 4));
                 obj_load_record(obj->base.sprite, 5, 0, NULL, 0);
             }
-            obj->base.sprite->flags.bits.mode = 1;
+            obj->base.sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->state = ORBITER_FIRED;
         }
         break;
@@ -5214,7 +5214,7 @@ struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Vec3 *pos, s3
     obj_init_big(obj, RING_OBJ_TRAIL);
     obj->vtable = gClassEb98;
     obj_create_sprite_10(obj, 3, 0x415A, 0, 0, 2);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj_set_fields_18(obj, pos->x - offX, pos->y, pos->z - offZ);
     return obj;
 }

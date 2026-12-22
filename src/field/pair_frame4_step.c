@@ -563,7 +563,7 @@ void pair_start_state_3b(struct Room *obj)
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1025);
     motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> obj->underwater, obj->move100);
-    obj->subB->sprite->flags.bits.mode = 1;
+    obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
     obj->subA->u.bro.slot->listPos[0] = 0;
     obj->pairMove = PAIR_MOVE_UNDERGROUND;

@@ -1179,7 +1179,7 @@ u32 cmd_reset_next_record(struct MenuScript *owner, void *unused, u32 *cmd)
 
     thread->flags = 0;
     thread->pc = thread->end;
-    obj->flags.bits.mode = 1;
+    obj->flags.bits.mode = ANIM_HOLD_LAST;
     return 1;
 }
 
@@ -1309,7 +1309,7 @@ void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 i
 {
     struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[index].sprite;
 
-    obj->flags.bits.mode = 1;
+    obj->flags.bits.mode = ANIM_HOLD_LAST;
     if (obj->flags.bits.animDone)
     {
         if (--thread->waitTimer == 0)
@@ -1317,7 +1317,7 @@ void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 i
             obj->flags.bits.hold = 1;
             thread->flags ^= SCRIPT_WAIT_ANIM;
         }
-        obj->flags.bits.mode = 0;
+        obj->flags.bits.mode = ANIM_LOOP;
     }
 }
 

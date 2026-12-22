@@ -1697,7 +1697,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 case 2:
                 case 3:
                     obj_load_record(obj->sprites[i], 4, 0, NULL, 0);
-                    obj->sprites[i]->flags.bits.mode = 1;
+                    obj->sprites[i]->flags.bits.mode = ANIM_HOLD_LAST;
                     break;
                 case 4:
                     if (!gStatusScrollObj->flags.on)
@@ -1751,7 +1751,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     if (obj->spriteY[i] > 0x77FF)
                     {
                         obj_load_record(obj->sprites[i], 6, 0, NULL, 0);
-                        obj->sprites[i]->flags.bits.mode = 2;
+                        obj->sprites[i]->flags.bits.mode = ANIM_VANISH;
                     }
                     break;
                 case 6:

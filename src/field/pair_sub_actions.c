@@ -332,7 +332,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case BATTLE_START_SPIKE_GEAR:
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
                 attach_sprite_mode(unit, 0, 0);
-                unit->u.bro.attached->flags.bits.mode = 2;
+                unit->u.bro.attached->flags.bits.mode = ANIM_VANISH;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
                     sprite = unit->sprite;
@@ -681,7 +681,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         }
         sub->action = 0xB;
         OBJ_CALL(sub, syncFacing, 1);
-        sub->sprite->flags.bits.mode = 1;
+        sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case 11:
         if (!sub->sprite->flags.bits.animDone)
@@ -693,7 +693,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         sub->state = 0;
         sub->action = 0xC;
         obj_load_record(sub->u.bro.attached, 5, 0, NULL, 0);
-        sub->u.bro.attached->flags.bits.mode = 1;
+        sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case 12:
         if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)

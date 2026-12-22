@@ -106,7 +106,7 @@ void hero_advance_and_pose(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             HERO_SET_ACTION(heroBody, HERO_WIND_UP);
-            heroBody->sprite->flags.bits.mode = 1;
+            heroBody->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body->state = hero_a_move_to_partner_target;
     }
@@ -153,7 +153,7 @@ void hero_a_move_to_partner_target(struct Actor *body)
         if (ACTOR_ACTIVE(heroA))
         {
             HERO_SET_ACTION(heroA, HERO_JUMP);
-            heroA->sprite->flags.bits.mode = 1;
+            heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         heroA->u.dx &= 0xFFF;
         body->state = hero_a_move_to_partner_step;
@@ -232,14 +232,14 @@ void hero_a_move_to_partner_step(struct Actor *body)
     if (step_reached_at(a, x) && ACTOR_ACTIVE(a))
     {
         HERO_SET_ACTION(a, HERO_FALL);
-        a->sprite->flags.bits.mode = 1;
+        a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (step_reached(a, PATH_END))
     {
         if (ACTOR_ACTIVE(a))
         {
             sprite_set_action(a, 7, SPRITE_MARIO, 0);
-            a->sprite->flags.bits.mode = 1;
+            a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (partner->baseZ > 0x800)
         {
@@ -329,7 +329,7 @@ void hero_a_step_end_fx(struct Actor *body)
         if (ACTOR_ACTIVE(heroA))
         {
             HERO_SET_ACTION(heroA, HERO_FALL);
-            heroA->sprite->flags.bits.mode = 1;
+            heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
     }
     /* flags bit 5: step_motion has reached the end of the motion */
@@ -339,7 +339,7 @@ void hero_a_step_end_fx(struct Actor *body)
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 0, 0x2004, 0);
-            heroA->sprite->flags.bits.mode = 1;
+            heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         effect_spawn_at(0x33, POS_PX(heroA), heroA);
         body->state = hero_pair_place_finish_t3cc;
@@ -479,7 +479,7 @@ void hero_pair_step_and_place(struct Actor *body)
         if (ACTOR_ACTIVE(hero_a_body))
         {
             HERO_SET_ACTION(hero_a_body, HERO_FALL);
-            hero_a_body->sprite->flags.bits.mode = 1;
+            hero_a_body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         HERO_RETURN_HOME(hero_b_body, 0x400);
     }
@@ -488,7 +488,7 @@ void hero_pair_step_and_place(struct Actor *body)
         if (ACTOR_ACTIVE(hero_a_body))
         {
             HERO_SET_ACTION(hero_a_body, HERO_LAND);
-            hero_a_body->sprite->flags.bits.mode = 1;
+            hero_a_body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         x = hero_a_body->posX / 0x100;
         y = hero_a_body->posY / 0x100;
@@ -511,7 +511,7 @@ void hero_a_end_anim_clear(struct Actor *body)
         {
             sprite_set_action(heroBody, 0, -1, 0);
             heroBody->sprite->oam.bits.flipX = 0;
-            heroBody->sprite->flags.bits.mode = 0;
+            heroBody->sprite->flags.bits.mode = ANIM_LOOP;
         }
         body->state = NULL;
         body->drawGroup = 0;
@@ -647,7 +647,7 @@ void hero_b_advance_anim4(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             HERO_SET_ACTION(body_b, HERO_WIND_UP);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body->state = hero_b_move_to_partner_target;
     }
@@ -695,7 +695,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             HERO_SET_ACTION(body_b, HERO_JUMP);
-            body_b->sprite->flags.bits.mode = 1;
+            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         body_b->u.dx &= 0xFFF;
         body->state = hero_b_move_to_partner_step;
@@ -764,7 +764,7 @@ void hero_b_move_to_partner_step(struct Actor *body)
     if (arc_mark_reached(heroBody) && ACTOR_ACTIVE(heroBody))
     {
         HERO_SET_ACTION(heroBody, HERO_FALL);
-        heroBody->sprite->flags.bits.mode = 1;
+        heroBody->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (step_reached(heroBody, lo))
         set_cur_flags_both(0x40000000);
@@ -773,7 +773,7 @@ void hero_b_move_to_partner_step(struct Actor *body)
         if (ACTOR_ACTIVE(heroBody))
         {
             sprite_set_action(heroBody, 7, SPRITE_LUIGI, 0);
-            heroBody->sprite->flags.bits.mode = 1;
+            heroBody->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (partner->baseZ > 0x800)
         {
@@ -861,7 +861,7 @@ void hero_b_step_end_fx(struct Actor *body)
     if (arc_mark_reached(heroBody) && ACTOR_ACTIVE(heroBody))
     {
         HERO_SET_ACTION(heroBody, HERO_FALL);
-        heroBody->sprite->flags.bits.mode = 1;
+        heroBody->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (heroBody->flags.motion.done)
     {
@@ -869,7 +869,7 @@ void hero_b_step_end_fx(struct Actor *body)
         if (ACTOR_ACTIVE(heroBody))
         {
             sprite_set_action(heroBody, 0, 0x2005, 0);
-            heroBody->sprite->flags.bits.mode = 1;
+            heroBody->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         effect_spawn_at(0x33, POS_PX(heroBody), heroBody);
         body->state = hero_pair_place_both_finish_t399;
@@ -1003,7 +1003,7 @@ void hero_pair_meet(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             HERO_SET_ACTION(bodyB, HERO_FALL);
-            bodyB->sprite->flags.bits.mode = 1;
+            bodyB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         HERO_RETURN_HOME(bodyA, 0x400);
     }
@@ -1012,7 +1012,7 @@ void hero_pair_meet(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             HERO_SET_ACTION(bodyB, HERO_LAND);
-            bodyB->sprite->flags.bits.mode = 1;
+            bodyB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         tileX = bodyB->posX / 0x100;
         tileY = bodyB->posY / 0x100;
@@ -1036,7 +1036,7 @@ void hero_b_release(struct Actor *body)
         {
             sprite_set_action(heroBody, 0, -1, 0);
             heroBody->sprite->oam.bits.flipX = 0;
-            heroBody->sprite->flags.bits.mode = 0;
+            heroBody->sprite->flags.bits.mode = ANIM_LOOP;
         }
         body->state = NULL;
         body->drawGroup = 0;

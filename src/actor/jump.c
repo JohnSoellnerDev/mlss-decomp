@@ -326,12 +326,12 @@ void obj_jump_arc(struct Actor *obj)
             if (obj->targetY == 1)
             {
                 sprite_set_action(obj, 6, SPRITE_MARIO, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             else
             {
                 sprite_set_action(obj, 6, SPRITE_LUIGI, 0);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
         }
         if (obj->timer > obj->work.arc.frames)
@@ -387,7 +387,7 @@ void obj_jump_arc_land(struct Actor *obj)
             else
                 variant = 0x204D;
             sprite_set_action(obj, 6, variant, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->owner->part->homeZ + 0x1800)
         {
@@ -402,7 +402,7 @@ void obj_jump_arc_land(struct Actor *obj)
             else
                 variant = 0x204D;
             sprite_set_action(obj, 7, variant, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->state = obj_jump_setup;
         }
     }
@@ -491,12 +491,12 @@ void obj_jump_arc_fly(struct Actor *obj)
         if (obj->targetY == 1)
         {
             sprite_set_action(obj, 6, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         else
         {
             sprite_set_action(obj, 6, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
     }
     if (obj->timer > obj->work.arc.frames)

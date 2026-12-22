@@ -299,7 +299,7 @@ u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u
             obj_set_sprite_kind(obj, 0x2F);
         else
             obj_set_sprite_kind(obj, 0x3C);
-        obj_get_sprite(obj)->flags.bits.mode = 1;
+        obj_get_sprite(obj)->flags.bits.mode = ANIM_HOLD_LAST;
         return TRANS_KEEP;
     }
     return TRANS_KEEP;

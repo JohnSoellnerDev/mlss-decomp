@@ -170,7 +170,7 @@ void pair_end_heroes(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0x2056, 0);
     }
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     hero7C = gWorld->active;
     if (obj == &hero7C->body)
     {
@@ -295,7 +295,7 @@ void pair_finish_handle(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
     }
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     set_slot_value(0x2e, -1);
     if (ACTOR_ACTIVE(obj))
     {
@@ -361,7 +361,7 @@ void pair_repeat_countdown(struct Actor *obj)
         {
             hero_play_anim(obj, HERO_B_WALK_ANIM);
         }
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->work.flee.x = obj->baseX;
         obj->work.flee.frames = 0;
         obj->motionStart = 0;
@@ -486,7 +486,7 @@ void hero_random_walk_reset(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0x2056, 0);
     }
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->work.flee.x = obj->baseX;
     obj->work.flee.frames = 0;
     obj->motionStart = 0;
@@ -644,7 +644,7 @@ void follow_focus_settle(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0x2056, 0);
     }
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     hero7C = &gWorld->active->body;
     if (obj == hero7C)
     {
@@ -765,7 +765,7 @@ void prepare_follow_focus(struct Actor *body)
     {
         sprite_set_action(body, 3, 0, 0);
     }
-    body->sprite->flags.bits.mode = 1;
+    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     /* on the field (mode bits 1-2 are 1 or 2) */
     if (ACTOR_ACTIVE(body))
     {
@@ -830,7 +830,7 @@ void follow_focus_wait(struct Actor *body)
                 set_hero_anim(body, 0x2056);
             }
         }
-        body->sprite->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = ANIM_LOOP;
         body->work.flee.x = body->baseX;
         body->work.flee.frames = 0;
         body->motionStart = 0;
@@ -892,7 +892,7 @@ void reset_follow_state(struct Actor *body)
     {
         sprite_set_action(body, 1, 0x2056, 0);
     }
-    body->sprite->flags.bits.mode = 0;
+    body->sprite->flags.bits.mode = ANIM_LOOP;
     body->work.flee.x = body->baseX;
     body->work.flee.frames = 0;
     body->motionStart = 0;

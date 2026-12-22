@@ -400,7 +400,7 @@ u32 obj_script_step(struct MiniObj *obj)
                 break;
             case 17:
                 obj->duration = obj->script[obj->scriptPos++];
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->sprite->flags.bits.hold = 0;
                 obj->state = 8;
                 break;
@@ -495,7 +495,7 @@ u32 obj_script_step(struct MiniObj *obj)
                 }
                 obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 sprite_update_cd0(obj->sprite);
-                obj->sprite->flags.bits.mode = 1;
+                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
             return 0;
         default:

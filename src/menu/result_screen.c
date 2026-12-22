@@ -126,7 +126,7 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
         fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = 0;
+        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
     }
     fig = gWorld->fig[1];
     if (fig != NULL && fig->body.mode.bits.side == 1)
@@ -136,7 +136,7 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
         else
             fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
         fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = 0;
+        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
     }
     owner->timer = 0;
     owner->fn = state_draw_rows;
@@ -461,9 +461,9 @@ void obj_apply_world_mode(struct ActorPart *fig)
         else
             sprite_set_action(&fig->body, action, artMember1, 0);
         fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = 0;
+        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
     }
-    fig->body.sprite->flags.bits.mode = 1;
+    fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
 static inline void party_add_score(struct ActorPart *fig)
@@ -747,7 +747,7 @@ void state_figure_jump_start(struct TaskNode *owner)
         else
             sprite_set_action(&fig->body, 0, artMember1, 0);
         fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = 0;
+        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
     }
     owner->fn = state_figure_land;
 
@@ -937,9 +937,9 @@ void state_figure_land(struct TaskNode *owner)
             else
                 fig_sprite_action_4(fig, 0x2050);
             fig->body.sprite->flags.bits.hold = 0;
-            fig->body.sprite->flags.bits.mode = 0;
+            fig->body.sprite->flags.bits.mode = ANIM_LOOP;
         }
-        fig->body.sprite->flags.bits.mode = 1;
+        fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
         widget = spawn_obj_by_id(0x7003, fig->id != PART_ID_MARIO, 0, 1);
         gWorld->markerSprite = widget;
         sprite_entry_update(widget);
@@ -1274,7 +1274,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
             else
                 fig_sprite_action_5(fig, 0x2050);
             fig->body.sprite->flags.bits.hold = 0;
-            fig->body.sprite->flags.bits.mode = 0;
+            fig->body.sprite->flags.bits.mode = ANIM_LOOP;
         }
         owner->fn = state_scroll_entry_to_focus;
         set_slot_value(0x162, -1);
@@ -1765,9 +1765,9 @@ void state_entry_countdown(struct TaskNode *owner)
             else
                 fig_sprite_action(fig, 0x2050);
             fig->body.sprite->flags.bits.hold = 0;
-            fig->body.sprite->flags.bits.mode = 0;
+            fig->body.sprite->flags.bits.mode = ANIM_LOOP;
         }
-        fig->body.sprite->flags.bits.mode = 1;
+        fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_wait_obj_active;
     }
 }
@@ -2299,7 +2299,7 @@ void state_marker_show(struct TaskNode *owner)
         y = (pose->baseY - pose->baseZ) / 0x100;
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
-        marker->flags.bits.mode = 1;
+        marker->flags.bits.mode = ANIM_HOLD_LAST;
         owner->timer = gClaimKindTable[3];
         owner->fn = state_marker_reset;
         set_slot_value(gWorld->soloCount ? 0xFD : 0xEF, -1);
@@ -2349,7 +2349,7 @@ void state_marker_place_hero(struct TaskNode *owner)
         y = (pose->baseY - pose->baseZ) / 0x100;
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
-        marker->flags.bits.mode = 1;
+        marker->flags.bits.mode = ANIM_HOLD_LAST;
         owner->timer = gClaimKindTable[1];
         owner->fn = state_marker_reset_then_text;
         set_slot_value(0x29, -1);
@@ -2373,7 +2373,7 @@ void state_marker_text_place(struct TaskNode *owner)
         s32 y;
 
         sprite_set_action(body, 1, 0, 0);
-        body->sprite->flags.bits.mode = 1;
+        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         switch (gSys.lang)
         {
         case 0:
@@ -2397,7 +2397,7 @@ void state_marker_text_place(struct TaskNode *owner)
         marker->x = body->baseX / 0x100;
         y = (body->baseY - body->baseZ) / 0x100;
         marker->y = body->ofsY + y - body->ofsZ;
-        marker->flags.bits.mode = 1;
+        marker->flags.bits.mode = ANIM_HOLD_LAST;
         set_slot_value(0x155, -1);
         owner->timer = 0x40;
         enter_task_state(owner, state_marker_reset_then_anim);
@@ -2429,7 +2429,7 @@ void state_marker_gfx_place(struct TaskNode *owner)
         y = (pose->baseY - pose->baseZ) / 0x100;
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
-        marker->flags.bits.mode = 1;
+        marker->flags.bits.mode = ANIM_HOLD_LAST;
         owner->timer = gClaimKindTable[0];
         owner->fn = state_hero_anim_notify;
         set_slot_value(0x28, -1);
@@ -2453,7 +2453,7 @@ void state_hero_anim_notify(struct TaskNode *owner)
         obj_release_node(owner->obj);
         hero = &gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body;
         sprite_set_action(hero, 3, gWorld->brosCount ? 0x2067 : 0x2038, 0);
-        hero->sprite->flags.bits.mode = 1;
+        hero->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_hero_anim_when_active;
         set_slot_value(gWorld->brosCount ? 0x102 : 0xE9, -1);
     }
@@ -2472,7 +2472,7 @@ void state_hero_anim_when_active(struct TaskNode *owner)
         sprite_set_action(body, gWorld->brosCount ? 1 : 4, gWorld->brosCount ? 0x204E : 0x2001, 0);
         body = &gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body;
         sprite_set_action(body, 3, 0, 0);
-        body->sprite->flags.bits.mode = 1;
+        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_hero_sprite_check;
         set_slot_value(0x53, -1);
     }
@@ -2566,7 +2566,7 @@ void state_menu_slide_in(struct TaskNode *owner)
         {
             menu->y = 0x60;
             menu->flags.bits.hold = 0;
-            menu->flags.bits.mode = 1;
+            menu->flags.bits.mode = ANIM_HOLD_LAST;
             owner->timer = 0x60;
             owner->fn = state_menu_alloc_scene;
             set_slot_value(0x8B, -1);
@@ -2874,7 +2874,7 @@ void state_sprite_park(struct TaskNode *owner)
         sprite->flags.bits.hold = 0;
         sprite->x = 0x78;
         sprite->y = 0x40;
-        sprite->flags.bits.mode = 1;
+        sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = NULL;
     }
 }

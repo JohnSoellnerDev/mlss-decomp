@@ -347,8 +347,8 @@ void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u
     obj = entry->sprite;
     if (obj != NULL)
     {
-        if (obj->flags.bits.mode != 1)
-            obj->flags.bits.mode = 1;
+        if (obj->flags.bits.mode != ANIM_HOLD_LAST)
+            obj->flags.bits.mode = ANIM_HOLD_LAST;
         if (obj->flags.bits.animDone)
         {
             if (--thread->thread.waitTimer == 0)
@@ -356,7 +356,7 @@ void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u
                 slot_apply_anim(script, slot);
                 thread->thread.flags ^= SCRIPT_WAIT_ANIM;
             }
-            obj->flags.bits.mode = 0;
+            obj->flags.bits.mode = ANIM_LOOP;
         }
     }
 }

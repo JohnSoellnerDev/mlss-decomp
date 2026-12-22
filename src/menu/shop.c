@@ -497,7 +497,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             {
                 obj_load_record(obj->hand, 6, -1, NULL, 0);
                 sprite_update_cd0(obj->hand);
-                obj->hand->flags.bits.mode = 2;
+                obj->hand->flags.bits.mode = ANIM_VANISH;
                 obj->redraw = 1;
                 obj->handState = 2;
                 if (gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F] == 0xFF)
@@ -561,7 +561,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                     obj->hand->x = 0xC0;
                     obj->hand->y = 0x2C;
                 }
-                obj->hand->flags.bits.mode = 2;
+                obj->hand->flags.bits.mode = ANIM_VANISH;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
                 obj->handState = 2;
@@ -1415,7 +1415,7 @@ void menu_sprites_init(struct ShopMenu *obj)
     obj->hand->oam.bits.affineSlot = 0;
     obj->hand->gfx.bits.callAlways = 0;
     obj->hand->gfx.bits.unpackNow = 0;
-    obj->hand->flags.bits.mode = 2;
+    obj->hand->flags.bits.mode = ANIM_VANISH;
     update_obj_list();
     obj_list_pass_0a8c();
     SORT_OAM_NODES();

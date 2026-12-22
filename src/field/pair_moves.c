@@ -73,7 +73,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.drawnBelowAll = 0;
     sub->state = 4;
     obj_set_id(sub, 0x1044);
-    sub->sprite->flags.bits.mode = 1;
+    sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sub->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
     set_slot_value(0x38, -1);
@@ -564,7 +564,7 @@ void set_sub_pair_state_49(struct Room *obj)
     obj->subB->airborne = 1;
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1025);
-    obj->subB->sprite->flags.bits.mode = 1;
+    obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->subB->shadowOnGround = 1;
     obj->subB->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
@@ -937,7 +937,7 @@ void pair_b_state_step(struct Room *obj)
         sound_stop_song(subB->index == 0 ? 0x158 : 0x156);
         (*slotB)->action = 0xB;
         OBJ_CALL(*slotB, syncFacing, 1);
-        (*slotB)->sprite->flags.bits.mode = 1;
+        (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         break;
     }
@@ -958,7 +958,7 @@ void pair_b_state_step(struct Room *obj)
         (*slotB2)->state = 0;
         (*slotB2)->action = 0xC;
         obj_load_record((*slotB2)->u.bro.attached, 5, 0, NULL, 0);
-        (*slotB2)->u.bro.attached->flags.bits.mode = 1;
+        (*slotB2)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     }
     case 12:

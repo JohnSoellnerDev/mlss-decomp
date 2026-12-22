@@ -528,7 +528,7 @@ void obj_state_spawn_child(struct Actor *obj)
         }
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_active_arrive;
     }
 }
@@ -895,7 +895,7 @@ void obj_wait_not_busy_action10(struct Actor *obj)
     if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_active_action11;
     }
 }
@@ -905,7 +905,7 @@ void obj_wait_not_busy_action10(struct Actor *obj)
 void obj_action10_pose_mode(struct Actor *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = obj_pose_active_action11_notify;
 }
 
@@ -916,7 +916,7 @@ void obj_pose_active_action11(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_state_spawn_child;
     }
 }
@@ -928,7 +928,7 @@ void obj_pose_active_action11_notify(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         set_slot_value(0x128, -1);
         obj->state = obj_wait_idle_then_action12;
     }
@@ -943,7 +943,7 @@ void obj_wait_idle_then_action12(struct Actor *obj)
         obj_spawn_linked_child_jump(obj);
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_active_arrive_idle;
     }
 }

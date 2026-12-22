@@ -175,7 +175,7 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     y = (y - z - h) / 256;
     obj_load_record(slot->sprite, recordId, 0, NULL, 0);
     obj_queue_update(slot->sprite);
-    slot->sprite->flags.bits.mode = 2;
+    slot->sprite->flags.bits.mode = ANIM_VANISH;
     slot->sprite->depth = 0x800 - y;
     slot->sprite->priority.bits.prio0 = 1;
     slot->x = x;

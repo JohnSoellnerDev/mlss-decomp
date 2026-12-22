@@ -743,7 +743,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     case 0x401:
         obj_start_walk(owner, obj, 2, 0);
         obj->state = 1;
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->ai.waitTimer = 60;
         slot[0] = tick_store;
         slot[3] = start_wander_b;
@@ -855,7 +855,7 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
         return;
     }
     obj_set_cell_coord(obj, frame, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
 /* Shows the object's linked object in front of it, by the way it faces (gFrameAttrTable), 6 pixels

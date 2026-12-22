@@ -1585,7 +1585,8 @@ void save_screen_task(struct SaveScreen *obj)
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.hold = 1;
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.mode = 1;
+                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.mode =
+                            ANIM_HOLD_LAST;
                     }
                     else
                     {
@@ -2110,7 +2111,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         obj->cover[obj->timer]->gfx.bits.callAlways = 0;
         obj->cover[obj->timer]->gfx.bits.unpackNow = 0;
         obj->cover[obj->timer]->flags.bits.hold = 1;
-        obj->cover[obj->timer]->flags.bits.mode = 1;
+        obj->cover[obj->timer]->flags.bits.mode = ANIM_HOLD_LAST;
         if (++obj->timer == 4)
             obj->step = 2;
     }
@@ -2143,7 +2144,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
                     obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
                     obj->heroSprites[i * 2 + k]->flags.bits.hold = 1;
-                    obj->heroSprites[i * 2 + k]->flags.bits.mode = 1;
+                    obj->heroSprites[i * 2 + k]->flags.bits.mode = ANIM_HOLD_LAST;
                 }
                 else
                 {
@@ -3194,7 +3195,7 @@ void save_menu_step(struct SaveMenu *obj)
             for (i = 0; i < 5; i++)
             {
                 obj->cover[i]->flags.bits.hold = 0;
-                obj->cover[i]->flags.bits.mode = 1;
+                obj->cover[i]->flags.bits.mode = ANIM_HOLD_LAST;
             }
         }
         else if (obj->timer == SAVE_TIMER_WRITING)
@@ -3691,7 +3692,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
         obj->cover[i]->gfx.bits.callAlways = 0;
         obj->cover[i]->gfx.bits.unpackNow = 0;
         obj->cover[i]->flags.bits.hold = 1;
-        obj->cover[i]->flags.bits.mode = 1;
+        obj->cover[i]->flags.bits.mode = ANIM_HOLD_LAST;
     }
 
     if (!(obj->slotFlags & SLOT_EMPTY))
@@ -3720,7 +3721,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->oldHeroes[k]->gfx.bits.callAlways = 0;
                 obj->oldHeroes[k]->gfx.bits.unpackNow = 0;
                 obj->oldHeroes[k]->flags.bits.hold = 1;
-                obj->oldHeroes[k]->flags.bits.mode = 1;
+                obj->oldHeroes[k]->flags.bits.mode = ANIM_HOLD_LAST;
             }
             else
             {
@@ -3785,7 +3786,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->newHeroes[k]->gfx.bits.callAlways = 0;
                 obj->newHeroes[k]->gfx.bits.unpackNow = 0;
                 obj->newHeroes[k]->flags.bits.hold = 1;
-                obj->newHeroes[k]->flags.bits.mode = 1;
+                obj->newHeroes[k]->flags.bits.mode = ANIM_HOLD_LAST;
             }
         }
     }

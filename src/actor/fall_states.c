@@ -38,7 +38,7 @@ void obj_drop_land_stop(struct Actor *obj)
         obj_spawn_aimed_child_pair(obj);
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_drop_clamp_to_limit;
     }
 }
@@ -95,14 +95,14 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->timer = 2;
         obj->attack = NULL;
         sprite_set_action(obj, 15, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_active_idle_arrive;
     }
 }
 
 static inline void pose_set_mode_one(struct Actor *obj)
 {
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
 /* Each frame: moves the object by its dx/dy offsets and height step. While its timer runs it counts the timer
@@ -452,7 +452,7 @@ void obj_child_trail_update(struct Actor *obj)
         }
         if (node->life == 4)
         {
-            node->flags.bits.mode = 1;
+            node->flags.bits.mode = ANIM_HOLD_LAST;
         }
         tail = node;
     }

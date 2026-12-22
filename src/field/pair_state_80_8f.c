@@ -96,7 +96,7 @@ void pair_state_80_start(struct Room *obj)
         obj->subB,
         (obj->subA->posZ + obj->subA->zOffset - (obj->subB->posZ + obj->subB->zOffset)) / 0x100 + 0x10,
         0xEE >> obj->underwater, obj->move100);
-    obj->subB->sprite->flags.bits.mode = 1;
+    obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
     set_slot_value(0x3C, -1);
@@ -163,7 +163,7 @@ void pair_b_state_80_8f(struct Room *obj)
             (*slot)->action++;
             obj->count270 = 0x10;
             (*slot)->state = 0;
-            (*slot)->sprite->flags.bits.mode = 1;
+            (*slot)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
     }

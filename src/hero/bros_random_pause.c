@@ -35,7 +35,7 @@ u32 random_jump_c(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_d;
     }
@@ -65,7 +65,7 @@ u32 random_jump_d(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_c;
     }
@@ -84,7 +84,7 @@ void hold_decay_start_jump_arc_c(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_decay_arc_rise_c;
 }
 
@@ -106,7 +106,7 @@ void hold_decay_start_jump_arc_d(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_decay_arc_rise_d;
 }
 
@@ -153,7 +153,7 @@ void hold_decay_arc_rise_c(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -172,7 +172,7 @@ void hold_decay_arc_rise_d(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -192,7 +192,7 @@ void hold_decay_arc_land_c(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = hold_decay_finish_if_pose_visible_c;
     }
 }
@@ -212,7 +212,7 @@ void hold_decay_arc_land_d(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = hold_decay_finish_if_pose_visible_d;
     }
 }
@@ -257,7 +257,7 @@ u32 random_jump_e(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_f;
     }
@@ -287,7 +287,7 @@ u32 random_jump_f(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 0;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->work.swing.wait = delay;
         obj->state = hold_decay_jump_timer_arc_e;
     }
@@ -307,7 +307,7 @@ void hold_decay_start_jump_arc_e(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_decay_arc_rise_e;
 }
 
@@ -329,7 +329,7 @@ void hold_decay_start_jump_arc_f(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = hold_decay_arc_rise_f;
 }
 
@@ -375,7 +375,7 @@ void hold_decay_arc_rise_e(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -395,7 +395,7 @@ void hold_decay_arc_rise_f(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -415,7 +415,7 @@ void hold_decay_arc_land_e(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = charge_release_finish_if_pose_visible_c;
     }
 }
@@ -435,7 +435,7 @@ void charge_release_arc_land_d(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = charge_release_finish_if_pose_visible_d;
     }
 }
@@ -479,7 +479,7 @@ u32 random_pause_jump_c(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = timer_start_jump_d;
     }
@@ -509,7 +509,7 @@ u32 random_pause_jump_d(struct Actor *obj)
     if (delay != 0)
     {
         sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 0; /* loop the wait animation */
+        obj->sprite->flags.bits.mode = ANIM_LOOP; /* loop the wait animation */
         obj->work.swing.wait = delay;
         obj->state = timer_start_jump_c;
     }
@@ -529,7 +529,7 @@ void charge_release_start_jump_arc_c(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = charge_release_arc_rise_c;
 }
 
@@ -551,7 +551,7 @@ void charge_release_start_jump_arc_d(struct Actor *obj)
     set_slot_value(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = charge_release_arc_rise_d;
 }
 
@@ -598,7 +598,7 @@ void charge_release_arc_rise_c(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -617,7 +617,7 @@ void charge_release_arc_rise_d(struct Actor *obj)
         if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
-            obj->sprite->flags.bits.mode = 1;
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
@@ -638,7 +638,7 @@ void charge_release_arc_land_c(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = visible_action_204d;
     }
 }
@@ -658,7 +658,7 @@ void jump_arc_land(struct Actor *obj)
         obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = visible_action_2000;
     }
 }

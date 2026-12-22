@@ -19,7 +19,7 @@
 
 static inline void pose_set_mode_2(struct Actor *obj)
 {
-    obj->sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
 /* Waits on the timer; when it runs out, takes the target point from the owner's part data,
@@ -1732,7 +1732,7 @@ void move_states_obj_move_toward_target(struct Actor *obj)
     if (obj->u.dx <= -0x200)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_pose_active_release_move;
     }
 }
@@ -1941,7 +1941,7 @@ void obj_wait_index_action3_pose(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = 1;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj_list_push_default(obj);
         obj->state = obj_pose_active_action4;
     }

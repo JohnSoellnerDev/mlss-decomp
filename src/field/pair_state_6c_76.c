@@ -319,7 +319,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 b->action = 0x6D;
             }
             OBJ_CALL(*slotB, syncFacing, 1);
-            (*slotB)->sprite->flags.bits.mode = 1;
+            (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             set_slot_value(0x9C, -1);
         }
         break;
@@ -339,7 +339,7 @@ void pair_state_6c_76_step(struct Room *obj)
             b2->action = 0x6E;
         }
         obj_load_record((*slotB)->u.bro.attached, 5, 0, NULL, 0);
-        (*slotB)->u.bro.attached->flags.bits.mode = 1;
+        (*slotB)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     }
 

@@ -165,7 +165,7 @@ s8 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, args[1], args[2]);
     obj->idOverridden = 0;
-    obj->sprite->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
     bit = obj->sprite->oam.flip.x;
     bit ^= args[3];
     obj->sprite->oam.flip.x = bit;
@@ -202,7 +202,7 @@ s8 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
     obj_sync_sub_slot(entity, 0);
     OBJ_CALL(entity, setTableIdFlag7, (u8)args[1]);
     obj_set_cell_coord(entity, args[2], args[3]);
-    entity->sprite->flags.bits.mode = 0;
+    entity->sprite->flags.bits.mode = ANIM_LOOP;
     bit6 = entity->sprite->oam.flip.x;
     bit6 ^= args[4];
     entity->sprite->oam.flip.x = bit6;
