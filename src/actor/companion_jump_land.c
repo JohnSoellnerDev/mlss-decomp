@@ -28,18 +28,18 @@ extern s8 gLaserBeamAngles;
 extern const s8 gLaserBeamWaits[];
 extern const s16 gLaserBeamSpeeds[];
 
-void fawful_laser_add_blocks(struct Actor *body)
+void fawful_laser_add_blocks(struct Actor *obj)
 {
     s32 i;
 
-    body->part->body.work.laserSweep.blocks = 0;
+    obj->part->body.work.laserSweep.blocks = 0;
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         struct Actor *hero = &gWorld->slots[i]->body;
 
         if (hero->mode.bits.side == SIDE_HERO)
         {
-            struct Actor *child = actor_spawn_child(body, 0x4147, NULL);
+            struct Actor *child = actor_spawn_child(obj, 0x4147, NULL);
 
             PLAY_LOOP(child, 2);
             child->flags.bits.noShadow = 1;
@@ -49,78 +49,78 @@ void fawful_laser_add_blocks(struct Actor *body)
             child->posZ = 0xA000;
             child->target = hero;
             child->state = laser_block_start;
-            body->part->body.work.laserSweep.blocks++;
+            obj->part->body.work.laserSweep.blocks++;
         }
     }
-    body->part->enemyState = 1;
-    PLAY_ONCE(body, 7);
-    body->state = fawful_laser_add_clock;
+    obj->part->enemyState = 1;
+    PLAY_ONCE(obj, 7);
+    obj->state = fawful_laser_add_clock;
 }
 
-void fawful_laser_add_clock(struct Actor *body)
+void fawful_laser_add_clock(struct Actor *obj)
 {
-    if (body->part->body.work.laserSweep.blocks == 0)
+    if (obj->part->body.work.laserSweep.blocks == 0)
     {
-        struct Actor *child = actor_spawn_child(body, 0x8031, NULL);
+        struct Actor *child = actor_spawn_child(obj, 0x8031, NULL);
 
         child->flags.bits.noShadow = 1;
-        child->drawDepth = body->drawDepth - 1;
+        child->drawDepth = obj->drawDepth - 1;
         child->posX += 0x2000;
         child->posZ += 0x2000;
         sprite_set_action(child, 5, 0, 0);
         child->sprite->oam.bits.flipX = 0;
-        sprite_set_action(body, 8, 0, 0);
-        body->timer = 0;
-        body->work.laserSweep.blocks = 0x14;
-        body->sprite->flags.bits.mode = ANIM_LOOP;
-        body->state = fawful_laser_count_down;
+        sprite_set_action(obj, 8, 0, 0);
+        obj->timer = 0;
+        obj->work.laserSweep.blocks = 0x14;
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->state = fawful_laser_count_down;
     }
 }
 
-void fawful_laser_count_down(struct Actor *body)
+void fawful_laser_count_down(struct Actor *obj)
 {
-    if (body->work.laserSweep.blocks > 0)
+    if (obj->work.laserSweep.blocks > 0)
     {
-        body->work.laserSweep.blocks--;
-        if (body->work.laserSweep.blocks == 0)
+        obj->work.laserSweep.blocks--;
+        if (obj->work.laserSweep.blocks == 0)
         {
-            body->work.laserSweep.blocks = 20;
-            effect_spawn_at(0x227F, BASE_PX(body), body);
+            obj->work.laserSweep.blocks = 20;
+            effect_spawn_at(0x227F, BASE_PX(obj), obj);
         }
     }
-    if (++body->timer > 49)
+    if (++obj->timer > 49)
     {
-        body->timer = 0;
-        if (body->child->sprite->anim != 0)
+        obj->timer = 0;
+        if (obj->child->sprite->anim != 0)
         {
-            sprite_set_action(body->child, body->child->sprite->anim - 1, 0, 0);
+            sprite_set_action(obj->child, obj->child->sprite->anim - 1, 0, 0);
             play_sound(0x10A, -1);
         }
         else
         {
-            sprite_hide(body->child->sprite);
-            effect_spawn_at(0x2291, BASE_PX(body), body);
-            PLAY_LOOP(body, 9);
-            body->state = fawful_laser_shoot;
+            sprite_hide(obj->child->sprite);
+            effect_spawn_at(0x2291, BASE_PX(obj), obj);
+            PLAY_LOOP(obj, 9);
+            obj->state = fawful_laser_shoot;
         }
     }
 }
 
 /* The beam is an actor for its bright end, and that one's child is the chain of 13 points it is drawn with. */
-void fawful_laser_shoot(struct Actor *body)
+void fawful_laser_shoot(struct Actor *obj)
 {
     struct Actor *child;
     struct SpriteNode *prev;
     struct SpriteNode *node;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(0x229B, BASE_PX(body), body);
-        child = body->child;
-        child->posX = body->posX;
-        child->posY = body->posY;
-        child->posZ = body->posZ;
+        effect_spawn_at(0x229B, BASE_PX(obj), obj);
+        child = obj->child;
+        child->posX = obj->posX;
+        child->posY = obj->posY;
+        child->posZ = obj->posZ;
         sprite_set_action(child, 0, 0x4146, 0);
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         child->state = sweep_laser_grow;
@@ -136,134 +136,134 @@ void fawful_laser_shoot(struct Actor *body)
             prev = prev->next;
         }
         prev->next = NULL;
-        PLAY_LOOP(body, 0xA);
-        body->state = fawful_laser_watch;
+        PLAY_LOOP(obj, 0xA);
+        obj->state = fawful_laser_watch;
     }
 }
 
-void laser_block_start(struct Actor *body)
+void laser_block_start(struct Actor *obj)
 {
-    path_set_end(body, body->baseX / 0x100, body->baseY / 0x100,
-                 (body->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
-    path_set_speed(body, 0x300);
+    path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100,
+                 (obj->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
+    path_set_speed(obj, 0x300);
     play_sound(0xA3, -1);
-    contact_list_add_enemy(body);
-    body->handlers[CONTACT_BODY] = laser_block_touch;
-    body->touchFlags.bits.hitOnce = 0;
-    body->touchFlags.bits.skipHurt = 0;
-    body->u.dx = body->work.laserSweep.hits;
-    PLAY_LOOP(body, 0);
-    body->state = laser_block_come_down;
+    contact_list_add_enemy(obj);
+    obj->handlers[CONTACT_BODY] = laser_block_touch;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
+    obj->u.dx = obj->work.laserSweep.hits;
+    PLAY_LOOP(obj, 0);
+    obj->state = laser_block_come_down;
 }
 
-void laser_block_come_down(struct Actor *body)
+void laser_block_come_down(struct Actor *obj)
 {
-    u8 moving = path_step(body);
+    u8 moving = path_step(obj);
 
-    if (body->work.laserBlock.rise != 0)
+    if (obj->work.laserBlock.rise != 0)
     {
-        body->dh -= 0xA0;
-        body->work.laserBlock.rise += body->dh;
-        if (!(body->work.laserBlock.rise > 0))
+        obj->dh -= 0xA0;
+        obj->work.laserBlock.rise += obj->dh;
+        if (!(obj->work.laserBlock.rise > 0))
         {
-            body->work.laserBlock.rise = 0;
-            body->dh = 0;
-            sprite_set_action(body, 0, 0, 0);
+            obj->work.laserBlock.rise = 0;
+            obj->dh = 0;
+            sprite_set_action(obj, 0, 0, 0);
         }
-        body->posZ += body->work.laserBlock.rise;
+        obj->posZ += obj->work.laserBlock.rise;
     }
     if (moving == 0)
     {
-        body->part->body.work.laserSweep.blocks--;
-        body->state = laser_block_hover;
+        obj->part->body.work.laserSweep.blocks--;
+        obj->state = laser_block_hover;
     }
 }
 
-void laser_block_hover(struct Actor *body)
+void laser_block_hover(struct Actor *obj)
 {
     struct Actor *partner;
 
-    if (body->baseZ > ((body->targetZ >> 16) << 8) || body->dh > 0)
+    if (obj->baseZ > ((obj->targetZ >> 16) << 8) || obj->dh > 0)
     {
-        if (body->work.laserBlock.rise != 0)
+        if (obj->work.laserBlock.rise != 0)
         {
-            body->posZ += body->work.laserBlock.rise;
-            body->work.laserBlock.rise = 0;
+            obj->posZ += obj->work.laserBlock.rise;
+            obj->work.laserBlock.rise = 0;
         }
-        body->dh -= 0xA0;
-        body->posZ += body->dh;
-        if (body->posZ <= ((body->targetZ >> 16) << 8))
+        obj->dh -= 0xA0;
+        obj->posZ += obj->dh;
+        if (obj->posZ <= ((obj->targetZ >> 16) << 8))
         {
-            body->dh = 0;
-            body->posZ = (body->targetZ >> 16) << 8;
-            sprite_set_action(body, 0, 0, 0);
+            obj->dh = 0;
+            obj->posZ = (obj->targetZ >> 16) << 8;
+            sprite_set_action(obj, 0, 0, 0);
         }
     }
-    partner = body->target;
+    partner = obj->target;
     if (partner->mode.bits.side == SIDE_HERO && partner->sprite->anim == 8)
     {
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;
     }
-    if (body->part->enemyState == 0)
+    if (obj->part->enemyState == 0)
     {
-        contact_list_remove(body);
-        path_set_end(body, body->baseX / 0x100, body->baseY / 0x100, 0xA0, 0x100);
-        path_set_speed(body, 0x400);
-        PLAY_LOOP(body, 2);
+        contact_list_remove(obj);
+        path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0xA0, 0x100);
+        path_set_speed(obj, 0x400);
+        PLAY_LOOP(obj, 2);
         play_sound(0xA3, -1);
-        body->state = laser_block_leave;
+        obj->state = laser_block_leave;
     }
 }
 
-s32 laser_block_touch(struct Actor *body, struct Actor *hitter, s32 kind)
+s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 kind)
 {
     hitter->dh = 0;
-    if (body->u.dx > 0)
+    if (obj->u.dx > 0)
     {
-        body->u.dx -= 1;
+        obj->u.dx -= 1;
     }
-    if (body->u.dx == 0)
+    if (obj->u.dx == 0)
     {
-        effect_spawn_at(0x22AB, BASE_PX(body), NULL);
+        effect_spawn_at(0x22AB, BASE_PX(obj), NULL);
         play_sound(0x55, -1);
-        actor_release(body);
+        actor_release(obj);
         return -2;
     }
-    body->dh = 0x300;
-    body->work.laserBlock.rise = 0x300;
-    PLAY_LOOP(body, 1);
+    obj->dh = 0x300;
+    obj->work.laserBlock.rise = 0x300;
+    PLAY_LOOP(obj, 1);
     play_sound(0x47, -1);
     return 0;
 }
 
-void sweep_laser_grow(struct Actor *body)
+void sweep_laser_grow(struct Actor *obj)
 {
     struct Actor *child;
 
-    body->dh = 0;
-    body->work.sweepLaser.angle = gLaserBeamAngles << 8;
-    sweep_laser_stretch(body);
-    if (body->child->sprite->flags.bits.animDone)
+    obj->dh = 0;
+    obj->work.sweepLaser.angle = gLaserBeamAngles << 8;
+    sweep_laser_stretch(obj);
+    if (obj->child->sprite->flags.bits.animDone)
     {
-        PLAY_LOOP(body, 1);
-        child = body->child;
+        PLAY_LOOP(obj, 1);
+        child = obj->child;
         PLAY_LOOP(child, 1);
-        body->state = sweep_laser_wait;
-        body->timer = gLaserBeamWaits[body->dh];
-        sweep_laser_wait(body);
+        obj->state = sweep_laser_wait;
+        obj->timer = gLaserBeamWaits[obj->dh];
+        sweep_laser_wait(obj);
     }
 }
 
 /* Turns from one of gLaserBeamAngles to the next, five times. It hurts a hero less than 13 pixels up who is
  * close to the line. */
-void sweep_laser_sweep(struct Actor *body)
+void sweep_laser_sweep(struct Actor *obj)
 {
-    s32 step = gLaserBeamSpeeds[body->dh];
+    s32 step = gLaserBeamSpeeds[obj->dh];
     s8 *startBytes = &gLaserBeamAngles;
-    s32 nextSpeed = body->dh + 1;
+    s32 nextSpeed = obj->dh + 1;
     s32 goal = startBytes[nextSpeed] << 8;
-    s32 tick = body->work.sweepLaser.angle + step;
+    s32 tick = obj->work.sweepLaser.angle + step;
     s32 i;
     struct Actor *child;
     s32 toX;
@@ -276,8 +276,8 @@ void sweep_laser_sweep(struct Actor *body)
         tick = goal;
         goal = 0x10000;
     }
-    body->work.sweepLaser.angle = tick;
-    sweep_laser_stretch(body);
+    obj->work.sweepLaser.angle = tick;
+    sweep_laser_stretch(obj);
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         struct Actor *hero = &gWorld->slots[i]->body;
@@ -286,9 +286,9 @@ void sweep_laser_sweep(struct Actor *body)
         {
             if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)
             {
-                s32 fromX = body->baseX;
-                s32 fromY = body->baseY;
-                s32 fromZ = body->baseZ;
+                s32 fromX = obj->baseX;
+                s32 fromY = obj->baseY;
+                s32 fromZ = obj->baseZ;
 
                 battle_map_world_to_screen(gWorld->battleMap, &fromX, &fromY, &fromZ, 0);
                 toX = hero->baseX;
@@ -299,36 +299,36 @@ void sweep_laser_sweep(struct Actor *body)
                        (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) /
                       0x2000;
                 if (dot * dot <= 0xFFF)
-                    enemy_attack_hit(body, hero, 0xFF);
+                    enemy_attack_hit(obj, hero, 0xFF);
             }
         }
     }
     if (goal == 0x10000)
     {
-        if (++body->dh <= 4)
+        if (++obj->dh <= 4)
         {
-            body->state = sweep_laser_wait;
-            body->timer = gLaserBeamWaits[body->dh];
-            if (body->timer > 0)
-                body->timer--;
+            obj->state = sweep_laser_wait;
+            obj->timer = gLaserBeamWaits[obj->dh];
+            if (obj->timer > 0)
+                obj->timer--;
             else
-                body->state = sweep_laser_sweep;
+                obj->state = sweep_laser_sweep;
         }
         else
         {
-            body->part->enemyState = 0;
-            PLAY_ONCE(body, 2);
-            child = body->child;
+            obj->part->enemyState = 0;
+            PLAY_ONCE(obj, 2);
+            child = obj->child;
             PLAY_ONCE(child, 2);
-            body->state = sweep_laser_fade;
+            obj->state = sweep_laser_fade;
         }
     }
 }
 
-void sweep_laser_stretch(struct Actor *body)
+void sweep_laser_stretch(struct Actor *obj)
 {
-    s32 angle = body->work.sweepLaser.angle;
-    struct Actor *child = body->child;
+    s32 angle = obj->work.sweepLaser.angle;
+    struct Actor *child = obj->child;
     struct SpriteNode *node;
     s32 baseX;
     s32 baseY;
@@ -339,9 +339,9 @@ void sweep_laser_stretch(struct Actor *body)
     s32 step;
 
     child->sprite->rotation = angle;
-    baseX = body->baseX;
-    baseY = body->baseY;
-    baseZ = body->baseZ;
+    baseX = obj->baseX;
+    baseY = obj->baseY;
+    baseZ = obj->baseZ;
     dx = -(gCosineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dy = (gSineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dz = 0;
@@ -353,106 +353,106 @@ void sweep_laser_stretch(struct Actor *body)
     }
 }
 
-void sweep_laser_fade(struct Actor *body)
+void sweep_laser_fade(struct Actor *obj)
 {
-    sweep_laser_stretch(body);
-    if (body->child->sprite->flags.bits.animDone)
+    sweep_laser_stretch(obj);
+    if (obj->child->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD2);
-        actor_release(body->child);
-        actor_release(body);
+        actor_release(obj->child);
+        actor_release(obj);
     }
 }
 
-void sweep_laser_wait(struct Actor *body)
+void sweep_laser_wait(struct Actor *obj)
 {
-    if (body->timer > 0)
+    if (obj->timer > 0)
     {
-        body->timer -= 1;
+        obj->timer -= 1;
     }
     else
     {
-        body->state = sweep_laser_sweep;
+        obj->state = sweep_laser_sweep;
     }
 }
 
-void laser_block_leave(struct Actor *body)
+void laser_block_leave(struct Actor *obj)
 {
-    if (path_step(body) == 0)
+    if (path_step(obj) == 0)
     {
-        actor_release(body);
+        actor_release(obj);
     }
 }
 
-void fawful_laser_watch(struct Actor *body)
+void fawful_laser_watch(struct Actor *obj)
 {
-    if (body->part->enemyState == 0)
+    if (obj->part->enemyState == 0)
     {
-        PLAY_LOOP(body, 0xB);
-        body->state = fawful_laser_end;
+        PLAY_LOOP(obj, 0xB);
+        obj->state = fawful_laser_end;
     }
 }
 
 /* The argument: how often a block has to be hit until it is gone. */
-s32 fawful_laser(struct Actor *body)
+s32 fawful_laser(struct Actor *obj)
 {
-    body->state = fawful_laser_add_blocks;
+    obj->state = fawful_laser_add_blocks;
     return 1;
 }
 
-void fawful_laser_end(struct Actor *body)
+void fawful_laser_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0, -1, 0);
-        body->state = NULL;
+        sprite_set_action(obj, 0, -1, 0);
+        obj->state = NULL;
     }
 }
 
 /* It stands between the rows of the two heroes. */
-void dry_bones_toss_head_approach(struct Actor *body)
+void dry_bones_toss_head_approach(struct Actor *obj)
 {
-    AIM_BEFORE_HEROES(body, body->work.toss.distance);
-    START_MOVE(body, 0x600);
-    sprite_set_action(body, 0xF, 0, 0);
-    body->state = dry_bones_toss_head_aim;
+    AIM_BEFORE_HEROES(obj, obj->work.toss.distance);
+    START_MOVE(obj, 0x600);
+    sprite_set_action(obj, 0xF, 0, 0);
+    obj->state = dry_bones_toss_head_aim;
 }
 
 /* The head slows down evenly and turns round at the hero. */
-void dry_bones_toss_head_release(struct Actor *body)
+void dry_bones_toss_head_release(struct Actor *obj)
 {
-    struct Sprite *spr = body->sprite;
+    struct Sprite *spr = obj->sprite;
     struct Actor *child;
 
     if (spr->flags.bits.animDone)
     {
-        s32 art = body->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
+        s32 art = obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
 
-        child = actor_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
-                            body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
-        body->child = child;
-        obj_child_flags(body, child, 1);
+        child = actor_spawn(obj->part, art, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
+                            obj->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
+        obj->child = child;
+        obj_child_flags(obj, child, 1);
         child->state = thrown_head_fly;
         child->onEnd = actor_end_attack;
         child->onHit = thrown_head_stop;
-        child->attack = body->attack;
+        child->attack = obj->attack;
         contact_list_add_enemy(child);
         child->handlers[CONTACT_JUMP] = thrown_head_hit_by_jump;
         child->handlers[CONTACT_HAMMER] = thrown_head_hit_by_hammer;
-        pass_work(child, body);
-        child->target = body->target;
-        THROW_AND_RETURN(child, body->work.toss.speed);
+        pass_work(child, obj);
+        child->target = obj->target;
+        THROW_AND_RETURN(child, obj->work.toss.speed);
         play_sound(0x89, -1);
-        sprite_set_action(body, 0x12, 0, 0);
-        body->attack = NULL;
-        body->state = NULL;
-        body->onEnd = NULL;
+        sprite_set_action(obj, 0x12, 0, 0);
+        obj->attack = NULL;
+        obj->state = NULL;
+        obj->onEnd = NULL;
     }
 }
 
-void thrown_head_fly(struct Actor *body)
+void thrown_head_fly(struct Actor *obj)
 {
-    DRY_BONES_HEAD_FLY(body, 0x13, dry_bones_toss_head_end);
+    DRY_BONES_HEAD_FLY(obj, 0x13, dry_bones_toss_head_end);
 }
 
 s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 kind)
@@ -470,227 +470,227 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 ki
     return contact;
 }
 
-s32 thrown_head_hit_by_hammer(struct Actor *body, struct Actor *other, s32 kind)
+s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 slot = hammer_contact_check(body, other, kind);
+    s32 slot = hammer_contact_check(obj, other, kind);
 
     if (slot == 0)
     {
-        s32 damage = counter_damage(other, body, other->part->damageScale);
+        s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
-        thrown_head_stop(body);
-        body->timer = 8;
+        hit_apply(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        thrown_head_stop(obj);
+        obj->timer = 8;
     }
     return slot;
 }
 
-void thrown_head_wait(struct Actor *body)
+void thrown_head_wait(struct Actor *obj)
 {
-    if (body->timer != 0)
+    if (obj->timer != 0)
     {
-        body->timer -= 1;
+        obj->timer -= 1;
     }
-    else if (body->sprite->anim == 0)
+    else if (obj->sprite->anim == 0)
     {
-        struct ActorPart *data = body->part;
+        struct ActorPart *part = obj->part;
 
-        MOVE_TO(body, data->body.baseX - 0xA00, data->body.baseY, data->body.baseZ + 0xD00, 0x400);
-        body->dy = data->body.baseZ + 0x680;
-        body->dh = 0;
-        body->state = thrown_head_return;
-    }
-}
-
-void thrown_head_return(struct Actor *body)
-{
-    u16 *fallSpeed = &body->dh;
-
-    *fallSpeed = (body->dy - body->baseZ) / 8 + *fallSpeed;
-    body->posZ += (s16)*fallSpeed;
-    if (body->motionLeft == 0)
-    {
-        DRY_BONES_CATCH_HEAD(body, 0x13, dry_bones_toss_head_end);
+        MOVE_TO(obj, part->body.baseX - 0xA00, part->body.baseY, part->body.baseZ + 0xD00, 0x400);
+        obj->dy = part->body.baseZ + 0x680;
+        obj->dh = 0;
+        obj->state = thrown_head_return;
     }
 }
 
-void thrown_head_stop(struct Actor *body)
+void thrown_head_return(struct Actor *obj)
 {
-    body->motionLeft = 0;
-    body->state = thrown_head_wait;
-    body->timer = 0;
-}
+    u16 *fallSpeed = &obj->dh;
 
-void dry_bones_toss_head_end(struct Actor *body)
-{
-    if (body->sprite->flags.bits.animDone)
+    *fallSpeed = (obj->dy - obj->baseZ) / 8 + *fallSpeed;
+    obj->posZ += (s16)*fallSpeed;
+    if (obj->motionLeft == 0)
     {
-        body->state = enemy_go_home_when_there;
+        DRY_BONES_CATCH_HEAD(obj, 0x13, dry_bones_toss_head_end);
     }
 }
 
-void dry_bones_toss_head_aim(struct Actor *body)
+void thrown_head_stop(struct Actor *obj)
 {
-    if (body->motionLeft == 0)
-    {
-        struct Actor *partner = body->target;
+    obj->motionLeft = 0;
+    obj->state = thrown_head_wait;
+    obj->timer = 0;
+}
 
-        PLAY_THEN(body, 0xF - partner->part->id, body->work.toss.delay, dry_bones_toss_head_swing);
+void dry_bones_toss_head_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void dry_bones_toss_head_aim(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        struct Actor *partner = obj->target;
+
+        PLAY_THEN(obj, 0xF - partner->part->id, obj->work.toss.delay, dry_bones_toss_head_swing);
         play_sound(0x62, -1);
     }
 }
 
 /* The arguments: speed of the head, frames before the throw, and how far away it stands. */
-s32 dry_bones_toss_head(struct Actor *body)
+s32 dry_bones_toss_head(struct Actor *obj)
 {
-    body->state = dry_bones_toss_head_approach;
+    obj->state = dry_bones_toss_head_approach;
     return 1;
 }
 
-void dry_bones_toss_head_swing(struct Actor *body)
+void dry_bones_toss_head_swing(struct Actor *obj)
 {
-    struct Actor *partner = body->target;
+    struct Actor *partner = obj->target;
 
     if (partner->part->id == PART_ID_MARIO)
     {
-        sprite_set_action(body, 0x14, 0, 0);
+        sprite_set_action(obj, 0x14, 0, 0);
     }
     if (partner->part->id == PART_ID_LUIGI)
     {
-        sprite_set_action(body, 0x15, 0, 0);
+        sprite_set_action(obj, 0x15, 0, 0);
     }
-    body->state = dry_bones_toss_head_release;
+    obj->state = dry_bones_toss_head_release;
 }
 
 /* Where the tip of the wand is, in pixels from the Koopaling */
-#define WAND_TIP_AT(body, x, z) \
-    {                           \
-        (body)->targetX = x;    \
-        (body)->targetY = 1;    \
-        (body)->targetZ = z;    \
+#define WAND_TIP_AT(obj, x, z) \
+    {                          \
+        (obj)->targetX = x;    \
+        (obj)->targetY = 1;    \
+        (obj)->targetZ = z;    \
     }
 
 /* The target is used for the tip of the wand here, in pixels from the actor. */
-void koopaling_fireball_raise_wand(struct Actor *body)
+void koopaling_fireball_raise_wand(struct Actor *obj)
 {
-    u32 type = SPRITE_ID(body->sprite);
+    u32 type = SPRITE_ID(obj->sprite);
 
     if (type == 0x4018)
     {
-        WAND_TIP_AT(body, -1, 0x18);
+        WAND_TIP_AT(obj, -1, 0x18);
     }
     else if (type == 0x401A)
     {
-        WAND_TIP_AT(body, -1, 0x13);
+        WAND_TIP_AT(obj, -1, 0x13);
     }
     else if (type == 0x401E)
     {
-        WAND_TIP_AT(body, -3, 0x13);
+        WAND_TIP_AT(obj, -3, 0x13);
     }
     else if (type == 0x401D)
     {
-        WAND_TIP_AT(body, -2, 0x1A);
+        WAND_TIP_AT(obj, -2, 0x1A);
     }
     else if (type == 0x401C)
     {
-        WAND_TIP_AT(body, -4, 0x16);
+        WAND_TIP_AT(obj, -4, 0x16);
     }
     else if (type == 0x4019)
     {
-        WAND_TIP_AT(body, -3, 0x16);
+        WAND_TIP_AT(obj, -3, 0x16);
     }
     else if (type == 0x401B)
     {
-        WAND_TIP_AT(body, -5, 0x15);
+        WAND_TIP_AT(obj, -5, 0x15);
     }
-    sprite_set_action(body, 3, 0, 0);
+    sprite_set_action(obj, 3, 0, 0);
 
-    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    body->state = koopaling_fireball_charge;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->state = koopaling_fireball_charge;
 }
 
-void koopaling_fireball_charge(struct Actor *body)
+void koopaling_fireball_charge(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
         play_sound(0x116, -1);
-        PLAY_LOOP(body, 4);
-        if (body->part->hp != 0)
+        PLAY_LOOP(obj, 4);
+        if (obj->part->hp != 0)
         {
-            body->motionStart = UDIV(0x4000, 0x3C);
-            body->progress = 0;
-            body->flags.bits.absTarget = 0;
+            obj->motionStart = UDIV(0x4000, 0x3C);
+            obj->progress = 0;
+            obj->flags.bits.absTarget = 0;
         }
-        body->work.wand.effectTimer = 0;
-        body->state = koopaling_fireball_charging;
+        obj->work.wand.effectTimer = 0;
+        obj->state = koopaling_fireball_charging;
     }
 }
 
-void koopaling_fireball_charging(struct Actor *body)
+void koopaling_fireball_charging(struct Actor *obj)
 {
-    path_advance_flagged(body);
-    body->work.wand.effectTimer += 1;
-    if (body->work.wand.effectTimer > 12)
+    path_advance_flagged(obj);
+    obj->work.wand.effectTimer += 1;
+    if (obj->work.wand.effectTimer > 12)
     {
-        body->work.wand.effectTimer = 0;
-        effect_spawn_at(0x2622, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
-                        body->posZ / 0x100 + body->targetZ, body);
+        obj->work.wand.effectTimer = 0;
+        effect_spawn_at(0x2622, obj->posX / 0x100 + obj->targetX, obj->posY / 0x100 + obj->targetY,
+                        obj->posZ / 0x100 + obj->targetZ, obj);
     }
-    if (body->flags.motion.done)
+    if (obj->flags.motion.done)
     {
         play_sound(SE_ENEMY_SHOOT, -1);
-        sprite_set_action(body, 5, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        body->state = koopaling_fireball_shoot;
+        sprite_set_action(obj, 5, 0, 0);
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->state = koopaling_fireball_shoot;
     }
 }
 
-void koopaling_fireball_shoot(struct Actor *body)
+void koopaling_fireball_shoot(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
         struct Actor *shot;
 
-        effect_spawn_at(0x263A, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
-                        body->posZ / 0x100 + body->targetZ, body);
-        shot = actor_spawn_child(body, 0x4040, NULL);
-        shot->posX += body->targetX << 8;
-        shot->posY += body->targetY << 8;
-        shot->posZ += body->targetZ << 8;
+        effect_spawn_at(0x263A, obj->posX / 0x100 + obj->targetX, obj->posY / 0x100 + obj->targetY,
+                        obj->posZ / 0x100 + obj->targetZ, obj);
+        shot = actor_spawn_child(obj, 0x4040, NULL);
+        shot->posX += obj->targetX << 8;
+        shot->posY += obj->targetY << 8;
+        shot->posZ += obj->targetZ << 8;
         shot->showFlags.bits.shadow = 2;
         shot->state = wand_fireball_start;
-        sprite_set_action(body, 6, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        body->state = koopaling_fireball_end;
+        sprite_set_action(obj, 6, 0, 0);
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->state = koopaling_fireball_end;
     }
 }
 
-void wand_fireball_start(struct Actor *body)
+void wand_fireball_start(struct Actor *obj)
 {
-    struct Actor *partner = body->target;
+    struct Actor *partner = obj->target;
 
-    contact_list_add_enemy(body);
-    body->handlers[CONTACT_BODY] = wand_fireball_touch;
-    body->handlers[CONTACT_HAMMER] = wand_fireball_hit_by_hammer;
-    if (body->part->hp != 0)
+    contact_list_add_enemy(obj);
+    obj->handlers[CONTACT_BODY] = wand_fireball_touch;
+    obj->handlers[CONTACT_HAMMER] = wand_fireball_hit_by_hammer;
+    if (obj->part->hp != 0)
     {
-        s32 height = body->work.wand.height;
+        s32 height = obj->work.wand.height;
 
-        path_set_end(body, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
-        body->arcHeight = body->work.wand.arcHeight;
-        path_set_jump_speed(body, body->work.wand.speed << 8);
+        path_set_end(obj, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
+        obj->arcHeight = obj->work.wand.arcHeight;
+        path_set_jump_speed(obj, obj->work.wand.speed << 8);
     }
-    body->state = wand_fireball_fly;
+    obj->state = wand_fireball_fly;
 }
 
-void wand_fireball_fly_back(struct Actor *body)
+void wand_fireball_fly_back(struct Actor *obj)
 {
-    struct Actor *partner = body->target;
+    struct Actor *partner = obj->target;
 
-    path_step(body);
-    if (body->flags.motion.done)
+    path_step(obj);
+    if (obj->flags.motion.done)
     {
-        struct Actor *member = body->part->body.target;
+        struct Actor *member = obj->part->body.target;
 
         play_sound(SE_SHOT_BURST, -1);
         bro_attack_hit(member, partner, 0, 0,
@@ -698,80 +698,80 @@ void wand_fireball_fly_back(struct Actor *body)
                                                 : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, POS_PX(partner), partner);
-        sprite_hide(body->sprite);
-        body->state = wand_fireball_wait;
+        sprite_hide(obj->sprite);
+        obj->state = wand_fireball_wait;
     }
 }
 
-void wand_fireball_wait(struct Actor *body)
+void wand_fireball_wait(struct Actor *obj)
 {
-    if (body->part->body.sprite->anim == 0)
+    if (obj->part->body.sprite->anim == 0)
     {
-        actor_release(body);
+        actor_release(obj);
     }
 }
 
-void wand_fireball_fly(struct Actor *body)
+void wand_fireball_fly(struct Actor *obj)
 {
-    path_step(body);
-    if (body->flags.motion.done)
+    path_step(obj);
+    if (obj->flags.motion.done)
     {
-        actor_release(body);
+        actor_release(obj);
     }
 }
 
-s32 wand_fireball_hit_by_hammer(struct Actor *body, struct Actor *other, s32 kind)
+s32 wand_fireball_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 slot = hammer_contact_check(body, other, kind);
+    s32 slot = hammer_contact_check(obj, other, kind);
 
     if (slot == 0)
     {
-        effect_spawn_at(0x2661, POS_PX(body), body);
-        contact_list_remove(body);
-        body->target = &body->part->body;
-        body->state = wand_fireball_turn_back;
+        effect_spawn_at(0x2661, POS_PX(obj), obj);
+        contact_list_remove(obj);
+        obj->target = &obj->part->body;
+        obj->state = wand_fireball_turn_back;
     }
     return slot;
 }
 
-s32 wand_fireball_touch(struct Actor *body, struct Actor *partner, s32 kind)
+s32 wand_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 result = enemy_attack_hit(body, partner, kind);
-    effect_spawn_at(0x2651, POS_PX(body), body);
-    actor_release(body);
+    s32 result = enemy_attack_hit(obj, partner, kind);
+    effect_spawn_at(0x2651, POS_PX(obj), obj);
+    actor_release(obj);
     return result;
 }
 
-void koopaling_fireball_end(struct Actor *body)
+void koopaling_fireball_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        PLAY_LOOP(body, 7);
-        body->state = NULL;
+        PLAY_LOOP(obj, 7);
+        obj->state = NULL;
     }
 }
 
 /* The arguments: height it goes for, speed and height of the arc. */
-s32 koopaling_fireball(struct Actor *body)
+s32 koopaling_fireball(struct Actor *obj)
 {
-    body->savedState = NULL;
-    body->state = koopaling_fireball_raise_wand;
-    body->motionSpeed = 0x100;
+    obj->savedState = NULL;
+    obj->state = koopaling_fireball_raise_wand;
+    obj->motionSpeed = 0x100;
     return 1;
 }
 
-void wand_fireball_turn_back(struct Actor *body)
+void wand_fireball_turn_back(struct Actor *obj)
 {
-    struct Actor *partner = body->target;
+    struct Actor *partner = obj->target;
 
-    if (body->part->hp != 0)
+    if (obj->part->hp != 0)
     {
         u16 height;
 
-        path_set_end(body, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
+        path_set_end(obj, partner->baseX / 0x100, partner->baseY / 0x100, 0x10, -1);
         height = 0x10;
-        body->arcHeight = height;
-        path_set_jump_speed(body, 0x600);
+        obj->arcHeight = height;
+        path_set_jump_speed(obj, 0x600);
     }
-    body->state = wand_fireball_fly_back;
+    obj->state = wand_fireball_fly_back;
 }

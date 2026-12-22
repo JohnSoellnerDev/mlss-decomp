@@ -8,7 +8,7 @@ struct Actor;
 /* The Lakipea, which throws an egg that turns into a Sharpea, and the Sharpea's own attack; at the top the end
  * of Luigi's part in the Thunder Bros. */
 
-void thunder_adv_luigi_lands(struct Actor *actor);
+void thunder_adv_luigi_lands(struct Actor *obj);
 void thunder_bros_luigi_back(struct Actor *obj);
 void sharpea_dash_hopping(struct Actor *obj);
 void sharpea_dash_run(struct Actor *obj);

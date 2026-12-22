@@ -369,7 +369,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
 
 void sweep_beam_reach(struct Actor *obj)
 {
-    struct ActorPart *data;
+    struct ActorPart *part;
     struct Actor *template;
     struct Actor *spawned;
     s32 pathLength;
@@ -378,17 +378,17 @@ void sweep_beam_reach(struct Actor *obj)
     pathLength = beam_stretch(obj);
     if ((obj->u.dx << 1) < pathLength)
         return;
-    data = obj->part;
-    template = &data->body;
-    spawned = actor_spawn(data, 0x4066, data->body.targetX / 0x100, data->body.targetY / 0x100,
-                          data->body.targetZ / 0x100, 0, 1);
+    part = obj->part;
+    template = &part->body;
+    spawned = actor_spawn(part, 0x4066, part->body.targetX / 0x100, part->body.targetY / 0x100,
+                          part->body.targetZ / 0x100, 0, 1);
     PLAY_LOOP(spawned, 1);
     spawned->drawGroup = 0xFF;
     spawned->target = template->target;
     spawned->flags.bits.noShadow = 1;
     spawned->attack = template->attack;
     contact_list_add(spawned, NULL);
-    pass_part_hit_flags(spawned, data);
+    pass_part_hit_flags(spawned, part);
     spawned->timer = 60;
     spawned->state = sweep_beam_wait;
     obj->child = spawned;
@@ -422,12 +422,12 @@ void sweep_beam_wait(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        struct ActorPart *entry;
+        struct ActorPart *part;
         if (obj->target->part->id == PART_ID_LUIGI)
-            entry = obj->target->part - 1;
+            part = obj->target->part - 1;
         else
-            entry = obj->target->part + 1;
-        MOVE_TO(obj, entry->homeX, entry->homeY, entry->homeZ, 0x100);
+            part = obj->target->part + 1;
+        MOVE_TO(obj, part->homeX, part->homeY, part->homeZ, 0x100);
         obj->state = sweep_beam_sweep;
     }
 }
@@ -510,9 +510,9 @@ void tolstar_throw_release(struct Actor *obj)
 void spike_ball_start(struct Actor *obj)
 {
     struct Actor *target = obj->target;
-    struct ActorPart *data = target->part;
-    s32 dx = (data->homeX - obj->baseX) / 4;
-    s32 dy = (data->homeY - obj->baseY) / 4;
+    struct ActorPart *part = target->part;
+    s32 dx = (part->homeX - obj->baseX) / 4;
+    s32 dy = (part->homeY - obj->baseY) / 4;
     s32 dist = SQRT(dx * dx + dy * dy);
     s32 apexH;
     s32 riseH;

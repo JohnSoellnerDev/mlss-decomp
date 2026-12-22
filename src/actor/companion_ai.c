@@ -106,7 +106,7 @@ u8 drifter_bro_in_reach(struct Room *owner, struct FieldObj *ent)
 
 void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    const struct DiveParams *rec = ent->ai.rec;
+    const struct DiveParams *params = ent->ai.rec;
 
     ent->ai.index = RANDOM(4);
     obj_set_visible(ent, 1);
@@ -114,7 +114,7 @@ void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *st
     ent->state = 1;
     sprite_set_anim(ent->sprite, 1, -1, NULL, 0);
     sprite_step_anim(ent->sprite);
-    ent->sprite->animSpeed = rec->appearAnimSpeed[ent->ai.index];
+    ent->sprite->animSpeed = params->appearAnimSpeed[ent->ai.index];
     ent->touchable = 0;
     ent->stoppedByBros = 0;
     ent->solidToBros = 0;
@@ -126,7 +126,7 @@ void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *st
 void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai = &ent->ai;
-    const struct DiveParams *rec = ent->ai.rec;
+    const struct DiveParams *params = ent->ai.rec;
     const struct DiveSensor *sensor = ent->ai.sensor;
     s32 dx;
     s32 dy;
@@ -145,13 +145,13 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
             dy = partner->posY - ent->posY;
             dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
             dz = partner->posZ + (sensor->flyHeight << 8) - (ent->posZ + ent->zOffset);
-            speed = *(rec->diveLength + ai->index);
+            speed = *(params->diveLength + ai->index);
             dx = speed * DIV(dx, dist);
             dy = speed * DIV(dy, dist);
-            enemy_start_move_xyz(ent, dx, dy, dz, *(rec->diveSpeed + ai->index), (u8)1);
+            enemy_start_move_xyz(ent, dx, dy, dz, *(params->diveSpeed + ai->index), (u8)1);
             sprite_set_anim(ent->sprite, 0, 2, NULL, 0);
             sprite_step_anim(ent->sprite);
-            ent->sprite->animSpeed = *(rec->diveAnimSpeed + ai->index);
+            ent->sprite->animSpeed = *(params->diveAnimSpeed + ai->index);
             ent->touchable = 1;
             ent->stoppedByBros = 1;
             ent->solidToBros = 1;
@@ -200,7 +200,7 @@ void hidden_blooper_first_drop(struct Room *owner, struct FieldObj *ent, EnemyFn
 void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai = &ent->ai;
-    const struct DiveParams *rec = ent->ai.rec;
+    const struct DiveParams *params = ent->ai.rec;
     const struct DiveSensor *sensor = ent->ai.sensor;
     struct FieldObj *partner = enemy_target_bro(owner);
     s32 dx = partner->posX - ent->posX;
@@ -215,10 +215,10 @@ void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyF
     s32 rise = sensor->flyHeight << 8;
 
     dz = partner->posZ + rise - (ent->posZ + ent->zOffset);
-    speed = *(rec->chaseLength + ai->index);
+    speed = *(params->chaseLength + ai->index);
     dx = DIV(dx, dist) * speed;
     dy = DIV(dy, dist) * speed;
-    frames = *(rec->chaseSpeed + ai->index);
+    frames = *(params->chaseSpeed + ai->index);
     if (TILE_QUERY_CONST(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
         enemy_start_move_xyz(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
@@ -228,7 +228,7 @@ void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyF
         enemy_start_move_xyz(ent, dx, dy, dz, frames, (u8)1);
     }
     ent->state = 4;
-    ent->sprite->animSpeed = *(rec->chaseAnimSpeed + ai->index);
+    ent->sprite->animSpeed = *(params->chaseAnimSpeed + ai->index);
     *stateOut = hidden_blooper_chase;
 }
 
@@ -254,11 +254,11 @@ void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyF
     s32 hoverOffset = -0x2000;
     u8 relative = MOVE_RELATIVE;
     struct FieldObjAi *ai = &obj->ai;
-    const struct DiveParams *rec = obj->ai.rec;
+    const struct DiveParams *params = obj->ai.rec;
     s32 dx = obj->ai.homeX - obj->posX;
     s32 dy = obj->ai.homeY - obj->posY;
     s32 dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-    u8 stepLen = *(rec->homeLength + obj->ai.index);
+    u8 stepLen = *(params->homeLength + obj->ai.index);
     s32 curZ;
     s32 homeZ;
     s32 zTarget;
@@ -276,10 +276,10 @@ void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyF
     {
         zTarget = homeZ - (curZ + hoverOffset);
     }
-    speed = *(rec->homeSpeed + ai->index);
+    speed = *(params->homeSpeed + ai->index);
     enemy_start_move_xyz(obj, dx, dy, zTarget, speed, relative);
     obj->state = 4;
-    obj->sprite->animSpeed = *(rec->homeAnimSpeed + ai->index);
+    obj->sprite->animSpeed = *(params->homeAnimSpeed + ai->index);
     slot[0] = hidden_blooper_go_home;
     slot[1] = hidden_blooper_drop_on_way_home;
 }
@@ -321,7 +321,7 @@ void hidden_blooper_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *
 
 void hidden_blooper_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    const struct DiveParams *rec = obj->ai.rec;
+    const struct DiveParams *params = obj->ai.rec;
 
     if (obj->ai.timer != 0)
     {
@@ -332,7 +332,7 @@ void hidden_blooper_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
             obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             sprite_set_anim(obj->sprite, 2, -1, NULL, 0);
             sprite_step_anim(obj->sprite);
-            obj->sprite->animSpeed = *(rec->leaveAnimSpeed + obj->ai.index);
+            obj->sprite->animSpeed = *(params->leaveAnimSpeed + obj->ai.index);
             obj->touchable = 0;
             obj->stoppedByBros = 0;
             obj->solidToBros = 0;
@@ -989,9 +989,9 @@ void buried_fish_start(struct Room *parent, struct FieldObj *obj)
 
 void hidden_blooper_hide(struct Room *parent, struct FieldObj *obj, EnemyFn *handlers)
 {
-    const struct DiveParams *rec = obj->ai.rec;
+    const struct DiveParams *params = obj->ai.rec;
 
-    obj->ai.waitTimer = *(rec->leaveWait + obj->ai.index);
+    obj->ai.waitTimer = *(params->leaveWait + obj->ai.index);
     obj_set_visible(obj, 0);
     obj->activeOffscreen = 0;
     handlers[0] = enemy_wait;
@@ -1000,22 +1000,22 @@ void hidden_blooper_hide(struct Room *parent, struct FieldObj *obj, EnemyFn *han
 
 void hidden_blooper_start_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    const struct DiveParams *rec = obj->ai.rec;
+    const struct DiveParams *params = obj->ai.rec;
 
     obj->moveStartZ = obj->posZ + obj->zOffset;
     obj->moveDestZ = obj->ai.homeZ + obj->ai.homeZOffset;
-    obj->moveStepZ = *(rec->leaveSpeed + obj->ai.index);
+    obj->moveStepZ = *(params->leaveSpeed + obj->ai.index);
     obj->ai.timer = 1;
     slot[0] = hidden_blooper_leave;
 }
 
 void hidden_blooper_drop_on_way_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    const struct DiveParams *rec = obj->ai.rec;
+    const struct DiveParams *params = obj->ai.rec;
 
     obj->moveStartZ = obj->posZ + obj->zOffset;
     obj->moveDestZ = obj->posZ + obj->zOffset - 0x3000;
-    obj->moveStepZ = *(rec->leaveSpeed + obj->ai.index);
+    obj->moveStepZ = *(params->leaveSpeed + obj->ai.index);
     obj->state = 4;
     slot[0] = hidden_blooper_drop;
     slot[1] = hidden_blooper_start_home;
@@ -1486,9 +1486,9 @@ void ice_snifit_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     if (find_active_entry(owner, &idx))
     {
         struct FieldObj *target = room_entry(owner, idx);
-        const struct IceSnifitParams *rec = obj->ai.rec;
+        const struct IceSnifitParams *params = obj->ai.rec;
 
-        enemy_edges_to_pixels(box, &rec->sight.x0);
+        enemy_edges_to_pixels(box, &params->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
             obj->allowsActions = 0;
@@ -1578,7 +1578,7 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
     s32 adx;
     s32 ady;
     s32 facing;
-    const struct IceSnifitParams *rec;
+    const struct IceSnifitParams *params;
     s8 wait;
 
     if (ai->timer != 0xC)
@@ -1593,16 +1593,16 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
     {
         u32 roll = RANDOM(100);
 
-        rec = ai->rec;
-        if (roll < rec->longThrowChance)
+        params = ai->rec;
+        if (roll < params->longThrowChance)
         {
-            wait = rec->longThrowWait;
+            wait = params->longThrowWait;
             ai->waitTimer = wait;
             ai->index = wait;
         }
         else
         {
-            wait = rec->throwWait;
+            wait = params->throwWait;
             ai->waitTimer = wait;
             ai->index = wait;
         }
@@ -2170,14 +2170,14 @@ void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
 void glurp_load_params(struct FieldObj *obj)
 {
     struct FieldObjSeek *seek = &obj->ai.params.seek;
-    u16 *rec = obj->ai.rec;
+    u16 *params = obj->ai.rec;
     s8 *bytes;
 
-    CpuCopy16(rec, seek->speed, 8);
-    rec += 4;
-    CpuCopy16(rec, seek->homeSpeed, 8);
-    rec += 4;
-    bytes = (s8 *)rec;
+    CpuCopy16(params, seek->speed, 8);
+    params += 4;
+    CpuCopy16(params, seek->homeSpeed, 8);
+    params += 4;
+    bytes = (s8 *)params;
     seek->waitAnimSpeed[0] = *bytes++;
     seek->waitAnimSpeed[1] = *bytes++;
     seek->waitAnimSpeed[2] = *bytes++;
@@ -2500,24 +2500,24 @@ void gunner_guy_load_params(struct FieldObj *obj)
     struct FieldObjWander *wander = &ai->params.wander;
     struct FieldObjAi *bodyAi = &obj->u.enemy.body->ai;
     struct FieldObjShot *shot = &bodyAi->params.shot;
-    u16 *rec = ai->rec;
+    u16 *params = ai->rec;
     s8 *bytes;
 
-    CpuCopy16(rec, wander->speed, 8);
-    rec += 4;
-    bytes = (s8 *)rec;
+    CpuCopy16(params, wander->speed, 8);
+    params += 4;
+    bytes = (s8 *)params;
     wander->animSpeed[0] = *bytes++;
     wander->animSpeed[1] = *bytes++;
     wander->animSpeed[2] = *bytes++;
     wander->animSpeed[3] = *bytes++;
-    rec = (u16 *)bytes;
-    CpuCopy16(rec, shot->speed, 8);
-    rec += 4;
-    CpuCopy16(rec, shot->fallSpeed, 8);
-    rec += 4;
-    CpuCopy16(rec, shot->fallingSpeed, 8);
-    rec += 4;
-    bytes = (s8 *)rec;
+    params = (u16 *)bytes;
+    CpuCopy16(params, shot->speed, 8);
+    params += 4;
+    CpuCopy16(params, shot->fallSpeed, 8);
+    params += 4;
+    CpuCopy16(params, shot->fallingSpeed, 8);
+    params += 4;
+    bytes = (s8 *)params;
     wander->wait[0] = *bytes++;
     wander->wait[1] = *bytes++;
     wander->wait[2] = *bytes++;

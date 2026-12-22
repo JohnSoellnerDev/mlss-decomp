@@ -936,22 +936,22 @@ void pestnut_sneak_run(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct ActorPart *data;
+        struct ActorPart *part;
 
         if (--obj->timer < 0)
         {
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
-            data = obj->target->part;
-            obj->baseX = data->homeX + (obj->work.pestnutSneak.fromX << 8);
+            part = obj->target->part;
+            obj->baseX = part->homeX + (obj->work.pestnutSneak.fromX << 8);
             obj->posX = obj->baseX;
-            obj->baseY = data->homeY;
+            obj->baseY = part->homeY;
             obj->posY = obj->baseY;
-            obj->baseZ = data->homeZ;
+            obj->baseZ = part->homeZ;
             obj->posZ = obj->baseZ;
-            obj->targetX = data->homeX + 0x400;
-            obj->targetY = data->homeY;
-            obj->targetZ = data->homeZ;
+            obj->targetX = part->homeX + 0x400;
+            obj->targetY = part->homeY;
+            obj->targetZ = part->homeZ;
             START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
             sprite_set_action(obj, 4, 0, 0);
             obj->state = pestnut_sneak_go_home;
@@ -1101,10 +1101,10 @@ void gold_beanie_flee_run(struct Actor *obj)
     }
     else
     {
-        struct ActorPart *data = obj->part;
-        s32 screenX = data->homeX / 0x100;
-        s32 screenY = data->homeY / 0x100;
-        s32 screenH = data->homeZ / 0x100;
+        struct ActorPart *part = obj->part;
+        s32 screenX = part->homeX / 0x100;
+        s32 screenY = part->homeY / 0x100;
+        s32 screenH = part->homeZ / 0x100;
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
@@ -1115,10 +1115,10 @@ void gold_beanie_flee_run(struct Actor *obj)
 
 void gold_beanie_flee_part_way(struct Actor *obj)
 {
-    struct ActorPart *data = obj->part;
-    s32 screenX = data->homeX / 0x100;
-    s32 screenY = data->homeY / 0x100;
-    s32 screenH = data->homeZ / 0x100;
+    struct ActorPart *part = obj->part;
+    s32 screenX = part->homeX / 0x100;
+    s32 screenY = part->homeY / 0x100;
+    s32 screenH = part->homeZ / 0x100;
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
     MOVE_TO(obj, obj->part->homeX + RANDOM(0xf0 - screenX) * 0x100, obj->part->homeY, obj->part->homeZ,
@@ -1132,10 +1132,10 @@ void gold_beanie_flee_on(struct Actor *obj)
 
     if (--obj->timer < 0)
     {
-        struct ActorPart *data = obj->part;
-        s32 screenX = data->homeX / 0x100;
-        s32 screenY = data->homeY / 0x100;
-        s32 screenH = data->homeZ / 0x100;
+        struct ActorPart *part = obj->part;
+        s32 screenX = part->homeX / 0x100;
+        s32 screenY = part->homeY / 0x100;
+        s32 screenH = part->homeZ / 0x100;
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;

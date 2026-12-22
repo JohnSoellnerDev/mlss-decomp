@@ -16,11 +16,11 @@
 #include "actor/actor_inline.h"
 
 /* These return u8; only with s32 does the code match, which tests the two results of path_step together. */
-extern s32 path_step(struct Actor *body);
+extern s32 path_step(struct Actor *obj);
 void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
-extern s32 path_advance(struct Actor *body);
-void path_set_frames(struct Actor *body, u32 value);
-extern void path_set_speed(struct Actor *body, u32 speed);
+extern s32 path_advance(struct Actor *obj);
+void path_set_frames(struct Actor *obj, u32 value);
+extern void path_set_speed(struct Actor *obj, u32 speed);
 
 /* Ellipse radii in 1/256 pixel units, and the table index of each orbit slot. */
 #define ELLIPSE_RADIUS_X 0xA0
@@ -48,17 +48,17 @@ extern s8 gTwinOrbScript[];
 
 /* Two balls, and one more actor for the links of both chains: a list of nine points and its child for the
  * tenth. */
-void chain_balls_create(struct Actor *body)
+void chain_balls_create(struct Actor *obj)
 {
     struct Actor *part;
     struct SpriteNode *node;
     struct SpriteNode *link;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        PLAY_LOOP(body, 0x19);
-        part = actor_spawn_child(body, 0x4032, NULL);
+        PLAY_LOOP(obj, 0x19);
+        part = actor_spawn_child(obj, 0x4032, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
         part->state = chain_balls_rise;
@@ -86,27 +86,27 @@ void chain_balls_create(struct Actor *body)
         part->flags.bits.flatShadow = 1;
         contact_list_add_enemy(part);
         play_sound(0xD5, -1);
-        body->state = NULL;
+        obj->state = NULL;
     }
 }
 
-void chain_balls_rise(struct Actor *body)
+void chain_balls_rise(struct Actor *obj)
 {
-    path_set_end(body, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
-                 body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
-    path_set_end(body->child, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
-                 body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
-    path_set_speed(body, 0x200);
-    path_set_speed(body->child, 0x200);
-    body->state = chain_balls_arrive;
+    path_set_end(obj, obj->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
+                 obj->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
+    path_set_end(obj->child, obj->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_B),
+                 obj->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
+    path_set_speed(obj, 0x200);
+    path_set_speed(obj->child, 0x200);
+    obj->state = chain_balls_arrive;
 }
 
 /* How high the first ball flies; heights 1: both low, 2: the second high, 3: the first high, 4: both high */
-static inline s32 first_ball_height(struct Actor *body)
+static inline s32 first_ball_height(struct Actor *obj)
 {
     s32 height;
 
-    switch (gChainBallScript[body->work.script.pos + 1])
+    switch (gChainBallScript[obj->work.script.pos + 1])
     {
     case 1:
         height = 0;
@@ -125,11 +125,11 @@ static inline s32 first_ball_height(struct Actor *body)
 }
 
 /* The same for the second ball */
-static inline s32 second_ball_height(struct Actor *body)
+static inline s32 second_ball_height(struct Actor *obj)
 {
     s32 height;
 
-    switch (gChainBallScript[body->work.script.pos + 1])
+    switch (gChainBallScript[obj->work.script.pos + 1])
     {
     case 1:
         height = 0;
@@ -155,152 +155,151 @@ static inline void chain_ball_place(struct Actor *ball, const struct Actor *owne
 }
 
 /* The angles settle at the start of the swing. */
-void chain_balls_wind_up(struct Actor *body)
+void chain_balls_wind_up(struct Actor *obj)
 {
-    struct Actor *group = &body->part->body;
+    struct Actor *group = &obj->part->body;
     struct Actor *child;
     s32 pos;
     s32 count;
     s16 byte;
 
-    body->targetX = (body->targetX * 0xCC + 0x270000) / 0x100;
-    chain_ball_place(body, group);
-    child = body->child;
+    obj->targetX = (obj->targetX * 0xCC + 0x270000) / 0x100;
+    chain_ball_place(obj, group);
+    child = obj->child;
     child->targetX = (child->targetX * 0xCC + 0xD0000) / 0x100;
     chain_ball_place(child, group);
-    if ((path_advance(body) << 24) != 0)
+    if ((path_advance(obj) << 24) != 0)
         return;
     pos = 0;
-    for (count = body->work.script.skip; count > 0; count--)
+    for (count = obj->work.script.skip; count > 0; count--)
     {
         while ((byte = gChainBallScript[pos++]) != 0)
             ;
     }
-    body->work.script.pos = pos;
-    body->targetY = 0;
-    body->dh = first_ball_height(body);
-    body->child->dh = second_ball_height(body);
-    body->dy = gChainBallScript[body->work.script.pos] << 4;
-    body->work.script.pos += 2;
-    if (body->dy < 0)
-        body->u.dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
+    obj->work.script.pos = pos;
+    obj->targetY = 0;
+    obj->dh = first_ball_height(obj);
+    obj->child->dh = second_ball_height(obj);
+    obj->dy = gChainBallScript[obj->work.script.pos] << 4;
+    obj->work.script.pos += 2;
+    if (obj->dy < 0)
+        obj->u.dx = (u8)(obj->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
-        body->u.dx = (u8)(body->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
-    body->state = chain_balls_swing;
+        obj->u.dx = (u8)(obj->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
+    obj->state = chain_balls_swing;
 }
 
-static inline struct Actor *sway_group(struct Actor *body)
+static inline struct Actor *sway_group(struct Actor *obj)
 {
-    return &body->part->body;
+    return &obj->part->body;
 }
 
 /* A swing goes half or all the way round, and each ball low enough to hit or high enough to miss. The main part
  * looks up or down as a warning. */
-void chain_balls_swing(struct Actor *body)
+void chain_balls_swing(struct Actor *obj)
 {
-    struct Actor *group = sway_group(body);
-    s32 velocity = body->targetY * 31;
+    struct Actor *group = sway_group(obj);
+    s32 velocity = obj->targetY * 31;
     struct ActorPart *member;
     u16 angle;
     s16 offset;
     s16 oldOffset;
 
-    velocity = (body->dy + velocity) * 8;
-    body->targetY = velocity / 0x100;
+    velocity = (obj->dy + velocity) * 8;
+    obj->targetY = velocity / 0x100;
 
-    angle = body->targetX;
-    body->targetX += body->targetY;
-    offset = body->targetX - 0x2000;
+    angle = obj->targetX;
+    obj->targetX += obj->targetY;
+    offset = obj->targetX - 0x2000;
     oldOffset = angle - 0x2000;
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         play_sound(0x47, -1);
 
-    for (member = body->part; !member->template->status.bits.mainPart; member = member->link)
+    for (member = obj->part; !member->template->status.bits.mainPart; member = member->link)
     {
     }
 
-    angle = body->targetX;
-    if ((u16)(angle - 1) <= 0x57FE && body->dy < 0)
+    angle = obj->targetX;
+    if ((u16)(angle - 1) <= 0x57FE && obj->dy < 0)
     {
-        LOOK_AT_BALL(member, body);
+        LOOK_AT_BALL(member, obj);
     }
 
-    if ((u16)(angle - 0x2801) <= 0x57FE && body->dy > 0)
+    if ((u16)(angle - 0x2801) <= 0x57FE && obj->dy > 0)
     {
-        LOOK_AT_BALL(member, body->child);
+        LOOK_AT_BALL(member, obj->child);
     }
 
-    if (angle > 0xA800 && body->dy > 0)
+    if (angle > 0xA800 && obj->dy > 0)
     {
-        LOOK_AT_BALL(member, body);
+        LOOK_AT_BALL(member, obj);
     }
 
-    if ((u16)(angle + 0x7FFF) <= 0x67FE && body->dy < 0)
+    if ((u16)(angle + 0x7FFF) <= 0x67FE && obj->dy < 0)
     {
-        LOOK_AT_BALL(member, body->child);
+        LOOK_AT_BALL(member, obj->child);
     }
 
-    chain_ball_place(body, group);
-    body->posZ = (body->posZ * 0xF3 + body->dh * 0xD00) / 0x100;
+    chain_ball_place(obj, group);
+    obj->posZ = (obj->posZ * 0xF3 + obj->dh * 0xD00) / 0x100;
 
-    body->child->targetX = (body->child->targetX * 0xCC + (body->targetX - 0x8000) * 0x34) / 0x100;
-    chain_ball_place(body->child, group);
-    body->child->posZ = (body->child->posZ * 0xF3 + body->child->dh * 0xD00) / 0x100;
+    obj->child->targetX = (obj->child->targetX * 0xCC + (obj->targetX - 0x8000) * 0x34) / 0x100;
+    chain_ball_place(obj->child, group);
+    obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * 0xD00) / 0x100;
 
-    if (body->dy < 0)
+    if (obj->dy < 0)
     {
-        if ((body->u.dx << 8) < body->targetX)
+        if ((obj->u.dx << 8) < obj->targetX)
             return;
     }
-    else if (body->targetX < (body->u.dx << 8))
+    else if (obj->targetX < (obj->u.dx << 8))
         return;
 
-    body->dy = *(gChainBallScript + body->work.script.pos) << 4;
-    if (body->dy != 0)
+    obj->dy = *(gChainBallScript + obj->work.script.pos) << 4;
+    if (obj->dy != 0)
     {
-        if (body->dy > 0)
-            body->u.dx += 0x100;
+        if (obj->dy > 0)
+            obj->u.dx += 0x100;
         else
-            body->u.dx -= 0x100;
+            obj->u.dx -= 0x100;
 
-        body->dh = first_ball_height(body);
-        body->child->dh = second_ball_height(body);
-        body->work.script.pos += 2;
+        obj->dh = first_ball_height(obj);
+        obj->child->dh = second_ball_height(obj);
+        obj->work.script.pos += 2;
     }
     else
     {
-        path_set_end(body, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
-        path_set_end(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20,
-                     0x100);
-        path_set_speed(body, 0x400);
-        path_set_speed(body->child, 0x400);
-        body->state = chain_balls_draw_in;
+        path_set_end(obj, obj->part->body.baseX / 0x100, obj->part->body.baseY / 0x100, 0x20, 0x100);
+        path_set_end(obj->child, obj->part->body.baseX / 0x100, obj->part->body.baseY / 0x100, 0x20, 0x100);
+        path_set_speed(obj, 0x400);
+        path_set_speed(obj->child, 0x400);
+        obj->state = chain_balls_draw_in;
     }
 }
 
 /* Both balls go on along their paths; FALSE once neither moves any more. */
-static inline s32 chain_balls_step(struct Actor *body)
+static inline s32 chain_balls_step(struct Actor *obj)
 {
-    s32 bodyMoving = path_step(body);
-    s32 childMoving = path_step(body->child);
+    s32 bodyMoving = path_step(obj);
+    s32 childMoving = path_step(obj->child);
     s32 negBody = -(u8)bodyMoving;
 
     return (-(u8)childMoving | negBody) < 0;
 }
 
-void chain_balls_draw_in(struct Actor *body)
+void chain_balls_draw_in(struct Actor *obj)
 {
-    if (!chain_balls_step(body))
+    if (!chain_balls_step(obj))
     {
-        actor_release(body->child->child->child);
-        actor_release(body->child->child);
-        actor_release(body->child);
-        actor_release(body);
-        body = &body->part->body;
-        sprite_set_action(body, 0x18, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_LOOP;
-        effect_spawn_at(0x2AB7, POS_PX(body), body);
-        body->state = chain_balls_end;
+        actor_release(obj->child->child->child);
+        actor_release(obj->child->child);
+        actor_release(obj->child);
+        actor_release(obj);
+        obj = &obj->part->body;
+        sprite_set_action(obj, 0x18, 0, 0);
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        effect_spawn_at(0x2AB7, POS_PX(obj), obj);
+        obj->state = chain_balls_end;
     }
 }
 
@@ -333,10 +332,10 @@ void chain_balls_draw_in(struct Actor *body)
     }
 
 /* Five links to each ball. They start 36 pixels from the owner. */
-void chain_links_place(struct Actor *body)
+void chain_links_place(struct Actor *obj)
 {
-    struct SpriteNode *node = ACTOR_NODE(body);
-    struct Actor *owner = &body->part->body;
+    struct SpriteNode *node = ACTOR_NODE(obj);
+    struct Actor *owner = &obj->part->body;
     struct Actor *other = owner->child;
     s32 progress;
     s32 dx;
@@ -357,14 +356,14 @@ void chain_links_place(struct Actor *body)
 
     other = other->child;
     CHAIN_SPAN(owner, other, progress);
-    body->child->posX = DIV((dx - ofsX) * 4, 5) + ofsX + owner->posX;
-    body->child->posY = DIV((dy - ofsY) * 4, 5) + ofsY + owner->posY;
-    body->child->posZ = DIV(dz * 4, 5) + owner->posZ + 0x2000;
+    obj->child->posX = DIV((dx - ofsX) * 4, 5) + ofsX + owner->posX;
+    obj->child->posY = DIV((dy - ofsY) * 4, 5) + ofsY + owner->posY;
+    obj->child->posZ = DIV(dz * 4, 5) + owner->posZ + 0x2000;
     CHAIN_LINKS(owner, 3);
 }
 
 /* Two orbs opposite each other and a trail of ten sprites behind each. */
-void twin_orbs_create(struct Actor *body)
+void twin_orbs_create(struct Actor *obj)
 {
     struct Actor *partA;
     struct Actor *partB;
@@ -374,12 +373,12 @@ void twin_orbs_create(struct Actor *body)
     struct SpriteNode *node;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        PLAY_ONCE(body, 0x21);
+        PLAY_ONCE(obj, 0x21);
         play_sound(0x118, -1);
 
-        partA = actor_spawn_child(body, 0x4034, NULL);
+        partA = actor_spawn_child(obj, 0x4034, NULL);
         partA->flags.bits.noShadow = 1;
         partA->targetX = 0x4000;
         partA->targetZ = 0x5000;
@@ -426,36 +425,36 @@ void twin_orbs_create(struct Actor *body)
         if (MOD(19, 10) != 0)
             node->next->flags.bits.hidden = 1;
         node->next = NULL;
-        body->state = twin_orbs_end;
+        obj->state = twin_orbs_end;
     }
 }
 
-void twin_orbs_start(struct Actor *body)
+void twin_orbs_start(struct Actor *obj)
 {
     s32 pos = 0;
     s32 rows;
 
-    for (rows = body->work.script.skip; rows > 0; rows--)
+    for (rows = obj->work.script.skip; rows > 0; rows--)
     {
         while (gTwinOrbScript[pos++] != 0)
             ;
     }
-    body->work.script.pos = pos;
-    body->dy = gTwinOrbScript[pos];
-    body->work.script.pos = pos + 1;
-    body->dh = SQRT(0x4C4) / 2;
-    if (body->dy < 0)
+    obj->work.script.pos = pos;
+    obj->dy = gTwinOrbScript[pos];
+    obj->work.script.pos = pos + 1;
+    obj->dh = SQRT(0x4C4) / 2;
+    if (obj->dy < 0)
     {
-        u8 angle = body->targetX / 0x100;
+        u8 angle = obj->targetX / 0x100;
 
-        body->u.dx = angle <= 0x80 ? -0x80 : 0x80;
+        obj->u.dx = angle <= 0x80 ? -0x80 : 0x80;
     }
     else
     {
-        body->u.dx = ((s8)(body->targetX / 0x100)) < 0 ? 0x180 : 0x80;
+        obj->u.dx = ((s8)(obj->targetX / 0x100)) < 0 ? 0x180 : 0x80;
     }
-    body->targetY = body->dy << 3;
-    body->state = twin_orbs_circle;
+    obj->targetY = obj->dy << 3;
+    obj->state = twin_orbs_circle;
 }
 
 /* Puts an orb on the ellipse around the heroes, `turn` / 256 of a turn before the leader; the ellipse has the
@@ -482,75 +481,75 @@ static inline void orb_move(struct Actor *orb)
 
 /* The first orb leads. The circle around the heroes gets smaller, and once it has its final size, the orbs hurt
  * and follow the script. */
-void twin_orbs_circle(struct Actor *body)
+void twin_orbs_circle(struct Actor *obj)
 {
-    body->targetY = (body->targetY * 0xF8 + body->dy * 0x80) / 0x100;
-    if (body->targetZ != body->dh << 8)
+    obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 0x100;
+    if (obj->targetZ != obj->dh << 8)
     {
-        body->targetZ = (body->targetZ * 0xF8 + body->dh * 0x800) / 0x100;
-        if (body->targetZ - (body->dh << 8) < 0x100)
+        obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * 0x800) / 0x100;
+        if (obj->targetZ - (obj->dh << 8) < 0x100)
         {
-            body->targetZ = body->dh << 8;
+            obj->targetZ = obj->dh << 8;
         }
-        if (body->targetZ == body->dh << 8)
+        if (obj->targetZ == obj->dh << 8)
         {
-            contact_list_add_enemy(body);
-            contact_list_add_enemy(body->child);
-            body->child->handlers[CONTACT_BODY] = twin_orbs_touch;
-            body->handlers[CONTACT_BODY] = twin_orbs_touch;
+            contact_list_add_enemy(obj);
+            contact_list_add_enemy(obj->child);
+            obj->child->handlers[CONTACT_BODY] = twin_orbs_touch;
+            obj->handlers[CONTACT_BODY] = twin_orbs_touch;
             play_sound(0x10F, -1);
         }
     }
-    orb_move(body);
-    if (body->dy < 0)
+    orb_move(obj);
+    if (obj->dy < 0)
     {
-        if (body->u.dx << 8 < body->targetX)
+        if (obj->u.dx << 8 < obj->targetX)
             return;
     }
-    else if (body->targetX < body->u.dx << 8)
+    else if (obj->targetX < obj->u.dx << 8)
         return;
-    if (body->targetZ == body->dh << 8)
+    if (obj->targetZ == obj->dh << 8)
     {
-        body->dy = gTwinOrbScript[body->work.script.pos++];
+        obj->dy = gTwinOrbScript[obj->work.script.pos++];
     }
-    if (body->dy > 0)
+    if (obj->dy > 0)
     {
-        body->u.dx += 0x100;
+        obj->u.dx += 0x100;
     }
-    else if (body->dy < 0)
+    else if (obj->dy < 0)
     {
-        body->u.dx -= 0x100;
+        obj->u.dx -= 0x100;
     }
     else
     {
         sound_stop_song(0x10F);
-        body->u.dx = 0;
-        body->state = twin_orbs_fly_off;
+        obj->u.dx = 0;
+        obj->state = twin_orbs_fly_off;
     }
 }
 
-void twin_orbs_fly_off(struct Actor *body)
+void twin_orbs_fly_off(struct Actor *obj)
 {
-    body->u.dx += 0x33;
-    body->targetZ += body->u.dx;
-    if (body->targetZ <= 0x4FFF)
+    obj->u.dx += 0x33;
+    obj->targetZ += obj->u.dx;
+    if (obj->targetZ <= 0x4FFF)
     {
-        orb_move(body);
+        orb_move(obj);
     }
     else
     {
-        actor_release(body->child->child);
-        actor_release(body->child);
-        actor_release(body);
+        actor_release(obj->child->child);
+        actor_release(obj->child);
+        actor_release(obj);
     }
 }
 
 /* The other orb: half a turn behind. It also moves the trails, of which every fifth sprite blinks. */
-void twin_orbs_follow(struct Actor *body)
+void twin_orbs_follow(struct Actor *obj)
 {
-    struct Actor *leader = body->part->body.child;
+    struct Actor *leader = obj->part->body.child;
     u32 n = 0;
-    struct SpriteNode *node = ACTOR_NODE(body->child);
+    struct SpriteNode *node = ACTOR_NODE(obj->child);
 
     while (node != NULL)
     {
@@ -565,8 +564,8 @@ void twin_orbs_follow(struct Actor *body)
         }
         else if (n == 19)
         {
-            node->x = body->baseX;
-            node->y = body->baseY;
+            node->x = obj->baseX;
+            node->y = obj->baseY;
         }
         else
         {
@@ -577,73 +576,73 @@ void twin_orbs_follow(struct Actor *body)
         n++;
     }
 
-    orb_place(body, leader, 0x80);
-    body->posZ = leader->posZ;
-    body->sprite->scaleX = body->child->sprite->scaleX = leader->sprite->scaleX;
-    body->sprite->scaleY = body->child->sprite->scaleY = leader->sprite->scaleY;
+    orb_place(obj, leader, 0x80);
+    obj->posZ = leader->posZ;
+    obj->sprite->scaleX = obj->child->sprite->scaleX = leader->sprite->scaleX;
+    obj->sprite->scaleY = obj->child->sprite->scaleY = leader->sprite->scaleY;
 }
 
-s32 twin_orbs_touch(struct Actor *body, struct Actor *partner, s32 kind)
+s32 twin_orbs_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    effect_spawn_at(0x2ADB, POS_PX(body), partner);
-    return enemy_attack_hit(body, partner, kind);
+    effect_spawn_at(0x2ADB, POS_PX(obj), partner);
+    return enemy_attack_hit(obj, partner, kind);
 }
 
-void twin_orbs_end(struct Actor *body)
+void twin_orbs_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0, 0, 0);
-        body->state = NULL;
+        sprite_set_action(obj, 0, 0, 0);
+        obj->state = NULL;
     }
 }
 
-void chain_balls_end(struct Actor *body)
+void chain_balls_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0, 0, 0);
-        body->state = NULL;
+        sprite_set_action(obj, 0, 0, 0);
+        obj->state = NULL;
     }
 }
 
-void chain_balls_arrive(struct Actor *body)
+void chain_balls_arrive(struct Actor *obj)
 {
-    body->vx = 0;
-    if (!chain_balls_step(body))
+    obj->vx = 0;
+    if (!chain_balls_step(obj))
     {
-        body->targetX = 0xD800;
-        body->child->targetX = 0x2800;
-        path_set_frames(body, 0x3C);
-        body->state = chain_balls_wind_up;
+        obj->targetX = 0xD800;
+        obj->child->targetX = 0x2800;
+        path_set_frames(obj, 0x3C);
+        obj->state = chain_balls_wind_up;
     }
 }
 
 /* The argument: the row of gTwinOrbScript. */
-s32 twin_orbs(struct Actor *body)
+s32 twin_orbs(struct Actor *obj)
 {
-    body->state = twin_orbs_charge;
+    obj->state = twin_orbs_charge;
     return 1;
 }
 
 /* The argument: the row of gChainBallScript. */
-s32 chain_balls(struct Actor *body)
+s32 chain_balls(struct Actor *obj)
 {
-    body->state = chain_balls_charge;
+    obj->state = chain_balls_charge;
     return 1;
 }
 
-void twin_orbs_charge(struct Actor *body)
+void twin_orbs_charge(struct Actor *obj)
 {
-    PLAY_ONCE(body, 0x20);
-    effect_spawn_at(0x2AC7, POS_PX(body), body);
+    PLAY_ONCE(obj, 0x20);
+    effect_spawn_at(0x2AC7, POS_PX(obj), obj);
     play_sound(0xD5, -1);
-    body->state = twin_orbs_create;
+    obj->state = twin_orbs_create;
 }
 
-void chain_balls_charge(struct Actor *body)
+void chain_balls_charge(struct Actor *obj)
 {
-    PLAY_LOOP(body, 0x18);
-    effect_spawn_at(0x2AAF, POS_PX(body), body);
-    body->state = chain_balls_create;
+    PLAY_LOOP(obj, 0x18);
+    effect_spawn_at(0x2AAF, POS_PX(obj), obj);
+    obj->state = chain_balls_create;
 }

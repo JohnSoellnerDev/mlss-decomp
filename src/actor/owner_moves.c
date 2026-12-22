@@ -21,7 +21,7 @@
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 
-void thunder_adv_luigi_lands(struct Actor *actor)
+void thunder_adv_luigi_lands(struct Actor *obj)
 {
     struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
     struct Actor *body = &heroB->body;
@@ -32,7 +32,7 @@ void thunder_adv_luigi_lands(struct Actor *actor)
     body->child->posZ = body->posZ;
     if (heroB->body.flags.motion.done)
     {
-        actor->state = thunder_adv_wait_mario;
+        obj->state = thunder_adv_wait_mario;
     }
 }
 

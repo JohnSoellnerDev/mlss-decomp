@@ -276,9 +276,9 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 /* Returns the face code of the first axis on which the hit boxes of self and other touch (0 if they don't
  * meet): 1 and 2 are x faces, 3 and 4 height, 5 and 6 y. Each axis gives the gap between the boxes and how fast
  * they close; the axis with the shortest time to contact wins. */
-s32 contact_face(struct Actor *self, struct Actor *other)
+s32 contact_face(struct Actor *obj, struct Actor *other)
 {
-    s8 *selfBox = &self->boxMinX;
+    s8 *selfBox = &obj->boxMinX;
     s8 *otherBox = &other->boxMinX;
     s32 face;
     s32 selfLo;
@@ -291,7 +291,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
     s32 approach2;
     s32 face2;
 
-    if (self->sprite->oam.bits.flipX)
+    if (obj->sprite->oam.bits.flipX)
     {
         selfLo = -selfBox[0];
         selfHi = -selfBox[1];
@@ -313,15 +313,15 @@ s32 contact_face(struct Actor *self, struct Actor *other)
     }
 
     /* x */
-    gap = (other->baseX + (otherHi << 8)) - (self->baseX + (selfLo << 8));
-    approach = (other->baseX - self->baseX) - (other->posX - self->posX);
+    gap = (other->baseX + (otherHi << 8)) - (obj->baseX + (selfLo << 8));
+    approach = (other->baseX - obj->baseX) - (other->posX - obj->posX);
     if (gap >= 0)
     {
         face = 1;
     }
     else
     {
-        gap = (self->baseX + (selfHi << 8)) - (other->baseX + (otherLo << 8));
+        gap = (obj->baseX + (selfHi << 8)) - (other->baseX + (otherLo << 8));
         approach = -approach;
         face = 0;
         if (gap >= 0)
@@ -331,15 +331,15 @@ s32 contact_face(struct Actor *self, struct Actor *other)
         return 0;
 
     /* y */
-    gap2 = (other->baseY + (otherBox[4] << 8)) - (self->baseY + (selfBox[5] << 8));
-    approach2 = (other->baseY - self->baseY) - (other->posY - self->posY);
+    gap2 = (other->baseY + (otherBox[4] << 8)) - (obj->baseY + (selfBox[5] << 8));
+    approach2 = (other->baseY - obj->baseY) - (other->posY - obj->posY);
     if (gap2 >= 0)
     {
         face2 = 5;
     }
     else
     {
-        gap2 = (self->baseY + (selfBox[4] << 8)) - (other->baseY + (otherBox[5] << 8));
+        gap2 = (obj->baseY + (selfBox[4] << 8)) - (other->baseY + (otherBox[5] << 8));
         approach2 = -approach2;
         face2 = 0;
         if (gap2 >= 0)
@@ -359,15 +359,15 @@ s32 contact_face(struct Actor *self, struct Actor *other)
     }
 
     /* height */
-    gap2 = (other->baseZ + (otherBox[2] << 8)) - (self->baseZ + (selfBox[3] << 8));
-    approach2 = (other->baseZ - self->baseZ) - (other->posZ - self->posZ);
+    gap2 = (other->baseZ + (otherBox[2] << 8)) - (obj->baseZ + (selfBox[3] << 8));
+    approach2 = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
     if (gap2 >= 0)
     {
         face2 = 3;
     }
     else
     {
-        gap2 = (self->baseZ + (selfBox[2] << 8)) - (other->baseZ + (otherBox[3] << 8));
+        gap2 = (obj->baseZ + (selfBox[2] << 8)) - (other->baseZ + (otherBox[3] << 8));
         approach2 = -approach2;
         face2 = 0;
         if (gap2 >= 0)

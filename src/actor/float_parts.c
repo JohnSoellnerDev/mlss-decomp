@@ -24,54 +24,54 @@ static inline void *world_focus(struct World *world)
     return world->battleMap;
 }
 
-/* Pushes a new sprite part, placed at the body's target, onto the front of its part list. */
-static inline void body_push_part(struct Actor *body)
+/* Pushes a new sprite part, placed at the object's target, onto the front of its part list. */
+static inline void body_push_part(struct Actor *obj)
 {
-    struct SpriteNode *node = sprite_node_alloc(body->baseX, body->baseY, body->baseZ);
-    struct SpriteNode *head = body->nodes;
+    struct SpriteNode *node = sprite_node_alloc(obj->baseX, obj->baseY, obj->baseZ);
+    struct SpriteNode *head = obj->nodes;
     node->next = head;
-    body->nodes = node;
+    obj->nodes = node;
 }
 
 extern const s8 gMechaBlooperPartOffsets[][3];
 
 /* Adds one of the five parts, which are drawn one behind the other. */
-#define ADD_PART(body, set, order)             \
-    part = actor_spawn_child(body, set, NULL); \
-    part->flags.bits.noShadow = 1;             \
-    part->flags.bits.attached = 1;             \
-    part->drawDepth = (body)->drawDepth - (order);
+#define ADD_PART(obj, set, order)             \
+    part = actor_spawn_child(obj, set, NULL); \
+    part->flags.bits.noShadow = 1;            \
+    part->flags.bits.attached = 1;            \
+    part->drawDepth = (obj)->drawDepth - (order);
 
-void mecha_blooper_add_parts(struct Actor *body)
+void mecha_blooper_add_parts(struct Actor *obj)
 {
     struct Actor *part;
 
-    ADD_PART(body, 0x40EA, 1);
-    ADD_PART(body, 0x40EB, 2);
-    ADD_PART(body, 0x40EC, 3);
-    ADD_PART(body, 0x40ED, 4);
-    ADD_PART(body, 0x40EE, 5);
+    ADD_PART(obj, 0x40EA, 1);
+    ADD_PART(obj, 0x40EB, 2);
+    ADD_PART(obj, 0x40EC, 3);
+    ADD_PART(obj, 0x40ED, 4);
+    ADD_PART(obj, 0x40EE, 5);
 }
 
 /* Takes the last part that is still in place. */
-void mecha_blooper_launch_part(struct Actor *body)
+void mecha_blooper_launch_part(struct Actor *obj)
 {
     struct Actor *child;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        if (body->child == NULL)
+        if (obj->child == NULL)
         {
-            body->state = mecha_blooper_rebuild_start;
+            obj->state = mecha_blooper_rebuild_start;
         }
         else
         {
-            sprite_set_action(body, 3, -1, 0);
-            body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            sprite_copy_pose_to_ring(body);
+            sprite_set_action(obj, 3, -1, 0);
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_copy_pose_to_ring(obj);
             i = 0;
-            for (child = body->child; TRUE; child = child->child)
+            for (child = obj->child; TRUE; child = child->child)
             {
                 if (child->child == NULL || child->child->state != NULL)
                 {
@@ -87,17 +87,17 @@ void mecha_blooper_launch_part(struct Actor *body)
                     child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = ANIM_LOOP;
-                    child->target = body->target;
-                    child->work.args.delay = body->work.args.delay;
-                    child->work.args.speed = body->work.args.speed;
-                    child->work.args.x = body->work.args.x;
-                    child->attack = body->attack;
+                    child->target = obj->target;
+                    child->work.args.delay = obj->work.args.delay;
+                    child->work.args.speed = obj->work.args.speed;
+                    child->work.args.x = obj->work.args.x;
+                    child->attack = obj->attack;
                     child->flags.bits.noShadow = 0;
                     child->showFlags.bits.shadow = 2;
                     child->savedState = NULL;
                     child->state = bullet_bill_rise;
                     child->motionSpeed = 0x100;
-                    body->state = mecha_blooper_launch_end;
+                    obj->state = mecha_blooper_launch_end;
                     break;
                 }
                 i++;
@@ -106,254 +106,254 @@ void mecha_blooper_launch_part(struct Actor *body)
     }
 }
 
-void bullet_bill_get_ready(struct Actor *body)
+void bullet_bill_get_ready(struct Actor *obj)
 {
-    path_step(body);
-    if (body->work.wand.effectTimer++ > 5)
+    path_step(obj);
+    if (obj->work.wand.effectTimer++ > 5)
     {
-        body->work.wand.effectTimer = 0;
-        effect_spawn_at(0xE89, POS_PX(body), body);
+        obj->work.wand.effectTimer = 0;
+        effect_spawn_at(0xE89, POS_PX(obj), obj);
     }
-    if (body->flags.motion.done)
+    if (obj->flags.motion.done)
     {
-        contact_list_add_enemy(body);
-        body->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
-        body->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
-        body->u.dx = 0xFE00;
-        if (body->part->hp != 0)
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
+        obj->u.dx = 0xFE00;
+        if (obj->part->hp != 0)
         {
-            s32 toFocus = (battle_map_camera_x(world_focus(gWorld))) - body->baseX / 0x100;
+            s32 toFocus = (battle_map_camera_x(world_focus(gWorld))) - obj->baseX / 0x100;
 
-            path_set_end(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
-            path_set_accel(body, 0x100, 0xC);
+            path_set_end(obj, obj->baseX / 0x100 + toFocus, obj->baseY / 0x100, obj->baseZ / 0x100, -1);
+            path_set_accel(obj, 0x100, 0xC);
         }
-        body->state = bullet_bill_launched;
+        obj->state = bullet_bill_launched;
     }
 }
 
 /* The last one ends the attack. */
-void bullet_bill_launched(struct Actor *body)
+void bullet_bill_launched(struct Actor *obj)
 {
     struct Actor *member;
 
-    path_accel_step(body);
-    if (body->work.wand.effectTimer++ > 5)
+    path_accel_step(obj);
+    if (obj->work.wand.effectTimer++ > 5)
     {
-        body->work.wand.effectTimer = 0;
-        effect_spawn_at(0xE89, POS_PX(body), body);
+        obj->work.wand.effectTimer = 0;
+        effect_spawn_at(0xE89, POS_PX(obj), obj);
     }
-    if (body->flags.motion.done)
+    if (obj->flags.motion.done)
     {
-        for (member = body->part->body.child;; member = member->child)
+        for (member = obj->part->body.child;; member = member->child)
         {
             if (member == NULL)
             {
-                sprite_set_action(&body->part->body, 0, 0, 0);
+                sprite_set_action(&obj->part->body, 0, 0, 0);
                 break;
             }
-            if (member != body && member->state != NULL)
+            if (member != obj && member->state != NULL)
             {
                 break;
             }
         }
-        actor_release(body);
+        actor_release(obj);
     }
 }
 
-void mecha_blooper_rebuild_start(struct Actor *body)
+void mecha_blooper_rebuild_start(struct Actor *obj)
 {
-    body->state = mecha_blooper_grow_parts;
+    obj->state = mecha_blooper_grow_parts;
 }
 
 /* Only when all parts are gone. */
-u32 mecha_blooper_rebuild(struct Actor *body)
+u32 mecha_blooper_rebuild(struct Actor *obj)
 {
-    if (body->child != NULL)
+    if (obj->child != NULL)
     {
         return 0;
     }
-    body->state = mecha_blooper_rebuild_start;
+    obj->state = mecha_blooper_rebuild_start;
     return 1;
 }
 
-void bullet_bill_rise(struct Actor *body)
+void bullet_bill_rise(struct Actor *obj)
 {
-    struct Actor *partner = body->target;
+    struct Actor *partner = obj->target;
 
-    if (body->part->hp != 0)
+    if (obj->part->hp != 0)
     {
-        path_set_end(body, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
-        path_set_speed(body, 0x200);
+        path_set_end(obj, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
+        path_set_speed(obj, 0x200);
     }
-    body->work.wand.effectTimer = 0;
-    body->state = bullet_bill_get_ready;
+    obj->work.wand.effectTimer = 0;
+    obj->state = bullet_bill_get_ready;
 }
 
-void mecha_blooper_launch_end(struct Actor *body)
+void mecha_blooper_launch_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        body->state = NULL;
+        obj->state = NULL;
     }
 }
 
 /* The arguments go to the Bullet Bill. */
-u32 mecha_blooper_launch(struct Actor *body)
+u32 mecha_blooper_launch(struct Actor *obj)
 {
-    body->state = mecha_blooper_launch_start;
+    obj->state = mecha_blooper_launch_start;
     return 1;
 }
 
-u32 bullet_bill_launch(struct Actor *body)
+u32 bullet_bill_launch(struct Actor *obj)
 {
-    body->savedState = NULL;
-    body->state = bullet_bill_rise;
-    body->motionSpeed = 0x100;
+    obj->savedState = NULL;
+    obj->state = bullet_bill_rise;
+    obj->motionSpeed = 0x100;
     return 1;
 }
 
-void mecha_blooper_init(struct Actor *body)
+void mecha_blooper_init(struct Actor *obj)
 {
-    body->onHit = mecha_blooper_set_up;
+    obj->onHit = mecha_blooper_set_up;
 }
 
-void mecha_blooper_grow_parts(struct Actor *body)
+void mecha_blooper_grow_parts(struct Actor *obj)
 {
-    mecha_blooper_add_parts(body);
-    sprite_set_action(body, 4, -1, 0);
-    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    sprite_copy_pose_to_ring(body);
+    mecha_blooper_add_parts(obj);
+    sprite_set_action(obj, 4, -1, 0);
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    sprite_copy_pose_to_ring(obj);
     play_sound(0x122, -1);
-    body->state = mecha_blooper_rebuild_end;
+    obj->state = mecha_blooper_rebuild_end;
 }
 
-void mecha_blooper_launch_start(struct Actor *body)
+void mecha_blooper_launch_start(struct Actor *obj)
 {
-    sprite_set_action(body, 2, -1, 0);
-    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    body->state = mecha_blooper_launch_part;
+    sprite_set_action(obj, 2, -1, 0);
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->state = mecha_blooper_launch_part;
 }
 
-void mecha_blooper_set_up(struct Actor *body)
+void mecha_blooper_set_up(struct Actor *obj)
 {
-    body->drawDepth += 5;
-    mecha_blooper_add_parts(body);
-    sprite_set_action(body, 0, 0, 0);
-    body->state = NULL;
+    obj->drawDepth += 5;
+    mecha_blooper_add_parts(obj);
+    sprite_set_action(obj, 0, 0, 0);
+    obj->state = NULL;
 }
 
-void mecha_blooper_rebuild_end(struct Actor *body)
+void mecha_blooper_rebuild_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0, 0, 0);
-        body->state = NULL;
+        sprite_set_action(obj, 0, 0, 0);
+        obj->state = NULL;
     }
 }
 
 /* The club hits the ground: a ring of dust (first actor and its nodes) spreads from there. */
-#define CLUMPH_HIT_GROUND(body, setNo, radiusStep, dust, addDust, dustState, endState)                  \
-    {                                                                                                   \
-        s32 i;                                                                                          \
-        struct Actor *child;                                                                            \
-                                                                                                        \
-        if (body->sprite->flags.bits.animDone)                                                          \
-        {                                                                                               \
-            play_sound(0x8B, -1);                                                                       \
-            play_sound(0x8C, -1);                                                                       \
-            sprite_set_action(body, 7, 0, 0);                                                           \
-            effect_spawn_at(0x1E47, BASE_PX(body), body);                                               \
-            child = actor_spawn(body->part, setNo, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1, \
-                                body->baseZ / 0x100, 1, 1);                                             \
-            child->child = body->child;                                                                 \
-            body->child = child;                                                                        \
-            child->flags.bits.noShadow = 1;                                                             \
-            child->work.circle.radius = 0;                                                              \
-            DRAW_AT_NODES(child);                                                                       \
-            share_attack(child, body);                                                                  \
-            child->targetX = child->posX;                                                               \
-            child->targetY = child->posY;                                                               \
-            child->u.dx = radiusStep;                                                                   \
-            for (i = 0; i < dust; i++)                                                                  \
-                addDust(child);                                                                         \
-            child->state = dustState;                                                                   \
-            body->state = endState;                                                                     \
-        }                                                                                               \
+#define CLUMPH_HIT_GROUND(obj, setNo, radiusStep, dust, addDust, dustState, endState)                \
+    {                                                                                                \
+        s32 i;                                                                                       \
+        struct Actor *child;                                                                         \
+                                                                                                     \
+        if (obj->sprite->flags.bits.animDone)                                                        \
+        {                                                                                            \
+            play_sound(0x8B, -1);                                                                    \
+            play_sound(0x8C, -1);                                                                    \
+            sprite_set_action(obj, 7, 0, 0);                                                         \
+            effect_spawn_at(0x1E47, BASE_PX(obj), obj);                                              \
+            child = actor_spawn(obj->part, setNo, obj->baseX / 0x100 - 0x15, obj->baseY / 0x100 + 1, \
+                                obj->baseZ / 0x100, 1, 1);                                           \
+            child->child = obj->child;                                                               \
+            obj->child = child;                                                                      \
+            child->flags.bits.noShadow = 1;                                                          \
+            child->work.circle.radius = 0;                                                           \
+            DRAW_AT_NODES(child);                                                                    \
+            share_attack(child, obj);                                                                \
+            child->targetX = child->posX;                                                            \
+            child->targetY = child->posY;                                                            \
+            child->u.dx = radiusStep;                                                                \
+            for (i = 0; i < dust; i++)                                                               \
+                addDust(child);                                                                      \
+            child->state = dustState;                                                                \
+            obj->state = endState;                                                                   \
+        }                                                                                            \
     }
 
-void clumph_quake_hit(struct Actor *body)
+void clumph_quake_hit(struct Actor *obj)
 {
-    CLUMPH_HIT_GROUND(body, 0x410C, 0x14, 5, body_push_part, quake_dust_spread, clumph_quake_end);
+    CLUMPH_HIT_GROUND(obj, 0x410C, 0x14, 5, body_push_part, quake_dust_spread, clumph_quake_end);
 }
 
 /* The button of the hero the data belongs to. */
 #define HERO_BUTTON(data) (((data)->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON)
 
 /* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
-#define QUAKE_HURT(body, hero, radius)                                          \
-    dx = ((hero)->baseX - (body)->targetX) / 0x100;                             \
-    dy = ((hero)->baseY - (body)->targetY) / 0x100;                             \
+#define QUAKE_HURT(obj, hero, radius)                                           \
+    dx = ((hero)->baseX - (obj)->targetX) / 0x100;                              \
+    dy = ((hero)->baseY - (obj)->targetY) / 0x100;                              \
     dist = SQRT(dx * dx + dy * (dy * 4));                                       \
     if (dist - 8 < (radius) && (radius) < dist + 8 && (hero)->baseZ <= 0x7FF && \
         ((hero)->mode.bits.side == SIDE_HERO && !(hero)->mode.bits.hurt))       \
-        enemy_attack_hit(body, hero, 0xFF);
+        enemy_attack_hit(obj, hero, 0xFF);
 
 /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the screen. */
-#define QUAKE_SPREAD(body, accel, count)                                            \
-    struct SpriteNode *node;                                                        \
-    struct SpriteNode *prev;                                                        \
-    struct Actor *hero;                                                             \
-    struct ActorPart *other;                                                        \
-    s32 visible;                                                                    \
-    s32 i;                                                                          \
-    s32 radius;                                                                     \
-    s32 dx;                                                                         \
-    s32 dy;                                                                         \
-    s32 dist;                                                                       \
-    (body)->u.dx += (accel);                                                        \
-    (body)->work.circle.radius += (body)->u.dx;                                     \
-    radius = (body)->work.circle.radius / 0x100;                                    \
-    node = ACTOR_NODE(body);                                                        \
-    prev = node;                                                                    \
-    visible = 0;                                                                    \
-    for (i = 0; node != NULL; i++, prev = node, node = node->next)                  \
-    {                                                                               \
-        s32 angle = DIV(i * 0x60, count) + 0x50;                                    \
-        s32 x = (body)->targetX + (gCosineTable[angle & 0xFF] / 0x40) * radius;     \
-        s32 y = (body)->targetY + ((gSineTable[angle & 0xFF] / 0x40) * radius) / 2; \
-        if ((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000 < x &&           \
-            (battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000 > x &&          \
-            battle_map_camera_y(gWorld->battleMap) << 8 < y &&                      \
-            (battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000 > y)             \
-            visible |= 1;                                                           \
-        node->x = x;                                                                \
-        node->y = y;                                                                \
-        if (y > 0x9600)                                                             \
-            node->flags.bits.hidden = 1;                                            \
-        if (node->y <= 0x4000)                                                      \
-        {                                                                           \
-            prev->next = NULL;                                                      \
-            while (node != NULL)                                                    \
-                node = sprite_node_release(node);                                   \
-            break;                                                                  \
-        }                                                                           \
-    }                                                                               \
-    hero = (body)->target;                                                          \
-    QUAKE_HURT(body, hero, radius);                                                 \
-    other = other_active_hero(hero->part);                                          \
-    if (other != NULL)                                                              \
-    {                                                                               \
-        hero = &other->body;                                                        \
-        QUAKE_HURT(body, hero, radius);                                             \
-    }                                                                               \
-    if (visible == 0)                                                               \
-        actor_release(body);
+#define QUAKE_SPREAD(obj, accel, count)                                            \
+    struct SpriteNode *node;                                                       \
+    struct SpriteNode *prev;                                                       \
+    struct Actor *hero;                                                            \
+    struct ActorPart *other;                                                       \
+    s32 visible;                                                                   \
+    s32 i;                                                                         \
+    s32 radius;                                                                    \
+    s32 dx;                                                                        \
+    s32 dy;                                                                        \
+    s32 dist;                                                                      \
+    (obj)->u.dx += (accel);                                                        \
+    (obj)->work.circle.radius += (obj)->u.dx;                                      \
+    radius = (obj)->work.circle.radius / 0x100;                                    \
+    node = ACTOR_NODE(obj);                                                        \
+    prev = node;                                                                   \
+    visible = 0;                                                                   \
+    for (i = 0; node != NULL; i++, prev = node, node = node->next)                 \
+    {                                                                              \
+        s32 angle = DIV(i * 0x60, count) + 0x50;                                   \
+        s32 x = (obj)->targetX + (gCosineTable[angle & 0xFF] / 0x40) * radius;     \
+        s32 y = (obj)->targetY + ((gSineTable[angle & 0xFF] / 0x40) * radius) / 2; \
+        if ((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000 < x &&          \
+            (battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000 > x &&         \
+            battle_map_camera_y(gWorld->battleMap) << 8 < y &&                     \
+            (battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000 > y)            \
+            visible |= 1;                                                          \
+        node->x = x;                                                               \
+        node->y = y;                                                               \
+        if (y > 0x9600)                                                            \
+            node->flags.bits.hidden = 1;                                           \
+        if (node->y <= 0x4000)                                                     \
+        {                                                                          \
+            prev->next = NULL;                                                     \
+            while (node != NULL)                                                   \
+                node = sprite_node_release(node);                                  \
+            break;                                                                 \
+        }                                                                          \
+    }                                                                              \
+    hero = (obj)->target;                                                          \
+    QUAKE_HURT(obj, hero, radius);                                                 \
+    other = other_active_hero(hero->part);                                         \
+    if (other != NULL)                                                             \
+    {                                                                              \
+        hero = &other->body;                                                       \
+        QUAKE_HURT(obj, hero, radius);                                             \
+    }                                                                              \
+    if (visible == 0)                                                              \
+        actor_release(obj);
 
 /* Six clouds on a half ring that grows faster and faster. It hurts a hero whose distance is within 8 pixels of
  * the radius unless they are 8 pixels up. */
-void quake_dust_spread(struct Actor *body)
+void quake_dust_spread(struct Actor *obj)
 {
-    QUAKE_SPREAD(body, 0x23, 6);
+    QUAKE_SPREAD(obj, 0x23, 6);
 }
 
 static inline void push_node_part(struct Actor *child)
@@ -365,131 +365,131 @@ static inline void push_node_part(struct Actor *child)
     child->nodes = node;
 }
 
-void clumph_slow_quake_hit(struct Actor *body)
+void clumph_slow_quake_hit(struct Actor *obj)
 {
-    CLUMPH_HIT_GROUND(body, 0x403D, 2, 3, push_node_part, slow_quake_dust_spread, clumph_slow_quake_end);
+    CLUMPH_HIT_GROUND(obj, 0x403D, 2, 3, push_node_part, slow_quake_dust_spread, clumph_slow_quake_end);
 }
 
 /* The same with four clouds. */
-void slow_quake_dust_spread(struct Actor *body)
+void slow_quake_dust_spread(struct Actor *obj)
 {
-    QUAKE_SPREAD(body, 5, 4);
+    QUAKE_SPREAD(obj, 5, 4);
 }
 
-void clumph_slow_quake_end(struct Actor *body)
+void clumph_slow_quake_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        actor_end_attack(body);
+        actor_end_attack(obj);
     }
 }
 
-s32 clumph_slow_quake(struct Actor *body)
+s32 clumph_slow_quake(struct Actor *obj)
 {
-    body->state = clumph_slow_quake_start;
+    obj->state = clumph_slow_quake_start;
     return 1;
 }
 
-void clumph_quake_end(struct Actor *body)
+void clumph_quake_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        actor_end_attack(body);
+        actor_end_attack(obj);
     }
 }
 
-s32 clumph_quake(struct Actor *body)
+s32 clumph_quake(struct Actor *obj)
 {
-    body->state = clumph_quake_start;
+    obj->state = clumph_quake_start;
     return 1;
 }
 
-void clumph_init(struct Actor *body)
+void clumph_init(struct Actor *obj)
 {
-    body->onHit = clumph_add_club;
+    obj->onHit = clumph_add_club;
 }
 
-void clumph_slow_quake_start(struct Actor *body)
+void clumph_slow_quake_start(struct Actor *obj)
 {
     play_sound(0xAF, -1);
-    sprite_set_action(body, 4, 0, 0);
-    effect_spawn_at(0x1E3D, BASE_PX(body), body);
-    body->state = clumph_slow_quake_raise;
+    sprite_set_action(obj, 4, 0, 0);
+    effect_spawn_at(0x1E3D, BASE_PX(obj), obj);
+    obj->state = clumph_slow_quake_raise;
 }
 
-void clumph_quake_start(struct Actor *body)
+void clumph_quake_start(struct Actor *obj)
 {
     play_sound(0xAF, -1);
-    sprite_set_action(body, 4, 0, 0);
-    effect_spawn_at(0x1E3D, BASE_PX(body), body);
-    body->state = clumph_quake_raise;
+    sprite_set_action(obj, 4, 0, 0);
+    effect_spawn_at(0x1E3D, BASE_PX(obj), obj);
+    obj->state = clumph_quake_raise;
 }
 
-void clumph_add_club(struct Actor *body)
+void clumph_add_club(struct Actor *obj)
 {
-    struct Actor *child = actor_spawn_child(body, 0x4109, NULL);
+    struct Actor *child = actor_spawn_child(obj, 0x4109, NULL);
 
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
     child->drawDepth = 0xFF;
-    sprite_set_action(body, 0, 0, 0);
-    body->state = NULL;
+    sprite_set_action(obj, 0, 0, 0);
+    obj->state = NULL;
 }
 
-#define CLUMPH_HOLD_CLUB(body, frames, nextState)             \
-    {                                                         \
-        if (body->sprite->flags.bits.animDone)                \
-        {                                                     \
-            sprite_set_action(body, 0, 0x410A, 0);            \
-            sprite_set_action(body->child, 0, 0x410B, 0);     \
-            body->sprite->flags.bits.mode = ANIM_LOOP;        \
-            body->child->sprite->flags.bits.mode = ANIM_LOOP; \
-            body->timer = frames;                             \
-            body->state = nextState;                          \
-        }                                                     \
+#define CLUMPH_HOLD_CLUB(obj, frames, nextState)             \
+    {                                                        \
+        if (obj->sprite->flags.bits.animDone)                \
+        {                                                    \
+            sprite_set_action(obj, 0, 0x410A, 0);            \
+            sprite_set_action(obj->child, 0, 0x410B, 0);     \
+            obj->sprite->flags.bits.mode = ANIM_LOOP;        \
+            obj->child->sprite->flags.bits.mode = ANIM_LOOP; \
+            obj->timer = frames;                             \
+            obj->state = nextState;                          \
+        }                                                    \
     }
 
-void clumph_slow_quake_raise(struct Actor *body)
+void clumph_slow_quake_raise(struct Actor *obj)
 {
-    CLUMPH_HOLD_CLUB(body, 0x32, clumph_slow_quake_wait);
+    CLUMPH_HOLD_CLUB(obj, 0x32, clumph_slow_quake_wait);
 }
 
-void clumph_quake_raise(struct Actor *body)
+void clumph_quake_raise(struct Actor *obj)
 {
-    CLUMPH_HOLD_CLUB(body, 0, clumph_quake_wait);
+    CLUMPH_HOLD_CLUB(obj, 0, clumph_quake_wait);
 }
 
-#define CLUMPH_WAIT_TO_SLAM(body, nextState)              \
-    {                                                     \
-        if (body->timer > 0)                              \
-        {                                                 \
-            body->timer--;                                \
-        }                                                 \
-        else                                              \
-        {                                                 \
-            sprite_set_action(body, 0, 0x4108, 0);        \
-            sprite_set_action(body->child, 6, 0x4109, 0); \
-            body->state = nextState;                      \
-        }                                                 \
+#define CLUMPH_WAIT_TO_SLAM(obj, nextState)              \
+    {                                                    \
+        if (obj->timer > 0)                              \
+        {                                                \
+            obj->timer--;                                \
+        }                                                \
+        else                                             \
+        {                                                \
+            sprite_set_action(obj, 0, 0x4108, 0);        \
+            sprite_set_action(obj->child, 6, 0x4109, 0); \
+            obj->state = nextState;                      \
+        }                                                \
     }
 
-void clumph_slow_quake_wait(struct Actor *body)
+void clumph_slow_quake_wait(struct Actor *obj)
 {
-    CLUMPH_WAIT_TO_SLAM(body, clumph_slow_quake_hit);
+    CLUMPH_WAIT_TO_SLAM(obj, clumph_slow_quake_hit);
 }
 
-void clumph_quake_wait(struct Actor *body)
+void clumph_quake_wait(struct Actor *obj)
 {
-    CLUMPH_WAIT_TO_SLAM(body, clumph_quake_hit);
+    CLUMPH_WAIT_TO_SLAM(obj, clumph_quake_hit);
 }
 
-void jojora_breath_walk(struct Actor *body)
+void jojora_breath_walk(struct Actor *obj)
 {
     struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     s32 y;
 
-    sprite_set_action(body, 8, 0, 0);
+    sprite_set_action(obj, 8, 0, 0);
     if (heroA->mode.bits.side != SIDE_HERO)
     {
         y = heroB->baseY / 0x100;
@@ -502,21 +502,21 @@ void jojora_breath_walk(struct Actor *body)
     {
         y = (heroA->baseY + heroB->baseY) / 0x200;
     }
-    path_set_end(body, body->target->baseX / 0x100 + 0x38, y, 0, 0x100);
-    path_set_speed(body, 0x180);
+    path_set_end(obj, obj->target->baseX / 0x100 + 0x38, y, 0, 0x100);
+    path_set_speed(obj, 0x180);
     play_sound(0x99, -1);
-    body->state = jojora_breath_inhale;
+    obj->state = jojora_breath_inhale;
 }
 
-void jojora_breath_blow(struct Actor *body)
+void jojora_breath_blow(struct Actor *obj)
 {
     s32 slot;
 
-    if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
+    if (obj->sprite->flags.bits.animDone && obj->sprite->anim == 9)
     {
-        PLAY_LOOP(body, 10);
+        PLAY_LOOP(obj, 10);
     }
-    if (--body->timer <= 0)
+    if (--obj->timer <= 0)
     {
         for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
         {
@@ -532,18 +532,18 @@ void jojora_breath_blow(struct Actor *body)
                 child->state = ice_block_grow;
             }
         }
-        body->timer = 0x82;
-        body->state = jojora_breath_end;
+        obj->timer = 0x82;
+        obj->state = jojora_breath_end;
     }
 }
 
 /* Hurts every hero whose ice has reached its full height. */
-void jojora_breath_end(struct Actor *body)
+void jojora_breath_end(struct Actor *obj)
 {
     struct Actor *attachment;
     s32 slot;
 
-    if (--body->timer > 0)
+    if (--obj->timer > 0)
     {
         struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
         struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
@@ -557,7 +557,7 @@ void jojora_breath_end(struct Actor *body)
             return;
         }
     }
-    sprite_set_action(body, 0xB, 0, 0);
+    sprite_set_action(obj, 0xB, 0, 0);
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         struct Actor *hero = &gWorld->slots[slot]->body;
@@ -571,7 +571,7 @@ void jojora_breath_end(struct Actor *body)
                 if (attachment->sprite->scaleY == 0x100)
                 {
                     effect_spawn_at(0xE8, BASE_PX(attachment), hero);
-                    enemy_attack_hit(body, hero, 0xFF);
+                    enemy_attack_hit(obj, hero, 0xFF);
                 }
                 else
                 {
@@ -584,29 +584,29 @@ void jojora_breath_end(struct Actor *body)
             }
         }
     }
-    body->state = enemy_go_home_when_there;
+    obj->state = enemy_go_home_when_there;
 }
 
 /* Each press of the hero's button takes away 24 of the 256 and makes the hero hop. */
-void ice_block_grow(struct Actor *body)
+void ice_block_grow(struct Actor *obj)
 {
     struct ActorPart *hero;
     u16 scale;
     s32 fullScale;
     u32 button;
 
-    body->posX = body->part->body.posX;
-    body->posY = body->part->body.posY;
-    body->posZ = body->part->body.posZ;
-    body->sprite->scaleY += 4;
-    scale = body->sprite->scaleY;
-    if (body->sprite->scaleY > (fullScale = 0x100))
+    obj->posX = obj->part->body.posX;
+    obj->posY = obj->part->body.posY;
+    obj->posZ = obj->part->body.posZ;
+    obj->sprite->scaleY += 4;
+    scale = obj->sprite->scaleY;
+    if (obj->sprite->scaleY > (fullScale = 0x100))
     {
-        body->sprite->scaleY = fullScale;
-        body->state = NULL;
+        obj->sprite->scaleY = fullScale;
+        obj->state = NULL;
         return;
     }
-    hero = body->part;
+    hero = obj->part;
     button = HERO_BUTTON(hero);
     if ((gSys.keys[1].pressed & button) == 0)
     {
@@ -616,53 +616,53 @@ void ice_block_grow(struct Actor *body)
     {
         return;
     }
-    body->sprite->scaleY = scale - 0x18;
-    if (body->sprite->scaleY <= 0)
+    obj->sprite->scaleY = scale - 0x18;
+    if (obj->sprite->scaleY <= 0)
     {
-        body->sprite->scaleY = 2;
+        obj->sprite->scaleY = 2;
     }
-    effect_spawn_at(0xDF, BASE_PX(body), body);
-    path_set_end(body, POS_PX(body), fullScale);
-    body->part->body.mode.bits.hold = 0;
-    sprite_set_action(&body->part->body, 5, 0, 0);
-    body->part->body.mode.bits.hold = 1;
-    body->part->body.posZ = body->posZ += 0x200;
-    body->state = ice_block_land;
+    effect_spawn_at(0xDF, BASE_PX(obj), obj);
+    path_set_end(obj, POS_PX(obj), fullScale);
+    obj->part->body.mode.bits.hold = 0;
+    sprite_set_action(&obj->part->body, 5, 0, 0);
+    obj->part->body.mode.bits.hold = 1;
+    obj->part->body.posZ = obj->posZ += 0x200;
+    obj->state = ice_block_land;
 }
 
-void ice_block_land(struct Actor *body)
+void ice_block_land(struct Actor *obj)
 {
-    s32 height = body->posZ - 0xCC;
-    struct ActorPart *data;
+    s32 height = obj->posZ - 0xCC;
+    struct ActorPart *part;
 
     if (height < 0)
         height = 0;
-    data = body->part;
-    body->posZ = height;
-    data->body.posZ = height;
+    part = obj->part;
+    obj->posZ = height;
+    part->body.posZ = height;
     if (height == 0)
     {
-        data->body.mode.bits.hold = 0;
-        sprite_set_action(&body->part->body, 0, 0, 0);
-        body->part->body.mode.bits.hold = 1;
-        body->state = ice_block_grow;
+        part->body.mode.bits.hold = 0;
+        sprite_set_action(&obj->part->body, 0, 0, 0);
+        obj->part->body.mode.bits.hold = 1;
+        obj->state = ice_block_grow;
     }
 }
 
-void jojora_breath_inhale(struct Actor *body)
+void jojora_breath_inhale(struct Actor *obj)
 {
-    if (path_step(body) == 0)
+    if (path_step(obj) == 0)
     {
-        sprite_set_action(body, 9, 0, 0);
+        sprite_set_action(obj, 9, 0, 0);
         play_sound(0x118, -1);
         play_sound(0x127, -1);
-        effect_spawn_at(0x1E8A, BASE_PX(body), body);
-        body->timer = 0x96;
-        body->state = jojora_breath_blow;
+        effect_spawn_at(0x1E8A, BASE_PX(obj), obj);
+        obj->timer = 0x96;
+        obj->state = jojora_breath_blow;
     }
 }
 
-u32 jojora_breath(struct Actor *body)
+u32 jojora_breath(struct Actor *obj)
 {
     s32 slot;
 
@@ -673,5 +673,5 @@ u32 jojora_breath(struct Actor *body)
             gWorld->slots[slot]->body.mode.bits.hold = 1;
         }
     }
-    body->state = jojora_breath_walk;
+    obj->state = jojora_breath_walk;
 }

@@ -17,42 +17,42 @@
 #include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 
-void spiky_snifit_throw_release(struct Actor *body)
+void spiky_snifit_throw_release(struct Actor *obj)
 {
     struct Actor *child;
     s32 spawnX;
     s32 spawnY;
     s32 spawnZ;
 
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        if ((body->ground & 2) == 0)
-            sprite_set_action(body, 6, 0, 0);
+        if ((obj->ground & 2) == 0)
+            sprite_set_action(obj, 6, 0, 0);
         else
-            sprite_set_action(body, 8, 0, 0);
-        body->state = spiky_snifit_throw_end;
-        if (body->work.thrown.item < 0)
-            effect_spawn_at(0xF69, BASE_PX(body), body);
+            sprite_set_action(obj, 8, 0, 0);
+        obj->state = spiky_snifit_throw_end;
+        if (obj->work.thrown.item < 0)
+            effect_spawn_at(0xF69, BASE_PX(obj), obj);
         else
-            effect_spawn_at(0xF75, BASE_PX(body), body);
-        spawnX = body->baseX / 0x100 - 0x12;
-        spawnY = body->baseY / 0x100 + 1;
-        spawnZ = body->baseZ / 0x100 + 0x1D;
-        if (body->work.thrown.item < 0)
-            child = actor_spawn(body->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
+            effect_spawn_at(0xF75, BASE_PX(obj), obj);
+        spawnX = obj->baseX / 0x100 - 0x12;
+        spawnY = obj->baseY / 0x100 + 1;
+        spawnZ = obj->baseZ / 0x100 + 0x1D;
+        if (obj->work.thrown.item < 0)
+            child = actor_spawn(obj->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child = actor_spawn(body->part, (body->work.thrown.item & 0x7F) + 0x4188, spawnX, spawnY, spawnZ,
-                                1, 1);
-        body->child = child;
-        child->target = body->target;
+            child =
+                actor_spawn(obj->part, (obj->work.thrown.item & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+        obj->child = child;
+        child->target = obj->target;
         child->onEnd = actor_end_attack;
-        child->attack = body->attack;
+        child->attack = obj->attack;
         contact_list_add_enemy(child);
         child->drawGroup = 0xFF;
-        pass_hit_flags(child, body);
-        pass_work(child, body);
-        child->ground = body->ground;
-        if (body->work.thrown.item < 0)
+        pass_hit_flags(child, obj);
+        pass_work(child, obj);
+        child->ground = obj->ground;
+        if (obj->work.thrown.item < 0)
         {
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
             child->showFlags.bits.shadow = 1;
@@ -70,21 +70,21 @@ void spiky_snifit_throw_release(struct Actor *body)
     }
 }
 
-void snifit_throw_start_hop(struct Actor *body)
+void snifit_throw_start_hop(struct Actor *obj)
 {
-    struct Actor *partner = body->target;
+    struct Actor *partner = obj->target;
     struct ActorPart *partnerData = partner->part;
-    s32 dx = (partnerData->homeX - body->baseX) / 4;
-    s32 dy = (partnerData->homeY - body->baseY) / 4;
+    s32 dx = (partnerData->homeX - obj->baseX) / 4;
+    s32 dy = (partnerData->homeY - obj->baseY) / 4;
     s32 dist = USQRT(dx * dx + dy * dy);
     s32 arcBias;
     s32 peakZ;
     s32 riseHeight;
     s32 gravity;
 
-    if ((body->ground & 4) == 0)
+    if ((obj->ground & 4) == 0)
     {
-        switch (body->ground & 3)
+        switch (obj->ground & 3)
         {
         case 0:
             arcBias = -0x20;
@@ -102,7 +102,7 @@ void snifit_throw_start_hop(struct Actor *body)
     }
     else
     {
-        switch (body->ground & 3)
+        switch (obj->ground & 3)
         {
         case 0:
             arcBias = 0x28;
@@ -118,10 +118,10 @@ void snifit_throw_start_hop(struct Actor *body)
             break;
         }
     }
-    body->targetX = body->baseX + DIV(dx * ((arcBias << 6) + dist), dist) * 4;
-    body->targetY = body->baseY + DIV(dy * ((arcBias << 6) + dist), dist) * 4;
-    body->targetZ = partner->part->homeZ + 0x400;
-    switch (body->ground & 3)
+    obj->targetX = obj->baseX + DIV(dx * ((arcBias << 6) + dist), dist) * 4;
+    obj->targetY = obj->baseY + DIV(dy * ((arcBias << 6) + dist), dist) * 4;
+    obj->targetZ = partner->part->homeZ + 0x400;
+    switch (obj->ground & 3)
     {
     case 0:
         peakZ = 0x38;
@@ -136,10 +136,10 @@ void snifit_throw_start_hop(struct Actor *body)
         peakZ = 0x28;
         break;
     }
-    riseHeight = (peakZ << 8) - body->baseZ;
+    riseHeight = (peakZ << 8) - obj->baseZ;
     if (riseHeight <= 0)
         riseHeight = 1;
-    switch (body->ground & 3)
+    switch (obj->ground & 3)
     {
     case 0:
         gravity = 0x500;
@@ -154,134 +154,134 @@ void snifit_throw_start_hop(struct Actor *body)
         gravity = 0x400;
         break;
     }
-    body->dhStep = jump_velocity(&body->u.dx, &body->dy, &body->dh, body->targetX - body->baseX,
-                                 body->targetY - body->baseY, body->targetZ - body->baseZ, riseHeight,
-                                 gravity, 0x100, NULL);
-    body->state = snifit_throw_fly;
+    obj->dhStep =
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+                      obj->targetZ - obj->baseZ, riseHeight, gravity, 0x100, NULL);
+    obj->state = snifit_throw_fly;
 }
 
-void snifit_throw_fly(struct Actor *body)
+void snifit_throw_fly(struct Actor *obj)
 {
-    body->dh += body->dhStep;
-    add_velocity(body);
-    if (body->work.thrown.item < 0)
-        body->sprite->rotation += 0xA00;
-    if (body->targetZ >= body->posZ)
+    obj->dh += obj->dhStep;
+    add_velocity(obj);
+    if (obj->work.thrown.item < 0)
+        obj->sprite->rotation += 0xA00;
+    if (obj->targetZ >= obj->posZ)
     {
-        if (SPRITE_ID(body->sprite) == 0x40D7)
+        if (SPRITE_ID(obj->sprite) == 0x40D7)
             play_sound(0x6A, -1);
         else
             play_sound(0x6A, -1);
-        if (!(body->ground & 4))
+        if (!(obj->ground & 4))
         {
-            body->ground |= 4;
-            body->posX = body->targetX;
-            body->posY = body->targetY;
-            body->posZ = body->targetZ;
-            body->state = snifit_throw_start_hop;
+            obj->ground |= 4;
+            obj->posX = obj->targetX;
+            obj->posY = obj->targetY;
+            obj->posZ = obj->targetZ;
+            obj->state = snifit_throw_start_hop;
         }
         else
-            actor_release(body);
+            actor_release(obj);
     }
 }
 
-s32 snifit_throw_hit_by_hammer(struct Actor *body, struct Actor *partner, s32 kind)
+s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    if (hammer_contact_check(body, partner, kind) == 0)
+    if (hammer_contact_check(obj, partner, kind) == 0)
     {
-        body->state = snifit_throw_knocked_down;
-        body->u.dx /= 2;
-        body->dy = 0;
-        body->dh = 0;
-        contact_list_remove(body);
+        obj->state = snifit_throw_knocked_down;
+        obj->u.dx /= 2;
+        obj->dy = 0;
+        obj->dh = 0;
+        contact_list_remove(obj);
     }
     return 0;
 }
 
 /* The hero gets it. */
-s32 snifit_throw_touch_item(struct Actor *body, struct Actor *partner, s32 kind)
+s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    change_item_count(body->work.thrown.item & 0x7F, 1);
-    effect_spawn_at(0xF93, BASE_PX(body), body);
+    change_item_count(obj->work.thrown.item & 0x7F, 1);
+    effect_spawn_at(0xF93, BASE_PX(obj), obj);
     play_sound(0x152, -1);
-    actor_release(body);
+    actor_release(obj);
     return 0;
 }
 
-void spiky_snifit_throw_end(struct Actor *body)
+void spiky_snifit_throw_end(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
-        actor_end_attack(body);
+    if (obj->sprite->flags.bits.animDone)
+        actor_end_attack(obj);
 }
 
 /* The argument is what it throws: an item, or a spiked ball if it is negative. */
-u32 spiky_snifit_throw_straight(struct Actor *body)
+u32 spiky_snifit_throw_straight(struct Actor *obj)
 {
-    body->state = spiky_snifit_throw_start;
-    body->onEnd = actor_end_attack;
-    if (body->target->part->id == PART_ID_MARIO)
-        body->ground = 6;
+    obj->state = spiky_snifit_throw_start;
+    obj->onEnd = actor_end_attack;
+    if (obj->target->part->id == PART_ID_MARIO)
+        obj->ground = 6;
     else
-        body->ground = 7;
+        obj->ground = 7;
     return 1;
 }
 
 /* The same, but the thing lands in front of the hero first and jumps over them if they stand still. */
-u32 spiky_snifit_throw_hop(struct Actor *body)
+u32 spiky_snifit_throw_hop(struct Actor *obj)
 {
     u32 mode;
 
-    body->state = spiky_snifit_throw_start;
-    body->onEnd = actor_end_attack;
+    obj->state = spiky_snifit_throw_start;
+    obj->onEnd = actor_end_attack;
     mode = 1;
-    if (body->target->part->id == PART_ID_MARIO)
-        body->ground = 0;
+    if (obj->target->part->id == PART_ID_MARIO)
+        obj->ground = 0;
     else
-        body->ground = mode;
+        obj->ground = mode;
     return mode;
 }
 
-void snifit_throw_knocked_down(struct Actor *body)
+void snifit_throw_knocked_down(struct Actor *obj)
 {
     s32 screen[3];
 
-    body->posX = body->baseX + body->u.dx;
-    body->posZ = body->baseZ + body->dh;
-    body->dh -= 0x5E;
-    get_screen_pos(body, screen);
+    obj->posX = obj->baseX + obj->u.dx;
+    obj->posZ = obj->baseZ + obj->dh;
+    obj->dh -= 0x5E;
+    get_screen_pos(obj, screen);
     if (screen[1] > 0x110)
-        actor_release(body);
+        actor_release(obj);
     else if (screen[0] < -0x10)
-        actor_release(body);
+        actor_release(obj);
 }
 
-void spiky_snifit_throw_start(struct Actor *body)
+void spiky_snifit_throw_start(struct Actor *obj)
 {
-    sprite_set_action(body, 2, 0, 0);
-    body->state = spiky_snifit_throw_reach_back;
+    sprite_set_action(obj, 2, 0, 0);
+    obj->state = spiky_snifit_throw_reach_back;
 }
 
-void spiky_snifit_throw_reach_back(struct Actor *body)
+void spiky_snifit_throw_reach_back(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        if (!(body->ground & 1))
-            sprite_set_action(body, 3, 0, 0);
+        if (!(obj->ground & 1))
+            sprite_set_action(obj, 3, 0, 0);
         else
-            sprite_set_action(body, 4, 0, 0);
+            sprite_set_action(obj, 4, 0, 0);
         play_sound(0x88, -1);
-        body->state = spiky_snifit_throw_swing;
+        obj->state = spiky_snifit_throw_swing;
     }
 }
 
-void spiky_snifit_throw_swing(struct Actor *body)
+void spiky_snifit_throw_swing(struct Actor *obj)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone)
     {
-        if (!(body->ground & 2))
-            sprite_set_action(body, 5, 0, 0);
+        if (!(obj->ground & 2))
+            sprite_set_action(obj, 5, 0, 0);
         else
-            sprite_set_action(body, 7, 0, 0);
-        body->state = spiky_snifit_throw_release;
+            sprite_set_action(obj, 7, 0, 0);
+        obj->state = spiky_snifit_throw_release;
     }
 }

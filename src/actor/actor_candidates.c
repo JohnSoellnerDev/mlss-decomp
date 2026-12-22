@@ -36,9 +36,9 @@
 /* Swings back to its home position (x and height) on a damped spring. */
 void actor_spring_home(struct Actor *obj)
 {
-    struct ActorPart *rec = obj->part;
-    s32 pullX = (rec->homeX - obj->baseX) / 0x20;
-    s32 pullH = (rec->homeZ - obj->baseZ) / 0x20;
+    struct ActorPart *part = obj->part;
+    s32 pullX = (part->homeX - obj->baseX) / 0x20;
+    s32 pullH = (part->homeZ - obj->baseZ) / 0x20;
 
     obj->u.dx += pullX;
     obj->dh += pullH;
@@ -107,28 +107,28 @@ static inline void children_set_attack(struct Actor *child, const struct Attack 
 void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
 {
     struct EnemyAttack *attack;
-    struct ActorPart *rec;
+    struct ActorPart *part;
 
     if (obj->mode.bits.side != SIDE_ENEMY)
         return;
     enemy_attack_aim(obj, target);
     attack = &obj->part->template->attacks[index];
     enemy_set_attack(obj, &attack->attack);
-    rec = obj->part;
-    if (rec != NULL && (&rec->body == obj || obj->flags.bits.attached))
+    part = obj->part;
+    if (part != NULL && (&part->body == obj || obj->flags.bits.attached))
     {
         struct ActorPart *cur;
 
-        children_set_attack(rec->body.child, &attack->attack);
-        cur = rec->link;
-        if (cur != NULL && cur != rec)
+        children_set_attack(part->body.child, &attack->attack);
+        cur = part->link;
+        if (cur != NULL && cur != part)
         {
             do
             {
                 cur->body.attack = &attack->attack;
                 children_set_attack(cur->body.child, &attack->attack);
                 cur = cur->link;
-            } while (cur != rec);
+            } while (cur != part);
         }
     }
     enemy_attack_set_args(obj, attack, index);
@@ -208,7 +208,7 @@ void actor_walk_home(struct Actor *obj)
  * squares would overflow). */
 void actor_walk_home_step(struct Actor *obj)
 {
-    struct ActorPart *rec;
+    struct ActorPart *part;
     s32 nextH;
     s32 targetX;
     s32 targetY;
@@ -226,12 +226,12 @@ void actor_walk_home_step(struct Actor *obj)
     obj->posY = obj->baseY + obj->dy;
     nextH = obj->baseZ + obj->dh;
     obj->posZ = nextH;
-    rec = obj->part;
-    targetX = rec->homeX;
+    part = obj->part;
+    targetX = part->homeX;
     nextDx = (obj->posX - targetX) / 16;
-    targetY = rec->homeY;
+    targetY = part->homeY;
     nextDy = (obj->posY - targetY) / 16;
-    targetH = rec->homeZ;
+    targetH = part->homeZ;
     nextDh = (nextH - targetH) / 16;
     baseDx = (obj->baseX - targetX) / 16;
     baseDy = (obj->baseY - targetY) / 16;
@@ -241,8 +241,8 @@ void actor_walk_home_step(struct Actor *obj)
     if (nextDist2 >= baseDist2)
     {
         obj->posX = targetX;
-        obj->posY = rec->homeY;
-        obj->posZ = rec->homeZ;
+        obj->posY = part->homeY;
+        obj->posZ = part->homeZ;
         sprite_set_action(obj, -1, -1, 0);
         obj->sprite->oam.bits.flipX = 0;
         obj->handlers[CONTACT_BODY] = NULL;
@@ -575,7 +575,7 @@ struct Sprite *enemy_front_sprite(struct Actor *obj)
     struct Sprite *lowest = obj->sprite;
     struct Actor *child;
     struct ActorPart *head;
-    struct ActorPart *rec;
+    struct ActorPart *part;
 
     for (child = obj->child; child != NULL; child = child->child)
     {
@@ -583,20 +583,20 @@ struct Sprite *enemy_front_sprite(struct Actor *obj)
             lowest = child->sprite;
     }
     head = obj->part;
-    rec = head->link;
-    if (rec != NULL)
+    part = head->link;
+    if (part != NULL)
     {
-        while (rec != head)
+        while (part != head)
         {
-            if (rec->body.sprite->depth < lowest->depth)
-                lowest = rec->body.sprite;
-            child = rec->body.child;
+            if (part->body.sprite->depth < lowest->depth)
+                lowest = part->body.sprite;
+            child = part->body.child;
             for (; child != NULL; child = child->child)
             {
                 if (child->flags.bits.attached && child->sprite->depth < lowest->depth)
                     lowest = child->sprite;
             }
-            rec = rec->link;
+            part = part->link;
         }
     }
     return lowest;
@@ -904,11 +904,11 @@ void enemy_go_home_when_standing(struct Actor *obj)
 /* Ends an attack: the actor stands again, touches nobody any more and is ready for its next action. */
 void actor_end_attack(struct Actor *obj)
 {
-    struct ActorPart *rec = obj->part;
+    struct ActorPart *part = obj->part;
 
-    if (rec != NULL && obj == &rec->body && obj->sprite != NULL)
+    if (part != NULL && obj == &part->body && obj->sprite != NULL)
     {
-        rec->body.returnSprite = 0;
+        part->body.returnSprite = 0;
         sprite_set_action(obj, -1, -1, 0);
     }
     contact_list_remove(obj);
@@ -937,7 +937,7 @@ void actor_spring_home_delayed(struct Actor *obj)
 }
 
 /* The face on which one of self's boxes touches one of other's, 0: none do. */
-u32 actors_touch(struct Actor *self, struct Actor *other)
+u32 actors_touch(struct Actor *obj, struct Actor *other)
 {
     s32 selfIdx = 0;
     s32 otherIdx;
@@ -945,12 +945,12 @@ u32 actors_touch(struct Actor *self, struct Actor *other)
 
     while (selfIdx >= 0)
     {
-        selfIdx = actor_load_touch_box(self, selfIdx);
+        selfIdx = actor_load_touch_box(obj, selfIdx);
         otherIdx = 0;
         while (otherIdx >= 0)
         {
             otherIdx = actor_load_touch_box(other, otherIdx);
-            face = contact_face(self, other);
+            face = contact_face(obj, other);
             if (face != 0)
                 return face;
         }
@@ -995,13 +995,13 @@ s32 actor_top_z(struct Actor *obj)
     return height;
 }
 
-void actor_carry_other_hero(struct Actor *actor)
+void actor_carry_other_hero(struct Actor *obj)
 {
-    struct Actor *body = &other_active_hero(actor->part)->body;
+    struct Actor *body = &other_active_hero(obj->part)->body;
 
-    body->posX = actor->posX;
-    body->posY = actor->posY;
-    body->posZ = actor->posZ;
+    body->posX = obj->posX;
+    body->posY = obj->posY;
+    body->posZ = obj->posZ;
 }
 
 void actor_set_progress(struct Actor *obj, s32 progress)
@@ -1485,10 +1485,10 @@ void path_set_frames(struct Actor *obj, s32 value)
 }
 
 /* Advances only the progress; returns 0 at the end. */
-u8 path_advance(struct Actor *actor)
+u8 path_advance(struct Actor *obj)
 {
-    actor->progress += actor->motionStart * actor->motionSpeed / 0x100;
-    if (actor->progress <= 0x3FFF)
+    obj->progress += obj->motionStart * obj->motionSpeed / 0x100;
+    if (obj->progress <= 0x3FFF)
         return 1;
     return 0;
 }
@@ -1634,10 +1634,10 @@ void attack_ram_fly(struct Actor *obj)
     apply_velocity(obj);
     if (!came_closer(obj, target->part))
     {
-        struct ActorPart *rec = obj->part;
+        struct ActorPart *part = obj->part;
 
-        set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
-                        rec->homeZ - obj->baseZ, 0x500);
+        set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
+                        part->homeZ - obj->baseZ, 0x500);
         obj->state = attack_ram_return;
     }
 }
@@ -1768,12 +1768,12 @@ void beanie_feint_hop_back(struct Actor *obj)
 /* Lands and runs again, all the way this time. */
 void beanie_feint_run(struct Actor *obj)
 {
-    struct ActorPart *data = obj->part;
+    struct ActorPart *part = obj->part;
 
     obj->dh -= 0x5E;
     obj->posZ += obj->dh;
-    if (obj->posZ < data->homeZ)
-        obj->posZ = data->homeZ;
+    if (obj->posZ < part->homeZ)
+        obj->posZ = part->homeZ;
     if (obj->motionLeft == 0)
     {
         struct Actor *target = obj->target;
@@ -1863,17 +1863,17 @@ void dry_bones_head_fly(struct Actor *obj)
 }
 
 /* Hitting the head hurts the Dry Bones itself. */
-s32 dry_bones_head_hit_by_jump(struct Actor *body, struct Actor *other, s32 kind)
+s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 contact = jump_contact_check(body, other, kind);
+    s32 contact = jump_contact_check(obj, other, kind);
 
     if (contact == 0)
     {
-        s32 damage = counter_damage(other, body, other->part->damageScale);
+        s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        hit_apply(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
-        dry_bones_head_knocked_back(body);
-        body->timer = 8;
+        hit_apply(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        dry_bones_head_knocked_back(obj);
+        obj->timer = 8;
     }
     return contact;
 }

@@ -234,20 +234,20 @@ void boo_vanish(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot
 void boo_load_params(struct FieldObj *obj)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
-    u16 *rec = obj->ai.rec;
+    u16 *params = obj->ai.rec;
     s8 *bytes;
 
-    CpuCopy16(rec, wander->speed, 8);
-    rec += 4;
-    bytes = (s8 *)rec;
+    CpuCopy16(params, wander->speed, 8);
+    params += 4;
+    bytes = (s8 *)params;
     wander->animSpeed[0] = *bytes++;
     wander->animSpeed[1] = *bytes++;
     wander->animSpeed[2] = *bytes++;
     wander->animSpeed[3] = *bytes++;
-    rec = (u16 *)bytes;
-    CpuCopy16(rec, wander->jumpSpeed, 8);
-    rec += 4;
-    bytes = (s8 *)rec;
+    params = (u16 *)bytes;
+    CpuCopy16(params, wander->jumpSpeed, 8);
+    params += 4;
+    bytes = (s8 *)params;
     wander->wait[0] = *bytes++;
     wander->wait[1] = *bytes++;
     wander->wait[2] = *bytes++;
@@ -687,7 +687,7 @@ void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot
 void magikoopa_spell_init(struct FieldObj *obj)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
-    struct MagikoopaParams *rec;
+    struct MagikoopaParams *params;
 
     obj_place(obj, obj->u.enemy.body->posX, obj->u.enemy.body->posY,
               obj->u.enemy.body->posZ + obj->u.enemy.body->zOffset, 1, 0);
@@ -700,21 +700,21 @@ void magikoopa_spell_init(struct FieldObj *obj)
     obj->shadowKind = 1;
     obj->hasShadow = 1;
 
-    rec = obj->ai.rec;
-    CpuCopy16(rec->bodyJumpSpeed, obj->ai.params.wander.jumpSpeed, 8);
-    wander->jumpGravity[0] = rec->bodyJumpGravity[0];
-    wander->jumpGravity[1] = rec->bodyJumpGravity[1];
-    wander->jumpGravity[2] = rec->bodyJumpGravity[2];
-    wander->jumpGravity[3] = rec->bodyJumpGravity[3];
-    wander->animSpeed[0] = rec->bodyAnimSpeed[0];
-    wander->animSpeed[1] = rec->bodyAnimSpeed[1];
-    wander->animSpeed[2] = rec->bodyAnimSpeed[2];
-    wander->animSpeed[3] = rec->bodyAnimSpeed[3];
-    wander->wait[0] = rec->bodyWait[0];
-    wander->wait[1] = rec->bodyWait[1];
-    wander->wait[2] = rec->bodyWait[2];
-    wander->wait[3] = rec->bodyWait[3];
-    CpuCopy16(rec->bodySpeed, wander->speed, 8);
+    params = obj->ai.rec;
+    CpuCopy16(params->bodyJumpSpeed, obj->ai.params.wander.jumpSpeed, 8);
+    wander->jumpGravity[0] = params->bodyJumpGravity[0];
+    wander->jumpGravity[1] = params->bodyJumpGravity[1];
+    wander->jumpGravity[2] = params->bodyJumpGravity[2];
+    wander->jumpGravity[3] = params->bodyJumpGravity[3];
+    wander->animSpeed[0] = params->bodyAnimSpeed[0];
+    wander->animSpeed[1] = params->bodyAnimSpeed[1];
+    wander->animSpeed[2] = params->bodyAnimSpeed[2];
+    wander->animSpeed[3] = params->bodyAnimSpeed[3];
+    wander->wait[0] = params->bodyWait[0];
+    wander->wait[1] = params->bodyWait[1];
+    wander->wait[2] = params->bodyWait[2];
+    wander->wait[3] = params->bodyWait[3];
+    CpuCopy16(params->bodySpeed, wander->speed, 8);
 }
 
 void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
