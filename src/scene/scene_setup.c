@@ -94,9 +94,7 @@ void scene_setup(s32 scene)
 /* Stores value at byte index of the 0x53C area in the save block (gSaveData). */
 void store_byte_base_53c(s32 index, u8 value)
 {
-    u8 *area = gSaveData->roomVars8;
-
-    area[index] = value;
+    gSaveData->roomVars8[index] = value;
 }
 
 /* Reads the byte-sized game variable at index (variable ids start at 0x1B90, see read_var). */
@@ -158,16 +156,15 @@ struct IrisObj *obj_init_table(struct IrisObj *iris)
  * blend's EVB from it (EVA 8). */
 void cam_update(struct IrisObj *iris, u32 mode)
 {
-    struct Sys *sys = &gSys;
     s32 evb;
 
-    if (sys->keys[0].held & DPAD_RIGHT)
+    if (gSys.keys[0].held & DPAD_RIGHT)
         iris->offset.x += 0x400;
-    if (sys->keys[0].held & DPAD_LEFT)
+    if (gSys.keys[0].held & DPAD_LEFT)
         iris->offset.x -= 0x400;
-    if (sys->keys[0].held & DPAD_DOWN)
+    if (gSys.keys[0].held & DPAD_DOWN)
         iris->offset.y += 0x400;
-    if (sys->keys[0].held & DPAD_UP)
+    if (gSys.keys[0].held & DPAD_UP)
         iris->offset.y -= 0x400;
     if ((iris->flags & 1) && (iris->flags & 8))
     {
@@ -448,15 +445,13 @@ struct Vec2 *obj_ofs_addr(struct IrisObj *iris)
  * key state (gSys.keys[0]): right and left move x, down and up move y. */
 void obj_apply_flag_offsets(struct IrisObj *iris)
 {
-    struct Sys *sys = &gSys;
-
-    if (sys->keys[0].held & 0x10)
+    if (gSys.keys[0].held & 0x10)
         iris->offset.x += 0x400;
-    if (sys->keys[0].held & 0x20)
+    if (gSys.keys[0].held & 0x20)
         iris->offset.x -= 0x400;
-    if (sys->keys[0].held & 0x80)
+    if (gSys.keys[0].held & 0x80)
         iris->offset.y += 0x400;
-    if (sys->keys[0].held & 0x40)
+    if (gSys.keys[0].held & 0x40)
         iris->offset.y -= 0x400;
 }
 
@@ -513,12 +508,10 @@ void sync_script_vars(void)
 void hblank_iris_window(void)
 {
     s32 line = (u8)REG_VCOUNT;
-    struct IrisBuf *buf;
 
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - line;
-    buf = gIrisHblankBuf;
-    if (line <= buf->barLines)
+    if (line <= gIrisHblankBuf->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_BG2 |
                      BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG0;
@@ -526,7 +519,7 @@ void hblank_iris_window(void)
         REG_WIN0H = 0;
         REG_DISPCNT &= ~DISPCNT_WIN0_ON;
     }
-    else if (line > SCREEN_HEIGHT - buf->barLines)
+    else if (line > SCREEN_HEIGHT - gIrisHblankBuf->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_BG2 |
                      BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG0;
@@ -538,7 +531,7 @@ void hblank_iris_window(void)
     {
         REG_DISPCNT |= DISPCNT_WIN0_ON;
         REG_BLDCNT = BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND | BLDCNT_TGT1_BG2;
-        REG_WIN0H = buf->win0h[line];
+        REG_WIN0H = gIrisHblankBuf->win0h[line];
     }
     if ((gGamePtr->flags & GAME_FLAG_BG0) == 0)
     {
@@ -671,10 +664,10 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
         heap_free_a(unpacked);
 
     if (gSys.gbPlayer == 1)
-        CpuFastCopy(gScenePaletteB, gBgPaletteShadow, 0x200);
+        CpuFastCopy(gScenePaletteB, BG_PALETTE(0), 0x200);
     else
-        CpuFastCopy(gScenePaletteA, gBgPaletteShadow, 0x200);
-    *(u16 *)gBgPaletteShadow = 0x190;
+        CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
+    BG_PALETTE(0)[0] = 0x190;
 
     for (pal = 0; pal <= 15; pal++)
     {
@@ -682,7 +675,7 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
         {
             for (i = 0; i <= 15; i++)
             {
-                u16 *p = (u16 *)((i << 1) + (pal << 5) + gBgPaletteShadow);
+                u16 *p = (u16 *)(i * 2 + pal * 0x20 + BG_PLTT_BUF);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -702,7 +695,7 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
         {
             for (j = 0; j <= 15; j++)
             {
-                u16 *p = (u16 *)((j << 1) + (pal << 5) + gBgPaletteShadow);
+                u16 *p = (u16 *)(j * 2 + pal * 0x20 + BG_PLTT_BUF);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -726,7 +719,7 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
     {
         s32 mask = 0x1F;
         u16 *dst = scene->dimPalette;
-        u16 *src = (u16 *)gBgPaletteShadow;
+        u16 *src = BG_PALETTE(0);
 
         for (n = 0x3F; n >= 0; n--)
         {

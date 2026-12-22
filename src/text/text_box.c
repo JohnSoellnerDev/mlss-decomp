@@ -25,19 +25,17 @@ extern u8 gTextFrameTiles[];
    regionSize bytes that mirrors the region (bufferOffset converts region addresses to it). */
 struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 regionSize, u32 recordCount)
 {
-    struct TextCursor *state;
     void *table;
     u32 block;
     u32 aligned;
 
     MEM_FILL(0, gTextBoxState, 0x34);
     MEM_FILL(0, gTextInsertState, 0x34);
-    state = gTextBoxState;
-    state->nextKeys = 1;
-    state->chooseKeys = 1;
-    state->cancelKeys = 2;
-    state->skipKeys = 1;
-    state->cancelChoice = 1;
+    gTextBoxState->nextKeys = 1;
+    gTextBoxState->chooseKeys = 1;
+    gTextBoxState->cancelKeys = 2;
+    gTextBoxState->skipKeys = 1;
+    gTextBoxState->cancelChoice = 1;
     holder->obj = heap_alloc_raw(1, 0x1BC, gTextObjTag);
     MEM_FILL(0, holder->obj, 0x1BC);
     table = heap_alloc2(0x10, 1, gTextTableTag, 0);
@@ -134,7 +132,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
         src = gRomPaletteStatus;
         if (gSys.gbPlayer)
             src += 0x20;
-        CpuFastCopy(src, (u16 *)BG_PLTT_BUF + palette * 16, 0x20);
+        CpuFastCopy(src, BG_PALETTE(palette), 0x20);
         gSys.bgPalDirty |= 1 << palette;
     }
 }
@@ -260,8 +258,6 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     s32 row;
     s32 pos;
     u8 line;
-    s16 sx;
-    s16 sy;
 
     if (width == 0)
         width = text_run_layout(holder, text, 0) >> 16;
@@ -297,13 +293,11 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     byteSize = (width + 1) * (height + 1) * 32;
     tiles = slot->buffer = free_list_alloc(holder->heap, byteSize) + holder->obj->bufferOffset;
     MEM_FILL(0, (void *)tiles, byteSize);
-    sx = x;
-    sy = y;
-    fill_tile_map_rect(holder, slot, sx, sy, width + 1, height + 1);
+    fill_tile_map_rect(holder, slot, x, y, width + 1, height + 1);
     set_obj_fields((u32)holder, slot, index, width, height, a6, flags);
     text += 2;
-    x = sx % 8;
-    y = sy % 8;
+    x = x % 8;
+    y = y % 8;
     text_printer_setup(&slot->printer, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1,
                        holder->obj->fontGroup);
     row = y + 9;
@@ -878,12 +872,11 @@ void set_box_and_flags(struct TextHolder *holder, u8 mode, s16 x, s16 y, s16 spe
     if (((mode >> 1) & 3) == 1)
     {
         s32 dist = SQRT((x * x + y * y) << 4);
-        s16 speedCode = speed;
 
-        if (speedCode & 0x40)
-            speed = (speedCode & 0xF) << 2;
+        if (speed & 0x40)
+            speed = (speed & 0xF) << 2;
         else
-            speed = speedCode << 6;
+            speed = speed << 6;
         holder->obj->velX = speed * x / dist;
         holder->obj->velY = speed * y / dist;
     }
@@ -1166,7 +1159,6 @@ void emit_box_oam(struct TextHolder *holder, struct TextCursor *box)
 void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index)
 {
     struct TextObj *st;
-    struct Sys *sys;
     u16 *oam;
     s32 xSum;
     s16 x;
@@ -1188,8 +1180,7 @@ void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index)
             {
                 if (screenY <= 172)
                 {
-                    sys = &gSys;
-                    oam = sys->oamCur;
+                    oam = gSys.oamCur;
                     /* attr0: y, tall shape */
                     *oam = (ent->tall << 15) | (screenY & 0xFF);
                     oam++;
@@ -1199,7 +1190,7 @@ void emit_oam_entry(struct TextHolder *holder, struct TextSlot *ent, u16 index)
                     /* attr2: tile, palette 15 */
                     *oam = ent->tile | OAM_ATTR2_PALETTE(15);
                     oam += 2;
-                    sys->oamCur = oam;
+                    gSys.oamCur = oam;
                 }
             }
         }

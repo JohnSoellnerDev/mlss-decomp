@@ -45,10 +45,6 @@ struct PaletteAnim
     u16 altColours2[2][0x10];
 };
 
-/* palette row obj->colourIndex of a 0x200-byte palette buffer */
-#define PAL_ROW(obj, base) ((u16 *)(base) + (obj)->colourIndex)
-/* the palette shadow (gBgPaletteShadow: BG rows, then OBJ rows) as a plain address */
-
 extern const struct PaletteAnim *const gEntryLookup0[];
 extern const struct PaletteAnim *const gEntryLookup1[];
 extern const struct PaletteAnim *const gEntryLookup2[];
@@ -262,9 +258,7 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     u32 entryWords;
     u16 zero;
     u16 *src = &zero;
-    u8 count;
 
-    count = entryCount;
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMenuTableVtable;
     obj->palettes = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
@@ -273,9 +267,9 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     obj->blendRows = obj->routines;
     obj->blend = obj->routines + 0x88;
     obj->blendSlot = obj->routines + 0x13C;
-    obj->slotCount = count;
+    obj->slotCount = entryCount;
     obj->takenRows = 0;
-    entryWords = count * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
+    entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
     obj->slots = heap_alloc(entryWords << 2, 0, gMenuObjTableTag, 0);
     zero = 0;
     cpu_set(src, obj->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
@@ -370,8 +364,8 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         e->colours = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
     }
     obj->colourIndex = (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.row << 4);
-    CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->palettes + (obj->colourIndex << 1), 0x20);
-    CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].colours, 0x20);
+    CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->palettes + obj->colourIndex, 0x20);
+    CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->slots[slot].colours, 0x20);
     if (obj->slots[slot].kind.bits.mode & 6)
     {
         {
@@ -415,7 +409,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         {
             obj->colourIndex =
                 (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].altRow.bits.last << 4);
-            CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].altColours, 0x20);
+            CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->slots[slot].altColours, 0x20);
             if (obj->slots[slot].rows.bits.first != 0xF &&
                 obj->slots[slot].rows.bits.first != obj->slots[slot].rows.bits.row)
             {
@@ -426,7 +420,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 }
                 obj->colourIndex =
                     (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.first << 4);
-                CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].altColours2, 0x20);
+                CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->slots[slot].altColours2, 0x20);
             }
             else
             {
@@ -459,7 +453,7 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
         (obj->slots[slotIndex].kind.bits.isObj << 8) + (obj->slots[slotIndex].rows.bits.row << 4);
     if (restorePalette != 0)
     {
-        CpuCopy32(obj->slots[slotIndex].colours, gBgPaletteShadow + (obj->colourIndex << 1), 0x20);
+        CpuCopy32(obj->slots[slotIndex].colours, BG_PALETTE(0) + obj->colourIndex, 0x20);
         if (obj->slots[slotIndex].kind.bits.isObj)
         {
             gSys.objPalDirty |= 1 << obj->slots[slotIndex].rows.bits.row;
@@ -505,7 +499,7 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
 /* Starts a palette fade on `obj` unless one is running: the BG rows in bgRows and the OBJ rows in
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
- * palette shadows (gBgPaletteShadow: BG rows, gObjPaletteShadow: OBJ rows) are saved in palettes first. */
+ * palette shadows are saved in palettes first. */
 void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
@@ -543,12 +537,12 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frame
     obj->fadeObjRows = objMask;
     obj->extraSrc = extraSrc;
     obj->extraDst = extraDst;
-    CpuCopy32(gBgPaletteShadow, obj->palettes, 0x400);
+    CpuCopy32(BG_PALETTE(0), obj->palettes, 0x400);
     if ((obj->fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows(obj, NULL, gBgPaletteShadow, 0, obj->fadeBgRows, colour, 1);
-    obj_draw_tile_rows(obj, NULL, gObjPaletteShadow, 0, obj->fadeObjRows, colour, 1);
+    obj_draw_tile_rows(obj, NULL, BG_PALETTE(0), 0, obj->fadeBgRows, colour, 1);
+    obj_draw_tile_rows(obj, NULL, OBJ_PALETTE(0), 0, obj->fadeObjRows, colour, 1);
     gSys.bgPalDirty |= obj->fadeBgRows;
     gSys.objPalDirty |= obj->fadeObjRows;
 }
@@ -696,13 +690,13 @@ void menu_table_update(struct PaletteFader *obj)
             rem = MOD(e->timer, colors[0]);
             if (rem != 0)
                 break;
-            obj->blendSlot(PAL_ROW(obj, obj->palettes), e->colours, e->rows.bits.first, e->altRow.bits.last,
-                           0x10, e->extraTimer);
+            obj->blendSlot(obj->palettes + obj->colourIndex, e->colours, e->rows.bits.first,
+                           e->altRow.bits.last, 0x10, e->extraTimer);
             e->extraTimer++;
             if (e->altRow.bits.last < e->extraTimer)
                 e->extraTimer = e->rows.bits.first;
             e->timer = rem;
-            CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, BG_PLTT_BUF), 0x20);
+            CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -722,15 +716,15 @@ void menu_table_update(struct PaletteFader *obj)
                 colors[0] = e->frames;
             if (MOD(e->timer, colors[0]) != 0)
                 break;
-            obj->blendSlot(PAL_ROW(obj, obj->palettes), e->colours, e->rows.bits.first, e->altRow.bits.last,
-                           0x10, e->extraTimer);
+            obj->blendSlot(obj->palettes + obj->colourIndex, e->colours, e->rows.bits.first,
+                           e->altRow.bits.last, 0x10, e->extraTimer);
             if (e->direction == -1 && e->extraTimer == 0)
                 e->direction = 1;
             else if (e->direction == 1 && e->extraTimer == e->altRow.bits.last - e->rows.bits.first)
                 e->direction = -1;
             e->extraTimer += e->direction;
             e->timer = 0;
-            CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, BG_PLTT_BUF), 0x20);
+            CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -743,35 +737,35 @@ void menu_table_update(struct PaletteFader *obj)
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        colors[0] = PAL_ROW(obj, obj->palettes)[e->extra.bits.a];
+                        colors[0] = (obj->palettes + obj->colourIndex)[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        colors[1] = PAL_ROW(obj, obj->palettes)[e->extra.bits.b];
+                        colors[1] = (obj->palettes + obj->colourIndex)[e->extra.bits.b];
                 }
                 switch (DIV(e->timer, e->frames))
                 {
                 case 1:
-                    CpuCopy32(e->altColours, PAL_ROW(obj, obj->palettes), 0x20);
+                    CpuCopy32(e->altColours, obj->palettes + obj->colourIndex, 0x20);
                     break;
                 case 2:
                     if (e->altColours2 == NULL)
-                        CpuCopy32(e->colours, PAL_ROW(obj, obj->palettes), 0x20);
+                        CpuCopy32(e->colours, obj->palettes + obj->colourIndex, 0x20);
                     else
-                        CpuCopy32(e->altColours2, PAL_ROW(obj, obj->palettes), 0x20);
+                        CpuCopy32(e->altColours2, obj->palettes + obj->colourIndex, 0x20);
                     break;
                 case 0:
                 case 3:
-                    CpuCopy32(e->colours, PAL_ROW(obj, obj->palettes), 0x20);
+                    CpuCopy32(e->colours, obj->palettes + obj->colourIndex, 0x20);
                     e->timer = 0;
                     break;
                 }
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        PAL_ROW(obj, obj->palettes)[e->extra.bits.a] = colors[0];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = colors[0];
                     if (e->extra.bits.b != 0)
-                        PAL_ROW(obj, obj->palettes)[e->extra.bits.b] = colors[1];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = colors[1];
                 }
-                CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, BG_PLTT_BUF), 0x20);
+                CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -814,49 +808,41 @@ void menu_table_update(struct PaletteFader *obj)
             {
             case 1:
                 if (e->extra.bits.a != 0)
-                    PAL_ROW(obj, obj->palettes)
-                [e->extra.bits.a] = e->altColours[e->extra.bits.a];
+                    (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->altColours[e->extra.bits.a];
                 if (e->extra.bits.b != 0)
-                    PAL_ROW(obj, obj->palettes)
-                [e->extra.bits.b] = e->altColours[e->extra.bits.b];
+                    (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->altColours[e->extra.bits.b];
                 break;
             case 2:
                 if (e->altColours2 == NULL)
                 {
                     if (e->extra.bits.a != 0)
-                        PAL_ROW(obj, obj->palettes)
-                    [e->extra.bits.a] = e->colours[e->extra.bits.a];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->colours[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        PAL_ROW(obj, obj->palettes)
-                    [e->extra.bits.b] = e->colours[e->extra.bits.b];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->colours[e->extra.bits.b];
                 }
                 else
                 {
                     if (e->extra.bits.a != 0)
-                        PAL_ROW(obj, obj->palettes)
-                    [e->extra.bits.a] = e->altColours2[e->extra.bits.a];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->altColours2[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        PAL_ROW(obj, obj->palettes)
-                    [e->extra.bits.b] = e->altColours2[e->extra.bits.b];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->altColours2[e->extra.bits.b];
                 }
                 break;
             case 0:
             case 3:
                 if (e->extra.bits.a != 0)
-                    PAL_ROW(obj, obj->palettes)
-                [e->extra.bits.a] = e->colours[e->extra.bits.a];
+                    (obj->palettes + obj->colourIndex)[e->extra.bits.a] = e->colours[e->extra.bits.a];
                 if (e->extra.bits.a != 0)
-                    PAL_ROW(obj, obj->palettes)
-                [e->extra.bits.b] = e->colours[e->extra.bits.b];
+                    (obj->palettes + obj->colourIndex)[e->extra.bits.b] = e->colours[e->extra.bits.b];
                 e->extraTimer = 0;
                 break;
             }
             if (e->extra.bits.a != 0)
-                PAL_ROW(obj, BG_PLTT_BUF)
-            [e->extra.bits.a] = PAL_ROW(obj, obj->palettes)[e->extra.bits.a];
+                (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.a] =
+                    (obj->palettes + obj->colourIndex)[e->extra.bits.a];
             if (e->extra.bits.b != 0)
-                PAL_ROW(obj, BG_PLTT_BUF)
-            [e->extra.bits.b] = PAL_ROW(obj, obj->palettes)[e->extra.bits.b];
+                (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.b] =
+                    (obj->palettes + obj->colourIndex)[e->extra.bits.b];
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -893,37 +879,37 @@ void menu_table_update(struct PaletteFader *obj)
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        colors[0] = PAL_ROW(obj, obj->palettes)[e->extra.bits.a];
+                        colors[0] = (obj->palettes + obj->colourIndex)[e->extra.bits.a];
                     if (e->extra.bits.b != 0)
-                        colors[1] = PAL_ROW(obj, obj->palettes)[e->extra.bits.b];
+                        colors[1] = (obj->palettes + obj->colourIndex)[e->extra.bits.b];
                 }
                 switch (e->phase.bits.step)
                 {
                 case 0:
-                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->colours, e->altColours, 0x10,
+                    obj->blendRows(obj->palettes + obj->colourIndex, e->colours, e->altColours, 0x10,
                                    DIV(e->timer << 5, e->frames));
                     break;
                 case 1:
-                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->altColours, e->altColours2, 0x10,
+                    obj->blendRows(obj->palettes + obj->colourIndex, e->altColours, e->altColours2, 0x10,
                                    DIV(e->timer << 5, e->frames));
                     break;
                 case 2:
-                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->altColours2, e->colours, 0x10,
+                    obj->blendRows(obj->palettes + obj->colourIndex, e->altColours2, e->colours, 0x10,
                                    DIV(e->timer << 5, e->frames));
                     break;
                 case 3:
-                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->altColours, e->colours, 0x10,
+                    obj->blendRows(obj->palettes + obj->colourIndex, e->altColours, e->colours, 0x10,
                                    DIV(e->timer << 5, e->frames));
                     break;
                 }
                 if (e->extraFrames != 0)
                 {
                     if (e->extra.bits.a != 0)
-                        PAL_ROW(obj, obj->palettes)[e->extra.bits.a] = colors[0];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.a] = colors[0];
                     if (e->extra.bits.b != 0)
-                        PAL_ROW(obj, obj->palettes)[e->extra.bits.b] = colors[1];
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.b] = colors[1];
                 }
-                CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, BG_PLTT_BUF), 0x20);
+                CpuCopy32(obj->palettes + obj->colourIndex, BG_PALETTE(0) + obj->colourIndex, 0x20);
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -959,51 +945,51 @@ void menu_table_update(struct PaletteFader *obj)
                 {
                 case 0:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.a,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
                                        e->colours + e->extra.bits.a, e->altColours + e->extra.bits.a, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.b,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
                                        e->colours + e->extra.bits.b, e->altColours + e->extra.bits.b, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 case 1:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.a,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
                                        e->altColours + e->extra.bits.a, e->altColours2 + e->extra.bits.a, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.b,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
                                        e->altColours + e->extra.bits.b, e->altColours2 + e->extra.bits.b, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 case 2:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.a,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
                                        e->altColours2 + e->extra.bits.a, e->colours + e->extra.bits.a, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.b,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
                                        e->altColours2 + e->extra.bits.b, e->colours + e->extra.bits.b, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 case 3:
                     if (e->extra.bits.a != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.a,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.a,
                                        e->altColours + e->extra.bits.a, e->colours + e->extra.bits.a, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     if (e->extra.bits.b != 0)
-                        obj->blendRows(PAL_ROW(obj, obj->palettes) + e->extra.bits.b,
+                        obj->blendRows(obj->palettes + obj->colourIndex + e->extra.bits.b,
                                        e->altColours + e->extra.bits.b, e->colours + e->extra.bits.b, 1,
                                        DIV(e->extraTimer << 5, e->extraFrames));
                     break;
                 }
                 if (e->extra.bits.a != 0)
-                    PAL_ROW(obj, BG_PLTT_BUF)
-                [e->extra.bits.a] = PAL_ROW(obj, obj->palettes)[e->extra.bits.a];
+                    (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.a] =
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.a];
                 if (e->extra.bits.b != 0)
-                    PAL_ROW(obj, BG_PLTT_BUF)
-                [e->extra.bits.b] = PAL_ROW(obj, obj->palettes)[e->extra.bits.b];
+                    (BG_PALETTE(0) + obj->colourIndex)[e->extra.bits.b] =
+                        (obj->palettes + obj->colourIndex)[e->extra.bits.b];
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -1048,9 +1034,9 @@ void menu_table_update(struct PaletteFader *obj)
     obj->fadeLevel += obj->fadeStep;
     if (MOD(obj->fadeLevel << 5, obj->fadeFrames) == 0)
     {
-        obj_draw_tile_rows(obj, obj->palettes, gBgPaletteShadow, DIV(obj->fadeLevel << 5, obj->fadeFrames),
+        obj_draw_tile_rows(obj, obj->palettes, BG_PALETTE(0), DIV(obj->fadeLevel << 5, obj->fadeFrames),
                            obj->fadeBgRows, obj->fadeColour, 0);
-        obj_draw_tile_rows(obj, (obj->palettes + 0x200), gObjPaletteShadow,
+        obj_draw_tile_rows(obj, obj->palettes + 16 * 16, OBJ_PALETTE(0),
                            DIV(obj->fadeLevel << 5, obj->fadeFrames), obj->fadeObjRows, obj->fadeColour, 0);
         gSys.bgPalDirty |= obj->fadeBgRows;
         gSys.objPalDirty |= obj->fadeObjRows;
@@ -1106,10 +1092,11 @@ extern const u8 gScreenBgTilesBlock0[];
 extern const u8 gScreenBgTilesBlock1[];
 extern const u8 gScreenBgPalette[];
 
-// Draws a menu object's palette fade into its two tile buffers: each run of consecutive set bits in
-// rows (one per 8-pixel tile row, 16 in all) is blended from src to dst towards colour by level, or
-// filled with colour when fill is set. Then the extra 0xA0 colours, if both pointers are set.
-void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill)
+/* Draws the palette fade: each run of consecutive palettes whose bit is set in rows (16 in all) is blended from
+ * src to dst towards colour by level, or filled with colour when fill is set. Then the extra 0xA0 colours, if
+ * both pointers are set. */
+void obj_draw_tile_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
+                        u8 fill)
 {
     u16 runStart;
     s32 inRun;
@@ -1124,11 +1111,11 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u
         {
             if (fill)
             {
-                MEM_FILL((colour << 16) | colour, dst + runStart * 32, (row - runStart) * 32);
+                MEM_FILL((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
             }
             else
             {
-                obj->blend(dst + runStart * 32, src + runStart * 32, colour, (row - runStart) * 16, level);
+                obj->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
             }
             inRun = FALSE;
             runStart = row + 1;
@@ -1149,11 +1136,11 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u
     {
         if (fill)
         {
-            MEM_FILL((colour << 16) | colour, dst + runStart * 32, (row - runStart) * 32);
+            MEM_FILL((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
         }
         else
         {
-            obj->blend(dst + runStart * 32, src + runStart * 32, colour, (row - runStart) * 16, level);
+            obj->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
         }
     }
     if ((obj->extraSrc != NULL) && (obj->extraDst != NULL))
@@ -1194,9 +1181,7 @@ void display_run_update(struct PaletteFader *obj, u32 fade)
  * the display's menu. */
 void display_save_frame_count(struct PaletteFader *obj)
 {
-    u16 running = obj->fadeFrames;
-
-    obj->savedFrames = running;
+    obj->savedFrames = obj->fadeFrames;
     obj->fadeFrames = 0;
 }
 
@@ -1277,7 +1262,7 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     obj->sprite->y = 120;
     CpuFastCopy(gScreenBgTilesBlock0, (void *)0x06000000, 0x780);
     CpuFastCopy(gScreenBgTilesBlock1, (void *)0x06001000, 0x580);
-    CpuCopy32(gScreenBgPalette, gBgPaletteShadow, 0x20);
+    CpuCopy32(gScreenBgPalette, BG_PALETTE(0), 0x20);
     gSys.bgPalDirty = 0xFF;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;

@@ -967,7 +967,7 @@ void figure_status_enter(struct TaskNode *owner)
             bro->body.sprite->oam.bits.flipX = 0;
         }
     }
-    MEM_COPY(map_table_palette(0xF), gObjPalette14Shadow, 0x20);
+    MEM_COPY(map_table_palette(0xF), OBJ_PALETTE(14), 0x20);
     // The palette shadow changed.
     gSys.objPalDirty |= 0x4000;
     create_status_objects();
@@ -1169,7 +1169,6 @@ void hero_select_target(void)
     struct ActorPart *hero;
     struct ActorPart *target;
     struct ActorPart *fig;
-    struct Sys *sys;
     s32 i;
     u32 animRow;
     u8 *flags110;
@@ -1182,7 +1181,6 @@ void hero_select_target(void)
     {
         target = NULL;
         i = 0;
-        sys = &gSys;
         for (; i < 8; i++)
         {
             fig = gWorld->slots[i];
@@ -1202,7 +1200,7 @@ void hero_select_target(void)
         }
         gWorld->target = &target->body;
         hero->body.owner = &target->body;
-        show_slot4_text_centered((void *)(*(*(u32 ***)target->template)[sys->lang]));
+        show_slot4_text_centered((void *)(*(*(u32 ***)target->template)[gSys.lang]));
         status_anim_start();
         set_status_entry(1, NULL, 0);
         clear_world_effect();

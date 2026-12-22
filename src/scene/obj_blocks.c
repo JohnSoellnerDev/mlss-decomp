@@ -37,7 +37,6 @@ extern u8 *gPartCounts[];
 void sprite_update_cd0(struct Sprite *obj)
 {
     s32 result;
-    struct Sys *sys;
 
     if (obj->flags.bits.refresh)
     {
@@ -51,8 +50,7 @@ void sprite_update_cd0(struct Sprite *obj)
                 obj->flags13.bits.palReady = 0;
             else
             {
-                sys = &gSys;
-                obj->flags13.bits.palReady = (sys->oamSwap + 1);
+                obj->flags13.bits.palReady = (gSys.oamSwap + 1);
             }
         }
     }
@@ -149,9 +147,7 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         src = dataTbl + ((u32 *)dataTbl)[dataIndex];
         palette = gPartCounts[bank2][index2];
         {
-            struct Sys *sys = &gSys;
-
-            if (sys->gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
+            if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
                 part = gPartListsB[bank2][index2];
             else
                 part = gPartListsA[bank2][index2];
@@ -303,9 +299,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     dataSrc = dataTbl + ((u32 *)dataTbl)[dataIndex];
     palette = gPartCounts[bank2][index2];
     {
-        struct Sys *sys = &gSys;
-
-        if (sys->gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
+        if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
             partList = gPartListsB[bank2][index2];
         else
             partList = gPartListsA[bank2][index2];
@@ -524,17 +518,15 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     slots = (u16 *)0x0203FFC4;
     for (i = first; i < 16; i++)
     {
-        u16 *entry = &slots[i];
-
-        if (*entry != OBJ_SLOT_FREE)
+        if (slots[i] != OBJ_SLOT_FREE)
         {
             if (slot == -1)
             {
                 if (shared == 0)
                 {
-                    u16 busy = *entry & 0x8000;
-                    u32 kind = OBJ_SLOT_KIND(*entry);
-                    u32 id = OBJ_SLOT_ID(*entry);
+                    u16 busy = slots[i] & 0x8000;
+                    u32 kind = OBJ_SLOT_KIND(slots[i]);
+                    u32 id = OBJ_SLOT_ID(slots[i]);
 
                     if (bank == kind && index == id && busy == 0)
                         found |= 1 << i;
@@ -550,9 +542,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     {
         count = gPartCounts[bank][index];
         {
-            struct Sys *sys = &gSys;
-
-            if (sys->gbPlayer == 1 && gPartListsA[bank] != NULL &&
+            if (gSys.gbPlayer == 1 && gPartListsA[bank] != NULL &&
                 !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
                 src = (u8 *)gPartListsB[bank][index];
             else
@@ -574,7 +564,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
             slots[slot] = key;
             if (noCopy == 0)
             {
-                CpuCopy16(src + n * 0x20, (u8 *)OBJ_PLTT_BUF + slot * 32, 0x20);
+                CpuCopy16(src + n * 0x20, OBJ_PALETTE(slot), 0x20);
                 gSys.objPalDirty |= 1 << slot;
             }
             slot++;

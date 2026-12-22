@@ -177,17 +177,14 @@ extern const u8 gHeapTagTransitionBasic[];
 // layers for a mode-2 or mode-0 transition, and allocates the transition's sprite object.
 s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
 {
-    struct Sys *sys;
     struct TransObj *heroA;
     struct TransObj *heroB;
     struct Vec2 ref;
     struct Vec2 pos;
-    struct Vec2 *rel;
     u16 mode;
 
     scene_build_state(scene);
-    sys = &gSys;
-    sys->palMask = -1;
+    gSys.palMask = -1;
     heroA = scene->heroA;
     heroA->pos.y = heroA->u.hero.floorY = view_coord(&scene->tileBufs[0], heroA->pos.x) << 8;
     heroA->state = 9;
@@ -198,9 +195,8 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
     ref.y = scene->heroB->pos.y;
     VEC2_COPY(&pos, &scene->heroA->pos);
     pos.x -= scene->scroll.x;
-    rel = &pos;
-    rel->y -= scene->scroll.y;
-    obj_set_iris(scene->light, &ref, rel, 0x32);
+    pos.y -= scene->scroll.y;
+    obj_set_iris(scene->light, &ref, &pos, 0x32);
     obj_set_value_steps(scene->light, 0xFE01);
     obj_set_flag_01(scene->light);
     set_slot_target(0, 0x16, -1);
@@ -355,7 +351,6 @@ struct TileRing;
 s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameState *game)
 {
     s32 status;
-    vu16 *reg; /* DISPCNT shadow, then the blend shadows (one variable, as in transition_step_d) */
 
     switch (step->base.state)
     {
@@ -417,8 +412,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
     case 1:
         obj_free_tile_bufs(&game->tileBufs[2]);
-        reg = &REG_BUF_DISPCNT;
-        *reg &= ~DISPCNT_BG0_ON;
+        REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
         game->flags &= 0xFFFF & ~GAME_FLAG_BG0;
         step->base.state++;
         break;
@@ -503,13 +497,11 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         }
         else
         {
-            reg = &REG_BUF_BLDCNT;
-            *reg = 0xDF;
-            REG_BLDCNT = *reg;
-            reg += 2;
-            *reg = 0x1F;
-            REG_BLDY = *reg;
-            *(u16 *)gBgPaletteShadow = 0;
+            REG_BUF_BLDCNT = 0xDF;
+            REG_BLDCNT = REG_BUF_BLDCNT;
+            REG_BUF_BLDY = 0x1F;
+            REG_BLDY = REG_BUF_BLDY;
+            BG_PALETTE(0)[0] = 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
@@ -716,7 +708,6 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
     case 0x1A:
     {
         struct Vec2 pos;
-        struct Vec2 *rel;
         struct Vec2 *ofs;
         s32 dx;
         s32 dy;
@@ -725,10 +716,9 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         VEC2_COPY(&pos, &game->heroA->pos);
         pos.x += obj_ofs_addr(game->light)->x;
         ofs = obj_ofs_addr(game->light);
-        rel = &pos;
-        rel->y += ofs->y;
+        pos.y += ofs->y;
         dx = game->heroB->pos.x - pos.x;
-        dy = game->heroB->pos.y - rel->y;
+        dy = game->heroB->pos.y - pos.y;
         if (SQRT(dx * dx + dy * dy) > 0xFFF)
             break;
         game->flags &= 0xFFFF & ~GAME_FLAG_LIGHT_KEYS;
@@ -1277,8 +1267,6 @@ static inline void trans_sync_cam(struct TransObj *o, struct GameState *game)
  * the scene, starting the next one unless it was the last. Returns 0 once the last has ended. */
 u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scene)
 {
-    vu16 *reg;
-
     switch (step->base.state)
     {
     case 0:
@@ -1319,10 +1307,8 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         OBJ_CALL(step->signB, update, &scene->tileBufs[0], scene->gravity, &scene->scroll, TRANS_MSG_FRAME);
         if (--step->timer > 0)
             goto move;
-        reg = &REG_BUF_BLDCNT;
-        *reg = BLDCNT_DARKEN_ALL;
-        reg += 2;
-        *reg = BLDY_BLACK;
+        REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
+        REG_BUF_BLDY = BLDY_BLACK;
         step->fade = 0;
         gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
@@ -1347,9 +1333,8 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BLDCNT = REG_BUF_BLDCNT;
         REG_BUF_BLDY = BLDY_BLACK;
-        reg = &REG_BLDY;
-        *reg = REG_BUF_BLDY;
-        *(u16 *)gBgPaletteShadow = 0;
+        REG_BLDY = REG_BUF_BLDY;
+        BG_PALETTE(0)[0] = 0;
         scene_release_objects(scene);
         slot_reset(0);
         if (++scene->level > 5)
@@ -1397,15 +1382,12 @@ move:
  * frames, restores (or clears) the blend shadows and ends. Returns 0 once it has ended. */
 u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
 {
-    vu16 *reg;
-    vu16 *shadow;
     u32 done;
 
     switch (step->base.state)
     {
     case 0:
-        shadow = &scene->flags;
-        scene->flags = *shadow & 0xFFF6;
+        scene->flags = scene->flags & 0xFFF6;
         trans_reset_char(scene->heroA);
         trans_reset_char(scene->heroB);
         step->timer = 45;
@@ -1446,10 +1428,8 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             done = effect_step_b(scene->endEffect);
         if (done == 0)
             goto move;
-        reg = &REG_BUF_BLDCNT;
-        *reg = BLDCNT_DARKEN_ALL;
-        reg += 2;
-        *reg = BLDY_BLACK;
+        REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
+        REG_BUF_BLDY = BLDY_BLACK;
         step->irisRadius = 0;
         gIrisHblankBuf->barLines = 0;
         /* swap in the iris window's HBlank handler with interrupts off */
@@ -1485,15 +1465,11 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         else
         {
             /* black screen: set the shadows and copy them to BLDCNT/BLDY */
-            shadow = &REG_BUF_BLDCNT;
-            *shadow = BLDCNT_DARKEN_ALL;
-            reg = &REG_BLDCNT;
-            *reg = *shadow;
-            shadow += 2;
-            *shadow = BLDY_BLACK;
-            reg += 2;
-            *reg = *shadow;
-            *(u16 *)gBgPaletteShadow = 0;
+            REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
+            REG_BLDCNT = REG_BUF_BLDCNT;
+            REG_BUF_BLDY = BLDY_BLACK;
+            REG_BLDY = REG_BUF_BLDY;
+            BG_PALETTE(0)[0] = 0;
         }
         if (step->banner != NULL)
             obj_release_child_free_b(step->banner, 3);
@@ -1613,7 +1589,7 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
             REG_BLDCNT = REG_BUF_BLDCNT;
             REG_BUF_BLDY = BLDY_BLACK;
             REG_BLDY = REG_BUF_BLDY;
-            *(u16 *)gBgPaletteShadow = 0;
+            BG_PALETTE(0)[0] = 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
@@ -1659,7 +1635,6 @@ void transition_states_obj_destroy(struct TransGameOverStep *step, u32 flags)
 /* Makes the game-over step and its banner: effectD in game modes up to 5, effectA above. */
 struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
 {
-    s32 mode;
     struct DropBanner *buf;
 
     step->base.state = 0;
@@ -1668,8 +1643,7 @@ struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
     step->timer = 0;
     step->effectA = NULL;
     step->effectD = NULL;
-    mode = gGameMode.level;
-    if (mode <= 5)
+    if (gGameMode.level <= 5)
     {
         buf = heap_alloc2(0x34, 1, gHeapTagObjInitBuf, 0);
         step->effectD = effect_init_sprites_b(buf);
@@ -1687,13 +1661,9 @@ struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
 void obj_update_scroll(struct TransTutorialStep *step, u8 *text)
 {
     struct TransObj *focus = step->focus;
-    struct GameState *game = gGamePtr;
-    s32 *scrollX = &game->scroll.x;
-    s32 focusX = focus->pos.x;
-    s32 x = (focusX - *scrollX) >> 8;
-    void *window = game->window;
+    s32 x = (focus->pos.x - gGamePtr->scroll.x) >> 8;
 
-    win_draw_text(window, text, x, 0x50, 1);
+    win_draw_text(gGamePtr->window, text, x, 0x50, 1);
 }
 
 /* Returns 1 once the transition object's animation has finished (obj_flush_anim gives a nonzero
@@ -2264,9 +2234,7 @@ struct TransObj *set_class_e140_ex(struct TransObj *obj, const struct TransSpawn
  * px further right. */
 s32 obj_scroll_recycle(struct TransObj *obj, u32 unused1, u32 unused2, struct Vec2 *scroll)
 {
-    s32 speed = obj->u.cloud.drift;
-
-    obj->pos.x -= speed;
+    obj->pos.x -= obj->u.cloud.drift;
     if (obj->pos.x - scroll->x < -0x2000)
     {
         obj->pos.x += ((mt19937_next() & 0x1FF) + 0x200) << 8;
@@ -2497,14 +2465,12 @@ void obj_update_sub_pos_e280(struct TransObj *obj, struct Vec2 *cam)
 void obj_create_sprite_c0(struct TransObj *obj)
 {
     struct Sprite *sprite;
-    u16 value;
 
     obj_create_sprite(obj, 0);
     sprite = obj_get_sprite(obj);
-    value = 0xC0;
-    sprite->scaleX = value;
+    sprite->scaleX = 0xC0;
     sprite = obj_get_sprite(obj);
-    sprite->scaleY = value;
+    sprite->scaleY = 0xC0;
 }
 
 /* Resets a scene object to the gClassE280 class: drops its sub-sprite (if it has one), then runs the
@@ -2523,8 +2489,6 @@ void obj_reset_e280(struct TransObj *obj, u32 flags)
 /* Makes the dropper on hero B's ground (class E280): its sprite and a hidden dust sprite (record 0x1B). */
 struct TransObj *obj_create_e280(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    struct Sprite *sub;
-
     obj_init_from_record(obj, spawn);
     obj->klass = &gClassE280;
     obj->u.drop.param = kind;
@@ -2536,8 +2500,7 @@ struct TransObj *obj_create_e280(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    sub = obj->u.drop.dust;
-    sub->flags.bits.refresh = 1;
+    obj->u.drop.dust->flags.bits.refresh = 1;
     return obj;
 }
 
@@ -2586,8 +2549,6 @@ void obj_reset_e2c0(struct TransObj *obj, u32 flags)
    animation 0x1B, and sets bit 0x20 in the sprite's flags. */
 struct TransObj *obj_create_e2c0(struct TransObj *obj, const struct TransSpawn *spawn, u16 kind)
 {
-    struct Sprite *sprite;
-
     obj_init_from_record(obj, spawn);
     obj->klass = &gClassE2c0;
     obj->u.drop.param = kind;
@@ -2600,8 +2561,7 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, const struct TransSpawn *
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->u.drop.dust, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->u.drop.dust);
-    sprite = obj->u.drop.dust;
-    sprite->flags.bits.refresh = 1;
+    obj->u.drop.dust->flags.bits.refresh = 1;
     return obj;
 }
 

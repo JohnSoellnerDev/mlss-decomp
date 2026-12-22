@@ -14,7 +14,6 @@ void sprite_list_draw(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleVel;
     u32 *data;
@@ -25,8 +24,7 @@ void sprite_list_draw(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -52,7 +50,6 @@ void sprite_list_draw_copy(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleVel;
     u32 *data;
@@ -63,8 +60,7 @@ void sprite_list_draw_copy(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -91,7 +87,6 @@ void obj_zoom_grow2_3494(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleVel;
     u32 *data;
@@ -102,8 +97,7 @@ void obj_zoom_grow2_3494(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -128,7 +122,6 @@ void obj_zoom_grow2_3678(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
@@ -139,8 +132,7 @@ void obj_zoom_grow2_3678(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 2; i++)
     {
@@ -285,7 +277,6 @@ void obj_zoom_grow2_3d00(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
@@ -296,8 +287,7 @@ void obj_zoom_grow2_3d00(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -323,15 +313,13 @@ void obj_point_fixed_3ed8(struct PointModel *obj)
     struct OamNode *oam;
     u32 *data;
     u32 first;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
     first = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -352,15 +340,13 @@ void obj_point_fixed_3fd8(struct PointModel *obj)
     struct OamNode *oam;
     u32 *data;
     u32 header;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
     header = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -381,15 +367,13 @@ void obj_point_fixed_40d8(struct PointModel *obj)
     struct OamNode *oam;
     u32 *data;
     u32 header;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
     header = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -410,15 +394,13 @@ void obj_point_fixed_41d8(struct PointModel *obj)
     struct OamNode *oam;
     u32 *data;
     u32 header;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
     header = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -437,7 +419,6 @@ void obj_zoom_tilt5_42d8(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
@@ -448,8 +429,7 @@ void obj_zoom_tilt5_42d8(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 5; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -834,14 +814,12 @@ void obj_point_fixed_53c4(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -954,7 +932,6 @@ void obj_zoom_tilt6_58c0(struct PointModel *obj)
     s32 scale;
     s32 scaleVel;
     s32 angle;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -964,8 +941,7 @@ void obj_zoom_tilt6_58c0(struct PointModel *obj)
     scale = *data++;
     scaleVel = *data++;
     angle = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 6; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

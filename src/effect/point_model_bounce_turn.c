@@ -170,7 +170,6 @@ void spin_scroll_9a7c(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     u32 *data;
     s32 height;
     s32 angle;
@@ -181,8 +180,7 @@ void spin_scroll_9a7c(struct PointModel *obj)
     data = obj->data;
     height = *data++;
     angle = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 4; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -216,7 +214,6 @@ void spin_scroll_9c94(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     u32 *data;
     s32 height;
     s32 angle;
@@ -227,8 +224,7 @@ void spin_scroll_9c94(struct PointModel *obj)
     data = obj->data;
     height = *data++;
     angle = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 4; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -262,7 +258,6 @@ void spin_offset_9ea4(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     u32 *data;
     s32 offX;
     s32 offY;
@@ -275,8 +270,7 @@ void spin_offset_9ea4(struct PointModel *obj)
     offX = *data++;
     offY = *data++;
     angle = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 4; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -314,7 +308,6 @@ void spin_offset_a0cc(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     u32 *data;
     s32 offX;
     s32 offY;
@@ -327,8 +320,7 @@ void spin_offset_a0cc(struct PointModel *obj)
     offX = *data++;
     offY = *data++;
     angle = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 4; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

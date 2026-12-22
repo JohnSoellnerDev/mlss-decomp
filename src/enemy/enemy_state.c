@@ -229,11 +229,7 @@ void obj_begin_glide(struct Room *ctx, struct FieldObj *obj, EnemyFn *handlers)
 {
     struct Sprite *sprite;
     u32 bit6;
-    s32 clearBit0Mask;
-    s32 clearBit1Mask;
 
-    clearBit0Mask = -2;
-    clearBit1Mask = -3;
     sprite = obj->sprite;
     bit6 = sprite->oam.bits.flipX;
     obj_set_state(obj, 1);
@@ -477,7 +473,6 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     u32 pick;
     struct Sprite *sprite;
     u16 palette;
-    u16 zero;
 
     moveBack = &obj->ai;
     wander = &obj->ai.params.wander;
@@ -536,13 +531,12 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     side = pick;
     palette = wander->animSpeed[side];
     obj->animSpeed = palette;
-    zero = 0;
     sprite->animSpeed = palette;
     obj->moveSpeed = wander->speed[side];
     moveBack->index = side;
     moveBack->vecX = x;
     moveBack->vecY = y;
-    moveBack->floorHeight = zero;
+    moveBack->floorHeight = 0;
 }
 
 /* Picks one of the enemy's four moves at random (speed, palette, start point), then steps the route
@@ -694,7 +688,6 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     u32 r;
     struct Sprite *sprite;
     u16 palette;
-    u16 zero;
 
     ai = &obj->ai;
     wander = &obj->ai.params.wander;
@@ -754,13 +747,12 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     dir = r;
     palette = wander->animSpeed[dir];
     obj->animSpeed = palette;
-    zero = 0;
     sprite->animSpeed = palette;
     obj->moveSpeed = wander->speed[dir];
     ai->index = dir;
     ai->vecX = x;
     ai->vecY = y;
-    ai->floorHeight = zero;
+    ai->floorHeight = 0;
 }
 
 /* Puts obj's move-back point on a random spot of a circle around center. The angle is

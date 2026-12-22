@@ -633,8 +633,8 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
     palette += entry;
-    MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture]),
-             gObjPaletteShadow + (palette << 5), 0x20);
+    MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture]), OBJ_PALETTE(palette),
+             0x20);
     gSys.objPalDirty |= 1 << palette;
 }
 
@@ -770,7 +770,7 @@ void drop_to_focus_b(struct Actor *body)
  * Task started by begin_tile_update. While the owner has its trail object (owner->child),
  * redraws the background under the trail object and under each of its trail nodes as
  * sprites (place_layer_tile, two tiles each from tile 0x200). Once the trail is gone, it
- * restores OBJ palette 15 (gObjPalette15Shadow, saved in gWorkBuf->savedPalettes + 15 * 0x20) and the palette
+ * restores OBJ palette 15 (saved in gWorkBuf->savedPalettes[15]) and the palette
  * owners begin_tile_update changed, frees the palettes place_layer_tile borrowed, and ends.
  */
 void update_layer_tiles(struct LayerTileTask *task)
@@ -795,7 +795,7 @@ void update_layer_tiles(struct LayerTileTask *task)
     }
     else
     {
-        MEM_COPY(gWorkBuf->savedPalettes + 15 * 0x20, gObjPalette15Shadow, 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -921,12 +921,12 @@ void trail_follow_partner(struct Actor *body)
     }
 }
 
-/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes + 15 * 0x20, saves the
+/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves the
  * model context's palette-owner mask (unk2A) in part and sets every owner bit, starts update_layer_tiles
  * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct Actor *body)
 {
-    MEM_COPY(gObjPalette15Shadow, gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
+    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(update_layer_tiles, body);

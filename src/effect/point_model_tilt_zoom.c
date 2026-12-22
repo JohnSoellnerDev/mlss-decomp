@@ -47,7 +47,6 @@ void obj_tilt_zoom2_bcd4(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
@@ -58,8 +57,7 @@ void obj_tilt_zoom2_bcd4(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -86,7 +84,6 @@ void obj_tilt_zoom2_bea8(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
@@ -97,8 +94,7 @@ void obj_tilt_zoom2_bea8(struct PointModel *obj)
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

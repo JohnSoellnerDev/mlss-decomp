@@ -304,8 +304,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     }
 
     {
-        struct FieldObj *active = obj->entries[obj->leader];
-        OBJ_CALL(active, createSprite, obj->idTable, obj->resList, obj->fader);
+        OBJ_CALL(obj->entries[obj->leader], createSprite, obj->idTable, obj->resList, obj->fader);
     }
     {
         u32 other = obj->leader;
@@ -320,8 +319,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     }
     for (i = 2; i < obj->entryCount; i++)
     {
-        struct FieldObj *entry = obj->entries[i];
-        OBJ_CALL(entry, createSprite, obj->idTable, obj->resList, obj->fader);
+        OBJ_CALL(obj->entries[i], createSprite, obj->idTable, obj->resList, obj->fader);
     }
     for (i = 0; i < 8; i++)
         attached_sprite_obj_setup_sprite(obj->shots[i]);

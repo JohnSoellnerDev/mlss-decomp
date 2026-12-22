@@ -3001,7 +3001,6 @@ void draw_panel_values(struct TaskNode *obj)
     u16 *oam;
     u16 bits;
     u32 timer;
-    s16 *bpMax;
 
     if (fig->id == PART_ID_MARIO)
         pal = 11;
@@ -3012,15 +3011,11 @@ void draw_panel_values(struct TaskNode *obj)
     if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
         return;
     {
-        s16 *cur = &fig->shownHp;
-        s16 *max = &fig->hp;
-
-        if (*cur != *max)
-            battle_display_draw_number(to_bcd(*cur), to_bcd(*max), x + 0x14, y - 6, obj->timer);
+        if (fig->shownHp != fig->hp)
+            battle_display_draw_number(to_bcd(fig->shownHp), to_bcd(fig->hp), x + 0x14, y - 6, obj->timer);
         else
-            draw_digits_49(to_bcd(*max), x + 0x14, y - 6);
+            draw_digits_49(to_bcd(fig->hp), x + 0x14, y - 6);
     }
-    bpMax = &fig->bp;
     if (fig->shownBp != fig->bp)
     {
         u32 hi;
@@ -3028,7 +3023,7 @@ void draw_panel_values(struct TaskNode *obj)
 
         numX = x + 0x28;
         hi = to_bcd(fig->shownBp);
-        lo = to_bcd(*bpMax);
+        lo = to_bcd(fig->bp);
         if (fig->bp < 100)
         {
             nx = numX;
@@ -3046,7 +3041,7 @@ void draw_panel_values(struct TaskNode *obj)
         u32 bcd;
 
         numX = x + 0x28;
-        bcd = to_bcd(*bpMax);
+        bcd = to_bcd(fig->bp);
         if (fig->bp < 100)
         {
             nx = numX;

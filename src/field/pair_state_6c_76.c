@@ -415,7 +415,6 @@ void pair_state_6c_76_step(struct Room *obj)
                 a->moveSpeed += ((s16)obj->subB->action == 0x6F ? 0x100 : -0x100) >> (obj->underwater);
                 {
                     struct FieldObj **slotB = &obj->subB;
-                    struct FieldObj **slotA2;
 
                     struct FieldObj *a3;
 
@@ -423,14 +422,13 @@ void pair_state_6c_76_step(struct Room *obj)
                         struct FieldObj *b = *slotB;
                         struct FieldObj *a2;
 
-                        slotA2 = &obj->subA;
-                        a2 = *slotA2;
+                        a2 = obj->subA;
                         b->moveSpeed = a2->moveSpeed;
                         a2->walkSpeed = a2->moveSpeed;
                         b->walkSpeed = a2->moveSpeed;
                     }
 
-                    a3 = *slotA2;
+                    a3 = obj->subA;
                     if (a3->moveSpeed <= 0)
                     {
                         struct FieldObj *b2 = *slotB;
@@ -660,14 +658,12 @@ void pair_state_6c_76_step(struct Room *obj)
              ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
             obj_flags_2b5_07_set(*slotB) == 0)
         {
-            struct FieldObj **slotB2 = &obj->subB;
-
-            if (obj_flags_2b5_07_set(*slotB2) == 1)
+            if (obj_flags_2b5_07_set(obj->subB) == 1)
             {
                 obj->subB->posX &= ~0xFF;
                 obj->subB->posY &= ~0xFF;
             }
-            obj_finish_move_step(*slotB2);
+            obj_finish_move_step(obj->subB);
             mode = 3;
         }
         else

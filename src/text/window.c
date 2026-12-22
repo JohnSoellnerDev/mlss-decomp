@@ -72,13 +72,11 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
     struct Task *block;
     struct PaletteFader *fader;
     struct FieldMap *map;
-    struct Sys *sys;
 
     task_insert(&window->task, kind, tag);
     window->task.vtable = gWindowStateClass;
     REG_BUF_DISPCNT = 0; /* display control: everything off */
-    sys = &gSys;
-    sys->palMask = 0; /* no palettes to reload */
+    gSys.palMask = 0; /* no palettes to reload */
     window->id = id;
     window->mapLayout = 0x200;
     window->scrollX = 0;
@@ -123,10 +121,8 @@ void window_state_step(struct MapWindow *window)
 {
     struct Sprite **arrows;
     u16 *width;
-    u16 *height;
     s32 i;
     u32 dir;
-    struct Sys *sys;
     struct Pos16 *points;
 
     switch (window->task.state)
@@ -138,7 +134,6 @@ void window_state_step(struct MapWindow *window)
         }
         i = 0;
         width = &window->mapWidth;
-        height = &window->mapHeight;
         arrows = window->arrows;
         points = gWindowSpritePoints;
         for (; i < 4; i++)
@@ -152,7 +147,7 @@ void window_state_step(struct MapWindow *window)
         obj_load_record(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
         set_flags_2_3(window->block);
-        copy_track_limits(window->map, 2, width, height);
+        copy_track_limits(window->map, 2, width, &window->mapHeight);
         window->task.state = 1;
         break;
     case 1:
@@ -173,8 +168,7 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        sys = &gSys;
-        sys->palMask = -1; /* reload every palette */
+        gSys.palMask = -1; /* reload every palette */
         display_start_fade(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         REG_BUF_DISPCNT =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
@@ -583,7 +577,6 @@ void window_anim_step(struct WindowAnim *win)
     u32 width;
     u8 halfWidth;
     u8 halfHeight;
-    u8 oldStep;
 
     if (win->step == 0)
     {
@@ -601,7 +594,6 @@ void window_anim_step(struct WindowAnim *win)
 
     if (!win->closing)
     {
-        oldStep = win->step;
         if (win->step == 8)
         {
             gBgRequestPtr->win0On = 0;
@@ -609,7 +601,7 @@ void window_anim_step(struct WindowAnim *win)
         }
         else
         {
-            win->step = oldStep + 1;
+            win->step = win->step + 1;
         }
     }
     else
@@ -698,17 +690,17 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     }
     if (gSys.gbPlayer == 0)
     {
-        CpuFastCopy(gTextboxObjPaletteA, gObjPaletteShadow, 0x40);
-        CpuFastCopy(gPaletteRomA, gBgPaletteShadow, 0x1E0);
+        CpuFastCopy(gTextboxObjPaletteA, OBJ_PALETTE(0), 0x40);
+        CpuFastCopy(gPaletteRomA, BG_PALETTE(0), 0x1E0);
     }
     else
     {
-        CpuFastCopy(gTextboxObjPaletteB, gObjPaletteShadow, 0x40);
-        CpuFastCopy(gPaletteRomB, gBgPaletteShadow, 0x1E0);
+        CpuFastCopy(gTextboxObjPaletteB, OBJ_PALETTE(0), 0x40);
+        CpuFastCopy(gPaletteRomB, BG_PALETTE(0), 0x1E0);
     }
     if (mode == 1)
     {
-        *(u16 *)gBgPaletteShadow = 0x7FFF;
+        BG_PALETTE(0)[0] = 0x7FFF;
     }
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
@@ -1521,7 +1513,6 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     void *sprite;
     u16 *map;
     u8 *row8;
-    vu16 *p;
     s32 i;
     s32 channel;
     u32 lang;
@@ -1534,11 +1525,9 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     s32 x;
     task_insert(&screen->task, prio, tag);
     screen->task.vtable = gTaskDescrTextbox;
-    p = &REG_BUF_BLDCNT;
-    *p = 0xBF;
+    REG_BUF_BLDCNT = 0xBF;
     REG_BUF_BLDY = 0x10;
-    p -= 0x28;
-    *p = 0;
+    REG_BUF_DISPCNT = 0;
     frame_update();
     gSys.keys[0].interval = 2;
     gSys.oamSwap = 1;
@@ -1583,13 +1572,13 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     screen->cursor->y = 0x5A;
     if (gSys.gbPlayer == 0)
     {
-        CpuFastCopy(gPaletteRomA, gBgPaletteShadow, 0x1E0);
+        CpuFastCopy(gPaletteRomA, BG_PALETTE(0), 0x1E0);
     }
     else
     {
-        CpuFastCopy(gPaletteRomB, gBgPaletteShadow, 0x1E0);
+        CpuFastCopy(gPaletteRomB, BG_PALETTE(0), 0x1E0);
     }
-    *(u16 *)gBgPaletteShadow = 0x7FFF;
+    BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     screen->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
     text_printer_init(screen->printerCode, gDriverParams);
@@ -1640,12 +1629,9 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     heap_free_a(track);
     CpuFastCopy(screen->pageTiles, (void *)0x06004020, 0x3C00);
     CpuFastCopy(screen->pageMaps, (void *)0x06002000, 0x800);
-    p = &REG_BUF_BG0CNT;
-    *p = 0x406;
-    p++;
-    *p = 0x1C02;
-    p++;
-    *p = 0x1D01;
+    REG_BUF_BG0CNT = 0x406;
+    REG_BUF_BG1CNT = 0x1C02;
+    REG_BUF_BG2CNT = 0x1D01;
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_BG1HOFS = 0;
@@ -1653,11 +1639,9 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 0;
     textbox_place_rect(screen, gLangBoxSize[gSys.lang * 10], gLangBoxSize[(gSys.lang * 10) + 1]);
-    p = &REG_BUF_BLDCNT;
-    *p = 0xBF;
+    REG_BUF_BLDCNT = 0xBF;
     REG_BUF_BLDY = 0;
-    p -= 0x28;
-    *p = 0x3340;
+    REG_BUF_DISPCNT = 0x3340;
     return screen;
 }
 
@@ -1884,13 +1868,11 @@ void textbox_step(struct FormatScreen *screen)
 struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const u8 *tag)
 {
     void *tiles;
-    struct Sys *sys;
     u32 lang_idx;
     u8 *text_ptr;
     s32 margin;
     u16 box_w;
     u16 *tilemap;
-    vu16 *p;
     void *aligned_gfx;
     u16 tile_num;
     s32 x;
@@ -1898,12 +1880,9 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
 
     task_insert(&screen->task, kind & 0xFF, tag);
     screen->task.vtable = gTextboxTaskClass;
-    p = &REG_BUF_BLDCNT;
-    *p = 0xBF;
-    p += 2;
-    *p = 0x10;
-    p -= 0x2A;
-    *p = 0;
+    REG_BUF_BLDCNT = 0xBF;
+    REG_BUF_BLDY = 0x10;
+    REG_BUF_DISPCNT = 0;
     frame_update();
     screen->timer = 0xF0;
     screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
@@ -1914,15 +1893,14 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
         heap_free_a(tiles);
     if (gSys.gbPlayer == 0)
     {
-        CpuFastCopy(gPaletteRomA, gBgPaletteShadow, 0x1E0);
+        CpuFastCopy(gPaletteRomA, BG_PALETTE(0), 0x1E0);
     }
     else
     {
-        CpuFastCopy(gPaletteRomB, gBgPaletteShadow, 0x1E0);
+        CpuFastCopy(gPaletteRomB, BG_PALETTE(0), 0x1E0);
     }
-    *(u16 *)gBgPaletteShadow = 0x7FFF;
-    sys = &gSys;
-    sys->bgPalDirty = 0xFFFF;
+    BG_PALETTE(0)[0] = 0x7FFF;
+    gSys.bgPalDirty = 0xFFFF;
     screen->printerCode = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
     text_printer_init(screen->printerCode, gDriverParams);
     screen->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
@@ -1930,9 +1908,9 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & 0xFFFFFFE0);
     screen->map = heap_alloc(0x2000, 1, gTagBwsw, 1);
     CpuFastFill(0, (void *)0x06004000, 0x20);
-    lang_idx = sys->lang == LANG_NONE ? 0 : sys->lang;
+    lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
     text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
-    box_w = gLangBoxSizes[sys->lang * 2];
+    box_w = gLangBoxSizes[gSys.lang * 2];
     text_printer_setup(screen->printer, screen->tiles, box_w, 0, 0, 0, 1, 2, 5, 0);
     text_set_string(screen->printer, 0, 0x48, text_ptr + 2);
     do
@@ -1959,20 +1937,16 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     }
     CpuFastCopy(aligned_gfx, (void *)0x06004020, 0x4000);
     CpuFastCopy(screen->map, (void *)0x06002000, 0x800);
-    p = &REG_BUF_BG0CNT;
-    *p = 0x406;
-    p++;
-    *p = 0x1C02;
+    REG_BUF_BG0CNT = 0x406;
+    REG_BUF_BG1CNT = 0x1C02;
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_BG1HOFS = 0;
     REG_BUF_BG1VOFS = 0;
     textbox_place_style(screen);
-    p = &REG_BUF_BLDCNT;
-    *p = 0xBF;
+    REG_BUF_BLDCNT = 0xBF;
     REG_BUF_BLDY = 0;
-    p -= 0x28;
-    *p = 0x3340;
+    REG_BUF_DISPCNT = 0x3340;
     return screen;
 }
 
@@ -2079,13 +2053,11 @@ void textbox_place_rect(struct FormatScreen *screen, s32 width, s32 height)
     u32 left;
     u32 top;
     void *window;
-    void *data;
 
     left = 0xF - width / 2;
     top = 0xA - height / 2;
     window = &screen->window;
-    data = screen->windowMap;
-    window_place(window, data, left, top, (u8)width, (u8)height, 0xE000);
+    window_place(window, screen->windowMap, left, top, (u8)width, (u8)height, 0xE000);
     gBgRequestPtr->outObj = 1;
 }
 

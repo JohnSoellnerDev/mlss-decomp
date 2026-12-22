@@ -1022,8 +1022,7 @@ extern s8 gJitterRange1[];
    Clears hero A's flag bits above the repeat count, then goes on to hero_a_step_window_c491c. */
 void hero_a_place_on_partner_offset(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
     s32 height;
 
@@ -1279,8 +1278,7 @@ void hero_pair_place_and_finish_alt3(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->sprite->flags.bits.animDone)
     {
@@ -1553,8 +1551,7 @@ void hero_a_active_step_fx_anim(struct Actor *body)
  */
 void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -1855,8 +1852,7 @@ void hero_pair_b_advance_place_finish(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(body_b);
     if (body_b->flags.motion.done)
@@ -1903,8 +1899,7 @@ void hero_a_jitter_fx_b_step_start(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 frame;
     s32 jitterX;
     s32 jitterY;
@@ -2175,8 +2170,7 @@ void hero_a_active_step_fx_anim_alt(struct Actor *body)
  */
 void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -2194,8 +2188,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
  * hero_a_sprite_active_place_target_alt. */
 void hero_a_clear_partner_flag_anim(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
 
     partner->part->battleFlags.bits.staysUp = 0;
@@ -2214,8 +2207,7 @@ void hero_a_clear_partner_flag_anim(struct Actor *body)
    hero_b_visible_anim_b_rate_a_alt. hero_pair_pose_a_anim is the same step for hero A. */
 void hero_b_sprite_active_anim3_to_3bec(struct Actor *body)
 {
-    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -2230,8 +2222,7 @@ void hero_b_sprite_active_anim3_to_3bec(struct Actor *body)
 
 void hero_a_step_sprite_anim5_to_3754(struct Actor *body)
 {
-    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     step_motion(body_a);
     if (body_a->sprite->flags.bits.animDone)
@@ -2250,8 +2241,7 @@ void hero_a_step_sprite_anim5_to_3754(struct Actor *body)
  * hero_b_visible_anim_b_rate_a. */
 void hero_b_sprite_active_anim3_to_2f20(struct Actor *body)
 {
-    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -2266,8 +2256,7 @@ void hero_b_sprite_active_anim3_to_2f20(struct Actor *body)
 
 void hero_a_sprite_active_anim8_to_2520(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     /* Hero A's animation has finished. If A is still on the field, it starts
        action 8 of sprite 0x2034 and clears its sprite mode bits. Then this

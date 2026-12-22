@@ -247,7 +247,6 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -258,8 +257,7 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 3; i++)
     {
@@ -294,7 +292,6 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -305,8 +302,7 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 3; i++)
     {
@@ -342,7 +338,6 @@ void obj_spin_rise_model3_b(struct PointModel *obj)
     s32 zoomVel;
     s32 yaw;
     s32 lift;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -353,8 +348,7 @@ void obj_spin_rise_model3_b(struct PointModel *obj)
     zoomVel = *data++;
     yaw = *data++;
     lift = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 3; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -388,7 +382,6 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -399,8 +392,7 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 3; i++)
     {
@@ -435,7 +427,6 @@ void obj_spin_rise_model12(struct PointModel *obj)
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -446,8 +437,7 @@ void obj_spin_rise_model12(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 12; i++)
     {

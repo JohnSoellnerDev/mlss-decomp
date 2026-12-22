@@ -46,7 +46,6 @@ extern u32 gPoseTable[];
  * 0x15D, spawns effect 0x2C7D at the body and goes on to random_timers_init. */
 void spawn_two_children(struct Actor *body)
 {
-    BodyFunc childInit;
     struct Actor *child;
 
     if (body->sprite->flags.bits.animDone)
@@ -57,17 +56,16 @@ void spawn_two_children(struct Actor *body)
         child = obj_spawn_linked(body, 0x40C0, NULL);
         child->flags.bits.noShadow = 1;
         child->flags.bits.ownDepth = 1;
-        childInit = init_random_timer;
-        child->state = childInit;
-        childInit(child);
+        child->state = init_random_timer;
+        init_random_timer(child);
         child->link.heroNode = (struct Sprite *)gPoseTable[0];          /* hero 0's first pose record */
         child->vz = 0;
 
         child = obj_spawn_linked(body, 0x40C0, NULL);
         child->flags.bits.noShadow = 1;
         child->flags.bits.ownDepth = 1;
-        child->state = childInit;
-        childInit(child);
+        child->state = init_random_timer;
+        init_random_timer(child);
         child->link.heroNode = (struct Sprite *)gPoseTable[18];         /* hero 1's first pose record */
         child->vz = 1;
 
@@ -298,15 +296,14 @@ void fall_and_release(struct Actor *body)
    current target before moving on to update_pair_link. */
 void place_at_focus_y(struct Actor *body)
 {
-    struct World **pworld = &gWorld;
-    struct World *world = *pworld;
+    struct World *world = gWorld;
 
     if (body->owner->child == NULL)
     {
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
         sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
-        body->baseZ = body->posZ = (obj_last_y((*pworld)->battleMap) << 8) + body->part->homeY;
+        body->baseZ = body->posZ = (obj_last_y((gWorld)->battleMap) << 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
             place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
@@ -537,13 +534,11 @@ void choose_hero_target(struct Actor *body)
         if (target != NULL)
         {
             struct Actor *child;
-            BodyFunc firstState;
 
             body->owner = target;
             child = obj_spawn_linked(body, 0x40C2, target);
-            firstState = rise_stop;
-            child->state = firstState;
-            firstState(child);
+            child->state = rise_stop;
+            rise_stop(child);
         }
         body->state = wait_child_gone;
     }
@@ -989,7 +984,6 @@ void wander_step(struct Actor *body)
     struct Actor *shot;
     void (*launch)(struct Actor *body);
     s32 delay;
-    u16 rawFrames;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1030,10 +1024,9 @@ void wander_step(struct Actor *body)
             shot->state = launch;
             launch(shot);
         }
-        rawFrames = body->vz;
         if (body->vz != 0)
         {
-            body->vz = rawFrames - 1;
+            body->vz = body->vz - 1;
         }
         else if (body->vx != 0 && body->vy != 0)
         {

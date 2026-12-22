@@ -812,9 +812,7 @@ void free_ptr_pair(void **slot, u32 flags)
  * picked by bits 2-3 (the character base block) of the shadow BGxCNT that TextObj.bgCnt points at. Used by fill_tile_map_rect. */
 u32 slot_column(struct TextHolder *holder, u32 addr)
 {
-    u16 *block = holder->obj->bgCnt;
-
-    return ((addr - ((0xC & *block) << 12)) << 16) >> 21;
+    return ((addr - ((0xC & *holder->obj->bgCnt) << 12)) << 16) >> 21;
 }
 
 /* Applies a text sound mode to the sound at index `sound` of gTextModeTable (index 0 means none).
@@ -1514,16 +1512,14 @@ void free_var_block(void)
 void alloc_var_block(void)
 {
     void **dst = (void **)&gVarBitsDecodeFn;
-    u8 *routine;
     void *block;
     u32 size;
 
     size = (u32)tile_shift_copy;
-    routine = var_block_routine;
-    size -= (u32)routine;
+    size -= (u32)var_block_routine;
     block = heap_alloc_raw(0, size, gVarBlockTag);
     *dst = block;
-    CpuCopy16(routine, block, size);
+    CpuCopy16(var_block_routine, block, size);
 }
 
 /* Counts down game variable `id`, one of the u16 ones (0x1CD8-0x1D17); it stays at 0 once it's there.

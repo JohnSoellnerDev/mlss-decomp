@@ -71,5 +71,8 @@
 // The palettes, 16 of 16 colours each; copied to PLTT where gSys.bgPalDirty and objPalDirty are set.
 #define BG_PLTT_BUF (EWRAM_START + 0x080)
 #define OBJ_PLTT_BUF (EWRAM_START + 0x280)
+// Palette n of those copies, as an array of 16 colours; colour 0 of BG palette 0 is the backdrop.
+#define BG_PALETTE(n) ((u16 *)(BG_PLTT_BUF + (n) * 0x20))
+#define OBJ_PALETTE(n) ((u16 *)(OBJ_PLTT_BUF + (n) * 0x20))
 
 #endif // GUARD_GBA_GBA_H

@@ -231,10 +231,8 @@ void hero_a_step_wait_press(struct Actor *body)
    on in hero_a_step_end_82ec. */
 void hero_b_sprite_grow_a_place(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s32 arcHeight;
     s32 x;
@@ -384,10 +382,8 @@ void hero_a_step_end_82ec(struct Actor *body)
    data's target position in an arc 0x28 above its target height and starts action 4. */
 void hero_pair_finish_b_place_a_action(struct Actor *obj)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -420,8 +416,7 @@ void hero_pair_finish_b_place_a_action(struct Actor *obj)
    its target height, with action 3 (0x2030); this body goes on in hero_a_wait_reach_rate. */
 void hero_b_ready_a_place_anim(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 x;
@@ -790,10 +785,8 @@ void hero_a_timing_window_9804(struct Actor *body)
    and sends hero A home in an arc 0x28 above its target, then starts A's action 4. */
 void hero_pair_finish_b_place_a_action_copy(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -825,8 +818,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *body)
    facing along its span. Then waits in hero_b_progress_end. */
 void hero_b_move_to_partner_pose(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s32 x;
 

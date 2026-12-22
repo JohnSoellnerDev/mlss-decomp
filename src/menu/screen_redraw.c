@@ -488,8 +488,6 @@ static inline void win0v_follow_layer(struct PauseMenu *obj)
 void menu_transition_step(struct PauseMenu *obj)
 {
     u32 slide;
-    vu16 *win;
-    vu16 *ofs;
 
     switch (obj->page)
     {
@@ -500,13 +498,8 @@ void menu_transition_step(struct PauseMenu *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0x60;
-        {
-            vu16 *cnt = &REG_BUF_BG3CNT;
-
-            *cnt = ((obj->bgBase[0] >> 11) << 8) | 3;
-            cnt--;
-            *cnt = ((obj->bgBase[1] >> 11) << 8) | 2;
-        }
+        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
+        REG_BUF_BG2CNT = ((obj->bgBase[1] >> 11) << 8) | 2;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         obj->dispcnt = 0x1D40;
         obj->transActive = 0;
@@ -552,18 +545,12 @@ void menu_transition_step(struct PauseMenu *obj)
         {
         case 1:
             obj->page = PAUSE_PAGE_GEAR;
-            win = &REG_BUF_WIN0H;
-            *win = 0x849;
-            win += 2;
-            *win = 0x1051;
-            win--;
-            *win = 0x50;
-            win += 2;
-            *win = 0x59;
-            win++;
-            *win = 0xF19;
-            win++;
-            *win = 0x1F1F;
+            REG_BUF_WIN0H = 0x849;
+            REG_BUF_WIN0V = 0x1051;
+            REG_BUF_WIN1H = 0x50;
+            REG_BUF_WIN1V = 0x59;
+            REG_BUF_WININ = 0xF19;
+            REG_BUF_WINOUT = 0x1F1F;
             obj->dispcnt = 0x7F40;
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
@@ -588,18 +575,12 @@ void menu_transition_step(struct PauseMenu *obj)
         {
         case 1:
             obj->page = PAUSE_PAGE_STATUS;
-            win = &REG_BUF_WIN0H;
-            *win = 0x849;
-            win += 2;
-            *win = 0x1051;
-            win--;
-            *win = 0x50;
-            win += 2;
-            *win = 0x59;
-            win++;
-            *win = 0xF19;
-            win++;
-            *win = 0x1F1F;
+            REG_BUF_WIN0H = 0x849;
+            REG_BUF_WIN0V = 0x1051;
+            REG_BUF_WIN1H = 0x50;
+            REG_BUF_WIN1V = 0x59;
+            REG_BUF_WININ = 0xF19;
+            REG_BUF_WINOUT = 0x1F1F;
             obj->dispcnt = 0x7F40;
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
@@ -655,8 +636,6 @@ void menu_transition_step(struct PauseMenu *obj)
         break;
     case PAUSE_PAGE_MAP:
     {
-        vu16 *cnt;
-
         obj->layers[2].x = 0;
         obj->layers[2].pos = 0;
         obj->layers[1].x = 0;
@@ -664,10 +643,8 @@ void menu_transition_step(struct PauseMenu *obj)
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
         REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
-        cnt = &REG_BUF_BG2CNT;
-        *cnt = ((obj->layers[1].charBase >> 11) << 8) | 0xA;
-        cnt--;
-        *cnt = (((obj->layers[2].charBase >> 11) & 0x1F) << 8) | 0xA;
+        REG_BUF_BG2CNT = ((obj->layers[1].charBase >> 11) << 8) | 0xA;
+        REG_BUF_BG1CNT = (((obj->layers[2].charBase >> 11) & 0x1F) << 8) | 0xA;
         if (test_flag(gSaveData->roomFlags, NULL, 0x226))
         {
             REG_BUF_BG0CNT = (((obj->layers[3].charBase >> 11) & 0x1F) << 8) | 0xA;
@@ -684,25 +661,16 @@ void menu_transition_step(struct PauseMenu *obj)
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x226))
     {
-        ofs = &REG_BUF_BG0HOFS;
-        *ofs = (u8)obj->layers[3].x;
-        ofs++;
-        *ofs = (u8)obj->layers[3].pos;
+        REG_BUF_BG0HOFS = (u8)obj->layers[3].x;
+        REG_BUF_BG0VOFS = (u8)obj->layers[3].pos;
     }
-    ofs = &REG_BUF_BG1HOFS;
-    *ofs = (u8)obj->layers[2].x;
-    ofs++;
-    *ofs = (u8)obj->layers[2].pos;
-    ofs++;
-    *ofs = (u8)obj->layers[1].x;
-    ofs++;
-    *ofs = (u8)obj->layers[1].pos;
-    ofs++;
-    *ofs = (u8)obj->layers[0].x;
-    ofs++;
-    *ofs = (u8)obj->layers[0].pos;
-    ofs -= 15;
-    *ofs = obj->dispcnt;
+    REG_BUF_BG1HOFS = (u8)obj->layers[2].x;
+    REG_BUF_BG1VOFS = (u8)obj->layers[2].pos;
+    REG_BUF_BG2HOFS = (u8)obj->layers[1].x;
+    REG_BUF_BG2VOFS = (u8)obj->layers[1].pos;
+    REG_BUF_BG3HOFS = (u8)obj->layers[0].x;
+    REG_BUF_BG3VOFS = (u8)obj->layers[0].pos;
+    REG_BUF_DISPCNT = obj->dispcnt;
 }
 
 /* Row offset of the second status line: 0 when the flag is set, -6 otherwise. */

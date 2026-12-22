@@ -330,7 +330,6 @@ extern const struct SelEntry gSelTableA[];
 extern const struct LayoutPos gLayoutTable[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern const u8 gWindowRowIds[];
-extern u8 gBgPalette7Shadow[];
 
 /* Fills a menu tab's item list; the items tab (mode 0) accepts both item flags. */
 static inline u8 menu_items(u8 mode, u8 *out)
@@ -351,7 +350,6 @@ void window_obj_step(struct PauseMenu *obj)
     struct Room *room = (struct Room *)obj->task.parent;
     s32 size;
     u8 ids[16];
-    vu16 *io; /* walks the window shadow registers */
 
     switch (obj->task.state)
     {
@@ -718,29 +716,24 @@ void window_obj_step(struct PauseMenu *obj)
             obj->packed = rom_table_entry(0x13, &size);
         else
             obj->packed = rom_table_entry(0x14, &size);
-        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, size);
+        CpuCopy32(obj->packed, BG_PALETTE(0), size);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = 0xE0;
-        (&REG_BUF_BG1HOFS)[0] = obj->layers[2].x = 0;
-        (&REG_BUF_BG1HOFS)[1] = obj->layers[2].pos = 0;
-        (&REG_BUF_BG1HOFS)[2] = obj->layers[1].x = 0;
-        (&REG_BUF_BG1HOFS)[3] = obj->layers[1].pos = 0;
-        (&REG_BUF_BG1HOFS)[4] = obj->layers->x = 0;
-        (&REG_BUF_BG1HOFS)[5] = obj->layers->pos = 0x60;
+        REG_BUF_BG1HOFS = obj->layers[2].x = 0;
+        REG_BUF_BG1VOFS = obj->layers[2].pos = 0;
+        REG_BUF_BG2HOFS = obj->layers[1].x = 0;
+        REG_BUF_BG2VOFS = obj->layers[1].pos = 0;
+        REG_BUF_BG3HOFS = obj->layers->x = 0;
+        REG_BUF_BG3VOFS = obj->layers->pos = 0x60;
         REG_BUF_BG0CNT = (obj->bgBase[2] >> 11) << 8;
         REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
-        (&REG_BUF_BG3CNT)[-1] = ((obj->bgBase[1] >> 11) << 8) | 2;
+        REG_BUF_BG2CNT = ((obj->bgBase[1] >> 11) << 8) | 2;
         obj->dispcnt = 0x3D40;
-        io = &REG_BUF_WIN0H;
-        *io = 0xF0;
-        io += 2;
-        *io = 0x90A0;
-        io += 2;
-        *io = 0x3F;
-        io++;
-        *io = 0x1F00;
-        io += 3;
-        *io = 0x1E41;
+        REG_BUF_WIN0H = 0xF0;
+        REG_BUF_WIN0V = 0x90A0;
+        REG_BUF_WININ = 0x3F;
+        REG_BUF_WINOUT = 0x1F00;
+        REG_BUF_BLDCNT = 0x1E41;
         REG_BUF_BLDALPHA = (obj->blendHi << 8) | obj->blendLo;
         obj->task.state = 11;
         break;
@@ -752,7 +745,7 @@ void window_obj_step(struct PauseMenu *obj)
         {
             if (obj->mapPicture->phase != 0)
                 break;
-            CpuCopy32(obj->mapPicture->paletteBuf, gBgPalette7Shadow, 0xA0);
+            CpuCopy32(obj->mapPicture->paletteBuf, BG_PALETTE(7), 0xA0);
             gSys.bgPalDirty = 0xFFFF;
         }
         gUnpackTailRoutine = decompress_routine_tail;
@@ -779,10 +772,8 @@ void window_obj_step(struct PauseMenu *obj)
         {
             obj_release_slots(obj->pageTitle);
             obj->waveFlag = 0;
-            io = &REG_BUF_WININ;
-            *io = 0x1B;
-            io++;
-            *io = 0x1F;
+            REG_BUF_WININ = 0x1B;
+            REG_BUF_WINOUT = 0x1F;
             menu_transition_step(obj);
             obj->task.state = 16;
         }
@@ -825,7 +816,7 @@ void window_obj_step(struct PauseMenu *obj)
                 set_irq_callback(2, NULL);
                 DmaStop(0);
             }
-            *(u16 *)gBgPaletteShadow = 0;
+            BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->savedKeyMask;
             obj->keySettings->delay = obj->savedKeyDelay;

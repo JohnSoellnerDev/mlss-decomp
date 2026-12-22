@@ -122,7 +122,7 @@ void scene_obj_update(struct Room *obj)
     case ROOM_PLAY:
         if ((obj->restoresColour9) && !(u8)object_mode_check(obj))
         {
-            gBgPalette15Color9Shadow = obj->savedColour9;
+            BG_PALETTE(15)[9] = obj->savedColour9;
             obj->restoresColour9 = 0;
             gSys.bgPalDirty |= 0x8000;
         }
@@ -189,10 +189,8 @@ void scene_obj_update(struct Room *obj)
             obj->cameraTarget ^= 1;
         obj->leader ^= 1;
         {
-            struct FieldScriptState *state = gEffectState;
-
-            state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-            state->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
         }
         obj->subA = obj->entries[obj->leader];
         obj->subB = obj->entries[obj->leader ^ 1];

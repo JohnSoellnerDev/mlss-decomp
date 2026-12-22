@@ -158,7 +158,7 @@ struct Room
     struct Task task;
     struct RoomGfx *gfx;
     struct RoomBackup *backup;
-    u8 *blocks;
+    u16 *palettes; /* copy of the 16 BG and the 16 OBJ palettes */
     struct FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
     struct WaterShot *shots[8]; /* the water the bros spit out */
     u16 *idTable;

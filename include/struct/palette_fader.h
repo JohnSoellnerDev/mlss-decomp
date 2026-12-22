@@ -104,7 +104,7 @@ struct PaletteSlot
 struct PaletteFader
 {
     struct Task task;
-    void *palettes; /* 0x400 bytes: copy of both palette shadows (BG, then OBJ) */
+    u16 *palettes; /* copy of the 16 BG and the 16 OBJ palettes */
     void *routines; /* 0x258 bytes: RAM copy of the code at menu_obj_routine */
     u8 slotCount;
     u8 filler25[0x28 - 0x25];

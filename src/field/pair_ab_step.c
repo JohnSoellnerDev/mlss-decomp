@@ -547,12 +547,9 @@ void pair_ab_step_59_6a(struct Room *obj)
         }
         case 0x5B:
         {
-            struct FieldObj **slot;
-
-            slot = &obj->subB;
-            if ((overlaps_entry_lists(obj, *slot) == 0 &&
-                 ((*slot)->zOffset == 0 || (*slot)->standingOn != -1)) ||
-                obj_flags_2b5_07_set(*slot) == 0)
+            if ((overlaps_entry_lists(obj, obj->subB) == 0 &&
+                 ((obj->subB)->zOffset == 0 || (obj->subB)->standingOn != -1)) ||
+                obj_flags_2b5_07_set(obj->subB) == 0)
             {
                 struct FieldObj **slotA;
                 struct FieldObj **slotB;
@@ -594,9 +591,9 @@ void pair_ab_step_59_6a(struct Room *obj)
             }
             else
             {
-                advance_obj_motion(*slot, obj->entries);
-                obj_advance_motion(*slot);
-                update_linked_pos(*slot, obj->entries, 0, 0);
+                advance_obj_motion(obj->subB, obj->entries);
+                obj_advance_motion(obj->subB);
+                update_linked_pos(obj->subB, obj->entries, 0, 0);
             }
             break;
         }

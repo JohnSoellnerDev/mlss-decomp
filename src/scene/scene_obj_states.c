@@ -342,7 +342,6 @@ void obj_place_at_slot_offset(struct Actor *obj)
 void obj_wait_motion_then_flags(struct Actor *obj)
 {
     s32 *accum;
-    u16 angleStep;
 
     if (step_motion(obj) == 0)
     {
@@ -351,8 +350,7 @@ void obj_wait_motion_then_flags(struct Actor *obj)
         obj->handlers[2] = obj_link_or_cancel;
         obj->ground = 0;
         accum = &obj->dhStep;
-        angleStep = gAngleStepTable[obj->work.scene.index].step[0];
-        *accum = angleStep * (obj->work.scene.up * 2 - 1);
+        *accum = gAngleStepTable[obj->work.scene.index].step[0] * (obj->work.scene.up * 2 - 1);
         obj->dy = 0;
         obj->motionSpeed = 0;
         obj->timer = 0;
@@ -1897,14 +1895,11 @@ void obj_anim_slot_15_16(struct Actor *obj)
    then starts animation 0x17, sets the sprite mode to 1 and hands the object over to obj_spawn_child. */
 void obj_timer_countdown_anim17(struct Actor *obj)
 {
-    u16 timer;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        timer = obj->timer;
         if (obj->timer != 0)
         {
-            obj->timer = timer - 1;
+            obj->timer = obj->timer - 1;
         }
         else
         {

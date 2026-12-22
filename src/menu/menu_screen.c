@@ -58,128 +58,133 @@ extern struct MenuStrings *gLangTblD[];
 
 void menu_redraw_step(struct ShopMenu *menu)
 {
-    struct ShopMenu *m = menu;
-    struct Room *room = (struct Room *)m->task.parent;
+    struct Room *room = (struct Room *)menu->task.parent;
 
-    if (m->redraw == 1)
+    if (menu->redraw == 1)
     {
         struct MenuStrings *texts[4] = { gLangTblA[gSys.lang], gLangTblB[gSys.lang], gLangTblC[gSys.lang],
                                          gLangTblD[gSys.lang] };
 
-        if (m->redrawStep != 1)
+        if (menu->redrawStep != 1)
         {
-            MEM_FILL(0, m->textA, 0xA20);
-            if (m->buying == 0)
+            MEM_FILL(0, menu->textA, 0xA20);
+            if (menu->buying == 0)
             {
-                if ((m->pick & 0x7F) < m->itemCount)
-                    draw_text(m->textA, 0x1B, 0, 6,
-                              gItemTable[m->entries[m->pick & 0x7F]].names[gSys.lang][1], 1);
-                else if (m->itemCount <= (m->pick & 0x7F) && (m->pick & 0x7F) < m->itemCount + m->gearCount &&
-                         m->gearCount != 0)
-                    draw_text(m->textA, 0x1B, 0, 6, gRowTable[m->entries[m->pick & 0x7F]].names[gSys.lang][1],
-                              1);
-                else if (m->itemCount + m->gearCount <= (m->pick & 0x7F) && (m->pick & 0x7F) < m->count &&
-                         m->gearCCount != 0)
-                    draw_text(m->textA, 0x1B, 0, 6,
-                              gRowTableC[m->entries[m->pick & 0x7F]].names[gSys.lang][1], 1);
+                if ((menu->pick & 0x7F) < menu->itemCount)
+                    draw_text(menu->textA, 0x1B, 0, 6,
+                              gItemTable[menu->entries[menu->pick & 0x7F]].names[gSys.lang][1], 1);
+                else if (menu->itemCount <= (menu->pick & 0x7F) &&
+                         (menu->pick & 0x7F) < menu->itemCount + menu->gearCount && menu->gearCount != 0)
+                    draw_text(menu->textA, 0x1B, 0, 6,
+                              gRowTable[menu->entries[menu->pick & 0x7F]].names[gSys.lang][1], 1);
+                else if (menu->itemCount + menu->gearCount <= (menu->pick & 0x7F) &&
+                         (menu->pick & 0x7F) < menu->count && menu->gearCCount != 0)
+                    draw_text(menu->textA, 0x1B, 0, 6,
+                              gRowTableC[menu->entries[menu->pick & 0x7F]].names[gSys.lang][1], 1);
             }
-            else if (m->shop & 1)
+            else if (menu->shop & 1)
             {
-                if (m->gearList & 0x80)
+                if (menu->gearList & 0x80)
                 {
-                    if (m->gearList & 0x7F)
-                        draw_text(m->textA, 0x1B, 0, 6,
-                                  gRowTableC[m->entries[m->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
+                    if (menu->gearList & 0x7F)
+                        draw_text(menu->textA, 0x1B, 0, 6,
+                                  gRowTableC[menu->entries[menu->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
                     else
-                        draw_text(m->textA, 0x1B, 0, 6,
-                                  gRowTable[m->entries[m->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
+                        draw_text(menu->textA, 0x1B, 0, 6,
+                                  gRowTable[menu->entries[menu->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
                 }
             }
             else
             {
-                draw_text(m->textA, 0x1B, 0, 6,
-                          gItemTable[m->entries[m->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
+                draw_text(menu->textA, 0x1B, 0, 6,
+                          gItemTable[menu->entries[menu->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
             }
-            dma_copy_or_queue(m->textA, m->textA - TEXT_VRAM_BASE(m), 0xA20, 0x20, 0);
+            dma_copy_or_queue(menu->textA, menu->textA - TEXT_VRAM_BASE(menu), 0xA20, 0x20, 0);
         }
-        if (m->redrawStep != 2)
+        if (menu->redrawStep != 2)
         {
-            MEM_FILL(0, m->textB, 0x18C0);
-            if (m->buying == 0)
+            MEM_FILL(0, menu->textB, 0x18C0);
+            if (menu->buying == 0)
             {
                 s32 pos;
                 s32 i;
                 u8 *lang;
 
-                pos = (m->pick & 0x7F) - m->row;
+                pos = (menu->pick & 0x7F) - menu->row;
                 if (pos < 0)
-                    pos = m->count + (m->pick & 0x7F) - m->row;
-                for (i = 0, lang = &gSysLang; i < (m->count < 6 ? m->count : 6); i++)
+                    pos = menu->count + (menu->pick & 0x7F) - menu->row;
+                for (i = 0, lang = &gSysLang; i < (menu->count < 6 ? menu->count : 6); i++)
                 {
-                    u32 id = m->entries[pos] & 0x7F;
+                    u32 id = menu->entries[pos] & 0x7F;
                     u8 pal = 1;
 
-                    if (pos < m->itemCount)
-                        draw_text(m->textB, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[*lang][0], pal);
-                    else if (m->itemCount <= pos && pos < m->itemCount + m->gearCount && m->gearCount != 0)
-                        draw_text(m->textB, 0x12, 0x18, i * 11 + 0x10, gRowTable[id].names[*lang][0], pal);
-                    else if (m->itemCount + m->gearCount <= pos && pos < m->count && m->gearCCount != 0)
-                        draw_text(m->textB, 0x12, 0x18, i * 11 + 0x10, gRowTableC[id].names[*lang][0], pal);
-                    if (++pos >= m->count)
+                    if (pos < menu->itemCount)
+                        draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[*lang][0],
+                                  pal);
+                    else if (menu->itemCount <= pos && pos < menu->itemCount + menu->gearCount &&
+                             menu->gearCount != 0)
+                        draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gRowTable[id].names[*lang][0], pal);
+                    else if (menu->itemCount + menu->gearCount <= pos && pos < menu->count &&
+                             menu->gearCCount != 0)
+                        draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gRowTableC[id].names[*lang][0],
+                                  pal);
+                    if (++pos >= menu->count)
                         pos = 0;
                 }
             }
-            else if (m->shop & 1)
+            else if (menu->shop & 1)
             {
-                if (m->gearList & 0x80)
+                if (menu->gearList & 0x80)
                 {
                     s32 pos;
                     s32 i;
 
-                    pos = (m->pick & 0x7F) - m->row;
+                    pos = (menu->pick & 0x7F) - menu->row;
                     if (pos < 0)
-                        pos = m->count + (m->pick & 0x7F) - m->row;
-                    for (i = 0; i < (m->count < 6 ? m->count : 6); i++)
+                        pos = menu->count + (menu->pick & 0x7F) - menu->row;
+                    for (i = 0; i < (menu->count < 6 ? menu->count : 6); i++)
                     {
-                        u32 id = m->entries[pos] & 0x7F;
+                        u32 id = menu->entries[pos] & 0x7F;
                         u8 pal = 9;
                         u16 value;
 
-                        if (m->gearList & 0x7F)
+                        if (menu->gearList & 0x7F)
                         {
-                            value = m->prices[pos];
-                            if (((m->pick & 0x80) && pos != (m->pick & 0x7F)) || value > gParty->coins ||
-                                gParty->gearCCount[id] == 9)
+                            value = menu->prices[pos];
+                            if (((menu->pick & 0x80) && pos != (menu->pick & 0x7F)) ||
+                                value > gParty->coins || gParty->gearCCount[id] == 9)
                                 pal = 0xB;
-                            draw_text(m->textB, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys.lang][0], pal);
+                            draw_text(menu->textB, 0x12, 0x18, i * 11, gRowTableC[id].names[gSys.lang][0],
+                                      pal);
                         }
                         else
                         {
-                            value = m->prices[pos];
-                            if (((m->pick & 0x80) && pos != (m->pick & 0x7F)) || value > gParty->coins ||
-                                gParty->gearCount[id] == 9)
+                            value = menu->prices[pos];
+                            if (((menu->pick & 0x80) && pos != (menu->pick & 0x7F)) ||
+                                value > gParty->coins || gParty->gearCount[id] == 9)
                                 pal = 0xB;
-                            draw_text(m->textB, 0x12, 0x18, i * 11, gRowTable[id].names[gSys.lang][0], pal);
+                            draw_text(menu->textB, 0x12, 0x18, i * 11, gRowTable[id].names[gSys.lang][0],
+                                      pal);
                         }
-                        if (++pos >= m->count)
+                        if (++pos >= menu->count)
                             pos = 0;
                     }
                 }
                 else
                 {
-                    draw_text(m->textB, 0x12, 0x1C, 0x1F, texts[m->shop]->str[15], 9);
-                    draw_text(m->textB, 0x12, 0x1C, 0x37, texts[m->shop]->str[16], 9);
+                    draw_text(menu->textB, 0x12, 0x1C, 0x1F, texts[menu->shop]->str[15], 9);
+                    draw_text(menu->textB, 0x12, 0x1C, 0x37, texts[menu->shop]->str[16], 9);
                 }
-                if (m->gearList & 0x7F)
+                if (menu->gearList & 0x7F)
                 {
-                    if (gParty->bros[m->gearMap].gear[0] != 0xFF)
-                        draw_text(m->textB, 0x12, 0xD, 0x4D,
-                                  gRowTableC[gParty->bros[m->gearMap].gear[0]].names[gSys.lang][0], 5);
+                    if (gParty->bros[menu->gearMap].gear[0] != 0xFF)
+                        draw_text(menu->textB, 0x12, 0xD, 0x4D,
+                                  gRowTableC[gParty->bros[menu->gearMap].gear[0]].names[gSys.lang][0], 5);
                 }
                 else
                 {
-                    draw_text(m->textB, 0x12, 0xD, 0x4D,
-                              gRowTable[gParty->bros[m->gearMap].gear[1]].names[gSys.lang][0], 5);
+                    draw_text(menu->textB, 0x12, 0xD, 0x4D,
+                              gRowTable[gParty->bros[menu->gearMap].gear[1]].names[gSys.lang][0], 5);
                 }
             }
             else
@@ -187,101 +192,109 @@ void menu_redraw_step(struct ShopMenu *menu)
                 s32 pos;
                 s32 i;
 
-                pos = (m->pick & 0x7F) - m->row;
+                pos = (menu->pick & 0x7F) - menu->row;
                 if (pos < 0)
-                    pos = m->count + (m->pick & 0x7F) - m->row;
-                for (i = 0; i < (m->count < 6 ? m->count : 6); i++)
+                    pos = menu->count + (menu->pick & 0x7F) - menu->row;
+                for (i = 0; i < (menu->count < 6 ? menu->count : 6); i++)
                 {
-                    u32 id = m->entries[pos] & 0x7F;
+                    u32 id = menu->entries[pos] & 0x7F;
                     u8 pal = 9;
-                    u16 value = m->prices[pos];
+                    u16 value = menu->prices[pos];
 
-                    if (((m->pick & 0x80) && pos != (m->pick & 0x7F)) || value > gParty->coins ||
+                    if (((menu->pick & 0x80) && pos != (menu->pick & 0x7F)) || value > gParty->coins ||
                         gParty->items[id] == 0x63)
                         pal = 0xB;
-                    draw_text(m->textB, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0], pal);
-                    if (++pos >= m->count)
+                    draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0],
+                              pal);
+                    if (++pos >= menu->count)
                         pos = 0;
                 }
             }
-            dma_copy_or_queue(m->textB, m->textB - TEXT_VRAM_BASE(m), 0x18C0, 0x20, 0);
+            dma_copy_or_queue(menu->textB, menu->textB - TEXT_VRAM_BASE(menu), 0x18C0, 0x20, 0);
         }
-        if (m->redrawStep != 1)
+        if (menu->redrawStep != 1)
         {
-            MEM_FILL(0, m->textC, 0xD00);
-            switch (m->greeting)
+            MEM_FILL(0, menu->textC, 0xD00);
+            switch (menu->greeting)
             {
             case 1:
-                draw_text(m->textC, 0x1A, 8, 2, texts[m->shop]->str[8], 5);
+                draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[8], 5);
                 break;
             case 0:
-                if (m->buying == 0)
+                if (menu->buying == 0)
                 {
-                    if (m->pick & 0x80)
-                        draw_text(m->textC, 0x1A, 8, 2, texts[m->shop]->str[3], 5);
+                    if (menu->pick & 0x80)
+                        draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[3], 5);
                 }
-                else if (m->shop & 1)
+                else if (menu->shop & 1)
                 {
-                    if (m->broPick & 0x80)
+                    if (menu->broPick & 0x80)
                     {
                         u32 n = 0;
 
-                        draw_text(m->textC, 0x1A, 8, 2, texts[m->shop]->str[(m->gearList * 2 + 4) & 0x7F], 5);
-                        if (m->gearList & 0x7F)
+                        draw_text(menu->textC, 0x1A, 8, 2,
+                                  texts[menu->shop]->str[(menu->gearList * 2 + 4) & 0x7F], 5);
+                        if (menu->gearList & 0x7F)
                         {
                             if (!room->together && !room->switching)
                             {
                                 if (!ROOM_LUIGI_LEADS(room))
-                                    draw_text(m->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->shop]->str[13],
-                                              5);
+                                    draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12,
+                                              texts[menu->shop]->str[13], 5);
                                 else
-                                    draw_text(m->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->shop]->str[14],
-                                              5);
+                                    draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12,
+                                              texts[menu->shop]->str[14], 5);
                             }
                             else
                             {
-                                draw_text(m->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->shop]->str[13], 5);
-                                draw_text(m->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->shop]->str[14], 5);
+                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[13],
+                                          5);
+                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[14],
+                                          5);
                             }
                         }
                         else
                         {
-                            if ((gRowTable[m->entries[m->pick & 0x7F] & 0x7F].wearers11 & 1) &&
+                            if ((gRowTable[menu->entries[menu->pick & 0x7F] & 0x7F].wearers11 & 1) &&
                                 (room->together || room->switching || !room->leader))
-                                draw_text(m->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->shop]->str[13], 5);
-                            if ((gRowTable[m->entries[m->pick & 0x7F] & 0x7F].wearers11 & 2) &&
+                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[13],
+                                          5);
+                            if ((gRowTable[menu->entries[menu->pick & 0x7F] & 0x7F].wearers11 & 2) &&
                                 (room->together || room->switching || room->leader))
-                                draw_text(m->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[m->shop]->str[14], 5);
+                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[14],
+                                          5);
                         }
-                        draw_text(m->textC, 0x1A, n * 0x3E + 3, 0x12,
-                                  texts[m->shop]->str[(m->gearList * 2 + 5) & 0x7F], 5);
+                        draw_text(menu->textC, 0x1A, n * 0x3E + 3, 0x12,
+                                  texts[menu->shop]->str[(menu->gearList * 2 + 5) & 0x7F], 5);
                     }
-                    else if (m->pick & 0x80)
+                    else if (menu->pick & 0x80)
                     {
-                        draw_text(m->textC, 0x1A, 8, 2, texts[m->shop]->str[0], 5);
-                        draw_text(m->textC, 0x1A, 3, 0x12, texts[m->shop]->str[11], 5);
-                        draw_text(m->textC, 0x1A, 0x42, 0x12, texts[m->shop]->str[12], 5);
+                        draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[0], 5);
+                        draw_text(menu->textC, 0x1A, 3, 0x12, texts[menu->shop]->str[11], 5);
+                        draw_text(menu->textC, 0x1A, 0x42, 0x12, texts[menu->shop]->str[12], 5);
                     }
                     else
                     {
-                        u8 ids[2] = { gParty->bros[m->gearMap].gear[1], gParty->bros[m->gearMap].gear[0] };
-                        u8 icons[2] = { gRowTable[gParty->bros[m->gearMap].gear[1]].stat2,
-                                        gRowTableC[gParty->bros[m->gearMap].gear[0]].stat2 };
+                        u8 ids[2] = { gParty->bros[menu->gearMap].gear[1],
+                                      gParty->bros[menu->gearMap].gear[0] };
+                        u8 icons[2] = { gRowTable[gParty->bros[menu->gearMap].gear[1]].stat2,
+                                        gRowTableC[gParty->bros[menu->gearMap].gear[0]].stat2 };
                         u32 icon;
 
-                        if (m->gearList & 0x80)
+                        if (menu->gearList & 0x80)
                         {
                             icon = 0xFF;
-                            if ((m->gearList & 0x7F) == 0)
+                            if ((menu->gearList & 0x7F) == 0)
                             {
-                                const struct GearRow *row = &gRowTable[m->entries[m->pick & 0x7F] & 0x7F];
+                                const struct GearRow *row =
+                                    &gRowTable[menu->entries[menu->pick & 0x7F] & 0x7F];
 
-                                if ((row->wearers11 >> m->gearMap) & 1)
+                                if ((row->wearers11 >> menu->gearMap) & 1)
                                     icon = row->stat2;
                             }
-                            else if ((m->gearList & 0x7F) == 1)
+                            else if ((menu->gearList & 0x7F) == 1)
                             {
-                                icon = gRowTableC[m->entries[m->pick & 0x7F] & 0x7F].stat2;
+                                icon = gRowTableC[menu->entries[menu->pick & 0x7F] & 0x7F].stat2;
                             }
                             if (icon < 100)
                             {
@@ -289,65 +302,65 @@ void menu_redraw_step(struct ShopMenu *menu)
                                 const struct TileInfo *tile = &tiles[icon];
                                 u16 x = tile->unk4 ? 0x80 : 0x6B;
 
-                                if (icon != icons[m->gearList & 0x7F])
-                                    draw_text(m->textC, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
+                                if (icon != icons[menu->gearList & 0x7F])
+                                    draw_text(menu->textC, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                             }
                         }
-                        if (ids[m->gearList & 0x7F] != 0xFF && icons[m->gearList & 0x7F] < 100)
+                        if (ids[menu->gearList & 0x7F] != 0xFF && icons[menu->gearList & 0x7F] < 100)
                         {
                             const struct TileInfo *tiles = gTileInfoTbl;
-                            const struct TileInfo *tile = &tiles[icons[m->gearList & 0x7F]];
+                            const struct TileInfo *tile = &tiles[icons[menu->gearList & 0x7F]];
                             u16 x = tile->unk4 ? 0x18 : 3;
 
-                            draw_text(m->textC, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
+                            draw_text(menu->textC, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                         }
                     }
                 }
-                else if (m->pick & 0x80)
+                else if (menu->pick & 0x80)
                 {
-                    draw_text(m->textC, 0x1A, 8, 2, texts[m->shop]->str[2], 5);
+                    draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[2], 5);
                 }
                 break;
             }
-            dma_copy_or_queue(m->textC, m->textC - TEXT_VRAM_BASE(m), 0xD00, 0x20, 0);
+            dma_copy_or_queue(menu->textC, menu->textC - TEXT_VRAM_BASE(menu), 0xD00, 0x20, 0);
         }
     }
-    else if (m->redraw == 2)
+    else if (menu->redraw == 2)
     {
-        MEM_FILL(0, m->textA, 0xA20);
-        free_list_move(m->textHeap, (u32)(m->textA - TEXT_VRAM_BASE(m)));
-        MEM_FILL(0, m->textB, 0x18C0);
-        free_list_move(m->textHeap, (u32)(m->textB - TEXT_VRAM_BASE(m)));
-        MEM_FILL(0, m->textC, 0xD00);
-        free_list_move(m->textHeap, (u32)(m->textC - TEXT_VRAM_BASE(m)));
-        MEM_FILL(0, m->textMap, 0x800);
+        MEM_FILL(0, menu->textA, 0xA20);
+        free_list_move(menu->textHeap, (u32)(menu->textA - TEXT_VRAM_BASE(menu)));
+        MEM_FILL(0, menu->textB, 0x18C0);
+        free_list_move(menu->textHeap, (u32)(menu->textB - TEXT_VRAM_BASE(menu)));
+        MEM_FILL(0, menu->textC, 0xD00);
+        free_list_move(menu->textHeap, (u32)(menu->textC - TEXT_VRAM_BASE(menu)));
+        MEM_FILL(0, menu->textMap, 0x800);
     }
-    else if (m->redraw == 3)
+    else if (menu->redraw == 3)
     {
-        m->textA = (u8 *)(free_list_alloc(m->textHeap, 0xA20) + TEXT_VRAM_BASE(m));
-        MEM_FILL(0, m->textA, 0xA20);
-        MEM_FILL(0, m->textA - TEXT_VRAM_BASE(m), 0xA20);
-        fill_tile_rect(m->textMap, 0x10, 0x88, 0x1B, 3,
-                       vram_tile_index((u32)(m->textA - TEXT_VRAM_BASE(m))) | 0xE000, 1);
-        m->textB = (u8 *)(free_list_alloc(m->textHeap, 0x18C0) + TEXT_VRAM_BASE(m));
-        MEM_FILL(0, m->textB, 0x18C0);
-        MEM_FILL(0, m->textB - TEXT_VRAM_BASE(m), 0x18C0);
-        fill_tile_rect(m->textMap, 0x10, 8, 0x12, 0xB,
-                       vram_tile_index((u32)(m->textB - TEXT_VRAM_BASE(m))) | 0xE000, 1);
-        m->textC = (u8 *)(free_list_alloc(m->textHeap, 0xD00) + TEXT_VRAM_BASE(m));
-        MEM_FILL(0, m->textC, 0xD00);
-        MEM_FILL(0, m->textC - TEXT_VRAM_BASE(m), 0xD00);
-        fill_tile_rect(m->textMap, 0x10, 0x68, 0x1A, 4,
-                       vram_tile_index((u32)(m->textC - TEXT_VRAM_BASE(m))) | 0xE000, 1);
+        menu->textA = (u8 *)(free_list_alloc(menu->textHeap, 0xA20) + TEXT_VRAM_BASE(menu));
+        MEM_FILL(0, menu->textA, 0xA20);
+        MEM_FILL(0, menu->textA - TEXT_VRAM_BASE(menu), 0xA20);
+        fill_tile_rect(menu->textMap, 0x10, 0x88, 0x1B, 3,
+                       vram_tile_index((u32)(menu->textA - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
+        menu->textB = (u8 *)(free_list_alloc(menu->textHeap, 0x18C0) + TEXT_VRAM_BASE(menu));
+        MEM_FILL(0, menu->textB, 0x18C0);
+        MEM_FILL(0, menu->textB - TEXT_VRAM_BASE(menu), 0x18C0);
+        fill_tile_rect(menu->textMap, 0x10, 8, 0x12, 0xB,
+                       vram_tile_index((u32)(menu->textB - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
+        menu->textC = (u8 *)(free_list_alloc(menu->textHeap, 0xD00) + TEXT_VRAM_BASE(menu));
+        MEM_FILL(0, menu->textC, 0xD00);
+        MEM_FILL(0, menu->textC - TEXT_VRAM_BASE(menu), 0xD00);
+        fill_tile_rect(menu->textMap, 0x10, 0x68, 0x1A, 4,
+                       vram_tile_index((u32)(menu->textC - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
     }
-    if (m->redrawStep == 0 || m->redrawStep == 2)
+    if (menu->redrawStep == 0 || menu->redrawStep == 2)
     {
-        m->redraw = 0;
-        m->redrawStep = 0;
+        menu->redraw = 0;
+        menu->redrawStep = 0;
     }
     else
     {
-        m->redrawStep++;
+        menu->redrawStep++;
     }
 }
 
@@ -799,7 +812,6 @@ static inline struct Task *credits_draw_task_init(struct Task *obj, u8 prio, con
 /* Starts the credits: loads their graphics, makes all the sprites and loads the first picture. */
 struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
 {
-    struct Sys *sys;
     u16 *tilemap;
     u16 *p;
     u16 tile;
@@ -817,10 +829,9 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     obj->task.vtable = gClassStatusObj;
     clear_anim_record(&obj->path);
     REG_BUF_DISPCNT = 0;
-    *(u16 *)BG_PLTT_BUF = 0;
-    sys = &gSys;
-    sys->bgPalDirty |= 1;
-    sys->maySleep = 1;
+    BG_PALETTE(0)[0] = 0;
+    gSys.bgPalDirty |= 1;
+    gSys.maySleep = 1;
     slot_reset(0);
     frame_update();
     MEM_FILL(0, obj->sparks, 0xC0);
@@ -905,7 +916,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     pal = gRomPaletteStatus;
     if (gSys.gbPlayer)
         pal += 0x20;
-    copy(pal, gBgPalette15Shadow, 0x20);
+    copy(pal, BG_PALETTE(15), 0x20);
     gSys.bgPalDirty |= 0x8000;
     obj->scrolls = 0;
     obj->printsText = 0;
@@ -933,7 +944,6 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
 }
 
 extern u16 gBandSlideState;
-extern u16 gBgPalette1Shadow[];
 extern const u8 gRecordStepTable[];
 extern const s16 gStatusAnimPathA[];
 extern const s16 gStatusAnimPathB[];
@@ -1314,7 +1324,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     {
                         struct Sys *sys;
                         MEM_COPY((sys = &gSys, sys->gbPlayer == 0) ? gStatusPaletteA : gStatusPaletteB,
-                                 gBgPalette1Shadow, 0x20);
+                                 BG_PALETTE(1), 0x20);
                         sys->bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
                         gBgRequestPtr->win0Right = 0xF0;
@@ -1386,7 +1396,7 @@ void status_obj_step_0a54(struct Credits *obj)
                                                  ? gPartListsB[bank][n]
                                                  : gPartListsA[bank][n];
                             obj->fadeLeft[k] = obj->fadeFrames[k] = obj->cue->c;
-                            MEM_COPY(gObjPaletteShadow + bit * 32, obj->fadeFrom[k], 0x20);
+                            MEM_COPY(OBJ_PALETTE(bit), obj->fadeFrom[k], 0x20);
                             break;
                         }
                     }
@@ -1403,7 +1413,7 @@ void status_obj_step_0a54(struct Credits *obj)
                                                  ? gItemPalettePtrsAlt[obj->cue->b]
                                                  : gItemPalettePtrs[obj->cue->b];
                             obj->fadeLeft[j] = obj->fadeFrames[j] = obj->cue->c;
-                            MEM_COPY((u16 *)BG_PLTT_BUF + obj->cue->a * 16, obj->fadeFrom[j], 0x20);
+                            MEM_COPY(BG_PALETTE(obj->cue->a), obj->fadeFrom[j], 0x20);
                             break;
                         }
                     }

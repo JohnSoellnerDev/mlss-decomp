@@ -49,20 +49,18 @@ void destroy_map_obj(struct BattleMap *obj, u32 kind);
  * gEffectIndexTable when that is unset too. */
 struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct BattleParams *params)
 {
-    struct Sys *sys;
     u8 value;
 
     task_insert(owner, kind, tag);
     owner->vtable = gTypeB;
     gWorkBuf = (struct BattleWork *)params;
-    sys = &gSys;
-    mt19937_seed(sys->mt, sys->frameCount1C);
-    sys->keyMask = 0x3FF;
-    sys->dpadTurns = 0;
-    sys->swapUpDown = 0;
-    sys->swapRightLeft = 0;
-    sys->keys[1].delay = 10;
-    sys->keys[1].interval = 8;
+    mt19937_seed(gSys.mt, gSys.frameCount1C);
+    gSys.keyMask = 0x3FF;
+    gSys.dpadTurns = 0;
+    gSys.swapUpDown = 0;
+    gSys.swapRightLeft = 0;
+    gSys.keys[1].delay = 10;
+    gSys.keys[1].interval = 8;
     gWorldFrameFunc = world_init;
     if ((s8)params->background <= 0)
     {

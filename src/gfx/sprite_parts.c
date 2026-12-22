@@ -435,7 +435,7 @@ static inline void load_palettes(struct Sprite *obj)
             bit++;
             mask >>= 1;
         }
-        CpuCopy32(obj->palettes + j * 16, (u8 *)OBJ_PLTT_BUF + bit * 32, 0x20);
+        CpuCopy32(obj->palettes + j * 16, OBJ_PALETTE(bit), 0x20);
         gSys.objPalDirty |= 1 << bit;
         bit++;
         mask >>= 1;
@@ -676,7 +676,6 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     s32 affine;
     s32 slotIdx;
     s32 w, h, dx, dy;
-    u8 *prios = prioTab;
 
     if (mask != 0)
     {
@@ -693,9 +692,8 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     }
 
     {
-        s32 angle = obj->rotation;
-        if ((angle != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-            obj->stretchX > 0x100 || obj->stretchY > 0x100)
+        if ((obj->rotation != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 ||
+            obj->scaleY > 0x100 || obj->stretchX > 0x100 || obj->stretchY > 0x100)
         {
             mode = 3;
         }
@@ -709,10 +707,10 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
         }
     }
 
-    prios[0] = obj->priority.bits.prio0;
-    prios[1] = obj->priority.bits.prio1;
-    prios[2] = obj->priority.bits.prio2;
-    prios[3] = obj->priority.bits.prio3;
+    prioTab[0] = obj->priority.bits.prio0;
+    prioTab[1] = obj->priority.bits.prio1;
+    prioTab[2] = obj->priority.bits.prio2;
+    prioTab[3] = obj->priority.bits.prio3;
 
     part = (struct OamPart6 *)*stream;
     index = 0;
@@ -820,7 +818,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 s32 prioBits;
                 struct OamNode *oam;
                 s32 key;
-                prio = prios[(part->byte5 >> 2) & 3];
+                prio = prioTab[(part->byte5 >> 2) & 3];
                 prioBits = prio << 10;
                 key = (prio << 30) | (obj->depth << 14);
                 key = key | (*ctr << 7);
@@ -956,9 +954,8 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
     }
 
     {
-        s32 angle = obj->rotation;
-        if ((angle != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 || obj->scaleY > 0x100 ||
-            obj->stretchX > 0x100 || obj->stretchY > 0x100)
+        if ((obj->rotation != 0 && !obj->gfx.bits.noDoubleSize) || obj->scaleX > 0x100 ||
+            obj->scaleY > 0x100 || obj->stretchX > 0x100 || obj->stretchY > 0x100)
         {
             objMode = 3;
         }

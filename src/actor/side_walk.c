@@ -205,13 +205,11 @@ void actor_random_partner_link(struct Actor *obj)
 void actor_linear_wave_step(struct Actor *obj)
 {
     s32 offsetY;
-    s32 *baseH;
 
     obj->posX -= obj->work.vars[0];
     offsetY = ((obj->posX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX;
     obj->posY = offsetY + (obj->dy << 8);
-    baseH = &obj->targetZ;
-    obj->posZ = *baseH + (gSineTable[(u8)obj->work.vars[1]] / 0x40 << 3);
+    obj->posZ = obj->targetZ + (gSineTable[(u8)obj->work.vars[1]] / 0x40 << 3);
     obj->work.vars[1] += mt19937_next() & 7;
     if (obj->sprite->flags.bits.animDone)
     {
@@ -630,7 +628,6 @@ void obj_wave_drift(struct Actor *obj)
 void obj_fall_and_launch_b(struct Actor *obj)
 {
     struct Actor *heroA;
-    struct Actor *heroB;
 
     obj->posZ += obj->targetX;
     obj->targetX -= obj->targetZ;
@@ -639,8 +636,7 @@ void obj_fall_and_launch_b(struct Actor *obj)
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
-        heroB = &gWorld->slots[HERO_SLOT_B]->body;
-        if (heroB->part->id >= 0 || heroA->part->id >= 0)
+        if (gWorld->slots[HERO_SLOT_B]->body.part->id >= 0 || heroA->part->id >= 0)
         {
             obj->u.dx = 1;
             obj->targetX = 0x8000;
@@ -1057,11 +1053,9 @@ void side_walk_obj_timer_spawn_effect(struct Actor *obj)
  * plus 1) and switches to obj_setup_partner_pose. */
 void obj_effect_sync_bytes(struct Actor *obj)
 {
-    struct Actor *effect = gEffectFollower;
-
-    effect->posX = obj->posX;
-    effect->posY = obj->posY;
-    effect->posZ = obj->posZ;
+    gEffectFollower->posX = obj->posX;
+    gEffectFollower->posY = obj->posY;
+    gEffectFollower->posZ = obj->posZ;
     obj->drawDepth = obj->owner->drawDepth - 1;
     obj->child->drawDepth = obj->owner->drawDepth + 5;
     if (obj->motionLeft == 0)

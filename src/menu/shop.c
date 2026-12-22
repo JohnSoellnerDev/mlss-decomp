@@ -427,7 +427,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             obj->packed = rom_table_entry(0x32, &len);
         else
             obj->packed = rom_table_entry(0x33, &len);
-        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, len);
+        CpuCopy32(obj->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;
         REG_BUF_BG1VOFS = REG_BUF_BG2HOFS = 0;
@@ -625,7 +625,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
 
         if (busy == 0)
         {
-            *(u16 *)gBgPaletteShadow = 0;
+            BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->savedKeyMask;
             obj->keySettings->delay = obj->savedKeyDelay;
@@ -929,17 +929,16 @@ u8 menu_amount_input(struct ShopMenu *obj)
     {
         u16 price = obj->prices[obj->pick];
         u16 most = UDIV(gParty->coins, price);
-        struct Party *party = gParty;
         u8 owned;
 
-        if (party->items[obj->entries[obj->pick & 0x7F] & 0x7F] != 99 && price <= party->coins)
+        if (gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F] != 99 && price <= gParty->coins)
         {
             obj->amount = 1;
             if (most > 99)
                 most = 99;
-            if (party->items[obj->entries[obj->pick & 0x7F] & 0x7F] != 0xFF)
+            if (gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F] != 0xFF)
             {
-                owned = party->items[obj->entries[obj->pick & 0x7F] & 0x7F];
+                owned = gParty->items[obj->entries[obj->pick & 0x7F] & 0x7F];
                 if (owned + most > 99)
                     most = 99 - owned;
             }

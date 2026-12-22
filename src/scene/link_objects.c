@@ -72,13 +72,10 @@ void obj_setup_world_links(struct Actor *obj)
  * (obj_link_to_partner); the hold sound 0x120 stops and obj waits for the release animation. */
 void obj_timer_release_hold(struct Actor *obj)
 {
-    u16 timer;
-
     obj->part->enemyState = 1;
-    timer = obj->timer;
     if (obj->timer != 0)
     {
-        obj->timer = timer - 1;
+        obj->timer = obj->timer - 1;
     }
     else
     {
@@ -306,7 +303,6 @@ void obj_spawn_effect_part(struct Actor *obj)
  * A finished one-shot animation releases it at once (stopping song 0x10C). */
 void obj_circle_step(struct Actor *obj)
 {
-    s32 *angleIn;
     s32 *angleOut;
     s32 angle;
     s32 index;
@@ -324,7 +320,6 @@ void obj_circle_step(struct Actor *obj)
         }
     }
     angle = obj->ground + 0x8000;
-    angleIn = &obj->ground;
     if (angle < 0)
     {
         angle = obj->ground + 0x80FF;
@@ -334,7 +329,7 @@ void obj_circle_step(struct Actor *obj)
     obj->posX = ((gCosineTable[index & mask]) / 0x40) * 0x18 + 0x5000;
     obj->posY = ((gSineTable[index & mask]) / 0x40) * 0x10 + 0x6C00;
     angleOut = &obj->ground;
-    cur = *angleIn;
+    cur = obj->ground;
     if (obj->part->enemyState != 0)
     {
         next = cur + gSlotAngle[obj->u.dx];
@@ -344,7 +339,7 @@ void obj_circle_step(struct Actor *obj)
         next = cur - gSlotAngle[obj->u.dx];
     }
     *angleOut = next;
-    if ((u32)(*angleIn - 0x4000) > 0x8000)
+    if ((u32)(obj->ground - 0x4000) > 0x8000)
     {
         place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         set_motion_start(obj, gSlotMotion[obj->u.dx]);

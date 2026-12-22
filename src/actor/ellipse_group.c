@@ -96,8 +96,6 @@ void orbit_parts_step(struct Actor *body)
 {
     struct Actor *group;
     struct Actor *child;
-    s16 *cb;
-    s16 *sb;
     s32 modeA;
     s32 modeB;
     s32 pos;
@@ -107,14 +105,12 @@ void orbit_parts_step(struct Actor *body)
 
     group = &body->part->body;
     body->targetX = (body->targetX * 0xCC + 0x270000) / 0x100;
-    cb = gCosineTable;
-    body->posX = group->baseX - (cb[(body->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
-    sb = gSineTable;
-    body->posY = group->baseY - ((sb[(body->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
+    body->posX = group->baseX - (gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
+    body->posY = group->baseY - ((gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
     child = body->child;
     child->targetX = (child->targetX * 0xCC + 0xD0000) / 0x100;
-    child->posX = group->baseX - (cb[(child->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
-    child->posY = group->baseY - ((sb[(child->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
+    child->posX = group->baseX - (gCosineTable[(child->targetX / 0x100) & 0xFF] / 0x40) * 0xA0;
+    child->posY = group->baseY - ((gSineTable[(child->targetX / 0x100) & 0xFF] / 0x40) * 0x5780) / 0x100;
     if ((candidates_advance_progress(body) << 24) != 0)
         return;
     pos = 0;
@@ -732,7 +728,6 @@ void place_members_on_orbit(struct Actor *body)
     struct Actor *leader;
     struct SpriteNode *node;
     s32 *radius;
-    const s16 *cosTab;
     s32 trig;
     s32 offsetX;
 
@@ -767,8 +762,7 @@ void place_members_on_orbit(struct Actor *body)
 
     /* the leader's angle plus half a turn */
     radius = &leader->targetZ;
-    cosTab = gCosineTable;
-    trig = cosTab[(leader->targetX / 0x100 + 0x80) & 0xFF] / 0x40;
+    trig = gCosineTable[(leader->targetX / 0x100 + 0x80) & 0xFF] / 0x40;
     offsetX = (*radius * trig) / 0x100;
     body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
     trig = gSineTable[((leader->targetX / 0x100) + 0x80) & 0xFF] / 0x40;

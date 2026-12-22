@@ -347,9 +347,7 @@ void obj_update_mode(struct FieldObj *obj)
             left = (s8)timer;
             if (left == 0)
             {
-                u32 savedBit5 = obj->u.enemy.savedAirborne;
-
-                obj->airborne = savedBit5;
+                obj->airborne = obj->u.enemy.savedAirborne;
                 obj->heading = obj->u.enemy.savedHeading;
                 obj->spriteOfsX = 0;
                 obj->u.enemy.behaves = 1;
@@ -401,12 +399,9 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
     child = obj->u.enemy.body;
     if (child != NULL && child->visible)
     {
-        struct FieldObj *linked;
-
         child->active = 0;
         obj->u.enemy.body->sprite->flags.bits.hold = 1;
-        linked = obj->u.enemy.body;
-        OBJ_CALL(linked, setMotionMode, 2);
+        OBJ_CALL(obj->u.enemy.body, setMotionMode, 2);
     }
     set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 1);
 }
@@ -418,7 +413,6 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
 void obj_set_mode_4(struct FieldObj *obj)
 {
     struct FieldObj *child;
-    u32 savedState;
 
     obj->active = 0;
     obj->u.enemy.linkMode = 2;
@@ -429,8 +423,7 @@ void obj_set_mode_4(struct FieldObj *obj)
         obj->airborne = obj->u.enemy.savedAirborne;
         obj->heading = obj->u.enemy.savedHeading;
         obj->spriteOfsX = 0;
-        savedState = obj->u.enemy.savedState;
-        obj->u.enemy.pendingState = savedState;
+        obj->u.enemy.pendingState = obj->u.enemy.savedState;
         obj->u.enemy.stateSaved = 0;
     }
     OBJ_CALL(obj, setMotionMode, 1);
@@ -448,21 +441,18 @@ void obj_set_mode_4(struct FieldObj *obj)
    object gets back the state obj_set_mode_4 saved (0x33D bit 7), and 0x33C bit 0 is set. */
 void obj_update_flags_from_child(struct FieldObj *obj)
 {
-    struct FieldObj **body;
-
     if (obj->u.enemy.linkMode != 0 && obj->blinkMode == 0)
     {
         if (obj->u.enemy.linkMode == 2)
         {
             obj->active = 1;
-            body = &obj->u.enemy.body;
-            if (*body != NULL && (*body)->visible)
+            if (obj->u.enemy.body != NULL && (obj->u.enemy.body)->visible)
             {
-                (*body)->active = 1;
-                if ((*body)->u.body.statePending)
+                (obj->u.enemy.body)->active = 1;
+                if ((obj->u.enemy.body)->u.body.statePending)
                 {
-                    (*body)->state = (*body)->u.body.pendingState;
-                    (*body)->u.body.statePending = 0;
+                    (obj->u.enemy.body)->state = (obj->u.enemy.body)->u.body.pendingState;
+                    (obj->u.enemy.body)->u.body.statePending = 0;
                 }
             }
             if (obj->u.enemy.statePending)

@@ -76,10 +76,8 @@ void spawn_hero_children(struct Actor *body)
 void spawn_pending_child(struct Actor *body)
 {
     struct Actor *child;
-    s32 childCount;
 
-    childCount = body->part->body.work.vars[3];
-    if (childCount == 0)
+    if (body->part->body.work.vars[3] == 0)
     {
         child = obj_spawn_linked(body, 0x8031, NULL);
         child->flags.bits.noShadow = 1;
@@ -273,13 +271,10 @@ void body_fall_and_land(struct Actor *body)
  * Otherwise it bounces up (speed and tick 0x300) with action 1 and sound 0x47: returns 0. */
 s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
 {
-    u16 hitsLeft;
-
     hitter->dh = 0;
-    hitsLeft = body->u.dx;
     if (body->u.dx > 0)
     {
-        body->u.dx = hitsLeft - 1;
+        body->u.dx = body->u.dx - 1;
     }
     if (body->u.dx == 0)
     {
@@ -303,7 +298,6 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
 void start_pair_motion(struct Actor *body)
 {
     struct Actor *child;
-    BodyFunc nextState;
 
     body->dh = 0;
     body->work.vars[3] = gPairStartByte << 8;
@@ -315,10 +309,9 @@ void start_pair_motion(struct Actor *body)
         child = body->child;
         sprite_set_action(child, 1, 0, 0);
         child->sprite->flags.bits.mode = 0;
-        nextState = countdown_then_next_state;
-        body->state = nextState;
+        body->state = countdown_then_next_state;
         body->timer = gPairCountTable[(s16)body->dh];
-        nextState(body);
+        countdown_then_next_state(body);
     }
 }
 
@@ -334,7 +327,6 @@ void approach_heroes_step(struct Actor *body)
     s32 goal;
     s32 tick;
     s32 i;
-    struct ActorPart *partner;
     struct Actor *hero;
     struct Actor *child;
     s32 fromX;
@@ -359,8 +351,7 @@ void approach_heroes_step(struct Actor *body)
     arrange_child_nodes(body);
     for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
     {
-        partner = gWorld->slots[i];
-        hero = &partner->body;
+        hero = &gWorld->slots[i]->body;
         if (hero->mode.bits.side == SIDE_HERO)
         {
             if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)
@@ -413,7 +404,6 @@ void arrange_child_nodes(struct Actor *body)
     s32 angle;
     struct Actor *child;
     struct SpriteNode *node;
-    s16 *cosTable;
     s32 baseX;
     s32 baseY;
     s32 baseZ;
@@ -428,8 +418,7 @@ void arrange_child_nodes(struct Actor *body)
     baseX = body->baseX;
     baseY = body->baseY;
     baseZ = body->baseZ;
-    cosTable = gCosineTable;
-    dx = -(cosTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
+    dx = -(gCosineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dy = (gSineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
     dz = 0;
     for (node = ACTOR_NODE(child), step = 1; node != NULL; node = node->next, step += 2)
@@ -457,11 +446,9 @@ void arrange_child_or_remove(struct Actor *body)
  * switches the body to approach_heroes_step. */
 void countdown_then_next_state(struct Actor *body)
 {
-    u16 frames = body->timer;
-
     if (body->timer > 0)
     {
-        body->timer = frames - 1;
+        body->timer = body->timer - 1;
     }
     else
     {
@@ -485,11 +472,8 @@ void anim_b_then_wait(struct Actor *body)
 {
     if (body->part->enemyState == 0)
     {
-        struct Sprite *spr;
-
         sprite_set_action(body, 0xB, 0, 0);
-        spr = body->sprite;
-        spr->flags.bits.mode = 0;
+        body->sprite->flags.bits.mode = 0;
         body->state = stop_anim_when_shown;
     }
 }
@@ -694,17 +678,13 @@ s32 slot_contact_effect(struct Actor *body, struct Actor *other, s32 kind)
    fall_step_then_remove. */
 void counter_then_begin_motion(struct Actor *body)
 {
-    u16 waitFrames = body->timer;
-
     if (body->timer != 0)
     {
-        body->timer = waitFrames - 1;
+        body->timer = body->timer - 1;
     }
     else
     {
-        u8 spriteState = body->sprite->anim;
-
-        if (spriteState == 0)
+        if (body->sprite->anim == 0)
         {
             struct ActorPart *data = body->part;
 
@@ -729,12 +709,10 @@ void fall_step_then_remove(struct Actor *body)
 {
     u16 *fallSpeed = &body->dh;
     s32 heightGap = body->dy - body->baseZ;
-    u32 pending;
 
     *fallSpeed = heightGap / 8 + *fallSpeed;
     body->posZ += (s16)*fallSpeed;
-    pending = body->motionLeft;
-    if (pending == 0)
+    if (body->motionLeft == 0)
     {
         struct Actor *linked = &body->part->body;
 
@@ -820,7 +798,6 @@ void anim_by_sprite_key(struct Actor *body)
     struct Sprite *sprite = body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
     u32 type = SPRITE_ID(sprite);
-    struct Sprite *spr;
 
     if (type == 0x4018)
     {
@@ -867,8 +844,7 @@ void anim_by_sprite_key(struct Actor *body)
     sprite_set_action(body, 3, 0, 0);
 
     /* sprite mode (flags bits 1-2) = 1 */
-    spr = body->sprite;
-    spr->flags.bits.mode = 1;
+    body->sprite->flags.bits.mode = 1;
     body->state = anim4_with_effect_rate;
 }
 
@@ -979,12 +955,11 @@ void step_and_detach_child(struct Actor *body)
     if (body->flags.motion.done)
     {
         struct Actor *member = body->part->body.owner;
-        s32 minusOne = -1;
 
-        set_slot_value(0xAD, minusOne);
+        set_slot_value(0xAD, -1);
         resolve_contact_action(member, partner, 0, 0,
-                               (member->part->id != minusOne) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
-                                                              : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
+                               (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
+                                                        : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, partner);
         obj_detach_active(body->sprite);

@@ -71,7 +71,7 @@ struct PopupNode
 
 /* OBJ palettes of the number popups (number_popup's kind) */
 #define POPUP_PAL_NUMBER 11
-#define POPUP_PAL_SPECIAL 14 /* gObjPalette14Shadow, loaded before use */
+#define POPUP_PAL_SPECIAL 14 /* OBJ_PALETTE(14), loaded before use */
 
 /* gSys offsets: two 1 KiB OAM buffers, the bit picking the one being filled, and the write
  * cursor of the OAM queue. */
@@ -306,7 +306,7 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct PopupNode *node;
     struct TaskNode *task;
 
-    MEM_COPY(map_table_palette(13), gObjPalette14Shadow, 0x20);
+    MEM_COPY(map_table_palette(13), OBJ_PALETTE(14), 0x20);
     gSys.objPalDirty |= 0x4000;
     pworld = &gWorld;
     task = add_draw_task(*pworld, task_anim_countdown);
@@ -333,15 +333,13 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
 void popup_wave_step(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
-    u8 *digits;
     s32 life;
 
     node->vy -= 0xB4;
     node->y += (s16)node->vy;
     life = node->life - 1;
     node->life = life;
-    digits = task->obj;
-    oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100,
+    oam_write_number((u32)task->obj, node->x / 0x100, node->y / 0x100,
                      ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     gWorld->displayFlags.bits.popupBusy = 1;
     if (node->y / 0x100 <= -16)
@@ -653,7 +651,7 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
         else
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
-        MEM_COPY(map_table_palette(17), gObjPalette14Shadow, 0x20);
+        MEM_COPY(map_table_palette(17), OBJ_PALETTE(14), 0x20);
         gSys.objPalDirty |= 0x4000;
         break;
     case 3:
@@ -675,7 +673,6 @@ void draw_obj_pose(struct Actor *obj)
     s32 posY;
     s32 posZ;
     s32 kind;
-    s16 *popupPos;
     struct ActorPart *ring;
     u8 busy;
     s8 action;
@@ -684,8 +681,7 @@ void draw_obj_pose(struct Actor *obj)
     pose = obj->jumpInit;
     popupValue = obj->damage;
     posX = obj->popupX;
-    popupPos = &obj->popupY;
-    posY = *popupPos;
+    posY = obj->popupY;
     posZ = obj->popupZ;
     kind = obj->popupKind;
     ring = obj->part;
@@ -697,17 +693,17 @@ void draw_obj_pose(struct Actor *obj)
         case 1:
         case 2:
             if (ring->id < 0)
-                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, (u8 *)popupPos);
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
             else
-                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, (u8 *)popupPos);
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
             break;
         case 4:
             gWorld->usedPalettes |= 0x4000;
             if (ring->id < 0)
-                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, (u8 *)popupPos);
+                number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
             else
-                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, (u8 *)popupPos);
-            MEM_COPY(map_table_palette(17), gObjPalette14Shadow, 0x20);
+                number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
+            MEM_COPY(map_table_palette(17), OBJ_PALETTE(14), 0x20);
             gSys.objPalDirty |= 0x4000;
             break;
         case 3:
@@ -895,7 +891,6 @@ void task_begin_obj(struct TaskNode *task)
 void task_release_obj(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
-    struct Sprite *record;
 
     release_object(obj->part);
     obj->state = NULL;
@@ -910,8 +905,7 @@ void task_release_obj(struct TaskNode *task)
         sprite_set_action(obj, 1, 0x2057, 0);
         set_slot_value(0x71, -1);
     }
-    record = obj->sprite;
-    record->flags.bits.mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     place_targets(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
     set_motion_start(obj, 0x80);
     task->fn = obj_update_pose;
@@ -1291,7 +1285,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                                UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
         }
         gWorld->fader->fadeLevel = tileRow;
-        obj_draw_tile_rows(gWorld->fader, gWorld->fader->palettes, gBgPaletteShadow,
+        obj_draw_tile_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
                            UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
                            gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
         gSys.bgPalDirty |= gWorld->fader->fadeBgRows;
@@ -1537,7 +1531,6 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     struct Sprite *part;
     s32 z;
     s32 xLimit;
-    struct Sys *sys = &gSys;
 
     part = gWorld->sprites[body->part->slot];
     if (art == 6 && !part->flags.bits.refresh)
@@ -1557,9 +1550,9 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         x = 0xF0 - xLimit;
     if (y < 0x1C)
         y = 0x1C;
-    if (part_key(part) != poseKeys[UMOD(sys->lang, 5)][art])
+    if (part_key(part) != poseKeys[UMOD(gSys.lang, 5)][art])
     {
-        u16 key = poseKeys[sys->lang][art];
+        u16 key = poseKeys[gSys.lang][art];
 
         obj_bind_slots(part);
         part->flags13.bits.ownsTiles = 0;
@@ -2027,9 +2020,8 @@ void task_anim_countdown(struct TaskNode *task)
 void task_draw_step_a(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
-    struct Actor *digits = task->obj;
 
-    oam_write_tiles((u32)digits, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     {
         gWorld->displayFlags.bits.popupBusy = 1;
     }
@@ -2048,9 +2040,8 @@ void task_draw_step_a(struct TaskNode *task)
 void task_draw_step_b(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
-    struct Actor *obj = task->obj;
 
-    oam_write_tiles((u32)obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     {
         gWorld->displayFlags.bits.popupBusy = 1;
     }
@@ -2114,16 +2105,14 @@ void oam_list_rows_b(struct OamNode *row, u32 count)
 
 struct DrawNode *sprite_node_take_link(struct Actor *actor)
 {
-    struct World *state;
     struct DrawNode *node;
 
     /* Takes a node off the free list, moves it to the used list, and links it to the actor: its sprite
        drawn at the actor and each node of its chain. */
-    state = gWorld;
-    node = state->nodeFree;
-    state->nodeFree = node->next;
-    node->next = state->nodeUsed;
-    state->nodeUsed = node;
+    node = gWorld->nodeFree;
+    gWorld->nodeFree = node->next;
+    node->next = gWorld->nodeUsed;
+    gWorld->nodeUsed = node;
     node->layer = 0;
     actor->node = node;
     node->sprite = actor->sprite;
@@ -2134,12 +2123,11 @@ struct DrawNode *sprite_node_take_link(struct Actor *actor)
 /* Takes the first node off the free list, pushes it onto the used list, clears its layer and returns it. */
 struct DrawNode *sprite_node_take(void)
 {
-    struct World *state = gWorld;
-    struct DrawNode *node = state->nodeFree;
+    struct DrawNode *node = gWorld->nodeFree;
 
-    state->nodeFree = node->next;
-    node->next = state->nodeUsed;
-    state->nodeUsed = node;
+    gWorld->nodeFree = node->next;
+    node->next = gWorld->nodeUsed;
+    gWorld->nodeUsed = node;
     node->layer = 0;
     return node;
 }
@@ -2291,8 +2279,6 @@ struct SlideData
 struct SpriteTask;
 extern const u8 gMapObjTag[];
 
-extern u8 gObjPalette10Shadow[];
-
 /* Counts the world's 8 battle parts whose mode (bits 1-2 of byte 0x7E: 1 = on the field, so
    targetable) is `mode`, leaving out those with flag 0x20 of attackFlags set (skipped by every
    targeting loop as well). */
@@ -2367,7 +2353,6 @@ void task_list_remove(struct ActorPart *head)
     if (head != NULL)
     {
         struct ActorPart *first = head->link;
-        struct Actor *payload = &head->body;
 
         if (first != NULL)
         {
@@ -2390,7 +2375,7 @@ void task_list_remove(struct ActorPart *head)
             node->link = first;
             head->link = NULL;
         }
-        obj_release(payload);
+        obj_release(&head->body);
     }
 }
 
@@ -2582,9 +2567,7 @@ void obj_start_anim(struct Actor *obj)
 
     if (step_motion(obj) == 0)
     {
-        s32 kind = obj->part->id;
-
-        if (kind == -1)
+        if (obj->part->id == -1)
         {
             anim = 0x2039;
         }
@@ -2789,7 +2772,6 @@ void task_wait_poll_flag(struct TaskNode *task)
         struct BattleMap **slot;
         void *mem;
         struct BattleMap *map;
-        u8 mode;
 
         reset_display(gWorld->tileWindow);
         clear_obj_bg_vram();
@@ -2799,8 +2781,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         }
         slot = &gWorld->battleMap;
         mem = heap_alloc2(0x77C, 0, gMapObjTag, 0);
-        mode = gWorld->background;
-        map = create_map_object(mem, 9, gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->fader);
+        map = create_map_object(mem, 9, gMapObjTag, gWorld->background, 0x10, 0x50, (u32)gWorld->fader);
         *slot = map;
         task->fn = task_init_map;
     }
@@ -2992,7 +2973,6 @@ void task_run_parts(struct TaskNode *task)
 {
     s32 index;
     struct ActorPart *part;
-    void *next_fn;
 
     for (index = (s16)task->timer; index < 6; index++)
     {
@@ -3011,11 +2991,10 @@ void task_run_parts(struct TaskNode *task)
     task->timer = 0;
     queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, 0, 0);
     {
-        MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55]), gObjPalette10Shadow, 0x20);
+        MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), 0x20);
     }
     gSys.objPalDirty |= 0x400;
-    next_fn = task_spawn_objects;
-    task->fn = next_fn;
+    task->fn = task_spawn_objects;
 }
 
 /* Waits until no state is busy, then builds the eight preview objects (sprites 0x700A..0x7011).
@@ -3206,15 +3185,13 @@ void task_free_blocks(struct TaskNode *task)
 
     if (busy == 0)
     {
-        struct World **world = &gWorld;
-
-        release_block((*world)->screen.sprite->tileJob->dst);
-        set_flags_2_3((struct Task *)(*world)->cur);
-        (*world)->tileWindow->tileHeaps[0] = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        (*world)->tileWindow->tileHeaps[1] = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((*world)->cur, 0, 2, 0xF, (*world)->tileWindow->tilemap, 0, 0x7000, 0xF);
-        (*world)->turnFlags.bits.menuOpen = 0;
-        reset_root_params((*world)->cur, gTaskPickTable[(*world)->battle].script);
+        release_block((gWorld)->screen.sprite->tileJob->dst);
+        set_flags_2_3((struct Task *)(gWorld)->cur);
+        (gWorld)->tileWindow->tileHeaps[0] = create_text_entry((gWorld)->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        (gWorld)->tileWindow->tileHeaps[1] = create_text_entry((gWorld)->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        setup_bg_entry((gWorld)->cur, 0, 2, 0xF, (gWorld)->tileWindow->tilemap, 0, 0x7000, 0xF);
+        (gWorld)->turnFlags.bits.menuOpen = 0;
+        reset_root_params((gWorld)->cur, gTaskPickTable[(gWorld)->battle].script);
         task->fn = (void *)state_clear_mode_bit;
     }
 }
@@ -3645,9 +3622,8 @@ void state_wait_arrival(struct SpriteTask *task)
 {
     struct Actor *obj = task->obj;
     struct ActorPart *head = obj->part;
-    s32 hp = head->hp;
 
-    if (hp == 0)
+    if (head->hp == 0)
     {
         head->battleFlags.bits.goingDown = 1;
         task_create_list_4c(task_release_obj, obj);
@@ -3658,11 +3634,9 @@ void state_wait_arrival(struct SpriteTask *task)
     }
     else
     {
-        u16 framesLeft = task->timer;
-
         if ((s16)task->timer > 0)
         {
-            task->timer = framesLeft - 1;
+            task->timer = task->timer - 1;
         }
         else
         {
@@ -3696,9 +3670,7 @@ void state_draw_pose(struct SpriteTask *task)
 /* Waits while the head's flag 1 is set; once it clears, the task moves on to state_set_flags_and_run. */
 void state_wait_flag(struct SpriteTask *task)
 {
-    struct ActorPart *head = task->obj->part;
-
-    if (!head->battleFlags.bits.goingDown)
+    if (!task->obj->part->battleFlags.bits.goingDown)
     {
         task->next = state_set_flags_and_run;
     }
@@ -4093,11 +4065,10 @@ void state_start_idle(struct SpriteTask *task)
 void state_countdown_reset(struct SpriteTask *task)
 {
     struct Actor *obj = task->obj;
-    u16 t = task->timer;
 
     if ((s16)task->timer > 0)
     {
-        task->timer = t - 1;
+        task->timer = task->timer - 1;
     }
     else
     {
@@ -4127,11 +4098,9 @@ void state_countdown_start(struct SpriteTask *task)
  * state_set_flags_and_run. */
 void state_countdown_next(struct SpriteTask *task)
 {
-    u16 timer = task->timer;
-
     if ((s16)task->timer > 0)
     {
-        task->timer = timer - 1;
+        task->timer = task->timer - 1;
     }
     else
     {
@@ -4282,7 +4251,7 @@ void init_sprite_pools(void)
 
 /*
  * Once a frame: while the screen fader runs, copies the OBJ palettes it changed
- * into gObjPaletteShadow (the OBJ palette shadow), then handles the top tile upload
+ * into the OBJ palette shadow, then handles the top tile upload
  * (starts its decompression, or copies the unpacked tiles to VRAM and pops it),
  * and sets unpackBusy while gUnpackQueue still holds decompression jobs.
  * startLine, the scanline the frame started on, is not used.
@@ -4290,8 +4259,8 @@ void init_sprite_pools(void)
 void refresh_sprite_display(u8 startLine)
 {
     u32 dirty;
-    u8 *palDst;
-    u8 *palSrc;
+    u16 *palDst;
+    u16 *palSrc;
     u16 *palMask;
     struct Sys *sys;
     struct DispEntry *upload;
@@ -4306,9 +4275,8 @@ void refresh_sprite_display(u8 startLine)
         dirty = palMask[1];          /* OBJ half of the palette mask */
         dirty &= sys->objPalDirty;        /* OBJ palettes enabled */
         dirty &= gWorld->usedPalettes;
-        palDst = gObjPaletteShadow;
-        /* the fader's working palette: BG at +0, OBJ at +0x200 */
-        palSrc = (u8 *)gWorld->fader->palettes + 0x200;
+        palDst = OBJ_PALETTE(0);
+        palSrc = gWorld->fader->palettes + 16 * 16;
         if (dirty != 0)
         {
             do
@@ -4318,8 +4286,8 @@ void refresh_sprite_display(u8 startLine)
                     MEM_COPY(palDst, palSrc, 0x20);
                 }
                 dirty >>= 1;
-                palDst += 0x20;
-                palSrc += 0x20;
+                palDst += 16;
+                palSrc += 16;
             } while (dirty != 0);
         }
     }

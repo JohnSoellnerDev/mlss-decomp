@@ -728,11 +728,9 @@ u32 set_obj_if_cmp(void *ctx, struct ScriptThread *thread, struct CmpRecord *rec
 u32 pop_obj_entry(void *ctx, struct ScriptThread *thread)
 {
     u8 *count = &thread->loopDepth;
-    u32 idx;
 
     *count = *count - 1;
-    idx = thread->loopDepth;
-    *(thread->loopCounters + idx) = 0;
+    *(thread->loopCounters + thread->loopDepth) = 0;
     return 1;
 }
 
@@ -909,9 +907,8 @@ u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
         u16 f2 : 2;
         u16 hi4 : 4;
     };
-    struct Sys *sys = &gSys;
 
-    sys->dpadTurns = *mode;
+    gSys.dpadTurns = *mode;
     return 1;
 }
 
@@ -1158,9 +1155,7 @@ u32 store_if_text_byte(void *ctx, struct ScriptThread *thread, u32 *args)
  * returns 1. */
 u32 copy_if_slot_bit(void *ctx, struct TextHolder *text, struct ScriptThread *thread, u32 *args)
 {
-    s32 slotBits = text->obj->visibleSlots;
-
-    if (((slotBits >> *args++) & 1) != 0)
+    if (((text->obj->visibleSlots >> *args++) & 1) != 0)
     {
         thread->pc = *args;
     }
@@ -1347,9 +1342,7 @@ u32 map_rects_cmd(void *ctx, struct TextHolder *text, void *unused, u32 *slotArg
    and returns 0; then it returns 1. */
 u32 branch_if_state_bit(void *ctx, struct TextHolder *text, struct ScriptThread *thread, u32 *args)
 {
-    s32 bits = text->obj->busySlots;
-
-    if (((bits >> *args) & 1) != 0)
+    if (((text->obj->busySlots >> *args) & 1) != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1647,8 +1640,6 @@ void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 p
  * frame. */
 u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    struct FieldScriptState *state;
-    struct FieldScriptState *keys;
     u8 cur;
 
     if (thread->pc != thread->end)
@@ -1702,8 +1693,7 @@ u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
     thread->flags &= ~SCRIPT_RUNNING;
     if (obj != NULL)
         return 1;
-    state = gEffectState;
-    cur = state->curThread;
+    cur = gEffectState->curThread;
     if (cur == FIELD_THREAD_EVENT_1)
     {
         struct Room *room = SCRIPT_ROOM(owner);
@@ -1712,7 +1702,7 @@ u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
             struct FieldObj *bro = *(room->entries + 0);
             u8 old = bro->stoppedByObjs;
 
-            bro->stoppedByObjs = old | (cur & ~state->brosMarked);
+            bro->stoppedByObjs = old | (cur & ~gEffectState->brosMarked);
         }
 
         {
@@ -1722,15 +1712,14 @@ u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
             bro->stoppedByObjs = old | (~gEffectState->brosMarked >> 1 & cur);
         }
     }
-    keys = gEffectState;
-    if (!keys->keysSet)
+    if (!gEffectState->keysSet)
     {
-        if (keys->curThread == FIELD_THREAD_EVENT_1)
+        if (gEffectState->curThread == FIELD_THREAD_EVENT_1)
             apply_key_filter(SCRIPT_ROOM(owner), 0);
     }
-    else if (!keys->keysForAll && keys->keysThread == keys->curThread)
+    else if (!gEffectState->keysForAll && gEffectState->keysThread == gEffectState->curThread)
     {
-        apply_key_filter(SCRIPT_ROOM(owner), keys->keys[0]);
+        apply_key_filter(SCRIPT_ROOM(owner), gEffectState->keys[0]);
         gEffectState->keysSet = gEffectState->keysForAll = gEffectState->keys[0] != 0;
         gEffectState->keysThread = 0;
     }

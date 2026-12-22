@@ -466,9 +466,7 @@ void pair_frame4_step(struct Room *obj)
         break;
     case 0x28:
     {
-        struct Sys *sys = &gSys;
-
-        if ((sys->keys[0].pressed & 0xF0) == 0)
+        if ((gSys.keys[0].pressed & 0xF0) == 0)
             break;
         {
             struct FieldObj *subB = obj->subB;

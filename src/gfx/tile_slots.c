@@ -44,13 +44,13 @@ struct TileWindow *init_sprite_object(struct TileWindow *win)
 /* Clears BG VRAM (0x06004000-0x0600CFFF and the tilemap at 0x0600F000), queues gMapTable
  * archive entry gGlyphIndexTable[0] (0x2C0 bytes of tiles) to 0x06008000, copies the six
  * palettes of entry [9] (or [10] when the alternate palettes are on) into BG palette banks
- * 8-13 (gBgPalette8Shadow) and marks those banks for upload. */
+ * 8-13 and marks those banks for upload. */
 void load_vram_tiles(struct TileWindow *win)
 {
     MEM_FILL(0, (u8 *)0x06004000, 0x9000);
     MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
     queue_display_entry(2, map_table_entry(gGlyphIndexTable[0]), (u8 *)0x06008000, 0x2C0, 0, 0);
-    MEM_COPY(map_table_palette(9), gBgPalette8Shadow, 0xC0);
+    MEM_COPY(map_table_palette(9), BG_PALETTE(8), 0xC0);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 
@@ -589,8 +589,6 @@ void free_slot_blocks(struct TileWindow *win)
  */
 void reset_display(struct TileWindow *win)
 {
-    vu16 *reg;
-
     gSavedDispcnt = REG_BUF_DISPCNT;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON | DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
@@ -599,26 +597,16 @@ void reset_display(struct TileWindow *win)
     REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(30);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
-    reg = &REG_BUF_BG2HOFS;
-    *reg = 0; // BG2HOFS
-    reg++;
-    *reg = 0; // BG2VOFS
-    reg++;
-    *reg = 0; // BG3HOFS
-    reg++;
-    *reg = 0; // BG3VOFS
-    reg += 0x15;
-    *reg = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8); // WININ
-    reg++;
-    *reg = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8); // WINOUT
-    reg -= 5;
-    *reg = WIN_RANGE(0, SCREEN_WIDTH); // WIN0H
-    reg += 2;
-    *reg = WIN_RANGE(0, SCREEN_HEIGHT); // WIN0V
-    reg--;
-    *reg = WIN_RANGE(0, SCREEN_WIDTH); // WIN1H
-    reg += 2;
-    *reg = WIN_RANGE(0, SCREEN_HEIGHT); // WIN1V
+    REG_BUF_BG2HOFS = 0; // BG2HOFS
+    REG_BUF_BG2VOFS = 0; // BG2VOFS
+    REG_BUF_BG3HOFS = 0; // BG3HOFS
+    REG_BUF_BG3VOFS = 0; // BG3VOFS
+    REG_BUF_WININ = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8); // WININ
+    REG_BUF_WINOUT = WIN_ALL_LAYERS | (WIN_ALL_LAYERS << 8); // WINOUT
+    REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH); // WIN0H
+    REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT); // WIN0V
+    REG_BUF_WIN1H = WIN_RANGE(0, SCREEN_WIDTH); // WIN1H
+    REG_BUF_WIN1V = WIN_RANGE(0, SCREEN_HEIGHT); // WIN1V
     dma_fill_or_queue(0, (void *)(VRAM + 0x8000), 0x5000, 0x20, 0);
     dma_fill_or_queue(0, (void *)(VRAM + 0xF800), 0x800, 0x20, 0);
 }

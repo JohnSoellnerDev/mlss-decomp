@@ -346,13 +346,11 @@ void update_sub_pair_layers(struct Room *obj)
 void pair_call_entry_routine(struct Room *obj, struct FieldObj *sub)
 {
     s32 start;
-    u8 *first;
     u8 *index;
     u8 value;
 
-    first = &obj->charStart;
-    if (*first != 0 && sub->u.bro.leads)
-        start = *first;
+    if (obj->charStart != 0 && sub->u.bro.leads)
+        start = obj->charStart;
     else
     {
         index = &obj->boardStart;
@@ -491,7 +489,6 @@ void pair_b_state_10_1c(struct Room *obj)
     s32 dy;
     u32 dir;
     u32 turn;
-    struct FieldObj **pb;
 
     switch ((s16)(obj->subB->action - 0x10))
     {
@@ -618,13 +615,11 @@ void pair_b_state_10_1c(struct Room *obj)
         {
             if ((u8)(obj->step250 - 4) <= 0x11)
             {
-                struct Sprite *sprite;
                 u16 zero;
 
                 obj->subB->zOffset = obj->subA->zOffset + 0x1C00;
-                sprite = obj->subA->sprite;
                 zero = 0;
-                sprite->scaleY = 0x100;
+                obj->subA->sprite->scaleY = 0x100;
                 obj->subA->spriteOfsY = zero;
                 {
                     struct FieldObj *b = obj->subB;
@@ -803,37 +798,36 @@ void pair_b_state_10_1c(struct Room *obj)
             obj->subB->linkIndex = obj->subB->u.bro.prevLinkIndex;
             obj->orderSwitched = 1;
         }
-        pb = &obj->subB;
-        if ((*pb)->jumpFrame != -1)
+        if ((obj->subB)->jumpFrame != -1)
             break;
         turn = 0;
-        if ((s16)(*pb)->action == 0x1C)
+        if ((s16)(obj->subB)->action == 0x1C)
             turn = 1;
         {
-            u8 *bState = (u8 *)(*pb)->u.bro.slot;
+            u8 *bState = (u8 *)(obj->subB)->u.bro.slot;
             s32 zero;
 
             obj->subA->u.bro.slot->actionSet = zero = 0;
             *bState = zero;
             {
-                struct FieldObj *b = *pb;
+                struct FieldObj *b = obj->subB;
                 obj->subA->action = zero;
                 b->action = zero;
             }
         }
         {
-            struct FieldObj *b = *pb;
+            struct FieldObj *b = obj->subB;
             obj->subA->u.bro.joined = 0;
             b->u.bro.joined = 0;
         }
         {
-            struct FieldObj *b = *pb;
+            struct FieldObj *b = obj->subB;
             obj->subA->u.bro.busy = 0;
             b->u.bro.busy = 0;
         }
-        (*pb)->state = 3;
-        obj_finish_move_step(*pb);
-        (*pb)->heading = FIELD_OBJ_BYTE(*pb, 0x24) << 5;
+        (obj->subB)->state = 3;
+        obj_finish_move_step(obj->subB);
+        (obj->subB)->heading = FIELD_OBJ_BYTE(obj->subB, 0x24) << 5;
         obj->inAction = 0;
         if (turn)
             pair_turn_and_sample(obj, 0);
@@ -1157,10 +1151,8 @@ void pair_state_2e_3a(struct Room *obj)
             return;
         case 0x39:
         {
-            struct FieldObj **slot = &obj->subB;
-
-            if ((overlaps_entry_lists(obj, *slot) == 0 && (*slot)->zOffset == 0) ||
-                obj_flags_2b5_07_set(*slot) == 0)
+            if ((overlaps_entry_lists(obj, obj->subB) == 0 && (obj->subB)->zOffset == 0) ||
+                obj_flags_2b5_07_set(obj->subB) == 0)
             {
                 if (obj_flags_2b5_07_set(obj->subB) == 1)
                 {
@@ -1219,9 +1211,9 @@ void pair_state_2e_3a(struct Room *obj)
             }
             else
             {
-                advance_obj_motion(*slot, obj->entries);
-                obj_advance_motion(*slot);
-                update_linked_pos(*slot, obj->entries, 0, 0);
+                advance_obj_motion(obj->subB, obj->entries);
+                obj_advance_motion(obj->subB);
+                update_linked_pos(obj->subB, obj->entries, 0, 0);
             }
             return;
         }

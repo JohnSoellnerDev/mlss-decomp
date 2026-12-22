@@ -1440,8 +1440,6 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     u32 found;
     u32 zero;
     s32 spriteId;
-    s32 noParent;
-    struct Sys *sys;
     u16 soundId;
 
     task_insert(&game->task, prio, tag);
@@ -1461,30 +1459,29 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
 
     // tiles and palettes of the marks 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
     spriteId = 0x1001;
-    noParent = -1;
-    lookup_or_alloc_13b4(0, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(0, spriteId, noParent, 1);
-    find_or_alloc_obj_slots(0, spriteId, 0, 0, 0, &found, noParent);
+    lookup_or_alloc_13b4(0, spriteId, -1, 1);
+    lookup_or_alloc_14b8(0, spriteId, -1, 1);
+    find_or_alloc_obj_slots(0, spriteId, 0, 0, 0, &found, -1);
     spriteId++;
-    lookup_or_alloc_13b4(0, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(0, spriteId, noParent, 1);
-    find_or_alloc_obj_slots(0, spriteId, 0, 0, 0, &found, noParent);
+    lookup_or_alloc_13b4(0, spriteId, -1, 1);
+    lookup_or_alloc_14b8(0, spriteId, -1, 1);
+    find_or_alloc_obj_slots(0, spriteId, 0, 0, 0, &found, -1);
     spriteId += 0x5D;
-    lookup_or_alloc_13b4(0, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(0, spriteId, noParent, 1);
+    lookup_or_alloc_13b4(0, spriteId, -1, 1);
+    lookup_or_alloc_14b8(0, spriteId, -1, 1);
     spriteId += 0x1E;
-    lookup_or_alloc_13b4(0, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(0, spriteId, noParent, 1);
+    lookup_or_alloc_13b4(0, spriteId, -1, 1);
+    lookup_or_alloc_14b8(0, spriteId, -1, 1);
     spriteId -= 0x20;
-    lookup_or_alloc_13b4(0, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(0, spriteId, noParent, 1);
+    lookup_or_alloc_13b4(0, spriteId, -1, 1);
+    lookup_or_alloc_14b8(0, spriteId, -1, 1);
     spriteId += 0x1E;
-    lookup_or_alloc_13b4(0, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(0, spriteId, noParent, 1);
+    lookup_or_alloc_13b4(0, spriteId, -1, 1);
+    lookup_or_alloc_14b8(0, spriteId, -1, 1);
     spriteId = 0x5009;
-    lookup_or_alloc_13b4(4, spriteId, noParent, 1);
-    lookup_or_alloc_14b8(4, spriteId, noParent, 1);
-    find_or_alloc_obj_slots(4, spriteId, 0, 0, 0, &found, noParent);
+    lookup_or_alloc_13b4(4, spriteId, -1, 1);
+    lookup_or_alloc_14b8(4, spriteId, -1, 1);
+    find_or_alloc_obj_slots(4, spriteId, 0, 0, 0, &found, -1);
 
     game->objs = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagSceneList, 0));
     game->window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
@@ -1497,16 +1494,15 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     vram_load_packed(gHudScreenMap7000, (void *)(VRAM + 0x7000));
     vram_load_packed(gHudScreenMap6800, (void *)(VRAM + 0x6800));
     vram_load_packed(gSparkleStars, (void *)(VRAM + 0x4000));
-    sys = &gSys;
-    if (sys->gbPlayer == 1)
+    if (gSys.gbPlayer == 1)
     {
-        vram_load_packed(gUnidentifiedDitherStrip0821b851, gBgPaletteShadow);
-        vram_load_packed(gSlotPuzzleGfxLink + 1, gBgPalette15Shadow);
+        vram_load_packed(gUnidentifiedDitherStrip0821b851, BG_PALETTE(0));
+        vram_load_packed(gSlotPuzzleGfxLink + 1, BG_PALETTE(15));
     }
     else
     {
-        vram_load_packed(gUnidentifiedDitherStrip0821b735, gBgPaletteShadow);
-        vram_load_packed(gSlotPuzzleGfxSolo, gBgPalette15Shadow);
+        vram_load_packed(gUnidentifiedDitherStrip0821b735, BG_PALETTE(0));
+        vram_load_packed(gSlotPuzzleGfxSolo, BG_PALETTE(15));
     }
     zero = 0;
     cpu_set(&zero, (void *)(VRAM + 0x7800),
@@ -1584,7 +1580,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     if (game->board->bestScore <= 8)
         game->board->bestScore = 9;
     obj_list_update_pos(game->objs, 0, 0);
-    *(u16 *)gBgPaletteShadow = 0;
+    BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = 0xFFFF; // upload every palette
     return game;
 }
@@ -1592,15 +1588,11 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
 /* One frame of the slot puzzle. */
 void slot_hud_obj_run_state(struct SlotGame *game)
 {
-    struct Sys *sys;
-    vu16 *blend;
-
     rand_scaled(0, 2);
     switch (game->state)
     {
     case SLOT_GAME_START:
-        sys = &gSys;
-        sys->palMask = -1; /* reload every palette */
+        gSys.palMask = -1; /* reload every palette */
         set_slot_target(0, 3, -1);
         game->state = SLOT_GAME_FADE_IN;
         /* fall through */
@@ -1627,10 +1619,8 @@ void slot_hud_obj_run_state(struct SlotGame *game)
     case SLOT_GAME_EXIT:
         palette_fill(0);
         slot_reset(0);
-        blend = &REG_BUF_BLDCNT; /* BLDCNT shadow, then BLDY */
-        *blend = 0;
-        blend += 2;
-        *blend = 0;
+        REG_BUF_BLDCNT = 0;
+        REG_BUF_BLDY = 0;
         if (game == NULL)
             return;
         task_delete(&game->task);

@@ -307,8 +307,7 @@ void hero_a_child_fade_b_step30(struct Actor *body)
    takes over. */
 void hero_b_follow_tracked(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(body_b);
     if (body_b->flags.motion.done)
@@ -339,8 +338,7 @@ void hero_b_follow_tracked(struct Actor *body)
 void hero_b_child_follow_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     step_motion(body_b);
@@ -375,8 +373,7 @@ void hero_b_child_follow_partner(struct Actor *body)
 void hero_b_active_link_partner_anchor(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     step_motion(body_b);
@@ -457,8 +454,7 @@ void hero_pair_place_both_finish_sprite(struct Actor *body)
  * hero_a_child_window_eb9c. */
 void hero_a_spawn_linked_child(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *child;
     struct Actor *aChild;
@@ -640,8 +636,7 @@ after_zero:
    hero_b_match_partner. */
 void hero_b_follow_tracked_place(struct Actor *body)
 {
-    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
-    struct Actor *bodyB = &heroB->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(bodyB);
     if (bodyB->flags.motion.done)
@@ -671,8 +666,7 @@ void hero_b_follow_tracked_place(struct Actor *body)
 void hero_b_match_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     step_motion(body_b);
@@ -1076,10 +1070,8 @@ void hero_a_place_targets_anim5(struct Actor *body)
    again and continues in hero_a_spawn_child_counted. */
 void hero_pair_clear_anim_mirror(struct Actor *body)
 {
-    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
-    struct Actor *a = &heroA->body;
-    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
-    struct Actor *b = &heroB->body;
+    struct Actor *a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(a);
     if (a->flags.motion.done)
@@ -1112,8 +1104,7 @@ void hero_pair_clear_anim_mirror(struct Actor *body)
  */
 void hero_a_spawn_child_counted(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *spawned;
 
@@ -1312,10 +1303,8 @@ after_zero:
  * set_motion_speed_aux(0, 0x66). Then waits in hero_a_child_wait_active. */
 void hero_a_child_finish_place(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -1343,8 +1332,7 @@ void hero_a_child_finish_place(struct Actor *body)
  */
 void hero_a_child_wait_active(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     step_motion_scaled(body_a->child);
     if (body_a->child->flags.motion.done)
@@ -1393,8 +1381,7 @@ void hero_pair_place_both_finish_a_idle(struct Actor *body)
  * hero_a_child_link_partner_fx. */
 void hero_child_place_on_partner(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
     struct Actor *child = body_a->child;
 
@@ -1419,8 +1406,7 @@ void hero_child_place_on_partner(struct Actor *body)
  * to hero_a_child_remove. */
 void hero_a_child_link_partner_fx(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
 
     step_motion(body_a->child);
@@ -1449,8 +1435,7 @@ void hero_a_child_link_partner_fx(struct Actor *body)
  * body_place_at_partner_target. */
 void hero_b_anim_and_step_rate8_alt(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     set_slot_value(0xAF, -1);
     if (ACTOR_ACTIVE(body_b))

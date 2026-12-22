@@ -937,15 +937,13 @@ void step_then_effect(struct Actor *body)
  * body over to place_by_heroes. */
 u32 reset_heroes_mode(struct Actor *body)
 {
-    struct Actor *hero;
     s32 slot;
 
     for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
     {
-        hero = &gWorld->slots[slot]->body;
-        if (hero->mode.bits.side == SIDE_HERO)
+        if (gWorld->slots[slot]->body.mode.bits.side == SIDE_HERO)
         {
-            hero->mode.bits.hold = 1;
+            gWorld->slots[slot]->body.mode.bits.hold = 1;
         }
     }
     body->state = place_by_heroes;

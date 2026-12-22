@@ -471,9 +471,7 @@ void obj_hop_landing_step(struct FieldObj *obj)
    vx/vy. */
 void obj_orbit_circle_step(struct FieldObj *obj)
 {
-    s32 *radiusX = &obj->moveDestX;
-
-    obj->posX = (*radiusX * gCosineTable[obj->arcPos & 0xFF]) / 0x40 + (obj->moveStartX << 8);
+    obj->posX = (obj->moveDestX * gCosineTable[obj->arcPos & 0xFF]) / 0x40 + (obj->moveStartX << 8);
 
     obj->posY = (obj->moveDestY * gSineTable[obj->arcPos & 0xFF]) / 0x40 + (obj->moveStartY << 8);
 
@@ -1176,10 +1174,9 @@ void move_step_handler(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
 void obj_state_run_advance(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
-    EnemyFn moveFn = slot[0];
     u8 flags;
 
-    moveFn(ctx, ent, slot);
+    slot[0](ctx, ent, slot);
     flags = FIELD_OBJ_BYTE(ent, 0x1D6);
     if ((flags & 2) == 0 && (flags << 31) != 0)
     {
@@ -1222,7 +1219,6 @@ void setup_random_offset_state(struct Room *ctx, struct FieldObj *ent, EnemyFn *
 void enter_idle_hop_state(void *ctx, struct FieldObj *ent)
 {
     EnemyFn *nextState;
-    EnemyFn pick;
 
     load_record_fields(ent, 0);
     load_hit_box(ent, 0);
@@ -1230,8 +1226,7 @@ void enter_idle_hop_state(void *ctx, struct FieldObj *ent)
     nextState = &ent->ai.handler[0];
     ent->ai.handler[0] = setup_random_offset_state;
     ent->ai.handler[1] = setup_random_offset_state;
-    pick = nextState[0];
-    pick(ctx, ent, nextState);
+    nextState[0](ctx, ent, nextState);
     if (ent->arcStep != 0)
     {
         update_hop_phase(ent);
@@ -1334,9 +1329,8 @@ void start_random_move_wait(struct Room *ctx, struct FieldObj *ent, EnemyFn *han
 void obj_state_run_hop_landing(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *slot = &ent->ai.handler[0];
-    EnemyFn handler = slot[0];
 
-    handler(ctx, ent, slot);
+    slot[0](ctx, ent, slot);
     if (ent->moveHeld)
     {
         obj_hop_landing_step(ent);
@@ -1447,9 +1441,8 @@ void setup_random_offset_short(struct Room *ctx, struct FieldObj *ent, EnemyFn *
 void obj_state_run_hop_phase(struct Room *ctx, struct FieldObj *ent)
 {
     EnemyFn *handlerSlot = &ent->ai.handler[0];
-    EnemyFn handler = handlerSlot[0];
 
-    handler(ctx, ent, handlerSlot);
+    handlerSlot[0](ctx, ent, handlerSlot);
     if (ent->arcStep != 0)
     {
         update_hop_phase(ent);
@@ -2443,7 +2436,6 @@ u8 z_approach(struct FieldObj *obj)
     s32 dist;
     s32 speed;
     u16 *speedp;
-    s32 *decelp;
     s32 dz;
     s32 limit;
 
@@ -2454,13 +2446,12 @@ u8 z_approach(struct FieldObj *obj)
         obj->zOffset += DIV(dir * obj->moveStepZ, dist);
     }
     speedp = &obj->moveStepZ;
-    decelp = &obj->gravity;
-    speed = *decelp;
+    speed = obj->gravity;
     if (speed < 0)
         speed = -speed;
     speed = *speedp - speed;
     *speedp = speed;
-    if (*decelp > 0)
+    if (obj->gravity > 0)
     {
         if ((s16)speed > 0)
             goto moving;
@@ -3430,8 +3421,7 @@ void step_toward(struct FieldObj *obj, struct FieldObj *target, u8 snap, s32 *st
 /* Sets bit 6 of the actor's child byte 0x11 and switches the actor to mode 4. */
 void entity_mode_50(s32 unused, struct FieldObj *obj)
 {
-    struct Sprite *child = obj->sprite;
-    u8 *flags = &child->oam.bytes[1];
+    u8 *flags = &obj->sprite->oam.bytes[1];
 
     *flags = *flags | 0x40;
     obj->state = 4;
@@ -4159,14 +4149,13 @@ struct ZoneLocals
 void seek_partner(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *subState = obj->ai.handler;
-    EnemyFn run = subState[0];
     struct ZoneLocals loc;
     struct FieldObj *partner;
     struct Record *rec;
     s16 *zone;
     s16 *bounds;
 
-    run(ctx, obj, subState);
+    subState[0](ctx, obj, subState);
     if (obj->ai.timer == 0)
     {
         if (find_active_entry(ctx, &loc.idx) == 0)
@@ -4266,8 +4255,6 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
  * stored state slots fall back to setup_random_offset_state) and runs it once. */
 void enter_seek_state(struct Room *ctx, struct FieldObj *obj)
 {
-    EnemyFn run;
-
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
     set_timer_from_table(obj, 0xB);
@@ -4275,8 +4262,7 @@ void enter_seek_state(struct Room *ctx, struct FieldObj *obj)
     obj->ai.state = seek_partner;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
-    run = seek_partner;
-    run(ctx, obj);
+    seek_partner(ctx, obj);
 }
 
 /* Prepares an enemy for the seek state: sets flag 0x10 in unk33E, clears bit 2 of the body's flags at
@@ -4320,8 +4306,6 @@ void refresh_cell_if_changed(struct Room *ctx, struct FieldObj *obj)
  * the state (both stored state slots fall back to setup_random_offset_state) and runs it once. */
 void enter_state_dbc0(struct Room *ctx, struct FieldObj *obj)
 {
-    EnemyFn run;
-
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
     set_timer_from_table(obj, 0xB);
@@ -4329,8 +4313,7 @@ void enter_state_dbc0(struct Room *ctx, struct FieldObj *obj)
     obj->ai.state = timer_overlap_state_c;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
-    run = timer_overlap_state_c;
-    run(ctx, obj);
+    timer_overlap_state_c(ctx, obj);
 }
 
 /* Sets the enemy's 0x33E flag 0x10, its body's 0x20D bits 2 and 3, and the 0x2B6 flag 0x40, then
@@ -4349,16 +4332,13 @@ void set_flags_enter_dbc0(struct Room *ctx, struct FieldObj *obj)
    their routines, then runs the wait once. */
 void enter_state_d8f4(struct Room *ctx, struct FieldObj *obj)
 {
-    EnemyFn state;
-
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
     set_timer_from_table(obj, 0xB);
     obj->ai.state = timer_overlap_state_b;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
-    state = timer_overlap_state_b;
-    state(ctx, obj);
+    timer_overlap_state_b(ctx, obj);
 }
 
 /* Sets flag 0x10 in unk33E and flag 0x40 in unk2B6, then enters the timed-wait state (enter_state_d8f4). */
@@ -4375,9 +4355,8 @@ void set_flags_enter_d8f4(struct Room *ctx, struct FieldObj *obj)
 void random_branch_state(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *stateSlot = obj->ai.handler;
-    EnemyFn subState = stateSlot[0];
 
-    subState(ctx, obj, stateSlot);
+    stateSlot[0](ctx, obj, stateSlot);
     if (obj->ai.ready)
     {
         s32 roll = rand_below(0x64, mt19937_next());
@@ -4414,16 +4393,13 @@ void advance_to_next_state(struct Room *ctx, struct FieldObj *obj)
  * fall back to setup_random_offset_state) and runs it once. */
 void enter_state_d6dc(struct Room *ctx, struct FieldObj *obj)
 {
-    EnemyFn run;
-
     load_record_fields_scaled(obj, 0);
     load_hit_box_words(obj, 0);
     set_timer_from_table(obj, 0xB);
     obj->ai.state = timer_overlap_state;
     obj->ai.handler[0] = setup_random_offset_state;
     obj->ai.handler[1] = setup_random_offset_state;
-    run = timer_overlap_state;
-    run(ctx, obj);
+    timer_overlap_state(ctx, obj);
 }
 
 /* Sets the enemy's 0x33E flag 0x10 and its 0x2B6 flag 0x40, then enters the timer-overlap state
@@ -4441,9 +4417,8 @@ void set_flags_enter_d6dc(struct Room *ctx, struct FieldObj *obj)
 void obj_sub_state_then_flag(struct Room *ctx, struct FieldObj *obj)
 {
     EnemyFn *slot = obj->ai.handler;
-    EnemyFn fn = slot[0];
 
-    fn(ctx, obj, slot);
+    slot[0](ctx, obj, slot);
     if (obj->ai.ready)
     {
         load_record_fields_scaled(obj, 0x20);
@@ -4522,8 +4497,6 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     struct FieldObj *partner;
     struct FieldObjAi *aiBlock;
     u16 blocked16;
-    struct FieldMap *tileMap;
-    s32 zero;
     s32 height;
     s32 outB;
     s32 outC;
@@ -4535,13 +4508,11 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     u8 hit;
     u8 *table;
     u8 subHit;
-    struct Sprite *sprite;
 
     aiBlock = &body->ai;
     partner = owner_entry(ctx, 0xFF);
     obj_random_orbit_offset(body, partner);
-    zero = 0;
-    blocked16 = zero;
+    blocked16 = 0;
 
     qx = ((body->ai.vecX << 8) - body->posX) / 4;
     qy = ((body->ai.vecY << 8) - body->posY) / 4;
@@ -4554,11 +4525,10 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     y = body->ai.vecY << 8;
     body->posY = y;
     body->posZ = -1;
-    body->zOffset = zero;
+    body->zOffset = 0;
 
-    tileMap = ctx->map;
     ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))
-         tile_query)(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
+         tile_query)(ctx->map, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
     hit = probe_body_hit(ctx, body, body->posX, body->posY, height + body->zOffset, 1, &blocked16);
     if (hit == 0)
@@ -4573,8 +4543,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
                 {
                     obj_set_cell_coord(body, 0xC, 0);
                     body->state = 1;
-                    sprite = body->sprite;
-                    sprite->flags.bits.mode = 1;
+                    body->sprite->flags.bits.mode = 1;
                     obj_set_sprite_link(body, 1);
                     obj_settle_on_tiles(body, 1);
                     body->updateLevels = 1;
@@ -4603,7 +4572,6 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
 void face_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct Sprite *sprite = obj->sprite;
-    EnemyFn next;
 
     if (sprite->flags.bits.animDone)
     {
@@ -4619,9 +4587,8 @@ void face_partner(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
         sprite->flags.bits.mode = 1;
         sprite->flags.bits.animDone = 0;
         ai->timer = 0;
-        next = timed_step_state;
-        *out = next;
-        next(ctx, obj, out);
+        *out = timed_step_state;
+        timed_step_state(ctx, obj, out);
     }
 }
 
@@ -4635,7 +4602,6 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct Sprite *sprite = obj->sprite;
     u16 *holdTimer = &obj->ai.timer;
-    EnemyFn next;
     s32 pick;
     s32 pickOffset;
     s32 timeLeft;
@@ -4682,9 +4648,8 @@ void timed_step_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     obj_set_cell_coord(obj, (obj->dir >> 1) + 8, 0);
     sprite->flags.bits.mode = 1;
     sprite->flags.bits.animDone = 0;
-    next = finish_state;
-    *out = next;
-    next(ctx, obj, out);
+    *out = finish_state;
+    finish_state(ctx, obj, out);
 }
 
 /*
@@ -4768,16 +4733,13 @@ void set_flag_0x40_then_call(void *ctx, struct FieldObj *ent)
  * run_state_handler with probe_zone_point as its zone probes, then runs the state once right away. */
 void enter_state_c188(void *ctx, struct FieldObj *obj)
 {
-    EnemyFn handler;
-
     load_record_fields_scaled(obj, 0);
     load_part_offsets(obj, 9);
     obj->ai.state = run_state_handler;
     obj->ai.handler[0] = probe_zone_point;
     obj->ai.handler[1] = probe_zone_point;
     obj->ai.nextHandler = probe_zone_point;
-    handler = run_state_handler;
-    handler(ctx, obj);
+    run_state_handler(ctx, obj);
 }
 
 /* Seek state entered when the countdown ends: drops the enemy 0x40 units (posY) once. */
@@ -4791,8 +4753,6 @@ void partner_seek_after_countdown(struct Room *ctx, struct FieldObj *obj)
  * setup_random_offset_state, and runs the phase once. */
 void enter_hop_phase(void *ctx, struct FieldObj *ent)
 {
-    EnemyFn run;
-
     load_record_fields_scaled(ent, 0);
     load_hop_entry(ent, 0xB);
     load_hit_box_words(ent, 0);
@@ -4800,8 +4760,7 @@ void enter_hop_phase(void *ctx, struct FieldObj *ent)
     ent->ai.handler[0] = setup_random_offset_state;
     ent->ai.handler[1] = setup_random_offset_state;
     ent->state = 4;
-    run = obj_state_run_hop_phase;
-    run(ctx, ent);
+    obj_state_run_hop_phase(ctx, ent);
 }
 
 /* Move state: picks a random animation speed, then has collide_react step the enemy a random
@@ -4850,7 +4809,6 @@ void step_with_box_check(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
     struct Record *rec = ent->ai.rec;
     struct FieldObj *partner;
     s16 box[8];
-    u16 checkInterval;
     u16 waitTime;
 
     if (ent->ai.timer == 0)
@@ -4869,8 +4827,7 @@ void step_with_box_check(struct Room *ctx, struct FieldObj *ent, EnemyFn *out)
                 return;
             }
         }
-        checkInterval = rec->unk1A;
-        ai->timer = checkInterval;
+        ai->timer = rec->unk1A;
     }
     else
     {
@@ -4991,7 +4948,6 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
     s32 bob;
     s32 phaseStep;
     s32 bobSpeed;
-    s8 animSpeed;
     u16 height;
     u16 rate;
     s32 targetHeight;
@@ -5008,8 +4964,7 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
     bob = gSineTable[ent->arcPos & 0xFF] / 0x40;
     ent->zOffset = baseHeight + amplitude * bob;
     bobSpeed = ent->arcStep;
-    animSpeed = ent->sprite->animSpeed;
-    phaseStep = animSpeed * bobSpeed + 8;
+    phaseStep = ent->sprite->animSpeed * bobSpeed + 8;
     ent->arcPos = ((phaseStep / 0x10) + ent->arcPos) & 0xFF;
     height = rec->unk24;
     rate = rec->unk26;
@@ -5111,8 +5066,6 @@ void enemy_hop_wait_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
 void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     u8 one = 1;
-    u16 variant;
-    u16 variant2;
     struct FieldObjAi *ai = &ent->ai;
     struct Record *rec = ent->ai.rec;
     u8 activeIdx;
@@ -5126,7 +5079,6 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     s32 dy;
     s32 absDx;
     s32 absDy;
-    struct Sprite *sprite;
     u8 cell;
     u16 speed;
 
@@ -5141,8 +5093,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     partner = *(owner->entries + partnerIdx);
 
     ai->index = rand_below(4, mt19937_next());
-    variant = ai->index;
-    jumpHeight = *((u8 *)ai->rec + (variant + 0x34));
+    jumpHeight = *((u8 *)ai->rec + (ai->index + 0x34));
 
     // Jump high enough to clear the partner's top (posZ + zOffset is the height above ground).
     partnerTop = partner->posZ + partner->zOffset;
@@ -5156,8 +5107,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
         jumpDz = partnerTop + (jumpHeight << 12) - entTop;
     }
 
-    variant2 = ai->index;
-    speed = *(u16 *)((u8 *)ai->rec + (variant2 * 2) + 0x2C);
+    speed = *(u16 *)((u8 *)ai->rec + (ai->index * 2) + 0x2C);
     start_move_to_3d(ent, 0, 0, jumpDz, speed, one);
 
     dx = partner->posX - ent->posX;
@@ -5198,8 +5148,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     cell = gFrameAttrTable[ent->dirMode * 0x10 + ent->dir + 8];
     obj_set_cell_coord(ent, cell, 0);
 
-    sprite = ent->sprite;
-    sprite->animSpeed = *((u8 *)rec + 0x28 + ai->index);
+    ent->sprite->animSpeed = *((u8 *)rec + 0x28 + ai->index);
 
     ai->homeX = ent->posX;
     ai->homeY = ent->posY;
@@ -5651,7 +5600,6 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 void enemy_hop_prepare_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     u8 *rec;
-    struct Sprite *sprite;
     u32 cell;
     s32 pick;
 
@@ -5660,8 +5608,7 @@ void enemy_hop_prepare_fall(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     cell = gFrameAttrTable[(ent->dirMode << 4) + ent->dir + 8] + 4;
     obj_set_cell_coord(ent, cell, 0);
     ent->u.enemy.unk33E_3 = 1;
-    sprite = ent->sprite;
-    sprite->animSpeed = rec[ent->ai.index + 0x44];
+    ent->sprite->animSpeed = rec[ent->ai.index + 0x44];
     pick = rand_below(4, mt19937_next());
     ent->ai.waitTimer = ((u8 *)ent->ai.rec)[pick + 0x48];
     ent->moveStepZ = ((struct Record *)ent->ai.rec)->unk4C;
@@ -6235,7 +6182,6 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     s32 bob;
     s32 phaseStep;
     s32 bobSpeed;
-    s8 frame;
     u16 hoverHeight;
     u16 hoverSpeed;
     s32 targetHeight;
@@ -6252,8 +6198,7 @@ void enemy_state_run_move(struct Room *owner, struct FieldObj *ent)
     bob = gSineTable[ent->arcPos & 0xFF] / 0x40;
     ent->zOffset = height + bobAmp * bob;
     bobSpeed = ent->arcStep;
-    frame = ent->sprite->animSpeed;
-    phaseStep = frame * bobSpeed + 8;
+    phaseStep = ent->sprite->animSpeed * bobSpeed + 8;
     ent->arcPos = ((phaseStep / 0x10) + ent->arcPos) & 0xFF;
     if (!((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
               tile_query)(ent->map, ent->posX, ent->posY, &tileA, &tileB, &tileC, (u8)0, (u8)1)

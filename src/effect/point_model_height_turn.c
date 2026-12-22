@@ -90,7 +90,6 @@ void obj_turn_zoom4_5830(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
@@ -101,8 +100,7 @@ void obj_turn_zoom4_5830(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 4; i++)
     {

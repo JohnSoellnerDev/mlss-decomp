@@ -43,17 +43,13 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
    delay272 starts at 30. */
 void pair_state_80_start(struct Room *obj)
 {
-    struct FieldObj **slotA;
     struct FieldObj **slotB;
-    struct FieldObj **pa;
-    struct FieldObj **pb;
     struct FieldObj *a;
 
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
-    slotA = &obj->subA;
-    a = *slotA;
+    a = obj->subA;
     if (a->index == 0)
     {
         u8 *fb;
@@ -64,7 +60,7 @@ void pair_state_80_start(struct Room *obj)
         a->u.bro.slot->actionSet = 0xF;
         fb[0] = 0xF;
         b = *slotB;
-        (*slotA)->action = 0x88;
+        (obj->subA)->action = 0x88;
         b->action = 0x88;
     }
     else
@@ -77,32 +73,32 @@ void pair_state_80_start(struct Room *obj)
         a->u.bro.slot->actionSet = 0xE;
         fb[0] = 0xE;
         b = *slotB;
-        (*slotA)->action = 0x80;
+        (obj->subA)->action = 0x80;
         b->action = 0x80;
     }
-    pb = &obj->subB;
     {
-        struct FieldObj *b = *pb;
-        pa = &obj->subA;
-        (*pa)->u.bro.busy = 1;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->u.bro.busy = 1;
         b->u.bro.busy = 1;
     }
     {
-        struct FieldObj *b = *pb;
-        (*pa)->u.bro.joined = 1;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->u.bro.joined = 1;
         b->u.bro.joined = 1;
     }
-    (*pb)->shadowOnGround = 1;
-    (*pb)->airborne = 1;
-    (*pb)->u.bro.onTileCorners = 1;
+    (obj->subB)->shadowOnGround = 1;
+    (obj->subB)->airborne = 1;
+    (obj->subB)->u.bro.onTileCorners = 1;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    (*pb)->state = 4;
-    obj_set_id(*pb, (*pb)->index == 0 ? 0x1025 : 0x103F);
-    motion_obj_set_move_target(*pb,
-                               ((*pa)->posZ + (*pa)->zOffset - ((*pb)->posZ + (*pb)->zOffset)) / 0x100 + 0x10,
-                               0xEE >> (obj->underwater), obj->move100);
-    (*pb)->sprite->flags.bits.mode = 1;
+    (obj->subB)->state = 4;
+    obj_set_id(obj->subB, (obj->subB)->index == 0 ? 0x1025 : 0x103F);
+    motion_obj_set_move_target(
+        obj->subB,
+        ((obj->subA)->posZ + (obj->subA)->zOffset - ((obj->subB)->posZ + (obj->subB)->zOffset)) / 0x100 +
+            0x10,
+        0xEE >> (obj->underwater), obj->move100);
+    (obj->subB)->sprite->flags.bits.mode = 1;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
     set_slot_value(0x3C, -1);
@@ -124,7 +120,6 @@ void pair_b_state_80_8f(struct Room *obj)
         struct RampEntry *table;
         s32 divisor;
         struct Sprite *spr;
-        s32 t;
         s32 rampEnd = 0x30;
 
         table = gRampTableGroupNonzero;
@@ -138,8 +133,7 @@ void pair_b_state_80_8f(struct Room *obj)
         spr->scaleY = (table[obj->timer26E].scale6 << 8) / divisor;
         a = *slotA;
         a->spriteOfsY = a->sprite->scaleY > 0xFF ? 0 : -1;
-        t = obj->timer26E;
-        if (t < rampEnd)
+        if (obj->timer26E < rampEnd)
             obj->timer26E++;
     }
 

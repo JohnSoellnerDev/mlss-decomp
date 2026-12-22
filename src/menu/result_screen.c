@@ -590,7 +590,6 @@ void state_assign_figure(struct TaskNode *owner)
     struct BroStats *member;
     s32 partyIdx;
     s32 level;
-    const struct LevelExp *levelRec;
     const struct LevelExp *prevRec;
     s32 i;
     s32 j;
@@ -605,8 +604,7 @@ void state_assign_figure(struct TaskNode *owner)
         level = member->level;
         if (level >= 99)
             continue;
-        levelRec = &gLevelExpTable[partyIdx][level];
-        prevRec = levelRec - 1;
+        prevRec = &gLevelExpTable[partyIdx][level] - 1;
         if (member->exp < (u32)prevRec->exp)
             continue;
         clear_map_rect(gWorld->tileWindow, 0, 0, 0, 0x1E, 0x14);
@@ -794,7 +792,6 @@ void task_countdown_digits(struct TaskNode *obj)
     s32 affineIndex;
     struct OamAffineParams *affine;
     u16 *oam;
-    struct Sys *sys;
 
     if (obj->timer == 0)
     {
@@ -813,8 +810,7 @@ void task_countdown_digits(struct TaskNode *obj)
             affine->pd = 0x40;
 
             /* two affine, double-size 32x32 objects sharing the affine slot */
-            sys = &gSys;
-            oam = sys->oamCur;
+            oam = gSys.oamCur;
             oam[4] = (0x44 - 0x20) | 0x300;
             oam[0] = (0x44 - 0x20) | 0x300;
             if (obj->index <= 8)
@@ -829,7 +825,7 @@ void task_countdown_digits(struct TaskNode *obj)
             }
             oam[2] = 0xB390;
             oam[6] = 0xB3A0;
-            sys->oamCur = oam + 8;
+            gSys.oamCur = oam + 8;
             draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
         }
         else
@@ -849,7 +845,6 @@ void state_digits_slide(struct TaskNode *obj)
     s32 x;
     s32 y;
     u16 *oam;
-    struct Sys *sys;
 
     obj->timer -= 0x13;
     if (obj->timer <= 0)
@@ -887,13 +882,12 @@ void state_digits_slide(struct TaskNode *obj)
         y = obj->y + DIV(((0x44 - obj->y) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
-        sys = &gSys;
-        oam = sys->oamCur;
+        oam = gSys.oamCur;
         oam[0] = oam[4] = ((y - 0x20) & 0xFF) | 0x300;
         oam[1] = oam[5] = ((x - 0x20) & 0x1FF) | (affineIndex << 9) | 0x8000;
         oam[2] = 0xB390;
         oam[6] = 0xB3A0;
-        sys->oamCur = oam + 8;
+        gSys.oamCur = oam + 8;
         draw_digits_49_p11(obj->index, obj->x + 8, obj->y - 8, 0);
     }
 }
@@ -1074,12 +1068,9 @@ void state_tally_hero_stats(struct TaskNode *owner)
  * reset for the next step, and the owner goes to state_create_result_entries. */
 void state_slide_back(struct TaskNode *owner)
 {
-    u16 remaining = owner->timer;
-    s16 signedTimer = owner->timer;
-
-    if (signedTimer > 0)
+    if (owner->timer > 0)
     {
-        owner->timer = remaining - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -1199,7 +1190,6 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     u16 *cell;
     s32 layer;
     u32 row;
-    u32 *map;
     u32 next;
     u16 timer;
     s16 signedTimer;
@@ -1208,11 +1198,11 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     cell = &gMapIndexCell;
     layer = 5;
     row = (u32)gMapTable;
-    map = gMapTable;
     for (; i < 6; i++)
     {
         if (gWorld->resultEntries[i]->u.gain->until == owner->timer + 1)
-            copy_map_rect_add(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
+            copy_map_rect_add(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(gMapTable[*cell] + row),
+                              0x8200);
         layer += 2;
         next = row + 0x80;
         row = next;
@@ -1343,17 +1333,13 @@ void state_select_pose(struct TaskNode *owner)
     struct Actor *cursor = gWorld->cursorObj;
     struct Actor *arrows = gWorld->arrowsObj;
     s32 row = gWorld->commandCursor & CURSOR_ENTRY;
-    struct Sys *sys;
-    u16 *repeatKeys;
 
-    sys = &gSys;
-    repeatKeys = &sys->keys[1].fired;
-    if (*repeatKeys & DPAD_UP)
+    if (gSys.keys[1].fired & DPAD_UP)
     {
         set_slot_value(0x5F, -1);
         row--;
     }
-    if (*repeatKeys & DPAD_DOWN)
+    if (gSys.keys[1].fired & DPAD_DOWN)
     {
         set_slot_value(0x5F, -1);
         row++;
@@ -1583,11 +1569,9 @@ void state_show_hero_panel(struct TaskNode *owner)
     {
         s32 heroIdx = owner->x;
         struct BroStats *hero = &gParty->bros[heroIdx];
-        u8 *digits = gWorkBuf->bonusDigits;
-        u8 level = hero->level;
 
-        hero_panel_digits(digits, level, gWorkBuf->after.list, gWorkBuf->gains.list, gWorld->commandCursor,
-                          heroIdx);
+        hero_panel_digits(gWorkBuf->bonusDigits, hero->level, gWorkBuf->after.list, gWorkBuf->gains.list,
+                          gWorld->commandCursor, heroIdx);
         sprite_set_action(cursor, 7, 0, 0);
         owner->timer = 0;
         owner->fn = state_digit_input_wait;
@@ -1710,16 +1694,12 @@ void state_add_points_to_hero(struct TaskNode *owner)
         u16 bcd = owner->index;
         struct ResultCount *entry;
         struct BroStats *hero;
-        u16 statValue;
-        s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
         gWorld->resultEntries[statRow]->fn = NULL;
-        decimal = owner->index;
-        statValue = gWorkBuf->after.list[statRow];
-        entry = create_display_entry(owner, decimal, statValue, 0x999, 0, 0, 0x20, 0xC,
-                                     (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8, (statRow << 4) + 0x2A,
-                                     0xA8);
+        entry = create_display_entry(owner, owner->index, gWorkBuf->after.list[statRow], 0x999, 0, 0, 0x20,
+                                     0xC, (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8,
+                                     (statRow << 4) + 0x2A, 0xA8);
         gWorld->resultEntries[statRow] = entry;
         hero = &gParty->bros[owner->x];
         switch (gWorld->commandCursor)
@@ -1912,17 +1892,15 @@ void state_move_to_target(struct TaskNode *owner)
  * digit tile area, and moves the owner on to state_build_hero_sprites. */
 void state_draw_pose_digits(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
     u32 digits;
     u32 vramBase;
     u8 **memRoutines;
     s32 heroIdx;
     struct BroStats *hero;
 
-    if (signedTimer > 0)
+    if (owner->timer > 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2313,15 +2291,13 @@ void symbol_add(s32 icon, s32 amount)
 
 void oam_add_status_icons(void)
 {
-    struct Sys *sys;
     struct Sys *sys2;
     u16 *dst;
     s32 i;
     s32 count;
     u32 icon;
 
-    sys = &gSys;
-    dst = sys->oamCur;
+    dst = gSys.oamCur;
     count = gWorld->status.bits.count;
     for (i = 0, sys2 = &gSys; i < count; i++)
     {
@@ -2354,12 +2330,9 @@ void oam_add_status_icons(void)
  * state_marker_reset follows. */
 void state_marker_show(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else if (!(u8)is_state_busy())
     {
@@ -2389,11 +2362,9 @@ void state_marker_show(struct TaskNode *owner)
    frames and switches to state_marker_place_hero. */
 void state_marker_reset(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2445,18 +2416,14 @@ void state_marker_place_hero(struct TaskNode *owner)
    0x40-frame timer. */
 void state_marker_text_place(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
         struct Actor *body = &gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body;
         struct Sprite *marker = owner->obj;
-        s32 keep;
         s32 y;
 
         sprite_set_action(body, 1, 0, 0);
@@ -2479,14 +2446,13 @@ void state_marker_text_place(struct TaskNode *owner)
             obj_setup_load(marker, 0x20A6);
             break;
         }
-        keep = -1;
-        obj_load_record(marker, 6, keep, NULL, 0);
+        obj_load_record(marker, 6, -1, NULL, 0);
         sprite_entry_update(marker);
         marker->x = body->baseX / 0x100;
         y = (body->baseY - body->baseZ) / 0x100;
         marker->y = body->ofsY + y - body->ofsZ;
         marker->flags.bits.mode = 1;
-        set_slot_value(0x155, keep);
+        set_slot_value(0x155, -1);
         owner->timer = 0x40;
         enter_task_state(owner, state_marker_reset_then_anim);
     }
@@ -2533,11 +2499,9 @@ void state_marker_gfx_place(struct TaskNode *owner)
  * state_hero_anim_when_active, and plays the hero's sound slot (0x102 or 0xE9). */
 void state_hero_anim_notify(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2558,11 +2522,9 @@ void state_hero_anim_notify(struct TaskNode *owner)
  * state_hero_sprite_check follows. */
 void state_hero_anim_when_active(struct TaskNode *owner)
 {
-    u8 heroIndex;
     struct Actor *body;
 
-    heroIndex = gWorld->brosCount;
-    body = &gWorld->slots[heroIndex + HERO_SLOT_A]->body;
+    body = &gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body;
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, gWorld->brosCount ? 1 : 4, gWorld->brosCount ? 0x204E : 0x2001, 0);
@@ -2579,11 +2541,9 @@ void state_hero_anim_when_active(struct TaskNode *owner)
    on to state_check_slots. */
 void state_heroes_anim_stop(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2604,8 +2564,6 @@ static inline struct PaletteFader *menu_root(void)
  * heroes, whose marks go. */
 void state_menu_build(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
     s32 i;
     struct Sprite *menu;
     u32 heroMask;
@@ -2613,9 +2571,9 @@ void state_menu_build(struct TaskNode *owner)
     s32 objMask;
     u32 bgMask;
 
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else if (!(u8)is_state_busy())
     {
@@ -2651,12 +2609,9 @@ void state_menu_build(struct TaskNode *owner)
  * starts and a sound plays; 0x60 frames later the screen closes (state_menu_alloc_scene). */
 void state_menu_slide_in(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2682,12 +2637,9 @@ void state_menu_slide_in(struct TaskNode *owner)
  * and then closes for good; menu_init_clear runs when it is done. */
 void state_menu_alloc_scene(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s32 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2710,11 +2662,9 @@ void state_menu_alloc_scene(struct TaskNode *owner)
  * fallen hero's voice is heard and the wipe stops for a moment (state_menu_scroll_begin). */
 void state_menu_scroll_wait(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    struct WipeTime *time = &world->screen.wipe->time;
-    s32 left = (u16)time->left - 1;
+    s32 left = (u16)gWorld->screen.wipe->time.left - 1;
 
-    time->left = left - owner->step / 256;
+    gWorld->screen.wipe->time.left = left - owner->step / 256;
     owner->step += 0x19;
     if (owner->timer != 0)
     {
@@ -2722,7 +2672,7 @@ void state_menu_scroll_wait(struct TaskNode *owner)
     }
     else
     {
-        set_slot_value(world->ko.bits.hero ? 0xFA : 0xE8, -1);
+        set_slot_value(gWorld->ko.bits.hero ? 0xFA : 0xE8, -1);
         owner->timer = 0x28;
         owner->fn = state_menu_scroll_begin;
     }
@@ -2732,8 +2682,8 @@ void state_menu_scroll_wait(struct TaskNode *owner)
 void menu_init_clear(void *shape)
 {
     gWorld->fader->savedFrames = 0;
-    MEM_FILL(0, gBgPaletteShadow, 0x200);
-    MEM_FILL(0, gObjPaletteShadow, 0x200);
+    MEM_FILL(0, BG_PALETTE(0), 0x200);
+    MEM_FILL(0, OBJ_PALETTE(0), 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
     ((struct TaskNode *)task_create_list_4c(state_clear_menu_flag_and_end, NULL))->timer = 0x20;
@@ -2742,12 +2692,9 @@ void menu_init_clear(void *shape)
 /* Counts the timer down, then clears World.turnFlags.menuOpen, and the game over scene is through. */
 void state_clear_menu_flag_and_end(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-    s16 signedTimer = owner->timer;
-
-    if (signedTimer != 0)
+    if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2776,9 +2723,7 @@ void state_menu_scroll_stop(struct TaskNode *owner)
  * on closing (state_menu_scroll_stop). */
 void state_menu_scroll_begin(struct TaskNode *owner)
 {
-    s32 timer = owner->timer;
-
-    if (timer != 0)
+    if (owner->timer != 0)
     {
         gWorld->screen.wipe->time.left++;
         owner->timer--;
@@ -2794,12 +2739,8 @@ void state_menu_scroll_begin(struct TaskNode *owner)
  * 0x40 frames (state_menu_scroll_wait). */
 void state_menu_clear_vram(struct TaskNode *owner)
 {
-    vu16 *bg = &REG_BUF_BG2CNT;
-
-    *bg |= 1;
-    bg += 8;
-    REG_BUF_BG3VOFS = 0;
-    *bg = REG_BUF_BG3VOFS;
+    REG_BUF_BG2CNT |= 1;
+    REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
     MEM_FILL(0x11111111, (void *)0x06008000, 0x20);
     owner->timer = 0x40;
     owner->step = 0;
@@ -2810,11 +2751,9 @@ void state_menu_clear_vram(struct TaskNode *owner)
  * sprite come down (state_menu_slide_in). */
 void state_wait_menu_clear(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2858,11 +2797,9 @@ void state_hero_sprite_check(struct TaskNode *owner)
    state_marker_gfx_place and plays the hero's sound (0xF3 for A, 0x103 for B). */
 void state_hero_anim_then_notify(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2877,11 +2814,9 @@ void state_hero_anim_then_notify(struct TaskNode *owner)
  * 0x20 and moves on to state_hero_anim_then_notify, which runs at once. */
 void state_marker_reset_then_anim(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2895,11 +2830,9 @@ void state_marker_reset_then_anim(struct TaskNode *owner)
    runs state_marker_text_place. */
 void state_marker_reset_then_text(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer != 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -2992,12 +2925,10 @@ void set_world_mode_byte(u8 mode)
 void state_sprite_park(struct TaskNode *owner)
 {
     struct Sprite *sprite = owner->obj;
-    u16 timer = owner->timer;
-    s16 signedTimer = owner->timer;
 
-    if (signedTimer > 0)
+    if (owner->timer > 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -3080,11 +3011,8 @@ void state_obj_anim_5_when_active(struct TaskNode *owner)
 // on to state_hero_entry_timeline and starts the song-slot 0x36 cue.
 void state_map_copy_and_list(struct TaskNode *owner)
 {
-    void *mapSrc;
-
     REG_BUF_BG3HOFS = 0;
-    mapSrc = gWorld->tileWindow;
-    copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
+    copy_map_rect_add(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
     gWorld->listOut = list_add_task(&gWorld->lateTasks, state_init_map_tiles);
     owner->fn = state_hero_entry_timeline;
     set_slot_value(0x36, -1);
@@ -3118,21 +3046,17 @@ void draw_entry_flags(struct ResultCount *count)
 {
     s32 total = count->u.total;
     s32 x = count->x;
-    s32 y = count->y;
-    s16 until = count->until;
 
-    draw_digits_49_p11(total, x, y, (until >> 12) & 1);
+    draw_digits_49_p11(total, x, count->y, (count->until >> 12) & 1);
 }
 
 /* Counts the owner's timer down. When it runs out and the world is free ((u8)is_state_busy() is 0), spawns the
    record object 0x7002, loads its record 0, pauses the display and moves on to state_heroes_walk_to_end. */
 void state_load_record_when_free(struct TaskNode *owner)
 {
-    u16 timer = owner->timer;
-
     if (owner->timer > 0)
     {
-        owner->timer = timer - 1;
+        owner->timer = owner->timer - 1;
     }
     else
     {
@@ -3321,11 +3245,9 @@ void state_fig_active_call(struct TaskNode *owner)
 {
     u32 figSide = gWorld->ko.bits.hero;
     s32 figIndex = 1;
-    struct ActorPart *fig;
 
     figIndex ^= figSide;
-    fig = gWorld->fig[figIndex];
-    if (fig->body.sprite->flags.bits.animDone)
+    if (gWorld->fig[figIndex]->body.sprite->flags.bits.animDone)
     {
         enter_task_state(owner, state_camera);
     }

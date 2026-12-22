@@ -1932,8 +1932,6 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
     }
 }
 
-extern u16 gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 (palette shadow) */
-extern u16 gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 (palette shadow) */
 extern const u16 gRomLevelTable[];
 
 extern const s8 gRomAmountTable[];
@@ -2390,13 +2388,13 @@ void apply_test_level(struct Room *obj)
         entry = ctx->palSlots[0];
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
-            gObjPalette0Color1Shadow = gRomLevelTable[(gSys.gbPlayer * 3) + index];
+            OBJ_PALETTE(0)[1] = gRomLevelTable[(gSys.gbPlayer * 3) + index];
             gSys.objPalDirty = 1 | gSys.objPalDirty;
         }
         entry = ctx->palSlots[1];
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
-            gObjPalette1Color1Shadow = gRomLevelTable[(gSys.gbPlayer * 3) + index];
+            OBJ_PALETTE(1)[1] = gRomLevelTable[(gSys.gbPlayer * 3) + index];
             gSys.objPalDirty = 2 | gSys.objPalDirty;
         }
     }

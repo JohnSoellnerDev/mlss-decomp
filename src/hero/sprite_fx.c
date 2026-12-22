@@ -1620,8 +1620,7 @@ void hero_a_place_pose_finish_3(struct Actor *body)
  * send it back to its home position and continue with step_end_and_partner_next. */
 void hero_a_join_partner_next(struct Actor *joined)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *owner;
     struct ActorPart *part;
@@ -1684,8 +1683,7 @@ void hero_a_join_partner_next(struct Actor *joined)
  * continues with hero_b_step_place_pose_finish. */
 void hero_b_shift_place_pose_next(struct Actor *self)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body = &hero_b->body;
+    struct Actor *body = &gWorld->slots[HERO_SLOT_B]->body;
     s32 target_y;
     s32 x;
     s32 y;
@@ -1821,10 +1819,8 @@ void hero_wait_then_hand_over(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
-    struct Sys *sys;
 
-    sys = &gSys;
-    if ((sys->keys[1].pressed & 3) != 0)
+    if ((gSys.keys[1].pressed & 3) != 0)
     {
         if (ACTOR_ACTIVE(body))
             body->state = hero_a_hand_over;
@@ -1949,8 +1945,7 @@ extern const u8 gHandOverLimitTable[];
    hero B walks under it over 12 frames. Then hero_b_after_hand_over takes over. */
 void hero_a_hand_over(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
@@ -2055,8 +2050,7 @@ void hero_a_active_setup(struct Actor *body)
    plays action 0x11 with sprite 0x2062 and waits in hero_b_visible_place. */
 void hero_b_take_a_position(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
 
@@ -2152,8 +2146,7 @@ void link_partner_and_hero_b(struct Actor *body)
 void hero_b_follow_partner(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s16 count;
     s32 jitterX;

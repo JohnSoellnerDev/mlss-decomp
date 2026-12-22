@@ -465,7 +465,6 @@ void obj_finish_move_step(struct FieldObj *obj)
    moves that value to v266 and clears the queue. */
 void obj_stop_motion(struct FieldObj *obj)
 {
-    u16 pendingStep;
     s32 *p24C;
 
     if (obj->moveHeld)
@@ -476,10 +475,9 @@ void obj_stop_motion(struct FieldObj *obj)
         obj->jumpStartOffset = -1;
         *p24C = -1;
         obj->moveSpeed = obj->savedMoveSpeed;
-        pendingStep = obj->savedGravity;
         if ((s16)obj->savedGravity != -1)
         {
-            obj->defaultGravity = pendingStep;
+            obj->defaultGravity = obj->savedGravity;
             obj->savedGravity = 0xFFFF;
         }
         obj->moveHeld = 0;

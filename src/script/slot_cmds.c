@@ -370,15 +370,13 @@ u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, s1
     s16 posX;
     s16 posY;
     s16 posZ;
-    u16 speed;
 
     slot = OWNER_SLOT(owner);
     if (slot <= 7)
         entry = WORLD_SLOT_ACTOR(slot);
     else
         entry = WORK_SLOT_ACTOR(slot);
-    speed = entry->baseSpeed;
-    entry->motionSpeed = speed;
+    entry->motionSpeed = entry->baseSpeed;
     entry->motionStart = 0;
     slot_read_pos(owner, args[0], &posX, &posY, &posZ);
     slot_set_vec(slot, posX, posY, posZ, 1);
@@ -658,13 +656,11 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
 u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
 {
     u8 slot;
-    s32 mode;
     struct Sprite *obj;
     struct Actor *entry;
 
     slot = owner->state->curThread - 7;
-    mode = args[0];
-    switch (mode)
+    switch (args[0])
     {
     case 0:
         if (slot <= 15)
@@ -844,8 +840,7 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
         palette++;
     palette += idx;
     args++;
-    MEM_COPY(picture_entry(gTileHalfTable[*args + (gSys.gbPlayer != 0)]), gObjPaletteShadow + (palette << 5),
-             0x20);
+    MEM_COPY(picture_entry(gTileHalfTable[*args + (gSys.gbPlayer != 0)]), OBJ_PALETTE(palette), 0x20);
     gSys.objPalDirty |= 1 << palette;
     return 1;
 }
@@ -889,11 +884,10 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
         break;
     case SOURCE_ACTIVE_ID:
     {
-        s16 *actorIndex = &gWorld->active->id;
-        if (*actorIndex >= 0)
-            value = *actorIndex;
+        if (gWorld->active->id >= 0)
+            value = gWorld->active->id;
         else
-            value = 5 - *actorIndex;
+            value = 5 - gWorld->active->id;
     }
     break;
     case SOURCE_ACTIVE_ATTACK:
@@ -1176,14 +1170,12 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
  * the 8.8 `factor` through anim_set_motion_a/b/c, with a chance that always passes. Returns 1. */
 u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
 {
-    struct World *world;
     u32 *arg;
     struct ActorPart *battler;
     s32 stat;
 
     arg = args;
-    world = gWorld;
-    battler = world->slots[*arg++];
+    battler = gWorld->slots[*arg++];
     stat = *arg++;
     switch (stat)
     {
@@ -1212,13 +1204,11 @@ u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
 u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u32 *cmd)
 {
     struct ActorPart *slot;
-    struct Actor *attachObj;
     s32 koState;
     s32 target;
     s32 wantSide;
     s16 i;
     s16 matches;
-    struct World *world;
 
     gWorld->active = gWorld->slots[thread->slot];
     slot = gWorld->active;
@@ -1240,7 +1230,6 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
         return 0;
     }
     target = cmd[0];
-    attachObj = &slot->body;
     if (target > 8)
     {
         wantSide = 2;
@@ -1263,9 +1252,9 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     }
     gWorld->ko.bits.acted = 1;
     if (cmd[2] & 2)
-        obj_attach_entry(attachObj, &gWorld->slots[cmd[0]]->body, cmd[1]);
+        obj_attach_entry(&slot->body, &gWorld->slots[cmd[0]]->body, cmd[1]);
     else
-        obj_attach(attachObj, &gWorld->slots[cmd[0]]->body, cmd[1]);
+        obj_attach(&slot->body, &gWorld->slots[cmd[0]]->body, cmd[1]);
     if (cmd[2] & 1)
     {
         u16 *flags = &thread->thread.flags;
@@ -1278,12 +1267,11 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
         slot->body.work.vars[1] = cmd[4];
     if ((s32)cmd[5] > -0x10000)
         slot->body.work.vars[2] = cmd[5];
-    world = gWorld;
-    if (world->stateTask.fn != state_update_hero_markers)
+    if (gWorld->stateTask.fn != state_update_hero_markers)
     {
         owner_state_set_flags(owner, 0x200);
-        world->stateTask.timer = 10;
-        world->stateTask.fn = state_countdown_then_clear;
+        gWorld->stateTask.timer = 10;
+        gWorld->stateTask.fn = state_countdown_then_clear;
     }
     return 0;
 }
@@ -1296,10 +1284,8 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
  */
 u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u32 *cmd)
 {
-    struct World *world;
     u32 *args;
     struct ActorPart *slot;
-    struct Actor *obj;
     s32 koState;
     s32 target;
     s32 sideFilter;
@@ -1327,7 +1313,6 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         return 0;
     }
     target = args[0];
-    obj = &slot->body;
     if (target > 8)
     {
         sideFilter = 2;
@@ -1350,9 +1335,9 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     }
     gWorld->ko.bits.acted = 1;
     if (args[2] & 2)
-        obj_attach_entry(obj, &gWorld->slots[args[0]]->body, args[1]);
+        obj_attach_entry(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
     else
-        obj_attach(obj, &gWorld->slots[args[0]]->body, args[1]);
+        obj_attach(&slot->body, &gWorld->slots[args[0]]->body, args[1]);
     if (args[2] & 1)
     {
         u16 *flags = &thread->flags;
@@ -1365,13 +1350,12 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         slot->body.work.vars[1] = args[4];
     if ((s32)args[5] > -0x10000)
         slot->body.work.vars[2] = args[5];
-    world = gWorld;
-    if (world->stateTask.fn != state_update_hero_markers)
+    if (gWorld->stateTask.fn != state_update_hero_markers)
     {
         flag = 0x200;
         owner->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= flag;
-        world->stateTask.timer = 10;
-        world->stateTask.fn = state_countdown_then_clear;
+        gWorld->stateTask.timer = 10;
+        gWorld->stateTask.fn = state_countdown_then_clear;
     }
     return 0;
 }
@@ -1721,7 +1705,6 @@ u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, 
     struct Actor *dstSprite;
     struct Actor *srcSprite;
     u16 v;
-    u16 t;
     s16 *field;
 
     if (owner->state->curThread <= 6)
@@ -1739,8 +1722,7 @@ u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, 
     dst->body.attacker = src->body.attacker;
     v = src->body.jumpInit;
     dst->body.jumpInit = v;
-    t = src->body.damage;
-    dst->body.damage = t;
+    dst->body.damage = src->body.damage;
     field = &src->body.popupX;
     v = (dstSprite->baseX - srcSprite->baseX) / 0x100 + *field;
     dst->body.popupX = v;
@@ -1835,16 +1817,14 @@ u32 cmd_world_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
  * when cmd[3] is nonzero. */
 u32 cmd_set_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
 {
-    struct World *world;
     u32 *arg;
 
     gWorld->scrollStartX = obj_last_x(gWorld->battleMap);
     gWorld->scrollStartY = obj_last_y(gWorld->battleMap);
-    world = gWorld;
     arg = cmd;
-    world->scrollDX = *arg++;
-    world->scrollDY = *arg++;
-    world->scrollSpeed = (*arg & 0x40) ? (*arg & 0xF) : (*arg << 4);
+    gWorld->scrollDX = *arg++;
+    gWorld->scrollDY = *arg++;
+    gWorld->scrollSpeed = (*arg & 0x40) ? (*arg & 0xF) : (*arg << 4);
     gWorld->scrollProgress = 0;
     {
         register u16 *flags asm("r0") = &thread->flags;
@@ -1869,7 +1849,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
     {
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
-            MEM_COPY(gBgPaletteShadow, gWorkBuf->savedPalettes, 0x400);
+            MEM_COPY(BG_PALETTE(0), gWorkBuf->savedPalettes, 0x400);
             gWorld->turnFlags.bits.fadedOut = 1;
             fader = gWorld->fader;
             if ((*cmd & 2) != 0)
@@ -2135,13 +2115,12 @@ u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args)
    higher ones objects of gWorkBuf. */
 void refresh_slot_view(void *unused0, s16 idx)
 {
-    s32 index = idx;
     struct Actor *obj;
     struct Sprite *sprite;
-    if (index <= 7)
-        obj = WORLD_SLOT_ACTOR(index);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(index);
+        obj = WORK_SLOT_ACTOR(idx);
     sprite = obj->sprite;
     if (sprite != NULL)
     {
@@ -2157,12 +2136,11 @@ void refresh_slot_view(void *unused0, s16 idx)
        set (savedAnimSet) and action (savedAction), which are then cleared. */
 void slot_apply_anim(void *unused0, s16 idx)
 {
-    s32 index = idx;
     struct Actor *obj;
-    if (index <= 7)
-        obj = WORLD_SLOT_ACTOR(index);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(index);
+        obj = WORK_SLOT_ACTOR(idx);
     if (idx <= 7)
         gWorld->slots[idx]->attackFlags.bits.flip = obj->mode.bits.savedFlip;
     if (obj->sprite != NULL)

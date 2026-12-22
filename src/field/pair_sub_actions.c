@@ -34,8 +34,7 @@ extern const u8 gEntryValueRemap[];
 void set_sub_pair_state_b2(struct Room *obj)
 {
     struct FieldObj *b = obj->subB;
-    struct FieldObj *a = obj->subA;
-    a->action = 0xB2;
+    obj->subA->action = 0xB2;
     b->action = 0xB2;
 }
 
@@ -305,14 +304,11 @@ void call_9a20_pair(struct Room *obj, u32 mode)
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 {
     struct FieldObj *a;
-    struct FieldObj *b;
     struct FieldObj *unit;
     struct FieldObj *src;
     struct FieldObj *e;
     struct Sprite *sprite;
-    struct Sprite *ctl;
     u8 active;
-    u32 kind;
     u32 phase;
     s32 srcX;
     s32 srcY;
@@ -328,8 +324,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     obj->unk291_3 = 2;
     obj->transitionToBattle = active;
     a = obj->subA;
-    b = obj->subB;
-    b->u.bro.busy = 1;
+    obj->subB->u.bro.busy = 1;
     a->u.bro.busy = 1;
     set_slot_fields(0, 0, 0x10);
     if (active != 0)
@@ -351,13 +346,11 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case BATTLE_START_SPIKE_GEAR:
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
                 attach_sprite_mode(unit, 0, 0);
-                ctl = unit->u.bro.attached;
-                ctl->flags.bits.mode = 2;
+                unit->u.bro.attached->flags.bits.mode = 2;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
                     sprite = unit->sprite;
-                    kind = sprite->anim;
-                    phase = kind % 5;
+                    phase = sprite->anim % 5;
                     obj_load_record(sprite, (u8)phase + 5, 0, NULL, 0);
                 }
                 goto offs;
@@ -417,7 +410,6 @@ void update_obj_pair_anim(struct Room *obj)
     struct FieldObj *unit;
     struct FieldObj *src;
     struct FieldObj *a;
-    struct FieldObj *b;
     s32 srcX;
     s32 srcY;
 
@@ -585,8 +577,7 @@ void update_obj_pair_anim(struct Room *obj)
             unlink_d54(unit->u.bro.attached);
             obj->phase = ROOM_IDLE;
             a = obj->subA;
-            b = obj->subB;
-            b->u.bro.busy = 0;
+            obj->subB->u.bro.busy = 0;
             a->u.bro.busy = 0;
         }
     }

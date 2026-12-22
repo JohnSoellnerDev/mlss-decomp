@@ -399,11 +399,10 @@ s8 cmd_toggle_flag(struct ScriptTask *owner, struct FieldObj *obj, void *unused,
  * 0x3F means the object passed in), block[1] is the sprite slot to give it (obj_set_sprite_slot). */
 s8 cmd_set_sprite_slot(struct ScriptTask *owner, struct FieldObj *obj, void *unused, volatile u32 *block)
 {
-    struct ScriptTask *self = owner;
     register void *target asm("r4") = obj;
     u32 listIndex = *block;
     if (listIndex != 0x3F)
-        target = *(SCRIPT_ROOM(self)->entries + listIndex);
+        target = *(SCRIPT_ROOM(owner)->entries + listIndex);
     ++block;
     obj_set_sprite_slot(target, *block);
     return 1;
@@ -447,11 +446,8 @@ s8 cmd_copy_if_equal(struct ScriptTask *owner, struct ScriptThread *thread, u32 
  * script. Returns 1. */
 s8 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
-    s32 kind = args[1];
     struct ScriptThread *asked;
-    u32 *flags;
-    u32 *threadVars;
-    switch (kind)
+    switch (args[1])
     {
     case 0:
         asked = &gEffectState->threads[FIELD_THREAD_ROOM];
@@ -466,9 +462,7 @@ s8 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, 
         asked = &gEffectState->threads[FIELD_THREAD_EVENT_2];
         break;
     }
-    threadVars = thread->vars;
-    flags = gSaveData->roomFlags;
-    set_var(vars, threadVars, flags, NULL, args[0], asked->flags & SCRIPT_RUNNING);
+    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], asked->flags & SCRIPT_RUNNING);
     return 1;
 }
 
@@ -699,7 +693,6 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
     struct SlotEntry *entries;
     struct SlotEntry *entry;
     u32 slotMask;
-    u32 none;
     s16 i;
 
     entries = heap_alloc_raw(1, 0x40, gSlotTableTag);
@@ -710,11 +703,10 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
     ensure_code_entry(0x8004);
     alloc_code_entry(0x8004);
     i = SLOT_TABLE_COUNT;
-    none = 0xFFFFFFFF;
     for (; i > 0;)
     {
         entry->objIndex = 0xFF;
-        entry->obj = create_obj_de4(0, none, 1, none, none, none, none);
+        entry->obj = create_obj_de4(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
         i--;
         entry++;
     }

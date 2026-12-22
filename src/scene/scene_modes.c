@@ -111,7 +111,7 @@ void apply_display_state(struct Room *obj)
    1: restore the normal display setup, then as 2: sync and draw the object with the given
    32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
    4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
-   is none), flush them, restore the display, save gBgPalette15Color9Shadow and set restoresColour9; then as
+   is none), flush them, restore the display, save BG_PALETTE(15)[9] and set restoresColour9; then as
    3 and 5: set up the background view (view mode = mode - 3). */
 void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi) struct Room *obj;
 u32 mode;
@@ -144,12 +144,12 @@ u16 blockMaskHi;
             gSys.palMask = 0xFFFFFFFF;
         }
         apply_display_state(obj);
-        obj->savedColour9 = gBgPalette15Color9Shadow;
+        obj->savedColour9 = BG_PALETTE(15)[9];
         obj->restoresColour9 = 1;
         /* fall through */
     case 3:
     case 5:
-        gBgPalette15Color9Shadow = 0;
+        BG_PALETTE(15)[9] = 0;
         gSys.bgPalDirty |= 0x8000;
         init_bg_view(obj->ringWipe, mode - 3);
         obj->fadeColour = 0;
@@ -168,7 +168,6 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
     s16 pos;
     u16 dist_x;
     u16 dist_y;
-    void **wipe_slot;
 
     refresh_bg_layer(obj->script);
     obj->messageDelay = 0;
@@ -191,7 +190,7 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
             gSys.palMask = 0xFFFFFFFF;
         }
         apply_display_state(obj);
-        obj->savedColour9 = gBgPalette15Color9Shadow;
+        obj->savedColour9 = BG_PALETTE(15)[9];
         obj->restoresColour9 = 1;
         /* fall through */
     case 7:
@@ -209,7 +208,7 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
         obj->fadeColour = 0;
         break;
     }
-    gBgPalette15Color9Shadow = 0;
+    BG_PALETTE(15)[9] = 0;
     gSys.bgPalDirty |= 0x8000;
     gBgRequestPtr->bg0Vofs = 0;
     gBgRequestPtr->bg0Hofs = 0;
@@ -311,12 +310,9 @@ void object_teardown(struct Room *obj)
  * with the signed field in state12C bits 2-7. */
 void object_start_kind(struct Room *obj)
 {
-    struct Sys *sys;
-
     set_flag_2_2(&gCurObj->task);
     serial_link_disable();
-    sys = &gSys;
-    obj->timer1FA = sys->slotVol[0];
+    obj->timer1FA = gSys.slotVol[0];
     set_slot_fields(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
@@ -335,12 +331,9 @@ void object_start_kind(struct Room *obj)
  * the flag's menu object. */
 void object_start_flag(struct Room *obj)
 {
-    struct Sys *sys;
-
     set_flag_2_2(&gCurObj->task);
     serial_link_disable();
-    sys = &gSys;
-    obj->timer1FA = sys->slotVol[0];
+    obj->timer1FA = gSys.slotVol[0];
     set_slot_fields(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
@@ -361,11 +354,9 @@ void object_start_flag(struct Room *obj)
 void object_start_sign(struct Room *obj)
 {
     void *window;
-    struct Sys *sys;
 
     serial_link_disable();
-    sys = &gSys;
-    obj->timer1FA = sys->slotVol[0];
+    obj->timer1FA = gSys.slotVol[0];
     set_slot_fields(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
@@ -390,11 +381,8 @@ void object_start_sign(struct Room *obj)
  * (bit 1 and bits 2-3). */
 void obj_start_scene_mode2(struct Room *obj)
 {
-    struct Sys *sys;
-
     serial_link_disable();
-    sys = &gSys;
-    obj->timer1FA = sys->slotVol[0];
+    obj->timer1FA = gSys.slotVol[0];
     set_slot_fields(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
@@ -1183,25 +1171,23 @@ void apply_key_filter(struct Room *obj, u16 keepMask)
 {
     u16 blockMask;
     u16 oldEnableBlocked;
-    struct Sys *keys;
     blockMask = (~keepMask) & 0x3FF;
-    keys = &gSys;
-    oldEnableBlocked = keys->keyMask & blockMask;
-    keys->keyMask = (~keepMask) & 0x3FF;
+    oldEnableBlocked = gSys.keyMask & blockMask;
+    gSys.keyMask = (~keepMask) & 0x3FF;
     if (!obj->unkF8_5)
     {
-        keys->keys[1].held |= keepMask;
+        gSys.keys[1].held |= keepMask;
         poll_keys();
-        keys->keys[1].pressed &= oldEnableBlocked;
-        keys->keys[1].released &= oldEnableBlocked;
-        keys->keys[1].fired &= oldEnableBlocked;
+        gSys.keys[1].pressed &= oldEnableBlocked;
+        gSys.keys[1].released &= oldEnableBlocked;
+        gSys.keys[1].fired &= oldEnableBlocked;
     }
     else
     {
-        keys->keys[1].held = keys->keys[0].held & blockMask;
-        keys->keys[1].pressed = keys->keys[0].pressed & blockMask;
-        keys->keys[1].released = keys->keys[0].released & blockMask;
-        keys->keys[1].fired = keys->keys[0].fired & blockMask;
+        gSys.keys[1].held = gSys.keys[0].held & blockMask;
+        gSys.keys[1].pressed = gSys.keys[0].pressed & blockMask;
+        gSys.keys[1].released = gSys.keys[0].released & blockMask;
+        gSys.keys[1].fired = gSys.keys[0].fired & blockMask;
     }
     obj->unkF8_5 = 1;
 }
@@ -1244,9 +1230,8 @@ u16 obj_has_pending_bits(struct Room *obj)
 void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
     struct FieldObj *entity = obj->entries[index];
-    s32 x = entity->posX;
 
-    *screenX = x / 0x100 - obj->camX;
+    *screenX = entity->posX / 0x100 - obj->camX;
     *screenY = (entity->posY - entity->posZ - entity->zOffset) / 0x100 - obj->camY;
 }
 

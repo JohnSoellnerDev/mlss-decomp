@@ -795,7 +795,6 @@ void hero_pair_place_b_then_a(struct Actor *body)
     struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
-    u8 *mode;
 
     state_stack_advance_progress(bodyB);
     if (bodyB->flags.motion.done)
@@ -819,12 +818,11 @@ void hero_pair_place_b_then_a(struct Actor *body)
         {
             HERO_WALK_HOME(bodyA, 0x400);
         }
-        mode = &bodyA->mode.byte;
-        if (MODE_IS_ACTIVE(*mode))
+        if (MODE_IS_ACTIVE(bodyA->mode.byte))
         {
             HERO_REST_POSE(bodyA);
         }
-        if (MODE_IS_ACTIVE(*mode))
+        if (MODE_IS_ACTIVE(bodyA->mode.byte))
         {
             HERO_END_ACTION(bodyA);
         }
@@ -836,8 +834,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
    hero_b_sprite_step_2. */
 void hero_b_show_anim_5(struct Actor *body)
 {
-    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
-    struct Actor *heroBody = &hero->body;
+    struct Actor *heroBody = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(heroBody);
     if (heroBody->flags.motion.done)
@@ -856,8 +853,7 @@ void hero_b_show_anim_5(struct Actor *body)
  * hero_b_begin_step_sprite. */
 void hero_b_show_anim_0(struct Actor *body)
 {
-    struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
-    struct Actor *heroBody = &hero->body;
+    struct Actor *heroBody = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(heroBody);
     if (heroBody->flags.motion.done)

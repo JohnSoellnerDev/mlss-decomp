@@ -68,13 +68,11 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
 {
     u32 a5;
     u32 a6;
-    struct Room *o;
     u32 fromSave;
     struct FieldScript **slot;
     struct FieldScript *script;
     struct Sys *sys;
 
-    o = obj;
     a5 = arg5.value;
     a6 = arg6.value;
     task_insert(&obj->task, kind, tag);
@@ -82,7 +80,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     fromSave = 0;
     if (room == -1)
         fromSave = 1;
-    o->fromSave = fromSave;
+    obj->fromSave = fromSave;
 
     slot = &obj->sideScript;
     script = heap_alloc2(sizeof(struct FieldScript), 0, gTagTask, 0);
@@ -103,115 +101,115 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     gSpawnedSceneObj = obj;
     gSpawnedEffect = *slot;
     REG_BUF_DISPCNT = 0;
-    o->keys = &gSys.keys[1];
+    obj->keys = &gSys.keys[1];
 
     obj->gfx = heap_alloc2(sizeof(struct RoomGfx), 1, gHeapTagObjBuf1c, 1);
     obj->backup = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
     STORE_NEW(obj->queue, heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1));
-    obj->blocks = heap_alloc(0x400, 1, gHeapTagObjBuf24, 1);
+    obj->palettes = heap_alloc(0x400, 1, gHeapTagObjBuf24, 1);
 
-    o->unkF8_2 = 0;
-    o->callbacksPending = 0;
-    o->runsEnterScript = a5;
-    o->maySwitch = 1;
-    o->cameraAxes = 0;
-    o->cameraCentered = 0;
-    o->dirtyMask = 0;
-    o->exit = NULL;
-    o->newRoom = 0;
-    o->entering = 0;
-    o->subBHeldBack = 0;
-    o->enterScript = 0;
-    o->contactKeys = 0;
-    o->savedKeyMask = 0;
-    o->savedDpadTurns = 0;
-    o->savedSwapUpDown = 0;
-    o->savedSwapRightLeft = 0;
-    o->unk122 = 0;
-    o->room = room;
-    o->fadeColour = 0;
-    o->unkFC_7 = 0xF;
-    o->restoresColour9 = 0;
-    o->resetsAction = 0;
-    o->inTransition = 0;
-    o->restoresBg0 = 0;
-    o->startsBattle = 0;
-    o->enterMusic = -1;
-    o->unk2B8_6 = 0;
-    o->slot = -1;
-    o->menuId = 0x3E;
-    o->unk12C_1 = 0;
-    o->unk12D_0 = 0;
-    o->gameOver = 0;
-    o->unk12D_5 = 0;
-    o->messageDue = 0;
-    o->messageDelay = 0;
-    o->restoresVolume = 0;
-    o->shakeX = 0;
-    o->shakeY = 0;
-    o->noContacts = 0;
+    obj->unkF8_2 = 0;
+    obj->callbacksPending = 0;
+    obj->runsEnterScript = a5;
+    obj->maySwitch = 1;
+    obj->cameraAxes = 0;
+    obj->cameraCentered = 0;
+    obj->dirtyMask = 0;
+    obj->exit = NULL;
+    obj->newRoom = 0;
+    obj->entering = 0;
+    obj->subBHeldBack = 0;
+    obj->enterScript = 0;
+    obj->contactKeys = 0;
+    obj->savedKeyMask = 0;
+    obj->savedDpadTurns = 0;
+    obj->savedSwapUpDown = 0;
+    obj->savedSwapRightLeft = 0;
+    obj->unk122 = 0;
+    obj->room = room;
+    obj->fadeColour = 0;
+    obj->unkFC_7 = 0xF;
+    obj->restoresColour9 = 0;
+    obj->resetsAction = 0;
+    obj->inTransition = 0;
+    obj->restoresBg0 = 0;
+    obj->startsBattle = 0;
+    obj->enterMusic = -1;
+    obj->unk2B8_6 = 0;
+    obj->slot = -1;
+    obj->menuId = 0x3E;
+    obj->unk12C_1 = 0;
+    obj->unk12D_0 = 0;
+    obj->gameOver = 0;
+    obj->unk12D_5 = 0;
+    obj->messageDue = 0;
+    obj->messageDelay = 0;
+    obj->restoresVolume = 0;
+    obj->shakeX = 0;
+    obj->shakeY = 0;
+    obj->noContacts = 0;
     {
         u32 runs = (u8)a5;
 
-        o->suspended = runs ^ 1;
+        obj->suspended = runs ^ 1;
     }
-    o->scrollX = 0;
-    o->scrollY = 0;
-    o->camX = 0;
-    o->camY = 0;
-    o->prevScrollX = 0;
-    o->prevScrollY = 0;
-    o->followLeft = 0x68;
-    o->followRight = 0x88;
-    o->followTop = 0x50;
-    o->followBottom = 0x6A;
-    o->jumpFollowTop = 0x26;
-    o->jumpFollowBottom = 0x6A;
-    o->leader = 0;
-    o->unk208_3 = 1;
-    o->changingPlaces = 0;
-    o->together = 0;
-    o->catchUp = 0;
-    o->switching = 0;
-    o->unk208_7 = 0;
-    o->firstLoad = 1;
-    o->changingPlaces = 0;
-    o->frontBro = 1;
-    o->fastMoves = 0;
-    o->unk20A_2 = 0;
-    o->flying = 0;
-    o->prevFlying = 0;
-    o->pendingZone = 0;
-    o->leftBro = 0x1F;
-    o->speed240 = 0x1000;
-    o->iconsForce = 0;
-    o->iconsX = 0;
-    o->iconsY = 0;
-    o->resumesPairMove = 0;
-    o->unk20B_5 = 0;
-    o->unk20B_6 = 0;
-    o->inAction = 0;
-    o->unk20B_1 = 1;
-    o->iconSwap = 0;
-    o->subBApproaches = 0;
-    o->noCombos = 0;
-    o->tornDown = 0;
-    o->unkFA_4 = 1;
-    o->pushFrames = 0;
-    o->pairMove = PAIR_MOVE_NONE;
-    o->battleScrolling = 0;
-    o->scrollsBack = 0;
-    o->unkF8_3 = a6;
-    o->timer1FA = 0xFF00;
-    o->map = NULL;
-    o->gradient = NULL;
-    o->oamTask = NULL;
-    o->entryTask = NULL;
-    o->fader = NULL;
-    o->seqTimer = 0xFFFF;
-    o->seqIndex = 0;
-    o->battle.menu = -2;
-    o->wipe = NULL;
+    obj->scrollX = 0;
+    obj->scrollY = 0;
+    obj->camX = 0;
+    obj->camY = 0;
+    obj->prevScrollX = 0;
+    obj->prevScrollY = 0;
+    obj->followLeft = 0x68;
+    obj->followRight = 0x88;
+    obj->followTop = 0x50;
+    obj->followBottom = 0x6A;
+    obj->jumpFollowTop = 0x26;
+    obj->jumpFollowBottom = 0x6A;
+    obj->leader = 0;
+    obj->unk208_3 = 1;
+    obj->changingPlaces = 0;
+    obj->together = 0;
+    obj->catchUp = 0;
+    obj->switching = 0;
+    obj->unk208_7 = 0;
+    obj->firstLoad = 1;
+    obj->changingPlaces = 0;
+    obj->frontBro = 1;
+    obj->fastMoves = 0;
+    obj->unk20A_2 = 0;
+    obj->flying = 0;
+    obj->prevFlying = 0;
+    obj->pendingZone = 0;
+    obj->leftBro = 0x1F;
+    obj->speed240 = 0x1000;
+    obj->iconsForce = 0;
+    obj->iconsX = 0;
+    obj->iconsY = 0;
+    obj->resumesPairMove = 0;
+    obj->unk20B_5 = 0;
+    obj->unk20B_6 = 0;
+    obj->inAction = 0;
+    obj->unk20B_1 = 1;
+    obj->iconSwap = 0;
+    obj->subBApproaches = 0;
+    obj->noCombos = 0;
+    obj->tornDown = 0;
+    obj->unkFA_4 = 1;
+    obj->pushFrames = 0;
+    obj->pairMove = PAIR_MOVE_NONE;
+    obj->battleScrolling = 0;
+    obj->scrollsBack = 0;
+    obj->unkF8_3 = a6;
+    obj->timer1FA = 0xFF00;
+    obj->map = NULL;
+    obj->gradient = NULL;
+    obj->oamTask = NULL;
+    obj->entryTask = NULL;
+    obj->fader = NULL;
+    obj->seqTimer = 0xFFFF;
+    obj->seqIndex = 0;
+    obj->battle.menu = -2;
+    obj->wipe = NULL;
     init_obj_slots(obj);
 
     sys = &gSys;
@@ -227,7 +225,6 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
 void obj_teardown_subs(struct Room *obj, u32 flags)
 {
     struct Task *entryTask;
-    struct Sys *sys;
 
     obj->task.vtable = gSceneObjClass;
     if (obj->fader != NULL)
@@ -260,7 +257,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     heap_free_b(obj->gfx);
     heap_free_b(obj->backup);
     heap_free_b(obj->queue);
-    heap_free_b(obj->blocks);
+    heap_free_b(obj->palettes);
     if (obj->script != NULL)
     {
         teardown_effect_task(obj->script, 3);
@@ -272,8 +269,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     free_effect_state(obj->script);
     run_pending_obj_callbacks();
     set_irq_callback(2, NULL);
-    sys = &gSys;
-    sys->maySleep = 0;
+    gSys.maySleep = 0;
     task_remove(&obj->task, flags);
 }
 
@@ -315,7 +311,6 @@ void scene_obj_state_dispatch(struct Room *obj)
     s32 i;
     struct BroSlot animA;
     struct BroSlot animB;
-    u32 noMode; /* 0xFFFE (-2): no mode pending at 0x2B2 */
 
     if (obj->ringWipe != NULL && obj->ringWipe->active)
         map_view_transition_step(obj->ringWipe);
@@ -330,8 +325,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             set_obj_12c_field(obj, obj->battle.menu);
             enter_scene_mode2(obj);
-            noMode = 0xFFFE;
-            obj->battle.menu = noMode;
+            obj->battle.menu = 0xFFFE;
             return;
         }
         else if (obj->battle.result == BATTLE_LOST && !obj->mayLose)
@@ -345,7 +339,7 @@ void scene_obj_state_dispatch(struct Room *obj)
     {
     case 0:
     {
-        *(u16 *)gBgPaletteShadow = obj->fadeColour;
+        BG_PALETTE(0)[0] = obj->fadeColour;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;

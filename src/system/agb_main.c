@@ -204,7 +204,7 @@ void agb_main(void)
     REG_IE |= IRQ_VBLANK;
     REG_IF |= 1;
     REG_IME = 1;
-    *((vu16 *)gBgPaletteShadow) = 0x7FFF;
+    BG_PALETTE(0)[0] = 0x7FFF;
     gSys.palMask = 0xFFFFFFFF;
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
@@ -359,13 +359,13 @@ void vblank_irq_callback(void)
 }
 
 /* Copies every 16-colour palette marked dirty (and allowed by palMask) from the palette shadow
- * gBgPaletteShadow to palette RAM, by DMA3 or (cpuCopy) with CpuFastSet, then clears the
+ * BG_PALETTE to palette RAM, by DMA3 or (cpuCopy) with CpuFastSet, then clears the
  * dirty masks. Bits 0-15 are the BG palettes, bits 16-31 the OBJ palettes. */
 void flush_palette_blocks(void)
 {
     u32 dirty;
-    u8 *src;
-    u8 *dst;
+    u16 *src;
+    u16 *dst;
 
     if (gSys.palMask == 0)
         return;
@@ -373,36 +373,30 @@ void flush_palette_blocks(void)
     dirty &= gSys.palMask;
     if (gSys.cpuCopy == 0)
     {
-        src = gBgPaletteShadow;
-        dst = (u8 *)PLTT;
-        if (dirty != 0)
+        src = BG_PALETTE(0);
+        dst = (u16 *)PLTT;
+        while (dirty != 0)
         {
-            do
+            if ((dirty & 1) != 0)
             {
-                if ((dirty & 1) != 0)
-                {
-                    DmaCopy32(3, src, dst, 0x20);
-                }
-                src += 0x20;
-                dst += 0x20;
-                dirty >>= 1;
-            } while (dirty != 0);
+                DmaCopy32(3, src, dst, 0x20);
+            }
+            src += 16;
+            dst += 16;
+            dirty >>= 1;
         }
     }
     else
     {
-        src = gBgPaletteShadow;
-        dst = (u8 *)PLTT;
-        if (dirty != 0)
+        src = BG_PALETTE(0);
+        dst = (u16 *)PLTT;
+        while (dirty != 0)
         {
-            do
-            {
-                if ((dirty & 1) != 0)
-                    CpuFastCopy(src, dst, 0x20);
-                src += 0x20;
-                dst += 0x20;
-                dirty >>= 1;
-            } while (dirty != 0);
+            if ((dirty & 1) != 0)
+                CpuFastCopy(src, dst, 0x20);
+            src += 16;
+            dst += 16;
+            dirty >>= 1;
         }
     }
     gSys.bgPalDirty = 0;
@@ -782,7 +776,6 @@ void poll_keys(void)
 void update_key_state(u32 keys, u32 slot)
 {
     struct KeyRecord *rec;
-    const u16 *groups;
     u32 now;
     u32 prev;
     u32 held;
@@ -798,10 +791,9 @@ void update_key_state(u32 keys, u32 slot)
     rec->released = prev & ~now;
     fired = 0;
     held = rec->held;
-    groups = gKeyRepeatMaskPairs;
     for (i = 0; i < 8; i++)
     {
-        down = groups[i] & now;
+        down = gKeyRepeatMaskPairs[i] & now;
         if (down != 0)
         {
             if ((held & down) == 0)
@@ -930,7 +922,6 @@ void init_heaps(void)
 {
     u32 fill;
     struct HeapBlock *heap;
-    struct HeapBlock *heap2;
     u32 *top;
     u32 start;
     u8 tag0;
@@ -951,11 +942,10 @@ void init_heaps(void)
     tag2 = heap->tag[2] = HEAP_FREE_TAG[2];
     tag3 = heap->tag[3] = HEAP_FREE_TAG[3];
     fill = 0;
-    heap2 = &gHeapBase;
-    cpu_set(&fill, heap2, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x3F378 / 4);
-    heap2->prev = NULL;
-    heap2->next = NULL;
-    heap2->size = 0x3F378 | HEAP_BLOCK_FREE;
+    cpu_set(&fill, &gHeapBase, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x3F378 / 4);
+    gHeapBase.prev = NULL;
+    gHeapBase.next = NULL;
+    gHeapBase.size = 0x3F378 | HEAP_BLOCK_FREE;
     gHeapInitTags[0] = tag0;
     gHeapInitTags[1] = tag1;
     gHeapInitTags[2] = tag2;
@@ -1443,8 +1433,7 @@ void set_slot_fields_45(u32 slot, u8 level, u8 period)
  * frames 0 sets the volume at once. */
 void set_ramp0_target(u8 level, u8 period)
 {
-    u8 frames = period;
-    if (frames == 0)
+    if (period == 0)
     {
         gSys.songVol = level << 8;
         queue_player_volume(0, level);
@@ -1453,10 +1442,10 @@ void set_ramp0_target(u8 level, u8 period)
     {
         u16 target = level << 8;
         gSys.songVolTarget = target;
-        gSys.songVolPeriod = frames;
+        gSys.songVolPeriod = period;
         gSys.songVolCount = 0;
         gSys.songVolRamping = 1;
-        gSys.songVolStep = (target - (gSys.songVol << 8)) / frames;
+        gSys.songVolStep = (target - (gSys.songVol << 8)) / period;
     }
 }
 
@@ -1563,14 +1552,11 @@ void sound_dma_reset(void)
  * marks the sound as off (gSys.soundOn). */
 void sound_stop_all_reset(void)
 {
-    struct Sys *sys;
-
     queue_player_key_off(0);
     queue_player_key_off(1);
     queue_stop_all();
     sound_dma_reset();
-    sys = &gSys;
-    sys->soundOn = 0;
+    gSys.soundOn = 0;
 }
 
 /* Reciprocal of x: with x in 8.8 fixed point, returns 1/x in 8.8 fixed point (0x10000 / x). */
@@ -2022,16 +2008,15 @@ void serial_link_shutdown(void)
  */
 void serial_frame(void)
 {
-    struct LinkState *link = gSerialLinkState;
     struct SioMultiCnt sio;
 
-    if (link == NULL)
+    if (gSerialLinkState == NULL)
         return;
     sio = *(struct SioMultiCnt *)REG_ADDR_SIOCNT;
-    switch (link->phase)
+    switch (gSerialLinkState->phase)
     {
     case LINK_HANDSHAKE:
-        if (link->recvPos == 0x17)
+        if (gSerialLinkState->recvPos == 0x17)
         {
             if (!sio.sd || sio.busy)
                 break;
@@ -2041,7 +2026,7 @@ void serial_frame(void)
                 REG_IE = REG_IE & ~IRQ_SERIAL;
                 REG_IF = REG_IF | IRQ_SERIAL;
                 REG_IME = 1;
-                set_irq_callback(0, link->code2);
+                set_irq_callback(0, gSerialLinkState->code2);
                 REG_TM3CNT = 0xABFB;
                 REG_IME = 0;
                 REG_IE = REG_IE | IRQ_TIMER3;
@@ -2089,17 +2074,14 @@ void serial_packet_checksum_write(void)
     u16 *words;
     u32 sum;
     s32 i;
-    u16 zero;
 
     packet = gSerialLinkState->packet;
     counter = gSerialLinkState->counter;
-    zero = 0;
     packet->counter = counter;
     gSerialLinkState->packet->missing = gSerialLinkState->connected ^ gSerialLinkState->received;
     {
-        struct LinkState *state = gSerialLinkState;
-        state->packet->checksum = zero;
-        CpuCopy32(gLinkTransferBuf->send, state->packet->data, 0x10);
+        gSerialLinkState->packet->checksum = 0;
+        CpuCopy32(gLinkTransferBuf->send, gSerialLinkState->packet->data, 0x10);
     }
     words = (u16 *)gSerialLinkState->packet;
     sum = 0;
@@ -2151,28 +2133,26 @@ u8 move_complete_records(u8 *base)
  * A child instead sets the serial bit of the BIOS IntrWait flags if unk9 is clear, then clears unk9. */
 void serial_link_update(void)
 {
-    struct LinkState *link = gSerialLinkState;
-    if (link != NULL)
+    if (gSerialLinkState != NULL)
     {
-        u32 isParent = link->parent;
-        if (isParent != 0)
+        if (gSerialLinkState->parent != 0)
         {
-            if (link->phase != 0 && link->sendRequested != 0)
+            if (gSerialLinkState->phase != 0 && gSerialLinkState->sendRequested != 0)
             {
                 struct LinkPacket *recv;
                 struct LinkPacket *packet;
                 vu16 *sio;
                 u32 sync;
-                link->recvPos = 0xFFFFFFFE;
-                recv = link->arrived;
-                link->arrived = link->receiving;
-                link->receiving = recv;
-                if (link->packetReady != 0)
+                gSerialLinkState->recvPos = 0xFFFFFFFE;
+                recv = gSerialLinkState->arrived;
+                gSerialLinkState->arrived = gSerialLinkState->receiving;
+                gSerialLinkState->receiving = recv;
+                if (gSerialLinkState->packetReady != 0)
                 {
-                    packet = link->sending;
-                    link->sending = link->packet;
-                    link->packet = packet;
-                    link->packetReady = 0;
+                    packet = gSerialLinkState->sending;
+                    gSerialLinkState->sending = gSerialLinkState->packet;
+                    gSerialLinkState->packet = packet;
+                    gSerialLinkState->packetReady = 0;
                     gSerialLinkState->sendPos = 0;
                 }
                 gSerialLinkState->error = ((*(vu32 *)REG_ADDR_SIOCNT) << 25) >> 31; /* SIOCNT bit 6: error */
@@ -2185,7 +2165,7 @@ void serial_link_update(void)
         }
         else
         {
-            if (link->unk9 == 0)
+            if (gSerialLinkState->unk9 == 0)
             {
                 REG_IME = 0;
                 *(vu16 *)0x03007FF8 = *(vu16 *)0x03007FF8 | IRQ_SERIAL; /* INTR_CHECK, BIOS IntrWait flags */
@@ -2222,27 +2202,23 @@ enum
  * marks all BG palettes for copying, and sets up BG0 and the blending for the picture. */
 struct PictureTask *obj_init_gfx(struct PictureTask *obj, u8 kind, const u8 *tag, void (*onDone)(void))
 {
-    struct Sys *sys;
     u32 mask;
     u32 flags;
-    int zero;
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gObjHandler;
-    sys = &gSys;
-    sys->resetCombo = 0;
+    gSys.resetCombo = 0;
     obj->timer = 0x10;
     obj->onDone = onDone;
     obj->keys = 0;
     obj->prevKeys = 0;
     obj->dpadPressTime = 0;
-    zero = 0;
-    obj->prevDpadPressTime = zero;
-    CpuFastCopy(gObjInitBgPalette, gBgPaletteShadow, 0x200);
+    obj->prevDpadPressTime = 0;
+    CpuFastCopy(gObjInitBgPalette, BG_PALETTE(0), 0x200);
     dma_copy_or_queue(gObjInitBgTiles, (void *)0x06008000, 0x4000, 0x20, 0);
     dma_copy_or_queue(gScreenMapObjInit, (void *)0x06000000, 0x500, 0x20, 0);
-    flags = sys->palMask;
-    sys->palMask = flags | (mask = 0xFFFF);
-    sys->bgPalDirty = mask | sys->bgPalDirty;
+    flags = gSys.palMask;
+    gSys.palMask = flags | (mask = 0xFFFF);
+    gSys.bgPalDirty = mask | gSys.bgPalDirty;
     frame_update();
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 0x10;
@@ -2342,9 +2318,7 @@ void anim_state_step(struct PictureTask *task)
    (reload 0x8000, 64-cycle ticks, IRQ on). */
 void serial_link_enable(void)
 {
-    struct Sys *base = &gSys;
-
-    if (base->gbPlayer == 1)
+    if (gSys.gbPlayer == 1)
     {
         serial_clear_timer();
         gSerialLinkBits.rumble = RUMBLE_OFF;
@@ -2389,9 +2363,7 @@ void serial_link_enable(void)
    puts SIO back in multiplayer mode and stops timer 3 (reload 0x8000, control 0). */
 void serial_link_disable(void)
 {
-    struct Sys *base = &gSys;
-
-    if (base->gbPlayer == 1)
+    if (gSys.gbPlayer == 1)
     {
         gSerialLinkBits.on = 0;
         gSerialLinkBits.phase = GBPLAYER_IDLE;
@@ -2534,8 +2506,7 @@ void serial_irq_handler(void)
  * type 2 in phase 3 with that same bit, type 3 in phase 4. Returns 0 when it is good, else 1. */
 u32 serial_check_packet(u8 phase)
 {
-    struct GbPlayerLink *link = &gSerialLinkBits;
-    u32 rxType = link->rx >> 28;
+    u32 rxType = gSerialLinkBits.rx >> 28;
 
     if (serial_rx_error() != 0)
         return 1;
@@ -2543,12 +2514,12 @@ u32 serial_check_packet(u8 phase)
     switch (phase)
     {
     case GBPLAYER_PACKET_1:
-        link->rxData = ((link->rx & 0xFFFFFFF) >> 4) & 1;
+        gSerialLinkBits.rxData = ((gSerialLinkBits.rx & 0xFFFFFFF) >> 4) & 1;
         if (rxType == 1)
             goto ok;
         return 1;
     case GBPLAYER_PACKET_2:
-        if (rxType == 2 && link->rxData == ((link->rx & 0xFFFFFFF) >> 4))
+        if (rxType == 2 && gSerialLinkBits.rxData == ((gSerialLinkBits.rx & 0xFFFFFFF) >> 4))
             goto ok;
         return 1;
     case GBPLAYER_PACKET_3:
@@ -2633,9 +2604,7 @@ void serial_schedule(u16 delay, u16 frames, u32 brake)
 /* Per-frame tick of the rumble serial_schedule sets up. */
 void serial_timer_tick(void)
 {
-    struct Sys *sys = &gSys;
-
-    if (sys->gbPlayer == 1)
+    if (gSys.gbPlayer == 1)
     {
         u32 bits; /* phase and brake */
         struct RumbleTimer *timer = &gLinkTimerSchedule;
@@ -2646,7 +2615,7 @@ void serial_timer_tick(void)
         case 1:
             if (--timer->count == 0)
             {
-                if (sys->rumble)
+                if (gSys.rumble)
                     gSerialLinkBits.rumble = RUMBLE_ON;
                 timer->phase = 2;
                 timer->count = timer->length;
@@ -2704,9 +2673,8 @@ void serial_start_phase_2(void)
         }
         {
             struct RumbleTimer *timer = &gLinkTimerSchedule;
-            u16 zero = 0;
 
-            timer->count = zero;
+            timer->count = 0;
             timer->phase = 2;
         }
     }
@@ -2766,14 +2734,13 @@ u8 serial_rx_error(void)
     u32 check = word & 15;
     u32 sum = payload >> 24;
     u32 n = 6;
-    u32 mask = 15;
     u32 diff;
     do
     {
         register u32 shift asm("r2") = --n * 4;
         register u32 nibble asm("r1") = payload;
         nibble >>= shift;
-        nibble &= mask;
+        nibble &= 15;
         sum ^= nibble;
     } while ((n = (u8)n));
     diff = sum;
@@ -2787,9 +2754,7 @@ void init_vt_08cdd748_reset(struct Task *task, u32 kind)
 {
     task->vtable = gObjHandler;
     {
-        struct Sys *sys = &gSys;
-
-        sys->resetCombo = 1;
+        gSys.resetCombo = 1;
     }
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;

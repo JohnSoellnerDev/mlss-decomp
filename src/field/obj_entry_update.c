@@ -155,7 +155,7 @@ void update_obj_gfx_state(struct Room *obj)
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
-        CpuCopy32(gGradientPaletteTable, gBgPalette15Shadow, 0x20);
+        CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), 0x20);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
         if ((obj->together || obj->switching))
@@ -170,7 +170,7 @@ void update_obj_gfx_state(struct Room *obj)
         if (gPointModelScale > 0xEF)
         {
             gSys.palMask = 0;
-            MEM_FILL(0x03DE03DE, gBgPaletteShadow, 0x400);
+            MEM_FILL(0x03DE03DE, BG_PALETTE(0), 0x400);
             MEM_FILL(0x03DE03DE, (void *)0x05000000, 0x400);
             obj->gfxState++;
             gPointModelScale = 0;
@@ -321,7 +321,6 @@ void obj_update_entry(struct Task *task)
     struct FieldObj *unit;
     struct FieldObj *ent;
     u32 n;
-    struct WaterShot **shots;
 
     obj = (struct Room *)task->parent;
     if (obj->inTransition)
@@ -588,7 +587,6 @@ tail:
     obj->prevScrollX = obj->scrollX;
     entries = obj->entries;
     n = obj->entryCount;
-    shots = obj->shots;
     for (; n != 0; n--, entries++)
     {
         struct FieldObj *o = *entries;
@@ -596,7 +594,7 @@ tail:
         OBJ_CALL(o, storePrevious);
     }
     for (i = 0; i < 8; i++)
-        save_prev_position(shots[i]);
+        save_prev_position(obj->shots[i]);
 }
 
 extern const u8 gCarrierTrackStepTable[];

@@ -22,14 +22,12 @@ void obj_spin_model4_minus3(struct PointModel *obj)
     u32 oamTaken;
     s32 i;
     u32 *data;
-    struct Sprite *sprite;
 
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
     yaw = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 4; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -61,14 +59,12 @@ void obj_spin_model4_plus3(struct PointModel *obj)
     u32 oamTaken;
     s32 i;
     u32 *data;
-    struct Sprite *sprite;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
     spin = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 4; i++)
     {
@@ -218,7 +214,6 @@ void obj_zoom_model8_2aa8(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
@@ -229,8 +224,7 @@ void obj_zoom_model8_2aa8(struct PointModel *obj)
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -301,15 +295,13 @@ void obj_point1_decay31_2f58(struct PointModel *obj)
     struct OamNode *oam;
     u32 *data;
     s32 zoom;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
     zoom = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -331,7 +323,6 @@ void obj_point1_decay31_3064(struct PointModel *obj)
     struct OamNode *oam;
     u32 *data;
     s32 decay;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -339,8 +330,7 @@ void obj_point1_decay31_3064(struct PointModel *obj)
 
     data = obj->data;
     decay = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

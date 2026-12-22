@@ -734,12 +734,11 @@ static inline void obj_task_teardown(struct EffectObj *obj)
  * its child's (unk20) update method with obj, and tears it down when that says it's done (nonzero). */
 void obj_task_update(struct EffectObj *obj)
 {
-    struct Sys *sys = &gSys;
     struct ChildVt4 *child;
     struct ObjVtableB *vtable;
 
     // gSys.keys[0].pressed: the keys newly pressed this frame
-    if ((sys->keys[0].pressed & SELECT_BUTTON) != 0)
+    if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
     {
         if (obj == NULL)
         {
@@ -818,7 +817,7 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, const u8 *t
 }
 
 /* Sets up the effect scene's backgrounds: decompresses the BG tiles (gSceneBgGfxPack + 0x81F4) to
-   VRAM char block 0, loads the BG palettes into the shadow (gBgPaletteShadow) with a new backdrop
+   VRAM char block 0, loads the BG palettes into the shadow (BG_PALETTE) with a new backdrop
    colour, points BG1 at screen block 23 and BG3 at block 29, turns both on in the DISPCNT shadow
    and marks BG palettes 0-14 dirty. gRamDecompressRoutine is the RAM copy of the decompressor.
    scene is not used. */
@@ -833,8 +832,8 @@ void init_bg_gfx(struct EffectWorld *scene)
     {
         heap_free_a(tiles);
     }
-    CpuFastCopy(gScenePaletteA, gBgPaletteShadow, 0x200);
-    *(u16 *)gBgPaletteShadow = 0x190; /* backdrop colour */
+    CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
+    BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
     {
         /* the BG1CNT and BG3CNT shadows */
 

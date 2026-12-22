@@ -163,8 +163,9 @@ u16 *draw_cursor_row(struct PauseMenu *obj, u16 *oam)
         for (member = 0; member < 2; member++)
         {
             const struct ItemEntry *row = &gItemTable[obj->items[obj->itemPick[obj->itemList] & 0x7F]];
-            struct BroStats *bro = &gParty->bros[member];
-            u16 cur[6] = { bro->maxHpBase, bro->speed, bro->stache, bro->maxBpBase, bro->pow, bro->def };
+            u16 cur[6] = { gParty->bros[member].maxHpBase, gParty->bros[member].speed,
+                           gParty->bros[member].stache,    gParty->bros[member].maxBpBase,
+                           gParty->bros[member].pow,       gParty->bros[member].def };
             u16 max[6];
 
             memcpy(max, gMaxValueTable, sizeof max);

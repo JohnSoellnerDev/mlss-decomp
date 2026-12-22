@@ -23,7 +23,6 @@ void give_reward(u32 item, u32 amount, u32 flag);
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     const u8 *entry;
-    const struct ItemEntry *items;
     u32 drop;
     u32 amount;
     u32 count;
@@ -82,8 +81,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         drop = 4;
         break;
     case 4:
-        items = gItemTable;
-        drop = items[amount].tile1;
+        drop = gItemTable[amount].tile1;
         break;
     case 5:
         drop = 5;

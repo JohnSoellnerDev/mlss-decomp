@@ -869,7 +869,6 @@ s32 slot_place_and_move(struct Actor *obj, struct Actor *other, s32 kind)
     s32 pick;
     s32 slotBase;
     s32 walkSlot;
-    s32 walkActive;
     s32 idx;
     s32 zero;
     struct ActorPart *part;
@@ -914,8 +913,7 @@ s32 slot_place_and_move(struct Actor *obj, struct Actor *other, s32 kind)
         {
             walk = walk->link;
             walkSlot = walk->id;
-            walkActive = walk->hp;
-        } while (walkActive == 0 || walkSlot == slotBase + 1);
+        } while (walk->hp == 0 || walkSlot == slotBase + 1);
     }
     gLinkShotTarget = &walk->body;
     idx = ((u32)(walkSlot - slotBase) << 24) >> 22;
@@ -941,7 +939,6 @@ s32 slot_place_and_move(struct Actor *obj, struct Actor *other, s32 kind)
  */
 void set_pose_halfword_and_link(struct Actor *obj)
 {
-    struct Actor *target;
     struct Actor *shooter;
 
     if (--obj->timer <= 0)
@@ -955,9 +952,8 @@ void set_pose_halfword_and_link(struct Actor *obj)
         shooter = &gWorld->slots[gPartnerSlotIndex + HERO_SLOT_A]->body;
         if (gLinkShotTarget != NULL)
         {
-            target = gLinkShotTarget;
-            resolve_contact_action(shooter, target, target->posX / 0x100, target->posZ / 0x100,
-                                   HIT_BY(shooter) | HIT_HAMMER | HIT_COUNTER);
+            resolve_contact_action(shooter, gLinkShotTarget, gLinkShotTarget->posX / 0x100,
+                                   gLinkShotTarget->posZ / 0x100, HIT_BY(shooter) | HIT_HAMMER | HIT_COUNTER);
         }
         set_slot_value(0xCC, -1);
         effect_spawn_at(0x2A76, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);

@@ -50,7 +50,6 @@ u32 cmd_slot_flag_copy(struct BattleScript *script, struct BattleThread *thread,
    makes the thread wait for the move. */
 u32 cmd_slot_set_stream(struct BattleScript *script, struct BattleThread *node, u32 *args)
 {
-    s32 waitMove = SCRIPT_WAIT_MOVE;
     u8 thread = script->state->curThread;
     u8 slot;
     u32 posX;
@@ -77,7 +76,7 @@ u32 cmd_slot_set_stream(struct BattleScript *script, struct BattleThread *node, 
     slot_set_value(script, slot, value, valueMode);
     slot_set_vec(slot, posX, posY, posZ, 0);
     slot_start_motion(slot, 1);
-    node->thread.flags |= waitMove;
+    node->thread.flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
 
@@ -406,10 +405,7 @@ void clear_node_bit9(struct BattleScript *script, struct BattleThread *node)
 /* Ends the thread's wait for its linked slot once that slot's thread doesn't wait for an animation. */
 void slot_clear_flag800_if_idle(struct BattleScript *script, struct BattleThread *node)
 {
-    u32 linked = node->linkedSlot;
-    struct BattleScriptState *state = script->state;
-
-    if ((linked[state->slots].thread.flags & SCRIPT_WAIT_ANIM) == 0)
+    if ((node->linkedSlot[script->state->slots].thread.flags & SCRIPT_WAIT_ANIM) == 0)
     {
         node->thread.flags &= ~BATTLE_SCRIPT_WAIT_SLOT;
     }
@@ -421,11 +417,10 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
                     u16 timerTile, u8 timerPalette)
 {
     struct BattleScriptState *state = script->state;
-    struct ScreenTimer *timer = gCurObj;
     struct TextHolder *text;
 
-    timer->tile = timerTile;
-    timer->palette = timerPalette;
+    gCurObj->tile = timerTile;
+    gCurObj->palette = timerPalette;
     text = script->texts[idx];
     script->bgText = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
@@ -506,12 +501,10 @@ void owner_clear_slot_buffers(struct BattleScript *script, u8 idx)
 void reset_entry_part(struct BattleScript *script, u8 idx, u32 pc)
 {
     u32 args[2];
-    struct BattleScriptState *state;
 
     args[0] = 1;
     args[1] = pc;
-    state = script->state;
-    idx[state->parts].thread.flags = 0;
+    idx[script->state->parts].thread.flags = 0;
     cmd_reset_obj_part(script, &script->state->main, args, idx);
 }
 

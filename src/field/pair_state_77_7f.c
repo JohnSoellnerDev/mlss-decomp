@@ -53,8 +53,6 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
    slot 0x87 is set. */
 void pair_state_77_start(struct Room *obj)
 {
-    struct FieldObj **pa;
-    struct FieldObj **pb;
     u8 *fa;
     u8 *fb;
     u16 zero;
@@ -62,42 +60,40 @@ void pair_state_77_start(struct Room *obj)
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
-    pb = &obj->subB;
-    fb = ((u8 *)(*pb)->u.bro.slot);
-    pa = &obj->subA;
-    fa = ((u8 *)(*pa)->u.bro.slot);
+    fb = ((u8 *)(obj->subB)->u.bro.slot);
+    fa = ((u8 *)(obj->subA)->u.bro.slot);
     zero = 0;
     fa[0] = 0xD;
     fb[0] = 0xD;
     {
-        struct FieldObj *b = *pb;
-        (*pa)->action = 0x77;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->action = 0x77;
         b->action = 0x77;
     }
     {
-        struct FieldObj *b = *pb;
-        (*pa)->u.bro.busy = 1;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->u.bro.busy = 1;
         b->u.bro.busy = 1;
     }
     {
-        struct FieldObj *b = *pb;
-        (*pa)->u.bro.joined = 1;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->u.bro.joined = 1;
         b->u.bro.joined = 1;
     }
-    (*pb)->airborne = 1;
-    (*pb)->followsFloor = 0;
-    (*pb)->u.bro.insideObj = 1;
-    (*pb)->u.bro.onTileCorners = 1;
-    obj_setup_aux_sprite(*pb, 2);
+    (obj->subB)->airborne = 1;
+    (obj->subB)->followsFloor = 0;
+    (obj->subB)->u.bro.insideObj = 1;
+    (obj->subB)->u.bro.onTileCorners = 1;
+    obj_setup_aux_sprite(obj->subB, 2);
 
     obj->unk26A_6 = 0;
     obj->timer26E = zero;
     obj->maySwitch = 0;
     obj->inAction = 1;
-    (*pa)->state = 4;
-    obj_set_id(*pa, 0x1034);
-    (*pb)->state = 4;
-    obj_set_id(*pb, 0x1040);
+    (obj->subA)->state = 4;
+    obj_set_id(obj->subA, 0x1034);
+    (obj->subB)->state = 4;
+    obj_set_id(obj->subB, 0x1040);
     obj->pairMove = PAIR_MOVE_6;
     set_slot_value(0x87, -1);
 }
@@ -258,7 +254,7 @@ void pair_state_7a_7f(struct Room *obj)
         pair_mark_link(obj, obj->subB);
     }
 
-    /* A part in 0x7C whose entry is gone ends its move (0x7E); one in 0x7D that found an entry
+    /* A part in 0x7C whose entry is gone ends its &obj->move100 (0x7E); one in 0x7D that found an entry
        goes back to 0x7C and stops. */
     settle = 0;
     {
@@ -447,16 +443,14 @@ void pair_state_7a_7f(struct Room *obj)
                 reset_slot_50(obj);
 
             {
-                struct FieldObj **slotA1 = &obj->subA;
-
-                if ((*slotA1)->jumpFrame >= 0)
+                if ((obj->subA)->jumpFrame >= 0)
                 {
-                    (*slotA1)->action = 0x7C;
+                    (obj->subA)->action = 0x7C;
                 }
                 else if (obj->subB->jumpFrame >= 0)
                 {
                     pair_turn_and_sample(obj, 1);
-                    (*slotA1)->action = 0x7D;
+                    (obj->subA)->action = 0x7D;
                     obj->catchUp = 1;
                 }
             }
@@ -466,13 +460,9 @@ void pair_state_7a_7f(struct Room *obj)
             }
             else
             {
-                struct FieldObj **slotA2 = &obj->subA;
-
-                if ((*slotA2)->jumpFrame >= 0)
+                if ((obj->subA)->jumpFrame >= 0)
                 {
-                    struct FieldObj **slotB1 = &obj->subB;
-
-                    if (obj_tile_corners_check((*slotB1)))
+                    if (obj_tile_corners_check((obj->subB)))
                     {
                         obj->subB->posX = obj->subA->posX;
                         obj->subB->posY = obj->subA->posY;
@@ -480,7 +470,7 @@ void pair_state_7a_7f(struct Room *obj)
                         obj->subB->zOffset = obj->subA->zOffset;
                     }
                     pair_turn_and_sample(obj, 0);
-                    (*slotB1)->action = 0x7D;
+                    (obj->subB)->action = 0x7D;
                     obj->catchUp = 1;
                 }
             }
@@ -543,14 +533,12 @@ void pair_state_7a_7f(struct Room *obj)
                    ((*slotB)->zOffset != 0 && (*slotB)->standingOn == -1)) &&
                   obj_flags_2b5_07_set(*slotB)))
             {
-                struct FieldObj **slotB2 = &obj->subB;
-
-                if (obj_flags_2b5_07_set(*slotB2) == 1)
+                if (obj_flags_2b5_07_set(obj->subB) == 1)
                 {
                     obj->subB->posX &= ~0xFF;
                     obj->subB->posY &= ~0xFF;
                 }
-                obj_finish_move_step(*slotB2);
+                obj_finish_move_step(obj->subB);
                 settle = 2;
             }
             else
@@ -570,16 +558,11 @@ void pair_state_7a_7f(struct Room *obj)
         struct FieldObj *b0 = *slotB;
         struct FieldObj **slotA = &obj->subA;
         struct FieldObj *a0 = *slotA;
-        u16 *move = &obj->move100;
-        u8 zero8;
-        u16 zero16;
 
-        a0->moveSpeed = *move;
-        b0->moveSpeed = *move;
-        a0->walkSpeed = *move;
-        b0->walkSpeed = *move;
-        zero8 = 0;
-        zero16 = 0;
+        a0->moveSpeed = obj->move100;
+        b0->moveSpeed = obj->move100;
+        a0->walkSpeed = obj->move100;
+        b0->walkSpeed = obj->move100;
         (*slotB)->heading = (*slotB)->dir << 5;
         (*slotA)->heading = (*slotA)->dir << 5;
         (*slotB)->state = 3;
@@ -594,19 +577,19 @@ void pair_state_7a_7f(struct Room *obj)
             (*slotB)->followsFloor = 0;
             {
                 struct FieldObj *a = *slotA;
-                (*slotB)->speedX = zero16;
-                a->speedX = zero16;
+                (*slotB)->speedX = 0;
+                a->speedX = 0;
             }
             {
                 struct FieldObj *a = *slotA;
-                (*slotB)->speedY = zero16;
-                a->speedY = zero16;
+                (*slotB)->speedY = 0;
+                a->speedY = 0;
             }
             {
                 struct FieldObj *b = *slotB;
                 struct FieldObj *a = *slotA;
                 contacts_obj_start_move(b, 1, 0, a->posX / 0x100, a->posY / 0x100,
-                                        (a->posZ + a->zOffset) / 0x100, *move);
+                                        (a->posZ + a->zOffset) / 0x100, obj->move100);
             }
             {
                 struct FieldObj *b = *slotB;
@@ -619,12 +602,12 @@ void pair_state_7a_7f(struct Room *obj)
             u8 *fb = (u8 *)(*slotB)->u.bro.slot;
             u8 *fa = (u8 *)(*slotA)->u.bro.slot;
 
-            fa[0] = zero8;
-            fb[0] = zero8;
+            fa[0] = 0;
+            fb[0] = 0;
             {
                 struct FieldObj *b = *slotB;
-                (*slotA)->action = zero16;
-                b->action = zero16;
+                (*slotA)->action = 0;
+                b->action = 0;
             }
             {
                 struct FieldObj *b = *slotB;

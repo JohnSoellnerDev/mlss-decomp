@@ -278,12 +278,11 @@ s8 claim_effect_slot(struct ScriptTask *owner, void *unused, u32 *args)
     /* 0x3F: no free slot */
     if (slot != 0x3F)
     {
-        struct SlotTable *table = gEffectSlotTable;
-        struct SlotEntry *entry = &table->entries[slot];
+        struct SlotEntry *entry = &gEffectSlotTable->entries[slot];
 
         entry->offsetX = offsetX;
         entry->offsetY = offsetY;
-        update_slot_bounds(table, slot);
+        update_slot_bounds(gEffectSlotTable, slot);
     }
     return 1;
 }
@@ -435,8 +434,7 @@ s8 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
 {
     if (cmds[0] != 0x3FF)
     {
-        u32 area = cmds[0];
-        const struct AreaEntry *areaEntry = &gAreaEntryTable[area];
+        const struct AreaEntry *areaEntry = &gAreaEntryTable[cmds[0]];
         u8 *recordSet;
         u8 *records;
         u8 *record;
@@ -577,11 +575,10 @@ s8 set_var_from_source(struct ScriptTask *owner, struct ScriptThread *thread, st
                        u32 *vars)
 {
     struct FieldObj *entity = SCRIPT_ROOM(owner)->entries[cmd->entity];
-    u32 property = cmd->property;
     s32 value;
     s32 other;
 
-    switch (property)
+    switch (cmd->property)
     {
     case ENTITY_PROP_X:
         value = entity->posX / 0x100;
@@ -702,11 +699,10 @@ s8 set_state_rect_ext(void *unused0, void *unused1, u32 *args)
  * and script. obj, when not 0, is the object it is for. Always returns 1 (done). */
 s8 set_state_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *cmds)
 {
-    struct FieldScriptState *state = gEffectState;
     struct ScriptWatch *watch;
 
-    state->watchMask |= 1 << *cmds;
-    watch = &state->watches[*cmds++];
+    gEffectState->watchMask |= 1 << *cmds;
+    watch = &gEffectState->watches[*cmds++];
     watch->kind = *cmds++;
     watch->mode = *cmds++;
     watch->expect = *cmds++;
@@ -769,10 +765,8 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
 {
     struct TaskDesc vtblCopy;
     struct Task *baseTask;
-    struct Task *task;
     u8 *copy;
     u8 *taskStart;
-    struct GameVars *vars;
     u8 prio;
 
     prio = kind;
@@ -783,25 +777,23 @@ struct FieldScript *init_effect_state(struct FieldScript *script, u32 inCharge, 
         task_insert(baseTask, prio, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
-    task = &script->base->task;
-    task->vtable = &gTaskTemplate;
+    script->base->task.vtable = &gTaskTemplate;
     if (inCharge == 0)
     {
         vtblCopy = gTaskTemplate;
-        task->vtable = &vtblCopy;
+        script->base->task.vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)task - 4;
+        taskStart = (u8 *)&script->base->task - 4;
         *(u16 *)(copy + 8) = ((u32)script - (u32)taskStart + gTaskTemplate.thisOffset);
     }
 
     gEffectState = heap_alloc_raw(1, sizeof(struct FieldScriptState), gEffectStateTag);
     MEM_FILL(0, gEffectState, sizeof(struct FieldScriptState));
-    vars = gSaveData;
-    vars->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
-    vars->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
-    vars->cmdArgWidth = gTextKindPtrs[SCRIPT_COMMANDS_FIELD];
-    vars->cmdArgSigned = gTextModePtrs[SCRIPT_COMMANDS_FIELD];
-    vars->cmdFirstArg = gTextHalfPtrs[SCRIPT_COMMANDS_FIELD];
+    gSaveData->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
+    gSaveData->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
+    gSaveData->cmdArgWidth = gTextKindPtrs[SCRIPT_COMMANDS_FIELD];
+    gSaveData->cmdArgSigned = gTextModePtrs[SCRIPT_COMMANDS_FIELD];
+    gSaveData->cmdFirstArg = gTextHalfPtrs[SCRIPT_COMMANDS_FIELD];
 
     gEffectTextHolder = NULL;
     gEffectSlotTable = NULL;
@@ -895,7 +887,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
     {
         pal += 0x20;
     }
-    CpuFastCopy(pal, gBgPalette15Shadow, 0x20);
+    CpuFastCopy(pal, BG_PALETTE(15), 0x20);
     gSys.bgPalDirty |= 0x8000;
     draw_text_box(gEffectTextHolder, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
@@ -943,12 +935,10 @@ void start_effect(struct FieldScript *script, u32 pc)
     gEffectState->keysSet = 0;
     gEffectState->keysThread = 0;
     {
-        struct FieldScriptState *state = gEffectState;
-
-        state->keys[2] = 0;
-        state->keys[1] = 0;
-        state->keys[0] = 0;
-        state->watchDelay = 16;
+        gEffectState->keys[2] = 0;
+        gEffectState->keys[1] = 0;
+        gEffectState->keys[0] = 0;
+        gEffectState->watchDelay = 16;
     }
     ((void (*)(struct Room *))apply_key_filter)(SCRIPT_ROOM(script->base)); /* called without its key mask */
     room = SCRIPT_ROOM(script->base);
@@ -985,7 +975,6 @@ void register_effect_entry(struct FieldScript *script, u8 index, u32 pc, u8 stag
     u32 startArgs[2];
     struct FieldScriptState *state;
     s32 held;
-    u16 zero;
     u16 flags;
 
     obj = *(SCRIPT_ROOM(script->base)->entries + index);
@@ -1007,12 +996,11 @@ void register_effect_entry(struct FieldScript *script, u8 index, u32 pc, u8 stag
     }
     state->heldMask |= 1 << held;
     state->heldObj[held] = index;
-    zero = 0;
     gEffectState->heldHeading[held] = obj->heading;
     flags = SCRIPT_SUSPENDED | obj->ai.thread.flags;
     obj->ai.thread.flags = flags;
-    obj->speedY = zero;
-    obj->speedX = zero;
+    obj->speedY = 0;
+    obj->speedX = 0;
     if (varArg != 0)
     {
         set_var(gEffectState->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_STAGE, varArg + 7);
@@ -1037,21 +1025,15 @@ void register_effect_entry(struct FieldScript *script, u8 index, u32 pc, u8 stag
 void update_setup_bg_layer(struct FieldScript *script, u16 screenOfs, u16 charOfs)
 {
     struct FieldScriptState *state = gEffectState;
-    u32 screen = screenOfs;
-    u32 chars = charOfs;
-    vu16 *reg = &REG_BUF_BG0HOFS; /* BG0HOFS shadow */
     u16 *mapBuf;
-    u32 zero = 0;
+    u32 zero;
 
-    *reg = zero;
-    reg++;
-    *reg = zero; /* BG0VOFS */
-    reg -= 5;
-    /* BG0CNT shadow: screen base block in bits 8-12, character base block in bits 2-3 */
-    *reg = (((screen >> 11) & 0x1F) << 8) | (((chars >> 14) & 3) << 2);
-    gEffectTextHolder = init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + chars, 0x4AE0, 6);
-    MEM_FILL(0x01800180, (void *)(0x06000000 + screen), 0x800);
-    MEM_FILL(0, (void *)(0x06000000 + chars), 0x20);
+    REG_BUF_BG0HOFS = zero = 0;
+    REG_BUF_BG0VOFS = zero;
+    REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
+    gEffectTextHolder = init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + charOfs, 0x4AE0, 6);
+    MEM_FILL(0x01800180, (void *)(0x06000000 + screenOfs), 0x800);
+    MEM_FILL(0, (void *)(0x06000000 + charOfs), 0x20);
     mapBuf = heap_alloc_raw(1, 0x800, gBgBufferTag);
     gEffectState->mapBuf = mapBuf;
     MEM_FILL(0x01800180, mapBuf, 0x800);
@@ -1084,10 +1066,9 @@ void reset_effect_state(struct FieldScript *script)
     gEffectState->eventsOverlap = 0;
     gEffectState->brosMarked = 0;
     {
-        struct FieldScriptState *state = gEffectState;
-        state->heldMask = 0;
-        state->watchMask = 0;
-        state->watchDelay = 0;
+        gEffectState->heldMask = 0;
+        gEffectState->watchMask = 0;
+        gEffectState->watchDelay = 0;
     }
     gEffectState->unk55B_5 = 0;
     gEffectState->shakeMode = SHAKE_OFF;
@@ -1103,7 +1084,6 @@ void update_object_states(struct FieldScript *script)
     struct ScriptThread *objThread;
     struct Room *room;
     struct FieldObj **entry;
-    struct FieldScriptState *state;
     struct ScriptWatch *watch;
     struct ScriptWatch *next;
     u32 mask;
@@ -1139,14 +1119,13 @@ void update_object_states(struct FieldScript *script)
         }
     }
 
-    state = gEffectState;
-    if (state->watchDelay != 0)
+    if (gEffectState->watchDelay != 0)
     {
-        state->watchDelay--;
+        gEffectState->watchDelay--;
         return;
     }
-    next = state->watches;
-    mask = state->watchMask;
+    next = gEffectState->watches;
+    mask = gEffectState->watchMask;
     for (i = 0; mask != 0; i++)
     {
         if (mask & 1)
@@ -1244,15 +1223,13 @@ void advance_motion_slots(struct FieldScript *script)
     s32 i;
     s16 arrived;
     s32 pixelMask;
-    s32 running;
 
     slot = gEffectState->motions;
     i = 0;
     pixelMask = ~0xFF;
     for (; i <= 3; slot++, i++)
     {
-        running = gEffectState->motionMask;
-        if (((running >> i) & 1) != 0)
+        if (((gEffectState->motionMask >> i) & 1) != 0)
         {
             /* bit 0: x has arrived, bit 1: y has */
             arrived = 0;
@@ -1364,10 +1341,8 @@ void free_effect_state(struct FieldScript *script)
    (gEffectSlotTable). */
 void init_effect_pool(struct FieldScript *script, u16 timerTile, u8 timerPalette)
 {
-    struct ScreenTimer *timer = gCurObj;
-
-    timer->tile = timerTile;
-    timer->palette = timerPalette;
+    gCurObj->tile = timerTile;
+    gCurObj->palette = timerPalette;
     gEffectSlotTable = init_slot_table(heap_alloc2(4, 0, gEffectPoolTag, 0));
 }
 
@@ -1397,26 +1372,24 @@ void owner_table_apply_flags(struct FieldScript *script, u8 idx, u32 pc)
  * `arg` in FIELD_VAR_START_ARG. Does nothing if no thread can take it. */
 void start_effect_slot(struct FieldScript *script, u32 pc, u8 arg, u16 scriptId)
 {
-    struct FieldScriptState **pstate = &gEffectState;
-    struct FieldScriptState *state = *pstate;
     u32 startArgs[2];
 
-    if (state->threads[FIELD_THREAD_EVENT_1].flags & SCRIPT_RUNNING)
+    if (gEffectState->threads[FIELD_THREAD_EVENT_1].flags & SCRIPT_RUNNING)
     {
-        if (state->threads[FIELD_THREAD_EVENT_2].flags & SCRIPT_RUNNING)
+        if (gEffectState->threads[FIELD_THREAD_EVENT_2].flags & SCRIPT_RUNNING)
         {
             return;
         }
-        if (!state->eventsOverlap)
+        if (!gEffectState->eventsOverlap)
         {
             return;
         }
     }
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = pc;
-    set_var(state->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_START_ARG, arg);
-    register_effect_slot(script->base, &(*pstate)->threads[FIELD_THREAD_EVENT_1], startArgs);
-    (*pstate)->scriptId = scriptId;
+    set_var(gEffectState->vars, NULL, gSaveData->roomFlags, NULL, FIELD_VAR_START_ARG, arg);
+    register_effect_slot(script->base, &(gEffectState)->threads[FIELD_THREAD_EVENT_1], startArgs);
+    (gEffectState)->scriptId = scriptId;
 }
 
 /* Clears text box 4 and copies its part of the tile map to VRAM. */
@@ -1431,19 +1404,17 @@ void refresh_bg_layer(struct FieldScript *script)
  * init_effect_state). */
 void teardown_effect_task(struct FieldScript *script, u32 flags)
 {
-    struct Task *task = &script->base->task;
     struct TaskDesc vtblCopy;
-    struct Task *owner;
     u8 *taskStart;
     u8 *copy;
 
-    task->vtable = &gTaskTemplate;
+    script->base->task.vtable = &gTaskTemplate;
     if (flags == 0)
     {
         vtblCopy = gTaskTemplate;
-        task->vtable = &vtblCopy;
+        script->base->task.vtable = &vtblCopy;
         copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)task - 4;
+        taskStart = (u8 *)&script->base->task - 4;
         *(u16 *)(copy + 8) = ((u8 *)script - taskStart + gTaskTemplate.thisOffset);
     }
 
@@ -1451,9 +1422,8 @@ void teardown_effect_task(struct FieldScript *script, u32 flags)
     heap_free(gEffectState);
     if (flags & 2)
     {
-        owner = &script->base->task;
-        owner->vtable = &gDefaultTaskDesc;
-        task_remove(owner, 0);
+        script->base->task.vtable = &gDefaultTaskDesc;
+        task_remove(&script->base->task, 0);
     }
     if (flags & 1)
     {
@@ -1630,9 +1600,7 @@ s8 setup_effect_record(struct ScriptTask *owner, void *unused, s32 *args)
 /* Script command: stores the room's contactKeys in script variable args[0]. Returns 1. */
 s8 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread, s16 *args, u32 *vars)
 {
-    u32 *threadVars = thread->vars;
-    u32 *flags = gSaveData->roomFlags;
-    set_var(vars, threadVars, flags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
+    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
     return 1;
 }
 
@@ -1640,9 +1608,7 @@ s8 set_var_from_halfwords(struct ScriptTask *owner, struct ScriptThread *thread,
    pixels when args[1] is set, else in cells. */
 s8 set_var_from_point(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
-    u32 *flags;
     void *tile;
-    u32 *threadVars;
 
     if (args[1] != 0)
     {
@@ -1650,9 +1616,7 @@ s8 set_var_from_point(struct ScriptTask *owner, struct ScriptThread *thread, s32
         args[3] >>= 4;
     }
     tile = (void *)tile_ptr_at(SCRIPT_ROOM(owner)->map, ((s16 *)args)[4], ((s16 *)args)[6]);
-    threadVars = thread->vars;
-    flags = gSaveData->roomFlags;
-    set_var(vars, threadVars, flags, NULL, args[0], (u32)tile);
+    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], (u32)tile);
     return 1;
 }
 
@@ -1674,15 +1638,11 @@ s8 cmd_set_var_direction(struct ScriptTask *owner, struct ScriptThread *thread, 
     struct FieldObj *from = SCRIPT_ROOM(owner)->entries[cmd->from];
     struct FieldObj *to = SCRIPT_ROOM(owner)->entries[cmd->to];
     u32 direction;
-    u32 *threadVars;
-    u32 *flags;
     if (cmd->flag == 0)
     {
         direction = direction_octant(owner->ctx, from->posX, from->posY, to->posX, to->posY);
     }
-    threadVars = thread->vars;
-    flags = gSaveData->roomFlags;
-    set_var(vars, threadVars, flags, NULL, cmd->var, direction);
+    set_var(vars, thread->vars, gSaveData->roomFlags, NULL, cmd->var, direction);
     return 1;
 }
 
@@ -2202,30 +2162,29 @@ s8 write_packed_entry(struct ScriptTask *owner, void *unused, s32 *args)
  * and the record's flags get 0x100 so the move is picked up. */
 s8 start_move_params(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
 {
-    s32 *block = args;
     s32 flags;
     s32 bits;
     u32 mode;
-    if (block[0] != 0)
+    if (args[0] != 0)
     {
-        block[2] <<= 4;
-        block[3] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
     }
-    bits = block[1];
+    bits = args[1];
     mode = (bits >> 1) & 3;
     flags = bits;
     if (mode == 1)
     {
-        u32 packed = block[4];
+        u32 packed = args[4];
         u32 speed;
         if (packed & 0x40)
             speed = (packed & 0xF) << 4;
         else
             speed = packed << 8;
-        block[4] = speed;
+        args[4] = speed;
     }
-    sprites_obj_set_move_target(SCRIPT_ROOM(owner), (flags >> 1) & 3, flags & 1, block[2], block[3],
-                                ((s16 *)block)[8]);
+    sprites_obj_set_move_target(SCRIPT_ROOM(owner), (flags >> 1) & 3, flags & 1, args[2], args[3],
+                                ((s16 *)args)[8]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }

@@ -280,12 +280,11 @@ void sprite_frame_update(void)
 
 void update_slot_sprites(void)
 {
-    u32 palBase = (u32)gObjPaletteShadow;
+    u32 palBase = (u32)OBJ_PALETTE(0);
     u32 level;
     s32 i;
     struct Sprite *obj;
     u32 bit;
-    s32 mask;
     u8 *pal;
     struct ActorPart *hero;
 
@@ -317,8 +316,7 @@ void update_slot_sprites(void)
         }
         gWorld->hammerSprites[i] = NULL;
         bit = 0;
-        mask = obj->palMask;
-        while (((mask >> bit) & 1) == 0)
+        while (((obj->palMask >> bit) & 1) == 0)
         {
             bit++;
         }
@@ -1108,11 +1106,9 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     obj->baseSpeed = 0x100;
     if (parent != NULL)
     {
-        struct Actor *ownerObj = &parent->body;
-
-        obj->hitStatus = ownerObj->hitStatus;
-        obj->statusArg.bits.value = ownerObj->statusArg.bits.value;
-        obj->statusExtra = ownerObj->statusExtra;
+        obj->hitStatus = parent->body.hitStatus;
+        obj->statusArg.bits.value = parent->body.statusArg.bits.value;
+        obj->statusExtra = parent->body.statusExtra;
     }
     obj->statusArg.bits.keep = 0;
     return obj;
@@ -1201,22 +1197,18 @@ void obj_release(struct Actor *obj)
 {
     if (obj != NULL)
     {
-        u8 *stateFlags;
         u32 onRelease;
 
         obj->mode.bits.hold = 0;
         obj_list_remove(obj);
         onRelease = (u32)obj->handler68;
-        stateFlags = &obj->mode.byte;
         if (onRelease != 0 && onRelease != (u32)obj_release)
         {
             ((void (*)(void *))onRelease)(obj);
         }
         if (obj->part != NULL)
         {
-            struct Actor *ownerObj = &obj->part->body;
-
-            if (obj == ownerObj)
+            if (obj == &obj->part->body)
             {
                 struct Actor *child = obj->child;
 
@@ -1236,7 +1228,7 @@ void obj_release(struct Actor *obj)
             }
             else
             {
-                struct Actor *prev = ownerObj;
+                struct Actor *prev = &obj->part->body;
 
                 while (prev->child != NULL)
                 {
@@ -1314,7 +1306,7 @@ void obj_release(struct Actor *obj)
 
             if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
             {
-                ((struct PoolFlags *)stateFlags)->mode = 0;
+                ((struct PoolFlags *)&obj->mode.byte)->mode = 0;
             }
         }
         obj->handler54 = NULL;

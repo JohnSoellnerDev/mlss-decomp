@@ -381,7 +381,6 @@ void obj_spin_model4_d990(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 shrinkSpeed;
     s32 angle;
@@ -396,8 +395,7 @@ void obj_spin_model4_d990(struct PointModel *obj)
     shrinkSpeed = *data++;
     angle = *data++;
     liftY = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 4; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -536,7 +534,6 @@ void obj_perm_spin8_e08c(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     s32 spin;
@@ -549,8 +546,7 @@ void obj_perm_spin8_e08c(struct PointModel *obj)
     zoom = *data++;
     zoomVel = *data++;
     spin = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

@@ -624,17 +624,16 @@ void partner_chase_pair_step(struct Actor *body)
    catch action 8, and the item goes on to take effect in state_partner_action8. */
 void partner_step_wait(struct Actor *body)
 {
-    struct World **world = &gWorld;
     struct Actor *hero_a;
     struct Actor *target;
     s32 action;
 
-    hero_a = &(*world)->slots[6]->body;
+    hero_a = &(gWorld)->slots[6]->body;
     target = body->owner;
     step_motion(body);
     if (body->flags.motion.done)
     {
-        switch ((*world)->usedItem->icon)
+        switch ((gWorld)->usedItem->icon)
         {
         case 0xD:
         case 0xE:

@@ -89,7 +89,7 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     obj->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    obj->palette = (u16 *)(BG_PLTT_BUF + palette * 0x20);
+    obj->palette = BG_PALETTE(palette);
     map = obj->mapBase;
     for (i = 0; i < 0x400; i++)
         map[i] = (palette << 12) | 0x100;
@@ -150,7 +150,6 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     u32 size;
     u32 codeSize;
     const u8 *src;
-    u8 *pal;
     u8 *code;
     void *tiles;
     u8 *charBase;
@@ -185,11 +184,11 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     win->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
     win->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    win->palette = (pal = (u8 *)BG_PLTT_BUF + palette * 0x20);
+    win->palette = BG_PALETTE(palette);
     src = gRomPaletteStatus;
     if (gSys.gbPlayer)
         src += 0x20;
-    CpuFastCopy(src, pal, 0x20);
+    CpuFastCopy(src, win->palette, 0x20);
     win->tilesBlock = heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
     if (win->tilesBlock == NULL)
         return win;
@@ -1379,7 +1378,6 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     s32 bz;
     u32 slots;
     struct MiniDrawTask *drawTask;
-    vu16 *reg;
     s32 ax;
     s32 az;
     s32 *p;
@@ -1421,9 +1419,9 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     vram_load_packed(gBuildingArchitectureTiles, (void *)0x06000000);
     vram_load_packed(gUnknownNoiseTiles, (void *)0x06007000);
     if (gSys.gbPlayer == 1)
-        vram_load_packed(gUnidentifiedDitherStrip082151f9, gBgPaletteShadow);
+        vram_load_packed(gUnidentifiedDitherStrip082151f9, BG_PALETTE(0));
     else
-        vram_load_packed(gUnidentifiedDitherStrip08215106, gBgPaletteShadow);
+        vram_load_packed(gUnidentifiedDitherStrip08215106, BG_PALETTE(0));
     obj->objs = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagList, 0));
     {
         u16 soundId;
@@ -1451,10 +1449,8 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     obj->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagCam, 0), 8);
     obj_set_pos(obj->view, 0x800, 0x2000);
     obj_tween_step(obj->view);
-    reg = &REG_BUF_BG3CNT;
-    *reg = 0xE03;
-    reg -= 7;
-    *reg = 0x1E40;
+    REG_BUF_BG3CNT = 0xE03;
+    REG_BUF_DISPCNT = 0x1E40;
     lookup_or_alloc_13b4(0, 0x1001, -1, 1);
     lookup_or_alloc_14b8(0, 0x1001, -1, 1);
     find_or_alloc_obj_slots(0, 0x1001, 0, 0, 0, &slots, -1);
@@ -1565,9 +1561,8 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
         }
         obj_list_update_pos(list, 0, cam->pixelY);
     }
-    *(u16 *)gBgPaletteShadow = 0;
-    reg = &gSys.objPalDirty;
-    ((struct Sys *)reg)->bgPalDirty = 0xFFFF;
+    BG_PALETTE(0)[0] = 0;
+    ((struct Sys *)&gSys.objPalDirty)->bgPalDirty = 0xFFFF;
     return obj;
 }
 
@@ -1620,13 +1615,10 @@ void obj_end_sequence(struct RopeJump *obj, u32 flags)
 // turner B's sprite word 0x14 at twice turner A's and moves the scroll tween's shadow.
 void obj_state_machine(struct RopeJump *obj)
 {
-    u32 phase;
     u32 palMaskOffset;
-    struct Sprite *spriteB;
 
     palMaskOffset = 0x884; // gSys: mask of the palettes to reload
-    phase = obj->phase;
-    switch (phase)
+    switch (obj->phase)
     {
     case ROPE_JUMP_PHASE_START:
         gSys.palMask = -1;
@@ -1666,8 +1658,7 @@ void obj_state_machine(struct RopeJump *obj)
     default:
         break;
     }
-    spriteB = obj->turners[1]->sprite;
-    spriteB->palMask = obj->turners[0]->sprite->palMask << 1;
+    obj->turners[1]->sprite->palMask = obj->turners[0]->sprite->palMask << 1;
     obj_copy_pos_to_shadow(obj->view);
 }
 
@@ -1753,7 +1744,6 @@ void obj_update_grid_children(struct RopeJump *obj)
     s32 mean_x;
     s32 mean_z;
     struct MiniObj **turners;
-    struct RopeBrother **brothers;
     s32 brother;
     s32 turner;
     struct MiniObj *node;
@@ -1777,10 +1767,9 @@ void obj_update_grid_children(struct RopeJump *obj)
 
     obj_copy_end_points(obj);
 
-    brothers = obj->brothers;
     for (brother = 0; brother < 2; brother++)
     {
-        struct RopeBrother *child = brothers[brother];
+        struct RopeBrother *child = obj->brothers[brother];
 
         obj_copy_mode_fields(&child->base);
         if (obj->flags & ROPE_JUMP_FACE_ROPE)
@@ -1892,15 +1881,13 @@ void obj_panel_sequence(struct RopeJump *obj)
         if (obj->flags & 0x40)
         {
             struct MiniObjList *list;
-            struct MiniObjList *list2;
 
             list = obj->objs;
             list_insert(list,
                         panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
                                           obj->brothers[0]->base.pos.x, obj->brothers[0]->base.pos.y - 0x2000,
                                           obj->brothers[0]->base.pos.z));
-            list2 = obj->objs;
-            list_insert(list2,
+            list_insert(obj->objs,
                         panel_sprite_init(heap_alloc2(0x6C, 1, gHeapTagPanelSprite, 0), busy,
                                           obj->brothers[1]->base.pos.x, obj->brothers[1]->base.pos.y - 0x2000,
                                           obj->brothers[1]->base.pos.z));
@@ -2682,7 +2669,6 @@ void grid_lines_obj_draw_grid(struct RopeJump *obj)
 void obj_frame_update(struct MiniDrawTask *obj)
 {
     struct RopeJump *game = (struct RopeJump *)obj->task.parent;
-    void (**listFn)(struct OamNode *, struct OamNode *);
 
     obj_list_pass_0a8c();
     WRITE_OAM_NODES(gSys.oamCur);
@@ -2713,7 +2699,6 @@ void obj_copy_end_points(struct RopeJump *obj)
     u32 endX;
     u32 endY;
     u32 endZ;
-    u32 yBias;
 
     if ((obj->flags & 1) != 0)
     {
@@ -2722,8 +2707,7 @@ void obj_copy_end_points(struct RopeJump *obj)
         startY = start->pos.y + start->jumpY;
         startZ = start->pos.z;
         points = (u32 *)obj->rope;
-        yBias = 0xFFFFF800;
-        startY = startY + yBias;
+        startY = startY + 0xFFFFF800;
         points[0] = startX;
         points[1] = startY;
         points[2] = startZ;
@@ -2731,7 +2715,7 @@ void obj_copy_end_points(struct RopeJump *obj)
         endX = end->pos.x;
         endY = end->pos.y + end->jumpY;
         endZ = end->pos.z;
-        endY = endY + yBias;
+        endY = endY + 0xFFFFF800;
         points[42] = endX;
         points[43] = endY;
         points[44] = endZ;
@@ -3278,7 +3262,6 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
 void obj_place_pair(struct PlayerPair *group, u32 mode)
 {
     u32 visibleBit = 1;
-    struct Vec3 *center = &group->pos;
     s32 side;
     s32 follower;
     s32 offX;
@@ -3297,7 +3280,7 @@ void obj_place_pair(struct PlayerPair *group, u32 mode)
         else
             obj_release_sprites(((struct MiniObj **)group->parts)[follower]);
     }
-    triple_copy(&group->middle->pos, center);
+    triple_copy(&group->middle->pos, &group->pos);
     group->middle->sprite->rotation = group->angle << 8;
     offX = group->cosine * 18;
     centerX = group->pos.x;
@@ -4298,7 +4281,6 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     u32 slots;
     struct MiniDrawTask *task;
     vu16 *reg;
-    struct Sys *sys;
     u16 winPrio;
     s32 i;
 
@@ -4356,15 +4338,12 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
     vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
     if (gSys.gbPlayer == 1)
-        vram_load_packed(gUnidentifiedGlyphStrip08217acd, gBgPaletteShadow);
+        vram_load_packed(gUnidentifiedGlyphStrip08217acd, BG_PALETTE(0));
     else
-        vram_load_packed(gUnidentifiedGlyphStrip08217a77, gBgPaletteShadow);
-    reg = &REG_BUF_BG2CNT;
-    *reg = 0x2E02;
-    reg++;
-    *reg = 0x2F03;
-    reg -= 7;
-    *reg = 0x1E40;
+        vram_load_packed(gUnidentifiedGlyphStrip08217a77, BG_PALETTE(0));
+    REG_BUF_BG2CNT = 0x2E02;
+    REG_BUF_BG3CNT = 0x2F03;
+    REG_BUF_DISPCNT = 0x1E40;
     screen->pair = create_obj_group_main(heap_alloc2(0x60, 0, gHeapTagScreenGroupMain, 0), screen->objs,
                                          0x8000, 0, 0x8000);
     screen->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagScreenGroup500b, 0), 4);
@@ -4384,10 +4363,9 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     }
     gHBlankScrollRows = screen->scroll;
     set_irq_callback(2, start_hblank_scroll_dma);
-    reg = (vu16 *)gBgPaletteShadow;
+    reg = BG_PALETTE(0);
     *reg = 0;
-    sys = &gSys;
-    sys->bgPalDirty = 0xFFFF;
+    gSys.bgPalDirty = 0xFFFF;
     return screen;
 }
 
@@ -4467,8 +4445,7 @@ void child_states_obj_run_state(struct RingGame *screen)
     {
     case RING_GAME_START:
     {
-        struct Sys *sys = &gSys;
-        sys->palMask = -1; /* reload every palette */
+        gSys.palMask = -1; /* reload every palette */
     }
         set_slot_target(0, 3, -1);
         screen->stage = RING_GAME_FADE_IN;
@@ -4505,10 +4482,8 @@ void child_states_obj_run_state(struct RingGame *screen)
         slot_reset(0);
         write_var(0x1CE1, screen->record);
         {
-            vu16 *blend = &REG_BUF_BLDCNT; /* shadow of REG_BLDCNT */
-            *blend = 0;
-            blend += 2; /* shadow of REG_BLDY */
-            *blend = 0;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         if (screen != NULL)
         {
@@ -4839,7 +4814,6 @@ void obj_run_substates(struct RingGame *obj)
     struct MiniObj *node;
     struct MiniObj *next;
     struct PlayerPair *pair;
-    struct MiniObjList *list;
     u32 done;
     u16 low;
 
@@ -4884,11 +4858,10 @@ void obj_run_substates(struct RingGame *obj)
         }
         else
         {
-            list = obj->objs;
-            list_insert(list, &obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
-                                               (obj->stepTime << 8) / RING_ORBITERS, 0x5A, 0x50,
-                                               RING_ORBITERS - obj->stepTime)
-                                   ->base);
+            list_insert(obj->objs, &obj_init_bullet(heap_alloc2(0x9C, 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
+                                                    (obj->stepTime << 8) / RING_ORBITERS, 0x5A, 0x50,
+                                                    RING_ORBITERS - obj->stepTime)
+                                        ->base);
             obj->stepTime = obj->stepTime + 1;
         }
         break;
@@ -5196,7 +5169,6 @@ void obj_update_children(struct RingGame *obj)
  * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
 void child_states_obj_list_pass_store(void)
 {
-    u16 *(**emitFn)(struct OamNode *, u16 *);
 
     obj_list_pass_0a8c();
     WRITE_OAM_NODES(gSys.oamCur);
@@ -5275,10 +5247,7 @@ void obj_children_destroy(struct TimeBar *bar, u32 freeObj)
  * slot 8 handler with message 3. */
 void obj_remove_if_child_flagged(struct MiniObj *obj, struct MiniObjList *list)
 {
-    struct Sprite *sprite;
-
-    sprite = obj->sprite;
-    if (sprite->flags.bits.hold)
+    if (obj->sprite->flags.bits.hold)
     {
         obj_list_unlink(list, obj);
         if (obj != NULL)
@@ -5298,13 +5267,10 @@ void obj_destroy_eb98(struct MiniObj *obj, u32 flags)
  * from bank 3 (mode 1) and is placed at pos, moved back by offX in x and offZ in z. Returns obj. */
 struct MiniObj *obj_init_sprite_offset(struct MiniObj *obj, struct Vec3 *pos, s32 offX, s32 offZ)
 {
-    struct Sprite *sprite;
-
     obj_init_big(obj, RING_OBJ_TRAIL);
     obj->vtable = gClassEb98;
     obj_create_sprite_10(obj, 3, 0x415A, 0, 0, 2);
-    sprite = obj->sprite;
-    sprite->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     obj_set_fields_18(obj, pos->x - offX, pos->y, pos->z - offZ);
     return obj;
 }

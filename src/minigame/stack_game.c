@@ -532,7 +532,6 @@ void obj_aim_children(struct Bar *bar)
 struct Catcher *obj_create_stack(struct Catcher *catcher, struct MiniObjList *list, s32 x, s32 y, s32 yStep)
 {
     struct Sprite *upperSprite;
-    struct Sprite *lowerSprite;
 
     obj_init_big(&catcher->base, 2);
     catcher->base.vtable = gStackClass;
@@ -547,8 +546,7 @@ struct Catcher *obj_create_stack(struct Catcher *catcher, struct MiniObjList *li
     if (x > 0x7800)
     {
         upperSprite = catcher->upper->sprite;
-        lowerSprite = catcher->lower->sprite;
-        lowerSprite->oam.bits.flipX = 1;
+        catcher->lower->sprite->oam.bits.flipX = 1;
         upperSprite->oam.bits.flipX = 1;
         obj_create_sprite_10(catcher->side, 4, 0x5007, 0, 0xC, 2);
     }
@@ -631,7 +629,6 @@ void obj_sync_children_pos(struct Catcher *catcher)
     s32 phase;
     s32 offset;
     s32 sideX;
-    struct Sprite *upperSprite;
     struct MiniObj *side;
 
     catcher->upper->pos.x = catcher->base.pos.x;
@@ -648,8 +645,7 @@ void obj_sync_children_pos(struct Catcher *catcher)
             catcher->wobble = 0;
     }
 
-    upperSprite = catcher->upper->sprite;
-    if (upperSprite->oam.bits.flipX)
+    if (catcher->upper->sprite->oam.bits.flipX)
     {
         offset = gSineTable[*(u8 *)&catcher->wobble];
         side = catcher->side;
@@ -911,11 +907,11 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     CpuFastFill(0, (void *)0x06007800, 0x800);
     if (gSys.gbPlayer == 1)
     {
-        vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = (u16 *)gBgPaletteShadow);
+        vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = BG_PALETTE(0));
     }
     else
     {
-        vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = (u16 *)gBgPaletteShadow);
+        vram_load_packed(gUnidentifiedDitherStrip08219d34, reg = BG_PALETTE(0));
     }
     copy_lang_tiles(gTileSetSourceByLang[sys_lang()][0], gTileSetSourceByLang[sys_lang()][1], 0x6D);
     copy_lang_tiles(gTileSetSourceByLang[sys_lang()][2], gTileSetSourceByLang[sys_lang()][3], 0x12);
@@ -973,7 +969,7 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     game->spawnTime = 0;
     game->spawnCount = 0;
     game->bonusTime = 0;
-    *(u16 *)gBgPaletteShadow = 0;
+    BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = 0xFFFF;
     return game;
 }
@@ -1040,7 +1036,6 @@ void obj_step_children(struct StackGame *game)
     s32 points;
     struct Catcher *catcher;
     struct ScorePanel *scores;
-    struct Sprite *sprite;
 
     node = game->objs->head;
     if (node == NULL)
@@ -1062,8 +1057,7 @@ void obj_step_children(struct StackGame *game)
             if (points == gChaseReturnTable[BALL_KIND_BONUS_TIME])
             {
                 game->bonusTime += 60;
-                sprite = game->bonusLabel->sprite;
-                sprite->flags.bits.hold = 0;
+                game->bonusLabel->sprite->flags.bits.hold = 0;
             }
             if (points >= 0)
             {
@@ -1413,7 +1407,6 @@ void obj_step_stage4(struct StackGame *game)
     struct ScorePanel *scores;
     s32 chaseCount;
     s32 delta;
-    s32 limit;
     s32 r;
     u8 zero;
 
@@ -1427,9 +1420,8 @@ void obj_step_stage4(struct StackGame *game)
     obj_step_bounce(end);
     end = game->bar->right;
     end->speed += 0x20;
-    limit = 0x100;
-    if (end->speed > limit)
-        end->speed = limit;
+    if (end->speed > 0x100)
+        end->speed = 0x100;
     obj_step_bounce(end);
     obj_aim_children(game->bar);
 
@@ -1624,7 +1616,6 @@ void obj_tween_state(struct StackGame *game)
  * gSys.oamCur. */
 void obj_frame_callback(void)
 {
-    u16 *(**hook)(struct OamNode *, u16 *);
 
     obj_list_pass_0a8c();
     WRITE_OAM_NODES(gSys.oamCur);

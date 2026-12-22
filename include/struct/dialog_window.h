@@ -65,7 +65,7 @@ struct DialogWindow
     struct DialogFrame frame;
     u8 *charBase; /* the char block in VRAM */
     u16 *mapBase; /* the screen block in VRAM */
-    u8 *palette;
+    u16 *palette;
     void *printerBlock; /* the text printer's code and buffers */
     void *codeBlock;
     u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */

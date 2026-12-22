@@ -104,49 +104,48 @@ void set_obj_12c_field(struct Room *obj, u32 menuId)
     obj->menuId = menuId;
 }
 
-/* Copies each palette block whose bit is set in obj->dirtyMask (bit n is block n, 0x20 bytes each)
-   into the palette shadow, shifting the mask down as it goes. */
+/* Copies each palette whose bit is set in obj->dirtyMask (bits 0-15: BG, 16-31: OBJ) into the palette shadow, shifting the mask down as it goes. */
 void flush_dirty_blocks(struct Room *obj)
 {
     if (obj->dirtyMask != 0)
     {
-        u8 *block = obj->blocks;
-        u8 *shadow = gBgPaletteShadow;
+        u16 *palette = obj->palettes;
+        u16 *shadow = BG_PALETTE(0);
 
         do
         {
             if (obj->dirtyMask & 1)
-                CpuFastCopy(block, shadow, 0x20);
-            block += 0x20;
-            shadow += 0x20;
+                CpuFastCopy(palette, shadow, 0x20);
+            palette += 16;
+            shadow += 16;
             obj->dirtyMask >>= 1;
         } while (obj->dirtyMask != 0);
     }
 }
 
-/* Copies each 32-byte block whose bit is set in the 32-bit mask (maskLo | maskHi << 16) from the palette shadow
- * (gBgPaletteShadow) into obj->blocks, and marks that block dirty in obj->dirtyMask. */
+/* Copies each palette whose bit is set in maskLo (BG) and maskHi (OBJ) from the palette shadow into
+ * obj->palettes, and marks it dirty in obj->dirtyMask. */
 void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
 {
     u32 mask = maskLo;
-    u8 *shadow;
-    u8 *blocks;
+    u16 *shadow;
+    u16 *palette;
     u32 bit;
 
     mask |= maskHi << 16;
-    shadow = gBgPaletteShadow;
-    blocks = obj->blocks;
+    shadow = BG_PALETTE(0);
+    palette = obj->palettes;
     bit = 1;
 
     while (mask != 0)
     {
         if (mask & 1)
         {
-            CpuFastCopy(shadow, blocks, 0x20);
+            CpuFastCopy(shadow, palette, 0x20);
             obj->dirtyMask |= bit;
         }
-        shadow += 0x20;
-        blocks += 0x20;
+        shadow += 16;
+        palette += 16;
         bit <<= 1;
         mask >>= 1;
     }
@@ -173,9 +172,7 @@ void set_obj_fc_state(struct Room *obj, s32 value)
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct Room *obj)
 {
-    s32 mode = obj->fadeMode;
-
-    switch (mode)
+    switch (obj->fadeMode)
     {
     case 1:
     case 2:

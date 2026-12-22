@@ -1028,9 +1028,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     u16 zeros[4];
     s32 ofs;
     u32 playingMask;
-    u32 savedMask;
     u8 mask;
-    struct Sys *sys;
     u8 *songs;
     u16 *fill;
     u16 *start;
@@ -1041,17 +1039,16 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     REG_IE = 0;
     if (block == 0)
     {
-        sys = &gSys;
-        sys->cpuCopy = 1;
+        gSys.cpuCopy = 1;
         songs = gEraseSongIds;
         playingMask = 0;
         if ((u8)slot_bit_test(0) == 1)
             playingMask = 1;
-        songs[0] = sys->songSlot[0];
+        songs[0] = gSys.songSlot[0];
         slot_reset(0);
         if ((u8)slot_bit_test(1) == 1)
             playingMask |= 2;
-        songs[1] = sys->songSlot[1];
+        songs[1] = gSys.songSlot[1];
         slot_reset(1);
         sound_dma_reset();
         gEraseSongMask = playingMask;
@@ -1068,8 +1065,7 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
     if (nextBlock == EEPROM_BLOCK_COUNT)
     {
         gSys.cpuCopy = 0;
-        savedMask = gEraseSongMask;
-        mask = savedMask;
+        mask = gEraseSongMask;
         if (mask != 0)
         {
             if (mask & 1)
@@ -1194,8 +1190,7 @@ struct ScoreRecord *ptr_03000ffc_plus_1ff8(void)
    save image (gSaveImageBuf), one bit per slot; 0 otherwise. */
 u8 save_slot_in_use(void)
 {
-    s32 flags = gSaveImageBuf->slotsUsed;
-    if (((flags >> gSaveSlotCtl.bits.slot) & 1) != 0)
+    if (((gSaveImageBuf->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) != 0)
         return 1;
     return 0;
 }
@@ -1375,22 +1370,15 @@ void save_screen_task(struct SaveScreen *obj)
     case 6:
     {
         struct Sys *sys;
-        vu16 *ofs;
 
         obj->vramEnd = 0;
-        ofs = &REG_BUF_BG0VOFS;
-        *ofs = 0;
-        ofs -= 1;
-        *ofs = 0;
-        ofs += 2;
-        *ofs = 0;
-        ofs += 1;
-        *ofs = 0;
-        REG_BUF_BG2HOFS = *(ofs += 2) = 0;
-        ofs = &REG_BUF_BG3VOFS;
-        *ofs = 0;
-        ofs -= 1;
-        *ofs = 0;
+        REG_BUF_BG0VOFS = 0;
+        REG_BUF_BG0HOFS = 0;
+        REG_BUF_BG1HOFS = 0;
+        REG_BUF_BG1VOFS = 0;
+        REG_BUF_BG2HOFS = REG_BUF_BG2VOFS = 0;
+        REG_BUF_BG3VOFS = 0;
+        REG_BUF_BG3HOFS = 0;
         obj->packed = rom_table_entry(0x25, NULL);
         MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x8000);
         obj->bgSize = unpack_to_block(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
@@ -1437,12 +1425,9 @@ void save_screen_task(struct SaveScreen *obj)
             obj->packed = rom_table_entry(0x2B, &obj->bgSize);
         else
             obj->packed = rom_table_entry(0x2C, &obj->bgSize);
-        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, obj->bgSize);
+        CpuCopy32(obj->packed, BG_PALETTE(0), obj->bgSize);
         {
-            struct Sys *sys2 = &gSys;
-            s32 all = 0xFFFF;
-
-            sys2->bgPalDirty = all;
+            gSys.bgPalDirty = 0xFFFF;
         }
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = ((obj->frameMap >> 11) & 0x1F) << 8 | 2;
@@ -1711,17 +1696,15 @@ void save_screen_task(struct SaveScreen *obj)
     case 20:
     {
         struct Sys *sys;
-        s32 dirty;
 
         if (child_busy(obj))
             break;
         MEM_FILL(0, obj->boxTiles, 0xF20);
         free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, 0x800);
-        *(u16 *)gBgPaletteShadow = 0;
+        BG_PALETTE(0)[0] = 0;
         sys = &gSys;
-        dirty = 1;
-        sys->bgPalDirty = dirty;
+        sys->bgPalDirty = 1;
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
         text_window_close();
@@ -2098,7 +2081,6 @@ void obj_build_sprite_list(struct SaveScreen *obj)
     struct Quad tableA;
     struct Quad tableB;
     s32 k;
-    s32 zero;
 
     tableA = gSetupTable;
     tableB = gSetupTableB;
@@ -2196,12 +2178,11 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                 }
             }
         }
-        zero = 0;
         update_obj_list();
         obj_list_pass_0a8c();
         SORT_OAM_NODES();
-        obj->step = zero;
-        obj->timer = zero;
+        obj->step = 0;
+        obj->timer = 0;
     }
 }
 
@@ -3104,35 +3085,22 @@ void save_menu_step(struct SaveMenu *obj)
             obj->packed = rom_table_entry(0x2B, &len);
         else
             obj->packed = rom_table_entry(0x2C, &len);
-        CpuCopy32(obj->packed, (void *)BG_PLTT_BUF, len);
+        CpuCopy32(obj->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = 0xFFFF;
         {
-            vu16 *ofs = &REG_BUF_BG0VOFS;
-
-            *ofs = 0;
-            ofs -= 1;
-            *ofs = 0;
-            ofs += 5;
-            *ofs = 0;
-            ofs -= 1;
-            *ofs = 0;
-            ofs += 2;
-            *ofs = 0;
-            ofs += 1;
-            *ofs = 0;
+            REG_BUF_BG0VOFS = 0;
+            REG_BUF_BG0HOFS = 0;
+            REG_BUF_BG2VOFS = 0;
+            REG_BUF_BG2HOFS = 0;
+            REG_BUF_BG3HOFS = 0;
+            REG_BUF_BG3VOFS = 0;
         }
         {
-            vu16 *bg = &REG_BUF_BG0CNT;
-
-            *bg = 0x1A08;
-            bg += 3;
-            *bg = (((obj->maps[0] >> 11) & 0x1F) << 8) | 2;
-            bg += 0x19;
-            *bg = 0x2020;
-            bg += 2;
-            *bg = 0x8090;
-            bg += 2;
-            *bg = 0x1E;
+            REG_BUF_BG0CNT = 0x1A08;
+            REG_BUF_BG3CNT = (((obj->maps[0] >> 11) & 0x1F) << 8) | 2;
+            REG_BUF_WIN0H = 0x2020;
+            REG_BUF_WIN0V = 0x8090;
+            REG_BUF_WININ = 0x1E;
         }
         REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
         if (obj->slotFlags != 0)
@@ -3261,7 +3229,6 @@ void save_menu_step(struct SaveMenu *obj)
         {
             struct Task *child;
             const struct TaskClass *vt;
-            u16 zero;
 
             if (obj->nameReady == 0)
                 break;
@@ -3270,7 +3237,6 @@ void save_menu_step(struct SaveMenu *obj)
             vt->base.run((u8 *)child + vt->base.thisOffset);
             frame_update();
             obj->nextBlock = eeprom_store_blocks(obj->nextBlock, 8);
-            zero = 0;
             if (obj->nextBlock == 0xFFFF)
             {
                 sound_driver_init();
@@ -3279,16 +3245,16 @@ void save_menu_step(struct SaveMenu *obj)
                 gSys.resetCombo = 1;
                 obj->redraw = SAVE_MENU_REDRAW_TEXT;
                 obj->redrawPart = REDRAW_BOX_AND_NAME;
-                obj->textPos = zero;
-                obj->timer = zero;
-                REG_BUF_WIN0H = zero;
+                obj->textPos = 0;
+                obj->timer = 0;
+                REG_BUF_WIN0H = 0;
                 obj->task.state = SAVE_MENU_FAILED;
                 break;
             }
             if (obj->nextBlock == (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
             {
                 sound_driver_init();
-                obj->timer = zero;
+                obj->timer = 0;
             }
         }
         else
@@ -3332,7 +3298,7 @@ void save_menu_step(struct SaveMenu *obj)
         if (save_menu_fade_poll(obj) != 0)
             break;
         row = obj->row & SAVE_MENU_ROW;
-        *(u16 *)gBgPaletteShadow = 0;
+        BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
         gSys.keyMask = obj->savedKeyMask;
         obj->keys->delay = obj->savedKeyDelay;
@@ -3381,8 +3347,7 @@ u32 save_menu_update(struct SaveMenu *menu)
             {
                 fontTables = table_085213b8(3);
                 {
-                    s32 valid = menu->saveFile->slotsUsed;
-                    if ((valid >> CUR_SAVE_SLOT) & 1)
+                    if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                     {
                         menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;
                     }

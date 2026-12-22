@@ -410,7 +410,6 @@ void world_target_motion(struct BattleScript *script)
     struct BattleScriptState *cur;
     s16 dx;
     s16 dy;
-    u32 period;
 
     /* stop == 0 && swings == 0: no shake running */
     if ((state->shakeCtrl.byte & 0x7F) == 0)
@@ -439,8 +438,7 @@ void world_target_motion(struct BattleScript *script)
                 script->state->shakeCtrl.bits.stop = 1;
             }
         }
-        period = script->state->shake.period;
-        script->state->shake.timer = period;
+        script->state->shake.timer = script->state->shake.period;
         script->state->shake.amplitude = -script->state->shake.amplitude;
     }
     cur = script->state;
@@ -461,7 +459,6 @@ u8 node_step(struct BattleScript *script, struct BattleThread *thread)
     struct Actor *entry;
     u32 flags;
     u32 caller;
-    u32 savedLoopDepth;
     s16 i;
 
     if (thread->thread.pc != thread->thread.end)
@@ -489,8 +486,7 @@ u8 node_step(struct BattleScript *script, struct BattleThread *thread)
             thread->thread.cmdStart = thread->savedCmdStart;
             thread->thread.switchValue = thread->savedSwitchValue;
             thread->thread.waitTimer = thread->savedWaitTimer;
-            savedLoopDepth = thread->savedLoopDepth;
-            thread->thread.loopDepth = savedLoopDepth;
+            thread->thread.loopDepth = thread->savedLoopDepth;
             CpuCopy16(thread->savedLoopCounters, thread->thread.loopCounters, 0x40);
             if ((u8)(script->state->curThread - 1) < 12)
             {

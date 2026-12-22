@@ -698,8 +698,7 @@ void hero_b_advance_anim4(struct Actor *body)
  */
 void hero_b_move_to_partner_target(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *target = body->owner;
     s32 term;
     s32 height;

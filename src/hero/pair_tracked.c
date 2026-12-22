@@ -713,10 +713,8 @@ void hero_b_window_d5114(struct Actor *body)
 // child take action 5 and the owner goes on to hero_b_place_at_target_h.
 void hero_b_link_partner_after_a(struct Actor *owner)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = owner->owner;
 
     step_motion(body_b);
@@ -779,8 +777,7 @@ void hero_b_link_partner_after_a(struct Actor *owner)
    moves on to hero_pair_place_both_finish_step. */
 void hero_b_place_at_target_h(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -981,8 +978,7 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
  */
 void hero_b_link_ready_objs(struct Actor *owner)
 {
-    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
-    struct Actor *bodyB = &heroB->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     s32 i;
 
     step_motion_scaled(bodyB);
@@ -1005,8 +1001,7 @@ void hero_b_link_ready_objs(struct Actor *owner)
         }
         for (i = 0; i < 6; i++)
         {
-            struct ActorPart *target = gWorld->slots[i];
-            struct Actor *targetBody = &target->body;
+            struct Actor *targetBody = &gWorld->slots[i]->body;
 
             if (targetBody->mode.bits.side == SIDE_ENEMY)
             {
@@ -1179,8 +1174,7 @@ void hero_pair_active_place_both(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body_b);
     /* flags bit 5: the motion has finished */

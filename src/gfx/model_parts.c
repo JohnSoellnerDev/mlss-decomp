@@ -18,7 +18,6 @@
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 
-extern u8 gObjPalette13Shadow[];
 extern const u8 gModelPartWidthTable[];
 extern const u8 gModelPartHeightTable[];
 
@@ -234,7 +233,7 @@ void refresh_sprite_state(void)
         if (i >= 1 && i <= 12)
         {
             gModelCtx->palSlots[i] = gModelCtx->palSlots[13];
-            MEM_COPY(gObjPalette13Shadow, gObjPaletteShadow + i * 0x20, 0x20);
+            MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
                 if (!obj->flags.bits.refresh && (obj->palMask & 0x2000))
@@ -250,17 +249,17 @@ void refresh_sprite_state(void)
             }
         }
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
-        MEM_COPY(gWorkBuf->savedPalettes + 13 * 0x20, gObjPaletteShadow + 13 * 0x20, 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), 0x20);
         gSys.objPalDirty |= 0x2000;
     }
 }
 
-/* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf->savedPalettes + 13 * 0x20) into
-   gObjPalette13Shadow, clears the pending palette key (palSlots[13]) and sets the refresh bit in gWorld[0xC], which
+/* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf->savedPalettes[13]) into
+   OBJ_PALETTE(13), clears the pending palette key (palSlots[13]) and sets the refresh bit in gWorld[0xC], which
    refresh_sprite_state acts on. */
 void sprite_refresh_display(void)
 {
-    MEM_COPY(gObjPalette13Shadow, gWorkBuf->savedPalettes + 13 * 0x20, 0x20);
+    MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
     gWorld->brosFlags.bits.refreshPalette = 1;
 }

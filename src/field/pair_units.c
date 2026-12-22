@@ -140,14 +140,11 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
  * then the animation frame is set from fieldFB and sound 0x46 plays. */
 void setup_pair_move_58(struct Room *obj)
 {
-    u8 zero;
-
     update_pair_facing(obj, 1, 1);
     {
         struct FieldObj *b = obj->subB;
         struct FieldObj *a = obj->subA;
 
-        zero = 0;
         a->action = 0x58;
         b->action = 0x58;
     }
@@ -162,8 +159,8 @@ void setup_pair_move_58(struct Room *obj)
         struct FieldObj *b = obj->subB;
         struct FieldObj *a = obj->subA;
 
-        a->spriteOfsY = zero;
-        b->spriteOfsY = zero;
+        a->spriteOfsY = 0;
+        b->spriteOfsY = 0;
     }
     obj_set_id(obj->subA, 0x1002);
     motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->move100);

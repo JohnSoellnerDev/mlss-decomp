@@ -130,7 +130,6 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
 void random_jump_orbit_step_a(struct Actor *obj)
 {
     u32 action;
-    struct Sys *sys;
 
     obj->state = random_jump_orbit_step_a;
     action = obj->mode.byte & MODE_HOLD;
@@ -149,8 +148,7 @@ void random_jump_orbit_step_a(struct Actor *obj)
         sprite_set_action(obj, 0, ANIM_ORBIT_CHARGE, 3);
     if (obj->timer != 12)
     {
-        sys = &gSys;
-        if ((sys->keys[1].held & obj->work.swing.button) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             obj->timer *= 2;
             obj->state = random_jump_orbit_step_b;
@@ -229,15 +227,12 @@ void random_jump_orbit_step_b(struct Actor *obj)
  * is 1, then cancels with action 4. */
 void random_jump_orbit_hold_a(struct Actor *obj)
 {
-    struct Sys *sys;
-
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    sys = &gSys;
-    if ((sys->keys[1].held & obj->work.swing.button) == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = rand_below(0x16, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
@@ -368,7 +363,6 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
 void random_jump_orbit_step_c(struct Actor *obj)
 {
     u32 action;
-    struct Sys *sys;
 
     obj->state = random_jump_orbit_step_c;
     action = obj->mode.byte & MODE_HOLD;
@@ -387,8 +381,7 @@ void random_jump_orbit_step_c(struct Actor *obj)
         sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 3);
     if (obj->timer != 8)
     {
-        sys = &gSys;
-        if ((sys->keys[1].held & obj->work.swing.button) == 0)
+        if ((gSys.keys[1].held & obj->work.swing.button) == 0)
         {
             /* let go early: wind back down */
             obj->timer *= 3;
@@ -459,15 +452,12 @@ void random_jump_orbit_step_d(struct Actor *obj)
  * 1 and then plays action 4 (result 0xC0 / 12), any other plays action 5. */
 void random_jump_orbit_hold_b(struct Actor *obj)
 {
-    struct Sys *sys;
-
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    sys = &gSys;
-    if ((sys->keys[1].held & obj->work.swing.button) == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = rand_below(6, mt19937_next()) + 8;
         sprite_set_action(obj, 6, 0, 0);

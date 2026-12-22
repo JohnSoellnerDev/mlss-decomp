@@ -30,7 +30,6 @@ void obj_spin_model5(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
@@ -47,8 +46,7 @@ void obj_spin_model5(struct PointModel *obj)
     yaw = *data++;
     offY = *data++;
     offVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 5; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -336,14 +334,12 @@ void obj_place_point(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -360,14 +356,12 @@ void obj_place_point_b(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -384,14 +378,12 @@ void obj_place_point_c(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
 
     data = obj->data;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -412,7 +404,6 @@ void obj_fall_floor_point(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -422,8 +413,7 @@ void obj_fall_floor_point(struct PointModel *obj)
     data = obj->data;
     fallY = *data++;
     fallSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -655,7 +645,6 @@ void obj_spin_model10(struct PointModel *obj)
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
-    struct Sprite *sprite;
     u32 *data;
     u32 partCount;
     u32 oamTaken;
@@ -665,8 +654,7 @@ void obj_spin_model10(struct PointModel *obj)
     scale = *data++;
     scaleSpeed = *data++;
     spin = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
     for (i = 0; i < 10; i++)
     {

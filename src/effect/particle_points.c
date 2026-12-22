@@ -33,7 +33,6 @@
 #include "battle/partner_contact.h"
 #include "actor/actor_inline.h"
 #include "model_vertex.h"
-#include "model_oam.h"
 #include "menu/menu_objects.h"
 #include "gfx/tile_slots.h"
 #include "system/mt19937.h"
@@ -168,8 +167,6 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
  * slot was taken (part->enemyState = 0x80 | slot), spawnLeft gets the object id for that item's kind. */
 void obj_timer_pair_move_then_e640(struct Actor *obj)
 {
-    struct Sprite *pose;
-    u8 *itemCode;
     u32 code;
 
     if (--obj->timer < 0)
@@ -182,16 +179,14 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
-        pose = obj->sprite;
-        pose->oam.flip.x ^= 1;
+        obj->sprite->oam.flip.x ^= 1;
         obj->state = obj_slot_spawn_child_anim9;
-        itemCode = &obj->part->enemyState;
-        code = *itemCode;
+        code = obj->part->enemyState;
         if ((code & 0x80) && code != 0xFF)
         {
             u32 slotMask = 0x7F;
             s32 *spawnId = &obj->work.args.spawnId;
-            s32 id = (gItemTable[slotMask & *(volatile u8 *)itemCode].icon & 7) + 0x4188;
+            s32 id = (gItemTable[slotMask & *(volatile u8 *)&obj->part->enemyState].icon & 7) + 0x4188;
 
             *spawnId = id;
             ensure_code_entry(id);
@@ -709,13 +704,10 @@ void obj_lower_height_512(struct Actor *obj)
 /* Once obj's motion is over, plays action 0 with the sprite turned round, then calls on_arrive. */
 void obj_arrive_toggle_pose(struct Actor *obj)
 {
-    struct Sprite *pose;
-
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        pose = obj->sprite;
-        pose->oam.flip.x ^= 1;
+        obj->sprite->oam.flip.x ^= 1;
         on_arrive(obj);
     }
 }
@@ -830,8 +822,7 @@ void obj_finish_now(struct Actor *obj)
  * and waits until the object is not busy. Otherwise it has nothing to load and clears the state. */
 void obj_load_code_entry_then_wait(struct Actor *obj)
 {
-    u8 *enemyState = &obj->part->enemyState;
-    u32 held = *enemyState;
+    u32 held = obj->part->enemyState;
     void (*nextState)(struct Actor *);
 
     if ((held & 0x80) == 0)
@@ -846,7 +837,7 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
     {
         u32 indexMask = 0x7F;
         u32 *codeIdSlot = &obj->work.args.spawnId;
-        u32 codeId = (gItemTable[indexMask & *(volatile u8 *)enemyState].icon & 7) + 0x4188;
+        u32 codeId = (gItemTable[indexMask & *(volatile u8 *)&obj->part->enemyState].icon & 7) + 0x4188;
 
         *codeIdSlot = codeId;
         ensure_code_entry(codeId);
@@ -1616,7 +1607,7 @@ void start_obj_frame(struct EffectTask *task)
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
     queue_display_entry(2, picture_entry(gTileHalfTable[script->picture]), (void *)0x06016800, 0x100, 0, 0);
-    MEM_COPY(picture_palette(script->picture + 1), gObjPalette15Shadow, 0x20);
+    MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), 0x20);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
     task->u.nodes = NULL;
@@ -1666,10 +1657,10 @@ void effect_obj_frame(struct EffectTask *task)
                 pal = (u8 *)gPartListsB[7][1];
             else
                 pal = (u8 *)gPartListsA[7][1];
-            MEM_COPY(pal, gObjPalette15Shadow, 0x20);
+            MEM_COPY(pal, OBJ_PALETTE(15), 0x20);
             gSys.objPalDirty |= 1 << 15;
             if ((u8)display_fade_running(gWorld->fader))
-                MEM_COPY(pal, (u8 *)gWorld->fader->palettes + 0x3E0, 0x20);
+                MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20);
         }
         task->fn = NULL;
         return;
@@ -1777,10 +1768,10 @@ void effect_obj_frame(struct EffectTask *task)
             pal = (u8 *)gPartListsB[7][1];
         else
             pal = (u8 *)gPartListsA[7][1];
-        MEM_COPY(pal, gObjPalette15Shadow, 0x20);
+        MEM_COPY(pal, OBJ_PALETTE(15), 0x20);
         gSys.objPalDirty |= 1 << 15;
         if ((u8)display_fade_running(gWorld->fader))
-            MEM_COPY(pal, (u8 *)gWorld->fader->palettes + 0x3E0, 0x20);
+            MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20);
     }
     task->fn = NULL;
 }
@@ -1791,8 +1782,6 @@ struct StripRec
     s16 first;
     s16 second;
 };
-
-extern u16 gBgPalette14Color14Shadow;
 
 void chain_nodes_spawn_sprites(struct ChainLink *links, s32 count)
 {
@@ -1851,7 +1840,7 @@ void chain_nodes_spawn_sprites(struct ChainLink *links, s32 count)
  * in effectState.bldCnt and savedWinOut and the type-2 callback (gSys.irqCallback) in savedIrq, sets BLDCNT 0x3744,
  * WINOUT 0x3F3B and WIN0H (REG_BUF_WIN0H) 0, installs reset_display_step, clears the start of the
  * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
- * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
+ * `mode` in BG_PALETTE(14)[14], sets bit 0x4000 of gSys's halfword 2 and selects table half 0
  * (lineBuffer). leave_special_mode undoes it.
  */
 void enter_special_mode(u32 mode)
@@ -1878,7 +1867,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE8 = 0xEEEEEEEE;
         *(u32 *)0x06007FE4 = 0xEEEEEEEE;
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
-        gBgPalette14Color14Shadow = irisMode;
+        BG_PALETTE(14)[14] = irisMode;
         gSys.bgPalDirty |= 0x4000;
         gWorld->displayFlags.bits.lineBuffer = 0;
     }
@@ -2256,8 +2245,8 @@ void advance_path(struct EffectTask *task)
 /* Shows picture `index` of the picture archive gPictureArchiveData (u32 offsets to its entries, which
    gTileHalfTable numbers): entry [index] is the tile graphics, queued to BG VRAM at 0x06004000;
    [index+2] and [index+3] are two palettes of the same size (the second one for the Game Boy Player),
-   loaded into BG palette banks 8 and up (gBgPalette8Shadow) after the old colours are saved to
-   gWorkBuf->savedPalettes + 0x300, with those banks marked for upload; copy_bg_block_flipped then writes the
+   loaded into BG palette banks 8 and up after the old colours are saved to
+   gWorkBuf->savedPalettes[24], with those banks marked for upload; copy_bg_block_flipped then writes the
    tilemap [index+1]. */
 void show_frame_pair(u32 index)
 {
@@ -2266,28 +2255,28 @@ void show_frame_pair(u32 index)
     gWorld->effectState.picture = index;
     queue_display_entry(2, picture_entry(gTileHalfTable[index]), (void *)0x06004000, -1, 0, 0);
     palSize = picture_palette_size(index);
-    MEM_COPY(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
-    MEM_COPY(picture_palette(index + 2), gBgPalette8Shadow, palSize);
+    MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
+    MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
     task_push_list_50(copy_bg_block_flipped, NULL);
 }
 
 /* Takes down the picture show_frame_pair put up (gWorld->effectState.picture): copies the colours it saved at
-   gWorkBuf->savedPalettes + 0x300 back into BG palette banks 8 and up (gBgPalette8Shadow), marks those banks for
+   gWorkBuf->savedPalettes[24] back into BG palette banks 8 and up, marks those banks for
    upload, stops the scroll task and zeroes the scroll offsets (REG_BUF_BG2HOFS/1A), and clears the
    picture's tilemap at 0x0600F000. */
 void frame_copy_fade_clear(void)
 {
     s32 palSize;
     u32 index;
-    u8 *bgPal;
+    u16 *bgPal;
     struct TaskNode *scroll;
 
     index = gWorld->effectState.picture;
     palSize = picture_palette_size(index);
-    bgPal = gBgPalette8Shadow;
-    MEM_COPY(gWorkBuf->savedPalettes + 0x300, bgPal, palSize);
+    bgPal = BG_PALETTE(8);
+    MEM_COPY(gWorkBuf->savedPalettes[24], bgPal, palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
     scroll = gWorld->scrollBlock;
@@ -2569,18 +2558,16 @@ void reset_display_step(void)
 struct ChainLink *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
 {
     struct ChainLink *links;
-    struct ChainLink *link;
     s32 i;
 
     links = heap_alloc_raw(1, count * sizeof(struct ChainLink), gTagYbtb);
     for (i = 0; i < count; i++)
     {
-        link = &links[i];
-        link->x = x;
-        link->y = y;
-        link->z = z;
-        link->len = 0x900;
-        link->moves = 1;
+        links[i].x = x;
+        links[i].y = y;
+        links[i].z = z;
+        links[i].len = 0x900;
+        links[i].moves = 1;
     }
     links->moves = 0;
     return links;
@@ -3037,7 +3024,7 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     u16 *paletteBuf;
     s32 pos[3];
 
-    paletteBuf = (u16 *)gObjPaletteShadow;
+    paletteBuf = OBJ_PALETTE(0);
     oam = gModelCtx->oamCur;
     for (i = 0; i < model->vertexCount; i++)
     {
@@ -3480,7 +3467,6 @@ void bg2_setup_text_layer(s32 n)
 {
     // the shadows of BG2CNT (REG_BUF_BG2CNT), BG2HOFS and BG2VOFS
     s32 i;
-    struct Sys *sys;
 
     REG_BUF_BG2CNT = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     REG_BUF_BG2HOFS = 0;
@@ -3495,10 +3481,9 @@ void bg2_setup_text_layer(s32 n)
         *(u32 *)(map + off) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
     }
     dma_copy_or_queue(WORK_TILES, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
-    MEM_COPY(gPaletteGrayPink, gBgPalette8Shadow, 0x20);
-    sys = &gSys;
-    sys->bgPalDirty = 0xFFFF;
-    sys->palMask = -1; /* reload every palette */
+    MEM_COPY(gPaletteGrayPink, BG_PALETTE(8), 0x20);
+    gSys.bgPalDirty = 0xFFFF;
+    gSys.palMask = -1; /* reload every palette */
 }
 
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */
@@ -3525,8 +3510,7 @@ struct TaskNode *zoom_spin_start(s32 n)
     bg2_setup_text_layer(n);
     {
         void (**slot)(void) = &gWorld->savedIrq;
-        struct Sys *sys = &gSys;
-        *slot = sys->irqCallback;
+        *slot = gSys.irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
     gWorld->displayFlags.bits.lineBuffer = 0;
@@ -3771,7 +3755,6 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     u16 tile1;
     u32 pal;
     s32 i;
-    struct ObjListHead *ctx;
     struct OamNode *oam;
 
     offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
@@ -3842,14 +3825,13 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         gObjPaletteOwners[i] = pal;
     }
 found:
-    ctx = gModelCtx;
-    oam = ctx->oamCur;
+    oam = gModelCtx->oamCur;
     oam->attr0 = (y & 0xFF) | 0x4000;
     oam->attr1 = (x & 0x1FF) | ((tile0 & 0xC00) << 2);
     oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
     oam->key = 0x8FFFFFFF;
     oam->attr3 = 0;
-    ctx->oamUsed += 2;
+    gModelCtx->oamUsed += 2;
     gModelCtx->oamCur = oam->next;
 }
 
@@ -3887,8 +3869,7 @@ void run_obj_entry(u32 arg)
         n = obj->fadeColour;
     display_start_fade(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
     {
-        struct Sys *base = &gSys;
-        base->palMask = -1;
+        gSys.palMask = -1;
     }
 }
 
@@ -3909,8 +3890,7 @@ u8 poll_flag_bd0(void)
     if (busy != 0)
         return 1;
     {
-        struct Sys *base = &gSys;
-        base->palMask = busy;
+        gSys.palMask = busy;
     }
     return 0;
 }
@@ -3926,9 +3906,9 @@ void clear_ewram_from_obj(void)
     fillValue = 0;
     if (obj != NULL)
         fillValue = obj->fadeColour;
-    MEM_FILL(fillValue, gBgPaletteShadow, 0x200);
+    MEM_FILL(fillValue, BG_PALETTE(0), 0x200);
     fillValue |= fillValue << 16;
-    MEM_FILL(fillValue, gBgPaletteShadow, 0x400);
+    MEM_FILL(fillValue, BG_PALETTE(0), 0x400);
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;
@@ -4527,10 +4507,7 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     }
     if (slot < 0)
         return -1;
-    {
-        register u32 offset asm("r0") = slot * 32;
-        dst = (u16 *)(gObjPaletteShadow + offset);
-    }
+    dst = OBJ_PALETTE(slot);
     gLightShadeCtx->src[slot] = pal;
     gLightShadeCtx->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
@@ -4732,7 +4709,6 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
     u8 *p;
     u32 old;
     u32 v;
-    u8 left;
 
     line = gWindowLineTable + ((gWindowLineBank * 5) << 7);
     MEM_FILL(0xFFFFFFFF, line, 0x280);
@@ -4805,10 +4781,9 @@ void clip_edges_to_lines(struct Vec2 *pts, s32 count)
                 else
                     v = 240;
                 old = *p;
-                left = old;
-                if (left == 0xFF)
+                if (old == 0xFF)
                     *p = v;
-                else if (left < v)
+                else if (old < v)
                     p[2] = v;
                 else
                 {

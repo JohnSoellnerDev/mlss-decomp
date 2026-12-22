@@ -1284,9 +1284,7 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
         *outB = -*outB;
     }
     {
-        s32 r = v;
-
-        return r / 0x100;
+        return v / 0x100;
     }
 }
 

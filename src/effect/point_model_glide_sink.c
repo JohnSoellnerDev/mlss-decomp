@@ -58,7 +58,6 @@ void obj_glide_x_f958(struct PointModel *obj)
     u32 *data;
     u32 glide;
     u32 speed;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -66,8 +65,7 @@ void obj_glide_x_f958(struct PointModel *obj)
     data = obj->data;
     glide = *data++;
     speed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -157,7 +155,6 @@ void obj_fall_accel_fc78(struct PointModel *obj)
     u32 *data;
     u32 fall;
     u32 fallSpeed;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -165,8 +162,7 @@ void obj_fall_accel_fc78(struct PointModel *obj)
     data = obj->data;
     fall = *data++;
     fallSpeed = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 1; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -378,7 +374,6 @@ void obj_zoom_spin8_0308(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 scale;
     s32 scaleVel;
     s32 spin;
@@ -391,8 +386,7 @@ void obj_zoom_spin8_0308(struct PointModel *obj)
     scale = *data++;
     scaleVel = *data++;
     spin = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

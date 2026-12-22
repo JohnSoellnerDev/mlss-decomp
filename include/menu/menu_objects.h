@@ -23,7 +23,8 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u16 frame
                         u16 *extraSrc, u16 *extraDst);
 u16 find_entry_code(u32 unused, u16 key);
 void menu_table_update(struct PaletteFader *obj);
-void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill);
+void obj_draw_tile_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
+                        u8 fill);
 void display_run_update(struct PaletteFader *obj, u32 fade);
 void display_save_frame_count(struct PaletteFader *obj);
 u32 display_fade_running(struct PaletteFader *menu);

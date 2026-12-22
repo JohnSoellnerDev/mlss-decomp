@@ -732,7 +732,7 @@ void part_fly_drop(struct Actor *obj)
 /* Task started by part_setup_render. While the part has chain objects (part->child list), redraws
    the background under each chain and under each of its trail nodes as sprites (place_layer_tile,
    two tiles each from tile 0x200). Once the chains are gone, it restores OBJ palette 15
-   (gObjPalette15Shadow, saved in gWorkBuf->savedPalettes + 15 * 0x20) and the palette owners part_setup_render changed,
+   (saved in gWorkBuf->savedPalettes[15]) and the palette owners part_setup_render changed,
    frees the palettes place_layer_tile borrowed, and ends. */
 void part_refresh_tiles(struct PartTileTask *task)
 {
@@ -759,7 +759,7 @@ void part_refresh_tiles(struct PartTileTask *task)
     }
     else
     {
-        MEM_COPY(gWorkBuf->savedPalettes + 15 * 0x20, gObjPalette15Shadow, 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -908,12 +908,12 @@ void enter_wait_index_state(struct Actor *obj)
     }
 }
 
-// Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes + 15 * 0x20, saves
+// Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves
 // the model context's palette-owner mask (unk2A) in part and sets every owner bit, then starts
 // part_refresh_tiles and hands the object over to part_spawn_timed.
 void part_setup_render(struct Actor *obj)
 {
-    MEM_COPY(gObjPalette15Shadow, gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
+    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(part_refresh_tiles, obj);

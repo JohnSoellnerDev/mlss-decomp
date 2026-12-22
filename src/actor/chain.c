@@ -510,20 +510,16 @@ extern s32 gChainPathY;
 void obj_poll_anim(struct Actor *obj)
 {
     s32 screen[3];
-    s32 x;
-    s32 y;
 
     /* Each frame takes the next point of the object's path (gBuildAnimRecord, the anim
        record) into the object's position and places it on screen; when the path is
        done, frees the record and releases the object. */
     if (poll_spline_path(gBuildAnimRecord, &gChainPathX, &gChainPathY) == 1)
     {
-        x = gChainPathX;
-        obj->posX = x;
-        y = gChainPathY;
-        obj->posY = y;
-        screen[0] = x / 0x100;
-        screen[1] = y / 0x100;
+        obj->posX = gChainPathX;
+        obj->posY = gChainPathY;
+        screen[0] = gChainPathX / 0x100;
+        screen[1] = gChainPathY / 0x100;
         screen[2] = obj->posZ / 0x100;
         offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     }

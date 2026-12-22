@@ -100,7 +100,6 @@ void update_world_objects(void)
 void marker_flag100_update(struct ActorPart *obj)
 {
     struct Sprite *sprite;
-    struct ObjListHead *oamPool;
     struct OamNode *sprA;
     struct OamNode *sprB;
     struct OamNode *poseRing;
@@ -128,12 +127,11 @@ void marker_flag100_update(struct ActorPart *obj)
     {
         if ((sprite->flags.byte & 0x20) == 0)
         {
-            oamPool = gModelCtx;
-            sprA = oamPool->oamCur;
+            sprA = gModelCtx->oamCur;
             sprB = sprA->next;
             frameIdx = gMarkerFrameIndexTable[obj->markFrame];
-            oamPool->oamCur = sprB->next;
-            oamPool->oamUsed += 2;
+            gModelCtx->oamCur = sprB->next;
+            gModelCtx->oamUsed += 2;
             sprB->attr3 = 0;
             sprA->attr3 = 0;
             xA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
@@ -184,8 +182,7 @@ void marker_flag1_update(struct ActorPart *obj)
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
-        struct ObjListHead *pool = gModelCtx;
-        struct OamNode *oam = pool->oamCur;
+        struct OamNode *oam = gModelCtx->oamCur;
         struct OamNode *ring;
         struct OamNode *ringPrev;
         register struct Sprite **cache asm("r5");
@@ -193,8 +190,8 @@ void marker_flag1_update(struct ActorPart *obj)
         s32 rest;
         s32 screenY;
 
-        pool->oamCur = oam->next;
-        pool->oamUsed++;
+        gModelCtx->oamCur = oam->next;
+        gModelCtx->oamUsed++;
         oam->attr3 = 0;
         top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
         rest = top - 8;
@@ -263,8 +260,7 @@ void marker_flag2_update(struct ActorPart *obj)
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
-        struct ObjListHead *pool = gModelCtx;
-        struct OamNode *oam = pool->oamCur;
+        struct OamNode *oam = gModelCtx->oamCur;
         struct OamNode *ring;
         struct OamNode *ringPrev;
         register struct Sprite **cache asm("r5");
@@ -272,8 +268,8 @@ void marker_flag2_update(struct ActorPart *obj)
         s32 rest;
         s32 screenY;
 
-        pool->oamCur = oam->next;
-        pool->oamUsed++;
+        gModelCtx->oamCur = oam->next;
+        gModelCtx->oamUsed++;
         oam->attr3 = 0;
         top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
         rest = top - 8;
@@ -336,14 +332,13 @@ void marker_cursor_update(struct ActorPart *obj)
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
-        struct ObjListHead *pool = gModelCtx;
-        struct OamNode *a = pool->oamCur;
+        struct OamNode *a = gModelCtx->oamCur;
         struct OamNode *b = a->next;
         s32 bob;
         s32 bx;
 
-        pool->oamCur = b->next;
-        pool->oamUsed += 2;
+        gModelCtx->oamCur = b->next;
+        gModelCtx->oamUsed += 2;
         b->attr3 = 0;
         a->attr3 = 0;
         a->attr0 = (obj->setup->markY + sprite->y - 0xC) & 0xFF;
@@ -386,7 +381,6 @@ void marker_cursor_update(struct ActorPart *obj)
 void marker_flag400_update(struct ActorPart *obj)
 {
     struct Sprite *sprite;
-    struct ObjListHead *pool;
     struct OamNode *partA;
     struct OamNode *partB;
     struct OamNode *ring;
@@ -396,7 +390,6 @@ void marker_flag400_update(struct ActorPart *obj)
     s32 screenY;
     s32 unitX;
     s32 tileBank;
-    u16 mask;
 
     obj->markTimer = remaining;
     if ((remaining << 16) == 0)
@@ -412,16 +405,14 @@ void marker_flag400_update(struct ActorPart *obj)
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
         bank = 0;
-        mask = sprite->palMask;
-        while (bank < 16 && !((mask >> bank) & 1))
+        while (bank < 16 && !((sprite->palMask >> bank) & 1))
             bank++;
-        pool = gModelCtx;
-        partA = pool->oamCur;
+        partA = gModelCtx->oamCur;
         unitX = (s16)sprite->x;
         screenY = sprite->y + gTable400Y[obj->markFrame];
         partB = partA->next;
-        pool->oamCur = partB->next;
-        pool->oamUsed += 2;
+        gModelCtx->oamCur = partB->next;
+        gModelCtx->oamUsed += 2;
         partB->attr3 = 0;
         partA->attr3 = 0;
         partA->attr0 = screenY & 0xFF;

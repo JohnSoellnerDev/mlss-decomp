@@ -118,9 +118,8 @@ void obj_set_sub_1f_bits(struct FieldObj *obj, u32 low, u32 high)
 void obj_set_table_id(struct FieldObj *obj, u8 tableIdx)
 {
     u16 newId = obj->spriteKinds[tableIdx];
-    u16 oldId = obj->spriteKind;
 
-    obj->prevSpriteKind = oldId;
+    obj->prevSpriteKind = obj->spriteKind;
     obj->spriteKind = newId;
     if (obj->prevSpriteKind != newId)
     {
@@ -136,9 +135,8 @@ void obj_set_table_id(struct FieldObj *obj, u8 tableIdx)
 void obj_set_table_id_flag7(struct FieldObj *obj, u8 idx)
 {
     u16 newId = obj->spriteKinds[idx];
-    u16 oldId = obj->spriteKind;
 
-    obj->nextSpriteKind = oldId;
+    obj->nextSpriteKind = obj->spriteKind;
     obj->spriteKind = newId;
     if (obj->nextSpriteKind != newId)
     {
@@ -358,9 +356,7 @@ extern const u8 gObjMoveTableMode1[];
    move entry into blinkTimer and re-links the sprite. */
 void obj_set_motion_mode(struct FieldObj *obj, u32 mode)
 {
-    u32 subMode = obj->sprite->flags.bits.mode;
-
-    obj->blinkEnd = subMode;
+    obj->blinkEnd = obj->sprite->flags.bits.mode;
     obj->blinkMode = mode;
     obj->blinkPtr = mode == 1 ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)(gFrameAttrTable + 0x31);
     obj->blinkTimer = *obj->blinkPtr;
@@ -385,7 +381,6 @@ s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
  * drawn at: posZ, plus the linked object's top when it is still linked. */
 void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
 {
-    struct FieldTail *tail;
     struct FieldObj *linked;
     s32 drawH;
 
@@ -454,9 +449,8 @@ void obj_alloc_entry(struct FieldObj *obj, u8 mode)
     if (obj->entrySprite != 0xFFFF)
     {
         s32 firstSlot = 0;
-        s32 mask = obj->sprite->palMask;
 
-        while (((((u8)(mask >> firstSlot)) ^ 1) & 1) != 0)
+        while (((((u8)(obj->sprite->palMask >> firstSlot)) ^ 1) & 1) != 0)
             firstSlot++;
         obj->entry = sprite_alloc(obj->spriteTable, mode, obj->entrySprite, firstSlot + 0x10, 0xFFFF, 0xFFFF);
         set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x216), 0x40);
@@ -534,8 +528,6 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
     obj->posZ = 0;
     if (copyPos != 0)
     {
-        struct FieldTail *tail;
-
         obj->prev.posX = obj->posX;
         obj->prev.posY = obj->posY;
         obj->prev.posZ = 0;
@@ -1209,7 +1201,6 @@ done:
 void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 {
     u32 spriteId;
-    struct Sprite *sub;
 
     obj->state = 4;
     if (obj->index == 0)
@@ -1217,8 +1208,7 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
     else
         spriteId = 0x103F;
     obj_set_id(obj, spriteId);
-    sub = obj->sprite;
-    sub->flags.bits.mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     if (flag == 0)
         set_slot_value(0x3C, -1);
     else
@@ -1238,7 +1228,6 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
     u32 spriteId;
     u32 offsetSet;
     u32 song;
-    u8 *variant;
     u32 isLuigi;
 
     obj->state = 4;
@@ -1251,8 +1240,7 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
     if (obj->u.bro.slot->actionSet == 0xB)
         offsetSet = 1;
     obj_setup_aux_sprite(obj, offsetSet);
-    variant = &obj->index;
-    isLuigi = *variant;
+    isLuigi = obj->index;
     song = 0x87;
     if (isLuigi == 0)
         song += 0xD0;
@@ -1270,7 +1258,6 @@ void obj_enter_stage3_unlink(struct FieldObj *obj)
     u32 spriteId;
     u32 songFirst;
     u32 songSecond;
-    u8 *variant;
     u32 v;
 
     obj->state = 3;
@@ -1280,13 +1267,12 @@ void obj_enter_stage3_unlink(struct FieldObj *obj)
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
-    variant = &obj->index;
-    v = *variant;
+    v = obj->index;
     songFirst = 0x87;
     if (v == 0)
         songFirst += 0xD0;
     sound_stop_song(songFirst);
-    if (*variant == 0)
+    if (obj->index == 0)
         songSecond = 0x158;
     else
         songSecond = 0x156;
@@ -1420,7 +1406,6 @@ void obj_setup_aux_8004(struct FieldObj *obj)
 void attach_sprite_setup(struct FieldObj *obj)
 {
     struct Sprite *aux;
-    u32 bits01;
     u32 bits23;
 
     obj->u.bro.attachedKind = 0x800B;
@@ -1433,8 +1418,7 @@ void attach_sprite_setup(struct FieldObj *obj)
     obj->u.bro.attachedDepth = 0;
     obj->u.bro.attached->oam.bits.flipX = 0;
     aux = obj->u.bro.attached;
-    bits01 = obj->sprite->priority.bits.prio0;
-    aux->priority.bits.prio0 = bits01;
+    aux->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
     aux = obj->u.bro.attached;
     bits23 = obj->sprite->priority.byte & 0xC;
     aux->priority.bits.prio1 = bits23 >> 2;
@@ -1453,7 +1437,6 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
 {
     struct Sprite *aux;
     u32 bits23;
-    u32 facing;
     u32 spriteId;
 
     switch (mode)
@@ -1476,8 +1459,7 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
     {
         obj_copy_sub_fields(obj);
         obj->u.bro.savedSpriteKind = obj->spriteKind;
-        facing = obj->dir;
-        obj->u.bro.savedDir = facing;
+        obj->u.bro.savedDir = obj->dir;
         if (obj->index == 0)
             spriteId = obj->u.bro.mini ? 0x103D : 0x1032;
         else
@@ -1493,16 +1475,15 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
    */
 void obj_set_slot_value(struct FieldObj *unit, u32 value)
 {
-    struct BroSlot **slots = &unit->u.bro.slot;
-    u8 old = (*slots)->actionSet;
+    u8 old = (unit->u.bro.slot)->actionSet;
     if (old != value)
     {
-        if ((*slots)->savedPos[1] == -1)
+        if ((unit->u.bro.slot)->savedPos[1] == -1)
         {
-            (*slots)->nextActionSet = old;
-            (*slots)->savedPos[1] = (*slots)->listPos[!unit->u.bro.leads];
+            (unit->u.bro.slot)->nextActionSet = old;
+            (unit->u.bro.slot)->savedPos[1] = (unit->u.bro.slot)->listPos[!unit->u.bro.leads];
         }
-        (*slots)->actionSet = value;
-        (*slots)->listPos[!unit->u.bro.leads] = 0;
+        (unit->u.bro.slot)->actionSet = value;
+        (unit->u.bro.slot)->listPos[!unit->u.bro.leads] = 0;
     }
 }

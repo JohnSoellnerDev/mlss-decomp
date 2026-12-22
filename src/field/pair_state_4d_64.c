@@ -34,10 +34,6 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
    gives B its animation id and plays the leading bro's sound (0x157 or 0x87). */
 void init_sub_pair(struct Room *obj)
 {
-    struct FieldObj **partA;
-    struct FieldObj **partB;
-    u16 zero = 0;
-
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
@@ -54,30 +50,28 @@ void init_sub_pair(struct Room *obj)
         b->action = 0x4D;
     }
 
-    partB = &obj->subB;
     {
-        struct FieldObj *b = *partB;
-        partA = &obj->subA;
-        (*partA)->u.bro.busy = 1;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->u.bro.busy = 1;
         b->u.bro.busy = 1;
     }
     {
-        struct FieldObj *b = *partB;
-        (*partA)->u.bro.joined = 1;
+        struct FieldObj *b = obj->subB;
+        (obj->subA)->u.bro.joined = 1;
         b->u.bro.joined = 1;
     }
-    (*partB)->airborne = 1;
-    (*partB)->u.bro.onTileCorners = 1;
-    obj_setup_aux_sprite(*partB, 2);
-    obj->timer26E = zero;
+    (obj->subB)->airborne = 1;
+    (obj->subB)->u.bro.onTileCorners = 1;
+    obj_setup_aux_sprite(obj->subB, 2);
+    obj->timer26E = 0;
     obj->inAction = 1;
     obj->flying = 1;
 
-    (*partA)->dir = (*partB)->dir;
-    (*partB)->state = 4;
+    (obj->subA)->dir = (obj->subB)->dir;
+    (obj->subB)->state = 4;
 
-    obj_set_id(*partB, (*partA)->index == 0 ? 0x1040 : 0x1026);
-    set_slot_value((*partB)->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
+    obj_set_id(obj->subB, (obj->subA)->index == 0 ? 0x1040 : 0x1026);
+    set_slot_value((obj->subB)->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
 }
 
 extern const u16 gTableEntriesOther4d[];
@@ -198,13 +192,10 @@ void pair_b_state_4d_64_step(struct Room *pair)
              ((*slot)->zOffset == 0 || (*slot)->standingOn != -1)) ||
             obj_flags_2b5_07_set(*slot) == 0)
         {
-            struct FieldObj **slotA;
             struct FieldObj **slotB;
             struct FieldObj *partA;
             struct FieldObj *partB;
-            struct FieldObj *partA2;
             struct FieldObj *partB2;
-            struct FieldObj *partA3;
             struct FieldObj *partB3;
 
             slotB = &pair->subB;
@@ -215,17 +206,14 @@ void pair_b_state_4d_64_step(struct Room *pair)
             }
             obj_finish_move_step(*slotB);
             partB = *slotB;
-            slotA = &pair->subA;
-            partA = *slotA;
+            partA = pair->subA;
             partA->action = 0;
             partB->action = 0;
             partB2 = *slotB;
-            partA2 = *slotA;
-            partA2->u.bro.busy = 0;
+            pair->subA->u.bro.busy = 0;
             partB2->u.bro.busy = 0;
             partB3 = *slotB;
-            partA3 = *slotA;
-            partA3->u.bro.joined = 0;
+            pair->subA->u.bro.joined = 0;
             partB3->u.bro.joined = 0;
             (*slotB)->airborne = 0;
             (*slotB)->followsFloor = 1;

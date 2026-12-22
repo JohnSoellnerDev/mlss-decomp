@@ -99,7 +99,6 @@ u32 screen_wave_frame(struct PauseMenu *screen)
 {
     u8 wave[20];
     s32 scroll_y;
-    u8 *frame;
     u8 *counter;
     u16 win0v;
     u32 step;
@@ -107,10 +106,9 @@ u32 screen_wave_frame(struct PauseMenu *screen)
 
     memcpy(wave, gWindowWaveTable, 0x14);
     scroll_y = 0xE0;
-    frame = &screen->pageTitle->frame;
-    win0v = (wave[*frame] << 8) | 0xA0;
+    win0v = (wave[screen->pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
-    step = *frame;
+    step = screen->pageTitle->frame;
     step %= 5;
     phase = step;
     if ((u8)step == 0)

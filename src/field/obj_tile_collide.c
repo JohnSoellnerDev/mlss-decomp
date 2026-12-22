@@ -1015,20 +1015,16 @@ corners:
    Positions are 8.8 and tiles 16 px, so / 0x1000 gives tile coordinates. */
 u8 obj_on_tile_18(struct FieldObj *obj)
 {
-    struct FieldMap **map;
-    struct FieldMap *layer;
     struct MapTile *tile;
 
     if (obj->index != 0)
         return 0;
     if (!obj->u.bro.mini)
         return 0;
-    map = &obj->map;
-    layer = *map;
-    tile = tile_ptr_at(layer, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000);
+    tile = tile_ptr_at(obj->map, obj->prev.posX / 0x1000, obj->prev.posY / 0x1000);
     if (tile->kind == 3)
         return 1;
-    tile = tile_ptr_at(*map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000);
+    tile = tile_ptr_at(obj->map, obj->prev.posX / 0x1000, (obj->prev.posY - obj->tileBoxDepth) / 0x1000);
     if (tile->kind != 3)
         return 0;
     return 1;

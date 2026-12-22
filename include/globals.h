@@ -38,13 +38,6 @@ struct World;
 
 /* EWRAM variables */
 extern u8 gDispCntHiShadow[];
-extern u8 gBgPaletteShadow[]; /* BG palette shadow: 16 palettes of 0x20 bytes */
-extern u8 gBgPalette8Shadow[];
-extern u8 gBgPalette15Shadow[];
-extern u16 gBgPalette15Color9Shadow;
-extern u8 gObjPaletteShadow[]; /* OBJ palette shadow: 16 palettes of 0x20 bytes */
-extern u8 gObjPalette14Shadow[];
-extern u8 gObjPalette15Shadow[];
 extern struct ObjListHead gObjLists;
 extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once init_obj_09a8 set it up */
 extern u16 gObjSlotTable[];

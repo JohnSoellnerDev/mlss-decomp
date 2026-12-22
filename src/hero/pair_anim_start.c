@@ -81,9 +81,8 @@ void hero_pair_place_mirror(struct Actor *body)
 void hero_a_rate_wait(struct Actor *body)
 {
     struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if ((u32)bodyB->state == 0)
+    if ((u32)gWorld->slots[HERO_SLOT_B]->body.state == 0)
     {
         if (ACTOR_ACTIVE(bodyA))
         {

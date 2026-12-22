@@ -199,14 +199,11 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
  * obj_copy_sub_fields saves the current sprite's. */
 void obj_apply_pending_sprite(struct FieldObj *obj)
 {
-    struct Sprite **pending;
-
     if (!obj->u.block.hittable && !obj->u.block.fromMap)
     {
-        pending = &obj->u.block.pendingSprite;
-        if (*pending != NULL)
+        if (obj->u.block.pendingSprite != NULL)
         {
-            SAVE_SPRITE(obj->spriteSave, *pending)
+            SAVE_SPRITE(obj->spriteSave, obj->u.block.pendingSprite)
             return;
         }
     }

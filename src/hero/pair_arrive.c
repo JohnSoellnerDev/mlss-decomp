@@ -589,8 +589,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 z;
     s32 ofs_z;
     s32 limit_a = 0x4000;
@@ -630,8 +629,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
  */
 void hero_b_go_to_partner_height_2(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *target = body->owner;
     s32 term;
     s32 height;

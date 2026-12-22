@@ -35,11 +35,9 @@
    moves on to hero_a_active_anims. */
 void hero_a_step_16_b_idle(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    if (body_b->state == NULL)
+    if (gWorld->slots[HERO_SLOT_B]->body.state == NULL)
     {
         if (ACTOR_ACTIVE(body_a))
         {
@@ -80,8 +78,7 @@ void hero_a_active_anims(struct Actor *body)
 // to hero_b_step_end_d354.
 void hero_b_place_from_a(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
@@ -222,8 +219,7 @@ judged:
    continues in hero_b_enter_side. */
 void hero_b_follow_tracked_object(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 x;
 
     if (body_b->sprite->flags.bits.animDone)
@@ -363,8 +359,7 @@ void hero_b_join_partner(struct Actor *body)
    pair_finish_and_rebuild. */
 void hero_b_fall_and_land(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     body_b->u.dx = (body_b->u.dx * 0xDE) / 0x100;
     body_b->dh -= 0x80;
@@ -391,8 +386,7 @@ void hero_b_fall_and_land(struct Actor *body)
 // enter_finish_rebuild.
 void pair_finish_and_rebuild(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
@@ -426,10 +420,8 @@ static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
  * the pair's action on hero A. */
 void pair_regroup(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     struct Actor *node;
     struct Actor *entry;
@@ -764,10 +756,8 @@ void pair_action_pick_partner(struct Actor *body)
  * target, sound 0xA7 plays and hero B starts approaching its partner. */
 void pair_action_b_follow_a(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->sprite->flags.bits.animDone)
     {
@@ -791,8 +781,7 @@ void pair_action_b_follow_a(struct Actor *body)
  * settles; once close enough it aims at the partner itself and the pair action ends. */
 void pair_action_approach(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s32 dx;
     s32 dy;
@@ -849,8 +838,7 @@ void pair_action_approach(struct Actor *body)
    effect 0x2FF9 there, and hands back to pair_action_approach for the next hop. */
 void pair_action_settle(struct Actor *body)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     u32 at_peak;
     register s32 peak_step asm("r2");
     s32 mx;
@@ -905,8 +893,7 @@ done:
 void hero_b_motion_end_edac(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     register s32 ratio asm("r2");
     u32 in_range;
@@ -979,10 +966,8 @@ done:
  * to 24 px left of / 12 px below the partner; the next state is hero_b_walk_to_partner_then_pair_af2bc. */
 void pair_action_b_follow_partner(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -1135,10 +1120,8 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
  * walks it to 24 px left of / 12 px below the partner; the next state is hero_b_step_threshold_fc4c. */
 void hero_b_to_partner_slow(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -1288,10 +1271,8 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
  * hero_b_step_threshold_b05dc. */
 void hero_b_to_partner_fast(struct Actor *body)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *body_b = &hero_b->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     if (body_a->sprite->flags.bits.animDone)

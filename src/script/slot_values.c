@@ -46,12 +46,11 @@ struct SubStartCmd
 // value is used << 8, and 0 restores the default kept at +0x90. The slot's timer is then cleared.
 void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
 {
-    s32 slot = idx;
     struct Actor *obj;
-    if (slot <= 7)
-        obj = WORLD_SLOT_ACTOR(slot);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(slot);
+        obj = WORK_SLOT_ACTOR(idx);
     if (mode != 0)
     {
         if ((value & 0x40) != 0)
@@ -175,12 +174,10 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
  * of unk343 (+4), unk344 (+7), unk345 (+0x19) and unk342 (+0) that is set (bit 7 clear). */
 u32 world_frame_index(struct BattleScript *owner)
 {
-    s32 index;
     struct Actor *entry;
     if (gWorld->statusObj == NULL)
         return -1;
-    index = gWorld->statusObj->index;
-    entry = gWorld->commandBlocks[index];
+    entry = gWorld->commandBlocks[gWorld->statusObj->index];
     if (entry == NULL)
         return -1;
     if (gWorld->active->body.owner != NULL)
@@ -207,12 +204,10 @@ u32 world_frame_index(struct BattleScript *owner)
    otherwise it is turnFlags >> 6 unless unk344 bit 7 is set. */
 u32 world_frame_index_b(struct BattleScript *owner)
 {
-    s32 index;
     struct Actor *entry;
     if (gWorld->statusObj == NULL)
         return -1;
-    index = gWorld->statusObj->index;
-    entry = gWorld->commandBlocks[index];
+    entry = gWorld->commandBlocks[gWorld->statusObj->index];
     if (entry == NULL)
         return -1;
     if (gWorld->active->body.owner != NULL)
@@ -473,11 +468,10 @@ void set_world_flag0(u8 active)
 void slot_start_motion(s16 index, u8 refresh_ring)
 {
     struct Actor *obj;
-    s32 i = index;
-    if (i <= 7)
-        obj = WORLD_SLOT_ACTOR(i);
+    if (index <= 7)
+        obj = WORLD_SLOT_ACTOR(index);
     else
-        obj = WORK_SLOT_ACTOR(i);
+        obj = WORK_SLOT_ACTOR(index);
     start_motion(obj);
     task_spawn_wait_idle(obj);
     if (obj->part != NULL && refresh_ring != 0)
@@ -494,11 +488,10 @@ void slot_start_motion(s16 index, u8 refresh_ring)
 void slot_set_timer(s16 index, u32 timer)
 {
     struct Actor *obj;
-    s32 slot = index;
-    if (slot <= 7)
-        obj = WORLD_SLOT_ACTOR(slot);
+    if (index <= 7)
+        obj = WORLD_SLOT_ACTOR(index);
     else
-        obj = WORK_SLOT_ACTOR(slot);
+        obj = WORK_SLOT_ACTOR(index);
     obj->motionStart = timer;
     obj->motionSpeed = 0;
 }
@@ -527,8 +520,6 @@ u8 flag;
    then sets bit 2 (0x4) of gWorld->turnFlags. */
 void obj_task_attach(struct ActorPart *obj)
 {
-    s32 flags;
-
     task_slot_write(gWorld->cur, obj->slot, obj->turnScript);
     gWorld->turnFlags.bits.scriptBusy = 1;
 }
@@ -543,7 +534,6 @@ void obj_task_attach_idx(struct ActorPart *obj)
     struct BattleScript *task = world->cur;
     u32 arg2 = obj->turnScript;
     u32 args[2];
-    s32 flags;
     args[0] = 1;
     args[1] = arg2;
     (&task->state->main + partIdx)[BATTLE_THREAD_PARTS].thread.flags = 0;
@@ -624,12 +614,11 @@ u32 slot_find_max_key(void *unused0, s32 threshold)
  * outY and outZ. Slots 0-7 are gWorld's slot objects, higher ones objects of gWorkBuf. */
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
-    s32 index = idx;
     struct Actor *obj;
-    if (index <= 7)
-        obj = WORLD_SLOT_ACTOR(index);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(index);
+        obj = WORK_SLOT_ACTOR(idx);
     *outX = obj->posX / 0x100;
     *outY = obj->posY / 0x100;
     *outZ = obj->posZ / 0x100;
@@ -640,17 +629,16 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
  * the slot's ring position block at +0xD8. */
 void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
-    s32 slot = idx;
     struct Actor *obj;
     u32 addr;
     u32 addr2;
     s32 px;
     s32 py;
     s32 pz;
-    if (slot <= 7)
-        obj = WORLD_SLOT_ACTOR(slot);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(slot);
+        obj = WORK_SLOT_ACTOR(idx);
     addr = (u32)obj->part + 0xD8;
     px = x << 8;
     px += obj->baseX;
@@ -673,14 +661,13 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
  * world->slots; the others are BattleWork.fixedObjs. */
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
-    s32 slot = idx;
     struct Actor *obj;
     u32 ring_addr;
     u32 ring_addr2;
-    if (slot <= 7)
-        obj = WORLD_SLOT_ACTOR(slot);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(slot);
+        obj = WORK_SLOT_ACTOR(idx);
     ring_addr = (u32)obj->part + 0xD8;
     obj->posX = x << 8;
     *(u32 *)ring_addr = x << 8;
@@ -696,13 +683,12 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
  * idx <= 7), and the same field in the sprite object that goes with it, when there is one. */
 void slot_set_flag6(void *unused0, s16 idx, s8 flag)
 {
-    s32 i = idx;
     struct Actor *obj;
     struct Sprite *sprite;
-    if (i <= 7)
-        obj = WORLD_SLOT_ACTOR(i);
+    if (idx <= 7)
+        obj = WORLD_SLOT_ACTOR(idx);
     else
-        obj = WORK_SLOT_ACTOR(i);
+        obj = WORK_SLOT_ACTOR(idx);
     sprite = obj->sprite;
     if (idx <= 7)
         gWorld->slots[idx]->attackFlags.bits.flip = flag;
@@ -731,12 +717,11 @@ u8 bias;
 void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 tmp[3];
-    s32 i = idx;
     struct Actor *slot;
-    if (i <= 7)
-        slot = WORLD_SLOT_ACTOR(i);
+    if (idx <= 7)
+        slot = WORLD_SLOT_ACTOR(idx);
     else
-        slot = WORK_SLOT_ACTOR(i);
+        slot = WORK_SLOT_ACTOR(idx);
     if (outX == NULL)
         outX = &tmp[0];
     if (outY == NULL)

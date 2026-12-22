@@ -628,8 +628,7 @@ void hero_a_pick_partner(struct Actor *body)
     if (ACTOR_ACTIVE(hero_a))
     {
         {
-            s32 tx = target->baseX;
-            x = tx / 0x100 + target->ofsX;
+            x = target->baseX / 0x100 + target->ofsX;
         }
         y = target->baseY / 0x100 + target->ofsY;
         z = target->baseZ / 0x100 + target->ofsZ;

@@ -158,8 +158,7 @@ void owner_step(struct MenuScript *owner)
                 if (entry->follow != 0)
                 {
                     struct TweenEntry *obj = &SCRIPT_SCREEN(owner)->tweens[entry->objIndex];
-                    s32 v = obj->x;
-                    entry->offsetX = v / 0x100;
+                    entry->offsetX = obj->x / 0x100;
                     entry->offsetY = obj->y / 0x100 - obj->height;
                 }
                 update_slot_bounds(owner->slotTable, i);
@@ -340,11 +339,10 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
                                   void *gfx, u16 bgArg, u32 timerTile, u8 timerPalette, u8 keep_slots)
 {
     struct MenuScriptState *state = owner->state;
-    struct ScreenTimer *timer = gCurObj;
     struct TextHolder *text;
 
-    timer->tile = timerTile;
-    timer->palette = timerPalette;
+    gCurObj->tile = timerTile;
+    gCurObj->palette = timerPalette;
     text = init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     owner->text = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
@@ -355,17 +353,13 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
     {
         struct TweenEntry *slot;
         s16 count;
-        struct Sprite *none;
-        s32 speed;
 
         count = 12;
         slot = SCRIPT_SCREEN(owner)->tweens;
-        none = NULL;
-        speed = 0x100;
         for (; count > 0; count--, slot++)
         {
-            slot->sprite = none;
-            slot->speed = speed;
+            slot->sprite = NULL;
+            slot->speed = 0x100;
             slot->shown = 1;
         }
     }
@@ -515,19 +509,17 @@ u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
         {
             /* start the queued script and empty the queue (waits is 0 here); the raw u16 access
              * to nextFlags keeps the original's register use */
-            u8 zero;
             u16 nextFlags;
 
             thread->pc = thread->nextPc;
             thread->end = thread->nextEnd;
             nextFlags = thread->nextFlags;
-            zero = 0;
             thread->flags = nextFlags;
             thread->caller = thread->nextCaller;
             thread->nextEnd = waits;
             thread->nextPc = waits;
             *&thread->nextFlags = waits;
-            thread->nextCaller = zero;
+            thread->nextCaller = 0;
             return 0;
         }
         thread->flags = 0;

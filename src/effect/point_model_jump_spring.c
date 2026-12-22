@@ -13,7 +13,6 @@ void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
@@ -30,8 +29,7 @@ void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
     yaw = *data++;
     fallY = *data++;
     fallVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -67,7 +65,6 @@ void obj_rise_turn_points_1f4c(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 *data;
     s32 height;
     s32 angle;
@@ -78,8 +75,7 @@ void obj_rise_turn_points_1f4c(struct PointModel *obj)
     data = obj->data;
     height = *data++;
     angle = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -105,7 +101,6 @@ void obj_grow_spin_points_2180(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     s32 timer;
     u32 partCount;
     u32 oamTaken;
@@ -115,8 +110,7 @@ void obj_grow_spin_points_2180(struct PointModel *obj)
 
     data = obj->data;
     timer = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 10; i++)
     {
         s32 oldX;
@@ -162,7 +156,6 @@ void obj_grow_spin_points_2428(struct PointModel *obj)
     s32 x, y, z;
     struct OamNode *oam;
     u32 *data;
-    struct Sprite *sprite;
     s32 timer;
     u32 partCount;
     u32 oamTaken;
@@ -172,8 +165,7 @@ void obj_grow_spin_points_2428(struct PointModel *obj)
 
     data = obj->data;
     timer = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         s32 oldX;

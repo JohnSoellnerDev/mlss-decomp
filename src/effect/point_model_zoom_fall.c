@@ -17,7 +17,6 @@ void obj_model8_zoom_xslide_a770(struct PointModel *obj)
     s32 zoom;
     s32 zoomVel;
     s32 slide;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -26,8 +25,7 @@ void obj_model8_zoom_xslide_a770(struct PointModel *obj)
     zoom = *data++;
     zoomVel = *data++;
     slide = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -176,7 +174,6 @@ void obj_model5_zoom_drop_af10(struct PointModel *obj)
     s32 offsetX;
     s32 offsetY;
     s32 offsetYVel;
-    struct Sprite *sprite;
     u32 partCount;
     u32 oamTaken;
     s32 i;
@@ -186,8 +183,7 @@ void obj_model5_zoom_drop_af10(struct PointModel *obj)
     offsetX = *data++;
     offsetY = *data++;
     offsetYVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 5; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -274,7 +270,6 @@ void obj_model8_zoom_vel9_b2d8(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 vel;
     u32 *data;
@@ -285,8 +280,7 @@ void obj_model8_zoom_vel9_b2d8(struct PointModel *obj)
     data = obj->data;
     zoom = *data++;
     vel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -312,7 +306,6 @@ void obj_model8_zoom_vel9_b4f0(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 vel;
     u32 *data;
@@ -323,8 +316,7 @@ void obj_model8_zoom_vel9_b4f0(struct PointModel *obj)
     data = obj->data;
     zoom = *data++;
     vel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -350,7 +342,6 @@ void obj_model8_zoom_vel9_b708(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 vel;
     u32 *data;
@@ -361,8 +352,7 @@ void obj_model8_zoom_vel9_b708(struct PointModel *obj)
     data = obj->data;
     zoom = *data++;
     vel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 8; i++)
     {
         MODEL_READ_POINT(x, y, z, data);
@@ -389,7 +379,6 @@ void obj_tilt_zoom2_b920(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
-    struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
@@ -400,8 +389,7 @@ void obj_tilt_zoom2_b920(struct PointModel *obj)
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
-    sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
+    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     for (i = 0; i < 2; i++)
     {
         MODEL_READ_POINT(x, y, z, data);

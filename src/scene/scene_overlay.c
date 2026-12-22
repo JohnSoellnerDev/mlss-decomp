@@ -100,7 +100,6 @@ extern const u8 gTagBbwi[];
 extern const u8 gTagBbww[];
 extern const u8 gOverlayPalA[];
 extern const u8 gOverlayPalB[];
-extern u16 gObjPalette12Shadow[];
 
 struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 style)
 {
@@ -125,7 +124,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     struct TextPrinter *tr;
     void *text;
     u8 *lang;
-    u16 *pal = (u16 *)gBgPaletteShadow;
+    u16 *pal = BG_PALETTE(0);
     u32 zero;
 
     task_insert(&obj->task, kind, tag);
@@ -360,9 +359,9 @@ done:
             *map++ = tile++;
     CpuFastCopy(obj->canvasBuf + obj->cursor * 0x80, (void *)0x0600C400, 0x80);
     gUnpackTailRoutine = decompress_routine_tail;
-    CpuFastCopy(gSys.gbPlayer == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 0x20);
+    CpuFastCopy(gSys.gbPlayer == 0 ? gOverlayPalB : gOverlayPalA, OBJ_PALETTE(12), 0x20);
     gSys.objPalDirty = 0xFFFF;
-    *(u16 *)gBgPaletteShadow = 0;
+    BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = 0x10;
@@ -694,7 +693,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
 
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gSceneStepClass;
-    *(u16 *)BG_PLTT_BUF = 0x7FFF;
+    BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 1;
     REG_BUF_DISPCNT = 0;
     frame_update();
@@ -752,8 +751,8 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag)
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 99;
     obj->logoY = 0x6300;
-    CpuFastCopy(gScenePalette, (void *)BG_PLTT_BUF, 0x20);
-    *(u16 *)BG_PLTT_BUF = 0x7FFF;
+    CpuFastCopy(gScenePalette, BG_PALETTE(0), 0x20);
+    BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     sprite_update_cd0(obj->mario);
     sprite_update_cd0(obj->luigi);
@@ -823,7 +822,7 @@ void scene_step(struct LogoScene *obj)
         {
             obj_release_slots(obj->mario);
             obj_release_slots(obj->luigi);
-            CpuFastCopy(gTextboxScenePalette, gBgPaletteShadow, 0x20);
+            CpuFastCopy(gTextboxScenePalette, BG_PALETTE(0), 0x20);
             gSys.bgPalDirty = 0xFFFF;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_update_cd0(obj->developer);
@@ -1036,7 +1035,6 @@ struct TitleScreen
 /* Starts the title screen: with its intro when mode is 0, else at the menu with the cursor on entry mode - 1. */
 struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8 *tag, u32 mode)
 {
-    struct Sys *sys;
     struct ScoreRecord *record;
     void *block;
     u16 *first;
@@ -1046,12 +1044,11 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     u8 *palette;
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gMapSceneClass;
-    *(u16 *)gBgPaletteShadow = 0x7FFF;
-    sys = &gSys;
-    sys->bgPalDirty = 1;
+    BG_PALETTE(0)[0] = 0x7FFF;
+    gSys.bgPalDirty = 1;
     REG_BUF_DISPCNT = 0;
     frame_update();
-    sys->keys[0].interval = 8;
+    gSys.keys[0].interval = 8;
     record = ptr_03000ffc_plus_1ff8();
     gResetInfo.score = record->score;
     gResetInfo.phase = record->phase;
@@ -1059,7 +1056,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     gResetInfo.easySleep = gSaveImageBuf->opts.easySleep;
     gResetInfo.autoSleep = gSaveImageBuf->opts.autoSleep;
     gResetInfo.lang = gSaveImageBuf->opts.lang;
-    gResetInfo.gbPlayer = sys->gbPlayer;
+    gResetInfo.gbPlayer = gSys.gbPlayer;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
     STORE_NEW(obj->record, set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
                                           gResetInfo.score, gResetInfo.phase));
@@ -1099,8 +1096,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
         obj->heroX = 0x7800;
         obj->heroY = 0;
         {
-            u32 scale = 0x200;
-            obj->heroSpeedY = scale;
+            obj->heroSpeedY = 0x200;
         }
         obj_load_record(obj->sprites[TITLE_HERO], 0, 0, NULL, 0);
         obj->sprites[TITLE_HERO]->x = 0x78;
@@ -1127,8 +1123,8 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
         palette = gMapPaletteB;
     else
         palette = gMapPaletteA;
-    CpuFastCopy(palette, gBgPaletteShadow, 0x1C0);
-    *(u16 *)gBgPaletteShadow = 0x7FFF;
+    CpuFastCopy(palette, BG_PALETTE(0), 0x1C0);
+    BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
     set_irq_callback(2, hblank_scroll_table_dma);
@@ -1196,7 +1192,6 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     u8 i;
     s32 j;
     s32 y;
-    struct Sprite **slot;
     const u8 *table;
     u8 *lang;
     obj_release_slots(obj->sprites[TITLE_ZOOM2]);
@@ -1207,11 +1202,10 @@ void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count)
     lang = &gSysLang;
     for (y = 0x64; y < 0xA0; i++, j++, y += 20)
     {
-        slot = &obj->sprites[i];
-        obj_load_record(*slot, table[((*lang) * 3) + j], 0, NULL, 0);
-        (*slot)->x = 0xB4;
-        (*slot)->y = y;
-        sprite_update_cd0(*slot);
+        obj_load_record(obj->sprites[i], table[((*lang) * 3) + j], 0, NULL, 0);
+        (obj->sprites[i])->x = 0xB4;
+        (obj->sprites[i])->y = y;
+        sprite_update_cd0(obj->sprites[i]);
     }
 
     obj_load_record(obj->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
@@ -1825,7 +1819,7 @@ void map_scene_update(struct TitleScreen *obj)
                 task_remove(&obj->record->task, 3);
             heap_free_b(gMapScrollBuf);
             run_pending_obj_callbacks();
-            *(u16 *)gBgPaletteShadow = 0x7FFF;
+            BG_PALETTE(0)[0] = 0x7FFF;
             gSys.bgPalDirty |= 1;
             REG_BUF_DISPCNT = 0;
             gSys.keys[0].interval = 2;
@@ -1944,7 +1938,6 @@ struct TitleRecord *set_obj_digits(struct TitleRecord *obj, u8 kind, const u8 *t
 /* Destructor of the title screen (kind & 1: frees it too) */
 void map_scene_free(struct TitleScreen *obj, u32 kind)
 {
-    struct Sys *sys;
     u32 bits;
     u16 zero;
     u16 oldFlags;
@@ -1958,15 +1951,14 @@ void map_scene_free(struct TitleScreen *obj, u32 kind)
     }
     heap_free_b(gMapScrollBuf);
     run_pending_obj_callbacks();
-    *(u16 *)gBgPaletteShadow = 0x7FFF;
-    sys = &gSys;
-    oldFlags = sys->bgPalDirty;
+    BG_PALETTE(0)[0] = 0x7FFF;
+    oldFlags = gSys.bgPalDirty;
     bits = 1;
     zero = 0;
     bits |= oldFlags;
-    sys->bgPalDirty = bits;
+    gSys.bgPalDirty = bits;
     REG_BUF_DISPCNT = zero;
-    sys->keys[0].interval = 2;
+    gSys.keys[0].interval = 2;
     frame_update();
     task_remove(&obj->task, kind);
 }

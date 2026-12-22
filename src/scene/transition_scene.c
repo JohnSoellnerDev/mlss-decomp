@@ -433,8 +433,6 @@ void cam_free(struct CamObj *cam, u32 flags)
    the per-scanline wave offsets from the water line down to the bottom of the screen. */
 void bg_update_wave(void)
 {
-    struct TransScene *fx;
-    struct HblankTable *table;
     u16 phase;
     s32 line;
 
@@ -444,14 +442,14 @@ void bg_update_wave(void)
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
     gSys.bgPalDirty |= 0xF;
-    fx = gHblankFxState;
-    if (fx->waterLine != 0)
+    if (gHblankFxState->waterLine != 0)
     {
-        fx->wavePhase += 2;
-        table = gHblankTablePtr;
-        table->waterLine = ((gSineTable[(fx->wavePhase / 2) & 0xFF] / 64) * 2 + (fx->waterLine << 8)) >> 8;
-        phase = fx->wavePhase;
-        for (line = table->waterLine; line < 0xA0; line++)
+        gHblankFxState->wavePhase += 2;
+        gHblankTablePtr->waterLine = ((gSineTable[(gHblankFxState->wavePhase / 2) & 0xFF] / 64) * 2 +
+                                      (gHblankFxState->waterLine << 8)) >>
+                                     8;
+        phase = gHblankFxState->wavePhase;
+        for (line = gHblankTablePtr->waterLine; line < 0xA0; line++)
         {
             gHblankFxState->waveOffsets[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
             phase++;
@@ -469,12 +467,10 @@ void irq_hblank_fx_bg(void)
 
     if (scanline < 0xA0)
     {
-        struct TransScene *fx = gHblankFxState;
-
-        if (fx->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
+        if (gHblankFxState->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
         {
-            DmaCopy32(0, fx->waterPalette, BG_PLTT, 0x80);
-            REG_BG1HOFS = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
+            DmaCopy32(0, gHblankFxState->waterPalette, BG_PLTT, 0x80);
+            REG_BG1HOFS = (gHblankFxState->scroll.x >> 8) + gHblankFxState->waveOffsets[scanline];
         }
         if (((gHblankFxState->cam->flags.byte ^ CAM_FLAG_ON) & CAM_FLAG_ON) != 0)
         {
@@ -498,12 +494,10 @@ void irq_hblank_fx_blend(void)
 
     if (scanline < 0xA0)
     {
-        struct TransScene *fx = gHblankFxState;
-
-        if (fx->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
+        if (gHblankFxState->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
         {
-            DmaCopy32(0, fx->waterPalette, BG_PLTT, 0x80);
-            REG_BG1HOFS = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
+            DmaCopy32(0, gHblankFxState->waterPalette, BG_PLTT, 0x80);
+            REG_BG1HOFS = (gHblankFxState->scroll.x >> 8) + gHblankFxState->waveOffsets[scanline];
         }
         if (scanline <= (s16)gHblankTablePtr->barLines)
         {
@@ -632,7 +626,6 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     s32 i;
     s32 j;
     s32 k;
-    s32 zero;
 
     task_insert(&game->task, kind, tag);
     game->task.vtable = gClassE420;
@@ -640,32 +633,29 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     obj_clear_tile_ptrs(&game->tileBufs[1]);
     obj_clear_tile_ptrs(&game->tileBufs[2]);
     game->level = gGameMode.level;
-    zero = 0;
     game->heroSpeed = gSceneLayerSetupTable[game->level].walkSpeed;
     game->heroSlowSpeed = gSceneLayerSetupTable[game->level].walkSpeed - 0x64;
     game->startGravity = 0x12;
     game->jumpSpeed = 0x28A;
     game->unk1CB2 = 0;
     game->unk1CB3 = 0;
-    game->cam = (void *)zero;
-    game->unk1CC0 = zero;
-    game->heroA = (void *)zero;
-    game->heroB = (void *)zero;
-    game->banner = (void *)zero;
-    game->endBanner = (void *)zero;
-    game->flags = zero;
+    game->cam = (void *)0;
+    game->unk1CC0 = 0;
+    game->heroA = (void *)0;
+    game->heroB = (void *)0;
+    game->banner = (void *)0;
+    game->endBanner = (void *)0;
+    game->flags = 0;
     transition_task_create(&game->drawTask, &game->task);
     gHblankFxState = game;
 
     {
-        vu16 *p = &REG_BUF_BLDCNT;
-        *p = 0xDF;
-        REG_BLDCNT = *p;
-        p += 2;
-        *p = 0x1F;
-        *(vu16 *)0x04000054 = *p;
-        *(vu16 *)0x04000000 = p[-0x2A] & 0xFBFF;
-        p[-0x2A] |= 0x1B40;
+        REG_BUF_BLDCNT = 0xDF;
+        REG_BLDCNT = REG_BUF_BLDCNT;
+        REG_BUF_BLDY = 0x1F;
+        *(vu16 *)0x04000054 = REG_BUF_BLDY;
+        *(vu16 *)0x04000000 = REG_BUF_DISPCNT & 0xFBFF;
+        REG_BUF_DISPCNT |= 0x1B40;
     }
     /* BG0-BG3 control shadows */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(30);
@@ -682,8 +672,8 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
         heap_free_a(buf);
     }
     /* the palette shadow at 0x02000080 */
-    CpuFastCopy(gScenePaletteA, (void *)BG_PLTT_BUF, 0x200);
-    *(u16 *)BG_PLTT_BUF = zero;
+    CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
+    BG_PALETTE(0)[0] = 0;
     for (i = 0; i < 0x80; i++)
     {
         u16 *c = &((u16 *)BG_PLTT_BUF)[i];
@@ -1298,7 +1288,6 @@ u32 obj_command(struct TransObj *obj, struct TileRing *ground, u16 gravity, stru
 {
     struct Sprite *sprite;
     const u8 *slotTable;
-    u8 kind;
     s32 slotIndex;
     u32 random;
     int timerClear;
@@ -1319,8 +1308,7 @@ u32 obj_command(struct TransObj *obj, struct TileRing *ground, u16 gravity, stru
             obj->u.hero.hurtTimer = 0x96;
             obj_step_pos18(gHblankFxState->score, -3);
             sprite = obj_get_sprite(obj);
-            kind = sprite->anim;
-            obj->u.hero.savedAnim = kind;
+            obj->u.hero.savedAnim = sprite->anim;
             if (obj->kind == 0)
                 obj_set_sprite_kind(obj, 0x28);
             else
@@ -1515,7 +1503,6 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
 u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
     struct Sprite *sprite;
-    u8 *layer;
     s32 dist_to_lead;
     s32 fall_accel;
 
@@ -1569,10 +1556,9 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
                 obj->u.drop.shadow->flags.bits.refresh = 1;
                 set_slot_value(0x44, -1);
                 sprite = obj_get_sprite(obj);
-                layer = &obj->priority;
-                sprite->priority.bits.prio0 = *layer - 1;
-                obj_get_sprite(obj)->priority.bits.prio1 = *layer - 1;
-                obj_get_sprite(obj)->priority.bits.prio2 = *layer - 1;
+                sprite->priority.bits.prio0 = obj->priority - 1;
+                obj_get_sprite(obj)->priority.bits.prio1 = obj->priority - 1;
+                obj_get_sprite(obj)->priority.bits.prio2 = obj->priority - 1;
                 obj->u.drop.dust->flags.bits.refresh = 0;
                 cam_start_wobble(gHblankFxState->cam, obj->speedY);
                 obj->u.drop.timer = 0x14;
@@ -2426,27 +2412,21 @@ struct TransObj *obj_init_e620(struct TransObj *obj, const struct TransSpawn *sp
 {
     struct Sprite *sprite;
     struct Sprite *child;
-    u32 zero;
-    s32 none;
-    u8 *level;
     u32 bits;
     s32 cur;
 
     obj_init_from_record(obj, spawn);
     obj->klass = &gClassE620;
-    zero = 0;
     obj->u.overlay.value = param;
     obj_create_sprite(obj, 0);
     obj->u.overlay.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    none = -1;
-    level = &gHblankFxState->level;
-    if (*level <= 3)
+    if (gHblankFxState->level <= 3)
     {
-        obj_load_record(obj->u.overlay.sprite, *level + 0x30, none, NULL, zero);
+        obj_load_record(obj->u.overlay.sprite, gHblankFxState->level + 0x30, -1, NULL, 0);
     }
     else
     {
-        obj_load_record(obj->u.overlay.sprite, 0x30, none, NULL, zero);
+        obj_load_record(obj->u.overlay.sprite, 0x30, -1, NULL, 0);
     }
     sprite_update_cd0(obj->u.overlay.sprite);
     obj->u.overlay.sprite->flags.bits.refresh = 1;
@@ -2720,7 +2700,6 @@ void obj_update_sprites_e130(struct ScoreDisplay *obj)
     s32 digit;
     s32 timer;
     s32 x;
-    s32 cos;
 
     value = obj->value;
     digit = (s16)(value / 100);
@@ -2779,8 +2758,7 @@ void obj_update_sprites_e130(struct ScoreDisplay *obj)
         {
             obj->swingPhase = obj->swingPhase + 1;
             x = obj->markerX;
-            cos = gCosineTable[obj->swingPhase];
-            x = x + (cos / 0x40) * 8;
+            x = x + (gCosineTable[obj->swingPhase] / 0x40) * 8;
             obj->marker->x = x >> 8;
             obj->marker->y = obj->markerY >> 8;
         }
@@ -2870,17 +2848,15 @@ struct PopBanner *sprite_group5_init(struct PopBanner *group)
 {
     s32 i;
     s32 delay;
-    s32 unset;
     struct Sprite *part;
 
     i = 0;
-    unset = -1;
     delay = 0;
     do
     {
-        part = create_obj_de4(4, 0x5005, 0, unset, unset, unset, unset);
+        part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         group->parts[i] = part;
-        obj_load_record(part, i, unset, NULL, 0);
+        obj_load_record(part, i, -1, NULL, 0);
         group->parts[i]->x = (i << 4) + 0x58;
         group->parts[i]->y = 0x3C;
         group->shown[i] = 0;
@@ -2946,7 +2922,6 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
 {
     s32 i;
     s32 delay;
-    s32 none;
     struct Sprite *part;
 
     banner->accel = 30;
@@ -2955,13 +2930,12 @@ struct SlideBanner *obj_create_group_e4a0(struct SlideBanner *banner)
     banner->speed = SQRT(banner->accel * 0xF000);
     banner->unk44 = 0;
     i = 0;
-    none = -1;
     delay = 0;
     do
     {
-        part = create_obj_de4(4, 0x5005, 0, none, none, none, none);
+        part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         banner->parts[i] = part;
-        obj_load_record(part, i, none, NULL, 0);
+        obj_load_record(part, i, -1, NULL, 0);
         banner->parts[i]->x = (banner->x >> 8) + (i << 4);
         banner->parts[i]->y = banner->y >> 8;
         banner->shown[i] = 0;
@@ -3038,17 +3012,13 @@ struct EndBanner *obj_create_group_e714(struct EndBanner *group)
 {
     s32 index;
     s32 next;
-    s32 none;
-    u32 zero;
     struct Sprite *part;
 
     index = 0;
-    none = -1;
     do
     {
-        part = create_obj_de4(4, 0x5005, 0, none, none, none, none);
+        part = create_obj_de4(4, 0x5005, 0, -1, -1, -1, -1);
         group->parts[index] = part;
-        zero = 0;
         if (index > 3)
         {
             part->x = ((index + 1) << 4) + 0x28;
@@ -3060,10 +3030,10 @@ struct EndBanner *obj_create_group_e714(struct EndBanner *group)
             next = index + 1;
         }
         group->parts[index]->y = 0x3C;
-        obj_load_record(group->parts[index], index + 0xA, -1, NULL, zero);
-        group->shown[index] = zero;
+        obj_load_record(group->parts[index], index + 0xA, -1, NULL, 0);
+        group->shown[index] = 0;
         group->delay[index] = index * 5; /* index * 5 */
-        group->phase[index] = zero;
+        group->phase[index] = 0;
         index = next;
     } while (index <= 8);
     group->timer = 1000;
@@ -3180,16 +3150,13 @@ s32 obj_timer_ea04(struct FinalBanner *group)
    (if any) and creates the iris step. */
 s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
 {
-    struct Sys *sys;
     struct TransObj *heroA;
     struct TransObj *heroB;
     struct Vec2 ref;
     struct Vec2 pos;
-    struct Vec2 *rel;
 
     scene_init_objects(scene);
-    sys = &gSys;
-    sys->palMask = -1;
+    gSys.palMask = -1;
     heroA = scene->heroA;
     heroA->pos.y = heroA->u.hero.floorY = view_coord(&scene->tileBufs[0], heroA->pos.x) << 8;
     heroA->state = 9;
@@ -3201,9 +3168,8 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     /* "*&pos": pos has to be addressable before it is used (it lives on the stack from here on) */
     VEC2_COPY(&pos, &scene->heroA->pos);
     pos.x -= scene->scroll.x;
-    rel = &pos;
-    rel->y -= scene->scroll.y;
-    cam_setup_relative(scene->cam, &ref, rel, 0x7E);
+    pos.y -= scene->scroll.y;
+    cam_setup_relative(scene->cam, &ref, &pos, 0x7E);
     cam_enable_scroll(scene->cam);
     set_slot_target(0, 1, -1);
     REG_IME = 0;
@@ -4304,15 +4270,12 @@ void obj_init_state3(struct TransObj *obj, s32 arg)
    is switched to kind 0x16 first if it has one. */
 void obj_set_dir_to_char_a(struct TransObj *obj)
 {
-    struct TransObj *leadChar;
-
     if (obj_get_sprite(obj) != NULL)
     {
         obj_set_sprite_kind(obj, 0x16);
         obj_get_sprite(obj)->rotation = 0;
     }
-    leadChar = gHblankFxState->heroA;
-    if (obj->pos.x > leadChar->pos.x)
+    if (obj->pos.x > gHblankFxState->heroA->pos.x)
     {
         obj->speedX = 0x200;
     }
@@ -4727,25 +4690,23 @@ struct TransStep *init_child_e4c0(struct TransStep *step)
  * cleared, and the sprite fields copied for obj_create_sprite. */
 struct TransObj *obj_init_from_record(struct TransObj *obj, const struct TransSpawn *spawn)
 {
-    const struct TransSpawn *rec = spawn;
-
     obj->klass = &gClassE940;
-    obj->pos.x = obj->prev.x = rec->x << 8;
-    obj->pos.y = obj->prev.y = rec->y << 8;
+    obj->pos.x = obj->prev.x = spawn->x << 8;
+    obj->pos.y = obj->prev.y = spawn->y << 8;
     obj->speedX = 0;
     obj->speedY = 0;
     obj->accelX = 0;
     obj->accelY = 0;
     obj->state = 0;
-    obj->kind = rec->kind;
-    obj->variant = rec->variant;
-    obj->spriteBank = rec->spriteBank;
-    obj->width = rec->width;
-    obj->height = rec->height;
-    obj->spriteId = rec->spriteId;
-    obj->anim = rec->anim;
-    obj->depth = rec->depth;
-    obj->priority = rec->priority;
+    obj->kind = spawn->kind;
+    obj->variant = spawn->variant;
+    obj->spriteBank = spawn->spriteBank;
+    obj->width = spawn->width;
+    obj->height = spawn->height;
+    obj->spriteId = spawn->spriteId;
+    obj->anim = spawn->anim;
+    obj->depth = spawn->depth;
+    obj->priority = spawn->priority;
     obj->sprite = NULL;
     obj->flags = 0;
     return obj;

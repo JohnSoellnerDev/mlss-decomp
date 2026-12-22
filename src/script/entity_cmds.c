@@ -73,10 +73,8 @@ s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u
         /* fall through */
     case 3:
     {
-        struct FieldScriptState *state = gEffectState;
-
-        event2 = &state->threads[FIELD_THREAD_EVENT_2];
-        if (SCRIPT_THREAD_IDLE(event2) && state->eventsOverlap)
+        event2 = &gEffectState->threads[FIELD_THREAD_EVENT_2];
+        if (SCRIPT_THREAD_IDLE(event2) && gEffectState->eventsOverlap)
         {
             reset_obj_params_b(owner->ctx, event2, *args, 0, SCRIPT_RUNNING, 0xFF);
         }
@@ -603,8 +601,7 @@ struct ListObjArgs
    animation plays once while the script waits; returns 1 when the command is done at once. */
 u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjArgs *args)
 {
-    u32 slot = args->slot;
-    struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + slot);
+    struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + args->slot);
     obj_set_state(obj, 1);
     obj_sync_sub_slot(obj, 0);
     if (args->wait != 0)
@@ -686,39 +683,37 @@ s8 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32
 {
     struct FieldObj *entity;
     struct ScriptThread *entityThread;
-    u32 *test;
     u8 passed;
     u32 index = *args++;
 
-    test = args;
     entity = *(SCRIPT_ROOM(owner)->entries + index);
     entityThread = &entity->ai.thread;
-    switch ((s32)test[0] >> 1)
+    switch ((s32)args[0] >> 1)
     {
     case 0:
-        passed = (test[0] & 1) == entity->visible;
+        passed = (args[0] & 1) == entity->visible;
         break;
     case 1:
-        passed = (entityThread->flags & SCRIPT_RUNNING) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (entityThread->flags & SCRIPT_RUNNING) ? args[0] & 1 : (args[0] ^ 1) & 1;
         break;
     case 2:
-        passed = (entity->objSides | entity->objContact) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (entity->objSides | entity->objContact) ? args[0] & 1 : (args[0] ^ 1) & 1;
         break;
     case 3:
-        passed = (FIELD_OBJ_BYTE(entity, 0x25) & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
+        passed = (FIELD_OBJ_BYTE(entity, 0x25) & 0x78) ? args[0] & 1 : (args[0] ^ 1) & 1;
         break;
     case 4:
         passed = (SCRIPT_ROOM(owner)->subA->u.bro.contactIndex == entity->index ||
                   SCRIPT_ROOM(owner)->subB->u.bro.contactIndex == entity->index)
-                     ? test[0] & 1
-                     : (test[0] ^ 1) & 1;
+                     ? args[0] & 1
+                     : (args[0] ^ 1) & 1;
         break;
     case 5:
-        passed = (test[0] & 1) == entity->active;
+        passed = (args[0] & 1) == entity->active;
         break;
     }
     if (passed)
-        thread->pc = test[1];
+        thread->pc = args[1];
     return 1;
 }
 
@@ -748,7 +743,6 @@ s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct Script
     u32 skip_x;
     u32 skip_y;
     u32 skip_z;
-    s32 fixed_axis;
     u8 started;
 
     if ((((s32)args->flags >> 4) & 1) != 0)
@@ -757,8 +751,7 @@ s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct Script
         args->first = args->first << 4;
         args->second = args->second << 4;
     }
-    fixed_axis = args->fixed_axis;
-    switch (fixed_axis)
+    switch (args->fixed_axis)
     {
     case 0:
         if (((((u8)(args->flags >> 1)) ^ 1) & 1) != 0)
@@ -842,12 +835,10 @@ s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptTh
     u32 skip_x;
     u32 skip_y;
     u32 skip_z;
-    s32 fixed_axis;
     u8 started;
 
     target = *(SCRIPT_ROOM(owner)->entries + args->slot);
-    fixed_axis = args->fixed_axis;
-    switch (fixed_axis)
+    switch (args->fixed_axis)
     {
     case 0:
         x = ent->posX / 0x100;

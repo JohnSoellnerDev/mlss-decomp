@@ -300,12 +300,10 @@ void reset_height_motion(struct Actor *obj)
 void spawn_child_and_place(struct Actor *obj)
 {
     struct Actor *child;
-    struct Actor *partner;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        partner = &gWorld->slots[0]->body;
-        obj_detach_active(partner->sprite);
+        obj_detach_active(gWorld->slots[0]->body.sprite);
         /* bit 6 of pose->unk11: facing (mirrored) */
         child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);

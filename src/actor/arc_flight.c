@@ -152,9 +152,8 @@ void part_arc_move(struct Actor *obj)
    coordinates converted to pixels) and releases it. Returns 0. */
 s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 id = 0xD0C;
     partner_link_update(obj, other, 0xFF);
-    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0xD0C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release(obj);
     return 0;
 }
@@ -789,7 +788,6 @@ void obj_child_arc_land(struct Actor *obj)
     s32 fromMid;
     s32 drop;
     s32 peakH;
-    u32 effect;
 
     obj->sprite->rotation += obj->targetZ;
     obj->posX = obj->work.arc.dx * obj->timer / obj->work.arc.frames + (obj->u.dx << 8);
@@ -803,8 +801,7 @@ void obj_child_arc_land(struct Actor *obj)
     {
         obj->posZ = 8;
         obj->posY = obj->owner->part->homeY + 2;
-        effect = 0x10A5;
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10A5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 1, 0, 0);
         obj->flags.bits.noShadow = 1;
         switch (obj->targetZ)
@@ -923,9 +920,7 @@ s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
     }
     obj->state = obj_fall_and_remove;
     {
-        u32 effect = 0x10C6;
-
-        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10C6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
     return 0;
 }
@@ -982,8 +977,7 @@ s32 obj_owner_check_place(struct Actor *obj, struct Actor *other, s32 kind)
     }
     else
     {
-        u32 id = 0x10AD;
-        effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+        effect_spawn_at(0x10AD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = obj_remove_callback;
         result = 0;
     }
@@ -1072,9 +1066,7 @@ void obj_fall_and_remove(struct Actor *obj)
    releases the object. */
 void obj_place_sprite_and_remove(struct Actor *obj)
 {
-    u32 effect = 0x10BE;
-
-    effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
+    effect_spawn_at(0x10BE, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release(obj);
 }
 

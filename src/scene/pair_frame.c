@@ -564,9 +564,7 @@ void pair_frame_update(struct Room *room)
 
             if (!(s->idOverridden || s->prevIdOverridden))
             {
-                struct Sprite *spr = s->sprite;
-
-                s->animSpeed = spr->animSpeed =
+                s->animSpeed = s->sprite->animSpeed =
                     (((s16)s->action) == 1) ? (s->moveSpeed / 32) : room->animSpeed;
             }
         }
@@ -693,11 +691,8 @@ void pair_frame_update(struct Room *room)
             (room->subA->posZ + room->subA->zOffset == room->subB->posZ + room->subB->zOffset ||
              (room->subA->layers & room->subB->layers) != 0))
         {
-            s32 other;
-
             link = room->subA->u.bro.contactIndex;
-            other = room->leader;
-            if (link == (other ^ 1) && room->subA->u.bro.prevContactIndex == link &&
+            if (link == (room->leader ^ 1) && room->subA->u.bro.prevContactIndex == link &&
                 room->subA->u.bro.contactTool == -1)
             {
                 obj_shift_state_slots(room->subA);

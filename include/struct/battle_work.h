@@ -82,7 +82,7 @@ struct BattleWork
     struct DispEntry uploads[16];
     u16 oamRows[64][5]; /* y, attr0, x, attr1 with the layer bits, tile */
     u16 frameLists[0x44];
-    u8 savedPalettes[0x400];
+    u16 savedPalettes[32][16];
 
     union
     {

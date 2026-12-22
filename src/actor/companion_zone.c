@@ -864,7 +864,6 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     s32 absDy;
     u32 frame;
     s32 down;
-    struct Bits3 *dirBits;
 
     params = obj->ai.params.table;
     obj->sprite->animSpeed = params[(rand_below(4, mt19937_next())) + WANDER_ANIM_SPEED];
@@ -1087,13 +1086,10 @@ u32 obj_near(struct FieldObj *self, struct FieldObj *other)
  * ai.ready cleared; its handlers become run_state_handler, start_wander_b and obj_seek_entry. */
 void obj_init_ai(s32 unused, struct FieldObj *obj)
 {
-    struct FieldObj **linkSlot;
-
     obj->u.enemy.startsWithBody = 1;
-    linkSlot = &obj->u.enemy.body;
-    (*linkSlot)->allowsActions = 0;
+    (obj->u.enemy.body)->allowsActions = 0;
     reset_record_fields(obj);
-    obj_init_from_link(*linkSlot);
+    obj_init_from_link(obj->u.enemy.body);
     obj->u.enemy.hidesBodyForBattle = 1;
     obj->ai.index = 0;
     obj->ai.ready = 0;

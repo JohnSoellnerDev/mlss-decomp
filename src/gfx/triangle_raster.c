@@ -357,16 +357,15 @@ void draw_triangle_checked(void *raster, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2,
    VRAM + vramOff as 0x500 bytes. */
 void build_gradient_table(struct GradObj *obj)
 {
-    struct GradObj *grad = obj;
-    u16 *dst = grad->buf4;
+    u16 *dst = obj->buf4;
     s32 i;
 
     for (i = 0; i <= 0x27F; i++)
     {
-        *dst = (((grad->level & 0x7FFF) >> 5) + i) | 0xF000;
+        *dst = (((obj->level & 0x7FFF) >> 5) + i) | 0xF000;
         dst++;
     }
-    dma_copy_or_queue(grad->buf4, (void *)(0x06000000 + grad->vramOff), 0x500, 0x20, 0);
+    dma_copy_or_queue(obj->buf4, (void *)(0x06000000 + obj->vramOff), 0x500, 0x20, 0);
 }
 
 /* Destructor of a DmaObj: cancels the four queued VRAM uploads of its tile buffer (each with
