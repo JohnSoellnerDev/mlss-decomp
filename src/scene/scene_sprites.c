@@ -134,7 +134,7 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
 
 extern u8 gSlotByCount[];
 
-/* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose record has flags12 bit 5 set,
+/* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose sprite is still hidden,
  * or else the one with the highest draw order (order23). It loads record count - 1 into that slot, places it at
  * (x, y - z - h) in 1/256 units, and plays the entry's sound when flagArg is set. */
 void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused,
@@ -262,7 +262,7 @@ check:
 }
 
 // Loads the object's palettes into OBJ palette slots: every palette id in the bank's list
-// (any free slot), then a variant palette for unk246 kinds 0x10 and 4 into slot 12, and the
+// (any free slot), then a variant palette for the bros in a barrel or in water into slot 12, and the
 // shared palettes 0x8003, 0x8000 and 0x8001 into slots 13-15.
 void obj_load_resources(struct Room *obj, u16 id)
 {

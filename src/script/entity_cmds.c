@@ -141,8 +141,8 @@ s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, 
 
 /*
  * Script command: args[0] picks one of the object's settings and args[1] is the value to give it
- * (mostly single flag bits at obj+0x20C..+0x217). Objects 0 and 1 (obj[0x54], the bros) also mark
- * themselves in the two-bit mask at gEffectState[0x55A] when their visibility flags change.
+ * (mostly single flags). The bros also mark
+ * themselves in gEffectState->brosMarked when their visibility flags change.
  * Always returns 1 (the script goes on).
  */
 s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args)
@@ -439,11 +439,10 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command: args are (op, slot, value). The slot picks an entity of the owner's list.
    op 0: set the entity's 8.8 speed (set_half_23e) to a whole number or, with PARAM_FRACTION,
-         to n/16; a slot with bit 0x40 set means the list's current leader (0x208 bit 2).
-   op 1: set the 2-bit field at sub294+0x11 bits 2-3.   op 2: set the 3-bit mode at 0x20C.
-   op 3: set the halfword at 0x270.
-   op 4: value bit 15 is the new state of the flags picked by bits 4..0 (0x20C bits 5-7,
-         0x20D bits 0-1); entities 0 and 1 also mark their bit in gEffectState[0x55A] bits 6-7.
+         to n/16; a slot with bit 0x40 set means the leading bro.
+   op 1: set the sprite's object mode.   op 2: set contactKind.   op 3: set boxOfsY.
+   op 4: value bit 15 is the new state of the flags picked by bits 4..0 (what it is solid
+         to and stopped by, and touchable); the bros also mark themselves in gEffectState->brosMarked.
    Always returns 1. */
 s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
 {
@@ -564,7 +563,7 @@ s8 reset_host_entry(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command, the running entity's own version of set_list_obj_state: puts obj into state 1,
    syncs its sprite slot, calls its virtual method 0x90 with methodArg and shows frame `cell`.
-   With `wait` set, the entity's id218 is saved in unk21C first (prevIdOverridden) and the animation
+   With `wait` set, the entity's spriteKind is saved in prevSpriteKind first (prevIdOverridden) and the animation
    plays once while the script waits; the entity then goes back to state 0 (REC_ANIM_THEN_IDLE).
    Returns 1 when the command is done at once. */
 u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
@@ -597,7 +596,7 @@ struct ListObjArgs
 
 /* Script command: puts entity `slot` of the owner's list into state 1, saves its current
    animation in slot 0, calls its virtual method 0x90 with methodArg and shows frame `cell`.
-   With `wait` set, the entity's id218 is saved in unk21C first (prevIdOverridden) and the
+   With `wait` set, the entity's spriteKind is saved in prevSpriteKind first (prevIdOverridden) and the
    animation plays once while the script waits; returns 1 when the command is done at once. */
 u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjArgs *args)
 {
@@ -928,7 +927,7 @@ s8 apply_stage_command(struct ScriptTask *owner, struct FieldObj *obj, struct Sc
     return 1;
 }
 
-/* Script command: sets the entity's box, the halfwords at Entity+0x138 (top, bottom, left, right).
+/* Script command: sets the box the entity wanders in.
  * cmds[0] bit 0: cmds[1..4] (left, top, right, bottom) are 16-px tiles, measured to the tile's
  * centre; bit 1: they are relative to the entity's position (24.8 fixed point, rounded toward 0).
  * Returns 1. */
@@ -1017,8 +1016,8 @@ s8 step_entity_track(void *unused0, struct FieldObj *entity, void *unused2, stru
 }
 
 /* Script command: reads a flags word and eight halfwords from the script args and stores the
- * halfwords in the entity's quad coordinates (unk146). Bit 1 of the flags word picks the entity's
- * linked partner (link344) instead of the entity itself. */
+ * halfwords as the weights of the sectors the entity orbits in (sectorWeights). Bit 1 of the flags word
+ * picks the entity's body (u.enemy.body) instead of the entity itself. */
 s8 set_quad_coords(struct ScriptTask *owner, struct FieldObj *entity, struct ScriptThread *thread, u32 *cmds)
 {
     struct FieldObj *target;
@@ -1235,8 +1234,8 @@ s8 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *a
 }
 
 /* Script command, set_entity_mode plus two words: args[0] is the mode (0 and 1 also set and clear
- * moveStopsAtObjs; a mode past the table clears REC_MODE_SET), args[1] and args[2] go to the
- * entity's unk1B0/unk1B4 (Record unk158/unk15C) and to those of the entity linked at link344. */
+ * moveStopsAtObjs; a mode past the table clears REC_MODE_SET), args[1] and args[2] become
+ * the AI's rec and sensor, for the entity and for its body (u.enemy.body). */
 s8 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
 {
     struct FieldObjAi *ai = &entity->ai;

@@ -335,7 +335,7 @@ void obj_set_flag_08(struct IrisObj *iris, s32 on)
     }
 }
 
-/* Sets the object's behavior table pointer. field30 is a union, shared with the radius. */
+/* Sets the iris' radius. */
 void obj_set_behavior_table(struct IrisObj *iris, s32 radius)
 {
     iris->radius = radius;
@@ -396,7 +396,7 @@ void obj_set_vy_if_free(struct IrisObj *iris, s32 vy)
 }
 
 /* Returns 1 when the point target is inside obj's iris circle. The circle is centred on anchor plus
- * the object's position; its radius is field30.radius scaled by base / 256 and then by 3/4. */
+ * the object's position; its radius is scaled by scale / 256 and then by 3/4. */
 u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *hero)
 {
     s32 centreX;
@@ -422,7 +422,7 @@ u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *her
 
 /* Sets up an iris object: the anchor point becomes its position, x and y
  * become the offset from the anchor to target, and its iris rows and flags
- * are rebuilt around the anchor. radius goes into field30. */
+ * are rebuilt around the anchor. */
 void obj_set_iris(struct IrisObj *iris, struct Vec2 *centre, struct Vec2 *hero, s32 radius)
 {
     iris->radius = radius;
@@ -540,7 +540,7 @@ void hblank_iris_window(void)
 }
 
 /* Returns 1 when the hitboxes of a and b overlap, 0 when they are apart horizontally or vertically.
-   Each box is centred on the object's position; its half sizes come from field28. */
+   Each box is centred on the object's position; its size is width x height. */
 u32 hitboxes_overlap(struct TransObj *a, struct TransObj *b)
 {
     s32 aHalfW;

@@ -47,7 +47,8 @@ void free_ptr_pair(void **slot, u32 flags);
 u32 slot_column(struct TextHolder *holder, u32 addr);
 void text_mode_update(u32 unused, u32 sound, u32 mode);
 void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x, u16 y, u8 width, u8 height);
-void text_window_extent_set(void *unused, u8 *state, s16 base, s16 step, s16 end, s16 scale);
+void text_window_extent_set(struct TextHolder *unused, struct TextSlot *slot, s16 left, s16 top, s16 right,
+                            s16 bottom);
 void fill_rect_88(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_55_copy(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);
 void fill_rect_55(u32 unused, u32 tiles, s16 x, s16 y, u8 cols, u8 rows);

@@ -524,7 +524,7 @@ u16 text_layer_step(struct TextHolder *holder)
             continue;
         }
         printer = &slot->printer;
-        slot->dirty = 0;
+        slot->dirtyLength = 0;
         mode = slot->soundMode;
     loop:
         c = text_print_char(printer);
@@ -545,7 +545,7 @@ u16 text_layer_step(struct TextHolder *holder)
             {
                 mode = 1;
             }
-            slot->dirty = 1;
+            slot->dirtyLength = 1;
             if (slot->fast || c == 0xFF)
                 goto loop;
             break;
@@ -689,11 +689,11 @@ u16 text_layer_step(struct TextHolder *holder)
             goto loop;
         }
     flush:
-        if (slot->dirty)
+        if (slot->dirtyLength)
         {
             dma_copy_or_queue((const void *)slot->buffer, (void *)(slot->buffer - holder->obj->bufferOffset),
                               (slot->width + 1) * (slot->height + 1) * 32, 0x20, 0);
-            slot->dirty = 0;
+            slot->dirtyLength = 0;
         }
         emit_oam_entry(holder, slot, i);
         drawn |= 1 << i;

@@ -274,11 +274,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     pair_turn_and_sample(obj, 0);
 }
 
-/* Sets the second sub-object's sel (+0x353 bits 4-5) from the first one's. A first with sel 1-3
- * that isn't in pose 3 (+0x26 bits 2-3) passes its sel on unchanged. Otherwise, if the second is
- * in pose 3, it gets a base (0 for sel 0, or sel 1 with unk25C == -1; 1 for the rest) plus 1
- * unless it faces direction 2 or 6 (+2 bits 5-7, 8-way); if not, it gets 0 for sel 0-1 and 1
- * for sel 2-3. */
+/* Sets the second bro's slowdown from the first one's. A first with slowdown 1-3 that isn't on a
+ * slope of direction 3 passes it on unchanged. Otherwise, if the second is on such a slope, it gets a
+ * base (0 for 0, or 1 while no jump runs; 1 for the rest) plus 1 unless it heads in direction 2 or 6;
+ * if not, it gets 0 for 0-1 and 1 for 2-3. */
 void sync_mode_353(struct Room *pair)
 {
     struct FieldObj *second;
@@ -361,8 +360,8 @@ void sync_mode_353(struct Room *pair)
 }
 
 // Per-frame step for the pair's two sub-objects. While joined is clear and the A, B and
-// D-pad keys are all enabled in gSys, a sub-object that is idle (flags35B bits 3-6 clear, unk4 0,
-// party member unkE <= 1) is put into state 4. Any other sub-object with exhausted set gets
+// D-pad keys are all enabled in gSys, a bro who is idle (not mini, underground, filled with water
+// or in a barrel, action 0, at most 1 HP) is put into state 4. Any other sub-object with exhausted set gets
 // its stage-3 id update instead.
 void update_sub_objects(struct Room *pair)
 {
@@ -469,8 +468,8 @@ void pair_frame_update(struct Room *room)
         }
     }
     if ((room->phase >= ROOM_ENTER && room->phase <= ROOM_FILL_WATER) || room->phase == ROOM_BATTLE ||
-        room->phase == ROOM_MENU || room->phase == ROOM_FLAG || room->phase == ROOM_SIGN ||
-        room->phase == ROOM_SCENE_MODE2)
+        room->phase == ROOM_MENU || room->phase == ROOM_SAVE_MENU || room->phase == ROOM_MAP ||
+        room->phase == ROOM_SHOP)
     {
         switch ((s16)room->subA->action)
         {

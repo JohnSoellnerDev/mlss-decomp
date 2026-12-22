@@ -12,7 +12,7 @@ struct Room;
 
 void unload_scene(struct Room *obj);
 void set_scene_slot(struct Room *obj, s32 slot);
-void set_scene_state(struct Room *obj, u32 flag, u32 mode);
+void set_scene_state(struct Room *obj, u32 buying, u32 shop);
 void set_obj_flags_12c_bit1(struct Room *obj);
 void set_obj_flags_12c_bit0(struct Room *obj);
 void enter_scene_mode2(struct Room *obj);

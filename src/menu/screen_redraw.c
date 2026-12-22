@@ -295,9 +295,9 @@ u16 *draw_member_status_page(struct PauseMenu *screen, u16 *oam)
 }
 
 /* Draws up to two blocks of 8x8 sprites, two rows high, for the window object. Block r is
- * (obj[0x1C1 + r] >> 3) tiles wide at (obj[0x1C3 + r], obj[0x1C5 + r]); its tiles are taken from
+ * labelWidth[r] / 8 tiles wide at (labelX[r], labelY[r]); its tiles are taken from
  * the end of the sprite tile area, the second block below the first. A block is skipped when its
- * width byte and its pointer at obj+0x258 are both zero. obj[0x1BE] 0 or 0xFF draws nothing. */
+ * labelWidth and its labelGfx are both zero. A mapForm of 0 or 0xFF draws nothing. */
 u16 *screen_helpers_obj_draw_grid(struct PauseMenu *obj, u16 *oam)
 {
     s32 block;

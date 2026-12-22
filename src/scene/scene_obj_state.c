@@ -61,26 +61,24 @@ void set_scene_slot(struct Room *obj, s32 slot)
     obj->slot = slot;
 }
 
-/* Stores a scene state in the object's flags12D byte: sets its bit0 (active), writes the flag to
-   bit1 and the mode to its 2-bit field. */
-void set_scene_state(struct Room *obj, u32 flag, u32 mode)
+/* Asks for the shop screen, for buying in or selling to a shop. */
+void set_scene_state(struct Room *obj, u32 buying, u32 shop)
 {
-    obj->unk12D_0 = 1;
-    obj->unk12D_1 = flag;
-    obj->unk12D_2 = mode;
+    obj->opensShop = 1;
+    obj->shopBuying = buying;
+    obj->shop = shop;
 }
 
-/* Sets bit 1 (0x2) of the object's state12C byte, the flag script command 156 raises. The menu id in the
- * top six bits is kept. */
+/* Asks for the area map (script command 156). */
 void set_obj_flags_12c_bit1(struct Room *obj)
 {
-    obj->unk12C_1 = 1;
+    obj->opensMap = 1;
 }
 
-/* Sets unk12C_0 flags, leaving the other bits as they are. */
+/* Asks for the save menu. */
 void set_obj_flags_12c_bit0(struct Room *obj)
 {
-    obj->unk12C_0 = 1;
+    obj->opensSaveMenu = 1;
 }
 
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
@@ -406,8 +404,8 @@ void clear_208_bit1_set_351_bit6(struct Room *obj)
     obj->subA->u.bro.busy = 1;
 }
 
-/* Releases sub A of the pair: sets playerSteers, copies the pair's base speed (half100) into sub A's
- * half23E, and clears sub A's busy bit (busy). clear_208_bit1_set_351_bit6 is the opposite. */
+/* Releases sub A of the pair: sets playerSteers, copies the pair's base speed (move100) into sub A's
+ * moveSpeed, and clears its busy flag. clear_208_bit1_set_351_bit6 is the opposite. */
 void set_208_bit1_copy_100(struct Room *obj)
 {
     obj->playerSteers = 1;

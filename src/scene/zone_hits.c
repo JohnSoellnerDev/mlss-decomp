@@ -436,7 +436,7 @@ u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
     return 1;
 }
 
-/* Returns 1 when the slot's object has bit 0 of unk1D6 set (the object is lined up), else 0.
+/* Returns 1 when the slot's object is lined up (ready), else 0.
  * The owner argument is unused. */
 u32 slot_obj_flag_1d6(struct Room *room, struct ScriptWatch *watch)
 {
@@ -447,7 +447,7 @@ u32 slot_obj_flag_1d6(struct Room *room, struct ScriptWatch *watch)
     return 0;
 }
 
-/* Zone condition: 0 when the slot's object has both unk1D6 bit 2 and bit 3 set, else 1. */
+/* Zone condition: 0 when both bits 2 and 3 of the slot's object's AI flags are set, else 1. */
 u32 slot_obj_not_bits_2_3(struct Room *room, struct ScriptWatch *watch)
 {
     u32 flags = FIELD_OBJ_BYTE(watch->obj, 0x1D6);

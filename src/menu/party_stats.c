@@ -839,7 +839,7 @@ u8 draw_number_tiles(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
 }
 
 /* Draws a save slot's play time as hh:mm (hours capped at 99, minutes at 59, both padded to two
-   digits) with the slot's value (its unkA8) drawn before the clock. Returns the OAM cursor. */
+   digits) with the slot's value drawn before the clock. Returns the OAM cursor. */
 u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
 {
     oam = draw_decimal_sprites(0x10, value, oam, 0x88, 0x28, 4, -1, 7);
@@ -1124,7 +1124,7 @@ u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 i
     return oam + 4;
 }
 
-/* Opens a menu on a new heap object: the party menu window (flag 0), or the flagged menu (flag 1).
+/* Opens a menu on a new heap object: the party menu window (flag 0), or the save menu (flag 1).
  * slot is the cursor's entry index, or -1 when none is selected. */
 void create_menu_object(u32 slot, u32 flag)
 {

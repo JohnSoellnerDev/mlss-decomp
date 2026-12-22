@@ -172,7 +172,7 @@ u16 text_print_char(struct TextPrinter *printer)
      0x2n       levels.cur = base + n       0x30-0x33  flags bits 0-1 = n
      0x34-0x36  align the line left/center/right (measures it with text_measure_line unless noScan)
      0x37-0x38  flags bit 4 = n & 1         0x4n       use font n
-     0x5n       flags16.table = n           0x60-0xDF  move the cursor right/left/down/up by 1-32 */
+     0x5n       spaceWidth = n              0x60-0xDF  move the cursor right/left/down/up by 1-32 */
 void text_run_command(struct TextPrinter *printer, u32 noScan)
 {
     u8 cmd = printer->text[-1];

@@ -437,8 +437,8 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
 }
 
 /* Frees sprite slot `slotIndex` of `obj` (the counterpart of sprite_alloc): releases its palette
- * row bit in flags28, optionally copies the row's saved colours back into the palette buffer and
- * marks the row dirty (gSys[0]: OBJ rows, gSys[1]: BG rows), frees its palette copies and clears
+ * row in takenRows, optionally copies the row's saved colours back into the palette buffer and
+ * marks the row dirty (gSys.objPalDirty, bgPalDirty), frees its palette copies and clears
  * the slot. Returns 0 if the slot was already empty, 1 otherwise. */
 u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette)
 {
@@ -1156,8 +1156,8 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u16 *src, u16 *dst, u16 level,
     }
 }
 
-/* Moves the menu's saved value (unk44) to unk34 and clears unk44. When `fade` is set, toggles the
- * fade: if it's running (unk32 bit 2), it ends with unk48 = 0xFF; otherwise it starts with unk48 = 1. */
+/* Moves savedFrames to fadeFrames and clears it. When `fade` is set, toggles the
+ * fade: if it is fading out (PALETTE_FADE_OUT), it steps back from now on; otherwise it starts to fade out. */
 void display_run_update(struct PaletteFader *obj, u32 fade)
 {
     obj->fadeFrames = obj->savedFrames;

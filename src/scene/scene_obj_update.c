@@ -33,11 +33,6 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-/* Room.flags208 read as a word and masked to the field that says which lead is in front
-   (bits 15-16): 0x8000 means lead 1, 0x10000 means lead 2 */
-
-/* returns 1 when bits 0-1 of flagsF9 are set, else 0; the result is wider than a byte, so a
-   caller that only tests it narrows it to u8 first */
 void obj_update_mode(struct FieldObj *part);
 void write_oam_entry(struct WaterShot *obj, s32 camX, s32 camY);
 
@@ -66,17 +61,17 @@ void scene_obj_update(struct Room *obj)
         object_start_kind(obj);
         return;
     }
-    if (obj->unk12C_0)
+    if (obj->opensSaveMenu)
     {
         object_start_flag(obj);
         return;
     }
-    if (obj->unk12C_1)
+    if (obj->opensMap)
     {
         object_start_sign(obj);
         return;
     }
-    if (obj->unk12D_0)
+    if (obj->opensShop)
     {
         obj_start_scene_mode2(obj);
         return;
@@ -86,7 +81,7 @@ void scene_obj_update(struct Room *obj)
         scene_transition_step(obj);
         return;
     }
-    if (obj->unk12D_5)
+    if (obj->startsEnding)
     {
         scene_end_begin(obj);
         return;
@@ -98,7 +93,6 @@ void scene_obj_update(struct Room *obj)
         if (obj->phase >= ROOM_ENTER && obj->phase <= ROOM_FILL_WATER && obj->messageDelay == 0)
             obj->messageDue = 1;
     }
-    /* copy flying into bit 4, through the word-typed view */
     obj->prevFlying = obj->flying;
     if (!obj->inTransition && (obj->battleScrolling))
     {
@@ -225,9 +219,9 @@ void scene_obj_update(struct Room *obj)
     case ROOM_CHANGE_ROOM_8:
     case ROOM_UNLOAD:
     case ROOM_MENU:
-    case ROOM_FLAG:
-    case ROOM_SIGN:
-    case ROOM_SCENE_MODE2:
+    case ROOM_SAVE_MENU:
+    case ROOM_MAP:
+    case ROOM_SHOP:
     case ROOM_GAME_OVER:
     case ROOM_ENDING:
     case ROOM_SWITCH_ROOM:
@@ -263,17 +257,17 @@ void scene_obj_update(struct Room *obj)
             object_start_kind(obj);
             obj->suspended = 1;
             break;
-        case ROOM_FLAG:
+        case ROOM_SAVE_MENU:
             set_obj_flags_12c_bit0(obj);
             object_start_flag(obj);
             obj->suspended = 1;
             break;
-        case ROOM_SIGN:
+        case ROOM_MAP:
             set_obj_flags_12c_bit1(obj);
             object_start_sign(obj);
             obj->suspended = 1;
             break;
-        case ROOM_SCENE_MODE2:
+        case ROOM_SHOP:
             set_scene_state(obj, 0, 0);
             obj_start_scene_mode2(obj);
             obj->suspended = 1;

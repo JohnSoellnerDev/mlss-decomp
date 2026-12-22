@@ -138,10 +138,10 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->unk2B8_6 = 0;
     obj->slot = -1;
     obj->menuId = 0x3E;
-    obj->unk12C_1 = 0;
-    obj->unk12D_0 = 0;
+    obj->opensMap = 0;
+    obj->opensShop = 0;
     obj->gameOver = 0;
-    obj->unk12D_5 = 0;
+    obj->startsEnding = 0;
     obj->messageDue = 0;
     obj->messageDelay = 0;
     obj->restoresVolume = 0;
@@ -879,9 +879,9 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->task.state = 15;
         }
         obj->startsBattle = 0;
-        obj->unk12C_0 = 0;
-        obj->unk12C_1 = 0;
-        obj->unk12D_0 = 0;
+        obj->opensSaveMenu = 0;
+        obj->opensMap = 0;
+        obj->opensShop = 0;
         obj->gameOver = 0;
         obj->menuId = 0x3E;
         release_obj_resource_if_idle(obj);

@@ -1584,7 +1584,6 @@ void map_scene_update(struct TitleScreen *obj)
             s32 t;
 
             obj->timer--;
-            /* a plain address (not REG_BUF_BLDY): this store makes CSE forget the flags byte */
             REG_BUF_BLDY = 0x10 - obj->timer;
             t = obj->timer;
             if (t == 0)

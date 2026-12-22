@@ -651,8 +651,8 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
 }
 
 /* Script command on the owner's current slot (slotCode - 7), like cmd_slot_mode_cmd: args[0]
- * 0 sets and 1 clears status bit 4 of the slot's object (slots 0-15, 16: gWorld->entry278,
- * 17-18: gWorld->entries284, 19: gWorld->obj368); 2 applies the pose to the slot entry's parts. */
+ * 0 sets and 1 clears status bit 4 of the slot's object (slots 0-15, 16: gWorld->cursorObj,
+ * 17-18: gWorld->slotObjs, 19: gWorld->markerSprite); 2 applies the pose to the slot entry's parts. */
 u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
 {
     u8 slot;
@@ -730,8 +730,8 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
 }
 
 /* Script command on the slot given in args[1], like cmd_slot_mode_owner: args[0] 0 sets and 1 clears
- * status bit 4 of the slot's object (slots 0-15, 16: gWorld->entry278, 17-18: gWorld->entries284,
- * 19: gWorld->obj368); 2 applies the pose to the slot entry's parts. */
+ * status bit 4 of the slot's object (slots 0-15, 16: gWorld->cursorObj, 17-18: gWorld->slotObjs,
+ * 19: gWorld->markerSprite); 2 applies the pose to the slot entry's parts. */
 u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
 {
     s32 mode;
@@ -926,7 +926,7 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
 }
 
 #define SLOT_STATUS_BUSY 2
-#define SLOT_LOCK_MASK 6 /* WorldSlotObj.flags7E bits 1-2 */
+#define SLOT_LOCK_MASK 6 /* MODE_SIDE */
 
 /* Which field cmd_slot_set_field writes (cmd[2]). */
 enum SlotField
@@ -941,7 +941,7 @@ enum SlotField
     SLOT_FIELD_A8 = 19,
     SLOT_FIELD_AC = 20,
     SLOT_FIELD_10E = 24,
-    SLOT_FIELD_LOCK = 25,     /* WorldSlotObj.flags7E bits 1-2 */
+    SLOT_FIELD_LOCK = 25,     /* the side in Actor.mode */
     SLOT_FIELD_WORLD_18 = 0x1F /* gWorld->posZ, no slot */
 };
 
@@ -1693,10 +1693,9 @@ u32 cmd_slot_table(void *unused0, void *unused1, u32 *cmd)
     return 1;
 }
 
-/* Script command: makes slot cmd[0] take over another slot's motion. The source is the slot in the
-   low nibble of the object's byte 0xFD while the owner's slot code is 0-6, else slot code - 7. Copies
-   the source's fields 0xBC-0xC2, sets the point to the source's moved by the distance between the two
-   sprites (baseX-baseZ, in whole pixels), then clears unkBC. Always returns 1. */
+/* Script command: makes slot cmd[0] take over the damage another slot has got. The source is the
+   thread's slot while the owner's slot code is 0-6, else slot code - 7. Copies jumpInit and damage, moves
+   the popup's place by the distance between the two actors (in whole pixels), and clears the attacker. Always returns 1. */
 u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, u32 *cmd)
 {
     u8 srcIdx;

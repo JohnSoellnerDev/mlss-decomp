@@ -2686,13 +2686,12 @@ void obj_set_dir_to_point(struct RopeJump *unused, struct MiniObj *obj, s32 x, s
     obj->frame = gDirTab[sector];
 }
 
-// Copies the path's two end points into obj->points40: the start at [0..2], the end at [42..44],
-// each as x, y (its anchor added, minus 0x800) and z. Then calls the path's step routine on the table.
+// Puts the rope's two ends into the hands of the turners and moves the rope one step.
 void obj_copy_end_points(struct RopeJump *obj)
 {
     struct MiniObj *start;
     struct MiniObj *end;
-    u32 *points;
+    struct Rope *rope;
     u32 startX;
     u32 startY;
     u32 startZ;
@@ -2706,21 +2705,20 @@ void obj_copy_end_points(struct RopeJump *obj)
         startX = start->pos.x;
         startY = start->pos.y + start->jumpY;
         startZ = start->pos.z;
-        points = (u32 *)obj->rope;
-        startY = startY + 0xFFFFF800;
-        points[0] = startX;
-        points[1] = startY;
-        points[2] = startZ;
+        rope = obj->rope;
+        startY -= 0x800;
+        rope->points[0].x = startX;
+        rope->points[0].y = startY;
+        rope->points[0].z = startZ;
         end = obj->turners[1];
         endX = end->pos.x;
         endY = end->pos.y + end->jumpY;
         endZ = end->pos.z;
-        endY = endY + 0xFFFFF800;
-        points[42] = endX;
-        points[43] = endY;
-        points[44] = endZ;
-        ((void (*)(void *))(*(u32 *)((u8 *)points + 0x234) + (path_step_main_routine - path_step_main)))(
-            points);
+        endY -= 0x800;
+        rope->points[ROPE_POINTS - 1].x = endX;
+        rope->points[ROPE_POINTS - 1].y = endY;
+        rope->points[ROPE_POINTS - 1].z = endZ;
+        ((void (*)(void *))(rope->code + (path_step_main_routine - path_step_main)))(rope);
     }
 }
 
@@ -2894,14 +2892,13 @@ u32 path_step_loop_call(struct Rope *obj, u32 x, u32 y, u32 z, u32 dist)
     return (-r | r) >> 31;
 }
 
-/* Runs the path's step routine: path_step_main_routine, reached through the code copy whose base is stored at
-   path234, called with the path object. */
+/* Runs the path's step routine: path_step_main_routine, in the rope's RAM copy (code). */
 void path_step_main_call(struct Rope *obj)
 {
     ((void (*)(void *))(obj->code + (path_step_main_routine - path_step_main)))(obj);
 }
 
-/* Frees the path's copied path_step_main block (path230); when bit 0 of free_flag is set, also frees the
+/* Frees the path's copied path_step_main block (codeBlock); when bit 0 of free_flag is set, also frees the
  * object itself. */
 void path_free(struct Rope *obj, u32 free_flag)
 {
@@ -2912,8 +2909,8 @@ void path_free(struct Rope *obj, u32 free_flag)
     }
 }
 
-/* Allocates the path's copy of path_step_main (4-byte aligned) and clears its 15 entries in
- * three tables; a1..a3 are stored at unk21C..unk224. */
+/* Allocates the path's copy of path_step_main (4-byte aligned) and clears its points, their
+ * speeds and the points of the frame before. */
 struct Rope *path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
@@ -3255,15 +3252,13 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
     return group;
 }
 
-/* Lays out a five-object group around its center: places the two ends (objA, objB) with
- * obj_place_child, moves each follower (objD, objE) to its end and shows it only while the
- * end's flag bit 0 is set, turns the middle object (objC) to the group's angle, and stores
- * the two end points at center -/+ 18 * (dirX, -dirZ). */
+/* Lays out the pair around its middle: places the two players with obj_place_child, puts each
+ * loadedMarks sprite on its player and shows it only while he has a shot to fire, turns the
+ * middle object to the pair's angle, and stores the two end points of the line between them. */
 void obj_place_pair(struct PlayerPair *group, u32 mode)
 {
     u32 visibleBit = 1;
     s32 side;
-    s32 follower;
     s32 offX;
     s32 offZ;
     s32 centerX;
@@ -3271,14 +3266,12 @@ void obj_place_pair(struct PlayerPair *group, u32 mode)
 
     for (side = 0; side < 2; side++)
     {
-        /* computed apart from side so the compiler doesn't derive one address from the other */
-        follower = (side & 1) + 3;
         obj_place_child(group->parts[side], mode, group->angle + 0x80, &group->pos, side * 2 + 1);
-        triple_copy(&((struct MiniObj **)group->parts)[follower]->pos, &group->parts[side]->base.pos);
+        triple_copy(&group->loadedMarks[side]->pos, &group->parts[side]->base.pos);
         if ((group->parts[side]->flags & visibleBit) != 0)
-            obj_update_sprites(((struct MiniObj **)group->parts)[follower]);
+            obj_update_sprites(group->loadedMarks[side]);
         else
-            obj_release_sprites(((struct MiniObj **)group->parts)[follower]);
+            obj_release_sprites(group->loadedMarks[side]);
     }
     triple_copy(&group->middle->pos, &group->pos);
     group->middle->sprite->rotation = group->angle << 8;
@@ -5074,11 +5067,11 @@ void obj_run_substates(struct RingGame *obj)
     update_obj_list();
 }
 
-/* Per-frame scene update: the camera (obj+0x30) follows the tracked object (obj+0x20), halved and
- * clamped to 0..0x1000 / 0..0x6000; every child in the list (obj+0x1C) is drawn relative to the
- * camera with a depth (sprite+0xE) by its state; flag 8 at obj+0x490 reloads the scaled anims.
- * Last, the wave phase (obj+0x48C) advances and the BG3 HBlank scroll table that
- * start_hblank_scroll_dma reads (gHBlankScrollRows) starts at row 2..0x1F of obj+0x74, by its sine. */
+/* Per-frame scene update: the view follows the pair of players, halved and
+ * clamped to 0..0x1000 / 0..0x6000; every child in the list (objs) is drawn relative to it with a
+ * depth by its state; RING_GAME_SHOW_SCORE reloads the score's sprites.
+ * Last, wavePhase advances and the BG3 HBlank scroll table that
+ * start_hblank_scroll_dma reads (gHBlankScrollRows) starts at row 2..0x1F of scroll, by its sine. */
 void obj_update_children(struct RingGame *obj)
 {
     struct PlayerPair *tracked;
@@ -5169,7 +5162,6 @@ void obj_update_children(struct RingGame *obj)
  * routine (gSpriteEmitRoutine) write its sprites into the OAM buffer, and keeps its result in gSys.oamCur. */
 void child_states_obj_list_pass_store(void)
 {
-
     obj_list_pass_0a8c();
     WRITE_OAM_NODES(gSys.oamCur);
 }

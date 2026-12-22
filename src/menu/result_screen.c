@@ -895,7 +895,7 @@ void state_digits_slide(struct TaskNode *obj)
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
 extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 
-/* Owner->timer of the digit roulette: frame within the current digit (low 11 bits), digit index above */
+/* timer of the digit roulette: frame within the current digit (low 11 bits), digit index above */
 #define ROULETTE_FRAME_MASK 0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 extern const u8 gStatTable[];
@@ -1323,7 +1323,7 @@ void state_scroll_entry_to_focus(struct TaskNode *owner)
 }
 
 /*
- * State: picking the stat row for the level-up bonus (gWorld->pose342, rows 0-5). Up/down (with
+ * State: picking the stat row for the level-up bonus (gWorld->commandCursor, rows 0-5). Up/down (with
  * key repeat) move the cursor one row, wrapping round; the scroll arrows animate while up/down
  * are held. A confirms the row: the cursor plays action 6 and state_show_hero_panel starts the
  * bonus roulette.
@@ -1674,7 +1674,7 @@ void state_draw_value_step(struct TaskNode *owner)
 }
 
 /* Owner state for the level-up bonus: draws the points waiting in owner->index (BCD) beside
- * the stat row picked in gWorld->pose342. After ten frames it converts them to decimal, shows
+ * the stat row picked in gWorld->commandCursor. After ten frames it converts them to decimal, shows
  * them as a display entry next to that row, adds them to the hero's stat (capped at 999) and
  * moves on to state_entry_countdown. */
 void state_add_points_to_hero(struct TaskNode *owner)
@@ -1925,7 +1925,7 @@ void state_draw_pose_digits(struct TaskNode *owner)
 }
 
 /* Battle state that builds the hero's orbiting sprites: copies the picture for the hero (the party's
- * or a non-party one) into the map source, spawns the orbit root (0x7003) at the point of gWorld->obj24C,
+ * or a non-party one) into the map source, spawns the orbit root (0x7003) at the point of gWorld->digitObj,
  * and links 12 sprite nodes to it, the others spaced evenly on a circle 0x30 pixels out. Then it
  * hands over to state_orbit_sprites. */
 void state_build_hero_sprites(struct TaskNode *owner)
@@ -2140,7 +2140,7 @@ void set_text_ptrs(u32 entry)
 }
 
 /* Returns the next non-zero text of the three set_text_ptrs loaded, cycling heroTextIndex through
- * 0, 1, 2. The second text is a table of 8 texts per hero: it is resolved with unk3A5, taking
+ * 0, 1, 2. The second text is a table of 8 texts per hero: it is resolved with commandCount, taking
  * hero 1's half when the current object is party member 1 (notPartyIndex ~1), and is first swapped
  * for gLangTextB when it is gLangTextA and commandCount is at most 1. */
 u8 *next_text_id(void)
@@ -2184,8 +2184,8 @@ u8 *next_text_id(void)
     return text;
 }
 
-/* Returns 1 when the battle is idle, so a state may go on: gWorld->blockingTasks and unk44 are clear and
-   none of the 8 slot objects has goingDown or any of unk7E bits 3-5 set. If popupBusy is
+/* Returns 1 when the battle is idle, so a state may go on: gWorld->blockingTasks and modelTasks are clear and
+   none of the 8 slots is going down or held. If popupBusy is
    set, it clears it and returns 0, so the caller waits one more frame. Returns 0 otherwise. */
 u8 world_list_idle(void)
 {
@@ -2843,7 +2843,7 @@ void state_marker_reset_then_text(struct TaskNode *owner)
 }
 
 /* Loads the marker's graphics (codes 0x2038, 0x2067 and the standing sprite of the active brother: 0x204E
-   when gWorld->unk340 is set, else hero A's 0x2001), then shows the marker after 4 frames. */
+   when gWorld->brosCount is set, else hero A's 0x2001), then shows the marker after 4 frames. */
 void state_queue_texts(struct TaskNode *owner)
 {
     s32 standingCode;
@@ -2952,8 +2952,8 @@ void state_wait_obj_active(struct TaskNode *owner)
     }
 }
 
-/* Draws the owner's number, right-aligned at x 0xB8 on the level-up stat row (gWorld->pose342,
- * 16 px rows, offset 0x28). When the sprite's flag 8 is set, releases the sprite and moves on to
+/* Draws the owner's number, right-aligned at x 0xB8 on the level-up stat row (gWorld->commandCursor,
+ * 16 px rows, offset 0x28). When the sprite's animation is done, releases the sprite and moves on to
  * state_cursor_anim_step. */
 void state_pose_draw_free(struct TaskNode *owner)
 {
@@ -3161,8 +3161,8 @@ void state_active_obj_release(struct TaskNode *owner)
     }
 }
 
-/* Waits until the game is not busy and heroJumps is clear. Then it starts the pair at curObj + 8,
-   takes one from the item count in unk349 and clears that slot to 0xFF (none), and moves to
+/* Waits until the game is not busy and heroJumps is clear. Then it starts the pair of the active hero,
+   takes one from the count of gWorld->item and sets that to 0xFF (none), and moves to
    state_update_hero_markers with flag 8 set. */
 void state_obj_release_when_free(struct TaskNode *owner)
 {

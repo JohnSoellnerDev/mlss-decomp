@@ -35,8 +35,8 @@ struct TextSlot
     u8 insert[0x14]; /* an inserted string (item name, number) */
     u8 *resumeText;  /* where the text goes on after the inserted string; 0: none */
     u32 buffer;      /* tile buffer (in textBlock) the box is drawn into */
-    u8 filler30[2];
-    u16 dirty; /* buffer changed: copy it to VRAM */
+    u16 dirtyStart;  /* the changed bytes of the buffer, to be copied to VRAM */
+    u16 dirtyLength; /* 0: none (text boxes copy the whole buffer when it is set) */
     s16 x;     /* in pixels */
     s16 y;
     u8 width; /* in tiles */

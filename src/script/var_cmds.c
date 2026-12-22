@@ -196,8 +196,8 @@ u32 set_obj_flag(void *ctx, void *unused, u32 *args)
 
 /* Script command: changes a party value and stores whether it succeeded in script variable
  * var_id (when var_id >= 0). op 0 is an item or stat (group from the high bits of sel,
- * index from the low 7 bits) and op 1 is money (u16 at gParty+0x88, capped at 9999).
- * op 2 is a flag bit in gParty+0xB2. Each op has an add/set and a subtract/clear variant. */
+ * index from the low 7 bits) and op 1 is the coins (capped at 9999).
+ * op 2 is a bit of gParty->flagBits. Each op has an add/set and a subtract/clear variant. */
 u32 cmd_update_and_store(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars)
 {
     s32 var_id;

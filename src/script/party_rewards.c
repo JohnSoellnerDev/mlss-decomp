@@ -15,12 +15,11 @@ extern const struct BroStats gPartyDefaultRecords[];
 
 /*
  * Resets the party block for a new game: copies both members' default
- * records (0x1E halfwords each), and for each member whose id (unk32) is set
- * (bit 7 clear) takes two bytes from that id's gRowTable row and recalculates
- * the member's stats. Then clears the 8 halfwords at unk78 (and points
- * gPartySpriteRecs at them), marks every slot of the party's tables empty
- * (0xFF, unkB2 zero), flags both member ids in unkF2 and lists them first in
- * unk172.
+ * records (0x1E halfwords each), and for each member who wears something
+ * (gear[1], bit 7 clear) takes two stats from its gRowTable row and recalculates
+ * the member's stats. Then clears the sprite records (gPartySpriteRecs), marks
+ * every slot of the party's tables empty (0xFF, flagBits zero), and puts one of
+ * each member's gear into gearCount and first in gearOrder.
  */
 void init_party_state(void)
 {

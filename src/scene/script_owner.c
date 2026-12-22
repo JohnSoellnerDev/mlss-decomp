@@ -112,7 +112,7 @@ enum RecordCmd
 // Runs one frame of a script owner: counts its threads' waits down, runs the main thread unless it
 // is paused or waiting on a timer, then every slot thread that isn't paused or waiting (curSlot tells
 // the script whose it is), and steps the text layer. When the owner keeps its own slot objects, each
-// of the 4 text box sprites that follows one is moved onto it (raised by its unk3D).
+// of the 4 text box sprites that follows one is moved onto it (raised by its height).
 void owner_step(struct MenuScript *owner)
 {
     struct MenuScriptState *state = owner->state;
@@ -953,7 +953,7 @@ u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args)
 }
 
 /* Script command on one slot of the owner's object list. args[0] is the slot index, args[1] the field:
-   0 sets the slot's move speed, 1 sets the byte at obj+0x20. In args[2], bit 6 picks the 4-bit form
+   0 sets the slot's move speed, 1 its sprite's animation speed. In args[2], bit 6 picks the 4-bit form
    (low nibble, moved up 4 bits); without it the value is a whole byte (speed in 8.8 form). */
 u32 cmd_slot_field(struct MenuScript *owner, void *unused, u32 *args)
 {
@@ -1243,7 +1243,7 @@ u32 cmd_place_sprite(struct MenuScript *owner, struct TextHolder *unused1, void 
 }
 
 /* Script command: claims an aux slot for the current object's entry in data. When data[2] is set, the aux
-   entry follows the object's position (its whole-pixel x and y, the y less its unk3D offset). A data[5] of
+   entry follows the object's position (its whole-pixel x and y, the y less its height). A data[5] of
    0xFF takes the claim kind from gClaimKindTable. */
 u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
 {
@@ -1645,9 +1645,9 @@ void clear_command_records(struct MenuScript *owner)
     } while (remaining > 0);
 }
 
-/* Ticks the timer of the object in owner's slot[index]: sets its sprite's animation end mode to 1
- * (hold the last frame); once the animation is done, counts word9C down and sets the mode back to 0
- * (loop). At zero the sprite gets its hold flag and the timer's halfA0 bit 0x20 flips. */
+/* Ticks the wait of the thread for the object in owner's slot[index]: sets its sprite's animation end mode to 1
+ * (hold the last frame); once the animation is done, counts the thread's waitTimer down and sets the mode back to 0
+ * (loop). At zero the sprite gets its hold flag and the thread's SCRIPT_WAIT_ANIM flips. */
 void tick_slot_timer(struct MenuScript *owner, struct ScriptThread *thread, u8 index)
 {
     struct Sprite *obj = SCRIPT_SCREEN(owner)->tweens[index].sprite;
@@ -1690,7 +1690,7 @@ void owner_stop(struct MenuScript *owner)
     *word &= -2;
 }
 
-/* When the owner keeps its own 12 slot objects (flags9A3 bit 0), clears the animSpeed of each
+/* When the owner keeps its own 12 slot objects (ownSlots), clears the animSpeed of each
  * one's sprite; then clears the owner's command records. */
 void clear_slot_marks(struct MenuScript *owner)
 {
@@ -1717,8 +1717,7 @@ void owner_reset_commands(struct MenuScript *owner)
     owner_reset(owner);
 }
 
-/* Starts the owner's state block on arg: resets the object parameters at owner+0x1C from the state,
- * then sets the state's mode to 2. */
+/* Starts the owner's first thread at pc and sets the state's mode to 2. */
 void begin_state_mode(struct MenuScript *owner, u32 pc)
 {
     reset_obj_params_b(owner->ctx, &owner->state->threads[0], pc, 0, SCRIPT_RUNNING, 0xFF);

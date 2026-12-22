@@ -135,9 +135,8 @@ extern const u8 gWorldTag[];
 extern const u8 gEffectTag[];
 
 /*
- * Creates the world: the WorldState, then its 0x8E5C-byte work buffer. The scene record
- * sitting at the start of the old work buffer is kept as unk2D8 and its header values are
- * copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
+ * Creates the world: the WorldState, then its 0x8E5C-byte work buffer. The battle's
+ * parameters at the start of the old work buffer are kept (params) and copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
  * new buffer, the state task (task_init_sprites) and per-frame tick are set, then init_obj_09a8
  * runs and two flag bits are set in gObjLists.mode.
  */

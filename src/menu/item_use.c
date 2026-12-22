@@ -109,9 +109,9 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 
 extern const u16 gMenuListModeCounts[];
 
-/* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty+0x8A
- * and +0xAA) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set at
- * gParty+0xB2. Mode 0 also needs a bit of `mask` in byte 4 of the item's gItemTable entry. Writes the
+/* Collects the ids of list `mode` that are present: modes 0 and 2 read one byte per id (gParty->items
+ * and pieces) and take ids whose byte is neither 0 nor 0xFF, mode 1 takes ids whose bit is set in
+ * gParty->flagBits. Mode 0 also needs a bit of `mask` in flags4 of the item's gItemTable entry. Writes the
  * ids to `out` unless it is NULL, pads up to the list's length with 0xFF and returns the count. */
 u8 build_menu_list(u8 *out, u8 mask, u8 mode)
 {

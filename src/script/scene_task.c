@@ -985,9 +985,9 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, s32 *args)
 
 /*
  * Script command that sets one value of the slot the owner runs on. The first argument picks what:
- * 0 sets the entry's 8.8 value (unk90), 1 the object's unk20 (a fraction in sixteenths, or a whole
- * number shifted left 4), 2 the object's three 2-bit fields, 3 the slot's bias, 4 the entry's
- * direction (unk74: -1, 0 or 1). Slots 0-7 live in gWorld, the rest in the work buffer. Returns 1
+ * 0 sets the entry's baseSpeed (8.8), 1 its sprite's animSpeed (a fraction in sixteenths, or a whole
+ * number shifted left 4), 2 the sprite's three priorities, 3 the slot's bias, 4 the entry's
+ * drawGroup (-1, 0 or 1). Slots 0-7 live in gWorld, the rest in the work buffer. Returns 1
  * so the script carries on.
  */
 u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)

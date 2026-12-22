@@ -53,8 +53,8 @@ extern const u8 gTagLoad[];
 
 /* Puts the screen back into the scene's normal display setup: mode 0 with BG0-3 and 1D sprites on;
    if flagged (restoresBg0), restores BG0CNT from savedBg0Cnt and clears BG0's first tile and its map;
-   turns window 0 off; settles pending pair-ring state (flags2B8); then flushes the other pending
-   flags (half244, flagsF8, the sound level from timer1FA) and refreshes the current object's gfx. */
+   turns window 0 off; settles how the bros come into a new room; then the other pending
+   flags (the sound level from timer1FA among them) and refreshes the current object's gfx. */
 void apply_display_state(struct Room *obj)
 {
     // REG_DISPCNT shadow
@@ -110,7 +110,7 @@ void apply_display_state(struct Room *obj)
 /* Switches the scene object to a display mode (fadeMode).
    1: restore the normal display setup, then as 2: sync and draw the object with the given
    32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
-   4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
+   4: publish the object's pending block mask (dirtyMask) to gSys (all ones when there
    is none), flush them, restore the display, save BG_PALETTE(15)[9] and set restoresColour9; then as
    3 and 5: set up the background view (view mode = mode - 3). */
 void set_object_mode(obj, mode, drawArgA, drawArgB, blockMaskLo, blockMaskHi) struct Room *obj;
@@ -326,9 +326,9 @@ void object_start_kind(struct Room *obj)
     create_menu_object(obj->menuId, 0);
 }
 
-/* Leaves the scene for the flag window: saves the music volume (sound slot 0) in
- * timer1FA, sets restoresVolume (the volume is restored on return), tears the scene down and starts
- * the flag's menu object. */
+/* Leaves the scene for the save menu: saves the music volume (sound slot 0) in
+ * timer1FA, sets restoresVolume (the volume is restored on return), tears the scene down and
+ * opens the save menu. */
 void object_start_flag(struct Room *obj)
 {
     set_flag_2_2(&gCurObj->task);
@@ -347,10 +347,10 @@ void object_start_flag(struct Room *obj)
     create_menu_object(-1, 1);
 }
 
-/* Leaves the scene for the sign window: saves the music volume (sound slot 0) in
+/* Leaves the scene for the area map: saves the music volume (sound slot 0) in
  * timer1FA and fades it to half over 8 frames (restoresVolume: restore it on return), tears the scene
  * down and releases its parts, removes the IRQ callback, switches decompression to queued jobs and
- * opens the window (window_create, tag gTagSign) for sign half124. */
+ * opens the map screen for the room. */
 void object_start_sign(struct Room *obj)
 {
     void *window;
@@ -374,11 +374,10 @@ void object_start_sign(struct Room *obj)
     window_create(window, 8, gTagSign, obj->room);
 }
 
-/* Leaves the scene for the menu screen: stops the serial link, saves the music volume (sound slot 0,
+/* Leaves the scene for a shop: stops the serial link, saves the music volume (sound slot 0,
  * gSys.slotVol[0]) in timer1FA and fades it to half over 8 frames (restoresVolume: restore it on return),
  * tears the scene down and releases its parts, removes the IRQ callback, switches decompression to
- * queued jobs and opens the menu screen with the flag and mode set_scene_state left in flags12D
- * (bit 1 and bits 2-3). */
+ * queued jobs and opens the shop that set_scene_state asked for. */
 void obj_start_scene_mode2(struct Room *obj)
 {
     serial_link_disable();
@@ -396,7 +395,7 @@ void obj_start_scene_mode2(struct Room *obj)
     gFlowState = 2;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
-    menu_screen_open(obj->unk12D_1, obj->unk12D_2);
+    menu_screen_open(obj->shopBuying, obj->shop);
 }
 
 extern const u16 gSlotValueByMode[];
@@ -1235,13 +1234,13 @@ void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screen
     *screenY = (entity->posY - entity->posZ - entity->zOffset) / 0x100 - obj->camY;
 }
 
-/* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */
+/* The camera no longer follows its object. */
 void clear_flags_f8_41(struct Room *obj)
 {
     obj->cameraFollows = 0;
 }
 
-/* Sets bit 6 (0x40) of the scene object's keyFlags (KeyFlagBits.bit6). */
+/* The camera follows its object. */
 void set_flag_f8_40(struct Room *obj)
 {
     obj->cameraFollows = 1;
@@ -1260,13 +1259,13 @@ void scene_end_begin(struct Room *scene)
     status_obj_init(endObj, 8, gTagEndd);
 }
 
-/* Sets bit 5 (0x20) of the scene object's flags12D byte. Other bits of the byte are left as they are. */
+/* Asks for the end of the scene. */
 void set_scene_flag_20(struct Room *obj)
 {
-    obj->unk12D_5 = 1;
+    obj->startsEnding = 1;
 }
 
-/* Marks the scene as loaded: sets bit 4 (0x10) of its flags12D byte. */
+/* Asks for the Game Over screen. */
 void set_scene_loaded(struct Room *obj)
 {
     obj->gameOver = 1;

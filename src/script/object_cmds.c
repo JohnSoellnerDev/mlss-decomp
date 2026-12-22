@@ -289,8 +289,8 @@ s8 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
 }
 
 /* Reads a state command from the script block: block[0] and block[1] are the
- * cell coordinates (block[0] == 0xFF means the sub-object's default value,
- * unk21), and block[2] toggles bit6 of the sub-object's flags. Returns 1. */
+ * cell coordinates (block[0] == 0xFF keeps the sprite's animation), and
+ * block[2] flips the sprite in x. Returns 1. */
 s8 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
 {
     obj_set_state(obj, 0);
@@ -308,8 +308,8 @@ s8 obj_state_read_command(void *unused0, struct FieldObj *obj, void *unused2, u3
 }
 
 /* Script command set-object-state. args: [0] cell (frame index), [1] flip, [2] wait. Puts the object on its
- * cell, syncs its sub-slot to the wait flag, clears the matching flag (prevIdOverridden when waiting, bit 7
- * of unk214 otherwise), and returns flags_vars_set_obj_state's result for the script. */
+ * cell, syncs its sub-slot to the wait flag, clears the matching flag (prevIdOverridden when waiting,
+ * idOverridden otherwise), and returns flags_vars_set_obj_state's result for the script. */
 u32 cmd_set_obj_state(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     obj_set_state(obj, 1);

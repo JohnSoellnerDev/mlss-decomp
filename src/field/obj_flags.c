@@ -62,13 +62,6 @@ void obj_set_sprite_link(struct FieldObj *obj, u32 linked)
     }
 }
 
-struct FieldTail
-{
-    s16 off;
-    u16 pad;
-    void (*callback)(u8 *, u32);
-};
-
 struct FieldBits378
 {
     u8 b0 : 1;

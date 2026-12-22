@@ -592,8 +592,7 @@ struct Task *init_menu_sub_view(struct Task *sub, u8 prio, const u8 *tag)
     return sub;
 }
 
-/* Opens the "open" menu screen: allocates its 0xC8-byte block from the heap and initialises it as a
-   screen with priority 8 for buying in or selling to the given shop, with the -2 setting that menu_screen_init takes last. */
+/* Opens the shop screen for buying in or selling to the given shop. */
 void menu_screen_open(u32 buying, u32 shop)
 {
     void *block;

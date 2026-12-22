@@ -871,32 +871,32 @@ void fill_tile_map_rect(struct TextHolder *holder, struct TextSlot *slot, u16 x,
     }
 }
 
-/* Recomputes the window at state+0x30 (start) and state+0x32 (length), in 32-unit cells, from
- * the base, the step per entry (times the entry count from state+0x38 + 1), the end base and the
- * scale. When the window was already set, it keeps the union of the old and the new extent. */
-void text_window_extent_set(void *unused, u8 *state, s16 base, s16 step, s16 end, s16 scale)
+/* Marks the tiles from (left, top) to (right, bottom) of the slot's buffer as changed. A range that is
+ * marked already grows by them. */
+void text_window_extent_set(struct TextHolder *unused, struct TextSlot *slot, s16 left, s16 top, s16 right,
+                            s16 bottom)
 {
-    u16 oldStart = *(u16 *)(state + 0x30);
-    u16 oldLength = *(u16 *)(state + 0x32);
-    s32 count = state[0x38] + 1;
-    s32 offset = step * count;
-    s32 start = (base + offset) << 5;
+    u16 oldStart = slot->dirtyStart;
+    u16 oldLength = slot->dirtyLength;
+    s32 columns = slot->width + 1;
+    s32 offset = top * columns;
+    s32 start = (left + offset) << 5;
     s32 length;
 
-    *(u16 *)(state + 0x30) = start;
-    count *= scale;
-    length = (end + count) * 32 - start;
-    *(u16 *)(state + 0x32) = length;
+    slot->dirtyStart = start;
+    columns *= bottom;
+    length = (right + columns) * 32 - start;
+    slot->dirtyLength = length;
     if (oldLength != 0)
     {
         if (oldStart < (u16)start)
         {
-            *(u16 *)(state + 0x32) = length + (start - oldStart);
-            *(u16 *)(state + 0x30) = oldStart;
+            slot->dirtyLength = length + (start - oldStart);
+            slot->dirtyStart = oldStart;
         }
         else
         {
-            *(u16 *)(state + 0x32) = oldLength + (oldStart - start);
+            slot->dirtyLength = oldLength + (oldStart - start);
         }
     }
 }

@@ -1464,8 +1464,8 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileRing *ground, s16 gravity
 }
 
 /* Constructor of the dropping object (scene object kind 5, class E7e0, commands in obj_cmd_follow_a):
- * sets it up from its placement record, idle, and gives it two hidden child sprites: the hanging
- * marker (record 0x1C, counter byte2C, on the object's layer byte2D - 1) and the landing sprite
+ * sets it up from its placement record, idle, and gives it two hidden child sprites: the shadow
+ * (record 0x1C, one priority in front of the object) and the landing sprite
  * (record 0x1B). Returns obj. */
 struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn *spawn, u16 classIdx)
 {
@@ -1730,7 +1730,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
 enum ApproachState
 {
     APPROACH_IDLE,
-    APPROACH_FALL, /* drops with gravity until its gone flag (flags2E bit 0) clears */
+    APPROACH_FALL, /* drops with gravity until its gone flag (bit 0 of flags) clears */
     APPROACH_BOB, /* bobs in place until the lead character comes near */
     APPROACH_CHASE, /* walks at the lead character, falls to the ground, then bounces */
     APPROACH_BOUNCE, /* lands and bounces on the ground */
@@ -4493,8 +4493,8 @@ struct TransObj *set_class_e8e0_ex(struct TransObj *obj, const struct TransSpawn
     return obj;
 }
 
-/* Starts the transition's child list: allocates its 0x1C-byte table, stores the child scan pool that
- * uses it at game+0x1E94, and frees the previous pool's pointer fields (game+0x1E8C). */
+/* Starts the transition's child list: allocates the step that ends the level and starts it,
+ * and frees what the end banner holds. */
 void transition_child_init(struct TransScene *scene)
 {
     struct TransLevelEndStep *step = heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0);
@@ -4503,7 +4503,7 @@ void transition_child_init(struct TransScene *scene)
     obj_free_ptr_fields_d(scene->endBanner);
 }
 
-/* Sets the transition's child slot (game+0x1E94) to child; see transition_spawn_child. */
+/* Sets the step the scene is at; see transition_spawn_child. */
 void store_at_1e94(struct TransScene *scene, struct TransStep *step)
 {
     scene->step = step;
@@ -4842,39 +4842,39 @@ void obj_reset(struct TransObj *obj, u32 flags)
     }
 }
 
-/* Clears bit 1 (0x2) of the object's flags2E. obj_bit2e_set sets the same bit. */
+/* Clears bit 1 of the object's flags. obj_bit2e_set sets the same bit. */
 void obj_bit2e_ops(struct TransObj *obj)
 {
     obj->flags &= 0xFD;
 }
 
-/* Sets bit 1 (0x2) of the object's flags2E. obj_bit2e_ops clears it, obj_bit2e_test reads it. */
+/* Sets bit 1 of the object's flags. obj_bit2e_ops clears it, obj_bit2e_test reads it. */
 void obj_bit2e_set(struct TransObj *obj)
 {
     obj->flags |= 2;
 }
 
-/* Returns the object's flags2E bit 1 (0x2), which obj_bit2e_set sets and obj_bit2e_ops clears. */
+/* Returns bit 1 of the object's flags, which obj_bit2e_set sets and obj_bit2e_ops clears. */
 u8 obj_bit2e_test(struct TransObj *obj)
 {
     return obj->flags & 2;
 }
 
-/* Clears bit 0 (0x1) of the object's flags2E (the "near the screen" flag). obj_near_flag_set sets it,
+/* Clears bit 0 of the object's flags (the "near the screen" flag). obj_near_flag_set sets it,
  * obj_near_flag_test reads it. */
 void obj_near_flag_clear(struct TransObj *obj)
 {
     obj->flags &= 0xFE;
 }
 
-/* Sets bit 0 (near the screen) of the object's flags2E. obj_near_flag_clear clears it, obj_near_flag_test
+/* Sets bit 0 (near the screen) of the object's flags. obj_near_flag_clear clears it, obj_near_flag_test
  * reads it. */
 void obj_near_flag_set(struct TransObj *obj)
 {
     obj->flags |= 1;
 }
 
-/* Returns bit 0 (0x1) of the object's flags2E: set while the object is near the screen (obj_near_flag_set
+/* Returns bit 0 of the object's flags: set while the object is near the screen (obj_near_flag_set
  * sets it, obj_near_flag_clear clears it). */
 u32 obj_near_flag_test(struct TransObj *obj)
 {

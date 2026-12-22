@@ -632,10 +632,9 @@ u16 free_matching_slots_1930(u32 slotIndex)
 }
 
 /* Looks for another object in the list (gObjLists) that shares something with `obj`, so a
- * resource is freed only when its last user goes. mode 2: a live object (flags bit 5 clear,
- * flags29 bit 4 clear) with the same key (the u32 at unk1C, masked to 0x00F0FFFF), which shares
- * obj's slots. Other modes need the same low nibble of unk1E too, and then: 0 the same unk18
- * (block48), 1 the same unk1A (block44), 3 the same rangeStart, 4 the same unk18 with no block44.
+ * resource is freed only when its last user goes. mode 2: a shown object without a palette of
+ * its own that has the same paletteId and palette bank. Other modes need the same bank, and then: 0 the
+ * same tilesId, 1 the same animSetId, 3 the same vramOffset, 4 the same tilesId and no tileMap.
  * Returns the object found, or 0. */
 struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
 {

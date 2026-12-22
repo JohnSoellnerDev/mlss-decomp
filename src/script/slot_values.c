@@ -168,10 +168,10 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
     return -1;
 }
 
-/* Value 6 of the script's get-value command: what the current entry (table2FC, picked by the s16
- * at ptr310 + 0x10) has chosen, as one index, or -1. With a camera target that is its part's byte
- * +0xF4 + 0x11 (only in state_hero_menu_plain), with entry mode 5 (+0x9C) 0x10, otherwise the first
- * of unk343 (+4), unk344 (+7), unk345 (+0x19) and unk342 (+0) that is set (bit 7 clear). */
+/* Value 6 of the script's get-value command: what is chosen in the current command block (commandBlocks), as
+ * one index, or -1. With an owner of the active hero that is its part's slot + 0x11 (only in
+ * state_hero_menu_plain), with an icon of kind 5 0x10, otherwise the first cursor that is not away:
+ * soloCursor (+4), brosCursor (+7), the item cursor (+0x19) or the command cursor (+0). */
 u32 world_frame_index(struct BattleScript *owner)
 {
     struct Actor *entry;
@@ -201,7 +201,7 @@ u32 world_frame_index(struct BattleScript *owner)
 
 /* Frame index for the world's current entry, or -1 when there is none. While the hero menu is
    open (camera target set) it is the target's frame + 0x11; an entry of kind 5 gives 0x10;
-   otherwise it is turnFlags >> 6 unless unk344 bit 7 is set. */
+   otherwise it is brosLevel unless brosCursor is away. */
 u32 world_frame_index_b(struct BattleScript *owner)
 {
     struct Actor *entry;
@@ -223,11 +223,9 @@ u32 world_frame_index_b(struct BattleScript *owner)
     return -1;
 }
 
-/* Adds the signed amount to the count of reward id: id >> 7 picks the table in gParty (1: 0xBA,
-   2: 0xF2, 3: 0xAA, 6: 0x12A; 4 goes to change_item_count, 5 does nothing) and id & 0x7F the slot,
-   where 0xFF counts as 0. A count that would drop below 0 is cleared and 0 returned.
-   Case 4 returns through the "done" label: that return is the only one that copies a variable
-   into r0, so the negative branch's "return 0" stays apart from case 5's. */
+/* Adds the signed amount to the count of reward id: id >> 7 picks the table in gParty (1: gearCCount,
+   2: gearCount, 3: pieces, 6: gear8Count; 4 goes to change_item_count, 5 does nothing) and id & 0x7F
+   the slot, where 0xFF counts as 0. A count that would drop below 0 is cleared and 0 returned. */
 u32 apply_slot_reward(u16 id, u16 amount)
 {
     u8 *addr;
@@ -436,8 +434,8 @@ void clear_cur_flags(u32 bits)
     gWorld->cur->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] &= ~bits;
 }
 
-/* Sets the given flag bits in the current owner's first flag word (flags1788). Unlike set_cur_flags_both, the
-   second word (flags1798) and the pending list are left alone. */
+/* Sets the given flag bits in the current owner's flag word (BATTLE_VAR_FLAGS). Unlike set_cur_flags_both, the
+   second word and the pending list are left alone. */
 void set_cur_flags(u32 bits)
 {
     gWorld->cur->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
@@ -564,8 +562,8 @@ u32 slot_widest_span(void *unused0, s32 threshold)
     return widestIdx;
 }
 
-/* Returns the index (0..5) of the slot with the smallest key (hp) below threshold, among the slots
- * whose flags7E bits 1-2 are 4. Returns 0xFFFFFFFF when none qualifies. */
+/* Returns the index (0..5) of the slot with the smallest key (hp) below threshold, among the
+ * enemies. Returns 0xFFFFFFFF when none qualifies. */
 u32 slot_find_min_key(void *unused0, s32 threshold)
 {
     s32 bestKey = threshold;
@@ -587,8 +585,8 @@ u32 slot_find_min_key(void *unused0, s32 threshold)
     return bestIdx;
 }
 
-/* Returns the index (0-5) of the slot with the largest key (hp) above threshold, among the slots
-   whose lock bits (flags7E bits 1-2) are 2, or 0xFFFFFFFF if none qualifies. */
+/* Returns the index (0-5) of the slot with the largest key (hp) above threshold, among the
+   enemies, or 0xFFFFFFFF if none qualifies. */
 u32 slot_find_max_key(void *unused0, s32 threshold)
 {
     s32 bestKey = threshold;
@@ -797,8 +795,8 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
     return 1;
 }
 
-/* Script command 0x2F: wait until the menu objects, the entry menu, flag 0x20 and word2F0 are all idle.
- * While anything is still busy, jump back to the saved position (node->posY) and stop (return 0);
+/* Script command 0x2F: wait until the menu objects, the entry menu, the hero menu and objHook are all idle.
+ * While anything is still busy, jump back to the start of the command (cmdStart) and stop (return 0);
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
@@ -914,7 +912,7 @@ u32 busy_state_copy(void *unused0, struct ScriptThread *thread)
 }
 
 /* Command 0x84 (see the command switch in script/object_cmds.c): block holds {id, flag, value}. When flag is
- * 0, stores value in gWorld->unk350 at index id - 6. Returns 1. */
+ * 0, stores value in gWorld->lastTarget at index id - 6. Returns 1. */
 u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
 {
     u16 idx = *block++ - 6;
@@ -936,9 +934,8 @@ u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
     return 1;
 }
 
-/* Script command on an object's flags. Sub-command 0 records a hit on the slot named by the next word
- * (gWorld's slot table at +0x58). Sub-command 1 sets the object's level (low 3 bits at 0xFE) from the next
- * byte, and sets bit 0x1000 of flagsA0. Returns 0 when the command was handled here, 1 otherwise. */
+/* Script command on an object's flags. Sub-command 0 records a hit on the slot named by the next word.
+ * Sub-command 1 sets the thread's level and makes it wait for it (BATTLE_SCRIPT_WAIT_LEVEL). Returns 0 when the command was handled here, 1 otherwise. */
 u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
 {
     u32 subcmd = *args++;
@@ -959,9 +956,9 @@ u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
     return 1;
 }
 
-/* Command: when the first argument is 0, sets the 2-bit field of gWorld->bits318 chosen by the second
+/* Command: when the first argument is 0, sets the 2-bit field of gWorld->brosLevels chosen by the second
  * argument (field 7 is bits 0-1, each step up is two bits) to the third argument - 1, and copies that
- * value into the top two bits of gWorld->turnFlags (the frame index read by world_frame_index_b).
+ * value into turnFlags.brosLevel (read by world_frame_index_b).
  * Always returns 1. */
 u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
 {
@@ -1000,8 +997,7 @@ u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
 }
 
 /* Script command: sets (mode 0) or adds to (mode 1) a slot's position, homeX/homeY/homeZ, in 8.8 fixed
-   point. The block holds mode, slot index, then x, y and h in whole units; mode 1 adds y and h in the
-   order its original code uses. Returns 1. */
+   point. The block holds mode, slot index, then x, y and h in whole units. Returns 1. */
 u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
 {
     struct ActorPart *slot = gWorld->slots[block[1]];

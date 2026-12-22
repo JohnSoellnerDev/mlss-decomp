@@ -72,7 +72,7 @@ void obj_spawn_part_chain(struct Actor *obj)
     }
 }
 
-/* Places the nodes of the chain at obj+0xC evenly on the line from the part's start point (shifted by a
+/* Places the nodes of the object's chain evenly on the line from the part's start point (shifted by a
  * fixed offset) to its anchor: node k sits (k + 1) sixths of the way there. */
 void obj_layout_node_chain(struct Actor *obj)
 {
@@ -124,7 +124,7 @@ extern const struct AngleStep gAngleStepTable[];
 extern const u16 gWaveSlotTable[];
 
 /* Places the object on its owner's part target (whole pixels, lifted 4 units), starts a motion at speed 0x300,
- * sets the wait timer from the part's unk7D, and moves on to the state that plays the part once it has arrived. */
+ * draws it one behind the part, and moves on to the state that plays the part once it has arrived. */
 void obj_place_at_owner_target(struct Actor *obj)
 {
     struct ActorPart *part = obj->owner->part;
@@ -507,7 +507,7 @@ void obj_update_orbit_pos(struct Actor *obj)
     obj->ground += obj->dhStep;
 }
 
-/* Once the object's sprite has finished its animation (flags12 bit 3), counts its phase down. While
+/* Once the object's sprite has finished its animation, counts its phase down. While
  * phases are left, spawns effect 0x2700 at the object's position every 1000 frames (timer 0x3E7);
  * when the phase runs out, switches it to action 5 in sprite mode 1 and hands over to
  * obj_anim6_spawn_child. */
@@ -547,7 +547,6 @@ void obj_anim6_spawn_child(struct Actor *obj)
     s32 y;
     s32 z;
 
-    /* bit 3 of flags12: the animation has ended */
     if (obj->sprite->flags.bits.animDone != 0)
     {
         sprite_set_action(obj, 6, 0, 0);
@@ -668,7 +667,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
 
 /* A thrown part's first step: it flies to its owner's data target, 8 px left of it and 16 px
    up, at the chain speed for its kind (data->body.scene.phase) with an arc of 0x50. The kind's tables also
-   give data->onceScale and both sprite scales (unk4, unk6). Sets sprite bit 6 of unk11, then the
+   give data->onceScale and both sprite scales. Flips the sprite in x, then the
    part counts down in obj_phase_countdown. */
 void obj_place_by_owner_kind(struct Actor *part)
 {
@@ -694,7 +693,7 @@ void obj_place_by_owner_kind(struct Actor *part)
 /* Hit callback (handler60) of a thrown part: when `hitter` strikes it from the front (lookup_slot
    returns 0), the part flies back to its thrower's spot (4 px right, 1 px down and 40 px up from the
    object embedded at data + 8) at the chain speed for its kind, effect 0x2661 appears on the hitter,
-   sprite bit 6 of unk11 is cleared and the part counts down in obj_phase_countdown. Returns
+   the sprite is no longer flipped and the part counts down in obj_phase_countdown. Returns
    lookup_slot's result. */
 s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
 {
@@ -718,9 +717,9 @@ s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
     return result;
 }
 
-/* Once obj's animation has finished (sprite flags bit 3), starts its action 0xC and throws a
-   linked pair (obj_spawn_two_linked) at each of the two objects at gWorld+0x80/+0x84 that is in
-   mode 2: with both active, one pair goes at the first (offset -8,-2, motion b) and one at the
+/* Once obj's animation has finished , starts its action 0xC and throws a
+   linked pair (obj_spawn_two_linked) at each of the two heroes (gWorld->fig) that is still
+   in the battle: with both active, one pair goes at the first (offset -8,-2, motion b) and one at the
    second (8,2, motion a); with only one active, one pair goes at it. Then resets the timer, moves
    on to obj_anim_d_if_timer and plays sound 0x10E (set_slot_value). */
 void obj_anim_c_link_pair(struct Actor *obj)
@@ -952,7 +951,7 @@ u8 obj_blend_position(struct Actor *obj)
     return 0;
 }
 
-/* If the object's sprite is active (flags12 bit 3), play action 4 and arm a
+/* Once the object's animation is done, play action 4 and arm a
  * 32-frame timer; obj_timer_anim5 then plays action 5 when it runs out. */
 void obj_start_anim4_if_active(struct Actor *obj)
 {
@@ -1059,7 +1058,7 @@ void obj_link_owner_part(struct Actor *obj)
     }
 }
 
-/* Once the object's sprite is active (flags12 bit 3), plays action 0xD, sets the sprite's mode to 1 and moves
+/* Once the object's animation is done, plays action 0xD, sets the sprite's mode to 1 and moves
    on to obj_anim_e_if_active. */
 void obj_anim_d_if_active(struct Actor *obj)
 {
@@ -1205,7 +1204,7 @@ void obj_release_when_idle_a(struct Actor *obj)
     }
 }
 
-/* Once the object's sprite is active (flags12 bit 3), plays action 0xE with its default image and moves
+/* Once the object's animation is done, plays action 0xE with its default image and moves
  * on to obj_random_chance_or_wait. */
 void obj_anim_e_if_active(struct Actor *obj)
 {
@@ -1273,8 +1272,8 @@ void obj_anim9_slot_value(struct Actor *obj)
     set_slot_value(0x86, -1);
 }
 
-/* Once the sprite's flags12 bit 3 is set, starts action 6 and sets the sprite's mode to 1. Then sets
- * bit 7 of the owner's mode to whether the owner's data key (hp) is zero, and moves the object on
+/* Once the animation is done, starts action 6 and sets the sprite's mode to 1. Then sets
+ * bit 7 of the owner's mode to whether the owner has no HP left, and moves the object on
  * to obj_move_toward_owner. */
 void obj_anim6_owner_flag(struct Actor *obj)
 {
@@ -1527,8 +1526,8 @@ void obj_timer_anim_6(struct Actor *obj)
     }
 }
 
-/* Scene object after obj_timer_anim_6, once its sprite is shown (flags12 bit 3): plays action
- * modeByte + 7, spawns effect 0x27F5 at its position (0x2803 when modeByte is set), clears slot 0x55
+/* Scene object after obj_timer_anim_6, once its animation is done: plays action
+ * enemyState + 7, spawns effect 0x27F5 at its position (0x2803 when enemyState is set), clears slot 0x55
  * and goes on to obj_scene_move_or_stop. */
 void obj_place_part_mode_anim7(struct Actor *obj)
 {
@@ -1553,7 +1552,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
 }
 
 /*
- * When the sprite's flags12 has 0x08 set: if vars[0] is set, the object moves to its data's
+ * When the animation is done: if vars[0] is set, the object moves to its data's
  * target (rounded to whole pixels, scale 0x100) at speed 0x200 with action 0x19 and waits in
  * obj_phase_wait_idle. Otherwise it stops (action -1) and clears its state.
  */

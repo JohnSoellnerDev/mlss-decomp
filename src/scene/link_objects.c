@@ -24,7 +24,7 @@ extern const u32 gSlotAngle[];
 
 /*
  * On the sprite's event flag (8): plays action 0x1C and hands this object's owner and parameters
- * (vars[0]..unkA4) to both world links (A and B, held by gWorld). Link B gets the world hero of the
+ * (vars[0..2]) to both world links (A and B, held by gWorld). Link B gets the world hero of the
  * owner's target slot + 2 instead when the scene mode is 3. Each link that is on the field (mode 2)
  * is set up, and moves to the scene's target if its scene-mode bit (A: bit 0, B: bit 1) is set.
  * Then idles in world_links_idle_step.
@@ -894,8 +894,8 @@ void screen_helpers_obj_release_when_idle(struct Actor *obj)
     }
 }
 
-/* Callback that waits out the object's action: once none of its action bits (flags76 bits 3-5) are
- * set, it clears the callback and the scene's mode113 flag so the menu can go on. */
+/* Callback that waits out the object's action: once nothing holds it any more,
+ * it clears the callback and the owner part's enemyState so the menu can go on. */
 void obj_clear_when_unflagged(struct Actor *obj)
 {
     if (!obj->mode.bits.hold)
@@ -931,7 +931,7 @@ void obj_place_from_entry(struct Actor *obj)
     set_motion_start(obj, 0x200);
 }
 
-/* Callback set by world_links_release: once the menu object's task has flags12 bit 3 set (the flag
+/* Callback set by world_links_release: once the menu object's animation is done (which
  * screen_helpers_obj_release_when_idle also waits for), clears the states on both world links (gWorld->slots[2],
  * slots[3]), stops the object's sprite action and drops the callback, so this runs only once. */
 void obj_unlink_if_flagged(struct Actor *obj)

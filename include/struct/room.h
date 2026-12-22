@@ -108,9 +108,9 @@ enum RoomPhase
     ROOM_UNLOAD,
     ROOM_BATTLE,
     ROOM_MENU,
-    ROOM_FLAG,
-    ROOM_SIGN,
-    ROOM_SCENE_MODE2,
+    ROOM_SAVE_MENU,
+    ROOM_MAP,
+    ROOM_SHOP,
     ROOM_GAME_OVER,
     ROOM_ENDING,
     ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
@@ -241,15 +241,15 @@ struct Room
     u8 phase; /* enum RoomPhase */
     s8 slot;
     /* 0x12C */
-    s8 unk12C_0 : 1;
-    s8 unk12C_1 : 1;
+    s8 opensSaveMenu : 1;
+    s8 opensMap : 1;
     s8 menuId : 6; /* the menu to open next, -2: none */
     /* 0x12D */
-    u8 unk12D_0 : 1;
-    u8 unk12D_1 : 1;
-    u8 unk12D_2 : 2;
+    u8 opensShop : 1;
+    u8 shopBuying : 1;
+    u8 shop : 2;
     u8 gameOver : 1;
-    u8 unk12D_5 : 1;
+    u8 startsEnding : 1;
     u8 unk12D_6 : 2;
     s16 shakeX; /* added to the camera's position */
     s16 shakeY;
