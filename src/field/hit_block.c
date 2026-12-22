@@ -73,7 +73,7 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     obj_set_or_add_pos(obj, x, y, z, 0, 0);
 
     obj->visible = 1;
-    obj->fixedPriority = 1;
+    obj->hasShadow = 1;
     obj->contactKind = 0;
     obj->unk20C_4 = 0;
     obj->solidToBros = 1;
@@ -84,9 +84,9 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     obj->stoppedByTiles = 0;
     obj->autoPriority = 1;
     obj->airborne = 0;
-    obj->unk20D_6 = 0;
-    obj->priority = 3;
-    obj->unk20E_2 = 1;
+    obj->followsFloor = 0;
+    obj->shadowKind = 3;
+    obj->activeOffscreen = 1;
     obj->type = FIELD_OBJ_BLOCK;
     obj->unk20E_7 = 0;
     obj->spriteKindIndex = 0;
@@ -96,7 +96,7 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     obj->defWord0 = 0;
     obj->defWord1.word = 0;
     obj->active = 1;
-    obj->unk20F_0 = 0;
+    obj->scriptEnabled = 0;
     obj->state = 1;
 
     if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(blockId)) == 0)
@@ -396,5 +396,5 @@ void script_init_obj_refresh_sprite(struct FieldObj *obj)
 {
     obj->visible = 1;
     obj_queue_update(obj->sprite);
-    obj->icon = 7;
+    obj->shadow = 7;
 }

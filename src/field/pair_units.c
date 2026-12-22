@@ -55,13 +55,13 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
 void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    brother->u.bro.unk35B_4 = 0;
+    brother->u.bro.underground = 0;
     brother->unk210_1 = 1;
     brother->passesLedges = 1;
     brother->action = 0x3E;
-    brother->u.bro.unk351_6 = 1;
+    brother->u.bro.busy = 1;
     brother->spriteOfsY = 0;
-    brother->u.bro.unk352_6 = 0;
+    brother->u.bro.drawnBelowAll = 0;
     brother->state = 4;
     obj_set_id(brother, 0x1044);
     brother->sprite->flags.bits.mode = 1;
@@ -99,12 +99,12 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
 
     unit->state = 0;
     unit->action = 0x6B;
-    unit->u.bro.unk351_6 = 1;
+    unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
-    if (unit->u.bro.unk358_3)
+    if (unit->u.bro.joined)
     {
         unit->u.bro.partner->action = 0x6B;
-        unit->u.bro.partner->u.bro.unk351_6 = 1;
+        unit->u.bro.partner->u.bro.busy = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
     unit->u.bro.counter = 0;
@@ -121,12 +121,12 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x48;
-    unit->u.bro.unk351_6 = 1;
+    unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
-    if (unit->u.bro.unk358_3)
+    if (unit->u.bro.joined)
     {
         unit->u.bro.partner->action = 0x48;
-        unit->u.bro.partner->u.bro.unk351_6 = 1;
+        unit->u.bro.partner->u.bro.busy = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
     obj_set_id(unit, 0x1002);
@@ -158,8 +158,8 @@ void setup_pair_move_58(struct Room *obj)
         struct FieldObj *b = obj->subB;
         struct FieldObj *a = obj->subA;
 
-        a->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        a->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = obj->subB;
@@ -190,7 +190,7 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x3A;
-    unit->u.bro.unk351_6 = 1;
+    unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     unit->state = 4;
     obj_set_id(unit, 0x1030);
@@ -215,7 +215,7 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     struct Sprite *sprite;
 
     unit->action = 0xF;
-    if (unit->u.bro.unk358_3)
+    if (unit->u.bro.joined)
         unit->u.bro.partner->action = 0xF;
     for (i = 0; i < 8; i++)
         obj_release_oam(obj->heapBufs[i]);

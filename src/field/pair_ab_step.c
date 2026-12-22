@@ -102,13 +102,13 @@ void pair_ab_jump_start(struct Room *obj)
         other->u.bro.slot->actionSet = 0xB;
         fm->actionSet = 0xB;
     }
-    other->u.bro.unk351_6 = 1;
-    mover->u.bro.unk351_6 = 1;
-    other->u.bro.unk358_3 = 1;
-    mover->u.bro.unk358_3 = 1;
+    other->u.bro.busy = 1;
+    mover->u.bro.busy = 1;
+    other->u.bro.joined = 1;
+    mover->u.bro.joined = 1;
     mover->airborne = 1;
     mover->u.bro.onTileCorners = 1;
-    mover->unk212_6 = 1;
+    mover->shadowOnGround = 1;
     ((struct Bit0 *)&obj->flags208)->b0 = 0;
     ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
     mover->state = 1;
@@ -159,13 +159,13 @@ void pair_b_jump_to_a_65(struct Room *obj)
     }
     {
         struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        obj->subA->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        obj->subA->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
     limit = 0x30;
     a = obj->subA;
@@ -354,8 +354,8 @@ void pair_ab_step_59_6a(struct Room *obj)
                         struct FieldObj *subB3 = *slotB2;
                         struct FieldObj *subA3 = *slotA;
 
-                        subA3->u.bro.unk351_6 = 1;
-                        subB3->u.bro.unk351_6 = 1;
+                        subA3->u.bro.busy = 1;
+                        subB3->u.bro.busy = 1;
                     }
                     {
                         struct FieldObj *subB3 = *slotB2;
@@ -381,7 +381,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                     struct FieldObj **slotB2 = &obj->subB;
                     struct FieldObj *subB2;
 
-                    (*slotB2)->priority = 1;
+                    (*slotB2)->shadowKind = 1;
                     (*slotB2)->state = 2;
                     subB2 = *slotB2;
                     obj->subA->action = 0x69;
@@ -436,12 +436,12 @@ void pair_ab_step_59_6a(struct Room *obj)
                 subB2->action = 0;
                 subB3 = *slotB2;
                 subA3 = *slotA;
-                subA3->u.bro.unk358_3 = 0;
-                subB3->u.bro.unk358_3 = 0;
+                subA3->u.bro.joined = 0;
+                subB3->u.bro.joined = 0;
                 subB4 = *slotB2;
                 subA4 = *slotA;
-                subA4->u.bro.unk351_6 = 0;
-                subB4->u.bro.unk351_6 = 0;
+                subA4->u.bro.busy = 0;
+                subB4->u.bro.busy = 0;
                 (*slotB2)->state = 3;
                 obj_finish_move_step(*slotB2);
                 {
@@ -551,8 +551,8 @@ void pair_ab_step_59_6a(struct Room *obj)
             subB->walkSpeed = move;
             (*slotA)->sprite->scaleY = 0x100;
             (*slotA)->spriteOfsY = 0;
-            (*slotB)->unk212_6 = 0;
-            (*slotB)->unk20D_6 = 0;
+            (*slotB)->shadowOnGround = 0;
+            (*slotB)->followsFloor = 0;
             if (!(obj->flags209 & 0x40))
                 contacts_obj_start_move(*slotB, MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
                                         (*slotA)->posY / 0x100, ((*slotA)->posZ + (*slotA)->zOffset) / 0x100,
@@ -595,16 +595,16 @@ void pair_ab_step_59_6a(struct Room *obj)
                 subB->action = 0;
                 subB2 = *slotB;
                 subA2 = *slotA;
-                subA2->u.bro.unk358_3 = 0;
-                subB2->u.bro.unk358_3 = 0;
+                subA2->u.bro.joined = 0;
+                subB2->u.bro.joined = 0;
                 subB3 = *slotB;
                 subA3 = *slotA;
-                subA3->u.bro.unk351_6 = 0;
-                subB3->u.bro.unk351_6 = 0;
+                subA3->u.bro.busy = 0;
+                subB3->u.bro.busy = 0;
                 (*slotB)->airborne = 0;
-                (*slotB)->unk20D_6 = 1;
+                (*slotB)->followsFloor = 1;
                 (*slotB)->u.bro.onTileCorners = 0;
-                (*slotA)->u.bro.unk35B_3 = 1;
+                (*slotA)->u.bro.mini = 1;
                 obj->flags20B &= 0x7F;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
                 update_linked_pos(*slotB, obj->entries, 0, 0);
@@ -660,7 +660,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             mover->state = 0;
             obj->timer26E = 0;
             obj->count270 = 0;
-            mover->unk20D_6 = 0;
+            mover->followsFloor = 0;
             break;
         case 0x5E:
             partner->sprite->scaleY = gSprite06Offsets[obj->timer26E] << 4;
@@ -675,7 +675,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             mover->action = 0x5F;
             mover->state = 1;
             mover->sprite->animSpeed = -((obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31));
-            mover->unk20D_6 = 1;
+            mover->followsFloor = 1;
             break;
         case 0x5F:
             partner->sprite->scaleY = gSprite06Offsets[obj->timer26E] << 4;
@@ -698,7 +698,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             {
                 mover->state = 0;
                 obj_set_id(mover, 0x1002);
-                mover->unk212_6 = 0;
+                mover->shadowOnGround = 0;
                 obj_init_motion(mover, 0, -1, -1);
                 mover->jumpStartZ = partner->posZ;
             }
@@ -727,7 +727,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 partner->spriteOfsY = 0;
                 if ((*slotA)->index == 0 && !(obj->flags209 & 0x40))
                 {
-                    mover->unk20D_6 = 0;
+                    mover->followsFloor = 0;
                     contacts_obj_start_move(mover, MOVE_BY_SPEED, 0, partner->posX / 0x100,
                                             partner->posY / 0x100, (partner->posZ + partner->zOffset) / 0x100,
                                             obj->move100);
@@ -753,14 +753,14 @@ void pair_ab_step_59_6a(struct Room *obj)
                 }
                 partner->action = 0;
                 mover->action = 0;
-                partner->u.bro.unk358_3 = 0;
-                mover->u.bro.unk358_3 = 0;
-                partner->u.bro.unk351_6 = 0;
-                mover->u.bro.unk351_6 = 0;
+                partner->u.bro.joined = 0;
+                mover->u.bro.joined = 0;
+                partner->u.bro.busy = 0;
+                mover->u.bro.busy = 0;
                 mover->airborne = 0;
-                mover->unk20D_6 = 1;
+                mover->followsFloor = 1;
                 mover->u.bro.onTileCorners = 0;
-                partner->u.bro.unk35B_3 = 0;
+                partner->u.bro.mini = 0;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
                 obj->flags20B &= 0x7F;
                 ((struct Bit0 *)&obj->flags208)->b0 = 1;

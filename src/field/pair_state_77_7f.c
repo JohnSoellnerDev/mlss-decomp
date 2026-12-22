@@ -78,16 +78,16 @@ void pair_state_77_start(struct Room *obj)
     }
     {
         struct FieldObj *b = *pb;
-        (*pa)->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        (*pa)->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = *pb;
-        (*pa)->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        (*pa)->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
     (*pb)->airborne = 1;
-    (*pb)->unk20D_6 = 0;
+    (*pb)->followsFloor = 0;
     (*pb)->u.bro.unk35A_0 = 1;
     (*pb)->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(*pb, 2);
@@ -147,7 +147,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct FieldObj **slotA;
             struct FieldObj **slotB;
 
-            if (!a->u.bro.unk351_6 && obj->keys != NULL)
+            if (!a->u.bro.busy && obj->keys != NULL)
             {
                 u32 code = (*obj->keys & 0xF0) >> 4;
 
@@ -414,8 +414,8 @@ void pair_state_7a_7f(struct Room *obj)
             if (!rec->flags.bits.animDone)
                 break;
             slotA = &obj->subA;
-            (*slotA)->u.bro.unk351_6 = 0;
-            b->u.bro.unk351_6 = 0;
+            (*slotA)->u.bro.busy = 0;
+            b->u.bro.busy = 0;
             {
                 struct FieldObj *a = *slotA;
                 (*slotB)->action = 0x7A;
@@ -494,7 +494,7 @@ void pair_state_7a_7f(struct Room *obj)
 
             slotB = &obj->subB;
             if ((*slotB)->zOffset == 0)
-                (*slotB)->unk20D_6 = 1;
+                (*slotB)->followsFloor = 1;
             if (FIELD_OBJ_BYTE((*slotB), 0x35A) & 2)
             {
                 (*slotB)->u.bro.onTileCorners = obj_tile_corners_check((struct TileObj *)(*slotB));
@@ -523,7 +523,7 @@ void pair_state_7a_7f(struct Room *obj)
                 (*slotB)->state = 2;
                 (*slotA)->state = 2;
                 unlink_d54((*slotB)->u.bro.attached);
-                (*slotB)->unk20D_6 = 1;
+                (*slotB)->followsFloor = 1;
                 {
                     struct FieldObj *a = *slotA;
                     struct FieldObj *b = *slotB;
@@ -598,7 +598,7 @@ void pair_state_7a_7f(struct Room *obj)
         sound_stop_song(0xDA);
         if (settle == 1)
         {
-            (*slotB)->unk20D_6 = 0;
+            (*slotB)->followsFloor = 0;
             {
                 struct FieldObj *a = *slotA;
                 (*slotB)->speedX = zero16;
@@ -635,16 +635,16 @@ void pair_state_7a_7f(struct Room *obj)
             }
             {
                 struct FieldObj *b = *slotB;
-                (*slotA)->u.bro.unk351_6 = 0;
-                b->u.bro.unk351_6 = 0;
+                (*slotA)->u.bro.busy = 0;
+                b->u.bro.busy = 0;
             }
             {
                 struct FieldObj *b = *slotB;
-                (*slotA)->u.bro.unk358_3 = 0;
-                b->u.bro.unk358_3 = 0;
+                (*slotA)->u.bro.joined = 0;
+                b->u.bro.joined = 0;
             }
             (*slotB)->airborne = 0;
-            (*slotB)->unk20D_6 = 1;
+            (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.unk35A_0 = 0;
             (*slotB)->u.bro.onTileCorners = 0;
             obj->state246.bits.mode = 0;

@@ -62,13 +62,13 @@ void init_sub_pair(struct Room *obj)
     {
         struct FieldObj *b = *partB;
         partA = &obj->subA;
-        (*partA)->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        (*partA)->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = *partB;
-        (*partA)->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        (*partA)->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
     (*partB)->airborne = 1;
     (*partB)->u.bro.onTileCorners = 1;
@@ -138,7 +138,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             unlink_d54((*slotB)->u.bro.attached);
             (*slotB)->state = 3;
             obj_set_id(*slotB, pair->subA->index == 0 ? 0x1002 : 0x1001);
-            (*slotB)->unk20D_6 = 0;
+            (*slotB)->followsFloor = 0;
             contacts_obj_start_move(*slotB, 1, 0, pair->subA->posX / 0x100, pair->subA->posY / 0x100,
                                     pair->subA->posZ / 0x100, (*slotB)->moveSpeed);
             (*slotB)->action += 3;
@@ -225,14 +225,14 @@ void pair_b_state_4d_64_step(struct Room *pair)
             partB->action = 0;
             partB2 = *slotB;
             partA2 = *slotA;
-            partA2->u.bro.unk351_6 = 0;
-            partB2->u.bro.unk351_6 = 0;
+            partA2->u.bro.busy = 0;
+            partB2->u.bro.busy = 0;
             partB3 = *slotB;
             partA3 = *slotA;
-            partA3->u.bro.unk358_3 = 0;
-            partB3->u.bro.unk358_3 = 0;
+            partA3->u.bro.joined = 0;
+            partB3->u.bro.joined = 0;
             (*slotB)->airborne = 0;
-            (*slotB)->unk20D_6 = 1;
+            (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;
             ((struct Bits8 *)&pair->flags20B)->b7 = 0;
             ((struct Bits8 *)&pair->flags20A)->b3 = 0;

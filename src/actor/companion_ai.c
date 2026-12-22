@@ -633,7 +633,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
         {
             /* landed */
             obj->zOffset = 0;
-            obj->fixedPriority = 0;
+            obj->hasShadow = 0;
             if ((u8)position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
             {
                 set_state(parent, obj, 0xC);
@@ -908,7 +908,7 @@ void hop_fall(struct Room *parent, struct FieldObj *obj)
     if (obj->moveStepZ < 0 && obj->zOffset <= 0x400)
     {
         obj->zOffset = 0;
-        obj->fixedPriority = 0;
+        obj->hasShadow = 0;
         if ((u8)position_blocked(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
         {
             set_state(parent, obj, 0xC);
@@ -974,7 +974,7 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
         {
             obj->gravity = 1;
         }
-        obj->fixedPriority = 1;
+        obj->hasShadow = 1;
         state_change_hook(parent, obj, 4);
         roll = rand_below(0x64, mt19937_next());
         if (roll > 0x13)
@@ -1331,7 +1331,7 @@ void set_idle_slot(struct Room *parent, struct FieldObj *obj, u32 *handlers)
 
     obj->ai.waitTimer = box[obj->ai.index + 0x50];
     obj_set_sprite_link(obj, 0);
-    obj->unk20E_2 = 0;
+    obj->activeOffscreen = 0;
     handlers[0] = (u32)tick_store;
     handlers[3] = handlers[1];
 }
@@ -1411,7 +1411,7 @@ void start_handler_acfd(struct Room *parent, struct FieldObj *obj, u32 *stateOut
 {
     StateFn fn;
 
-    obj->unk20E_2 = 1;
+    obj->activeOffscreen = 1;
     fn = enemy_tile_move;
     stateOut[0] = (u32)fn;
     fn(parent, obj, stateOut);
@@ -1856,12 +1856,12 @@ void snap_to_linked(struct FieldObj *ent)
 
     linked = ent->u.enemy.body;
     obj_set_or_add_pos(linked, ent->posX, ent->posY, ent->posZ, 0, 0);
-    linked->unk20E_2 = 0;
+    linked->activeOffscreen = 0;
     linked->stoppedByTiles = 1;
     linked->unk20D_2 = 0;
     linked->airborne = 0;
-    linked->unk20D_6 = 0;
-    linked->priority = 1;
+    linked->followsFloor = 0;
+    linked->shadowKind = 1;
     {
         u8 *p = &FIELD_OBJ_BYTE(linked, 0x20F);
         *p = *p | 4;
@@ -2361,9 +2361,8 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, u32 *slot)
     if (!shot->disabled)
     {
         hit = OBJ_CALL(shot, stepTowardGoal);
-        /* 0x20C: the layers it is on */
         if (!hit && !(shot->tileContact & 1) && !(shot->tileContact & 2) &&
-            (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+            (*(u32 *)&FIELD_OBJ_BYTE(shot, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
         {
             return;
         }
@@ -2419,7 +2418,7 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, u32 *slot)
     shot->moveStepZ = ((u16 *)(params + 0x38))[roll];
     obj->sprite->flags.bits.mode = 1;
     obj_load_record(shot->sprite, 0xE, -1, NULL, 0);
-    obj->unk20E_2 = 1;
+    obj->activeOffscreen = 1;
     *slot = (u32)ai_airborne;
 }
 
@@ -2464,9 +2463,9 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, u32 *slot)
             obj->state = 0;
         }
     }
-    /* 0x20C: the layers it is on, 0x52: its screen y */
+    /* 0x52: its screen y */
     if (shot->disabled || (((u8 *)shot)[0x25] & 0x78) ||
-        (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow ||
+        (*(u32 *)&FIELD_OBJ_BYTE(shot, 0x20C) & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow ||
         shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 ||
         *(s16 *)((u8 *)shot + 0x52) < 0 || *(s16 *)((u8 *)shot + 0x52) > 0x9F)
     {
@@ -2594,7 +2593,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, u32 *slot)
         shot->zOffset = obj->zOffset;
         shot->blinkMode = 0;
         obj->moveStepZ = sequence;
-        obj->unk20E_2 = 0;
+        obj->activeOffscreen = 0;
         obj_set_sprite_link(shot, 0);
         *slot = slot[2];
     }
@@ -3552,8 +3551,8 @@ void init_size_and_pose(struct FieldObj *obj)
     obj->stoppedByTiles = 1;
     obj->airborne = 0;
     obj->unk20D_2 = 0;
-    obj->unk20E_2 = 0;
-    obj->fixedPriority = 1;
+    obj->activeOffscreen = 0;
+    obj->hasShadow = 1;
 }
 
 /* Launch obj from its parent (obj->child): 0x14 pixels in front of it and 0xB above when the

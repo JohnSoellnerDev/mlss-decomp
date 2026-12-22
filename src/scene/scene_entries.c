@@ -156,7 +156,7 @@ void build_scene_children(struct Room *obj, u32 def)
         obj->entries[index]->index = index;
     }
 
-    obj->entries[((struct Bits8 *)&obj->flags208)->b2]->u.bro.unk352_7 = 1;
+    obj->entries[((struct Bits8 *)&obj->flags208)->b2]->u.bro.leads = 1;
     firstTarget = obj->first1;
     if (firstTarget == 0)
     {

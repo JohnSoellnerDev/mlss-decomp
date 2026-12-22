@@ -96,8 +96,8 @@ void reset_sub_pair(struct Room *obj)
     }
     {
         struct FieldObj *sub1 = obj->subB;
-        obj->subA->u.bro.unk358_3 = 1;
-        sub1->u.bro.unk358_3 = 1;
+        obj->subA->u.bro.joined = 1;
+        sub1->u.bro.joined = 1;
     }
     {
         struct FieldObj *sub1 = obj->subB;
@@ -157,8 +157,8 @@ void shift_sub_pair_frames(struct Room *obj)
     }
     {
         struct FieldObj *part = *partB;
-        (*partA)->u.bro.unk358_3 = 1;
-        part->u.bro.unk358_3 = 1;
+        (*partA)->u.bro.joined = 1;
+        part->u.bro.joined = 1;
     }
     ((u8 *)(*partA)->u.bro.slot)[0x12] = ((u8 *)(*partA)->u.bro.slot)[0x10];
     ((u8 *)(*partA)->u.bro.slot)[0x10] = zero;
@@ -228,13 +228,13 @@ void clear_sub_pair(struct Room *obj)
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->u.bro.unk351_6 = 0;
-        partB->u.bro.unk351_6 = 0;
+        (*subA)->u.bro.busy = 0;
+        partB->u.bro.busy = 0;
     }
     {
         struct FieldObj *partB = *subB;
-        (*subA)->u.bro.unk358_3 = 0;
-        partB->u.bro.unk358_3 = 0;
+        (*subA)->u.bro.joined = 0;
+        partB->u.bro.joined = 0;
     }
     {
         struct FieldObj *partB = *subB;
@@ -295,7 +295,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         if (((struct PairFlags2B8 *)&obj->flags2B8)->bit4 == 0)
         {
             obj->subA->stoppedByTiles = 1;
-            obj->subA->unk20D_6 = 1;
+            obj->subA->followsFloor = 1;
             obj->subA->airborne = 0;
             PART_BITS(obj->subB)->flags20F.b2 = PART_BITS(obj->subA)->flags20F.b2 = 1;
         }
@@ -564,8 +564,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
         clear_sub_pair(obj);
         set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
-        obj->subA->u.bro.unk351_6 = 1;
-        obj->subB->u.bro.unk351_6 = 1;
+        obj->subA->u.bro.busy = 1;
+        obj->subB->u.bro.busy = 1;
         ((struct Bits8 *)&obj->flags20B)->b7 = 0;
         obj->phase12A = 8;
         goto L_post;
@@ -667,7 +667,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             bits->flags2B6.b7 = 1;
             bits->flags2B6.b6 = 1;
         }
-        obj->subA->u.bro.unk351_6 = 1;
+        obj->subA->u.bro.busy = 1;
         obj->subA->speedX = obj->subA->speedY = 0;
         obj->subB->action = obj->subA->action = 0xB1;
         goto L_post;

@@ -871,15 +871,15 @@ void scene_obj_state_dispatch(struct Room *obj)
                     obj->subB->posZ = obj->subA->posZ;
                     obj->subB->zOffset = obj->subA->zOffset + 0x1700;
                     obj->subB->action = obj->subA->action = 0x55;
-                    obj->subB->u.bro.unk351_6 = obj->subA->u.bro.unk351_6 = 1;
-                    obj->subB->u.bro.unk358_3 = obj->subA->u.bro.unk358_3 = 1;
-                    obj->subB->fixedPriority = 0;
+                    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
+                    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
+                    obj->subB->hasShadow = 0;
                 }
                 break;
             case 7:
                 obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0x13;
                 obj->subB->action = obj->subA->action = 0xA4;
-                obj->subB->u.bro.unk358_3 = obj->subA->u.bro.unk358_3 = 1;
+                obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
                 obj->subB->airborne = obj->subA->airborne = 1;
                 obj->subB->unk210_3 = obj->subA->unk210_3 = 0;
                 obj->subB->state = obj->subA->state = 1;

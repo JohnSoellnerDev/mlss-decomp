@@ -215,19 +215,19 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
         ((struct FieldObjFlagWord *)obj)->solidToObjs = *args;
         break;
     case 6:
-        ((struct FieldObjFlagWord *)obj)->unk20F_0 = *args;
+        ((struct FieldObjFlagWord *)obj)->scriptEnabled = *args;
         break;
     case 7:
-        ((struct FieldObjFlagWord *)obj)->unk20D_6 = *args;
+        ((struct FieldObjFlagWord *)obj)->followsFloor = *args;
         break;
     case 8:
         ((struct FieldObjFlagWord *)obj)->airborne = *args;
         break;
     case 9:
-        ((struct FieldObjFlagWord *)obj)->fixedPriority = *args;
+        ((struct FieldObjFlagWord *)obj)->hasShadow = *args;
         break;
     case 10:
-        ((struct FieldObjFlagWord *)obj)->unk20E_2 = *args;
+        ((struct FieldObjFlagWord *)obj)->activeOffscreen = *args;
         break;
     case 11:
         obj_set_active(obj, *args);
@@ -253,7 +253,7 @@ u32 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *u
         ((struct FieldObjFlagWord *)obj)->unk210_3 = *args;
         break;
     case 17:
-        ((struct FieldObjFlagWord *)obj)->unk211_0 = *args;
+        ((struct FieldObjFlagWord *)obj)->alwaysOnScreen = *args;
         break;
     case 18: /* bit 4 of obj+0x33D */
         if (*args != 0)
@@ -442,7 +442,7 @@ u32 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         obj_set_sprite_link(ent, *args);
         break;
     case 1:
-        ((struct FieldObjFlagWord *)ent)->unk20E_2 = *args;
+        ((struct FieldObjFlagWord *)ent)->activeOffscreen = *args;
         break;
     case 2:
         ((struct FieldObjFlagWord *)ent)->unk20C_4 = *args;
@@ -1287,15 +1287,15 @@ u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
 u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
 {
     struct Record *rec = (struct Record *)((u8 *)entity + 0x58);
-    entity->unk2B6_7 = 1;
+    entity->moveStopsAtTiles = 1;
 
     switch (cmds[0])
     {
     case 0:
-        entity->unk2B6_6 = 1;
+        entity->moveStopsAtObjs = 1;
         break;
     case 1:
-        entity->unk2B6_6 = 0;
+        entity->moveStopsAtObjs = 0;
         break;
     }
     if ((s32)cmds[0] <= 0x33)
@@ -1319,14 +1319,14 @@ u32 set_entity_mode_and_link(void *unused0, struct FieldObj *entity, void *unuse
 {
     struct FieldObjAi *ai = &entity->ai;
     struct FieldObj *body;
-    entity->unk2B6_7 = 1;
+    entity->moveStopsAtTiles = 1;
     switch (args[0])
     {
     case 0:
-        entity->unk2B6_6 = 1;
+        entity->moveStopsAtObjs = 1;
         break;
     case 1:
-        entity->unk2B6_6 = 0;
+        entity->moveStopsAtObjs = 0;
         break;
     }
     if ((s32)args[0] < ENTITY_MODE_COUNT)

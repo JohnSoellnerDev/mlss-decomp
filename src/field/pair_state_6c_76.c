@@ -75,13 +75,13 @@ void pair_begin_state_6c(struct Room *obj)
     }
     {
         struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        obj->subA->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = obj->subB;
-        obj->subA->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        obj->subA->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
     obj->subB->u.bro.onTileCorners = 1;
     obj_setup_aux_sprite(obj->subB, 2);
@@ -132,7 +132,7 @@ void pair_state_6c_76_step(struct Room *obj)
     case 0x6F:
     case 0x70:
     case 0x71:
-        if (obj->subA->u.bro.unk351_6)
+        if (obj->subA->u.bro.busy)
             break;
     case 0x74:
     {
@@ -151,7 +151,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
         update_sub_bounds(obj);
         a = obj->subA;
-        if (!a->u.bro.unk353_1)
+        if (!a->u.bro.offMap)
             update_linked_pos(a, obj->entries, 0, 1);
         queue_sub_motion(obj);
     }
@@ -188,7 +188,7 @@ void pair_state_6c_76_step(struct Room *obj)
             {
                 struct FieldObj *a2 = obj->subA;
 
-                if (a2->u.bro.unk353_3)
+                if (a2->u.bro.canTurn)
                     update_facing_bits(a2);
             }
         }
@@ -213,7 +213,7 @@ void pair_state_6c_76_step(struct Room *obj)
             {
                 struct FieldObj **slotB = &obj->subB;
 
-                (*slotB)->unk20D_6 = 1;
+                (*slotB)->followsFloor = 1;
                 unlink_d54((*slotB)->u.bro.attached);
             }
         }
@@ -252,7 +252,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj *b = obj->subB;
 
-        if (!b->u.bro.unk353_1)
+        if (!b->u.bro.offMap)
             update_linked_pos(b, obj->entries, 0, 1);
     }
     else
@@ -372,8 +372,8 @@ void pair_state_6c_76_step(struct Room *obj)
             struct FieldObj *b2 = *slotB;
             struct FieldObj *a2 = *slotA;
 
-            a2->u.bro.unk351_6 = 0;
-            b2->u.bro.unk351_6 = 0;
+            a2->u.bro.busy = 0;
+            b2->u.bro.busy = 0;
         }
         obj->timer26E = 4;
         {
@@ -769,7 +769,7 @@ void pair_state_6c_76_step(struct Room *obj)
             sound_stop_song(0xDB);
             if (!(obj->flags2B8 & 0x10) && mode == 2)
             {
-                (*slotB)->unk20D_6 = 0;
+                (*slotB)->followsFloor = 0;
                 {
                     struct FieldObj *b = *slotB;
                     struct FieldObj *a = *slotA;
@@ -803,18 +803,18 @@ void pair_state_6c_76_step(struct Room *obj)
                     struct FieldObj *b = obj->subB;
                     struct FieldObj *a = obj->subA;
 
-                    a->u.bro.unk351_6 = 0;
-                    b->u.bro.unk351_6 = 0;
+                    a->u.bro.busy = 0;
+                    b->u.bro.busy = 0;
                 }
                 {
                     struct FieldObj *b = obj->subB;
                     struct FieldObj *a = obj->subA;
 
-                    a->u.bro.unk358_3 = 0;
-                    b->u.bro.unk358_3 = 0;
+                    a->u.bro.joined = 0;
+                    b->u.bro.joined = 0;
                 }
                 obj->subB->airborne = 0;
-                obj->subB->unk20D_6 = 1;
+                obj->subB->followsFloor = 1;
                 obj->subB->u.bro.onTileCorners = 0;
                 obj->state246.bits.mode = 0;
                 ((struct Bit0 *)&obj->flags208)->b0 = 1;
@@ -831,8 +831,8 @@ void pair_state_6c_76_step(struct Room *obj)
                     struct FieldObj *b = obj->subB;
                     struct FieldObj *a = obj->subA;
 
-                    a->fixedPriority = 1;
-                    b->fixedPriority = 1;
+                    a->hasShadow = 1;
+                    b->hasShadow = 1;
                 }
                 pair_turn_and_sample(obj, 0);
             }

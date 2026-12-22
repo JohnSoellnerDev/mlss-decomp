@@ -424,9 +424,9 @@ void obj_update_entry(struct Task *task)
         if (subA->u.bro.slot->actionSet <= 2)
         {
             ((struct ByteBits *)(((u8 *)obj) + 0x20A))->b1 = 0;
-            obj->subA->u.bro.unk351_6 = 0;
+            obj->subA->u.bro.busy = 0;
             if (obj->subB != NULL)
-                obj->subB->u.bro.unk351_6 = 0;
+                obj->subB->u.bro.busy = 0;
         }
         if (((struct PairFlags20A *)(((u8 *)obj) + 0x20A))->pending != 0 && !(obj->flags20A & 2))
         {
@@ -516,10 +516,11 @@ void obj_update_entry(struct Task *task)
                 if (obj->flags208 & 8)
                     break;
             case 1:
-                if (ent->defWord1.word != 0 && (ent->unk20F_0) && (unit->u.bro.unk352_0) &&
+                if (ent->defWord1.word != 0 && (ent->scriptEnabled) && (unit->u.bro.meetsType1) &&
                     ((ent->contactKind == 0 &&
                       ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
-                       (unit->u.bro.unk342 != -1 && unit->u.bro.unk342 != (s8)unit->u.bro.prevUnk342))) ||
+                       (unit->u.bro.contactTool != -1 &&
+                        unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
                      (ent->contactKind == 4 && ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
                                                 unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
@@ -532,10 +533,11 @@ void obj_update_entry(struct Task *task)
                 }
                 break;
             case 2:
-                if (ent->defWord1.word != 0 && (ent->unk20F_0) && (unit->u.bro.unk352_1) &&
+                if (ent->defWord1.word != 0 && (ent->scriptEnabled) && (unit->u.bro.meetsType2) &&
                     ((ent->contactKind == 0 &&
                       ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
-                       (unit->u.bro.unk342 != -1 && unit->u.bro.unk342 != (s8)unit->u.bro.prevUnk342))) ||
+                       (unit->u.bro.contactTool != -1 &&
+                        unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
                      (ent->contactKind == 4 && ((((u8 *)unit)[0x33C] << 25) != (((u8 *)unit)[0x33D] << 25) ||
                                                 unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
@@ -591,11 +593,11 @@ void obj_update_entry(struct Task *task)
                     if (!((((u32)((u8 *)unit)[0x350] << 26) >> 30) & 2))
                         break;
                 }
-                if ((u8)(unit->u.bro.unk342 + 1) > 1)
+                if ((u8)(unit->u.bro.contactTool + 1) > 1)
                     break;
                 if ((((u32)((u8 *)unit)[0x350] << 26) >> 30) & 2)
                 {
-                    if (i == 0 && (unit->u.bro.unk35B_6))
+                    if (i == 0 && (unit->u.bro.inBarrel))
                         mode = 0;
                     else if ((((u8 *)ent)[0x33D] & 0xF0) == 0x10)
                     {
@@ -634,7 +636,7 @@ void obj_update_entry(struct Task *task)
                 unit->u.bro.contactIndex = -1;
                 return;
             case 5:
-                if (unit->u.bro.unk342 != 0)
+                if (unit->u.bro.contactTool != 0)
                     break;
                 if (test_flag_stage(obj) <= (ent->defWord1.word & 3))
                     break;
@@ -645,7 +647,7 @@ void obj_update_entry(struct Task *task)
                 set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
                 break;
             case 4:
-                if (unit->u.bro.unk342 != 0)
+                if (unit->u.bro.contactTool != 0)
                     break;
                 ent->state = 1;
                 obj_load_record(ent->sprite, 1, 0, NULL, 0);
@@ -811,7 +813,7 @@ void obj_update_oam(struct Task *task)
             struct FieldObj *child = *slot;
 
             if (child)
-                list = (u32)OBJ_CALL(child, emitIcon, (struct OamNode *)list, obj->entries);
+                list = (u32)OBJ_CALL(child, emitShadow, (struct OamNode *)list, obj->entries);
         }
         head->oamCur = (struct OamNode *)list;
     }

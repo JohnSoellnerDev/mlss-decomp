@@ -64,13 +64,13 @@ void pair_state_90_start(struct Room *obj)
     }
     {
         struct FieldObj *b = *pb;
-        (*pa)->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        (*pa)->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = *pb;
-        (*pa)->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        (*pa)->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
     (*pb)->airborne = 1;
     (*pb)->u.bro.onTileCorners = 1;
@@ -122,13 +122,13 @@ void pair_start_linked_parts(struct Room *obj)
     }
     {
         struct FieldObj *b = *right;
-        (*left)->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        (*left)->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = *right;
-        (*left)->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        (*left)->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
     (*right)->airborne = 1;
     (*right)->u.bro.onTileCorners = 1;
@@ -360,14 +360,14 @@ void pair_b_state_90_9f_step(struct Room *obj)
             subB->action = 0;
             subB2 = *slotB2;
             subA2 = *slotA;
-            subA2->u.bro.unk358_3 = 0;
-            subB2->u.bro.unk358_3 = 0;
+            subA2->u.bro.joined = 0;
+            subB2->u.bro.joined = 0;
             subB3 = *slotB2;
             subA3 = *slotA;
-            subA3->u.bro.unk351_6 = 0;
-            subB3->u.bro.unk351_6 = 0;
+            subA3->u.bro.busy = 0;
+            subB3->u.bro.busy = 0;
             (*slotB2)->airborne = 0;
-            (*slotB2)->unk20D_6 = 1;
+            (*slotB2)->followsFloor = 1;
             (*slotB2)->u.bro.onTileCorners = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
             pair_turn_and_sample(obj, 0);
@@ -411,7 +411,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         unlink_d54(obj->subB->u.bro.attached);
         subA3 = obj->subA;
         subA3->animSpeed = subA3->sprite->animSpeed = obj->flagsFB >> 3;
-        obj->subB->unk20D_6 = 0;
+        obj->subB->followsFloor = 0;
         if (!(obj->flags209 & 0x40))
             contacts_obj_start_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
                                     obj->subA->posZ / 0x100, obj->move100);

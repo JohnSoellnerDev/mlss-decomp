@@ -338,7 +338,7 @@ void mark_link_entry(struct Room *obj, struct FieldObj *idx)
  * (lo16), unless its frame count is 7. */
 void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
 {
-    if (sub->u.bro.unk35B_4)
+    if (sub->u.bro.underground)
     {
         obj_scan_contacts((struct TileObj *)sub, (struct TileObj **)((u8 *)pair + 0x30),
                           pair->entryCount - 2);
@@ -395,8 +395,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     bits->b2 = active;
     a = obj->subA;
     b = obj->subB;
-    b->u.bro.unk351_6 = 1;
-    a->u.bro.unk351_6 = 1;
+    b->u.bro.busy = 1;
+    a->u.bro.busy = 1;
     set_slot_fields(0, 0, 0x10);
     if (active != 0)
     {
@@ -581,7 +581,7 @@ void update_obj_pair_anim(struct Room *obj)
         }
         if ((s8)obj->gfxState == -1)
         {
-            if (obj->subA->u.bro.unk358_3)
+            if (obj->subA->u.bro.joined)
             {
                 obj_finish_move_step(obj->subA);
                 obj_stop_motion(obj->subA);
@@ -591,7 +591,7 @@ void update_obj_pair_anim(struct Room *obj)
             switch (obj->subA->u.bro.slot->actionSet)
             {
             case 5:
-                if (obj->subA->u.bro.unk358_3)
+                if (obj->subA->u.bro.joined)
                 {
                     release_unit(obj, obj->subA);
                 }
@@ -601,7 +601,7 @@ void update_obj_pair_anim(struct Room *obj)
                 }
                 break;
             case 6:
-                if (obj->subA->u.bro.unk358_3)
+                if (obj->subA->u.bro.joined)
                 {
                     release_unit(obj, obj->entries[1]);
                     break;
@@ -635,7 +635,7 @@ void update_obj_pair_anim(struct Room *obj)
                 {
                     set_unit_table_flags(obj, obj->entries[0]);
                 }
-                else if (obj->subA->u.bro.unk358_3)
+                else if (obj->subA->u.bro.joined)
                 {
                     release_unit(obj, obj->entries[0]);
                 }
@@ -680,8 +680,8 @@ void update_obj_pair_anim(struct Room *obj)
             obj->phase12A = 0;
             a = obj->subA;
             b = obj->subB;
-            b->u.bro.unk351_6 = 0;
-            a->u.bro.unk351_6 = 0;
+            b->u.bro.busy = 0;
+            a->u.bro.busy = 0;
         }
     }
 }
@@ -720,7 +720,7 @@ static inline u32 is_member_step_state(s32 s)
  */
 void step_sub_pair(struct Room *pair)
 {
-    if (pair->subA->u.bro.unk358_3)
+    if (pair->subA->u.bro.joined)
     {
         update_sub_pair_d6ec(pair);
     }
@@ -792,7 +792,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (sub->u.bro.counter <= 0x3B)
         {
             obj_enter_stage3_unlink(sub);
-            sub->u.bro.partner->u.bro.unk351_6 = 0;
+            sub->u.bro.partner->u.bro.busy = 0;
             break;
         }
         sub->action = 0xB;
@@ -818,7 +818,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
             obj_enter_stage3_unlink(sub);
-            sub->u.bro.partner->u.bro.unk351_6 = 0;
+            sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
     case 0x3A:
@@ -870,7 +870,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         if (sub->speedZ < 0)
         {
             sub->zOffset = sub->prev.zOffset;
-            sub->u.bro.unk351_7 = 0;
+            sub->u.bro.onlyMeetsType2 = 0;
             obj->gfxState = 0;
             ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
         }
@@ -1023,7 +1023,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         {
             pair->subB->stoppedByTiles = 1;
             pair->subB->airborne = 0;
-            pair->subB->unk20D_6 = 1;
+            pair->subB->followsFloor = 1;
             pair->gfxState = 0;
             ((struct Bit0Only *)&pair->state246.byte)->b0 = 1;
         }

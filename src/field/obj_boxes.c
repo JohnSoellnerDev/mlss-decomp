@@ -90,7 +90,7 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             continue;
         if ((obj->posY / 0x100 >= other->posY / 0x100 ||
              obj->posZ + obj->zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
-            !obj->u.bro.unk352_6)
+            !obj->u.bro.drawnBelowAll)
         {
             if (y - 0x10 < other->sprite->y &&
                 obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio1)
@@ -167,7 +167,7 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
     s32 zHeight;
     u8 *box;
 
-    if (obj->active && obj->unk20F_0)
+    if (obj->active && obj->scriptEnabled)
     {
         unitX = obj->posX / 0x100;
         unitY = obj->posY / 0x100;
@@ -356,16 +356,16 @@ void obj_reset_anim_code(struct FieldObj *unit)
     unit->u.bro.kind = 0;
     unit->u.bro.blockIndex = 0xFF;
     unit->u.bro.contactKind = 0;
-    unit->u.bro.unk342 = 0xFF;
+    unit->u.bro.contactTool = 0xFF;
     unit->u.bro.unk353_6 = 0;
-    if (unit->u.bro.unk351_7)
+    if (unit->u.bro.onlyMeetsType2)
         code = 2;
     else
         code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][((s16)unit->action)];
     one = 1;
     ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b0 = code & one;
     code >>= 1;
-    unit->u.bro.unk352_1 = code & one;
+    unit->u.bro.meetsType2 = code & one;
     code >>= 1;
     ((struct Bits6Low *)&FIELD_OBJ_BYTE(unit, 0x352))->b2 = code & one;
     code >>= 1;
@@ -658,8 +658,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed ||
-                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed || (obj->followsFloor &&
+                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
                                             lim = obj->prev.posX;
@@ -676,8 +676,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed ||
-                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed || (obj->followsFloor &&
+                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
                                         else
                                             lim = obj->prev.posX;
@@ -694,8 +694,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed ||
-                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed || (obj->followsFloor &&
+                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posY + (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
                                         else
                                             lim = obj->prev.posY;
@@ -712,8 +712,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
                                     {
                                         s32 lim, pos;
 
-                                        if (pushed ||
-                                            (obj->unk20D_6 && (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                        if (pushed || (obj->followsFloor &&
+                                                       (obj->zOffset > 0 || obj->prev.zOffset > 0)))
                                             lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
                                         else
                                             lim = obj->prev.posY;
@@ -759,7 +759,7 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
             }
         }
     }
-    if (obj->objSides && obj->moveMode && obj->unk2B6_6)
+    if (obj->objSides && obj->moveMode && obj->moveStopsAtObjs)
     {
         obj_finish_move_step(obj);
         obj_stop_motion(obj);

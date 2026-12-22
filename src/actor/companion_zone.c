@@ -695,7 +695,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, void **slot)
             bits->b5 = 0;
             bits->b7 = 0;
             bits->b6 = 0;
-            obj->u.enemy.body->fixedPriority = 0;
+            obj->u.enemy.body->hasShadow = 0;
             obj->ai.timer = 0x400;
         }
         else
@@ -707,7 +707,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, void **slot)
             bits->b7 = 1;
             bits->b6 = 1;
             obj_place_linked(obj, 1);
-            obj->u.enemy.body->fixedPriority = 1;
+            obj->u.enemy.body->hasShadow = 1;
             scale = kind_value(3);
             obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, scale, 1);
             obj_set_motion_b(obj->u.enemy.body, 2, 0, scale, 1);
@@ -899,11 +899,11 @@ void obj_init_from_link(struct FieldObj *obj)
     obj_load_record(obj->sprite, 0xC, -1, NULL, 0);
     obj->stoppedByTiles = 1;
     obj->airborne = 0;
-    obj->unk20D_6 = 0;
-    obj->unk20E_2 = 0;
+    obj->followsFloor = 0;
+    obj->activeOffscreen = 0;
     /* the 3-bit field at bits 15-17 of the flags word = 1 */
-    obj->priority = 1;
-    obj->fixedPriority = 1;
+    obj->shadowKind = 1;
+    obj->hasShadow = 1;
 
     rec = obj->ai.rec;
     cpu_set(rec + 0x1C, &obj->ai.params.wander.jumpSpeed[0], 4);

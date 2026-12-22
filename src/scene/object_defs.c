@@ -46,8 +46,8 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     ((struct FieldObjFlagWord *)obj)->autoPriority = (entry[0x11] >> 3) & 1;
     ((struct FieldObjFlagWord *)obj)->unk20D_2 = (entry[0x12] >> 7) & 1;
     ((struct FieldObjFlagWord *)obj)->airborne = (entry[0x11] >> 4) & 1;
-    ((struct FieldObjFlagWord *)obj)->unk20D_6 = (entry[0x11] >> 5) & 1;
-    ((struct FieldObjFlagWord *)obj)->unk20E_2 = (entry[0x11] >> 6) & 1;
+    ((struct FieldObjFlagWord *)obj)->followsFloor = (entry[0x11] >> 5) & 1;
+    ((struct FieldObjFlagWord *)obj)->activeOffscreen = (entry[0x11] >> 6) & 1;
     ((struct FieldObjFlagWord *)obj)->type = (entry[0x12] >> 3) & 7;
     ((struct FieldObjFlagWord *)obj)->ownEntry = (entry[0x11] >> 7) & 1;
     ((struct FieldObjFlagWord *)obj)->unk20E_7 = (entry[0x12] >> 6) & 1;
@@ -59,16 +59,16 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     obj->defaultRecord = entry[7];
     obj->defWord0 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
     obj->defWord1.word = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
-    if ((obj->priority = entry[0x12] & 7) == 0)
+    if ((obj->shadowKind = entry[0x12] & 7) == 0)
     {
-        obj->priority = 1;
-        ((struct FieldObjFlagWord *)obj)->fixedPriority = 0;
+        obj->shadowKind = 1;
+        ((struct FieldObjFlagWord *)obj)->hasShadow = 0;
     }
     else
     {
-        ((struct FieldObjFlagWord *)obj)->fixedPriority = 1;
+        ((struct FieldObjFlagWord *)obj)->hasShadow = 1;
     }
-    ((struct FieldObjFlagWord *)obj)->unk20F_0 = 1;
+    ((struct FieldObjFlagWord *)obj)->scriptEnabled = 1;
     return obj;
 }
 
@@ -99,8 +99,8 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     ((struct FieldObjFlagWord *)obj)->autoPriority = ((struct FieldObjFlagWord *)source)->autoPriority;
     ((struct FieldObjFlagWord *)obj)->unk20D_2 = ((struct FieldObjFlagWord *)source)->unk20D_2;
     ((struct FieldObjFlagWord *)obj)->airborne = ((struct FieldObjFlagWord *)source)->airborne;
-    ((struct FieldObjFlagWord *)obj)->unk20D_6 = ((struct FieldObjFlagWord *)source)->unk20D_6;
-    ((struct FieldObjFlagWord *)obj)->unk20E_2 = ((struct FieldObjFlagWord *)source)->unk20E_2;
+    ((struct FieldObjFlagWord *)obj)->followsFloor = ((struct FieldObjFlagWord *)source)->followsFloor;
+    ((struct FieldObjFlagWord *)obj)->activeOffscreen = ((struct FieldObjFlagWord *)source)->activeOffscreen;
     ((struct FieldObjFlagWord *)obj)->type = ((struct FieldObjFlagWord *)source)->type;
     ((struct FieldObjFlagWord *)obj)->ownEntry = ((struct FieldObjFlagWord *)source)->ownEntry;
     ((struct FieldObjFlagWord *)obj)->unk20E_7 = ((struct FieldObjFlagWord *)source)->unk20E_7;
@@ -110,16 +110,16 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->defaultRecord = source->defaultRecord;
     obj->defWord0 = source->defWord0;
     obj->defWord1.word = source->defWord1.word;
-    if ((obj->priority = entry[0x12] & 7) == 0)
+    if ((obj->shadowKind = entry[0x12] & 7) == 0)
     {
-        obj->priority = 1;
-        ((struct FieldObjFlagWord *)obj)->fixedPriority = 0;
+        obj->shadowKind = 1;
+        ((struct FieldObjFlagWord *)obj)->hasShadow = 0;
     }
     else
     {
-        ((struct FieldObjFlagWord *)obj)->fixedPriority = 1;
+        ((struct FieldObjFlagWord *)obj)->hasShadow = 1;
     }
-    ((struct FieldObjFlagWord *)obj)->unk20F_0 = ((struct FieldObjFlagWord *)source)->unk20F_0;
+    ((struct FieldObjFlagWord *)obj)->scriptEnabled = ((struct FieldObjFlagWord *)source)->scriptEnabled;
 }
 
 extern const u32 gEffectArgTable[];

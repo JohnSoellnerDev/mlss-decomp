@@ -1681,7 +1681,7 @@ void enemy_enter_contact_state(struct Room *owner, struct FieldObj *ent)
 void enemy_mark_and_enter_contact(struct Room *owner, struct FieldObj *ent)
 {
     ent->u.enemy.unk33E_4 = 1;
-    ent->unk2B6_6 = 1;
+    ent->moveStopsAtObjs = 1;
     enemy_enter_contact_state(owner, ent);
 }
 
@@ -1716,13 +1716,13 @@ void enemy_contact_engage(struct Room *owner, struct FieldObj *ent)
         }
     }
     load_record_fields_scaled(ent, 0);
-    ent->priority = 1;
+    ent->shadowKind = 1;
     {
-        ent->unk20D_6 = 1;
+        ent->followsFloor = 1;
     }
     ent->zOffset += 1;
     {
-        ent->unk20E_2 = 1;
+        ent->activeOffscreen = 1;
     }
     ent->ai.flags.bits.b1 = 1;
     ent->ai.flags.bits.b0 = 0;
@@ -1950,9 +1950,9 @@ void enemy_go_dormant(struct Room *owner, struct FieldObj *ent)
     {
         body->stoppedByTiles = 1;
         body->airborne = 0;
-        body->unk20D_6 = 0;
+        body->followsFloor = 0;
     }
-    body->priority = 1;
+    body->shadowKind = 1;
     {
         u8 *flags = &FIELD_OBJ_BYTE(body, 0x20F);
         *flags = *flags | 0x04;
@@ -2414,7 +2414,7 @@ void enemy_end_countdown(struct Room *owner, struct FieldObj *ent, u32 *state)
     if (ent->zOffset <= 0)
     {
         ent->zOffset = 0;
-        ent->unk20E_2 = 0;
+        ent->activeOffscreen = 0;
         obj_set_cell_coord(ent, 6, 0);
         flags_obj_set_mode(ent, 0x10);
         ent->state = 1;
@@ -2434,7 +2434,7 @@ void enemy_stop_tracking(struct Room *owner, struct FieldObj *ent)
     ent->state = 0;
     ent->unk210_3 = 0;
     ent->usesUpperFloor = 0;
-    ent->unk2B6_6 = 1;
+    ent->moveStopsAtObjs = 1;
     enemy_contact_engage(owner, ent);
 }
 
@@ -2725,8 +2725,8 @@ void enemy_timer_step(struct Room *owner, struct FieldObj *ent)
     body->unk210_3 = 0;
     body->stoppedByTiles = 0;
     body->airborne = 0;
-    body->unk20D_6 = 0;
-    body->priority = 0;
+    body->followsFloor = 0;
+    body->shadowKind = 0;
     body->sprite->flags.bits.mode = 1;
     body->sprite->flags.bits.hold = 1;
     x = ent->posX;
@@ -3180,7 +3180,7 @@ void enemy_start_chase(struct Room *owner, struct FieldObj *ent, struct StateOut
     }
     ai->unk184 = ent->posX;
     ai->unk188 = ent->posY;
-    ent->fixedPriority = 1;
+    ent->hasShadow = 1;
     state_out->state = enemy_approach_z;
 }
 
@@ -3329,7 +3329,7 @@ void enemy_approach_z(struct Room *owner, struct FieldObj *ent, struct StateOut 
     ent->posY += ent->speedY;
     if (z_approach(ent) == 0)
     {
-        ent->fixedPriority = 0;
+        ent->hasShadow = 0;
         state_out->state = enemy_start_wait;
     }
 }
@@ -3431,7 +3431,7 @@ void enemy_stop_tracking_b(struct Room *owner, struct FieldObj *ent)
 {
     ent->u.enemy.unk33E_4 = 1;
     ent->u.enemy.body->unk20D_2 = 0;
-    ent->unk2B6_6 = 1;
+    ent->moveStopsAtObjs = 1;
     ent->u.enemy.body->ai.handler[0] = NULL;
     ent->u.enemy.unk33D_3 = 1;
     enemy_setup_wait_b(owner, ent);
@@ -3554,7 +3554,7 @@ void enemy_guard_aim(struct Room *owner, struct FieldObj *ent, struct StateOut *
         }
         else
         {
-            ent->fixedPriority = 0;
+            ent->hasShadow = 0;
             state_out->state = enemy_move_to_partner;
         }
     }
@@ -3741,7 +3741,7 @@ void enemy_chase_partner(struct Room *owner, struct FieldObj *ent, struct StateO
     s32 attempt;
     u8 blocked;
 
-    ent->unk20E_2 = 1;
+    ent->activeOffscreen = 1;
     ent->state = 0;
     obj_set_sprite_link(ent, 1);
     ent->moveTime = record[ent->ai.index + 0xA];
@@ -4259,16 +4259,16 @@ void enemy_run_return(struct Room *owner, struct FieldObj *ent, u32 *out)
  * bits 5-7 of the byte there. */
 void enemy_clear_body_flags(struct FieldObj *ent)
 {
-    ent->unk20E_2 = 0;
+    ent->activeOffscreen = 0;
     ent->stoppedByTiles = 1;
     ent->airborne = 0;
-    ent->unk20D_6 = 0;
-    ent->priority = 0;
-    ent->fixedPriority = 0;
+    ent->followsFloor = 0;
+    ent->shadowKind = 0;
+    ent->hasShadow = 0;
     ent->touchable = 1;
     ent->stoppedByBros = 1;
     ent->solidToBros = 1;
-    ent->unk20E_2 = 0;
+    ent->activeOffscreen = 0;
     ent->unk20D_2 = 0;
 }
 
@@ -4323,7 +4323,7 @@ void enemy_start_guard(struct Room *owner, struct FieldObj *ent, u32 *next)
         u8 *p = &ent->ai.flags.byte;
         *p = *p | 0x10;
     }
-    ent->priority = 1;
+    ent->shadowKind = 1;
     {
         u8 *p = &FIELD_OBJ_BYTE(ent, 0x20F);
         *p = *p | 4;
@@ -4409,8 +4409,8 @@ void enemy_release_body(struct Room *owner, struct FieldObj *ent)
     ent->stoppedByBros = 0;
     ent->solidToBros = 0;
     obj_set_sprite_link(ent, 0);
-    ent->fixedPriority = 0;
-    ent->unk20E_2 = 1;
+    ent->hasShadow = 0;
+    ent->activeOffscreen = 1;
     ent->ai.state = run_state_handler;
     ent->ai.handler[0] = enemy_zone_pick;
 }
@@ -4535,7 +4535,7 @@ void enemy_move_checked(struct Room *owner, struct FieldObj *ent, u32 *out)
     ent->stoppedByBros = 1;
     ent->solidToBros = 1;
     obj_set_sprite_link(ent, 1);
-    ent->fixedPriority = 1;
+    ent->hasShadow = 1;
     time = *&rs.rec->unk32;
     *(u16 *)(ai + 0x17C) = time;
     ent->moveSpeed = *&rs.rec->unk34;
@@ -5463,7 +5463,7 @@ void clear_obj_flags(struct FieldObj *body)
     body->stoppedByBros = 0;
     body->touchable = 0;
     body->solidToBros = 0;
-    body->fixedPriority = 0;
+    body->hasShadow = 0;
 }
 
 /* Ends a fall: the enemy goes to mode 4, the sprite's mode bits are cleared,
@@ -5536,13 +5536,13 @@ void enemy_deactivate_body(struct FieldObj *body)
     obj_set_active(body, 0);
     obj_set_sprite_link(body, 0);
     body->airborne = 0;
-    body->unk20D_6 = 0;
+    body->followsFloor = 0;
     body->stoppedByTiles = 1;
     {
         u8 *flags20E = &FIELD_OBJ_BYTE(body, 0x20E);
         *flags20E = *flags20E | 4;
     }
-    body->priority = 1;
+    body->shadowKind = 1;
     {
         u8 *flags20F = &FIELD_OBJ_BYTE(body, 0x20F);
         *flags20F = *flags20F | 4;
@@ -5565,7 +5565,7 @@ void enemy_check_axis(struct Room *owner, struct FieldObj *enemy, u32 *nextState
         enemy->stoppedByBros = 0;
         enemy->solidToBros = 0;
         obj_set_sprite_link(enemy, 0);
-        enemy->fixedPriority = 0;
+        enemy->hasShadow = 0;
         *nextState = (u32)enemy_zone_pick;
     }
 }

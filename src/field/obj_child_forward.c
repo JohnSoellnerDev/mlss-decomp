@@ -153,7 +153,7 @@ void obj_start_state(struct FieldObj *obj)
     obj->state = 3;
     if (obj->index == 0)
     {
-        if (obj->u.bro.unk35B_3)
+        if (obj->u.bro.mini)
         {
             spriteId = 0x1028;
         }
@@ -168,7 +168,7 @@ void obj_start_state(struct FieldObj *obj)
     }
     obj_set_id(obj, spriteId);
     obj->action = 0;
-    obj->unk212_6 = 0;
+    obj->shadowOnGround = 0;
 }
 
 /* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
@@ -188,7 +188,7 @@ void obj_start_state_4(struct FieldObj *obj)
         spriteId -= 0x15;
     }
     obj_set_id(obj, spriteId);
-    obj->u.bro.unk35A_2 = 1;
+    obj->u.bro.exhausted = 1;
 }
 
 // Sets the table id, after restoring the stage (stateBits214 bits 0-2) and facing (dir24 bits 0-2)
@@ -307,8 +307,7 @@ void obj_reset_movement(struct FieldObj *obj)
 
 /*
  * Steps the spin-and-recover sequence obj_reset_movement starts (mode in the low 2 bits of
- * unk33E), while both bits of the mask gDispCntHiShadow (0x02000001, an address used as a constant)
- * are set in the word at flags20C:
+ * unk33E), while it is active and visible:
  *   1: spin (unk02's top bits are the facing, +0x10 a frame) until unk18 reaches 0, then face
  *      0x80 and wait 3 frames;
  *   2: wait, then wobble for 60 frames;
@@ -572,7 +571,7 @@ struct OamNode *forward_child_50(struct FieldObj *obj, struct OamNode *oam, stru
     child = obj->u.enemy.body;
     if (child != NULL)
     {
-        next = OBJ_CALL(child, emitIcon, oam, entries);
+        next = OBJ_CALL(child, emitShadow, oam, entries);
     }
     return next;
 }

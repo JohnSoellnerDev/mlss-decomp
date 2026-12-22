@@ -220,7 +220,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_link_slot();
         obj_sequence_step(obj);
-        if (!obj->subA->u.bro.unk358_3 && obj_test_mode(obj, 6))
+        if (!obj->subA->u.bro.joined && obj_test_mode(obj, 6))
             advance_pair_frames(obj, 3);
         if (*(u32 *)&obj->flags208 & 0x10000100)
             break;
@@ -531,7 +531,7 @@ void scene_obj_update(struct Room *obj)
         {
             if (obj->flags291 & 1)
                 step_sub_pair(obj);
-            else if (obj->subA->u.bro.unk358_3)
+            else if (obj->subA->u.bro.joined)
                 obj_pair_tick(obj);
             else
                 pair_frame_update((struct CtPair *)obj);

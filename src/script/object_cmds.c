@@ -612,22 +612,21 @@ u32 cmd_set_clear_flag4(struct ScriptTask *owner, struct ScriptThread *unused, u
     return 1;
 }
 
-/* Whether the object is moving to its goal, and nothing its move command said should stop it is in the way: another
- * object (unk2B6_6) or a map cell (unless unk2B6_7). */
+/* Whether the object is moving to its goal, and nothing its move command said should stop it is in the way. */
 u32 obj_ready_for_step(void *unused, struct FieldObj *obj)
 {
     if (obj->moveMode == 0)
     {
         return 0;
     }
-    if (obj->unk2B6_6)
+    if (obj->moveStopsAtObjs)
     {
         if (FIELD_OBJ_BYTE(obj, 0x24) & 0x78)
         {
             return 0;
         }
     }
-    if (!obj->unk2B6_7)
+    if (!obj->moveStopsAtTiles)
     {
         return 1;
     }

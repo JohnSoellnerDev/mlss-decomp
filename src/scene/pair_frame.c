@@ -76,7 +76,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     ((struct PairBits8 *)&obj->flags208)->b0 = b4 ^ 1;
     ((struct PairBits8 *)&obj->flags20B)->b7 = 0;
     ((struct PairBits8 *)&obj->flags209)->b5 = 0;
-    obj->subA->u.bro.unk352_6 = 0;
+    obj->subA->u.bro.drawnBelowAll = 0;
     if (obj->subA->index == 0)
     {
         unit0 = obj->subA;
@@ -110,21 +110,21 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
             sub->moveSpeed = obj->move100;
             sub->walkSpeed = obj->move100;
         }
-        obj->subA->u.bro.unk358_3 = 0;
-        obj->subA->u.bro.unk351_6 = 0;
+        obj->subA->u.bro.joined = 0;
+        obj->subA->u.bro.busy = 0;
         obj->subA->unk210_1 = 1;
         obj->subA->passesLedges = 1;
         obj->subA->airborne = 0;
-        obj->subA->unk20D_6 = 1;
+        obj->subA->followsFloor = 1;
         obj_set_id(obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(obj->subA->sprite);
-        obj->subA->unk212_6 = 0;
+        obj->subA->shadowOnGround = 0;
         obj->subA->spriteOfsY = 0;
-        obj->subA->u.bro.unk35B_3 = 0;
-        obj->subA->u.bro.unk35B_4 = 0;
-        obj->subA->u.bro.unk35B_5 = 0;
-        obj->subA->u.bro.unk35B_6 = 0;
-        obj->subA->u.bro.unk351_7 = 0;
+        obj->subA->u.bro.mini = 0;
+        obj->subA->u.bro.underground = 0;
+        obj->subA->u.bro.waterFilled = 0;
+        obj->subA->u.bro.inBarrel = 0;
+        obj->subA->u.bro.onlyMeetsType2 = 0;
         obj->subB->u.bro.unk35A_0 = 0;
         obj->subB->u.bro.onTileCorners = 0;
         if (obj->subA->u.bro.slot->savedPos[0] != -1)
@@ -135,13 +135,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&obj->flags208)->b0 = 1;
         ((struct PairBits8 *)&obj->flags20B)->b4 = 0;
         BRO_SLOT_SET_ACTIONS(obj->subB->u.bro.slot, 0);
-        obj->subB->u.bro.unk358_3 = 0;
-        obj->subB->u.bro.unk351_6 = 0;
+        obj->subB->u.bro.joined = 0;
+        obj->subB->u.bro.busy = 0;
         obj->subB->airborne = 0;
-        obj->subB->unk20D_6 = 1;
+        obj->subB->followsFloor = 1;
         obj_set_id(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
         unit_reset_scale(obj->subB->sprite);
-        obj->subB->unk212_6 = 0;
+        obj->subB->shadowOnGround = 0;
         obj->subB->spriteOfsY = 0;
         obj->subB->u.bro.onTileCorners = 0;
         if (obj->flags208 & 0x10)
@@ -160,11 +160,11 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
                 obj->subB->u.bro.slot->savedPos[0] = -1;
             }
         }
-        obj->subB->u.bro.unk35B_3 = 0;
-        obj->subB->u.bro.unk35B_4 = 0;
-        obj->subB->u.bro.unk35B_5 = 0;
-        obj->subB->u.bro.unk35B_6 = 0;
-        obj->subB->u.bro.unk351_7 = 0;
+        obj->subB->u.bro.mini = 0;
+        obj->subB->u.bro.underground = 0;
+        obj->subB->u.bro.waterFilled = 0;
+        obj->subB->u.bro.inBarrel = 0;
+        obj->subB->u.bro.onlyMeetsType2 = 0;
         if (obj->flags208 & 0x10)
         {
             struct FieldObj *sub = obj->subB;
@@ -174,13 +174,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         break;
     case 1:
-        if (unit0->u.bro.unk35A_2)
+        if (unit0->u.bro.exhausted)
             obj_update_stage3_id(unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
         BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 5);
         unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
-        unit0->u.bro.unk35B_3 = 0;
-        unit0->u.bro.unk35B_5 = 1;
+        unit0->u.bro.mini = 0;
+        unit0->u.bro.waterFilled = 1;
         obj_set_id(unit0, 0x102E);
         if (obj->slotUse.bits.count == 0)
             obj->slotUse.bits.count = 3;
@@ -190,45 +190,45 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
             unit0->u.bro.slot->savedPos[0] = unit0->u.bro.slot->listPos[0];
         unit0->u.bro.slot->listPos[0] = 0;
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 5);
-        unit1->u.bro.unk35B_4 = 0;
-        unit1->u.bro.unk35B_6 = 0;
-        unit1->u.bro.unk351_7 = 0;
+        unit1->u.bro.underground = 0;
+        unit1->u.bro.inBarrel = 0;
+        unit1->u.bro.onlyMeetsType2 = 0;
         if (obj->flags208 & 0x10)
         {
             unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     case 2:
-        if (unit0->u.bro.unk35A_2)
+        if (unit0->u.bro.exhausted)
             obj_update_stage3_id(unit0);
         BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 0xB);
         unit_set_speed(unit0, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
-        unit0->u.bro.unk35B_3 = 1;
-        unit0->u.bro.unk35B_5 = 0;
+        unit0->u.bro.mini = 1;
+        unit0->u.bro.waterFilled = 0;
         obj_set_id(unit0, 0x1028);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 0xB);
-        unit1->u.bro.unk35B_4 = 0;
-        unit1->u.bro.unk35B_6 = 0;
-        unit1->u.bro.unk351_7 = 0;
+        unit1->u.bro.underground = 0;
+        unit1->u.bro.inBarrel = 0;
+        unit1->u.bro.onlyMeetsType2 = 0;
         if (obj->flags208 & 0x10)
         {
             unit_set_speed(unit1, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     case 3:
-        if (unit1->u.bro.unk35A_2)
+        if (unit1->u.bro.exhausted)
             obj_update_stage3_id(unit1);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 6);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         obj_set_id(unit1, 0x1043);
-        unit1->u.bro.unk35B_4 = 1;
-        unit1->u.bro.unk35B_6 = 0;
+        unit1->u.bro.underground = 1;
+        unit1->u.bro.inBarrel = 0;
         unit1->airborne = 1;
         unit1->unk210_1 = 0;
         unit1->passesLedges = 0;
-        unit1->u.bro.unk352_6 = 1;
-        unit1->u.bro.unk351_7 = 0;
-        if ((obj->flags208 & 0x10) || unit1->u.bro.unk352_7)
+        unit1->u.bro.drawnBelowAll = 1;
+        unit1->u.bro.onlyMeetsType2 = 0;
+        if ((obj->flags208 & 0x10) || unit1->u.bro.leads)
         {
             if (unit1->u.bro.slot->savedPos[0] == -1)
                 unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
@@ -241,23 +241,23 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         unit1->u.bro.slot->listPos[0] = 0;
         BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 6);
-        unit0->u.bro.unk35B_3 = 0;
-        unit0->u.bro.unk35B_5 = 0;
+        unit0->u.bro.mini = 0;
+        unit0->u.bro.waterFilled = 0;
         if (obj->flags208 & 0x10)
         {
             unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         }
         break;
     case 4:
-        if (unit1->u.bro.unk35A_2)
+        if (unit1->u.bro.exhausted)
             obj_update_stage3_id(unit1);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 9);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
-        unit1->u.bro.unk35B_4 = 0;
-        unit1->u.bro.unk35B_6 = 1;
-        unit1->u.bro.unk351_7 = 1;
+        unit1->u.bro.underground = 0;
+        unit1->u.bro.inBarrel = 1;
+        unit1->u.bro.onlyMeetsType2 = 1;
         obj_set_id(unit1, 0x1046);
-        if ((obj->flags208 & 0x10) || unit1->u.bro.unk352_7)
+        if ((obj->flags208 & 0x10) || unit1->u.bro.leads)
         {
             if (unit1->u.bro.slot->savedPos[0] == -1)
                 unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
@@ -270,8 +270,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         unit1->u.bro.slot->listPos[0] = 0;
         BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 9);
-        unit0->u.bro.unk35B_3 = 0;
-        unit0->u.bro.unk35B_5 = 0;
+        unit0->u.bro.mini = 0;
+        unit0->u.bro.waterFilled = 0;
         if (obj->flags208 & 0x10)
         {
             unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
@@ -411,28 +411,28 @@ struct CtBit5
 // its stage-3 id update instead.
 void update_sub_objects(struct SyncPair *pair)
 {
-    if (pair->subs[0]->u.bro.unk358_3 ||
+    if (pair->subs[0]->u.bro.joined ||
         (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) !=
             (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
     {
-        if (pair->subs[0]->u.bro.unk35A_2)
+        if (pair->subs[0]->u.bro.exhausted)
             obj_update_stage3_id(pair->subs[0]);
-        if (pair->subs[1]->u.bro.unk35A_2)
+        if (pair->subs[1]->u.bro.exhausted)
             obj_update_stage3_id(pair->subs[1]);
     }
     else
     {
-        if ((!pair->subs[0]->u.bro.unk35B_3 && !pair->subs[0]->u.bro.unk35B_4 &&
-             !pair->subs[0]->u.bro.unk35B_5 && !pair->subs[0]->u.bro.unk35B_6) &&
+        if ((!pair->subs[0]->u.bro.mini && !pair->subs[0]->u.bro.underground &&
+             !pair->subs[0]->u.bro.waterFilled && !pair->subs[0]->u.bro.inBarrel) &&
             ((s16)pair->subs[0]->action) == 0 && gParty->bros[pair->subs[0]->index].hp <= 1)
             obj_start_state_4(pair->subs[0]);
-        else if (pair->subs[0]->u.bro.unk35A_2)
+        else if (pair->subs[0]->u.bro.exhausted)
             obj_update_stage3_id(pair->subs[0]);
-        if ((!pair->subs[1]->u.bro.unk35B_3 && !pair->subs[1]->u.bro.unk35B_4 &&
-             !pair->subs[1]->u.bro.unk35B_5 && !pair->subs[1]->u.bro.unk35B_6) &&
+        if ((!pair->subs[1]->u.bro.mini && !pair->subs[1]->u.bro.underground &&
+             !pair->subs[1]->u.bro.waterFilled && !pair->subs[1]->u.bro.inBarrel) &&
             ((s16)pair->subs[1]->action) == 0 && gParty->bros[pair->subs[1]->index].hp <= 1)
             obj_start_state_4(pair->subs[1]);
-        else if (pair->subs[1]->u.bro.unk35A_2)
+        else if (pair->subs[1]->u.bro.exhausted)
             obj_update_stage3_id(pair->subs[1]);
     }
 }
@@ -466,9 +466,9 @@ void pair_frame_update(struct CtPair *room)
         if (room->flags2B8 & 0x10)
         {
             update_sub_pair((struct Room *)room);
-            if (!room->subs[0]->u.bro.unk353_1)
+            if (!room->subs[0]->u.bro.offMap)
                 update_linked_pos(room->subs[0], room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
-            if ((room->flags208 & 0x10) && !room->subs[1]->u.bro.unk353_1)
+            if ((room->flags208 & 0x10) && !room->subs[1]->u.bro.offMap)
                 update_linked_pos(room->subs[1], room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
             if (room->subs[1]->prev.zOffset < 0 && room->subs[1]->zOffset == 0)
                 room->subs[1]->zOffset = room->subs[0]->zOffset;
@@ -561,7 +561,7 @@ void pair_frame_update(struct CtPair *room)
         }
         if (!(room->flags2B8 & 0x10))
             update_sub_frame(room, room->subs[0]);
-        if (room->subs[0]->u.bro.unk35B_3 && ((s16)room->subs[0]->action) <= 4)
+        if (room->subs[0]->u.bro.mini && ((s16)room->subs[0]->action) <= 4)
         {
             hit = obj_find_hit_entry((struct Room *)room, (struct Desc *)room->subs[0]);
             if (hit != -1)
@@ -599,7 +599,7 @@ void pair_frame_update(struct CtPair *room)
         {
             if (!locked)
                 queue_sub_motion((struct Room *)room);
-            if (!(room->flags2B8 & 0x10) && room->subs[0]->u.bro.unk353_3 && room->subs[0]->jumpFrame == -1 &&
+            if (!(room->flags2B8 & 0x10) && room->subs[0]->u.bro.canTurn && room->subs[0]->jumpFrame == -1 &&
                 !room->subs[0]->moveMode)
                 update_facing_bits(room->subs[0]);
         }
@@ -660,7 +660,7 @@ void pair_frame_update(struct CtPair *room)
         if (!(room->flags208 & 0x10))
         {
             update_sub_frame(room, room->subs[1]);
-            if (!(room->flags2B8 & 0x10) && room->subs[1]->u.bro.unk353_3)
+            if (!(room->flags2B8 & 0x10) && room->subs[1]->u.bro.canTurn)
                 update_facing_bits(room->subs[1]);
             scan_ledge_contact((struct Room *)room, room->subs[0]);
             scan_ledge_contact((struct Room *)room, room->subs[1]);
@@ -721,7 +721,7 @@ void pair_frame_update(struct CtPair *room)
                   room->subs[1]->posZ + room->subs[1]->zOffset <= room->subs[1]->prev.posZ) ||
                  room->subs[0]->posZ == room->subs[1]->posZ))
                 ((struct CtBit5 *)&room->flags208)->bit5 = 0;
-            if ((room->flags208 & 0x10) && !room->subs[0]->u.bro.unk359_4 && room->subs[1]->jumpFrame == -1 &&
+            if ((room->flags208 & 0x10) && !room->subs[0]->u.bro.queueing && room->subs[1]->jumpFrame == -1 &&
                 room->subs[0]->posZ + room->subs[0]->zOffset < room->subs[1]->posZ + room->subs[1]->zOffset &&
                 obj_compare_depth(room->subs[0], room->subs[1]))
                 ((struct CtBit5 *)&room->flags208)->bit5 = 1;
@@ -744,7 +744,7 @@ void pair_frame_update(struct CtPair *room)
             link = room->subs[0]->u.bro.contactIndex;
             other = ((struct CtBit2 *)&room->flags208)->bit2;
             if (link == (other ^ 1) && room->subs[0]->u.bro.prevContactIndex == link &&
-                room->subs[0]->u.bro.unk342 == -1)
+                room->subs[0]->u.bro.contactTool == -1)
             {
                 obj_shift_state_slots(room->subs[0]);
                 room->subs[1]->u.bro.slot->actionSet = room->subs[0]->u.bro.slot->actionSet;
@@ -800,7 +800,7 @@ void update_sub_frame(struct CtPair *room, struct FieldObj *bro)
 {
     s32 firstIndex;
 
-    if (bro->u.bro.unk35B_4)
+    if (bro->u.bro.underground)
     {
         if (bro->u.bro.partner != NULL)
         {

@@ -499,7 +499,7 @@ struct FlagBits6
 };
 
 /* Script command: sets one flag on an object of the room, or one of the room's own. cmds[0] is the object's entry
- * index, cmds[1] the kind (0: its unk351_7, 1-3: the room's bit 6 of flags209, bit 5 of flags20B and bit 6 of
+ * index, cmds[1] the kind (0: its onlyMeetsType2, 1-3: the room's bit 6 of flags209, bit 5 of flags20B and bit 6 of
  * unk26A), and the value follows. Always returns 1 (done). */
 u32 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
 {
@@ -517,7 +517,7 @@ u32 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
     case 0:
     {
         u32 value = *cmds;
-        obj->u.bro.unk351_7 = value;
+        obj->u.bro.onlyMeetsType2 = value;
         break;
     }
     case 1:

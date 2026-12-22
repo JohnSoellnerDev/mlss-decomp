@@ -60,7 +60,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->cellY = -1;
     obj->linkIndex = -1;
     obj->animSpeed = 0x10;
-    obj->icon = 0;
+    obj->shadow = 0;
     obj->entrySprite = 0xFFFF;
     obj->entry = 0xFF;
     obj->savedGravity = -1;
@@ -497,7 +497,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     u32 facingMode;
     u8 *facingTable;
 
-    if ((*(u32 *)((u8 *)obj + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+    if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
     {
         flags216 = FIELD_OBJ_BYTE(obj, 0x216);
         if (!(flags216 & FIELD_FLAG216_NO_UPDATE))
@@ -614,14 +614,14 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     if (obj->spriteKindIndex == 0xFF)
         return;
     obj->screenX = obj->posX / 256 - camX;
-    obj->screenY = (obj->posY - obj->posZ) / 256 - camY - gMovementModeYOffsetTable[obj->priority];
+    obj->screenY = (obj->posY - obj->posZ) / 256 - camY - gMovementModeYOffsetTable[obj->shadowKind];
     subX = obj->screenX + obj->spriteOfsX;
-    subY = obj->screenY - obj->zOffset / 256 + gMovementModeYOffsetTable[obj->priority] +
+    subY = obj->screenY - obj->zOffset / 256 + gMovementModeYOffsetTable[obj->shadowKind] +
            (s16)(obj->spriteOfsY + 1);
     obj->sprite->x = subX;
     obj->sprite->y = subY;
     obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - obj->posY / 256);
-    if ((u32)obj->priority <= 2)
+    if ((u32)obj->shadowKind <= 2)
     {
         linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
         if (linked != NULL)
@@ -636,7 +636,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
 
     if (obj->type == FIELD_OBJ_BLOCK && obj->u.block.fromMap)
         return;
-    if (!obj->unk211_0)
+    if (!obj->alwaysOnScreen)
     {
         if (subX < -16 - obj->spriteWidth || subX > obj->spriteWidth + 0x100 ||
             subY > obj->spriteHeight + 0xD0 ||
@@ -666,13 +666,13 @@ offscreen:
         {
             if (obj->entry != 0xFF)
                 menu_entry_mark_2(obj->spriteTable, obj->entry);
-            obj->icon = unlinked;
+            obj->shadow = unlinked;
             unlink_d54(obj->sprite);
         }
     }
 }
 
-/* An overhead icon: offset from the object's screen position and its OAM attributes. */
+/* An object's shadow: offset from the object's place on the floor and its OAM attributes. */
 struct OamTemplate
 {
     s8 dx;
@@ -738,8 +738,9 @@ void obj_update_cell_levels(struct FieldObj *obj)
                 tile = (u8 *)tile_ptr_at(obj->map, x, y);
                 if (tile[3] & 0x10)
                 {
-                    obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 = obj->iconPriority =
-                        obj->onUpperFloor ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
+                    obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 =
+                        obj->shadowPriority =
+                            obj->onUpperFloor ? (*(u32 *)tile << 4) >> 30 : (*(u32 *)tile << 6) >> 30;
                     return;
                 }
             }
@@ -763,7 +764,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
     {
         hi = (*(u32 *)tile << 4) >> 30;
         lo = hi;
-        obj->iconPriority = hi;
+        obj->shadowPriority = hi;
     }
     else
     {
@@ -783,7 +784,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
                     break;
             }
         }
-        obj->iconPriority = hi;
+        obj->shadowPriority = hi;
         y = obj->posY / 0x1000;
         end = (obj->posY - obj->zOffset) / 0x1000 - 1;
         for (;;)
@@ -801,16 +802,15 @@ void obj_update_cell_levels(struct FieldObj *obj)
     }
     obj->sprite->priority.bits.prio0 = lo > 0 ? lo : 2;
     obj->sprite->priority.bits.prio1 = hi > 0 ? hi : 2;
-    if (obj->iconPriority < obj->sprite->priority.bits.prio1)
-        obj->iconPriority = obj->sprite->priority.bits.prio1;
+    if (obj->shadowPriority < obj->sprite->priority.bits.prio1)
+        obj->shadowPriority = obj->sprite->priority.bits.prio1;
     obj->updateLevels = 0;
 }
 
 /*
- * Writes the OAM entry of an object's status icon (its icon23D kind: 1-3 for a height band, 4-6 for the
- * same bands in the other colour, 7 and 8 for the two special icons) at its screen position, if the
- * icon is on screen, and returns the next free OAM entry. The icon takes its priority from the shape of
- * the object it touches, if any.
+ * Picks the shadow of an object (1-3 for kind 1 and 4-6 for kind 2, by how high it is above the floor; 7 and
+ * 8 for kinds 3 and 4) and writes its OAM entry at the object's place on the floor, if that is on the screen.
+ * Returns the next free OAM entry. The shadow is drawn right behind the object this one stands on, if any.
  */
 struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list)
 {
@@ -825,8 +825,8 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     if ((flags & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow || obj->disabled)
         return oam;
 
-    if ((flags & 0x38000) && obj->fixedPriority &&
-        ((obj->unk212_6 && obj->zOffset >= 0) ||
+    if ((flags & 0x38000) && obj->hasShadow &&
+        ((obj->shadowOnGround && obj->zOffset >= 0) ||
          (obj->zOffset > 0 && (((flags << 14) >> 29) > 2 || obj->standingOn == -1))))
     {
         switch ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) << 14) >> 29)
@@ -835,38 +835,38 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
         case 2:
             rise = obj->zOffset / 0x100 - obj->screenZ;
             if (rise <= 10)
-                obj->icon = 1;
+                obj->shadow = 1;
             else if (rise <= 20)
-                obj->icon = 2;
+                obj->shadow = 2;
             else
-                obj->icon = 3;
+                obj->shadow = 3;
             if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & 0x38000) == 0x10000)
-                obj->icon += 3;
+                obj->shadow += 3;
             break;
         case 3:
-            obj->icon = 7;
+            obj->shadow = 7;
             break;
         case 4:
-            obj->icon = 8;
+            obj->shadow = 8;
             break;
         }
     }
     else
     {
-        obj->icon = 0;
+        obj->shadow = 0;
     }
 
-    if (obj->icon != 0)
+    if (obj->shadow != 0)
     {
-        x = (gOamEntryTemplateTable[obj->icon - 1].dx + obj->screenX);
-        y = (obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->icon - 1].dy);
+        x = (gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX);
+        y = (obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy);
         if (x >= -16 && x <= 256 && y >= -16 && y <= 0xB0)
         {
             if (obj->linkIndex >= 0)
                 shape = list[obj->linkIndex]->sprite;
             else
                 shape = NULL;
-            prio = obj->iconPriority;
+            prio = obj->shadowPriority;
             if (shape != NULL)
             {
                 if (prio > shape->priority.bits.prio0)
@@ -879,9 +879,9 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
             {
                 oam->key = (prio << 30) | 0x3FFFC000;
             }
-            oam->attr0 = gOamEntryTemplateTable[obj->icon - 1].attr0 | (y & 0xFF);
-            oam->attr1 = gOamEntryTemplateTable[obj->icon - 1].attr1 | (x & 0x1FF);
-            oam->attr2 = (prio << 10) | 0xF000 | gOamEntryTemplateTable[obj->icon - 1].attr2;
+            oam->attr0 = gOamEntryTemplateTable[obj->shadow - 1].attr0 | (y & 0xFF);
+            oam->attr1 = gOamEntryTemplateTable[obj->shadow - 1].attr1 | (x & 0x1FF);
+            oam->attr2 = (prio << 10) | 0xF000 | gOamEntryTemplateTable[obj->shadow - 1].attr2;
             oam->attr3 = 0;
             oam = oam->next;
         }
@@ -1007,7 +1007,7 @@ void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
         return;
     if (obj->prev.standingOn == -1)
         return;
-    if (!obj->unk20D_6)
+    if (!obj->followsFloor)
         return;
     if (obj->jumpFrame > 0)
         return;
@@ -1390,7 +1390,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     {
         if (obj->moveMode)
         {
-            if (obj->unk2B6_6)
+            if (obj->moveStopsAtObjs)
             {
                 obj_finish_move_step(obj);
                 obj_stop_motion(obj);
@@ -2707,7 +2707,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
             }
         }
     }
-    if ((FIELD_OBJ_BYTE(obj, 0x25) & 0x78) && obj->moveMode && obj->unk2B6_7)
+    if ((FIELD_OBJ_BYTE(obj, 0x25) & 0x78) && obj->moveMode && obj->moveStopsAtTiles)
         obj_finish_move_step(obj);
 done:
     return obj->tileSides;

@@ -534,14 +534,14 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 obj->slopeDir = 0;
 
             zb = topLim - bestC;
-            if (obj->unk20D_6)
+            if (obj->followsFloor)
                 lim = obj->moveSpeed + 0x100;
             else
                 lim = 0;
             if (cellStep == 0 && obj->zOffset <= 0 && zb <= lim &&
                 (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestTile->mode & obj->layers))))
                 zb = 0;
-            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->unk20D_6)
+            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->followsFloor)
                 zb = 0;
             obj->zOffset = zb;
             obj->posZ = bestC;
@@ -649,14 +649,14 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 obj->slopeDir = 0;
 
             zb = topLim - bestA;
-            if (obj->unk20D_6)
+            if (obj->followsFloor)
                 lim = obj->moveSpeed + 0x100;
             else
                 lim = 0;
             if (cellStep == 0 && obj->zOffset <= 0 && zb <= lim &&
                 (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (bestATile->mode & obj->layers))))
                 zb = 0;
-            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->unk20D_6)
+            if (zb > 0 && obj->zOffset == 0 && -obj->speedZ >= zb && obj->followsFloor)
                 zb = 0;
             obj->zOffset = zb;
             obj->posZ = bestA;
@@ -684,7 +684,8 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             obj->tileContact = 2;
     }
 
-    if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->unk20D_6 && obj->standingOn == -1 && cellStep == 0)
+    if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->followsFloor && obj->standingOn == -1 &&
+        cellStep == 0)
     {
         if (obj->zOffset <= obj->moveSpeed && ((struct GroundBits *)&FIELD_OBJ_BYTE(obj, 0x26))->art)
             obj->zOffset = 0;
@@ -700,7 +701,7 @@ corners:
         obj->zOffset = 0;
         obj->jumpFrame = -1;
     }
-    if (force && obj->unk20D_6 && obj->zOffset > 0 && obj->jumpFrame >= 0)
+    if (force && obj->followsFloor && obj->zOffset > 0 && obj->jumpFrame >= 0)
     {
         obj->zOffset = 0;
         obj->jumpFrame = -1;

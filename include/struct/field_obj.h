@@ -156,15 +156,15 @@ struct FieldObjFlagWord
     u32 stoppedByTiles : 1;
     u32 autoPriority : 1;
     u32 airborne : 1;
-    u32 unk20D_6 : 1;
-    u32 priority : 3;
-    u32 unk20E_2 : 1;
+    u32 followsFloor : 1;
+    u32 shadowKind : 3;
+    u32 activeOffscreen : 1;
     u32 type : 3;
     u32 ownEntry : 1;
     u32 unk20E_7 : 1;
-    u32 unk20F_0 : 1;
+    u32 scriptEnabled : 1;
     u32 visible : 1;
-    u32 fixedPriority : 1;
+    u32 hasShadow : 1;
     u32 unk20F_3 : 5;
     u32 climbsInAir : 1;
     u32 unk210_1 : 1;
@@ -172,7 +172,7 @@ struct FieldObjFlagWord
     u32 unk210_3 : 1;
     u32 savedSolidToBros : 1;
     u32 unk210_5 : 3;
-    u32 unk211_0 : 1;
+    u32 alwaysOnScreen : 1;
     u32 unk211_1 : 23;
 };
 
@@ -236,8 +236,8 @@ struct FieldObjBro
     s8 prevBlockIndex;
     u8 contactKind; /* 0x340: contactKind of the object touched */
     u8 prevContactKind;
-    s8 unk342;
-    s8 prevUnk342;
+    s8 contactTool; /* what touched it: -1 the bro himself, 0 the hammer, else a projectile */
+    s8 prevContactTool;
     s8 pose; /* 0x344: which special animation he shows, 0: none */
     s8 prevPose;
     u8 zoneWidth; /* 0x346: pixels around him checked for blocking cells (find_zone_offset) */
@@ -252,19 +252,22 @@ struct FieldObjBro
     /* 0x351 */
     u8 prevSides : 4;
     u8 prevKind : 2;
-    u8 unk351_6 : 1;
-    u8 unk351_7 : 1;
-    /* 0x352 */
-    u8 unk352_0 : 1;
-    u8 unk352_1 : 1;
-    u8 unk352_2 : 4;
-    u8 unk352_6 : 1;
-    u8 unk352_7 : 1;
+    u8 busy : 1; /* an action runs: the player does not steer him */
+    u8 onlyMeetsType2 : 1; /* overrules the bits below */
+    /* 0x352: the kinds of objects something happens with when he touches them now */
+    u8 meetsType1 : 1;
+    u8 meetsType2 : 1;
+    u8 meetsBlocks : 1;
+    u8 meetsEnemies : 1;
+    u8 unk352_4 : 1;
+    u8 unk352_5 : 1;
+    u8 drawnBelowAll : 1; /* he is below the ground */
+    u8 leads : 1; /* walks in front */
     /* 0x353 */
-    u8 unk353_0 : 1;
-    u8 unk353_1 : 1;
+    u8 attachedFollows : 1; /* attached is placed at him */
+    u8 offMap : 1; /* outside the map */
     u8 unk353_2 : 1;
-    u8 unk353_3 : 1;
+    u8 canTurn : 1; /* turns to where the pad points */
     u8 slowdown : 2; /* walks at moveSpeed >> slowdown */
     u8 unk353_6 : 1;
     u8 unk353_7 : 1;
@@ -273,22 +276,22 @@ struct FieldObjBro
     u16 savedSpriteKind; /* 0x356 */
     /* 0x358 */
     u8 savedDir : 3;
-    u8 unk358_3 : 1;
-    u16 unk358_4 : 8;
+    u8 joined : 1; /* takes part in an action of both bros */
+    u16 queuePos : 8; /* next point of Room.queue to write */
     /* 0x359 */
-    u8 unk359_4 : 1;
+    u8 queueing : 1; /* walked on this frame: the queue grew */
     u8 statusIndex : 3;
     /* 0x35A */
     u8 unk35A_0 : 1;
     u32 onTileCorners : 1; /* obj_tile_corners_check */
-    u8 unk35A_2 : 1;
+    u8 exhausted : 1; /* stands bent over with 1 HP or less */
     u8 unk35A_3 : 5;
     /* 0x35B */
     u8 unk35B_0 : 3;
-    u8 unk35B_3 : 1;
-    u8 unk35B_4 : 1;
-    u8 unk35B_5 : 1;
-    u8 unk35B_6 : 1;
+    u8 mini : 1; /* hammered small */
+    u8 underground : 1; /* hammered into the ground */
+    u8 waterFilled : 1; /* has drunk water he can spit */
+    u8 inBarrel : 1; /* walks around in a barrel */
     u8 unk35B_7 : 1;
     s32 maxZ; /* 0x35C: he does not rise above it */
     u8 filler24[0x362 - 0x360];
@@ -434,17 +437,17 @@ struct FieldObj
     u8 stoppedByTiles : 1; /* map cells block it (obj_step_toward_goal) */
     u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_cell_levels) */
     u8 airborne : 1; /* keeps its height when the floor below it changes */
-    u8 unk20D_6 : 1;
-    u32 priority : 3; /* sprite priority when fixedPriority is set */
+    u8 followsFloor : 1; /* stands on the floor and falls to it; moves ignore the height */
+    u32 shadowKind : 3; /* size of the shadow; 1 and 2 shrink with the height */
     /* 0x20E */
-    u8 unk20E_2 : 1;
+    u8 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
     u8 ownEntry : 1; /* has a sprite entry of its own (obj_request_entry) */
     u8 unk20E_7 : 1;
     /* 0x20F */
-    u8 unk20F_0 : 1;
+    u8 scriptEnabled : 1; /* touching it can start its script */
     u8 visible : 1; /* its sprite is in the draw list */
-    u8 fixedPriority : 1;
+    u8 hasShadow : 1; /* draws a shadow below itself */
     u8 unk20F_3 : 5;
     /* 0x210 */
     u8 climbsInAir : 1; /* treated as if on the ground while airborne */
@@ -456,12 +459,12 @@ struct FieldObj
     u8 usesUpperFloor : 1; /* sees the upper floor of cells that have one */
     u8 unk210_7 : 1;
     /* 0x211 */
-    u8 unk211_0 : 1;
+    u8 alwaysOnScreen : 1; /* not checked for being off the screen */
     u8 unk211_1 : 7;
     /* 0x212 */
     u8 unk212_0 : 5;
     u8 shapeLoaded : 1; /* obj_load_part_shape has run */
-    u8 unk212_6 : 1;
+    u8 shadowOnGround : 1; /* has its shadow also while it stands */
     u16 blinkMode : 2; /* sequence of visible/hidden times: 0 none, 1 backward, 2 forward */
     /* 0x213 */
     u8 changed : 4; /* what differs from the frame before: 1, 2, 4, 8 */
@@ -505,8 +508,8 @@ struct FieldObj
     u8 animSpeed;
     s8 spriteOfsX; /* pixels added to the sprite's position */
     s8 spriteOfsY;
-    u8 iconPriority; /* 0x23C: OAM priority of the overhead icon */
-    u8 icon; /* overhead icon: 0 none, else gOamEntryTemplateTable index + 1 */
+    u8 shadowPriority; /* 0x23C: OAM priority of the shadow */
+    u8 shadow; /* 0 none, else gOamEntryTemplateTable index + 1 */
     s16 moveSpeed; /* 0x23E: walking speed; the air speed while jumping */
     u16 savedMoveSpeed; /* moveSpeed before the jump, restored on landing */
     s16 speedX;
@@ -556,8 +559,8 @@ struct FieldObj
     u8 stretchXMode : 2;
     u8 stretchYMode : 2;
     u8 rotationMode : 2;
-    u8 unk2B6_6 : 1;
-    u8 unk2B6_7 : 1;
+    u8 moveStopsAtObjs : 1; /* the move ends when it touches an object */
+    u8 moveStopsAtTiles : 1; /* the move ends when a map cell stops it */
     u32 moveLock : 3; /* the axes that have arrived: 1 x, 2 y, 4 z */
     s32 pivotEntry : 8; /* the object a swinging move turns around, < 0: none */
     u8 filler2B9[3];

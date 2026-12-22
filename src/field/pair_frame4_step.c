@@ -122,8 +122,8 @@ void pair_frame4_step(struct Room *obj)
 
             obj->field258 = pad;
             subB = obj->subB;
-            obj->subA->u.bro.unk351_6 = 0;
-            subB->u.bro.unk351_6 = 0;
+            obj->subA->u.bro.busy = 0;
+            subB->u.bro.busy = 0;
         }
         if ((s16)obj->subB->action == 0x29)
         {
@@ -266,12 +266,12 @@ void pair_frame4_step(struct Room *obj)
         {
             obj->field252 = 2 << (((u32)obj->flagsFB << 29) >> 31);
             obj->field254 = obj->subA->posZ + obj->subA->zOffset + 0xC00;
-            obj->subA->unk20D_6 = 0;
+            obj->subA->followsFloor = 0;
             {
                 struct FieldObj *subB = obj->subB;
 
-                obj->subA->u.bro.unk353_3 = 0;
-                subB->u.bro.unk353_3 = 0;
+                obj->subA->u.bro.canTurn = 0;
+                subB->u.bro.canTurn = 0;
             }
             {
                 struct FieldObj *subB = obj->subB;
@@ -306,8 +306,8 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.unk351_6 = 0;
-            subB->u.bro.unk351_6 = 0;
+            obj->subA->u.bro.busy = 0;
+            subB->u.bro.busy = 0;
         }
         obj->subA->jumpStartZ = obj->subA->posZ;
         obj->subA->jumpStartOffset = obj->subA->zOffset;
@@ -331,13 +331,13 @@ void pair_frame4_step(struct Room *obj)
     case 0x23:
         if ((obj->flags20A & 2) == 0 && (s8)obj->count251 != 0)
             break;
-        obj->subA->unk20D_6 = 1;
+        obj->subA->followsFloor = 1;
         obj->subA->moveSpeed = obj->move100;
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.unk351_6 = 1;
-            subB->u.bro.unk351_6 = 1;
+            obj->subA->u.bro.busy = 1;
+            subB->u.bro.busy = 1;
         }
         {
             struct FieldObj *subB = obj->subB;
@@ -387,8 +387,8 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.unk353_3 = 1;
-            subB->u.bro.unk353_3 = 1;
+            obj->subA->u.bro.canTurn = 1;
+            subB->u.bro.canTurn = 1;
         }
         obj->subB->speedX = obj->subB->speedY = 0;
         obj->subA->speedX = obj->subA->speedY = 0;
@@ -447,14 +447,14 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.unk358_3 = 0;
-            subB->u.bro.unk358_3 = 0;
+            obj->subA->u.bro.joined = 0;
+            subB->u.bro.joined = 0;
         }
         {
             struct FieldObj *subB = obj->subB;
 
-            obj->subA->u.bro.unk351_6 = 0;
-            subB->u.bro.unk351_6 = 0;
+            obj->subA->u.bro.busy = 0;
+            subB->u.bro.busy = 0;
         }
         obj->subB->state = 3;
         obj_finish_move_step(obj->subB);
@@ -516,7 +516,7 @@ void pair_frame4_step(struct Room *obj)
                 obj->subA->action = 0x2C;
                 subB->action = 0x2C;
             }
-            obj->subA->unk20D_6 = 1;
+            obj->subA->followsFloor = 1;
             obj->entries[obj->field25C]->autoPriority = 1;
             obj->entries[obj->field25C]->updateLevels = 1;
             obj->subB->autoPriority = 1;
@@ -525,8 +525,8 @@ void pair_frame4_step(struct Room *obj)
             {
                 struct FieldObj *subB = obj->subB;
 
-                obj->subA->u.bro.unk351_6 = 0;
-                subB->u.bro.unk351_6 = 0;
+                obj->subA->u.bro.busy = 0;
+                subB->u.bro.busy = 0;
             }
             break;
         }
@@ -569,21 +569,21 @@ void pair_start_state_3b(struct Room *obj)
     }
     {
         struct FieldObj *subB = obj->subB;
-        obj->subA->u.bro.unk351_6 = 1;
-        subB->u.bro.unk351_6 = 1;
+        obj->subA->u.bro.busy = 1;
+        subB->u.bro.busy = 1;
     }
     {
         struct FieldObj *subB = obj->subB;
-        obj->subA->u.bro.unk358_3 = 1;
-        subB->u.bro.unk358_3 = 1;
+        obj->subA->u.bro.joined = 1;
+        subB->u.bro.joined = 1;
     }
     /* A's flags */
-    obj->subA->u.bro.unk35B_4 = 1;
+    obj->subA->u.bro.underground = 1;
     obj->subA->airborne = 1;
     obj->subA->unk210_1 = 0;
     obj->subA->passesLedges = 0;
     /* B's flags */
-    obj->subB->unk212_6 = 1;
+    obj->subB->shadowOnGround = 1;
     obj->subB->airborne = 1;
     obj->subB->u.bro.onTileCorners = 1;
     /* the pair's flags */

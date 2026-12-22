@@ -29,7 +29,7 @@ struct FieldObjClass
     OBJ_METHOD(void, syncFacing, struct FieldObj *self, u32 force); /* animation record for its facing */
     OBJ_METHOD(void, placeSprite, struct FieldObj *self, s32 camX, s32 camY, struct FieldObj **entries);
     OBJ_METHOD(void, updateCellLevels, struct FieldObj *self);
-    OBJ_METHOD(struct OamNode *, emitIcon, struct FieldObj *self, struct OamNode *oam,
+    OBJ_METHOD(struct OamNode *, emitShadow, struct FieldObj *self, struct OamNode *oam,
                struct FieldObj **entries);
     OBJ_METHOD(void, resetLinks, struct FieldObj *self);
     OBJ_METHOD(void, resolveContacts, struct FieldObj *self, struct FieldObj **entries, s32 count, u32 flag);

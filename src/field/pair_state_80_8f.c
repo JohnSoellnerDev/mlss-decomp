@@ -87,15 +87,15 @@ void pair_state_80_start(struct Room *obj)
     {
         struct FieldObj *b = *pb;
         pa = &obj->subA;
-        (*pa)->u.bro.unk351_6 = 1;
-        b->u.bro.unk351_6 = 1;
+        (*pa)->u.bro.busy = 1;
+        b->u.bro.busy = 1;
     }
     {
         struct FieldObj *b = *pb;
-        (*pa)->u.bro.unk358_3 = 1;
-        b->u.bro.unk358_3 = 1;
+        (*pa)->u.bro.joined = 1;
+        b->u.bro.joined = 1;
     }
-    (*pb)->unk212_6 = 1;
+    (*pb)->shadowOnGround = 1;
     (*pb)->airborne = 1;
     (*pb)->u.bro.onTileCorners = 1;
     ((struct Bits8 *)&obj->flags208)->b0 = 0;
@@ -231,7 +231,7 @@ void pair_b_state_80_8f(struct Room *obj)
         {
             ((struct Lo3Bits *)st)->lo3 = 0;
             obj_set_id(*slotB, (*slotB)->index == 0 ? 0x1001 : 0x1002);
-            (*slotB)->unk212_6 = 0;
+            (*slotB)->shadowOnGround = 0;
             obj_init_motion(*slotB, 0, -1, -1);
             (*slotB)->jumpStartZ = obj->subA->posZ;
         }
@@ -244,7 +244,7 @@ void pair_b_state_80_8f(struct Room *obj)
         slotA = &obj->subA;
         (*slotA)->action++;
         (*slotB2)->action++;
-        (*slotB2)->unk212_6 = 0;
+        (*slotB2)->shadowOnGround = 0;
         ((struct Bits8 *)&obj->flags208)->b0 = 1;
         (*slotA)->sprite->scaleX = 0x100;
         (*slotA)->sprite->scaleY = 0x100;
@@ -333,7 +333,7 @@ void pair_b_state_80_8f(struct Room *obj)
                 obj_set_id(*slotA, 0x1001);
             }
             slot = &obj->subB;
-            (*slot)->unk20D_6 = 0;
+            (*slot)->followsFloor = 0;
             if (!(obj->flags209 & 0x40))
             {
                 struct FieldObj *a;
@@ -380,16 +380,16 @@ void pair_b_state_80_8f(struct Room *obj)
             }
             {
                 struct FieldObj *b = *slotB2;
-                (*slotA)->u.bro.unk358_3 = 0;
-                b->u.bro.unk358_3 = 0;
+                (*slotA)->u.bro.joined = 0;
+                b->u.bro.joined = 0;
             }
             {
                 struct FieldObj *b = *slotB2;
-                (*slotA)->u.bro.unk351_6 = 0;
-                b->u.bro.unk351_6 = 0;
+                (*slotA)->u.bro.busy = 0;
+                b->u.bro.busy = 0;
             }
             (*slotB2)->airborne = 0;
-            (*slotB2)->unk20D_6 = 1;
+            (*slotB2)->followsFloor = 1;
             (*slotB2)->u.bro.onTileCorners = 0;
             ((struct Bits8 *)&obj->flags20B)->b7 = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
