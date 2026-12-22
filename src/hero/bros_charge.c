@@ -93,11 +93,10 @@ u32 random_jump_b(struct Actor *obj)
     return 1;
 }
 
-/* Starts the random-jump orbit move: spawns the orbiting child at obj's base point (in whole
- * pixels), in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), phase 2,
- * aiming at obj's base X and its own base height, with animation gAnim284, on_arrive as its
- * callback and visible. Then resets the step, clears slot value 0x7C and runs the first wind-up
- * frame (random_jump_orbit_step_a). */
+/* Starts the random-jump orbit move: spawns the orbiting child at obj's base point (in whole pixels), in
+ * action mode 3 with its box bytes (boxMinX-boxMaxY: -10, 8, -10, 10, -12, 4), phase 2, aiming at obj's base
+ * X and its own base height, with animation gAnim284, on_arrive as its callback and visible. Then resets the
+ * step, clears slot value 0x7C and runs the first wind-up frame (random_jump_orbit_step_a). */
 void random_jump_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -273,9 +272,9 @@ void random_jump_orbit_hold_a(struct Actor *obj)
     obj->timer++;
 }
 
-/* One frame of orbit a: swings the child around a circle of radius 22 above obj's base point
- * (angle += angleSpeed, speed bent towards obj's facing), steps obj's animation 0x2025 through
- * frames 1-5, and at step 7 releases the child and goes on to random_jump_orbit_end_a. */
+/* One frame of orbit a: swings the child around a circle of radius 22 above obj's base point (angle +=
+ * swing.speed, speed bent towards obj's facing), steps obj's animation 0x2025 through frames 1-5, and at step
+ * 7 releases the child and goes on to random_jump_orbit_end_a. */
 void random_jump_orbit_circle_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -326,11 +325,10 @@ void random_jump_orbit_circle_a(struct Actor *obj)
     }
 }
 
-/* Starts the second random-jump orbit move: spawns the orbiting child at obj's base point (in whole
- * pixels), in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), phase 2,
- * aiming at obj's base X and its own base height, with animation gAnim284, on_arrive as its
- * callback and visible. Then resets the step, clears slot value 0x7C and runs the first wind-up
- * frame (random_jump_orbit_step_c). */
+/* Starts the second random-jump orbit move: spawns the orbiting child at obj's base point (in whole pixels),
+ * in action mode 3 with its box bytes (boxMinX-boxMaxY: -10, 8, -10, 10, -12, 4), phase 2, aiming at obj's
+ * base X and its own base height, with animation gAnim284, on_arrive as its callback and visible. Then resets
+ * the step, clears slot value 0x7C and runs the first wind-up frame (random_jump_orbit_step_c). */
 void random_jump_spawn_orbit_child_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -498,9 +496,9 @@ void random_jump_orbit_hold_b(struct Actor *obj)
     obj->timer++;
 }
 
-/* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
- * (angle += angleSpeed, speed bent towards obj's facing), steps obj's animation 0x2054 through
- * frames 1-5, and at step 9 releases the child and goes on to random_jump_orbit_end_b. */
+/* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point (angle +=
+ * swing.speed, speed bent towards obj's facing), steps obj's animation 0x2054 through frames 1-5, and at step
+ * 9 releases the child and goes on to random_jump_orbit_end_b. */
 void random_jump_orbit_circle_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -551,8 +549,8 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     }
 }
 
-/* Last part of random jump orbit b: unlocks the actor's data, ends the action at once when flags76
- * bits 3-5 are set, and otherwise counts the steps and ends the action after step 23. */
+/* Last part of random jump orbit b: unlocks the actor's data, ends the action at once when mode are set, and
+ * otherwise counts the steps and ends the action after step 23. */
 void random_jump_orbit_end_b(struct Actor *obj)
 {
     struct ActorPart *data;
@@ -750,9 +748,9 @@ void random_jump_dispatch_slot_spawn(struct Actor *obj)
     }
 }
 
-/* Rise of a Luigi orbit jump arc: each frame adds speed to dh (the height offset above baseH) and
- * sets h = baseH + dh. Once dh is 0 or below, the hero lands in arc_land_f; if it doesn't park in a
- * slot it starts the fall animation, holds its last frame and sets phase 1. */
+/* Rise of a Luigi orbit jump arc: each frame adds speed to dh (the height offset above baseZ) and sets h =
+ * baseZ + dh. Once dh is 0 or below, the hero lands in arc_land_f; if it doesn't park in a slot it starts the
+ * fall animation, holds its last frame and sets phase 1. */
 void hold_orbit_arc_rise_f(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -810,8 +808,8 @@ void arc_land_f(struct Actor *obj)
 #define ANIM_CHARGE_WINDUP 0x2025
 
 /* Landing part of a jump arc for the hold/release family: each frame adds speed to dh and sets
-   h = baseH + dh, until h reaches the ground. Then it plays landing action 8 with pose mode 1 and
-   waits for the pose to show the landing (finish_if_pose_visible_h). */
+ * h = baseZ + dh, until h reaches the ground. Then it plays landing action 8 with pose mode 1 and waits for
+ * the pose to show the landing (finish_if_pose_visible_h). */
 void hold_orbit_arc_land_e(struct Actor *obj)
 {
     s32 newH;
@@ -1448,8 +1446,8 @@ void charge_release_timer_start_orbit_a(struct Actor *obj)
     }
 }
 
-/* Ends the object's current action when an interrupting action bit (MODE_HOLD) is set, or
-     when its pose is flagged POSE_ANIM_DONE. Last step of the charge/release state chain. */
+/* Ends the object's current action when an interrupting action bit (MODE_HOLD) is set, or when its pose's
+ * animation has ended. Last step of the charge/release state chain. */
 void charge_release_end_action_if_busy(struct Actor *obj)
 {
     if (obj->mode.bits.hold)
@@ -1601,10 +1599,9 @@ void charge_release_arc_rise_b(struct Actor *obj)
     }
 }
 
-/* One frame of the arc's fall: dh gains speed and the height follows baseH + dh. Once the height
-   reaches data->ground, the object lands: phase 0, height snapped to the ground, sprite action 8
-   (part SPRITE_LUIGI), pose mode 1, and the state waits for the pose to show
-   (charge_release_finish_if_pose_visible_a). */
+/* One frame of the arc's fall: dh gains speed and the height follows baseZ + dh. Once the height reaches
+ * data->ground, the object lands: phase 0, height snapped to the ground, sprite action 8 (part SPRITE_LUIGI),
+ * pose mode 1, and the state waits for the pose to show (charge_release_finish_if_pose_visible_a). */
 void charge_release_arc_land_a(struct Actor *obj)
 {
     s32 height;
@@ -2069,9 +2066,9 @@ void hold_decay_hold_idle_b(struct Actor *obj)
     }
 }
 
-/* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
- * (angle += angleSpeed, speed bent towards obj's facing), steps obj's animation 0x2054 through
- * frames 1-5, and at step 9 releases the child and goes on to step_end_action_23. */
+/* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point (angle +=
+ * swing.speed, speed bent towards obj's facing), steps obj's animation 0x2054 through frames 1-5, and at step
+ * 9 releases the child and goes on to step_end_action_23. */
 void hold_decay_orbit_step_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -2428,9 +2425,9 @@ void hold_decay_arc_land_a(struct Actor *obj)
     }
 }
 
-/* Landing part of the decay arc: each frame adds speed to dh and sets h = baseH + dh, until h reaches
-   the ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the
-   landing (hold_decay_finish_if_pose_visible_b). */
+/* Landing part of the decay arc: each frame adds speed to dh and sets h = baseZ + dh, until h reaches the
+ * ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the landing
+ * (hold_decay_finish_if_pose_visible_b). */
 void hold_decay_arc_land_b(struct Actor *obj)
 {
     s32 newH;
@@ -2448,8 +2445,8 @@ void hold_decay_arc_land_b(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation is done (POSE_ANIM_DONE), plays sprite action 0 with image SPRITE_LUIGI and
- * clears the state so the actor stops here. */
+/* Once the pose's animation is done, plays sprite action 0 with image SPRITE_LUIGI and clears the state so
+ * the actor stops here. */
 void hold_decay_finish_if_pose_visible_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -2459,8 +2456,8 @@ void hold_decay_finish_if_pose_visible_a(struct Actor *obj)
     }
 }
 
-/* Once the pose shows the landing (POSE_ANIM_DONE), plays sprite action 0 with image 0x2000 and
-   clears the state so the actor stops here. Second half of hold_decay_arc_land_b. */
+/* Once the pose shows the landing, plays sprite action 0 with image 0x2000 and clears the state so the actor
+ * stops here. Second half of hold_decay_arc_land_b. */
 void hold_decay_finish_if_pose_visible_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

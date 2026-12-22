@@ -40,9 +40,9 @@ void hero_a_step16_when_b_idle(struct Actor *body)
     }
 }
 
-/* State of a hero pair scene: advances hero A's motion; once it's done, plays sound 0xAF, puts A
- * in anim 0x2036 (when drawn) and spawns its linked child sprite 0x208A, drawn 3 above A
- * (sprite->unkE), 14 px further on X and 16 px higher. Then waits in hero_a_child_anim_then_done. */
+/* State of a hero pair scene: advances hero A's motion; once it's done, plays sound 0xAF, puts A in anim
+ * 0x2036 (when drawn) and spawns its linked child sprite 0x208A, drawn 3 above A (sprite->depth), 14 px
+ * further on X and 16 px higher. Then waits in hero_a_child_anim_then_done. */
 void hero_a_spawn_child(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
@@ -263,9 +263,9 @@ void hero_a_child_place_on_b(struct Actor *body)
     }
 }
 
-/* Moves hero A's child (jumping onto hero B) until its motion is done. Then the child stops its
-   action and is drawn one priority step in front of hero B (unk75), sound 0x104 plays, hero B plays
-   action 0 (sprite 0x2065) and restarts its progress over 30 frames, and hero_b_follow_tracked takes over. */
+/* Moves hero A's child (jumping onto hero B) until its motion is done. Then the child stops its action and is
+ * drawn one priority step in front of hero B (drawDepth), sound 0x104 plays, hero B plays action 0 (sprite
+ * 0x2065) and restarts its progress over 30 frames, and hero_b_follow_tracked takes over. */
 void hero_a_child_fade_b_step30(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -676,11 +676,10 @@ void hero_b_match_partner(struct Actor *body)
 }
 
 /*
- * Moves hero B on toward its motion target, carrying hero A's child along by the same
- * x step. Once B arrives (HERO_FLAG_MOTION_DONE): unlinks the partner, plays sound 0x63,
- * resets B's cc bits and scale, resolves B's contact with the partner and counts it,
- * spawns effect 0x7D at the partner when it still has hp left (or staysUp),
- * plays B's action 2 (0x2065) and goes on to hero_b_finish_child_anim9.
+ * Moves hero B on toward its motion target, carrying hero A's child along by the same x step. Once B arrives:
+ * unlinks the partner, plays sound 0x63, resets B's cc bits and scale, resolves B's contact with the partner
+ * and counts it, spawns effect 0x7D at the partner when it still has hp left (or staysUp), plays B's action 2
+ * (0x2065) and goes on to hero_b_finish_child_anim9.
  */
 void hero_b_partner_link_fx(struct Actor *body)
 {

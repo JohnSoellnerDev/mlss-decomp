@@ -2686,7 +2686,8 @@ void task_init_sprites(struct TaskNode *task)
         sys->palMask = 0;
     }
     slot = &gWorld->fader;
-    *slot = menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
+    *slot =
+        menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
     gWorld->tally = 0;
     gWorld->uploadState = 0x10;
 
@@ -2720,7 +2721,8 @@ void task_init_sprites(struct TaskNode *task)
         gWorld->frameHook = sys->irqCallback;
     }
     set_irq_callback(2, task_frame_update);
-    STORE_NEW(gWorld->tileWindow, init_sprite_object(heap_alloc2(0x28C, 0, gSpritePoolTag, 0)));
+    STORE_NEW(gWorld->tileWindow,
+              init_sprite_object(heap_alloc2(sizeof(struct TileWindow), 0, gSpritePoolTag, 0)));
     init_sprite_pools();
     clear_ewram_from_obj();
     task->fn = task_wait_poll_flag;

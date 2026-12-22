@@ -729,7 +729,8 @@ void anim_global_create(u32 prio)
 {
     if (gCurObj == NULL)
     {
-        gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), prio, gHeapTagAnimTask);
+        gCurObj = anim_task_create(heap_alloc2(sizeof(struct ScreenTimer), 0, gHeapTagAnimTask, 0), prio,
+                                   gHeapTagAnimTask);
         set_flag_2_2(&gCurObj->task);
     }
 }

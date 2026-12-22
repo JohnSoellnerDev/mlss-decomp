@@ -857,7 +857,8 @@ void update_setup_bg_layer(struct FieldScript *script, u16 screenOfs, u16 charOf
     REG_BUF_BG0HOFS = zero = 0;
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
-    gEffectTextHolder = init_text_obj(heap_alloc2(8, 0, gBgLayerTag, zero), 0x06000020 + charOfs, 0x4AE0, 6);
+    gEffectTextHolder = init_text_obj(heap_alloc2(sizeof(struct TextHolder), 0, gBgLayerTag, zero),
+                                      0x06000020 + charOfs, 0x4AE0, 6);
     MEM_FILL(0x01800180, (void *)(0x06000000 + screenOfs), 0x800);
     MEM_FILL(0, (void *)(0x06000000 + charOfs), 0x20);
     mapBuf = heap_alloc_raw(1, 0x800, gBgBufferTag);
@@ -1167,7 +1168,7 @@ void init_effect_pool(struct FieldScript *script, u16 timerTile, u8 timerPalette
 {
     gCurObj->tile = timerTile;
     gCurObj->palette = timerPalette;
-    gEffectSlotTable = init_slot_table(heap_alloc2(4, 0, gEffectPoolTag, 0));
+    gEffectSlotTable = init_slot_table(heap_alloc2(sizeof(struct SlotTable), 0, gEffectPoolTag, 0));
 }
 
 /* Ends what entry idx of the room is doing for its script (move, motion, animation) and starts script `pc` in its

@@ -218,11 +218,12 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
 
     gCurObj->tile = timerTile;
     gCurObj->palette = timerPalette;
-    text = init_text_obj(heap_alloc2(8, 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
+    text =
+        init_text_obj(heap_alloc2(sizeof(struct TextHolder), 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     owner->text = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
     owner->text->obj->flags.bits.keepMap = 0;
-    owner->slotTable = init_slot_table(heap_alloc2(4, 0, gOwnerAuxTag, 0));
+    owner->slotTable = init_slot_table(heap_alloc2(sizeof(struct SlotTable), 0, gOwnerAuxTag, 0));
     owner->state->ownSlots = keep_slots == 0;
     if (keep_slots == 0)
     {

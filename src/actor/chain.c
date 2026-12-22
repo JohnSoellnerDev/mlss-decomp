@@ -480,7 +480,7 @@ void obj_alloc_anim(struct Actor *obj)
 {
     s32 i;
 
-    gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimBuf, 0));
+    gBuildAnimRecord = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagAnimBuf, 0));
     gChainNodePosTable[0][0] = obj->baseX / 0x100;
     gChainNodePosTable[0][1] = obj->baseY / 0x100;
     for (i = 1; i <= 4; i++)

@@ -802,9 +802,9 @@ void hero_pair_place_both_finish_step(struct Actor *body)
 }
 
 /*
- * Spawns effect 0x2F7D at the owner, puts hero B (if active) and its child into action 4, sends
- * an active hero B to (0xA0, 0x73, 0x55) from the object the camera follows (gWorld->trackedObj)
- * with height 0x5C and motion offsets 0x433, and goes on to hero_pair_b_window_5f5c.
+ * Spawns effect 0x2F7D at the owner, puts hero B (if active) and its child into action 4, sends an active
+ * hero B to (0xA0, 0x73, 0x55) from the object the camera follows (gWorld->tracked) with height 0x5C and
+ * motion offsets 0x433, and goes on to hero_pair_b_window_5f5c.
  */
 void hero_b_fx_place_tracked(struct Actor *owner)
 {

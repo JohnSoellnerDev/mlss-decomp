@@ -197,9 +197,9 @@ void hold_decay_arc_land_c(struct Actor *obj)
     }
 }
 
-/* Landing part of the decay arc: each frame adds speed to dh and sets h = baseH + dh, until h reaches
-   the ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the
-   landing (hold_decay_finish_if_pose_visible_d). */
+/* Landing part of the decay arc: each frame adds speed to dh and sets h = baseZ + dh, until h reaches the
+ * ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the landing
+ * (hold_decay_finish_if_pose_visible_d). */
 void hold_decay_arc_land_d(struct Actor *obj)
 {
     s32 newH;
@@ -228,8 +228,8 @@ void hold_decay_finish_if_pose_visible_c(struct Actor *obj)
     }
 }
 
-/* Landing wait of a hold-decay jump (variant d): once the pose shows the landing (POSE_ANIM_DONE),
- * plays standing action 0 with image 0x2000 and clears the state so the actor stops here. */
+/* Landing wait of a hold-decay jump (variant d): once the pose shows the landing, plays standing action 0
+ * with image 0x2000 and clears the state so the actor stops here. */
 void hold_decay_finish_if_pose_visible_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -362,10 +362,9 @@ u32 dispatch_slot_random_jump_b(struct Actor *obj)
     return 1;
 }
 
-/* Rise of a hold-decay jump arc: each frame adds speed to dh (the height offset above baseH) and
- * sets h = baseH + dh. Once dh is 0 or below, the hero lands in hold_decay_arc_land_e; if it doesn't
- * park in a slot it starts the fall (action 6, Luigi's animation set SPRITE_LUIGI), holds the last frame
- * and sets phase 1. */
+/* Rise of a hold-decay jump arc: each frame adds speed to dh (the height offset above baseZ) and sets h =
+ * baseZ + dh. Once dh is 0 or below, the hero lands in hold_decay_arc_land_e; if it doesn't park in a slot it
+ * starts the fall (action 6, Luigi's animation set SPRITE_LUIGI), holds the last frame and sets phase 1. */
 void hold_decay_arc_rise_e(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -605,9 +604,9 @@ void charge_release_arc_rise_c(struct Actor *obj)
     }
 }
 
-/* Rising phase of a charge-release jump: each frame adds speed to the height offset dh
- * (h = baseH + dh). When dh reaches zero the actor lands: it parks in its slot if
- * try_park_in_slot allows, otherwise it plays the landing action and sets pose mode 1. */
+/* Rising phase of a charge-release jump: each frame adds speed to the height offset dh (h = baseZ + dh). When
+ * dh reaches zero the actor lands: it parks in its slot if try_park_in_slot allows, otherwise it plays the
+ * landing action and sets pose mode 1. */
 void charge_release_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -624,9 +623,9 @@ void charge_release_arc_rise_d(struct Actor *obj)
     }
 }
 
-/* Landing part of the charge-release arc: each frame adds speed to dh and sets h = baseH + dh, until h
-   reaches the ground. Then it plays landing action 8 (flag SPRITE_LUIGI) with pose mode 1 and waits for the
-   pose to show the landing (visible_action_204d). */
+/* Landing part of the charge-release arc: each frame adds speed to dh and sets h = baseZ + dh, until h
+ * reaches the ground. Then it plays landing action 8 (flag SPRITE_LUIGI) with pose mode 1 and waits for the
+ * pose to show the landing (visible_action_204d). */
 void charge_release_arc_land_c(struct Actor *obj)
 {
     s32 newH;
@@ -644,9 +643,9 @@ void charge_release_arc_land_c(struct Actor *obj)
     }
 }
 
-/* One step of a jump arc: adds the vertical speed to dh and draws the actor at baseH + dh.
- * Once the height reaches the ground, the actor lands: it stops the arc, plays landing
- * animation 0x2000 and holds its last frame, then hands over to visible_action_2000. */
+/* One step of a jump arc: adds the vertical speed to dh and draws the actor at baseZ + dh. Once the height
+ * reaches the ground, the actor lands: it stops the arc, plays landing animation 0x2000 and holds its last
+ * frame, then hands over to visible_action_2000. */
 void jump_arc_land(struct Actor *obj)
 {
     s32 height;
@@ -664,8 +663,7 @@ void jump_arc_land(struct Actor *obj)
     }
 }
 
-/* Waits for the landing pose to finish (POSE_ANIM_DONE), then starts action 0 of animation SPRITE_LUIGI
- * and clears the state. */
+/* Waits for the landing pose to finish, then starts action 0 of animation SPRITE_LUIGI and clears the state. */
 void visible_action_204d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)

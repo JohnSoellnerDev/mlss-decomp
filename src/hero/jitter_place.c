@@ -322,9 +322,9 @@ void hero_a_visible_place_on_target(struct Actor *body)
     }
 }
 
-/* Steps hero A's motion. When it passes the point wideHi / wideLo of the way (0x4000 = all of it),
-   hero A starts action 6; when the motion has finished, action 8 and effect 0x33 at its position,
-   and the state goes on with hero_a_sprite_active_anim8_to_2520. */
+/* Steps hero A's motion. When it passes the point ground / dhStep of the way (0x4000 = all of it), hero A
+ * starts action 6; when the motion has finished, action 8 and effect 0x33 at its position, and the state goes
+ * on with hero_a_sprite_active_anim8_to_2520. */
 void hero_a_wide_step_finish(struct Actor *body)
 {
     struct Actor *body_a;
@@ -1357,7 +1357,7 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
 }
 
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
-/* Most jitter hits hero A repeats (0: no limit), indexed by World.phaseByte bits 6-7. */
+/* Most jitter hits hero A repeats (0: no limit), indexed by gWorld's difficulty bits. */
 extern const u8 gPhaseTable[];
 extern s8 gJitterTable2[];
 extern s8 gJitterRange2[];
@@ -2232,11 +2232,10 @@ u32 hero_pair_start_store_pose(struct Actor *body)
 }
 
 /*
- * Ends a pair sequence: sets world byte0E to 6 and the top two bits of the world's modeByte from
- * two party flags (byte46 bit 3 -> bit 6, word48 bit 5 -> bit 7), draws B 0x10 layers below A,
- * walks A to 8/16 pixels right/down of its data target and B to 10/16 pixels left/up of its own,
- * plays their arrive poses (A: 0x2034, B: 0x2063), lets A finish through enter_finish_flag and
- * hands over to hero_b_wait_idle. ((mode & 6) == 2 or 4: a body that is shown.)
+ * Ends a pair sequence: sets brosMove to 6 and the top two bits of the world's mode from two party flags,
+ * draws B 0x10 layers below A, walks A to 8/16 pixels right/down of its data target and B to 10/16 pixels
+ * left/up of its own, plays their arrive poses (A: 0x2034, B: 0x2063), lets A finish through
+ * enter_finish_flag and hands over to hero_b_wait_idle.
  */
 void hero_pair_pose_setup_place_finish(struct Actor *body)
 {

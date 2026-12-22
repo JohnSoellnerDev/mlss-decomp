@@ -102,14 +102,14 @@ struct SlotBoard *obj_create_hud_counter(struct SlotBoard *board, struct MiniObj
     u16 *scalePtr;
     s32 scale;
 
-    board->dealer = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterA, 0), 2);
+    board->dealer = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagHudCounterA, 0), 2);
     list_insert(list, board->dealer);
     obj_create_sprite_10(board->dealer, 4, 0x5009, 0, 5, 2);
     obj_set_fields_18(board->dealer, 0xD000, 0, 0x4C00);
     scalePtr = &board->dealer->depth;
     scale = 0x100;
     *scalePtr = scale;
-    board->cheer = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagHudCounterB, 0), 3);
+    board->cheer = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagHudCounterB, 0), 3);
     list_insert(list, board->cheer);
     obj_create_sprite_10(board->cheer, 4, 0x5009, 0, 8, 3);
     obj_set_fields_18(board->cheer, 0xFA00, 0, 0x9000);
@@ -437,7 +437,8 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             col = board->timers[SLOT_COLUMNS][2];
             if (board->values[row][col] != 0)
             {
-                struct MiniObj *child = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpawnChild, 0), 0);
+                struct MiniObj *child =
+                    obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpawnChild, 0), 0);
 
                 list_insert(list, child);
                 obj_create_sprite_10(child, 4, 0x5009, 0, 0, 2);
@@ -1053,14 +1054,14 @@ struct SlotMarks *obj_init_sprite_pair(struct SlotMarks *marks, struct MiniObjLi
 
     obj_init_big(&marks->base, 0xA);
     marks->base.vtable = gClassEc78;
-    marks->row = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair0, 0), 0xB);
+    marks->row = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpritePair0, 0), 0xB);
     list_insert(list, marks->row);
     obj_create_sprite_10(marks->row, 4, 0x5009, 0, 0x11, 2);
     marks->row->pos.x = 0x6E00;
     sprite = marks->row->sprite;
     sprite->flags.bits.hold = 1;
 
-    marks->column = obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpritePair1, 0), 0xC);
+    marks->column = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpritePair1, 0), 0xC);
     list_insert(list, marks->column);
     obj_create_sprite_10(marks->column, 4, 0x5009, 0, 0x10, 2);
     marks->column->pos.z = 0x5C00;
@@ -1176,8 +1177,9 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     lookup_or_alloc_14b8(4, spriteId, -1, 1);
     find_or_alloc_obj_slots(4, spriteId, 0, 0, 0, &found, -1);
 
-    game->objs = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagSceneList, 0));
-    game->window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
+    game->objs = obj_init_empty(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagSceneList, 0));
+    game->window =
+        window_obj_setup(heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
     soundId = 0x93;
     game->window->soundId = soundId;
     // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
@@ -1206,7 +1208,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
 
-    task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
+    task = heap_alloc2(sizeof(struct MiniDrawTask), 0, gHeapTagHudTask, 0);
     task_insert(&task->task, 8, gHeapTagHudTask);
     task->task.vtable = gClassTask;
     task->scrollY = 0;
@@ -1218,7 +1220,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     // the two brothers
     {
         struct MiniObjList *list = game->objs;
-        struct SlotCursor *cursor = heap_alloc2(0x78, 0, gHeapTagHudSpriteA, 0);
+        struct SlotCursor *cursor = heap_alloc2(sizeof(struct SlotCursor), 0, gHeapTagHudSpriteA, 0);
         obj_init_big(&cursor->base, 0);
         cursor->base.vtable = gClassSpriteA;
         hud_sprite_setup(cursor, 0x1001);
@@ -1232,7 +1234,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     }
     {
         struct MiniObjList *list = game->objs;
-        struct SlotCursor *cursor = heap_alloc2(0x78, 0, gHeapTagHudSpriteB, 0);
+        struct SlotCursor *cursor = heap_alloc2(sizeof(struct SlotCursor), 0, gHeapTagHudSpriteB, 0);
         obj_init_big(&cursor->base, 1);
         cursor->base.vtable = gClassSpriteB;
         hud_sprite_setup(cursor, 0x1002);
@@ -1246,13 +1248,14 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     }
     {
         struct MiniObjList *list = game->objs;
-        struct SlotMarks *marks = obj_init_sprite_pair(heap_alloc2(0x74, 0, gHeapTagHudPair, 0), game->objs);
+        struct SlotMarks *marks =
+            obj_init_sprite_pair(heap_alloc2(sizeof(struct SlotMarks), 0, gHeapTagHudPair, 0), game->objs);
         game->marks = marks;
         list_insert(list, &marks->base);
     }
     {
         struct MiniObjList *list = game->objs;
-        struct SlotClock *clock = heap_alloc2(0x78, 0, gHeapTagHudCounters, 0);
+        struct SlotClock *clock = heap_alloc2(sizeof(struct SlotClock), 0, gHeapTagHudCounters, 0);
         obj_init_big(&clock->base, 0xD);
         clock->base.vtable = gClassCounter;
         obj_init_counters(clock);
@@ -1260,8 +1263,9 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
         game->clock = clock;
         list_insert(list, &clock->base);
     }
-    game->view = obj_clear(heap_alloc2(0x30, 0, gHeapTagHudCounterB, 0), 0xD);
-    game->board = obj_create_hud_counter(heap_alloc2(0x110, 0, gHeapTagHudCounterObj, 0), game->objs);
+    game->view = obj_clear(heap_alloc2(sizeof(struct Scroller), 0, gHeapTagHudCounterB, 0), 0xD);
+    game->board = obj_create_hud_counter(heap_alloc2(sizeof(struct SlotBoard), 0, gHeapTagHudCounterObj, 0),
+                                         game->objs);
     game->bestScore = 9;
     tween_groups_set_flag_bit(0x1EC, 0);
     write_var(0x1CDC, 0);

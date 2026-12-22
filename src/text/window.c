@@ -96,18 +96,20 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
             break;
         }
     }
-    block = heap_alloc2(0x1C, 0, gWindowCreateBlockTag, 1);
+    block = heap_alloc2(sizeof(struct Task), 0, gWindowCreateBlockTag, 1);
     task_insert(block, 8, gWindowCreateBlockTag);
     block->vtable = gWindowSubBlockClass;
     window->block = block;
     block->parent = &window->task;
     set_flag_2_2(block);
-    fader = menu_obj_init(heap_alloc2(0x5C, 0, gWindowCreateBlock2Tag, 0), 8, gWindowCreateBlock2Tag, 8);
+    fader = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gWindowCreateBlock2Tag, 0), 8,
+                          gWindowCreateBlock2Tag, 8);
     window->fader = fader;
     fader->task.parent = &window->task;
     set_flag_2_2(&fader->task);
-    map = map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
-                        window->mapLayout, window->scrollX, window->scrollY, window->fader);
+    map = map_obj_start(heap_alloc2(sizeof(struct FieldMap), 0, gWindowCreateSpriteTag, 0), 8,
+                        gWindowCreateSpriteTag, window->mapLayout, window->scrollX, window->scrollY,
+                        window->fader);
     window->map = map;
     map->task.parent = &window->task;
     init_obj_09a8(0x15C0, 0, 1, 0x80);
@@ -603,7 +605,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     gSys.keys[0].interval = 8;
     menu->languageOnly = mode;
     serial_link_enable();
-    child = heap_alloc2(0x1C, 0, gTagOtdr, 0);
+    child = heap_alloc2(sizeof(struct Task), 0, gTagOtdr, 0);
     task_insert(child, 8, gTagOtdr);
     child->vtable = gDescChild;
     menu->oamTask = child;
@@ -676,7 +678,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     gSys.bgPalDirty = 0xFFFF;
     menu->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
     text_printer_init(menu->printerCode, gDriverParams);
-    menu->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
+    menu->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagVoice, 1);
     menu->textBuf = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
     aligned = (((u32)menu->textBuf) + 0x1F) & (~0x1F);
     menu->itemTiles = (void *)aligned;
@@ -1484,7 +1486,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     {
         gSys.lang = 1;
     }
-    child = heap_alloc2(0x1C, 0, gTagBoxTask, 0);
+    child = heap_alloc2(sizeof(struct Task), 0, gTagBoxTask, 0);
     task_insert(child, 8, gTagBoxTask);
     child->vtable = gTaskDescrBox;
     screen->oamTask = child;
@@ -1530,7 +1532,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     gSys.bgPalDirty = 0xFFFF;
     screen->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
     text_printer_init(screen->printerCode, gDriverParams);
-    screen->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
+    screen->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagVoice, 1);
     screen->textBuf = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
     screen->pageTiles = (void *)((((u32)screen->textBuf) + 0x1F) & 0xFFFFFFE0);
     screen->pageMaps = heap_alloc(0x2800, 1, gTagBwsw, 1);
@@ -1843,7 +1845,7 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     gSys.bgPalDirty = 0xFFFF;
     screen->printerCode = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
     text_printer_init(screen->printerCode, gDriverParams);
-    screen->printer = heap_alloc2(0x14, 0, gTagVoice, 1);
+    screen->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagVoice, 1);
     screen->textBuf = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
     screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & 0xFFFFFFE0);
     screen->map = heap_alloc(0x2000, 1, gTagBwsw, 1);

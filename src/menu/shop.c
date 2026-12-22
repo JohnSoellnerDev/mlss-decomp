@@ -67,11 +67,11 @@ struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const u8 *tag,
     obj->keySettings->interval = 8;
     obj->buying = buying;
     obj->shop = shop;
-    subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
+    subTask = heap_alloc2(sizeof(struct Task), 0, gScreenTagTask, 1);
     task_insert(subTask, 8, gScreenTagTask);
     subTask->vtable = gSubCallbacks;
     obj->child = subTask;
-    menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
+    menuBlock = heap_alloc2(sizeof(struct PaletteFader), 0, gScreenTagMenu, 1);
     obj->fader = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);
     obj->spline = clear_anim_record(heap_alloc2(0x10, 0, gScreenTagAnim, 1));
     obj->child->parent = &obj->task;
@@ -372,7 +372,8 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->task.state = 5;
         break;
     case 5:
-        obj->script = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, gMenuOwnerTag);
+        obj->script =
+            owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gMenuOwnerTag, 0), 7, gMenuOwnerTag);
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->textHeap =

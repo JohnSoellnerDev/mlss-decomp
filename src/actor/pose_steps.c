@@ -896,7 +896,8 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->work.vars[2] = 0;
         set_slot_value(0xD8, -1);
-        gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gHeapTagAnimRecord, 0));
+        gBuildAnimRecord =
+            clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagAnimRecord, 0));
         gBuildAnimPoints[0][0] = obj->baseX / 0x100;
         gBuildAnimPoints[0][1] = obj->baseY / 0x100;
         for (i = 1; i <= 4; i++)

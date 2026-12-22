@@ -557,10 +557,10 @@ void start_parts_after_32(struct Actor *body)
     }
 }
 
-/* Flies the body left (0x2CC a frame) with effect 0xD1D every 6 frames. Once its sprite is past
- * the screen's left edge (x < -0x30) it jumps to 0x120 right of the focus object at y data->unkDC
- * and lets go of all its parts (off the update list, mode bit 6, partner and anim cleared). When
- * it is back at data->homeX it stops there, stops sound 0x11A and ends (state NULL). */
+/* Flies the body left (0x2CC a frame) with effect 0xD1D every 6 frames. Once its sprite is past the screen's
+ * left edge (x < -0x30) it jumps to 0x120 right of the focus object at y data->homeY and lets go of all its
+ * parts (off the update list, mode bit 6, partner and anim cleared). When it is back at data->homeX it stops
+ * there, stops sound 0x11A and ends (state NULL). */
 void drop_to_focus(struct Actor *body)
 {
     struct ActorPart *node;
@@ -703,10 +703,10 @@ void start_parts_after_16(struct Actor *body)
     }
 }
 
-/* The same as drop_to_focus, for the second sequence: flies the body left (0x2CC a frame) with
- * effect 0xD1D every 6 frames; once its sprite is past the screen's left edge (x < -0x30) it jumps
- * to 0x120 right of the focus object at y data->unkDC and lets go of all its parts. When it is
- * back at data->homeX it stops there, stops sound 0x11A and ends (state NULL). */
+/* The same as drop_to_focus, for the second sequence: flies the body left (0x2CC a frame) with effect 0xD1D
+ * every 6 frames; once its sprite is past the screen's left edge (x < -0x30) it jumps to 0x120 right of the
+ * focus object at y data->homeY and lets go of all its parts. When it is back at data->homeX it stops there,
+ * stops sound 0x11A and ends (state NULL). */
 void drop_to_focus_b(struct Actor *body)
 {
     struct ActorPart *node;
@@ -905,9 +905,9 @@ void trail_follow_partner(struct Actor *body)
     }
 }
 
-/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves the
- * model context's palette-owner mask (unk2A) in part and sets every owner bit, starts update_layer_tiles
- * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
+/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves
+ * who uses OBJ palette 15 and marks it as used by all, starts update_layer_tiles to put them back when the
+ * owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct Actor *body)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
@@ -980,9 +980,9 @@ void start_approach_anim2(struct Actor *body)
     body->state = approach_partner;
 }
 
-/* Runs the body's sub-state once a frame. When the body's state changes during that call, the new
-   state becomes the sub-state and this function stays as the state. When the sprite's unk21 runs
-   out, plays action 5 and hands control to the sub-state. */
+/* Runs the body's sub-state once a frame. When the body's state changes during that call, the new state
+ * becomes the sub-state and this function stays as the state. When the sprite's anim runs out, plays action 5
+ * and hands control to the sub-state. */
 void run_sub_state(struct Actor *body)
 {
     BodyFunc prevState = body->state;

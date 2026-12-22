@@ -235,7 +235,7 @@ struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, cons
     task_insert(view, 8, gTagSdrw);
     view->vtable = gClassDd28;
     obj->view = view;
-    obj->fader = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
+    obj->fader = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gTagFade, 0), 8, gTagFade, 1);
     obj->view->parent = &obj->task;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
@@ -1244,7 +1244,7 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     obj->cursor = 0;
     obj->unk24 = 0;
     obj->unk22 = 0;
-    child = heap_alloc2(0x20, 0, gScreenChildTag, 0);
+    child = heap_alloc2(sizeof(struct PalTestToggle), 0, gScreenChildTag, 0);
     task_insert(&child->task, 8, gScreenChildTaskTag);
     child->task.vtable = gScreenChildClass;
     child->on = 0;

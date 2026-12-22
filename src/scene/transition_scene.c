@@ -595,7 +595,7 @@ static inline void transition_score_create(struct ScoreDisplay **slot)
 /* creates the transition scene's child task (class gClassE430) into *slot */
 static inline void transition_task_create(struct Task **slot, struct Task *scene)
 {
-    struct Task *task = heap_alloc2(0x1C, 1, gHeapTagOtkd, 0);
+    struct Task *task = heap_alloc2(sizeof(struct Task), 1, gHeapTagOtkd, 0);
 
     ((void (*)(void *, u8, const void *))task_insert)(task, 8, gHeapTagOtkd);
     task->vtable = gClassE430;
@@ -606,7 +606,7 @@ static inline void transition_task_create(struct Task **slot, struct Task *scene
 /* creates the transition scene's class gClassE4c0 object into *slot */
 static inline void transition_phaz_create(struct TransStep **slot)
 {
-    struct TransStep *obj = heap_alloc2(8, 1, gHeapTagPhaz, 0);
+    struct TransStep *obj = heap_alloc2(sizeof(struct TransStep), 1, gHeapTagPhaz, 0);
 
     obj_reset_e920(obj);
     obj->klass = &gClassE4c0;
@@ -685,7 +685,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     }
     cam = &game->cam;
 
-    *cam = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
+    *cam = obj_init_ext_fields(heap_alloc2(sizeof(struct CamObj), 0, gHeapTagLigh, 0));
     gSys.oamSwap = 1;
     transition_score_create(&game->score);
     gHblankTablePtr = heap_alloc_raw(1, sizeof(struct HblankTable), gHeapTagHbwk);
@@ -1177,12 +1177,12 @@ struct TransObj *obj_spawn_by_kind(struct TransScene *scene, const struct TransS
     {
     case TRANS_KIND_HERO_A:
         heapTag = gHeapTagSpawnE8e0A;
-        obj = set_class_e8e0_ex(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
+        obj = set_class_e8e0_ex(heap_alloc2(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_HERO_B:
         heapTag = gHeapTagSpawnE8e0B;
-        obj = set_class_e8e0_ex(heap_alloc2(0x48, 1, heapTag, 0), spawn, 0);
+        obj = set_class_e8e0_ex(heap_alloc2(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_LIGHT_CHASER:
@@ -3005,7 +3005,7 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     {
         OBJ_CALL(prevStep, destroy, 3);
     }
-    scene->step = obj_init_e4a0(heap_alloc2(0x28, 1, gTransitionTagPhaz, 0));
+    scene->step = obj_init_e4a0(heap_alloc2(sizeof(struct TransIrisStep), 1, gTransitionTagPhaz, 0));
     return 1;
 }
 
@@ -3076,7 +3076,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         if (obj_anim_e620(scene->banner) == 2) /* banner gone */
         {
             OBJ_CALL(&step->base, destroy, 3);
-            next = heap_alloc2(8, 1, gTransitionTagPhaz, 0);
+            next = heap_alloc2(sizeof(struct TransStep), 1, gTransitionTagPhaz, 0);
             obj_reset_e920(next);
             next->klass = &gClassE480;
             scene->step = next;
@@ -3100,8 +3100,8 @@ s32 transition_spawn_child(struct TransStep *step, struct TransScene *scene)
         if (stepResult == 1)
         {
             OBJ_CALL(step, destroy, 3);
-            scene->step =
-                transition_children_obj_init_scan_pool(heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0), scene);
+            scene->step = transition_children_obj_init_scan_pool(
+                heap_alloc2(sizeof(struct TransLevelEndStep), 1, gTransitionTagPhaz, 0), scene);
         }
         else if (stepResult == 2)
         {
@@ -3264,7 +3264,7 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
             return 0;
         }
         trans_fade_step_call(step);
-        nextStep = heap_alloc2(8, 1, gTransitionTagPhaz, 0);
+        nextStep = heap_alloc2(sizeof(struct TransStep), 1, gTransitionTagPhaz, 0);
         obj_reset_e920(nextStep);
         nextStep->klass = &gClassE4c0;
         scene->step = nextStep;
@@ -3285,7 +3285,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         {
             scene->heroA->sprite->rotation = 0;
             scene->heroB->sprite->rotation = 0;
-            step->group = obj_create_group_e890(heap_alloc2(0x40, 1, gTransitionTagClea, 0));
+            step->group =
+                obj_create_group_e890(heap_alloc2(sizeof(struct FinalBanner), 1, gTransitionTagClea, 0));
             step->base.state = 3;
             break;
         }
@@ -4215,7 +4216,7 @@ struct TransObj *set_class_e8e0_ex(struct TransObj *obj, const struct TransSpawn
  * and frees what the end banner holds. */
 void transition_child_init(struct TransScene *scene)
 {
-    struct TransLevelEndStep *step = heap_alloc2(0x1C, 1, gTransitionTagPhaz, 0);
+    struct TransLevelEndStep *step = heap_alloc2(sizeof(struct TransLevelEndStep), 1, gTransitionTagPhaz, 0);
 
     scene->step = transition_children_obj_init_scan_pool(step, scene);
     obj_free_ptr_fields_d(scene->endBanner);

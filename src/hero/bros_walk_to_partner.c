@@ -546,8 +546,8 @@ void body_speed_z_step(struct Actor *body)
     body->state = step_motion_then_end;
 }
 
-/* Steps the body's motion. Once the motion is done (BODY_FLAG_MOTION_DONE in flags), the body
- * leaves its state (state 0) and clears unk74. */
+/* Steps the body's motion. Once the motion is done (done in flags), the body leaves its state (state 0) and
+ * clears drawGroup. */
 void step_motion_then_end(struct Actor *body)
 {
     step_motion(body);
@@ -847,9 +847,9 @@ void hero_b_advance_and_place(struct Actor *body)
     }
 }
 
-// State step for hero B: moves along its motion. Once the progress passes the point motionY / motionX (0x4000
-// = whole step) it switches to action 6, and when the motion ends it clears slot 0x2E, switches to action 0,
-// spawns effect 0x33 at its position and the next state places both heroes.
+// State step for hero B: moves along its motion. Once the progress passes the turn point of the move it
+// switches to action 6, and when the motion ends it clears slot 0x2E, switches to action 0, spawns effect
+// 0x33 at its position and the next state places both heroes.
 void hero_b_step_end_fx(struct Actor *body)
 {
     struct ActorPart *hero;

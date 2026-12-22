@@ -659,9 +659,9 @@ void hero_pair_place_finish_a_sprite(struct Actor *obj)
     }
 }
 
-/* Hero B's part of hero A's jump onto the partner (set by hero_a_place_jump_arc): sound 0x62,
-   effect 0x5DF at hero B, and an active hero B plays action 3 (images 0x2062) in sprite mode 1.
-   Clears its unk74/unk75, then waits in hero_b_active_place_action. */
+/* Hero B's part of hero A's jump onto the partner (set by hero_a_place_jump_arc): sound 0x62, effect 0x5DF at
+ * hero B, and an active hero B plays action 3 (images 0x2062) in sprite mode 1. Clears its
+ * drawGroup/drawDepth, then waits in hero_b_active_place_action. */
 void hero_b_fx_anim_reset(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1106,9 +1106,9 @@ void hero_a_link_partner_anim(struct Actor *owner)
     owner->state = hero_a_place_at_partner_rate;
 }
 
-/* State: if hero A is on the field, starts its move (speed 0x400) to its own target x/y at the
-   partner's height; restarts its progress at a rate of 0x4000 / 50 a frame with the done flag
-   (HERO_FLAG_MOTION_DONE) clear, sets its body part, and continues in hero_a_press_link_080bdbb0. */
+/* State: if hero A is on the field, starts its move (speed 0x400) to its own target x/y at the partner's
+ * height; restarts its progress at a rate of 0x4000 / 50 a frame with the done flag clear, sets its body
+ * part, and continues in hero_a_press_link_080bdbb0. */
 void hero_a_place_at_partner_rate(struct Actor *owner)
 {
     struct ActorPart *heroA;
@@ -2063,7 +2063,7 @@ void link_partner_and_hero_b(struct Actor *body)
     body_b->drawDepth = 0;
     if (ACTOR_ACTIVE(body_b))
     {
-        START_PATH(body_b, 8); /* HERO_FLAG_PROGRESS_DONE */
+        START_PATH(body_b, 8);
     }
     body->state = hero_b_follow_partner;
 }
@@ -2135,10 +2135,10 @@ void hero_b_follow_partner(struct Actor *body)
         body->state = hero_b_step_and_release;
 }
 
-/* Steps hero B's motion. Once its step and progress reach wideHi / wideLo (14-bit fixed point), the
-   partner link is released and hero B takes its pose; while still linked, the partner moves on as
-   soon as it is above hero B. A or B skips to the active place. When hero B's motion ends, hero A
-   gets its step rate and the pair goes on to the timer step. */
+/* Steps hero B's motion. Once its step and progress reach ground / dhStep (14-bit fixed point), the partner
+ * link is released and hero B takes its pose; while still linked, the partner moves on as soon as it is above
+ * hero B. A or B skips to the active place. When hero B's motion ends, hero A gets its step rate and the pair
+ * goes on to the timer step. */
 void hero_b_step_and_release(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -2389,9 +2389,9 @@ void hero_a_wait_visible_anim_33(struct Actor *body)
     }
 }
 
-/* Sets slot 0x38 to -1 through set_slot_value. While hero B is in an active mode, plays action 0xC
- * (animation 0x2062) with sprite mode 1. Then clears hero B's unk74/unk75 offsets and moves
- * this body on to hero_b_sprite_place_mirror. */
+/* Sets slot 0x38 to -1 through set_slot_value. While hero B is in an active mode, plays action 0xC (animation
+ * 0x2062) with sprite mode 1. Then clears hero B's drawGroup/drawDepth offsets and moves this body on to
+ * hero_b_sprite_place_mirror. */
 void hero_b_anim_c_then_clear(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;

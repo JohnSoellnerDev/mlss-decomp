@@ -140,7 +140,7 @@ void world_init(void)
     s32 i;
     struct BattleParams *hdr;
 
-    gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
+    gWorld = heap_alloc_raw(0, sizeof(struct World), gWorldTag);
     MEM_FILL(0, gWorld, 0x3A8);
     gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, sizeof(struct BattleWork), gEffectTag);

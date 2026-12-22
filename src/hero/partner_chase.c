@@ -83,10 +83,10 @@ u32 actor_init_linked(struct Actor *body)
     return 1;
 }
 
-// Picks a random partner among the world's six bodies: one in mode 4, not this body, and lower
-// than its candidateLimit (in px), each with the same chance (reservoir sampling). Heads to the
-// partner's target, or 100 px right of its own target when there is none, at the current rate,
-// which then grows by 0x4C up to 0x380. Starts action 0xA and waits 10 frames in partner_move_a.
+// Picks a random partner among the world's six bodies: one in mode 4, not this body, and lower than its
+// boxMaxZ (in px), each with the same chance (reservoir sampling). Heads to the partner's target, or 100 px
+// right of its own target when there is none, at the current rate, which then grows by 0x4C up to 0x380.
+// Starts action 0xA and waits 10 frames in partner_move_a.
 void pick_random_partner(struct Actor *body)
 {
     struct Actor *partner = NULL;
@@ -264,7 +264,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
     return -2;
 }
 
-/* Hook the body's eventA calls: links the body to its partner (partner_link_update with a and b), then spawns
+/* Contact handler of the body: links the body to its partner (partner_link_update with a and b), then spawns
  * effect 0x1CF9 at the body's position in pixels. Returns 0. */
 s32 partner_link_hook(struct Actor *body, struct Actor *partner, s32 kind)
 {
@@ -273,8 +273,7 @@ s32 partner_link_hook(struct Actor *body, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the hero's sprite animation has finished (HERO_SPRITE_ANIM_DONE), plays sprite action 8 and
- * moves on to visible_action_9. */
+/* Once the hero's sprite animation has finished, plays sprite action 8 and moves on to visible_action_9. */
 void visible_action_8(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -284,8 +283,8 @@ void visible_action_8(struct Actor *body)
     }
 }
 
-/* Hero state: when the sprite's current animation has finished (HERO_SPRITE_ANIM_DONE), starts action 9,
-   clears the sprite's mode bits, and moves the hero to noop_after_visible_action_9. */
+/* Hero state: when the sprite's current animation has finished, starts action 9, clears the sprite's mode
+ * bits, and moves the hero to noop_after_visible_action_9. */
 void visible_action_9(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -911,8 +910,8 @@ void child_launch(struct Actor *item)
 }
 
 // After the hero's wait (step) runs out: applies the item in use to its HP (with ITEM_AMOUNT_FULL, to SP as
-// well), puts its battle part back in its slot (keeping its home spot and partBits bit 7), plays
-// sound 0x2B and sends the hero back to its place in the line-up (land_at_target_height).
+// well), puts its battle part back in its slot (keeping its home spot and shown), plays sound 0x2B and sends
+// the hero back to its place in the line-up (land_at_target_height).
 void menu_cursor_follow(struct Actor *body)
 {
     s16 *points;
@@ -1123,10 +1122,9 @@ void pair_children_end(struct Actor *obj)
     }
 }
 
-/* Settles a child actor after its hold: steps its motion, and while the motion is inside its
- * window (step and phase against speedLo / speedHi) sets its pose to action 2. When the motion is
- * done, it lets go of the pose and the data body, returns the partner to its pose, and moves on
- * to state_partner_action8. */
+/* Settles a child actor after its hold: steps its motion, and at the mark of its arc sets its pose to action
+ * 2. When the motion is done, it lets go of the pose and the data body, returns the partner to its pose, and
+ * moves on to state_partner_action8. */
 void child_hold_settle(struct Actor *obj)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1166,10 +1164,9 @@ void child_hold_settle(struct Actor *obj)
     }
 }
 
-/* Starts the marker child of an actor: a body in the (flags76 & 6) == 2 mode first takes its hero
-   animation, ANIM_SET_HERO_B (ANIM_SET_HERO_A for hero A, 0x2F lower), in pose mode 1. Then the
-   marker child is spawned, plays 0x208D and gets showFlags mode 1; the actor moves on to
-   pair_partner_swap. */
+/* Starts the marker child of an actor: a body on the heroes' side first takes its hero animation,
+ * ANIM_SET_HERO_B (ANIM_SET_HERO_A for hero A, 0x2F lower), in pose mode 1. Then the marker child is spawned,
+ * plays 0x208D and gets showFlags mode 1; the actor moves on to pair_partner_swap. */
 void spawn_marker_child(struct Actor *obj)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;

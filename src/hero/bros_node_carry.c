@@ -850,7 +850,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         if (ACTOR_ACTIVE(bodyA))
         {
             HERO_SET_REST(bodyA);
-            /* face left unless the move goes right (spanA = start x, spanB = target x) */
+            /* face left unless the move goes right */
             bodyA->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyA);
             bodyA->sprite->flags.bits.mode = 0;
         }
@@ -996,9 +996,9 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
     }
 }
 
-/* Hero A's body state: advances hero B's progress; once B's progress has run out
-   (HERO_FLAG_PROGRESS_DONE), clears B's cc, resets its scale to 1.0, runs the contact action with the
-   partner, counts the link and hands the body to hero_b_sprite_step_18_70e8. */
+/* Hero A's body state: advances hero B's progress; once B's progress has run out, clears B's cc, resets its
+ * scale to 1.0, runs the contact action with the partner, counts the link and hands the body to
+ * hero_b_sprite_step_18_70e8. */
 void hero_b_active_link_to_partner(struct Actor *body)
 {
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;

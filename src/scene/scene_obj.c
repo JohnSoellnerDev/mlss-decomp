@@ -105,7 +105,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->keys = &gSys.keys[1];
 
     obj->gfx = heap_alloc2(sizeof(struct RoomGfx), 1, gHeapTagObjBuf1c, 1);
-    obj->backup = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
+    obj->backup = heap_alloc2(sizeof(struct RoomBackup), 1, gHeapTagObjBuf20, 1);
     STORE_NEW(obj->queue, heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1));
     obj->palettes = heap_alloc(0x400, 1, gHeapTagObjBuf24, 1);
 
@@ -472,7 +472,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         gSys.palMask = 0;
         if (obj->map != NULL)
             set_flag_2_2(&obj->map->task);
-        STORE_NEW(obj->fader, menu_obj_init(heap_alloc2(0x5C, 0, gHeapTagMenuObj, 0), 8, gHeapTagMenuObj, 8));
+        STORE_NEW(obj->fader, menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gHeapTagMenuObj, 0),
+                                            8, gHeapTagMenuObj, 8));
         set_flag_2_2(&obj->fader->task);
         obj->task.state = 3;
         break;
@@ -498,8 +499,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else
         {
-            obj->map = map_obj_start(heap_alloc2(0x59C, 0, gHeapTagMapObj, 0), 8, gHeapTagMapObj, obj->room,
-                                     0, 0, obj->fader);
+            obj->map = map_obj_start(heap_alloc2(sizeof(struct FieldMap), 0, gHeapTagMapObj, 0), 8,
+                                     gHeapTagMapObj, obj->room, 0, 0, obj->fader);
         }
         init_obj_09a8(0x15C0, 0, 1, 0xBE);
         obj->callbacksPending = 1;

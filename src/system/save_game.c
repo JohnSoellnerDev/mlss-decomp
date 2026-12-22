@@ -217,7 +217,7 @@ u8 save_data_verify(void)
     {
         return 0;
     }
-    gSaveImageBuf = heap_alloc(0x2000, 1, gSaveHeapTag, 1);
+    gSaveImageBuf = heap_alloc(sizeof(struct SaveFile), 1, gSaveHeapTag, 1);
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
@@ -1265,9 +1265,11 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, const u8 *tag, u
     obj->keys->delay = 10;
     obj->keys->interval = 8;
     drawTask = &obj->drawTask;
-    *drawTask = create_child_task(heap_alloc2(0x1C, 0, gOpenScreenTaskTag, 0), 8, gOpenScreenTaskTag);
+    *drawTask =
+        create_child_task(heap_alloc2(sizeof(struct Task), 0, gOpenScreenTaskTag, 0), 8, gOpenScreenTaskTag);
     faderSlot = &obj->fader;
-    fader = menu_obj_init(heap_alloc2(0x5C, 0, gOpenScreenObjTag, 1), 8, gOpenScreenObjTag, 8);
+    fader = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gOpenScreenObjTag, 1), 8,
+                          gOpenScreenObjTag, 8);
     *faderSlot = fader;
     (*drawTask)->parent = &obj->task;
     fader->task.parent = &obj->task;
@@ -1443,8 +1445,8 @@ void save_screen_task(struct SaveScreen *obj)
             obj->step = 1;
             break;
         }
-        STORE_NEW(obj->script,
-                  owner_create(heap_alloc2(0x2C, 0, gSaveScreenOwnerTag, 0), 7, gSaveScreenOwnerTag));
+        STORE_NEW(obj->script, owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gSaveScreenOwnerTag, 0),
+                                            7, gSaveScreenOwnerTag));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x20);
         obj->tileHeap =
@@ -2815,7 +2817,7 @@ void *menu_obj_open(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
     frame_update();
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
-    child = heap_alloc2(0x1C, 0, gMenuChildTaskTag, 1);
+    child = heap_alloc2(sizeof(struct Task), 0, gMenuChildTaskTag, 1);
     task_insert(child, 8, gMenuChildTaskTag);
     child->vtable = gSaveMenuChildClass;
     obj->drawTask = child;
@@ -2994,7 +2996,8 @@ void save_menu_step(struct SaveMenu *obj)
     {
         struct MenuScript *owner;
 
-        owner = owner_create(heap_alloc2(0x2C, 0, gSaveMenuOwnerTag, 0), 7, gSaveMenuOwnerTag);
+        owner = owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gSaveMenuOwnerTag, 0), 7,
+                             gSaveMenuOwnerTag);
         obj->script = owner;
         owner->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);

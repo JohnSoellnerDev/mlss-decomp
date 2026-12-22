@@ -299,9 +299,9 @@ void hero_a_sprite_active_target_or_next(struct Actor *body)
     }
 }
 
-/* State step for hero A: moves along its motion. Once the progress passes the turn point motionY / motionX
- * (0x4000 = whole step) it switches to action 6, and when the motion ends it clears slot 0x2E, switches to
- * action 8, spawns effect 0x33 at its position and the next state is hero_pair_pose_a_anim. */
+/* State step for hero A: moves along its motion. Once the progress passes the turn point of the move it
+ * switches to action 6, and when the motion ends it clears slot 0x2E, switches to action 8, spawns effect
+ * 0x33 at its position and the next state is hero_pair_pose_a_anim. */
 void hero_a_step_range_pose_fx(struct Actor *body)
 {
     struct ActorPart *heroA;
@@ -568,10 +568,10 @@ void hero_b_step_window_a568(struct Actor *body)
 }
 
 /*
- * State: hero A's sprite grows back to full size (scale 0x100) by 0x10 a frame while hero B rises
- * a pixel a frame; once A is full size, B is back at Z 0. Then, in body modes 2 and 4, A starts
- * moving (from rest, accelerating by 0x33) to the partner's target plus its offsets, sound 0x8C
- * plays (sound_play: set_slot_value queues the song) and the state goes on to hero_pair_follow_ae14.
+ * State: hero A's sprite grows back to full size (scale 0x100) by 0x10 a frame while hero B rises a pixel a
+ * frame; once A is full size, B is back at Z 0. Then, in body modes 2 and 4, A starts moving (from rest,
+ * accelerating by 0x33) to the partner's target plus its offsets, sound 0x8C plays and the state goes on to
+ * hero_pair_follow_ae14.
  */
 void hero_pair_z_step_place_partner(struct Actor *body)
 {

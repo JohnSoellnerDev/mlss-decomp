@@ -4388,7 +4388,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gLightShadeCtx == NULL)
     {
-        gLightShadeCtx = heap_alloc_raw(1, 0x60, gTagOb3l);
+        gLightShadeCtx = heap_alloc_raw(1, sizeof(struct LightCtx), gTagOb3l);
         MEM_FILL(0, gLightShadeCtx, 0x60);
         gLightShadeCtx->min = -0x10;
         gLightShadeCtx->max = 0x10;

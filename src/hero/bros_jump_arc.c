@@ -16,10 +16,10 @@
 #include "struct/sprite.h"
 #include "globals.h"
 
-// Rising half of hero A's jump while holding something (images 0x2000, button A): the rise above
-// baseH (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall
-// speed -0x7A by 10/256 of the gap per frame instead of setting it at once. Once the rise is back at
-// or below 0 it shows the falling action 6 in play mode 1 and goes on in fall_a.
+// Rising half of hero A's jump while holding something (images 0x2000, button A): the rise above baseZ (dh)
+// moves by the vertical speed each frame, and holding A eases the speed toward the fall speed -0x7A by 10/256
+// of the gap per frame instead of setting it at once. Once the rise is back at or below 0 it shows the
+// falling action 6 in play mode 1 and goes on in fall_a.
 void enter_fall_a(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -65,10 +65,10 @@ void fall_a(struct Actor *obj)
     }
 }
 
-// Rising half of hero B's jump while holding something (images SPRITE_LUIGI, button B): the rise above
-// baseH (dh) moves by the vertical speed each frame, and holding B eases the speed toward the fall
-// speed -0x7A by 10/256 of the gap per frame instead of setting it at once. Once the rise is back at
-// or below 0 it shows the falling action 6 in play mode 1 and goes on in fall_b.
+// Rising half of hero B's jump while holding something (images SPRITE_LUIGI, button B): the rise above baseZ
+// (dh) moves by the vertical speed each frame, and holding B eases the speed toward the fall speed -0x7A by
+// 10/256 of the gap per frame instead of setting it at once. Once the rise is back at or below 0 it shows the
+// falling action 6 in play mode 1 and goes on in fall_b.
 void enter_fall_b(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -281,8 +281,8 @@ void hold_orbit_arc_land_d(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation is done (POSE_ANIM_DONE), plays sprite action 0 with image SPRITE_LUIGI and
- * clears the state so the actor stops here. */
+/* Once the pose's animation is done, plays sprite action 0 with image SPRITE_LUIGI and clears the state so
+ * the actor stops here. */
 void hold_orbit_finish_if_pose_visible_e(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -395,9 +395,9 @@ void random_jump_arc_rise_a(struct Actor *obj)
     }
 }
 
-/* Rising part of a random jump: dh (height above baseH) changes by speed each frame. When it
- * reaches zero the actor switches to random_jump_arc_land_b, unless try_park_in_slot takes it.
- * Otherwise it plays the fall action and holds the pose's last frame. */
+/* Rising part of a random jump: dh (height above baseZ) changes by speed each frame. When it reaches zero the
+ * actor switches to random_jump_arc_land_b, unless try_park_in_slot takes it. Otherwise it plays the fall
+ * action and holds the pose's last frame. */
 void random_jump_arc_rise_b(struct Actor *obj)
 {
     obj->dh += obj->dhStep;

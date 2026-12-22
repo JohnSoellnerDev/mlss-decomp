@@ -281,9 +281,9 @@ void hero_random_walk(struct Actor *hero)
     }
 }
 
-// Ends a hero's pair move: frees its parts, plays action 3 and, for flags76 modes 2 and 4,
-// restarts its motion with a random duration (MOTION_RATE draws the random duration twice:
-// once for the zero check, once for the division). Then counts down the falling particles.
+// Ends a hero's pair move: frees its parts, plays action 3 and, in modes 2 and 4, restarts its motion with a
+// random duration (MOTION_RATE draws the random duration twice: once for the zero check, once for the
+// division). Then counts down the falling particles.
 void pair_finish_handle(struct Actor *obj)
 {
     obj_free_parts(obj);
@@ -370,8 +370,8 @@ void pair_repeat_countdown(struct Actor *obj)
     }
 }
 
-// When the actor is in pair mode 2 or 4 (flags76 & 6), starts a new motion lasting
-// FLEE.stumbleFrames plus 0-2 times FLEE.stumbleStep frames; then waits in pair_switch_wait.
+// When the actor is in pair mode 2 or 4, starts a new motion lasting FLEE.stumbleFrames plus 0-2 times
+// FLEE.stumbleStep frames; then waits in pair_switch_wait.
 void start_random_handle(struct Actor *obj)
 {
     if (ACTOR_ACTIVE(obj))
@@ -839,7 +839,7 @@ void follow_focus_wait(struct Actor *body)
 }
 
 /* For a body in follow mode (mode & 6 is 2 or 4), sets its handle to 0x4000 / (target - level), where target
- * is data->stache + 100 (0x4000 when they are equal), clears unk7E and flags bit 5, then moves the body on
+ * is data->stache + 100 (0x4000 when they are equal), clears progress and flags bit 5, then moves the body on
  * to follow_focus_end. */
 void set_follow_handle(struct Actor *body)
 {

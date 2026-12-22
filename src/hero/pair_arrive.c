@@ -1035,9 +1035,8 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
         body->state = hero_pair_settle;
 }
 
-/* Once hero B's sprite has flag 8 set, each active hero jumps back to its home position
-   (an arc 0x28 above it, duration 0x7CC) and starts action 4; sound 0x2B plays in between.
-   (song_play_at_volume would fit set_slot_value: it queues a song and sets player 0's volume.) */
+/* Once hero B's sprite has flag 8 set, each active hero jumps back to its home position (an arc 0x28 above
+ * it, duration 0x7CC) and starts action 4; sound 0x2B plays in between. */
 void hero_pair_settle(struct Actor *obj)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;

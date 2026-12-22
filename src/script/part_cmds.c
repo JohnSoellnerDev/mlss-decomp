@@ -410,7 +410,7 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
     text = script->texts[idx];
     script->bgText = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    script->slotTable = init_obj_slot_table(heap_alloc2(4, 0, gLayerEntryTag, 0));
+    script->slotTable = init_obj_slot_table(heap_alloc2(sizeof(struct SlotTable), 0, gLayerEntryTag, 0));
 }
 
 /* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount

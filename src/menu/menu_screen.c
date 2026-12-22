@@ -834,11 +834,11 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     slot_reset(0);
     frame_update();
     MEM_FILL(0, obj->sparks, 0xC0);
-    gStatusScrollObj = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
+    gStatusScrollObj = heap_alloc2(sizeof(struct CreditsBands), 0, gTagIwramPtr, 1);
     gStatusScrollObj->flags.on = 1;
     STORE_NEW(obj->textDriver, heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
     text_printer_init(obj->textDriver, gDriverParams);
-    STORE_NEW(obj->printer, heap_alloc2(0x14, 0, gTagSmall, 1));
+    STORE_NEW(obj->printer, heap_alloc2(sizeof(struct TextPrinter), 0, gTagSmall, 1));
     STORE_NEW(obj->textBuf, heap_alloc(0xF1F, 0, gTagGfx288, 1));
     obj->textTiles = (u8 *)(((u32)obj->textBuf + 0x1F) & ~0x1F);
 
@@ -907,10 +907,12 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     STORE_NEW(obj->drawTask,
               credits_draw_task_init(heap_alloc2(sizeof(struct Task), 0, gTagChild, 0), 8, gTagChild));
     obj->drawTask->parent = &obj->task;
-    STORE_NEW(obj->fader, menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8));
+    STORE_NEW(obj->fader,
+              menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gTagMenu, 0), 8, gTagMenu, 8));
     obj->fader->task.parent = &obj->task;
     set_flag_2_2(&obj->fader->task);
-    STORE_NEW(obj->map, init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, gTagMap, 0x207, 0, 0, obj->fader));
+    STORE_NEW(obj->map, init_map_obj(heap_alloc2(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
+                                     0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.gbPlayer)

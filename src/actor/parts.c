@@ -526,7 +526,7 @@ void obj_setup_point_buffer(struct Actor *obj)
 {
     s32 i;
 
-    gBuildAnimRecord = clear_anim_record(heap_alloc2(0x10, 0, gTagBtsl, 0));
+    gBuildAnimRecord = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gTagBtsl, 0));
     gPartsNodePosTable[0][0] = obj->baseX / 0x100;
     gPartsNodePosTable[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)

@@ -246,7 +246,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     }
     obj->textDriver = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagBbwf, 1);
     text_printer_init(obj->textDriver, gDriverParams);
-    obj->printer = heap_alloc2(0x14, 0, gTagBbwi, 1);
+    obj->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagBbwi, 1);
     obj->canvasBuf = heap_alloc(0x201F, 1, gTagBbww, 1);
     obj->canvas = (void *)(((u32)obj->canvasBuf + 0x1F) & 0xFFFFFFE0);
     /* This call passes the margins and the spacing as full words. */
@@ -1020,8 +1020,8 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     gResetInfo.lang = gSaveImageBuf->opts.lang;
     gResetInfo.gbPlayer = gSys.gbPlayer;
     gMapScrollBuf = (u8 *)heap_alloc2(0x154, 0, gMapScrollTag, 1);
-    STORE_NEW(obj->record, set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
-                                          gResetInfo.score, gResetInfo.phase));
+    STORE_NEW(obj->record, set_obj_digits(heap_alloc2(sizeof(struct TitleRecord), 0, gDigitsObjTag, 0), 8,
+                                          gDigitsObjTag, gResetInfo.score, gResetInfo.phase));
     obj->record->task.parent = &obj->task;
     obj->cursor = (mode != 0) ? (mode - 1) : 0;
     obj->iconAnim = 0;

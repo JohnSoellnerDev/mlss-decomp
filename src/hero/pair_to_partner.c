@@ -703,10 +703,9 @@ void pair_end_place_both_b(struct Actor *body)
     }
 }
 
-/* Pair-move state: counts the button presses made in alternation (A, then B, then A...:
-   pressMask flips between A_BUTTON and B_BUTTON) while hero A's animation plays. When the
-   animation ends, hero A, if on the field, gets a new rate (0x4000 / 0x50) and its progress
-   reset, and hero_pair_attach_2dac takes over. */
+/* Pair-move state: counts the button presses made in alternation (A, then B, then A...: mash.button flips
+ * between A_BUTTON and B_BUTTON) while hero A's animation plays. When the animation ends, hero A, if on the
+ * field, gets a new rate (0x4000 / 0x50) and its progress reset, and hero_pair_attach_2dac takes over. */
 void hero_a_key_toggle_step(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -768,7 +767,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             obj_free_parts(body_b);
             display_flush();
             body_set_pose(2, body_a, 0x28, -0x18);
-            /* roll the drop: weight0 is the common item, weight1 the rare one */
+            /* roll the drop: dropWeight0 is the common item, dropWeight1 the rare one */
             if (drops->dropWeight0 <= (u32)rand_below(weight_total, mt19937_next()))
                 item_id = drops->dropItem1;
             else
@@ -972,8 +971,8 @@ void body_set_target_offset(struct Actor *body)
     body->state = body_step_reset_pose;
 }
 
-/* Steps the body's motion each frame. Once its motion has reached the target (HERO_FLAG_MOTION_DONE),
- * releases the sprite from the active list and moves on to hero_pair_end_when_idle. */
+/* Steps the body's motion each frame. Once its motion has reached the target, releases the sprite from the
+ * active list and moves on to hero_pair_end_when_idle. */
 void body_step_reset_pose(struct Actor *body)
 {
     step_motion(body);

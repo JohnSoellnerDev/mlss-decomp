@@ -197,10 +197,10 @@ void end_action_if_done(struct Actor *obj)
         actor_end_action(obj);
 }
 
-// Starts the first orbit move: spawns the orbiting child at obj's base point (in whole pixels),
-// in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -12, 4), aiming at obj's base
-// X and its own base height, with animation gAnim284 and on_arrive as its callback. Then resets
-// the timer, clears slot value 0x7C and runs the first wind-up frame (orbit_slots_orbit_step_a).
+// Starts the first orbit move: spawns the orbiting child at obj's base point (in whole pixels), in action
+// mode 3 with its box bytes (boxMinX-boxMaxY: -10, 8, -10, 10, -12, 4), aiming at obj's base X and its own
+// base height, with animation gAnim284 and on_arrive as its callback. Then resets the timer, clears slot
+// value 0x7C and runs the first wind-up frame (orbit_slots_orbit_step_a).
 void orbit_slots_spawn_orbit_child(struct Actor *obj)
 {
     struct Actor *child;
@@ -688,11 +688,11 @@ void finish_orbit_b(struct Actor *obj)
     }
 }
 
-// Rising half of hero A's jump (button A; enter_jump_arc_fall_b is hero B's with B): the rise above
-// baseH (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall
-// speed -0x7A by 10/256 of the gap per frame (a higher jump); without it the speed is -0x7A at once.
-// Once back down at baseH it takes the falling action 6 (images 0x2000) in play mode 1, sets flag
-// phase 1 and falls the rest of the way in jump_arc_fall_a.
+// Rising half of hero A's jump (button A; enter_jump_arc_fall_b is hero B's with B): the rise above baseZ
+// (dh) moves by the vertical speed each frame, and holding A eases the speed toward the fall speed -0x7A by
+// 10/256 of the gap per frame (a higher jump); without it the speed is -0x7A at once. Once back down at baseZ
+// it takes the falling action 6 (images 0x2000) in play mode 1, sets flag phase 1 and falls the rest of the
+// way in jump_arc_fall_a.
 void enter_jump_arc_fall_a(struct Actor *obj)
 {
     u16 *rise;
@@ -718,11 +718,10 @@ void enter_jump_arc_fall_a(struct Actor *obj)
     obj->state = jump_arc_fall_a;
 }
 
-// Falling half of hero A's jump (images 0x2000, button A; jump_arc_fall_b is hero B's with B):
-// the rise above baseH (dh) moves by the vertical speed each frame. Holding A eases the speed
-// toward the fall speed -0x7A by 10/256 of the gap per frame, a floatier fall; without it the
-// speed is -0x7A at once. On reaching the ground it lands there with action 8 in play mode 1 and
-// waits in jump_orbit_finish_if_pose_visible_e.
+// Falling half of hero A's jump (images 0x2000, button A; jump_arc_fall_b is hero B's with B): the rise above
+// baseZ (dh) moves by the vertical speed each frame. Holding A eases the speed toward the fall speed -0x7A by
+// 10/256 of the gap per frame, a floatier fall; without it the speed is -0x7A at once. On reaching the ground
+// it lands there with action 8 in play mode 1 and waits in jump_orbit_finish_if_pose_visible_e.
 void jump_arc_fall_a(struct Actor *obj)
 {
     u16 *rise;
@@ -749,11 +748,11 @@ void jump_arc_fall_a(struct Actor *obj)
     obj->state = jump_orbit_finish_if_pose_visible_e;
 }
 
-// Rising half of hero B's jump (button B; enter_jump_arc_fall_a is hero A's with A): the rise above
-// baseH (dh) moves by the vertical speed each frame, and holding B eases the speed toward the fall
-// speed -0x7A by 10/256 of the gap per frame (a higher jump); without it the speed is -0x7A at once.
-// Once back down at baseH it takes the falling action 6 (images SPRITE_LUIGI) in play mode 1, sets flag
-// phase 1 and falls the rest of the way in jump_arc_fall_b.
+// Rising half of hero B's jump (button B; enter_jump_arc_fall_a is hero A's with A): the rise above baseZ
+// (dh) moves by the vertical speed each frame, and holding B eases the speed toward the fall speed -0x7A by
+// 10/256 of the gap per frame (a higher jump); without it the speed is -0x7A at once. Once back down at baseZ
+// it takes the falling action 6 (images SPRITE_LUIGI) in play mode 1, sets flag phase 1 and falls the rest of
+// the way in jump_arc_fall_b.
 void enter_jump_arc_fall_b(struct Actor *obj)
 {
     u16 *rise;
@@ -779,11 +778,10 @@ void enter_jump_arc_fall_b(struct Actor *obj)
     obj->state = jump_arc_fall_b;
 }
 
-// Falling half of hero B's jump (images SPRITE_LUIGI, button B; jump_arc_fall_a is hero A's with A):
-// the rise above baseH (dh) moves by the vertical speed each frame. Holding B eases the speed
-// toward the fall speed -0x7A by 10/256 of the gap per frame, a floatier fall; without it the
-// speed is -0x7A at once. On reaching the ground it lands there with action 8 in play mode 1 and
-// waits in finish_fall.
+// Falling half of hero B's jump (images SPRITE_LUIGI, button B; jump_arc_fall_a is hero A's with A): the rise
+// above baseZ (dh) moves by the vertical speed each frame. Holding B eases the speed toward the fall speed
+// -0x7A by 10/256 of the gap per frame, a floatier fall; without it the speed is -0x7A at once. On reaching
+// the ground it lands there with action 8 in play mode 1 and waits in finish_fall.
 void jump_arc_fall_b(struct Actor *obj)
 {
     u16 *rise;
@@ -935,10 +933,9 @@ void jump_orbit_arc_rise_a(struct Actor *obj)
     }
 }
 
-/* Rise of a jump arc: each frame adds speed to dh (the height offset above baseH) and sets
- * h = baseH + dh. While dh is above 0 the arc keeps rising. Otherwise it goes on to
- * jump_orbit_arc_land_b, and if the hero can't park in a slot it starts action 6 with pose mode 1
- * and phase 1. */
+/* Rise of a jump arc: each frame adds speed to dh (the height offset above baseZ) and sets
+ * h = baseZ + dh. While dh is above 0 the arc keeps rising. Otherwise it goes on to jump_orbit_arc_land_b,
+ * and if the hero can't park in a slot it starts action 6 with pose mode 1 and phase 1. */
 void jump_orbit_arc_rise_b(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -954,9 +951,9 @@ void jump_orbit_arc_rise_b(struct Actor *obj)
     }
 }
 
-/* Landing part of a jump arc: each frame adds speed to dh and sets h = baseH + dh, until h reaches the
-   ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the landing
-   (jump_orbit_finish_if_pose_visible_a). */
+/* Landing part of a jump arc: each frame adds speed to dh and sets h = baseZ + dh, until h reaches the
+ * ground. Then it plays landing action 8 with pose mode 1 and waits for the pose to show the landing
+ * (jump_orbit_finish_if_pose_visible_a). */
 void jump_orbit_arc_land_a(struct Actor *obj)
 {
     s32 newH;
@@ -1015,10 +1012,10 @@ void jump_orbit_finish_if_pose_visible_b(struct Actor *obj)
     }
 }
 
-// Starts the jump orbit move: spawns the orbiting child at obj's base point (in whole pixels),
-// in action mode 3 with its box bytes (unk44-unk49: -10, 8, -10, 10, -3, 3), phase 2, aiming at
-// obj's base X and its own base height, with animation gAnim284 and on_arrive as its callback.
-// Then resets the step, clears slot value 0x7C and runs the first wind-up frame (jump_orbit_step_a).
+// Starts the jump orbit move: spawns the orbiting child at obj's base point (in whole pixels), in action mode
+// 3 with its box bytes (boxMinX-boxMaxY: -10, 8, -10, 10, -3, 3), phase 2, aiming at obj's base X and its own
+// base height, with animation gAnim284 and on_arrive as its callback. Then resets the step, clears slot value
+// 0x7C and runs the first wind-up frame (jump_orbit_step_a).
 void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -1506,8 +1503,7 @@ s32 jump_orbit_dispatch_slot_pause_jump(struct Actor *obj)
     return 1;
 }
 
-/* Spawns the orbit child for the actor's slot: slot -1 is the lead member (spawn_orbit_child_a), any other
- * slot the second one (spawn_orbit_child_b). */
+/* Spawns the orbit child for the actor's slot: slot -1 is the lead member, any other slot the second one. */
 void jump_orbit_dispatch_slot_spawn(struct Actor *obj)
 {
     if (obj->part->id == PART_ID_MARIO)
@@ -1700,11 +1696,10 @@ void jump_orbit_finish_if_pose_visible_d(struct Actor *obj)
     }
 }
 
-/* Starts the orbit move: spawns the orbiting child at obj's base point (in whole pixels) in action
- * mode 3 with a collision box of x -10..8, y -10..10, h -3..3, aimed at obj's base X and its own base
- * height, with animation gAnim284 and on_arrive as its callback. Then resets the step, plays song
- * 0x7C at the current volume (song_play_with_volume, still named set_slot_value) and runs the first
- * wind-up frame (orbit_step_e). */
+/* Starts the orbit move: spawns the orbiting child at obj's base point (in whole pixels) in action mode 3
+ * with a collision box of x -10..8, y -10..10, h -3..3, aimed at obj's base X and its own base height, with
+ * animation gAnim284 and on_arrive as its callback. Then resets the step, plays song 0x7C at the current
+ * volume and runs the first wind-up frame (orbit_step_e). */
 void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
 {
     struct Actor *child;
@@ -1879,9 +1874,9 @@ void hold_wait_a(struct Actor *obj)
     obj->timer++;
 }
 
-/* One frame of orbit a: swings the child around a circle of radius 22 above obj's base point
- * (angle += childSpeed, the speed bent towards obj's facing), steps obj's animation 0x2025
- * through frames 1-5, and at step 7 releases the child and goes on to orbit_end_wait_a. */
+/* One frame of orbit a: swings the child around a circle of radius 22 above obj's base point (angle +=
+ * swing.speed, the speed bent towards obj's facing), steps obj's animation 0x2025 through frames 1-5, and at
+ * step 7 releases the child and goes on to orbit_end_wait_a. */
 void hold_orbit_circle_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -2123,11 +2118,10 @@ void hold_wait_b(struct Actor *obj)
     obj->timer++;
 }
 
-/* One frame of the held child's spin: the child circles in the x/height plane around
-   (baseX, baseH + 0x1A00), speeding up each frame in the direction the pose faces (pose->turn
-   bit 6), while the holder's action-2 animation steps through frames 1-5 on steps 3 and 5-8.
-   On step 9 the spin ends: the child switches to mode 3, the holder to action 3, and
-   orbit_end_wait_b takes over. Any of action bits 3-5 cancels it (end_action). */
+/* One frame of the held child's spin: the child circles in the x/height plane around (baseX, baseZ + 0x1A00),
+ * speeding up each frame in the direction the pose faces, while the holder's action-2 animation steps through
+ * frames 1-5 on steps 3 and 5-8. On step 9 the spin ends: the child switches to mode 3, the holder to action
+ * 3, and orbit_end_wait_b takes over. Any of action bits 3-5 cancels it (end_action). */
 void hold_orbit_circle_b(struct Actor *obj)
 {
     struct Actor *child;
@@ -2142,7 +2136,7 @@ void hold_orbit_circle_b(struct Actor *obj)
     child = obj->child;
     child->mode.bits.side = SIDE_HERO;
     child->work.swing.angle += child->work.swing.spin;
-    // childAngle / 360 is the angle in 256ths of a turn.
+    // swing.angle / 360 is the angle in 256ths of a turn.
     child->posX = obj->baseX + 24 * (gCosineTable[angle = DIV(child->work.swing.angle, 0x168) & 0xFF] / 64);
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + 24 * (gSineTable[angle] / 64);
@@ -2393,9 +2387,9 @@ void hold_orbit_arc_rise_a(struct Actor *obj)
     }
 }
 
-/* Rising phase of a hold-orbit jump: each frame adds speed to the height offset dh
- * (height = baseH + dh). When dh reaches zero the actor lands: it parks in its slot if
- * try_park_in_slot allows, otherwise it plays the landing action and switches the pose to mode 1. */
+/* Rising phase of a hold-orbit jump: each frame adds speed to the height offset dh (height = baseZ + dh).
+ * When dh reaches zero the actor lands: it parks in its slot if try_park_in_slot allows, otherwise it plays
+ * the landing action and switches the pose to mode 1. */
 void hold_orbit_arc_rise_b(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
@@ -2412,9 +2406,9 @@ void hold_orbit_arc_rise_b(struct Actor *obj)
     }
 }
 
-/* Falling step of an orbit arc: adds speed to the vertical speed dh and moves the actor to baseH + dh. On
- * reaching the ground it stops the arc phase, snaps to the ground height, plays action 8 (sprite SPRITE_LUIGI)
- * and waits in hold_orbit_finish_if_pose_visible_a. */
+/* Falling step of an orbit arc: adds speed to the vertical speed dh and moves the actor to baseZ + dh. On
+ * reaching the ground it stops the arc phase, snaps to the ground height, plays action 8 (sprite
+ * SPRITE_LUIGI) and waits in hold_orbit_finish_if_pose_visible_a. */
 void hold_orbit_arc_land_a(struct Actor *obj)
 {
     s32 height;

@@ -65,7 +65,8 @@ void build_scene_children(struct Room *obj, u32 def)
         switch (kind)
         {
         case 0:
-            entry = obj_init_defaults(heap_alloc2(0x38C, 1, gHeapTagItemKind0, 1), def, index);
+            entry =
+                obj_init_defaults(heap_alloc2(sizeof(struct FieldObj), 1, gHeapTagItemKind0, 1), def, index);
             if (obj->underwater)
                 obj_set_motion_params(entry, 0x100, 0x100, 0xD2, 0xD);
             else

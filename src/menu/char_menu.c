@@ -259,7 +259,7 @@ struct PauseMenu *window_obj_init(struct PauseMenu *obj, u32 prio, const u8 *tag
     obj->keySettings->interval = 8;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    child = heap_alloc2(0x1C, 0, gMenuChildTag, 1);
+    child = heap_alloc2(sizeof(struct Task), 0, gMenuChildTag, 1);
     task_insert(child, 8, gMenuChildTag);
     child->vtable = gWindowChildClass;
     obj->child = child;
@@ -634,7 +634,8 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     case 5:
     {
-        struct MenuScript *script = owner_create(heap_alloc2(0x2C, 0, gTagTmev, 0), 7, gTagTmev);
+        struct MenuScript *script =
+            owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gTagTmev, 0), 7, gTagTmev);
 
         obj->script = script;
         script->task.parent = &obj->task;
@@ -650,7 +651,8 @@ void window_obj_step(struct PauseMenu *obj)
         break;
     }
     case 6:
-        obj->mapPicture = obj_init_task_and_buffers(heap_alloc2(0x80, 0, gTagTmap, 1), 8, gTagTmap, 0x200, 7);
+        obj->mapPicture = obj_init_task_and_buffers(heap_alloc2(sizeof(struct MapPicture), 0, gTagTmap, 1), 8,
+                                                    gTagTmap, 0x200, 7);
         obj->task.state = 7;
         break;
     case 7:

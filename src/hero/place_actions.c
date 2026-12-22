@@ -26,10 +26,9 @@
 #include "hero/timed_press.h"
 #include "actor/actor_inline.h"
 
-/* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound
-   0x2B and, if A is active, sends it to B's position plus B's offset (A's height offset
-   unk47 taken off) and starts its action 5 (SPRITE_MARIO, or SPRITE_LUIGI if A has a pose). Next state:
-   hero_a_join_b. */
+/* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound 0x2B and, if A is
+ * active, sends it to B's position plus B's offset (A's height offset boxMaxZ taken off) and starts its
+ * action 5 (SPRITE_MARIO, or SPRITE_LUIGI if A has a pose). Next state: hero_a_join_b. */
 void hero_a_place_at_b(struct Actor *body)
 {
     struct Actor *hero_a;
@@ -751,9 +750,9 @@ void hero_a_place_at_target(struct Actor *body)
     }
 }
 
-/* Hero A's jump step: once A lands (step_motion_checked sets the motion-done flag), plays
-   sound 0x53 and, while A is active, sends it back to its home position (data->target),
-   makes it stand (mirrored unless spanA < spanB) and hands it to enter_finish_rebuild. */
+/* Hero A's jump step: once A lands (step_motion_checked sets the motion-done flag), plays sound 0x53 and,
+ * while A is active, sends it back to its home position (data->target), makes it stand (mirrored when its
+ * path goes left) and hands it to enter_finish_rebuild. */
 void hero_a_pair_finish(struct Actor *obj)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
@@ -839,9 +838,9 @@ void hero_a_anim_by_pose(struct Actor *body)
     body->state = hero_a_go_to_b_target;
 }
 
-/* Hero B's state: advances its state-stack progress. Once its motion has reached the target
- * (HERO_FLAG_MOTION_DONE), a body that is active on the field plays action 0x205E and holds
- * the last frame; then the body hands over to hero_b_anim_on_sprite. */
+/* Hero B's state: advances its state-stack progress. Once its motion has reached the target, a body that is
+ * active on the field plays action 0x205E and holds the last frame; then the body hands over to
+ * hero_b_anim_on_sprite. */
 void hero_b_advance_anim(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];

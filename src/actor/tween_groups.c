@@ -610,7 +610,7 @@ struct Banner *create_obj_group_5005(struct Banner *banner)
         i = n;
         parts = banner->parts;
         part = &(*&parts)[i];
-        obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5005Tag, 0), 0);
+        obj = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gTweenGroup5005Tag, 0), 0);
         *part = obj;
         obj->sprite = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         obj_load_record(obj->sprite, 0, -1, NULL, zero);
@@ -688,7 +688,7 @@ struct MissMarks *create_obj_group_5001(struct MissMarks *marks)
         {
             children = marks->marks[0];
             STORE_NEW(children[row * 3 + col],
-                      obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5001Tag, 0), 0));
+                      obj = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gTweenGroup5001Tag, 0), 0));
             obj->sprite = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
             obj_load_record(obj->sprite, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->sprite);
@@ -736,7 +736,8 @@ struct NumberLabel *create_obj_group_500b(struct NumberLabel *number)
     children = number->parts;
     for (i = 0; i <= 3; i++)
     {
-        STORE_NEW(children[i], child = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup500bTag, 0), 0));
+        STORE_NEW(children[i],
+                  child = obj_init_big(heap_alloc2(sizeof(struct MiniObj), 0, gTweenGroup500bTag, 0), 0));
         child->sprite = create_obj_de4(4, 0x500B, 0, -1, -1, -1, -1);
         obj_load_record(child->sprite, 0, -1, NULL, 0);
         sprite_update_cd0(child->sprite);
@@ -1558,7 +1559,7 @@ void clear_gate_flags(void)
     gGateFlags = 0;
 }
 
-/* Counts the objects in a list whose kind  equals the given kind. */
+/* Counts the objects in a list whose kind equals the given kind. */
 s32 obj_list_count_value(struct MiniObjList *list, u32 kind)
 {
     struct MiniObj *node = list->head;

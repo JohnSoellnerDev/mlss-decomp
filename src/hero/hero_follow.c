@@ -344,10 +344,9 @@ u32 obj_follow_step(struct Room *obj)
 }
 
 /*
- * Points obj's lead part (partA) in direction dir (0-255, 8 sectors) and sets its move
- * offsets: the sector's unit vector from gDirVectors times its speed (8.8 fixed point),
- * halved per step of the slow-down level in bits 2-3 of flags353, rounded away from 0
- * to a whole multiple of 0x40.
+ * Points obj's lead part (subA) in direction dir (0-255, 8 sectors) and sets its move offsets: the sector's
+ * unit vector from gDirVectors times its speed (8.8 fixed point), halved per step of the slow-down level in
+ * bits 2-3 of subA, rounded away from 0 to a whole multiple of 0x40.
  */
 void set_dir_and_offsets(struct Room *obj, u8 dir)
 {
@@ -383,10 +382,9 @@ void set_dir_and_offsets(struct Room *obj, u8 dir)
     obj->subA->speedY = dy;
 }
 
-/* Steers obj's lead part (partA) from the held keys: a d-pad direction sets its move offsets.
- * With no direction held, a lead in rate 4 slides on with its saved offsets (unk362/unk364),
- * which shrink by 8 towards 0 each frame along with its speed (copied to partB); otherwise
- * it stops. */
+/* Steers obj's lead part (subA) from the held keys: a d-pad direction sets its move offsets. With no
+ * direction held, a lead in rate 4 slides on with its saved offsets (prevSpeedX/prevSpeedY), which shrink by
+ * 8 towards 0 each frame along with its speed (copied to subB); otherwise it stops. */
 void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
 {
     struct FieldObj *lead;
@@ -459,10 +457,10 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
     obj->subA->speedY = 0;
 }
 
-/* Turns the pair's moving part to face its anchor point: if the part can move (flags2B5 low bits
-   clear) and the pair's flags allow it, its anchor index is advanced by its speed, and its offset
-   and facing (8 directions, dir2) are set from the anchor's position on the path. Otherwise the
-   pair's facing is updated instead. */
+/* Turns the pair's moving part to face its anchor point: if the part can move (moveMode low bits clear) and
+ * the pair's flags allow it, its anchor index is advanced by its speed, and its offset and facing (8
+ * directions, heading) are set from the anchor's position on the path. Otherwise the pair's facing is updated
+ * instead. */
 void anchor_frame_update(struct Room *obj)
 {
     struct FieldObj *moving;
@@ -507,9 +505,8 @@ void anchor_frame_update(struct Room *obj)
     }
 }
 
-/* Slides obj's Y offset by 8 per frame: towards -0x38 while A, B, Left and Right are all disabled
- * in gSys (or unk20A bits 7-8 force it with 0x100), back towards 0 while any of them is enabled
- * (or forced with 0x80). */
+/* Slides the icons' Y offset by 8 per frame: towards -0x38 while A, B, Left and Right are all disabled in
+ * gSys (or iconsForce is 2), back towards 0 while any of them is enabled (or iconsForce is 1). */
 void step_offset_244(struct Room *obj)
 {
     if (obj->iconsForce == 2 ||
@@ -526,11 +523,11 @@ void step_offset_244(struct Room *obj)
     }
 }
 
-/* Stores a frame count for part `idx` of obj (obj->subs[idx]) in its frame's slot10 (the slot of
- * the other bro: index !(leads)), one less than `count` if it is above 0 and that part is
- * bro 1 or the pair doesn't move together (together), and one less anyway in action 0x0A.
- * Then queues a DMA of that frame kind's tiles (gRomTileOfsB[kind] tiles from tile
- * gRomTileOfsA[kind] of obj's animation) to OBJ VRAM 0x06010DC0 + the part's bank54 * 0x400. */
+/* Stores a frame count for part `idx` of obj (obj->subs[idx]) in its frame's listPos (the slot of the other
+ * bro: index !(leads)), one less than `count` if it is above 0 and that part is bro 1 or the pair doesn't
+ * move together (together), and one less anyway in action 0x0A. Then queues a DMA of that frame kind's tiles
+ * (gRomTileOfsB[kind] tiles from tile gRomTileOfsA[kind] of obj's animation) to OBJ VRAM 0x06010DC0 + the
+ * part's index * 0x400. */
 void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
 {
     struct FieldObj *part = obj->entries[idx];
@@ -557,10 +554,10 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
                       gRomTileOfsB[kind] << 5, 0x20, 0);
 }
 
-/* Stops the bros pair: clears the lead's (partA) move offsets when stopLead is set, and the
- * follower's (partB) when stopFollower is set. When the pair moves together (together)
- * the follower is then turned to face the lead (one of 8 directions, via gRomFacingTable);
- * a follower in a mode above 2 (unk214 bits 0-2) gets that direction in unk24 too. */
+/* Stops the bros pair: clears the lead's (subA) move offsets when stopLead is set, and the follower's (subB)
+ * when stopFollower is set. When the pair moves together (together) the follower is then turned to face the
+ * lead (one of 8 directions, via gRomFacingTable); a follower in a state above 2 gets that direction as its
+ * `dir` too. */
 void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower)
 {
     struct FieldObj *follower = obj->subB;
@@ -940,10 +937,10 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-/* Puts one part of the pair (sub) back to its idle state: unlinks its aux control (aux36C), clears
- * its animation state and flags, ends its partner's (ptr388) action, restores its speed from the
- * owner's base speed (obj->unk100) and restarts its animation. When the pair moves together
- * (obj->together) the partner is reset the same way and pair_turn_and_sample runs. */
+/* Puts one part of the pair (sub) back to its idle state: unlinks its aux control, clears its animation state
+ * and flags, ends its partner's action, restores its speed from the owner's base speed and restarts its
+ * animation. When the pair moves together (obj->together) the partner is reset the same way and
+ * pair_turn_and_sample runs. */
 void reset_sub_object(struct Room *obj, struct FieldObj *sub)
 {
     u16 baseSpeed;
@@ -988,11 +985,11 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-/* Per-frame step of the bros pair: unless obj or its lead bro (partA) is blocked or animFlag is 0,
- * when the partner (partB) is nearly still and the lead too (rate4 <= 1, or <= 4 when underwater
- * is set and its frame is of kind 0) and the lead's action button was pressed (obj_test_mode 0),
- * runs the lead's action (obj_state_tick), or clears slot 0x50 when its frame's state16 bit 7 is
- * set. Always ends by advancing the lead's animation frame. */
+/* Per-frame step of the bros pair: unless obj or its lead bro (subA) is blocked or animFlag is 0, when the
+ * partner (subB) is nearly still and the lead too (action <= 1, or <= 4 when underwater is set and its slot
+ * has action 0) and the lead's action button was pressed (obj_test_mode 0), runs the lead's action
+ * (obj_state_tick), or clears slot 0x50 when its slot is blocked. Always ends by advancing the lead's
+ * animation frame. */
 void obj_step_if_ready(struct Room *obj, u32 animFlag)
 {
     struct FieldObj *lead;
@@ -1023,7 +1020,7 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
     advance_anim_frame(obj, obj->subA, 0, animFlag);
 }
 
-/* PairSub.state4: the part's mode. */
+/* FieldObj.action of a bro in the pair */
 #define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (dispatch_sub_state) */
 
 /* Room.underwater read as a bit of a word */
@@ -1049,9 +1046,9 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     }
 }
 
-/* Per-frame stage update for a pair object: while the pair is active and subB's frame table allows
- * it, starts the stage routine for subB's current frame (the mode in flags246 picks the entry), then
- * advances the animation frame and clears the slot when the pair's mode is 3. */
+/* Per-frame stage update for a pair object: while the pair is active and subB's frame table allows it, starts
+ * the stage routine for subB's current frame (pairMove picks the entry), then advances the animation frame
+ * and clears the slot when the pair's mode is 3. */
 void entity_update_obj_update_stage(struct Room *obj, u32 active)
 {
     struct BroSlot *frames;
@@ -1180,11 +1177,10 @@ void setup_obj_rates(struct Room *obj)
     obj->subB->action = obj->subA->action = SUB_MODE_FOLLOW;
 }
 
-/* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and
-   keeps its unk14 + unk18 level equal to A's. Once subBApproaches is clear, B's current frame
-   entry (1 or 2) and the pair's mode (flags246 bits 2-4) choose the next state; in modes 0 and 8
-   it also depends on which hero leads (B's unk54) and on that hero's story flag (0x206/0x207 for
-   entry 1, 0x20A/0x20B for entry 2). Any state picked sets A's busy. */
+/* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and keeps its
+ * height equal to A's. Once subBApproaches is clear, B's current frame entry (1 or 2) and the pair's mode
+ * (pairMove) choose the next state; in modes 0 and 8 it also depends on which hero leads (B's index) and on
+ * that hero's story flag (0x206/0x207 for entry 1, 0x20A/0x20B for entry 2). Any state picked sets A's busy. */
 void dispatch_sub_state(struct Room *obj)
 {
     struct FieldObj *follower;
@@ -1583,9 +1579,9 @@ void follow_anchor(struct Room *obj, u32 allowMove)
     }
 }
 
-/* Looks at the map tile at the edge of part A in the direction it faces (the top 3 bits of
- * PairSub.dir2, 8 ways; diagonals never match): with mode 0 says whether that tile's kind is 0x18,
- * otherwise whether it is 0x28 or 0x38. Positions are 24.8 fixed point, tiles 16 px (0x1000). */
+/* Looks at the map tile at the edge of part A in the direction it faces (the top 3 bits of PairSub.heading, 8
+ * ways; diagonals never match): with mode 0 says whether that tile's kind is 0x18, otherwise whether it is
+ * 0x28 or 0x38. Positions are 24.8 fixed point, tiles 16 px (0x1000). */
 u8 anchor_tile_matches(struct Room *obj, u32 mode)
 {
     struct FieldObj *anchor;
@@ -1649,8 +1645,8 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
     return 0;
 }
 
-/* Only while together is set: leaves pair modes 0x14-0x1C first, stores the new mode flags, clears
-   bits 5-7 of both parts' flags20C and restarts part B's animation. */
+/* Only while together is set: leaves pair modes 0x14-0x1C first, stores the new mode flags, lets the bros
+ * pass through both parts and restarts part B's animation. */
 void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
 {
     if (obj->together)
@@ -1734,10 +1730,10 @@ void swap_sub_pair(struct Room *obj, s32 mode)
     obj->changingPlaces = 1;
 }
 
-/* Hands the lead of a pair of sub-parts over to the other one: flips the lead bit, points subA at
-   the new leader and subB at the follower, swaps their mid8 fields, gives them their animation
-   frames (1 for the leader, 2 for the follower) and snaps both to their targets. The lead is also
-   published to the effect state. */
+/* Hands the lead of a pair of sub-parts over to the other one: flips the lead bit, points subA at the new
+ * leader and subB at the follower, swaps their queuePos fields, gives them their animation frames (1 for the
+ * leader, 2 for the follower) and snaps both to their targets. The lead is also published to the effect
+ * state. */
 void select_sub_pair(struct Room *obj)
 {
     u32 savedMid8;
@@ -1782,12 +1778,11 @@ void select_sub_pair(struct Room *obj)
     obj->zones[0] = obj->zones[1] = NULL;
 }
 
-// Steps A's state slots and animation and marks both members (busy). Once all of
-// state2D8's low five bits are set it brings the camera onto the pair and goes to action 4:
-// with mode 0 it pans the camera to centre on B, above the floor B stands on (entry
-// B->field238, or B's own unk14) less the sel28D/sel28F margin; otherwise the camera follows the
-// other member (unkFA bits 5-9, ^ 1). Until then it sets object mode 2 (step 0x10 with mode 0,
-// else 1), clears A's flags20D bits 3 and 6, sets noContacts and goes to action 0x11.
+// Steps A's state slots and animation and marks both members (busy). Once all of leftBro's bits are set it
+// brings the camera onto the pair and goes to action 4: with mode 0 it pans the camera to centre on B, above
+// the floor B stands on (its linked object, or B's own height) less the camera's margin; otherwise the camera
+// follows the other member (cameraTarget ^ 1). Until then it sets object mode 2 (step 0x10 with mode 0, else
+// 1), A ignores tiles and the floor, sets noContacts and goes to action 0x11.
 void start_sub_pair_step(struct Room *obj, s32 mode)
 {
     s32 camX;
@@ -1845,7 +1840,7 @@ extern const u16 gRomLevelTable[];
 
 extern const s8 gRomAmountTable[];
 
-/* Ring pair: the sprite a landing member switches to (0x1052 while byte54 is set). */
+/* Ring pair: the sprite a landing member switches to (another one while it is mini). */
 static inline void pair_sub_set_land_id(struct FieldObj *sub)
 {
     u16 id;
@@ -1865,12 +1860,12 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
 }
 
 /*
- * While the pair is in mode 1 or 2 (byte12A), not busy (flagF9 bits 4-5) and `other` isn't moving
- * (flags2B5 bits 0-2), looks for an exit at other and marks other as touched (inZone).
- * If other isn't locked (wasInZone), `engage` is set and the pair is in mode 2, the pair
- * engages: both subs shift their state slots, B is held back 60 frames (subBHeldBack) when it is
- * along and other lies in front, the object enters mode 2 (step 0x10), both subs' busy
- * are set and the pair goes to mode 7. Returns 1 when it engaged, else 0.
+ * While the pair is in phase 1 or 2 (phase), not busy (suspended, noContacts) and `other` isn't moving
+ * (moveMode), looks for an exit at other and marks other as touched (inZone). If other isn't locked
+ * (wasInZone), `engage` is set and the pair is in mode 2, the pair
+ * engages: both subs shift their state slots, B is held back 60 frames (subBHeldBack) when it is along and
+ * other lies in front, the object enters mode 2 (step 0x10), both subs' busy are set and the pair goes to
+ * phase 7. Returns 1 when it engaged, else 0.
  */
 u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
@@ -2133,12 +2128,11 @@ void pair_ring_pair_step(struct Room *obj)
     }
 }
 
-/* Per-frame motion of a moving pair (entering): advances sub A along the pair's entries,
-   and sub B too while it has one (together) and B isn't held back (subBHeldBack, which
-   half26E counts down). Bit 4 stays set while the leading sub is still busy. When the motion
-   ends, each sub's pending offsets (unk18, unk40) are folded into unk14/unk3C unless flagFB
-   bit 2 keeps them, its flags are reset, and the pair turns to face (pair_turn_and_sample);
-   otherwise the subs' screen bounds are checked. */
+/* Per-frame motion of a moving pair (entering): advances sub A along the pair's entries, and sub B too while
+ * it has one (together) and B isn't held back (subBHeldBack, which timer26E counts down). `entering` stays
+ * set while the leading sub is still busy. When the motion ends, each sub's pending offsets (zOffset) are
+ * folded into posZ unless the pair is under water, its flags are reset, and the pair turns to face
+ * (pair_turn_and_sample); otherwise the subs' screen bounds are checked. */
 void update_sub_pair(struct Room *obj)
 {
     struct FieldObj *subB;
@@ -2209,10 +2203,9 @@ void update_sub_pair(struct Room *obj)
     }
 }
 
-/* Checks whether each bro's ground point (A always, B while together is set) lies inside the
-   map, in pixels (8.8 position minus height). Off the map sets the sub's offMap; on the map
-   clears it and sets followsFloor unless the pair's flagFB bit 2 is set. B's height uses A's
-   pending offset (unk18). */
+/* Checks whether each bro's ground point (A always, B while together is set) lies inside the map, in pixels
+ * (8.8 position minus height). Off the map sets the sub's offMap; on the map clears it and sets followsFloor
+ * unless the pair is under water. B's height uses A's pending offset (zOffset). */
 void update_sub_bounds(struct Room *obj)
 {
     struct FieldObj *sub;
