@@ -272,7 +272,9 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, target, 0, 0, 0x0803008B);
+        resolve_contact_action(body_a, target, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POPUP_ON_GROUND);
         body_a->count++;
         /* still has hp, or can't be defeated */
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
@@ -684,7 +686,9 @@ void hero_a_active_link_place_finish(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
+        resolve_contact_action(body_a, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POPUP_ON_BODY);
         body_a->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -911,7 +915,9 @@ void hero_a_active_link_place_finish_alt(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
+        resolve_contact_action(body_a, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POPUP_ON_BODY);
         body_a->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -1053,11 +1059,11 @@ void hero_a_place_on_partner_offset(struct Actor *body)
 }
 
 /* Reset the contact bits and scale, then start the contact action on the partner. */
-static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
+static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 hit)
 {
     a->statusArg.bits.value = 0;
     a->statusExtra = 0x100;
-    return resolve_contact_action(a, partner, 0, 0, cb);
+    return resolve_contact_action(a, partner, 0, 0, hit);
 }
 
 /* Hero A steps through the timing window: frames and poses change at the window marks,
@@ -1073,7 +1079,7 @@ void hero_a_step_window_c491c(struct Actor *body)
     s32 rate;
     s32 lead10;
     s32 lead6;
-    u32 cb;
+    u32 hit;
     s32 link;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1106,16 +1112,18 @@ void hero_a_step_window_c491c(struct Actor *body)
         {
             if (tmode > TIMING_MISSED)
             {
-                cb = 0x0403038B;
-                link = link_partner(heroA, partner, cb);
+                hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
+                      HIT_POPUP_ON_BODY;
+                link = link_partner(heroA, partner, hit);
             }
             else
             {
-                cb = 0x0403028B;
-                link = link_partner(heroA, partner, cb);
+                hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_PIERCES | HIT_REACHES |
+                      HIT_POPUP_ON_BODY;
+                link = link_partner(heroA, partner, hit);
             }
             heroA->count++;
-            if (!(cb & 0x10000) && link == 1)
+            if (!(hit & HIT_PIERCES) && link == 1)
             {
                 obj_slot_update(heroA);
                 return;
@@ -1156,7 +1164,7 @@ void hero_a_step_pose_c5054(struct Actor *body)
     s32 rate;
     s32 lead10;
     s32 lead6;
-    u32 linkCb;
+    u32 hit;
     s32 linked;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1189,16 +1197,18 @@ void hero_a_step_pose_c5054(struct Actor *body)
         {
             if (tmode > TIMING_MISSED)
             {
-                linkCb = 0x0403038B;
-                linked = link_partner(heroA, partner, linkCb);
+                hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
+                      HIT_POPUP_ON_BODY;
+                linked = link_partner(heroA, partner, hit);
             }
             else
             {
-                linkCb = 0x0403028B;
-                linked = link_partner(heroA, partner, linkCb);
+                hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_PIERCES | HIT_REACHES |
+                      HIT_POPUP_ON_BODY;
+                linked = link_partner(heroA, partner, hit);
             }
             heroA->count++;
-            if (!(linkCb & 0x10000) && linked == 1)
+            if (!(hit & HIT_PIERCES) && linked == 1)
             {
                 obj_slot_update(heroA);
                 return;
@@ -1463,7 +1473,9 @@ void hero_pair_timer_pose_6344(struct Actor *body)
         set_slot_value(0x63, -1);
         hero_a->statusArg.bits.value = 0;
         hero_a->statusExtra = 0x100;
-        resolve_contact_action(hero_a, partner, 0, 0, 0x0403048B);
+        resolve_contact_action(hero_a, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POPUP_ON_BODY);
         hero_a->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -1644,7 +1656,9 @@ void hero_a_jitter_link_partner(struct Actor *body)
     }
     body_a->statusArg.bits.value = 0;
     body_a->statusExtra = 0x100;
-    resolve_contact_action(body_a, partner, 0, 0, 0x0403058B);
+    resolve_contact_action(body_a, partner, 0, 0,
+                           HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES |
+                               HIT_REACHES | HIT_POPUP_ON_BODY);
     body_a->count++;
     data = partner->part;
     if ((data->hp > 0) || data->battleFlags.bits.staysUp)
@@ -2111,7 +2125,9 @@ void hero_a_pair_step_83f8(struct Actor *body)
     {
         a_body->statusArg.bits.value = 0;
         a_body->statusExtra = 0x100;
-        resolve_contact_action(a_body, partner, 0, 0, 0x0403048B);
+        resolve_contact_action(a_body, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POPUP_ON_BODY);
         a_body->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {

@@ -859,8 +859,8 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
     case 8:
         value = gWorld->active->enemyState;
         break;
-    case 9: /* bit 1 of gWorld's contact flags at +0x2C1 */
-        value = gWorld->hitFlags.bits.stage;
+    case 9:
+        value = gWorld->hitFlags.bits.landedOn;
         break;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *(s16 *)cmd, value);

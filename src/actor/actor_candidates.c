@@ -548,7 +548,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
 }
 
 /* Contact handler: when a partner touches the object with contact kind 3, records the contact
-   (query_contact), resolves the partner's action (0x04021010 for slot -1, 0x04021011 otherwise)
+   (query_contact), resolves the hit (Mario's for slot -1, Luigi's otherwise)
    and, if the object is its record's main actor or one of the parts chained from it, links it to
    the partner (actor_init_linked), or makes it wait for its pose while gWorld->unk2F9 is 1.
    Returns query_contact's or the action's result when they handle it, -1 once linked, else 0. */
@@ -563,7 +563,8 @@ s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
     if (result != 0)
         return result;
     result = resolve_contact_action(partner, obj, 0, 0,
-                                    (partner->part->id == PART_ID_MARIO) ? 0x04021010 : 0x04021011);
+                                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_JUMP
+                                                                       : HIT_LUIGI | HIT_COUNTER_JUMP);
     if (result > 0)
         return result;
     rec = obj->part;
@@ -807,7 +808,8 @@ s32 lookup_link_slot(struct Actor *a, struct Actor *partner, s32 kind)
     if (result != 0)
         return result;
     result = resolve_contact_action(partner, a, 0, 0,
-                                    (partner->part->id == PART_ID_MARIO) ? 0x8032012 : 0x8032013);
+                                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
+                                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
     if (result > 0)
         return result;
     rec = a->part;

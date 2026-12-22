@@ -581,7 +581,7 @@ flags:
 }
 
 /* Pair-action state: waits for hero B's sprite animation to finish (sprite flag 8), then
-   ends the bind on the partner: runs contact script 0x040308A8 between B and the partner,
+   ends the bind on the partner: resolves B's hit on the partner,
    spawns effect 0x70B on the partner if it is still showing or flagged, puts both heroes that
    stand on the field (mode 2 or 4) into action 5, mirrors B and sends it 0x28 units right and
    up, then hands over to hero_pair_scale_and_settle. */
@@ -601,7 +601,9 @@ void hero_b_bind_partner_fx(struct Actor *body)
         partner->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(8) |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_b->count++;
 
         /* Effect at the partner's position (8.8 fixed point plus its sprite offset). */
@@ -870,7 +872,9 @@ void hero_pair_attach_2dac(struct Actor *body)
         partner->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(8) |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {

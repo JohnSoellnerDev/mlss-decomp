@@ -52,10 +52,66 @@ struct EnemyAttack
     u16 unk12;
 };
 
-/* PartTemplate.flags1C */
-#define PART_MAIN 0x80 /* the main part of an enemy made of several parts */
-/* PartTemplate.flags1D */
-#define PART_NO_KNOCKBACK 0x10
+/* How likely the statuses are to take hold on an enemy: classes 0-3 for 0 (immune), 30, 60 and 100% */
+struct PartStatusBits
+{
+    u8 stats : 2; /* a lowered stat (gPoseKindPct) */
+    u8 poison : 2; /* STATUS_POISONED (gPoseChancePct) */
+    u8 down : 2; /* STATUS_DOWN (gAnimPhaseBasePct) */
+    u8 bit6 : 1;
+    u8 mainPart : 1; /* the main part of an enemy made of several parts */
+} __attribute__((packed));
+
+union PartStatusByte
+{
+    u8 byte;
+    struct PartStatusBits bits;
+} __attribute__((packed));
+
+/* What happens when a hero hits it with a kind of attack (state_bits) */
+enum PartReaction
+{
+    REACTION_HIT = 0,
+    REACTION_AVOID = 1, /* it has spikes against jumps, and hammers and hands don't get it out of the air */
+    REACTION_IMMUNE = 2 /* 1 damage */
+};
+
+#define REACTION_AVOIDS_HAMMER 0x10 /* PartReactionByte.byte: hammer is REACTION_AVOID */
+
+struct PartReactionBits
+{
+    u8 unused0 : 2;
+    u8 hand : 2;
+    u8 hammer : 2;
+    u8 jump : 2;
+} __attribute__((packed));
+
+union PartReactionByte
+{
+    u8 byte;
+    struct PartReactionBits bits;
+} __attribute__((packed));
+
+/* What fire and thunder do to it */
+enum PartElement
+{
+    ELEMENT_NORMAL = 0,
+    ELEMENT_WEAK = 1, /* twice the damage */
+    ELEMENT_HEALS = 2 /* gives it HP */
+};
+
+struct PartElementBits
+{
+    u8 unused0 : 4;
+    u8 thunder : 2;
+    u8 fire : 2;
+} __attribute__((packed));
+
+union PartElementByte
+{
+    u8 byte;
+    struct PartElementBits bits;
+} __attribute__((packed));
 
 /* An enemy (gPartTemplates, indexed by ActorPart.id); place_part_in_slot copies it to
  * BattleWork.templates. */
@@ -71,11 +127,9 @@ struct PartTemplate
     u16 *sequence; /* run_sequence: three id groups, the first two 0xFFFF-ended, the last 0-ended */
     s16 def;
     s16 speed;
-    /* how well it resists, a 2-bit class each: bits 0-1 lowered stats (gPoseKindPct), 2-3 status bits
-     * 0-1 (gPoseChancePct), 4-5 status bit 8 (gAnimPhaseBasePct) */
-    u8 flags1C;
-    u8 flags1D;
-    u8 flags1E;
+    union PartStatusByte status;
+    union PartReactionByte reaction;
+    union PartElementByte element;
     u8 filler1F;
     u32 turnScript; /* ActorPart.unkE8 */
     u16 exp; /* added to gWorld->expGain when it is beaten */

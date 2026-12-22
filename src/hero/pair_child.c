@@ -387,6 +387,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
         set_slot_value(0x55, -1);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
+        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_POPUP_ON_GROUND */
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
@@ -723,6 +724,7 @@ void hero_b_partner_link_fx(struct Actor *body)
         set_slot_value(0x63, -1); /* plays sound 0x63 */
         hero_b->body.statusArg.bits.value = 0;
         hero_b->body.statusExtra = 0x100;
+        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES | HIT_POPUP_ON_GROUND */
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
@@ -950,7 +952,9 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     set_slot_value(0x63, -1);
     body->statusArg.bits.value = 0x28;
     body->statusExtra = 0x100;
-    resolve_contact_action(body, partner, 0, 0, 0x0413428C);
+    resolve_contact_action(body, partner, 0, 0,
+                           HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
+                               HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     body->count++;
     if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
@@ -1412,7 +1416,7 @@ void hero_child_place_on_partner(struct Actor *body)
 
 /* Body state: steps the motion of hero A's child. Once that motion ends (flag 0x20): clears the
  * partner's partnerLinked bit, plays sound 0x55, sets the child's cc to 0x46 and scale to 0x100,
- * resolves the child's contact with the partner (script 0x0413438C) and counts it, spawns effect
+ * resolves the child's hit on the partner and counts it, spawns effect
  * 0x7D at the partner's spot when the partner shows its timer or has staysUp, and goes on
  * to hero_a_child_remove. */
 void hero_a_child_link_partner_fx(struct Actor *body)
@@ -1428,7 +1432,9 @@ void hero_a_child_link_partner_fx(struct Actor *body)
         set_slot_value(0x55, -1);
         body_a->child->statusArg.bits.value = 0x46;
         body_a->child->statusExtra = 0x100;
-        resolve_contact_action(body_a->child, partner, 0, 0, 0x0413438C);
+        resolve_contact_action(body_a->child, partner, 0, 0,
+                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
         body_a->child->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -1579,7 +1585,9 @@ void body_step_window_d16c0(struct Actor *body)
     set_slot_value(0x63, -1);
     body->statusArg.bits.value = 0x28;
     body->statusExtra = 0x100;
-    resolve_contact_action(body, partner, 0, 0, 0x0413428C);
+    resolve_contact_action(body, partner, 0, 0,
+                           HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
+                               HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     body->count++;
     if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
@@ -2016,7 +2024,9 @@ void body_link_partner_fx_slot55(struct Actor *body)
         set_slot_value(0x55, -1);
         body->statusArg.bits.value = 0x19;
         body->statusExtra = 0x100;
-        resolve_contact_action(body, target, 0, 0, 0x0423448C);
+        resolve_contact_action(body, target, 0, 0,
+                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_FIRE | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         body->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
@@ -2230,7 +2240,9 @@ void body_link_partner_fx_slot9d(struct Actor *body)
         set_slot_value(0x9D, -1);
         body->statusArg.bits.value = 0x5F;
         body->statusExtra = 0x100;
-        resolve_contact_action(body, partner, 0, 0, 0x0423458C);
+        resolve_contact_action(body, partner, 0, 0,
+                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_FIRE | HIT_PIERCES |
+                                   HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         body->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {

@@ -321,10 +321,10 @@ void apply_offset_row(struct Sprite *sprite, u32 row)
     }
 }
 
-/* What an enemy is to an attack kind (0 jump, 1 hammer, 2 hand): 2 bits of its template, -1 for other kinds */
+/* How an enemy takes a hero's attack of a kind (0 jump, 1 hammer, 2 hand): enum PartReaction, -1 for other kinds */
 s32 state_bits(struct ActorPart *part, s32 kind)
 {
-    s32 stateByte = part->template->flags1D;
+    s32 stateByte = part->template->reaction.byte;
 
     switch (kind)
     {

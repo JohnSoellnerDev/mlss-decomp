@@ -255,7 +255,9 @@ void hero_b_active_link_partner(struct Actor *body)
         set_slot_value(0x63, -1);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_HAMMER |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_b->count++;
         partnerData = partner->part;
         if (partnerData->hp > 0 || partnerData->battleFlags.bits.staysUp)

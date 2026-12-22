@@ -160,7 +160,7 @@ void slide_step(struct Actor *obj)
         hitObj = &obj->part->body;
         hitOwner = hitObj->owner;
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
-                               hitOwner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
+                               HIT_BY(hitOwner) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(hitObj, 1, 0, 0);
         obj->targetX = 30; /* frames for wait_counter_then_finish */
         obj->state = wait_counter_then_finish;
@@ -1107,7 +1107,7 @@ void link_owner_then_wait(struct Actor *obj)
         obj->sprite->rotation = 0;
         owner = obj->owner;
         resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
+                               HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x1E;

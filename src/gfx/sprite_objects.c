@@ -2963,7 +2963,7 @@ void sprite_update_parts(struct TaskNode *task)
     for (i = 0; i < 6; i++)
     {
         parts = gWorld->slots;
-        if (slots[i].ring != 0 && (parts[i]->template->flags1C & PART_MAIN) != 0)
+        if (slots[i].ring != 0 && parts[i]->template->status.bits.mainPart)
         {
             for (j = 0; j < 6; j++)
             {
@@ -4956,7 +4956,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         if (headImage == 0)
         {
             scan = obj->part->link;
-            while (!(scan->template->flags1C & PART_MAIN))
+            while (!scan->template->status.bits.mainPart)
             {
                 scan = scan->link;
             }

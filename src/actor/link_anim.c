@@ -959,7 +959,7 @@ void set_pose_halfword_and_link(struct Actor *obj)
         {
             target = gLinkShotTarget;
             resolve_contact_action(shooter, target, target->posX / 0x100, target->posZ / 0x100,
-                                   (shooter->part->id != PART_ID_MARIO) ? 0x13 : 0x12);
+                                   HIT_BY(shooter) | HIT_HAMMER | HIT_COUNTER);
         }
         set_slot_value(0xCC, -1);
         effect_spawn_at(0x2A76, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);

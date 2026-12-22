@@ -310,7 +310,9 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
         set_slot_value(0x7D, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x0403218A);
+        resolve_contact_action(body_a, partner, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_AS_HAMMER |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_a->count++;
         partnerData = partner->part;
         if (partnerData->hp > 0 || partnerData->battleFlags.bits.staysUp)
@@ -635,7 +637,9 @@ void hero_a_z_cross_link_fx(struct Actor *body)
     {
         heroA->body.statusArg.bits.value = 0;
         heroA->body.statusExtra = 0x100;
-        resolve_contact_action(a, target, 0, 0, 0x0403228A);
+        resolve_contact_action(a, target, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_AS_HAMMER |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         a->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
@@ -963,7 +967,9 @@ void hero_a_link_partner_fx(struct Actor *body)
         set_slot_value(0x7E, -1);
         heroA->body.statusArg.bits.value = 0;
         a->statusExtra = 0x100;
-        resolve_contact_action(a, target, 0, 0, 0x0403238A);
+        resolve_contact_action(a, target, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_AS_HAMMER |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         a->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
@@ -1167,7 +1173,9 @@ void hero_a_link_partner_anim(struct Actor *owner)
     target->part->battleFlags.bits.staysUp = 1;
     heroA->body.statusArg.bits.value = 0;
     a->statusExtra = 0x100;
-    resolve_contact_action(a, target, 0, 0, 0x0403248A);
+    resolve_contact_action(a, target, 0, 0,
+                           HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_HAMMER |
+                               HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
     a->count++;
     if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
     {
@@ -1238,7 +1246,9 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
         body_set_pose(2, bodyA, -8, -0x24);
         bodyA->statusArg.bits.value = 0;
         bodyA->statusExtra = 0x100;
-        resolve_contact_action(bodyA, partner, 0, 0, 0x0403248A);
+        resolve_contact_action(bodyA, partner, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_HAMMER |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         bodyA->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -1318,9 +1328,6 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
         body->state = hero_a_active_slot_pose_anim;
     }
 }
-
-/* HeroSlot.bits1C: this part is the main part of a multi-part object */
-#define HERO_SLOT_MAIN_PART 0x80
 
 static inline void *world_tracked_obj(void)
 {
@@ -1697,7 +1704,7 @@ void hero_a_join_partner_next(struct Actor *joined)
     struct ActorPart *part;
     void (*next)(struct Actor *);
 
-    if ((joined->part->template->flags1D & 0x10) != 0)
+    if (joined->part->template->reaction.byte & REACTION_AVOIDS_HAMMER)
     {
         next = NULL;
     }
@@ -1710,6 +1717,7 @@ void hero_a_join_partner_next(struct Actor *joined)
         joined->part->battleFlags.bits.bit3 = 1;
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
+        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES | HIT_POPUP_ON_GROUND */
         resolve_contact_action(body_a, joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
         body_a->count++;
         if (joined->part->hp > 0 || joined->part->battleFlags.bits.staysUp)
@@ -1724,12 +1732,12 @@ void hero_a_join_partner_next(struct Actor *joined)
             /* a multi-part object: data->first starts its list of parts */
             joined->state = NULL;
             part = joined->part;
-            if ((part->template->flags1C & HERO_SLOT_MAIN_PART) == 0)
+            if (!part->template->status.bits.mainPart)
             {
                 do
                 {
                     part = part->link;
-                } while ((part->template->flags1C & HERO_SLOT_MAIN_PART) == 0);
+                } while (!part->template->status.bits.mainPart);
             }
             joined = &part->body;
             joined->motionSpeed = owner->motionSpeed;

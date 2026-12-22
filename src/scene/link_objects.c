@@ -463,7 +463,9 @@ s32 obj_link_to_partner(struct Actor *obj, struct Actor *partner, s32 kind)
         return 1;
     }
     set_slot_value(0x7D, -1);
-    resolve_contact_action(partner, obj, 0, 0, partner->part->id == PART_ID_MARIO ? 0x8032012 : 0x8032013);
+    resolve_contact_action(partner, obj, 0, 0,
+                           partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
+                                                              : HIT_LUIGI | HIT_COUNTER_HAMMER);
     obj->jumpInit = 0x1B58;
     obj->work.vars[3] = 1;
     obj->state = NULL;

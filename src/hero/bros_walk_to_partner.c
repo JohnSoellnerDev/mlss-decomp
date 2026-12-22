@@ -256,7 +256,9 @@ after:
     set_slot_value(0x2A, -1);
     a->statusArg.bits.value = 0;
     a->statusExtra = 0x100;
-    result = resolve_contact_action(a, partner, 0, 0, 0x040A1000);
+    result = resolve_contact_action(a, partner, 0, 0,
+                                    HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP |
+                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     a->count++;
     if (result == 1)
         obj_slot_update(a);
@@ -390,8 +392,8 @@ void hero_pair_place_finish_t3cc(struct Actor *body)
 
 /* State step for hero A: a partner that is idle (no state) and higher than 0x800 is linked back to
  * this body and, while it is on the field, sent into enter_body_speed_z_step. Then it resets slot
- * 0x63, clears hero A's cc bits and puts its scale back to 0x100 (1.0), and runs the contact action
- * (code 0x040A1100) against the partner: while that returns 1 hero A's slot keeps updating,
+ * 0x63, clears hero A's cc bits and puts its scale back to 0x100 (1.0), and resolves the hit
+ * on the partner: while that returns 1 hero A's slot keeps updating,
  * otherwise this body goes on in hero_a_begin_step_rate6. hero_b_link_when_ready is hero B's. */
 void hero_a_link_when_ready(struct Actor *body)
 {
@@ -413,7 +415,9 @@ void hero_a_link_when_ready(struct Actor *body)
     set_slot_value(0x63, -1);
     heroBody->statusArg.bits.value = 0;
     heroBody->statusExtra = 0x100;
-    result = resolve_contact_action(heroBody, partner, 0, 0, 0x040A1100);
+    result = resolve_contact_action(heroBody, partner, 0, 0,
+                                    HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP |
+                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     heroBody->count++;
     if (result == 1)
     {
@@ -857,7 +861,9 @@ after:
     set_slot_value(0x2A, -1);
     heroBody->statusArg.bits.value = 0;
     heroBody->statusExtra = 0x100;
-    result = resolve_contact_action(heroBody, partner, 0, 0, 0x040A1001);
+    result = resolve_contact_action(heroBody, partner, 0, 0,
+                                    HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP |
+                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     heroBody->count++;
     if (result == 1)
         obj_slot_update(heroBody);
@@ -1004,7 +1010,7 @@ void hero_pair_place_both_finish_t399(struct Actor *obj)
 
 /* Hero B's hit on the target (body->partner): a target that is idle and more than 8 px up is
    linked back to this body and, if it is active (mode 2 or 4), knocked down (enter_body_fall_with_speed).
-   Plays sound 0x63, resets hero B's cc bits and scale and resolves the contact (code 0x040A1101),
+   Plays sound 0x63, resets hero B's cc bits and scale and resolves the hit,
    counting it in hero B's count. Result 1 updates hero B's slot; anything else goes on to
    hero_b_begin_step_rate6. hero_a_link_when_ready is hero A's version. */
 void hero_b_link_when_ready(struct Actor *body)
@@ -1026,7 +1032,9 @@ void hero_b_link_when_ready(struct Actor *body)
     set_slot_value(0x63, -1);
     hero->statusArg.bits.value = 0;
     hero->statusExtra = 0x100;
-    result = resolve_contact_action(hero, target, 0, 0, 0x040A1101);
+    result = resolve_contact_action(hero, target, 0, 0,
+                                    HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP |
+                                        HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     hero->count++;
     if (result == 1)
     {

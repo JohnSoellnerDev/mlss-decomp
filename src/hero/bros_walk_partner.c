@@ -159,26 +159,28 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
     }
     {
         s32 timer_mode = TIMING_RESULT(body_a);
-        u32 contact_action;
+        u32 hit;
         s32 link_result;
 
         if (timer_mode != TIMING_PENDING && step_in_window(body_a, full_progress, end))
         {
             if (timer_mode > TIMING_MISSED)
             {
-                contact_action = 0x040A1588;
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 body_a->statusArg.bits.value = 0;
                 body_a->statusExtra = 0x100;
             }
             else
             {
-                contact_action = 0x040A1488;
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 body_a->statusArg.bits.value = 0;
                 body_a->statusExtra = 0x100;
             }
-            link_result = resolve_contact_action(body_a, partner, 0, 0, contact_action);
+            link_result = resolve_contact_action(body_a, partner, 0, 0, hit);
             body_a->count++;
-            if (!(contact_action & 0x10000) && link_result == 1)
+            if (!(hit & HIT_PIERCES) && link_result == 1)
             {
                 obj_slot_update(body_a);
                 return;
@@ -574,7 +576,9 @@ void hero_a_link_to_partner_fx(struct Actor *body)
         }
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        result = resolve_contact_action(body_a, partner, 0, 0, 0x040A1688);
+        result = resolve_contact_action(body_a, partner, 0, 0,
+                                        HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
+                                            HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         body_a->count++;
         if (result == 1)
         {
@@ -775,11 +779,11 @@ void hero_a_active_follow_b_aux(struct Actor *body)
 }
 
 /* Reset the contact bits and scale, then start the contact action on the partner. */
-static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
+static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 hit)
 {
     a->statusArg.bits.value = 0;
     a->statusExtra = 0x100;
-    return resolve_contact_action(a, partner, 0, 0, cb);
+    return resolve_contact_action(a, partner, 0, 0, hit);
 }
 
 /* Hero A step marks: frame values before the end of the step, a pose on the A key in the window,
@@ -794,7 +798,7 @@ void hero_a_step_threshold_c16c(struct Actor *body)
     s32 rate;
     s32 lead6;
     s32 lead4;
-    u32 linkCb;
+    u32 hit;
     s32 linked;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -827,16 +831,18 @@ void hero_a_step_threshold_c16c(struct Actor *body)
         {
             if (tmode > TIMING_MISSED)
             {
-                linkCb = 0x040B1888;
-                linked = link_partner(heroA, partner, linkCb);
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(8) | HIT_AS_JUMP | HIT_PIERCES |
+                      HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY;
+                linked = link_partner(heroA, partner, hit);
             }
             else
             {
-                linkCb = 0x040B1788;
-                linked = link_partner(heroA, partner, linkCb);
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(7) | HIT_AS_JUMP | HIT_PIERCES |
+                      HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY;
+                linked = link_partner(heroA, partner, hit);
             }
             heroA->count++;
-            if (!(linkCb & 0x10000) && linked == 1)
+            if (!(hit & HIT_PIERCES) && linked == 1)
             {
                 obj_slot_update(heroA);
                 return;

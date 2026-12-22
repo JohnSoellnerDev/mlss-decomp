@@ -1100,7 +1100,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     heap_free_b(gBuildAnimRecord);
     owner = obj->owner;
     resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           (owner->part->id != PART_ID_MARIO) ? 0x13 : 0x12);
+                           HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x20;
     obj->state = obj_timer_down_action4_then_idle;

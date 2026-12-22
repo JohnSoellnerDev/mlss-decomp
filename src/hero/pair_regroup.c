@@ -327,7 +327,9 @@ void hero_b_join_partner(struct Actor *body)
             set_slot_value(0x63, -1);
             hero_b->body.statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
-            result = resolve_contact_action(body_b, target, 0, 0, 0x040210A8);
+            result = resolve_contact_action(body_b, target, 0, 0,
+                                            HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                                                HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
             body_b->count++;
             if (result == 1)
             {
@@ -952,7 +954,9 @@ done:
     obj_release(body_a->child);
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;
-    linked = resolve_contact_action(body_b, partner, 0, 0, 0x040211A8);
+    linked = resolve_contact_action(body_b, partner, 0, 0,
+                                    HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) |
+                                        HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     body_b->count++;
     if (linked == 1)
     {
@@ -1016,8 +1020,8 @@ void pair_action_b_follow_partner(struct Actor *body)
 /* Hero B walks toward its partner, then pairs with it: the mirror of hero_a_walk_to_partner_then_pair.
  * Each frame it steps B and draws both heroes; a key press in the window (keys & 2) sets B's timer
  * phase (1 = reached the end, 2 = key pressed). Phase 2 makes B join its partner (a partner-linked
- * flag, contact action 0x040313A8 and effect 0x2E10) and moves on to hero_b_steps. Once B is grounded
- * (flags bit 0x20) it takes the other contact action (0x040212A8, effect 0x6E3) and moves on to
+ * flag, a hit and effect 0x2E10) and moves on to hero_b_steps. Once B is grounded
+ * (flags bit 0x20) it lands its other hit (effect 0x6E3) and moves on to
  * hero_b_set_take_target_state. */
 void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
 {
@@ -1073,7 +1077,9 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
             partner->part->battleFlags.bits.staysUp = 1;
             body_b->statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
-            resolve_contact_action(body_b, partner, 0, 0, 0x040313A8);
+            resolve_contact_action(body_b, partner, 0, 0,
+                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) |
+                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
             body_b->count++;
             if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
             {
@@ -1103,7 +1109,9 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
 
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        link_result = resolve_contact_action(body_b, partner, 0, 0, 0x040212A8);
+        link_result = resolve_contact_action(body_b, partner, 0, 0,
+                                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
+                                                 HIT_STEP(2) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_b->count++;
         if (link_result == 1)
         {
@@ -1225,7 +1233,9 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
             partner->part->battleFlags.bits.staysUp = 1;
             body_b->statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
-            resolve_contact_action(body_b, partner, 0, 0, 0x040315A8);
+            resolve_contact_action(body_b, partner, 0, 0,
+                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(5) |
+                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
             body_b->count++;
             if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
             {
@@ -1252,7 +1262,9 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
     }
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;
-    link_result = resolve_contact_action(body_b, partner, 0, 0, 0x040214A8);
+    link_result = resolve_contact_action(body_b, partner, 0, 0,
+                                         HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(4) |
+                                             HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     body_b->count++;
     if (link_result == 1)
     {
@@ -1378,7 +1390,9 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
             partner->part->battleFlags.bits.staysUp = 1;
             body_b->statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
-            resolve_contact_action(body_b, partner, 0, 0, 0x040317A8);
+            resolve_contact_action(body_b, partner, 0, 0,
+                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(7) |
+                                       HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
             body_b->count++;
             if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
             {
@@ -1405,7 +1419,9 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
     }
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;
-    link = resolve_contact_action(body_b, partner, 0, 0, 0x040216A8);
+    link = resolve_contact_action(body_b, partner, 0, 0,
+                                  HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(6) |
+                                      HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
     body_b->count++;
     if (link == 1)
     {

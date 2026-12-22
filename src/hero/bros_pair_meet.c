@@ -204,8 +204,8 @@ after_zero:
 }
 
 /* Advances hero A's state-stack progress. Once hero A's body has flag 0x20 set (its link to this body is
- * made), clears slot 0x7E, resets its cc low bits and scale (0x100 = 1.0), resolves the contact action
- * 0x08052002 with the partner, counts it, and moves this body on to hero_a_begin_step_sprite_15. */
+ * made), clears slot 0x7E, resets its cc low bits and scale (0x100 = 1.0), resolves the hit on
+ * the partner, counts it, and moves this body on to hero_a_begin_step_sprite_15. */
 void hero_a_link_to_partner(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
@@ -218,7 +218,9 @@ void hero_a_link_to_partner(struct Actor *body)
         set_slot_value(0x7E, -1);
         hero->body.statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x08052002);
+        resolve_contact_action(body_a, partner, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
+                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         body_a->count++;
         body->state = hero_a_begin_step_sprite_15;
     }
@@ -332,7 +334,9 @@ void hero_a_link_to_partner_b(struct Actor *body)
         set_slot_value(0x7D, -1);
         hero->body.statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x08052102);
+        resolve_contact_action(body_a, partner, 0, 0,
+                               HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
+                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         body_a->count++;
         body->state = hero_a_step_sprite_18;
     }
@@ -623,8 +627,8 @@ after_zero:
 
 /*
  * State step for hero B: advances hero B's progress, and once its flag 0x20 is set, clears slot 0x7E,
- * clears its cc bits and puts its scale back to 0x100 (1.0), runs the contact action (code
- * 0x08052003) against the partner, counts it, and moves on to hero_b_begin_step_sprite_15.
+ * clears its cc bits and puts its scale back to 0x100 (1.0), resolves the hit on
+ * the partner, counts it, and moves on to hero_b_begin_step_sprite_15.
  */
 void hero_b_link_to_partner(struct Actor *body)
 {
@@ -638,7 +642,9 @@ void hero_b_link_to_partner(struct Actor *body)
         set_slot_value(0x7E, -1);
         hero->body.statusArg.bits.value = 0;
         heroBody->statusExtra = 0x100;
-        resolve_contact_action(heroBody, partner, 0, 0, 0x08052003);
+        resolve_contact_action(heroBody, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
+                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         heroBody->count++;
         body->state = hero_b_begin_step_sprite_15;
     }
@@ -740,7 +746,9 @@ void hero_b_link_to_partner_b(struct Actor *body)
         set_slot_value(0x7D, -1);
         hero->body.statusArg.bits.value = 0;
         heroBody->statusExtra = 0x100;
-        resolve_contact_action(heroBody, partner, 0, 0, 0x08052103);
+        resolve_contact_action(heroBody, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
+                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         heroBody->count++;
         body->state = hero_b_sprite_step_20;
     }

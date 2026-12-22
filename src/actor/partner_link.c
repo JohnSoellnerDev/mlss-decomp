@@ -696,7 +696,7 @@ void actor_arc_move_step(struct Actor *obj)
     s32 slot;
     s32 noSlot;
     s32 odd;
-    u32 contactKind;
+    u32 hit;
     struct Actor *partObj;
     struct ActorPart *part;
     struct Actor *partner;
@@ -718,10 +718,10 @@ void actor_arc_move_step(struct Actor *obj)
         partObj = &obj->part->body;
         slot = obj->owner->part->id;
         noSlot = -1;
-        contactKind = 0x12;
+        hit = HIT_MARIO | HIT_HAMMER | HIT_COUNTER;
         if (slot != noSlot)
         {
-            contactKind = 0x13;
+            hit = HIT_LUIGI | HIT_HAMMER | HIT_COUNTER;
         }
         i = 0;
         for (; i < 6; i += 2)
@@ -731,7 +731,7 @@ void actor_arc_move_step(struct Actor *obj)
             if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
                 resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
-                                       contactKind);
+                                       hit);
                 sprite_set_action(partner, 1, 0, 0);
             }
             odd = i + 1;
@@ -740,7 +740,7 @@ void actor_arc_move_step(struct Actor *obj)
             if (entry->body.mode.bits.side == SIDE_ENEMY)
             {
                 resolve_contact_action(partObj->owner, partner, partner->posX / 0x100, partner->posZ / 0x100,
-                                       contactKind);
+                                       hit);
                 sprite_set_action(partner, 1, 0, 0);
             }
         }

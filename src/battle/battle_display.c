@@ -165,7 +165,7 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[((*(u8 **)&obj->template)[0x1C] >> 2) & 3];
+        resist = 100 - gPoseChancePct[(obj->template->status.byte >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -230,7 +230,7 @@ s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
     }
     else
     {
-        resist = 100 - gPoseChancePct[((*(u8 **)&obj->template)[0x1C] >> 2) & 3];
+        resist = 100 - gPoseChancePct[(obj->template->status.byte >> 2) & 3];
         if (resist == 100)
         {
             return 0;
@@ -326,7 +326,7 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
     }
     else
     {
-        limit = 100 - gAnimPhaseBasePct[((*(u8 **)&obj->template)[0x1C] >> 4) & 3];
+        limit = 100 - gAnimPhaseBasePct[(obj->template->status.byte >> 4) & 3];
         if (limit == 100)
         {
             result = 0;
@@ -509,7 +509,7 @@ s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[(*(u8 **)&obj->template)[0x1C] & 3];
+            resist = 100 - gPoseKindPct[obj->template->status.byte & 3];
             if (resist == 100)
             {
                 return 0;
@@ -568,7 +568,7 @@ s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[(*(u8 **)&obj->template)[0x1C] & 3];
+            resist = 100 - gPoseKindPct[obj->template->status.byte & 3];
             if (resist == 100)
             {
                 return 0;
@@ -627,7 +627,7 @@ s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
         }
         else
         {
-            resist = 100 - gPoseKindPct[(*(u8 **)&obj->template)[0x1C] & 3];
+            resist = 100 - gPoseKindPct[obj->template->status.byte & 3];
             if (resist == 100)
             {
                 return 0;

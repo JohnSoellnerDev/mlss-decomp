@@ -1083,7 +1083,9 @@ void step_and_detach_child(struct Actor *body)
         s32 minusOne = -1;
 
         set_slot_value(0xAD, minusOne);
-        resolve_contact_action(member, partner, 0, 0, (member->part->id != minusOne) ? 0x13 : 0x12);
+        resolve_contact_action(member, partner, 0, 0,
+                               (member->part->id != minusOne) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
+                                                              : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, partner->posX / 0x100, partner->posY / 0x100, partner->posZ / 0x100, partner);
         obj_detach_active(body->sprite);

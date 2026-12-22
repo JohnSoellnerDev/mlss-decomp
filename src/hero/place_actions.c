@@ -322,7 +322,9 @@ void hero_pair_link_fx(struct Actor *self)
         gWorld->brosFlags.bits.bothReturn = 1;
         hero_a->body.statusArg.bits.value = 0;
         hero_a->body.statusExtra = 0x100;
-        result = resolve_contact_action(a, target, 0, 0, 0x040A1689);
+        result = resolve_contact_action(a, target, 0, 0,
+                                        HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
+                                            HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         a->count++;
         if (result == 1)
         {
@@ -458,26 +460,28 @@ void hero_pair_confirm_85ec(struct Actor *body)
     }
     {
         s32 tmode = TIMING_RESULT(b);
-        u32 cb;
+        u32 hit;
         s32 link;
 
         if (tmode != TIMING_PENDING && step_in_window(b, full, end))
         {
             if (tmode > TIMING_MISSED)
             {
-                cb = 0x040A1889;
+                hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(8) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 b->statusArg.bits.value = 0;
                 b->statusExtra = 0x100;
             }
             else
             {
-                cb = 0x040A1789;
+                hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(7) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 b->statusArg.bits.value = 0;
                 b->statusExtra = 0x100;
             }
-            link = resolve_contact_action(b, partner, 0, 0, cb);
+            link = resolve_contact_action(b, partner, 0, 0, hit);
             b->count++;
-            if (!(cb & 0x10000) && link == 1)
+            if (!(hit & HIT_PIERCES) && link == 1)
             {
                 obj_slot_update(b);
                 return;
@@ -714,26 +718,28 @@ void hero_a_approach_91e0(struct Actor *body)
     }
     {
         s32 tmode = TIMING_RESULT(a);
-        u32 cb;
+        u32 hit;
         s32 link;
 
         if (tmode != TIMING_PENDING && step_in_window(a, full, end))
         {
             if (tmode > TIMING_MISSED)
             {
-                cb = 0x040A1A89;
+                hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(10) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 a->statusArg.bits.value = 0;
                 a->statusExtra = 0x100;
             }
             else
             {
-                cb = 0x040A1989;
+                hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(9) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 a->statusArg.bits.value = 0;
                 a->statusExtra = 0x100;
             }
-            link = resolve_contact_action(a, partner, 0, 0, cb);
+            link = resolve_contact_action(a, partner, 0, 0, hit);
             a->count++;
-            if (!(cb & 0x10000) && link == 1)
+            if (!(hit & HIT_PIERCES) && link == 1)
             {
                 obj_slot_update(a);
                 return;

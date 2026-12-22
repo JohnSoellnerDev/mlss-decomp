@@ -175,7 +175,7 @@ struct WorldHitFlagsBits
 {
     u8 heroHurt
         : 1; /* a hero has been hit in this battle: the gear that doubles the experience does nothing */
-    u8 stage : 1;
+    u8 landedOn : 1; /* the last hit was a hero landing on an enemy (HIT_LANDS_ON) */
     u8 fixedDamage : 1; /* the hit does 1 damage, whatever the gear */
     u8 blocksKeys : 1; /* a script limits the keys (blockedKeys) */
     u8 : 4;

@@ -821,7 +821,7 @@ s32 obj_query_contact_action1(struct Actor *obj, struct Actor *owner, s32 kind)
         return result;
     }
     resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
+                           HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
     obj->state = obj_child_timer_finish;

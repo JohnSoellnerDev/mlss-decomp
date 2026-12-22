@@ -403,7 +403,7 @@ void step_link_or_countdown_a(struct Actor *obj)
     if (obj->work.vars[3] != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
+                               HIT_BY(obj->owner) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -437,7 +437,7 @@ void step_link_or_wait_b(struct Actor *obj)
     if (obj->work.vars[3] != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
+                               HIT_BY(obj->owner) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;

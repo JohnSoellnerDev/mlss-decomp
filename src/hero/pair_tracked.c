@@ -318,7 +318,7 @@ void hero_pair_anim_place_b_at_partner(struct Actor *body)
 /*
  * Hero pair state: steps hero B's motion and moves hero A along by the same
  * amount. Once B's motion has finished (flag 0x20) it clears slot 0x63, resets
- * B's scale, starts contact action 0x0801808D with the partner, spawns effect
+ * B's scale, resolves the hit on the partner, spawns effect
  * 0x6C4 at the partner when it still has HP (or flag 2), restarts B's progress
  * at rate 0x4000 / 16 (mode 2 or 4 only) and moves on to
  * hero_pair_place_both_finish_adv.
@@ -344,7 +344,9 @@ void hero_b_link_partner_step16(struct Actor *body)
         set_slot_value(0x63, -1);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, partner, 0, 0, 0x0801808D);
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_THUNDER |
+                                   HIT_PIERCES | HIT_POPUP_ON_GROUND);
         body_b->count++;
         data = partner->part;
         if (data->hp > 0 || data->battleFlags.bits.staysUp)
@@ -770,7 +772,9 @@ void hero_b_link_partner_after_a(struct Actor *owner)
         set_slot_value(0x55, -1);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, partner, 0, 0, 0x0483818D);
+        resolve_contact_action(body_b, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_THUNDER |
+                                   HIT_PIERCES | HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -1034,6 +1038,7 @@ void hero_b_link_ready_objs(struct Actor *owner)
                 {
                     bodyB->statusArg.bits.value = 0x1E;
                     bodyB->statusExtra = 0xCC;
+                    /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND */
                     resolve_contact_action(bodyB, targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
                     bodyB->count++;
                     if (targetBody->part->hp > 0 || targetBody->part->battleFlags.bits.staysUp)
@@ -1138,6 +1143,7 @@ void hero_b_link_list_objs(struct Actor *body)
                 {
                     body_b->statusArg.bits.value = 0x55;
                     body_b->statusExtra = 0xC0;
+                    /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND */
                     resolve_contact_action(body_b, target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
                     body_b->count++;
                     if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)

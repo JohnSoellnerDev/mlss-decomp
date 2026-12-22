@@ -258,7 +258,9 @@ void hero_b_step_link_partner_fx(struct Actor *body)
         set_slot_value(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0, 0x040300AB);
+        resolve_contact_action(body_a, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(0) |
+                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_a->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -730,7 +732,9 @@ void hero_pair_follow_ae14(struct Actor *body)
     body_set_pose(2, body_b, 0, -0x30);
     body_a->statusArg.bits.value = 0;
     body_a->statusExtra = 0x100;
-    resolve_contact_action(body_a, partner, 0, 0, 0x040301AB);
+    resolve_contact_action(body_a, partner, 0, 0,
+                           HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_PIERCES |
+                               HIT_REACHES | HIT_POPUP_ON_BODY);
     body_a->count++;
     if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
@@ -1552,7 +1556,9 @@ void hero_pair_link_b_fx_rate20(struct Actor *body)
         target->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, target, 0, 0, 0x040322AB);
+        resolve_contact_action(body_b, target, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) |
+                                   HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         body_b->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
@@ -1643,13 +1649,15 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *body)
         target->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0x50;
         body_b->statusExtra = 0x100;
-        resolve_contact_action(body_b, target, 0, 0, 0x050323AB);
+        resolve_contact_action(body_b, target, 0, 0,
+                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) |
+                                   HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
         body_b->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             s32 x = (target->baseX / 256) + target->ofsX;
             s32 y = (target->baseY / 256) + target->ofsY;
-            u32 kind = target->part->template->flags1C >> 4;
+            u32 kind = target->part->template->status.byte >> 4;
             effectId = 0x2F6F;
             if (kind == 0)
             {

@@ -20,15 +20,16 @@
 #include "globals.h"
 #include "battle/battle_display.h"
 
-/* A partner's strength (s16 at +0x108) as 8.8 fixed point. */
+/* A battler's stache as 8.8 fixed point */
 static inline s32 strength_8_8(struct ActorPart *p)
 {
     return p->stache << 8;
 }
 
-/* Resolve a contact between partners, including any reward and the strength
-   and position of the resulting effect. */
-s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s32 a3, s32 flags)
+/* An attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of the hit
+   (the HIT_ bits). Returns 0 when it was hit, -1 when that beat it, and 1 or 2 when it avoided or blocked it
+   (1: a jump landed on spikes). */
+s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
 {
     struct BounceFields
     {
@@ -71,7 +72,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     {
         target = &target->part->body;
     }
-    gWorld->hitFlags.bits.stage = ((u32)flags >> 19) & 1;
+    gWorld->hitFlags.bits.landedOn = (hit & HIT_LANDS_ON) != 0;
     power = -1;
     scale = 0x100;
     effect = 0;
@@ -79,299 +80,277 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     {
         const struct Attack *attack = target->attack;
 
-        if (attack != NULL && (flags & 6) == 0 && (attack->flags9 & 0x80) == 0)
+        if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->flags9 & 0x80) == 0)
         {
             return 2;
         }
     }
-    if (&tPart->body != target || tPart->body.mode.bits.side != SIDE_ENEMY)
+    if (&tPart->body == target && tPart->body.mode.bits.side == SIDE_ENEMY)
     {
-        goto strength;
-    }
-
-    if ((flags & 0x1000) == 0)
-    {
-        if ((flags & 0x2000) != 0)
-            kind = 1;
+        if (!(hit & HIT_AS_JUMP))
+            kind = (hit & HIT_AS_HAMMER) ? 1 : 2;
         else
-            kind = 2;
-    }
-    else
-    {
-        kind = 0;
-    }
-    code = state_bits(tPart, kind);
-    if (code != 1)
-    {
-        goto l_e68a;
-    }
-    if ((flags & 6) == 0)
-    {
-        if (actor->part->gearEffect[0] == GEAR_EFFECT_SPINY_JUMP || (flags & 0x10000) != 0)
+            kind = 0;
+        code = state_bits(tPart, kind);
+        if (code == REACTION_AVOID)
         {
-            goto l_e5fc;
+            if ((hit & HIT_WEAPON) == HIT_JUMP)
+            {
+                if (actor->part->gearEffect[0] != GEAR_EFFECT_SPINY_JUMP && !(hit & HIT_PIERCES))
+                {
+                    /* the hero lands on spikes */
+                    apply_partner_effect(target, actor, rand_below(3, mt19937_next()) + 1, 2,
+                                         actor->posX / 256, actor->posZ / 256, hit & HIT_PIERCES);
+                }
+                else
+                {
+                    scale = 0x200;
+                    code = 0;
+                }
+            }
+            if (code == REACTION_AVOID &&
+                ((hit & HIT_WEAPON) == HIT_HAMMER || (hit & HIT_WEAPON) == HIT_HAND))
+            {
+                if ((hit & HIT_KIND) == HIT_COUNTER || (hit & HIT_REACHES))
+                {
+                    code = 0;
+                }
+                else
+                {
+                    if (hit & HIT_AVOIDED_WAITS)
+                        target->state = candidates_countdown_then_state;
+                    body_set_pose(6, actor, -0x20, -0x18);
+                    if (HIT_GET_STEP(hit) == 1)
+                    {
+                        target->timer = 5;
+                        target->u.dx = 0x166;
+                        target->dh = 0xFE9A;
+                    }
+                    else
+                    {
+                        target->timer = 2;
+                        target->u.dx = 0x100;
+                        target->dh = 0xFF00;
+                    }
+                    code |= 4;
+                }
+            }
         }
-        apply_partner_effect(target, actor, rand_below(3, mt19937_next()) + 1, 2, actor->posX / 256,
-                             actor->posZ / 256, flags & 0x10000);
-    }
-    goto l_e604;
-
-l_e5fc:
-    scale = 0x200;
-    code = 0;
-l_e604:
-    if (code != 1)
-    {
-        goto l_e68a;
-    }
-    if ((flags & 6) != 2 && (flags & 6) != 4)
-    {
-        goto l_e68a;
-    }
-    if ((flags & 0x18) != 0x10 && (flags & 0x20000) == 0)
-    {
-        goto l_e62a;
-    }
-    code = 0;
-    goto l_e68a;
-
-l_e62a:
-    if ((flags & 0x40000) != 0)
-    {
-        target->state = candidates_countdown_then_state;
-    }
-    body_set_pose(6, actor, -0x20, -0x18);
-    if (((flags >> 8) & 0xF) == 1)
-    {
-        target->timer = 5;
-        target->u.dx = 0x166;
-        target->dh = 0xFE9A;
-    }
-    else
-    {
-        target->timer = 2;
-        target->u.dx = 0x100;
-        target->dh = 0xFF00;
-    }
-    code |= 4;
-
-l_e68a:
-    if (code == 2)
-    {
-        gWorld->hitFlags.bits.fixedDamage = 1;
-        power = 1;
-        code = 0;
-    }
-    if (code > 0)
-    {
-        gWorld->hitFlags.bits.fixedDamage = 0;
-        return (code == 1) ? 1 : 2;
+        if (code == REACTION_IMMUNE)
+        {
+            gWorld->hitFlags.bits.fixedDamage = 1;
+            power = 1;
+            code = 0;
+        }
+        if (code > 0)
+        {
+            gWorld->hitFlags.bits.fixedDamage = 0;
+            return code == 1 ? 1 : 2;
+        }
     }
 
-strength:
     template = tPart->template;
     mode = 0;
-    if (power > 0)
+    if (power <= 0)
     {
-        goto l_e9ea;
-    }
-    if ((flags & 0x18) == 0x10)
-    {
-        effect = 0;
-    }
-    else if ((flags & 0x18) == 8)
-    {
-        effect = (flags >> 8) & 0xF;
-    }
-    else
-    {
-        u8 n = (flags >> 8) & 0xF;
-
-        if (n == 1)
+        if ((hit & HIT_KIND) == HIT_COUNTER)
         {
             effect = 0;
         }
-        else if (n == 0)
+        else if ((hit & HIT_KIND) == HIT_BROS)
         {
-            effect = 1;
-        }
-    }
-
-    switch (flags & 0x3F00000)
-    {
-    case 0x2000000:
-        if (!target->part->turns.half.hi.bits.dropState)
-        {
-            if (template->dropWeight0 <=
-                rand_below(template->dropWeight0 + template->dropWeight1, mt19937_next()))
-            {
-                target->part->turns.half.hi.half =
-                    (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 2 << 7;
-                apply_slot_reward(template->dropItem0, 1);
-            }
-            else
-            {
-                target->part->turns.half.hi.half =
-                    (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 1 << 7;
-                apply_slot_reward(template->dropItem1, 1);
-            }
-        }
-        break;
-    case 0x100000:
-        actor->hitStatus = STATUS_POISON_SHORT;
-        break;
-    case 0x200000:
-        actor->hitStatus = STATUS_POISON;
-        break;
-    case 0x400000:
-        actor->hitStatus = STATUS_POW_DOWN;
-        break;
-    case 0x800000:
-        actor->hitStatus = STATUS_DEF_DOWN;
-        break;
-    case 0x1000000:
-        actor->hitStatus = STATUS_DOWN;
-        break;
-    }
-
-    if (((flags & 0x4000) != 0 && (template->flags1E & 0xC0) == 0x40) ||
-        ((flags & 0x8000) != 0 && (template->flags1E & 0x30) == 0x10))
-    {
-        mode = 2;
-    }
-    else if (((flags & 0x4000) != 0 && (template->flags1E & 0xC0) == 0x80) ||
-             ((flags & 0x8000) != 0 && (template->flags1E & 0x30) == 0x20))
-    {
-        mode = 3;
-    }
-    else if ((flags & 0x18) == 0 && effect == 0)
-    {
-        roll = rand_below(0x64, mt19937_next());
-        kind = aPart->stache;
-        if (aPart->gearEffect[0] == GEAR_EFFECT_LUCKY_HITS)
-        {
-            power = kind * 0x133;
+            effect = HIT_GET_STEP(hit);
         }
         else
         {
-            power = kind << 8;
-        }
-        {
-            s32 targetLevel;
-            s32 targetStrength;
-            s32 actorStrength;
-            s32 range;
-            s32 q;
+            u8 n = HIT_GET_STEP(hit);
 
-            val = aPart->level << 8;
-            targetLevel = tPart->level << 8;
-            template = (void *)&tPart->stache; /* in the variable of the template, or the registers differ */
-            targetStrength = *(s16 *)template << 8;
-            actorStrength = strength_8_8(aPart);
-            if (targetLevel == 0x6300)
+            if (n == 1)
             {
-                cap = 0;
-                goto l_e99e;
+                effect = 0;
             }
-            range = targetLevel * 25;
-            code = range / 256;
-            if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
+            else if (n == 0)
             {
-                q = actorStrength * 0xA00 / targetStrength;
-                if (q < 0)
+                effect = 1;
+            }
+        }
+
+        switch (hit & HIT_EXTRA)
+        {
+        case HIT_DROPS_ITEM:
+            if (!target->part->turns.half.hi.bits.dropState)
+            {
+                if (template->dropWeight0 <=
+                    rand_below(template->dropWeight0 + template->dropWeight1, mt19937_next()))
                 {
-                    q += 0xFF;
+                    target->part->turns.half.hi.half =
+                        (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 2 << 7;
+                    apply_slot_reward(template->dropItem0, 1);
                 }
-                q >>= 8;
-                if (q <= 5)
+                else
                 {
-                    q = 6;
+                    target->part->turns.half.hi.half =
+                        (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 1 << 7;
+                    apply_slot_reward(template->dropItem1, 1);
                 }
-                if (q > 16)
-                {
-                    q = 0xF;
-                }
+            }
+            break;
+        case HIT_POISONS_SHORT:
+            actor->hitStatus = STATUS_POISON_SHORT;
+            break;
+        case HIT_POISONS:
+            actor->hitStatus = STATUS_POISON;
+            break;
+        case HIT_LOWERS_POW:
+            actor->hitStatus = STATUS_POW_DOWN;
+            break;
+        case HIT_LOWERS_DEF:
+            actor->hitStatus = STATUS_DEF_DOWN;
+            break;
+        case HIT_DOWNS:
+            actor->hitStatus = STATUS_DOWN;
+            break;
+        }
+
+        if (((hit & HIT_FIRE) != 0 && template->element.bits.fire == ELEMENT_WEAK) ||
+            ((hit & HIT_THUNDER) != 0 && template->element.bits.thunder == ELEMENT_WEAK))
+        {
+            mode = 2;
+        }
+        else if (((hit & HIT_FIRE) != 0 && template->element.bits.fire == ELEMENT_HEALS) ||
+                 ((hit & HIT_THUNDER) != 0 && template->element.bits.thunder == ELEMENT_HEALS))
+        {
+            mode = 3;
+        }
+        else if ((hit & HIT_KIND) == HIT_SOLO && effect == 0)
+        {
+            roll = rand_below(0x64, mt19937_next());
+            kind = aPart->stache;
+            if (aPart->gearEffect[0] == GEAR_EFFECT_LUCKY_HITS)
+            {
+                power = kind * 0x133;
             }
             else
             {
-                range = targetLevel / 4;
-                if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
+                power = kind << 8;
+            }
+            {
+                s32 targetLevel;
+                s32 targetStrength;
+                s32 actorStrength;
+                s32 range;
+                s32 q;
+
+                val = aPart->level << 8;
+                targetLevel = tPart->level << 8;
+                template =
+                    (void *)&tPart->stache; /* in the variable of the template, or the registers differ */
+                targetStrength = *(s16 *)template << 8;
+                actorStrength = strength_8_8(aPart);
+                if (targetLevel == 0x6300)
                 {
-                    q = actorStrength * 0xC00 / targetStrength;
+                    cap = 0;
+                    goto l_e99e;
+                }
+                range = targetLevel * 25;
+                code = range / 256;
+                if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
+                {
+                    q = actorStrength * 0xA00 / targetStrength;
                     if (q < 0)
                     {
                         q += 0xFF;
                     }
                     q >>= 8;
-                    if (q <= 9)
+                    if (q <= 5)
                     {
-                        q = 10;
+                        q = 6;
                     }
-                    if (q > 20)
+                    if (q > 16)
                     {
-                        q = 0x14;
+                        q = 0xF;
                     }
                 }
                 else
                 {
-                    q = actorStrength * 0x600 / targetStrength;
-                    if (q < 0)
+                    range = targetLevel / 4;
+                    if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
                     {
-                        q += 0xFF;
+                        q = actorStrength * 0xC00 / targetStrength;
+                        if (q < 0)
+                        {
+                            q += 0xFF;
+                        }
+                        q >>= 8;
+                        if (q <= 9)
+                        {
+                            q = 10;
+                        }
+                        if (q > 20)
+                        {
+                            q = 0x14;
+                        }
                     }
-                    q >>= 8;
-                    if (q <= 3)
+                    else
                     {
-                        q = 4;
-                    }
-                    if (q > 10)
-                    {
-                        q = 10;
+                        q = actorStrength * 0x600 / targetStrength;
+                        if (q < 0)
+                        {
+                            q += 0xFF;
+                        }
+                        q >>= 8;
+                        if (q <= 3)
+                        {
+                            q = 4;
+                        }
+                        if (q > 10)
+                        {
+                            q = 10;
+                        }
                     }
                 }
-            }
-            cap = q;
-            if (power != actorStrength)
-            {
-                cap += 0xF;
-                if (cap > 0x19)
+                cap = q;
+                if (power != actorStrength)
                 {
-                    cap = 0x19;
+                    cap += 0xF;
+                    if (cap > 0x19)
+                    {
+                        cap = 0x19;
+                    }
                 }
+            }
+
+        l_e99e:
+            if (roll < (u32)cap)
+            {
+                effect = 2;
+                hit = (hit & ~HIT_STEP(3)) | HIT_STEP(effect);
+                mode = 1;
             }
         }
 
-    l_e99e:
-        if (roll < (u32)cap)
+        factor = action_factor(actor, target, hit);
         {
-            effect = 2;
-            flags = (flags & 0xFFFFFCFF) | (effect << 8);
-            mode = 1;
+            s32 t = factor * scale;
+
+            if (t < 0)
+            {
+                t += 0xFF;
+            }
+            power = t >> 8;
+        }
+        switch (mode)
+        {
+        case 2:
+            power <<= 1;
+            break;
+        case 3:
+            power = -power;
+            break;
         }
     }
 
-    factor = action_factor(actor, target, flags);
-    {
-        s32 t = factor * scale;
-
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        power = t >> 8;
-    }
-    switch (mode)
-    {
-    case 2:
-        power <<= 1;
-        break;
-    case 3:
-        power = -power;
-        break;
-    }
-
-l_e9ea:
-    if ((flags & 0x4000000) != 0)
+    if ((hit & HIT_POPUP_ON_BODY) != 0)
     {
         x = target->posX / 256 + target->ofsX;
         z = target->posZ / 256 + target->ofsZ;
@@ -383,11 +362,12 @@ l_e9ea:
     }
     apply_partner_effect(actor, target, power, effect, x, z, mode);
 
-    if ((flags & 0x18) == 0 && effect != 1)
+    if ((hit & HIT_KIND) == HIT_SOLO && effect != 1)
     {
         kind = aPart->gearEffect[0];
-        if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2) ||
-            (kind == 6 && (flags &= 6) == 4))
+        if ((kind == GEAR_EFFECT_HEAL_JUMP && (hit & HIT_WEAPON) == HIT_JUMP) ||
+            (kind == GEAR_EFFECT_HEAL_HAMMER && (hit & HIT_WEAPON) == HIT_HAMMER) ||
+            (kind == GEAR_EFFECT_HEAL_HAND && (hit &= HIT_WEAPON) == HIT_HAND))
         {
             gWorld->drainDamage = target->damage;
         }
@@ -744,22 +724,22 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     return damage;
 }
 
-s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
+s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
 {
     s32 type;
     struct ActorPart *part;
 
     if (obj->mode.bits.side != SIDE_HERO)
         return 0;
-    type = action & 0x18;
+    type = hit & HIT_KIND;
     part = obj->part;
-    if (type == 8)
+    if (type == HIT_BROS)
     {
-        switch (action & 0x7F)
+        switch (hit & HIT_ATTACK)
         {
-        case 8:
+        case HIT_MARIO | HIT_JUMP | HIT_BROS:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -827,9 +807,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 0x28:
+        case HIT_MARIO | HIT_JUMP | HIT_BROS | HIT_SECOND:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -909,9 +889,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 10:
+        case HIT_MARIO | HIT_HAMMER | HIT_BROS:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -988,9 +968,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 12:
+        case HIT_MARIO | HIT_HAND | HIT_BROS:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1049,9 +1029,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 9:
+        case HIT_LUIGI | HIT_JUMP | HIT_BROS:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1126,9 +1106,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 11:
+        case HIT_LUIGI | HIT_HAMMER | HIT_BROS:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1199,9 +1179,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 0x2B:
+        case HIT_LUIGI | HIT_HAMMER | HIT_BROS | HIT_SECOND:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1254,9 +1234,9 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 13:
+        case HIT_LUIGI | HIT_HAND | HIT_BROS:
         {
-            s32 kind = (action >> 8) & 0xF;
+            s32 kind = HIT_GET_STEP(hit);
             s32 attack = obj->part->pow;
             u16 attackScale = obj->part->powScale;
             s32 defense = target->part->def;
@@ -1318,10 +1298,10 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 1;
             return scale;
         }
-        case 0x29:
-        case 0x2A:
-        case 0x2C:
-        case 0x2D:
+        case HIT_LUIGI | HIT_JUMP | HIT_BROS | HIT_SECOND:
+        case HIT_MARIO | HIT_HAMMER | HIT_BROS | HIT_SECOND:
+        case HIT_MARIO | HIT_HAND | HIT_BROS | HIT_SECOND:
+        case HIT_LUIGI | HIT_HAND | HIT_BROS | HIT_SECOND:
         case 0x48:
         case 0x49:
         case 0x4A:
@@ -1331,7 +1311,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             return 1;
         }
     }
-    else if (type == 0x10)
+    else if (type == HIT_COUNTER)
     {
         s32 mult;
         s32 attack;
@@ -1363,34 +1343,34 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             damage = 1;
         return damage;
     }
-    else if (type == 0)
+    else if (type == HIT_SOLO)
     {
         s32 mult;
 
-        switch (action & 0x307)
+        switch (hit & (HIT_LUIGI | HIT_WEAPON | HIT_STEP(3)))
         {
-        case 0:
+        case HIT_MARIO | HIT_JUMP | HIT_STEP(0):
             mult = 0x99;
             break;
-        case 0x100:
+        case HIT_MARIO | HIT_JUMP | HIT_STEP(1):
             mult = 0x133;
             break;
-        case 0x200:
+        case HIT_MARIO | HIT_JUMP | HIT_STEP(2):
             mult = 0x24C;
             break;
-        case 1:
+        case HIT_LUIGI | HIT_JUMP | HIT_STEP(0):
             mult = 0x99;
             break;
-        case 0x101:
+        case HIT_LUIGI | HIT_JUMP | HIT_STEP(1):
             mult = 0x100;
             break;
-        case 0x201:
+        case HIT_LUIGI | HIT_JUMP | HIT_STEP(2):
             mult = 0x200;
             break;
-        case 2:
+        case HIT_MARIO | HIT_HAMMER | HIT_STEP(0):
             mult = 0x66;
             break;
-        case 0x102:
+        case HIT_MARIO | HIT_HAMMER | HIT_STEP(1):
             mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
                         (1 - test_flag(gSaveData->roomFlags, NULL, 0x204)) +
                     ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
@@ -1400,13 +1380,13 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                         test_flag(gSaveData->roomFlags, NULL, 0x205)) *
                    256.0;
             break;
-        case 0x202:
+        case HIT_MARIO | HIT_HAMMER | HIT_STEP(2):
             mult = 0x219;
             break;
-        case 3:
+        case HIT_LUIGI | HIT_HAMMER | HIT_STEP(0):
             mult = 0x66;
             break;
-        case 0x103:
+        case HIT_LUIGI | HIT_HAMMER | HIT_STEP(1):
             mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
                         (1 - test_flag(gSaveData->roomFlags, NULL, 0x204)) +
                     ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
@@ -1416,25 +1396,25 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                         test_flag(gSaveData->roomFlags, NULL, 0x205)) *
                    256.0;
             break;
-        case 0x203:
+        case HIT_LUIGI | HIT_HAMMER | HIT_STEP(2):
             mult = 0x280;
             break;
-        case 4:
+        case HIT_MARIO | HIT_HAND | HIT_STEP(0):
             mult = 0x4C;
             break;
-        case 0x104:
+        case HIT_MARIO | HIT_HAND | HIT_STEP(1):
             mult = 0x126;
             break;
-        case 0x204:
+        case HIT_MARIO | HIT_HAND | HIT_STEP(2):
             mult = 0x233;
             break;
-        case 5:
+        case HIT_LUIGI | HIT_HAND | HIT_STEP(0):
             mult = 0x4C;
             break;
-        case 0x105:
+        case HIT_LUIGI | HIT_HAND | HIT_STEP(1):
             mult = 0x126;
             break;
-        case 0x205:
+        case HIT_LUIGI | HIT_HAND | HIT_STEP(2):
             mult = 0x233;
             break;
         default:

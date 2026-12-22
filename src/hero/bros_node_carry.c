@@ -502,6 +502,7 @@ void hero_a_link_partner_62f8(struct Actor *body)
     {
         hero->statusArg.bits.value = 0;
         hero->statusExtra = 0x100;
+        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_FIRE | HIT_PIERCES | HIT_POPUP_ON_GROUND */
         resolve_contact_action(hero, partner, 0, 0, (s32)(gPartShapeRow02 + 0x7C8));
         hero->count++;
         body->state = hero_a_sprite_step_18_5fcc;
@@ -521,6 +522,7 @@ void hero_a_link_partner_6364(struct Actor *body)
     {
         heroA->statusArg.bits.value = 0;
         heroA->statusExtra = 0x100;
+        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_FIRE | HIT_PIERCES | HIT_POPUP_ON_GROUND */
         resolve_contact_action(heroA, partner, 0, 0, (s32)(gPartShapeRow02 + 0x6C8));
         heroA->count++;
         body->state = hero_a_begin_step_sprite_15_b;
@@ -1028,15 +1030,16 @@ void hero_b_active_link_to_partner(struct Actor *body)
     {
         heroB->statusArg.bits.value = 0;
         heroB->statusExtra = 0x100;
-        resolve_contact_action(heroB, partner, 0, 0, 0x08018105);
+        resolve_contact_action(heroB, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
+                                   HIT_POPUP_ON_GROUND);
         heroB->count++;
         body->state = hero_b_sprite_step_18_70e8;
     }
 }
 
 /* Hero B's step while it is linked to a partner: once hero B's flag 0x20 is set, clears its cc low bits,
- * resets its scale to 1.0 (0x100), runs the contact action against the partner with the ROM record at
- * 0x08018005, counts the hit and moves this body on to hero_b_sprite_step_15_6d00. */
+ * resets its scale to 1.0 (0x100), resolves the hit on the partner, counts it and moves this body on to hero_b_sprite_step_15_6d00. */
 void hero_b_active_link_to_partner_alt(struct Actor *body)
 {
     struct Actor *hero = &gWorld->slots[HERO_SLOT_B]->body;
@@ -1048,7 +1051,9 @@ void hero_b_active_link_to_partner_alt(struct Actor *body)
     {
         hero->statusArg.bits.value = 0;
         hero->statusExtra = 0x100;
-        resolve_contact_action(hero, partner, 0, 0, 0x08018005);
+        resolve_contact_action(hero, partner, 0, 0,
+                               HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_THUNDER | HIT_PIERCES |
+                                   HIT_POPUP_ON_GROUND);
         hero->count++;
         body->state = hero_b_sprite_step_15_6d00;
     }

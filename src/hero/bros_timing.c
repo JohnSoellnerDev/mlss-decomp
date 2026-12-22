@@ -314,7 +314,7 @@ void hero_a_step_end_82ec(struct Actor *body)
     s32 rate;
     s32 lead10;
     s32 lead7;
-    u32 contact_cb;
+    u32 hit;
     s32 linked;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -348,19 +348,21 @@ void hero_a_step_end_82ec(struct Actor *body)
         {
             if (timing_mode > TIMING_MISSED)
             {
-                contact_cb = 0x040A1188;
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 body_a->statusArg.bits.value = 0;
                 body_a->statusExtra = 0x100;
             }
             else
             {
-                contact_cb = 0x040A1088;
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 body_a->statusArg.bits.value = 0;
                 body_a->statusExtra = 0x100;
             }
-            linked = resolve_contact_action(body_a, partner, 0, 0, contact_cb);
+            linked = resolve_contact_action(body_a, partner, 0, 0, hit);
             body_a->count++;
-            if (!(contact_cb & 0x10000) && linked == 1)
+            if (!(hit & HIT_PIERCES) && linked == 1)
             {
                 obj_slot_update(body_a);
                 return;
@@ -782,26 +784,28 @@ void hero_a_timing_window_9804(struct Actor *body)
     }
     {
         s32 timer_mode = TIMING_RESULT(a_body);
-        u32 contact_cb;
+        u32 hit;
         s32 link_result;
 
         if (timer_mode != TIMING_PENDING && step_in_window(a_body, step_full, step_end))
         {
             if (timer_mode > TIMING_MISSED)
             {
-                contact_cb = 0x040A1388;
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 a_body->statusArg.bits.value = 0;
                 a_body->statusExtra = 0x100;
             }
             else
             {
-                contact_cb = 0x040A1288;
+                hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_AS_JUMP | HIT_REACHES |
+                      HIT_LANDS_ON | HIT_POPUP_ON_BODY;
                 a_body->statusArg.bits.value = 0;
                 a_body->statusExtra = 0x100;
             }
-            link_result = resolve_contact_action(a_body, partner, 0, 0, contact_cb);
+            link_result = resolve_contact_action(a_body, partner, 0, 0, hit);
             a_body->count++;
-            if (!(contact_cb & 0x10000) && link_result == 1)
+            if (!(hit & HIT_PIERCES) && link_result == 1)
             {
                 obj_slot_update(a_body);
                 return;

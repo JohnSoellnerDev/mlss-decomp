@@ -250,7 +250,6 @@ void hero_b_active_place_at_partner(struct Actor *body)
 // State step for hero B carrying its child object: the child follows hero B while it moves. When the
 // motion ends it releases the child, resolves the contact with the partner, spawns effect 0x6C4 on
 // the partner if it is still showing (or flag bit 1 of +0x111), and both switch to action 0xF.
-// The contact flags word is a ROM constant the symbols take for gRoom149Layer1 + 0x40D.
 void hero_b_link_partner_child_fx(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -268,6 +267,7 @@ void hero_b_link_partner_child_fx(struct Actor *body)
         obj_release(body_b->child);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0xE6;
+        /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND */
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gRoom149Layer1 + 0x40D));
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
@@ -678,7 +678,7 @@ void hero_b_link_a(struct Actor *obj)
     struct ActorPart *part;
     struct ActorPart *head;
 
-    if (obj->part->template->flags1D & 0x10)
+    if (obj->part->template->reaction.byte & REACTION_AVOIDS_HAMMER)
     {
         obj->state = NULL;
         return;
@@ -687,7 +687,8 @@ void hero_b_link_a(struct Actor *obj)
     obj->part->battleFlags.bits.staysUp = 1;
     hero->body.statusArg.bits.value = 0x46;
     hero->body.statusExtra = 0xCC;
-    resolve_contact_action(body, obj, 0, 0, (u32)(gRoom149Layer0 + 0x59));
+    /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND */
+    resolve_contact_action(body, obj, 0, 0, (s32)(gRoom149Layer0 + 0x59));
     body->count++;
     head = obj->part;
     if (head->hp > 0 || head->battleFlags.bits.staysUp)
@@ -703,7 +704,7 @@ void hero_b_link_a(struct Actor *obj)
         struct ActorPart *root;
         obj->state = NULL;
         root = head;
-        while ((root->template->flags1C & 0x80) == 0)
+        while (!root->template->status.bits.mainPart)
         {
             root = root->link;
         }
@@ -877,11 +878,12 @@ void hero_b_link_b(struct Actor *target)
     struct ActorPart *part;
     struct ActorPart *head;
 
-    if (target->part->template->flags1D & 0x10)
+    if (target->part->template->reaction.byte & REACTION_AVOIDS_HAMMER)
     {
         hero->body.statusArg.bits.value = 0x48;
         hero->body.statusExtra = 0xF3;
-        resolve_contact_action(body, target, 0, 0, (u32)(gText + 0x5F065));
+        /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND */
+        resolve_contact_action(body, target, 0, 0, (s32)(gText + 0x5F065));
         body->count++;
         head = target->part;
         if (head->hp > 0 || head->battleFlags.bits.staysUp)
@@ -896,7 +898,8 @@ void hero_b_link_b(struct Actor *target)
     target->part->battleFlags.bits.staysUp = 1;
     hero->body.statusArg.bits.value = 0x48;
     hero->body.statusExtra = 0xF3;
-    resolve_contact_action(body, target, 0, 0, (u32)(gText + 0x5F065));
+    /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND */
+    resolve_contact_action(body, target, 0, 0, (s32)(gText + 0x5F065));
     body->count++;
     head = target->part;
     if (head->hp > 0 || head->battleFlags.bits.staysUp)
@@ -912,7 +915,7 @@ void hero_b_link_b(struct Actor *target)
         struct ActorPart *walk;
         target->state = NULL;
         walk = target->part;
-        while ((walk->template->flags1C & 0x80) == 0)
+        while (!walk->template->status.bits.mainPart)
         {
             walk = walk->link;
         }
