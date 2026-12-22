@@ -335,8 +335,7 @@ void hero_b_active_link_partner_anchor(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x55, -1);
-        luigi->statusArg.bits.value = 0;
-        luigi->statusExtra = 0x100;
+        SET_HIT_STATUS(luigi, 0, 0x100);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES |
                                    HIT_POPUP_ON_GROUND);
@@ -366,36 +365,24 @@ void hero_pair_place_both_finish_sprite(struct Actor *self)
         play_sound(0x53, -1);
 
         /* hero B */
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_WALK_HOME(luigi, 0x400);
-        }
+        HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
             HERO_SET_REST(luigi);
             luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
             luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_END_ACTION(luigi);
-        }
+        HERO_END(luigi);
 
         /* hero A */
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_WALK_HOME(mario, 0x400);
-        }
+        HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
         {
             HERO_SET_REST(mario);
             mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
             mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_END_ACTION(mario);
-        }
+        HERO_END(mario);
     }
 }
 
@@ -624,8 +611,7 @@ void hero_b_partner_link_fx(struct Actor *self)
     {
         target->part->battleFlags.bits.staysUp = 0;
         play_sound(0x63, -1); /* plays sound 0x63 */
-        luigi->statusArg.bits.value = 0;
-        luigi->statusExtra = 0x100;
+        SET_HIT_STATUS(luigi, 0, 0x100);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES |
                                    HIT_POPUP_ON_GROUND);
@@ -816,8 +802,7 @@ void hero_a_release_body_cf9f4(struct Actor *self)
         return;
 
     play_sound(0x63, -1);
-    self->statusArg.bits.value = 0x28;
-    self->statusExtra = 0x100;
+    SET_HIT_STATUS(self, 0x28, 0x100);
     resolve_contact_action(self, target, 0, 0,
                            HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
                                HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
@@ -941,18 +926,8 @@ void hero_pair_clear_anim_mirror(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x65, -1);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            sprite_set_action(luigi, 0, -1, 0);
-            luigi->sprite->oam.bits.flipX = 0;
-            luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        if (ACTOR_ACTIVE(mario))
-        {
-            sprite_set_action(mario, 0, -1, 0);
-            mario->sprite->oam.bits.flipX = 0;
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        HERO_STAND(luigi);
+        HERO_STAND(mario);
         mario->sprite->oam.bits.flipX = 1;
         self->state = hero_a_spawn_child_counted;
     }
@@ -1189,11 +1164,7 @@ void hero_pair_place_both_finish_a_idle(struct Actor *self)
     if (mario->child != NULL)
         return;
     play_sound(0x53, -1);
-    if (ACTOR_ACTIVE(luigi))
-    {
-        HERO_WALK_HOME(luigi, 0x400);
-    }
-    HERO_REST_AND_END(luigi);
+    HERO_RETURN_HOME(luigi, 0x400);
     HERO_RETURN_HOME(mario, 0x400);
 }
 
@@ -1362,8 +1333,7 @@ void body_step_window_d16c0(struct Actor *self)
         return;
 
     play_sound(0x63, -1);
-    self->statusArg.bits.value = 0x28;
-    self->statusExtra = 0x100;
+    SET_HIT_STATUS(self, 0x28, 0x100);
     resolve_contact_action(self, target, 0, 0,
                            HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
                                HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
@@ -1406,8 +1376,6 @@ void hero_a_place_at_child_target(struct Actor *self)
     struct Actor *luigi;
     s32 squashHeight;
     s32 zA;
-    s32 x;
-    s32 t;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1424,18 +1392,9 @@ void hero_a_place_at_child_target(struct Actor *self)
         mario->sprite->oam.bits.flipX = 0;
         if (ACTOR_ACTIVE(mario))
         {
-            t = mario->child->baseX;
-            if (t < 0)
-                t += 0xff;
-            x = (t >> 8) + mario->child->ofsX - 0x14;
-            t = mario->child->baseY;
-            if (t < 0)
-                t += 0xff;
-            place_targets(mario, x, (t >> 8) + mario->child->ofsY, mario->child->baseZ / 0x100, -1);
-            t = mario->child->baseZ;
-            if (t < 0)
-                t += 0xff;
-            mario->arcHeight = (t >> 8) + 2;
+            place_targets(mario, mario->child->baseX / 0x100 + mario->child->ofsX - 0x14,
+                          mario->child->baseY / 0x100 + mario->child->ofsY, mario->child->baseZ / 0x100, -1);
+            mario->arcHeight = mario->child->baseZ / 0x100 + 2;
             set_motion_offsets(mario, 0x500);
         }
         HERO_PLAY_ONCE(mario, 7, 0x2036);
@@ -1596,7 +1555,6 @@ void hero_a_step_scaled_fx(struct Actor *self)
     struct Actor *mario;
     s32 x;
     s32 y;
-    s32 z;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     step_motion_scaled(mario);
@@ -1604,19 +1562,12 @@ void hero_a_step_scaled_fx(struct Actor *self)
     {
         play_sound(0x2E, -1);
         /* positions are 8.8 fixed point, rounded toward 0 */
-        x = mario->posX;
-        if (x < 0)
-            x += 0xff;
-        x >>= 8;
+        x = mario->posX / 0x100;
         y = mario->posY;
         if (y < 0)
             y += 0xff;
         y >>= 8;
-        z = mario->posZ;
-        if (z < 0)
-            z += 0xff;
-        z >>= 8;
-        effect_spawn_at(0x1E, x, y, z, mario);
+        effect_spawn_at(0x1E, x, y, mario->posZ / 0x100, mario);
         HERO_PLAY_LOOP(mario, 0xC, 0x2036);
         self->state = (void(*))hero_pair_place_both_rebuild;
     }
@@ -1649,26 +1600,14 @@ void hero_pair_place_both_rebuild(void)
 void body_place_at_midpoint(struct Actor *self)
 {
     s32 midX;
-    s32 sumX;
-    s32 sumY;
-    s32 sumZ;
     struct Actor *target;
 
     target = self->target;
     if (ACTOR_ACTIVE(self))
     {
-        sumX = target->baseX + self->baseX;
-        if (sumX < 0)
-            sumX += 0xff;
-        midX = ((sumX >> 8) + target->ofsX) / 2;
-        sumY = target->baseY + self->baseY;
-        if (sumY < 0)
-            sumY += 0xff;
-        place_targets(self, midX, ((sumY >> 8) + target->ofsY) / 2, 0, -1);
-        sumZ = self->baseZ;
-        if (sumZ < 0)
-            sumZ += 0xff;
-        self->arcHeight = (sumZ >> 8) + 2;
+        midX = ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2;
+        place_targets(self, midX, ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
+        self->arcHeight = self->baseZ / 0x100 + 2;
         set_motion_offsets(self, 0x300);
     }
     self->state = body_place_at_midpoint_arc;
@@ -1682,10 +1621,7 @@ void body_place_at_midpoint_arc(struct Actor *self)
 {
     s32 height;
     struct Actor *target;
-    s32 sumX;
-    s32 sumY;
     s32 partnerZ;
-    s32 partnerTargetZ;
     s32 ofsZ;
     s32 midX;
     s32 clearance;
@@ -1697,18 +1633,9 @@ void body_place_at_midpoint_arc(struct Actor *self)
         play_sound(0x9C, -1);
         if (ACTOR_ACTIVE(self))
         {
-            sumX = target->baseX + self->baseX;
-            if (sumX < 0)
-                sumX += 0xff;
-            midX = ((sumX >> 8) + target->ofsX) / 2;
-            sumY = target->baseY + self->baseY;
-            if (sumY < 0)
-                sumY += 0xff;
-            place_targets(self, midX, ((sumY >> 8) + target->ofsY) / 2, 0, -1);
-            partnerZ = target->posZ;
-            if (partnerZ < 0)
-                partnerZ += 0xff;
-            partnerZ >>= 8;
+            midX = ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2;
+            place_targets(self, midX, ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
+            partnerZ = target->posZ / 0x100;
             ofsZ = target->ofsZ;
             clearance = (0x50 - (partnerZ + ofsZ)) / 2;
             if (target == &target->part->body)
@@ -1720,10 +1647,7 @@ void body_place_at_midpoint_arc(struct Actor *self)
                 find_frame_entry(target, 0);
                 height = target->boxMaxZ;
             }
-            partnerTargetZ = target->baseZ;
-            if (partnerTargetZ < 0)
-                partnerTargetZ += 0xff;
-            height += partnerTargetZ >> 8;
+            height += target->baseZ / 0x100;
             height += DIV(clearance * clearance, clearance + height * height / 0x40);
             self->arcHeight = height;
             set_motion_offsets(self, 0x500);
@@ -1748,8 +1672,7 @@ void body_link_partner_fx_slot55(struct Actor *self)
     {
         target->part->battleFlags.bits.staysUp = 0;
         play_sound(0x55, -1);
-        self->statusArg.bits.value = 0x19;
-        self->statusExtra = 0x100;
+        SET_HIT_STATUS(self, 0x19, 0x100);
         resolve_contact_action(self, target, 0, 0,
                                HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_FIRE | HIT_PIERCES |
                                    HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
@@ -1763,28 +1686,16 @@ void body_link_partner_fx_slot55(struct Actor *self)
             case 4:
             case 6:
             case 8:
-                hitX = target->baseX;
-                if (hitX < 0)
-                    hitX += 0xff;
-                hitX >>= 8;
+                hitX = target->baseX / 0x100;
                 hitX += target->ofsX;
-                hitY = target->baseY;
-                if (hitY < 0)
-                    hitY += 0xff;
-                hitY >>= 8;
+                hitY = target->baseY / 0x100;
                 hitY += target->ofsY;
                 effect_spawn_at(0x7D, hitX, hitY, 0, target);
                 break;
             default:
-                hitX = target->baseX;
-                if (hitX < 0)
-                    hitX += 0xff;
-                hitX >>= 8;
+                hitX = target->baseX / 0x100;
                 hitX += target->ofsX;
-                hitY = target->baseY;
-                if (hitY < 0)
-                    hitY += 0xff;
-                hitY >>= 8;
+                hitY = target->baseY / 0x100;
                 hitY += target->ofsY;
                 effect_spawn_at(0, hitX, hitY, 0, target);
                 break;
@@ -1845,7 +1756,6 @@ void hero_a_step_scaled_fx_pose(struct Actor *self)
     struct Actor *mario;
     s32 x;
     s32 y;
-    s32 z;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     step_motion_scaled(mario);
@@ -1853,19 +1763,12 @@ void hero_a_step_scaled_fx_pose(struct Actor *self)
     {
         play_sound(0x65, -1);
         /* positions are 8.8 fixed point, rounded toward 0 */
-        x = mario->posX;
-        if (x < 0)
-            x += 0xff;
-        x >>= 8;
+        x = mario->posX / 0x100;
         y = mario->posY;
         if (y < 0)
             y += 0xff;
         y >>= 8;
-        z = mario->posZ;
-        if (z < 0)
-            z += 0xff;
-        z >>= 8;
-        effect_spawn_at(0x1E, x, y, z, mario);
+        effect_spawn_at(0x1E, x, y, mario->posZ / 0x100, mario);
         HERO_ACT_ONCE(mario, HERO_LAND);
         self->state = (void(*))hero_pair_place_both_rebuild_alt;
     }
@@ -1884,11 +1787,7 @@ void hero_pair_place_both_rebuild_alt(void)
     if (mario->sprite->flags.bits.animDone)
     {
         play_sound(0x53, -1);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_WALK_HOME(luigi, 0x400);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
         HERO_RETURN_HOME(mario, 0x400);
     }
 }
@@ -1948,8 +1847,7 @@ void body_link_partner_fx_slot9d(struct Actor *self)
     {
         target->part->battleFlags.bits.staysUp = 0;
         play_sound(0x9D, -1);
-        self->statusArg.bits.value = 0x5F;
-        self->statusExtra = 0x100;
+        SET_HIT_STATUS(self, 0x5F, 0x100);
         resolve_contact_action(self, target, 0, 0,
                                HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_FIRE | HIT_PIERCES |
                                    HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
@@ -1960,80 +1858,44 @@ void body_link_partner_fx_slot9d(struct Actor *self)
             switch (self->sprite->anim)
             {
             case 3:
-                fxX = target->baseX;
-                if (fxX < 0)
-                    fxX += 0xff;
-                fxX >>= 8;
+                fxX = target->baseX / 0x100;
                 fxX += target->ofsX;
-                fxY = target->baseY;
-                if (fxY < 0)
-                    fxY += 0xff;
-                fxY >>= 8;
+                fxY = target->baseY / 0x100;
                 fxY += target->ofsY;
                 effect_spawn_at(0x2EAC, fxX, fxY, 0, target);
                 break;
             case 5:
-                fxX = target->baseX;
-                if (fxX < 0)
-                    fxX += 0xff;
-                fxX >>= 8;
+                fxX = target->baseX / 0x100;
                 fxX += target->ofsX;
-                fxY = target->baseY;
-                if (fxY < 0)
-                    fxY += 0xff;
-                fxY >>= 8;
+                fxY = target->baseY / 0x100;
                 fxY += target->ofsY;
                 effect_spawn_at(0x2EC5, fxX, fxY, 0, target);
                 break;
             case 7:
-                fxX = target->baseX;
-                if (fxX < 0)
-                    fxX += 0xff;
-                fxX >>= 8;
+                fxX = target->baseX / 0x100;
                 fxX += target->ofsX;
-                fxY = target->baseY;
-                if (fxY < 0)
-                    fxY += 0xff;
-                fxY >>= 8;
+                fxY = target->baseY / 0x100;
                 fxY += target->ofsY;
                 effect_spawn_at(0x2EE3, fxX, fxY, 0, target);
                 break;
             case 9:
-                fxX = target->baseX;
-                if (fxX < 0)
-                    fxX += 0xff;
-                fxX >>= 8;
+                fxX = target->baseX / 0x100;
                 fxX += target->ofsX;
-                fxY = target->baseY;
-                if (fxY < 0)
-                    fxY += 0xff;
-                fxY >>= 8;
+                fxY = target->baseY / 0x100;
                 fxY += target->ofsY;
                 effect_spawn_at(0x2F01, fxX, fxY, 0, target);
                 break;
             case 11:
-                fxX = target->baseX;
-                if (fxX < 0)
-                    fxX += 0xff;
-                fxX >>= 8;
+                fxX = target->baseX / 0x100;
                 fxX += target->ofsX;
-                fxY = target->baseY;
-                if (fxY < 0)
-                    fxY += 0xff;
-                fxY >>= 8;
+                fxY = target->baseY / 0x100;
                 fxY += target->ofsY;
                 effect_spawn_at(0x2F1F, fxX, fxY, 0, target);
                 break;
             default:
-                fxX = target->baseX;
-                if (fxX < 0)
-                    fxX += 0xff;
-                fxX >>= 8;
+                fxX = target->baseX / 0x100;
                 fxX += target->ofsX;
-                fxY = target->baseY;
-                if (fxY < 0)
-                    fxY += 0xff;
-                fxY >>= 8;
+                fxY = target->baseY / 0x100;
                 fxY += target->ofsY;
                 effect_spawn_at(0, fxX, fxY, 0, target);
                 break;
@@ -2144,12 +2006,7 @@ void hero_a_anim_reset_mirror(struct Actor *self)
     step_motion(mario);
     if (mario->flags.motion.done)
     {
-        if (ACTOR_ACTIVE(mario))
-        {
-            sprite_set_action(mario, 0, -1, 0);
-            mario->sprite->oam.bits.flipX = 0;
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        HERO_STAND(mario);
         self->state = hero_a_step16_when_b_idle;
     }
 }

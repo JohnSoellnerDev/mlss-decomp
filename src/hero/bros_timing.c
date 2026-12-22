@@ -296,15 +296,13 @@ void hero_a_step_end_82ec(struct Actor *self)
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            mario->statusArg.bits.value = 0;
-            mario->statusExtra = 0x100;
+            SET_HIT_STATUS(mario, 0, 0x100);
         }
         else
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            mario->statusArg.bits.value = 0;
-            mario->statusExtra = 0x100;
+            SET_HIT_STATUS(mario, 0, 0x100);
         }
         linked = resolve_contact_action(mario, target, 0, 0, hit);
         mario->count++;
@@ -342,12 +340,7 @@ void hero_pair_finish_b_place_a_action(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            // B's target position (8.8 fixed point, rounded toward 0).
-            HERO_WALK_HOME(luigi, 0x300);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x300);
         play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(mario))
         {
@@ -643,15 +636,13 @@ void hero_a_timing_window_9804(struct Actor *self)
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            mario->statusArg.bits.value = 0;
-            mario->statusExtra = 0x100;
+            SET_HIT_STATUS(mario, 0, 0x100);
         }
         else
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            mario->statusArg.bits.value = 0;
-            mario->statusExtra = 0x100;
+            SET_HIT_STATUS(mario, 0, 0x100);
         }
         linkResult = resolve_contact_action(mario, target, 0, 0, hit);
         mario->count++;
@@ -688,12 +679,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            // Home position, 8.8 fixed point rounded toward 0.
-            HERO_WALK_HOME(luigi, 0x300);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x300);
         play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(mario))
         {

@@ -217,8 +217,7 @@ void hero_b_active_link_partner(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x63, -1);
-        luigi->statusArg.bits.value = 0;
-        luigi->statusExtra = 0x100;
+        SET_HIT_STATUS(luigi, 0, 0x100);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_HAMMER |
                                    HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -264,11 +263,7 @@ void hero_pair_place_finish_b_sprite(struct Actor *self)
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_WALK_HOME(luigi, 0x400);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
         HERO_RETURN_HOME(mario, 0x400);
     }
 }

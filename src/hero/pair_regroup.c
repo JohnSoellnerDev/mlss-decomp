@@ -279,8 +279,7 @@ void hero_b_join_partner(struct Actor *self)
         else
         {
             play_sound(0x63, -1);
-            luigi->statusArg.bits.value = 0;
-            luigi->statusExtra = 0x100;
+            SET_HIT_STATUS(luigi, 0, 0x100);
             result = resolve_contact_action(luigi, target, 0, 0,
                                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND |
                                                 HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -347,11 +346,7 @@ void pair_finish_and_rebuild(struct Actor *self)
         play_sound(0x53, -1);
 
         // Hero B.
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_WALK_HOME(luigi, 0x400);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
 
         // Hero A.
         HERO_RETURN_HOME(mario, 0x400);
@@ -800,8 +795,7 @@ void hero_b_motion_end_edac(struct Actor *self)
         return;
     play_sound(0x55, -1);
     obj_release(mario->child);
-    luigi->statusArg.bits.value = 0;
-    luigi->statusExtra = 0x100;
+    SET_HIT_STATUS(luigi, 0, 0x100);
     linked = resolve_contact_action(luigi, target, 0, 0,
                                     HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) |
                                         HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -903,8 +897,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *self)
         obj_release(mario->child);
         HERO_PLAY_ONCE(luigi, 0xD, 0x2061);
         target->part->battleFlags.bits.staysUp = 1;
-        luigi->statusArg.bits.value = 0;
-        luigi->statusExtra = 0x100;
+        SET_HIT_STATUS(luigi, 0, 0x100);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) |
                                    HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -927,8 +920,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *self)
     play_sound(0x63, -1);
     obj_release(mario->child);
     HERO_PLAY_ONCE(luigi, 6, 0x2061);
-    luigi->statusArg.bits.value = 0;
-    luigi->statusExtra = 0x100;
+    SET_HIT_STATUS(luigi, 0, 0x100);
     linkResult = resolve_contact_action(luigi, target, 0, 0,
                                         HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) |
                                             HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1030,8 +1022,7 @@ void hero_b_step_threshold_fc4c(struct Actor *self)
         obj_release(mario->child);
         HERO_PLAY_ONCE(luigi, 0xD, 0x2061);
         target->part->battleFlags.bits.staysUp = 1;
-        luigi->statusArg.bits.value = 0;
-        luigi->statusExtra = 0x100;
+        SET_HIT_STATUS(luigi, 0, 0x100);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(5) |
                                    HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1054,8 +1045,7 @@ void hero_b_step_threshold_fc4c(struct Actor *self)
     play_sound(0x63, -1);
     obj_release(mario->child);
     HERO_PLAY_ONCE(luigi, 6, 0x2061);
-    luigi->statusArg.bits.value = 0;
-    luigi->statusExtra = 0x100;
+    SET_HIT_STATUS(luigi, 0, 0x100);
     linkResult = resolve_contact_action(luigi, target, 0, 0,
                                         HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(4) |
                                             HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1163,8 +1153,7 @@ void hero_b_step_threshold_b05dc(struct Actor *self)
         obj_release(mario->child);
         HERO_PLAY_ONCE(luigi, 0xD, 0x2061);
         target->part->battleFlags.bits.staysUp = 1;
-        luigi->statusArg.bits.value = 0;
-        luigi->statusExtra = 0x100;
+        SET_HIT_STATUS(luigi, 0, 0x100);
         resolve_contact_action(luigi, target, 0, 0,
                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(7) |
                                    HIT_AS_JUMP | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -1187,8 +1176,7 @@ void hero_b_step_threshold_b05dc(struct Actor *self)
     play_sound(0x63, -1);
     obj_release(mario->child);
     HERO_PLAY_ONCE(luigi, 6, 0x2061);
-    luigi->statusArg.bits.value = 0;
-    luigi->statusExtra = 0x100;
+    SET_HIT_STATUS(luigi, 0, 0x100);
     link = resolve_contact_action(luigi, target, 0, 0,
                                   HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(6) |
                                       HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);

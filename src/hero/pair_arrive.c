@@ -379,15 +379,13 @@ void hero_b_partner_height_4c48(struct Actor *self)
         {
             hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            luigi->statusArg.bits.value = 0;
-            luigi->statusExtra = 0x100;
+            SET_HIT_STATUS(luigi, 0, 0x100);
         }
         else
         {
             hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            luigi->statusArg.bits.value = 0;
-            luigi->statusExtra = 0x100;
+            SET_HIT_STATUS(luigi, 0, 0x100);
         }
         linkResult = resolve_contact_action(luigi, target, 0, 0, hit);
         luigi->count++;
@@ -622,12 +620,7 @@ void hero_b_arrive_59a8(struct Actor *self)
 
     if (luigi->progress >= end)
     {
-        if (ACTOR_ACTIVE(mario))
-        {
-            sprite_set_action(mario, 0, -1, 0);
-            mario->sprite->oam.bits.flipX = 0;
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        HERO_STAND(mario);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = hero_b_step_done_6274;
     }
@@ -889,15 +882,13 @@ void hero_b_step_to_partner_6da0(struct Actor *self)
         {
             hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            luigi->statusArg.bits.value = 0;
-            luigi->statusExtra = 0x100;
+            SET_HIT_STATUS(luigi, 0, 0x100);
         }
         else
         {
             hit = HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            luigi->statusArg.bits.value = 0;
-            luigi->statusExtra = 0x100;
+            SET_HIT_STATUS(luigi, 0, 0x100);
         }
         link = resolve_contact_action(luigi, target, 0, 0, hit);
         luigi->count++;

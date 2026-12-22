@@ -239,12 +239,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
                 code = range / 256;
                 if (val <= code + targetLevel + 1 && val >= targetLevel - code - 1)
                 {
-                    q = actorStrength * 0xA00 / targetStrength;
-                    if (q < 0)
-                    {
-                        q += 0xFF;
-                    }
-                    q >>= 8;
+                    q = (actorStrength * 0xA00 / targetStrength) / 0x100;
                     if (q <= 5)
                     {
                         q = 6;
@@ -259,12 +254,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
                     range = targetLevel / 4;
                     if (val <= range + targetLevel + 2 && val >= targetLevel - range - 2)
                     {
-                        q = actorStrength * 0xC00 / targetStrength;
-                        if (q < 0)
-                        {
-                            q += 0xFF;
-                        }
-                        q >>= 8;
+                        q = (actorStrength * 0xC00 / targetStrength) / 0x100;
                         if (q <= 9)
                         {
                             q = 10;
@@ -276,12 +266,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
                     }
                     else
                     {
-                        q = actorStrength * 0x600 / targetStrength;
-                        if (q < 0)
-                        {
-                            q += 0xFF;
-                        }
-                        q >>= 8;
+                        q = (actorStrength * 0x600 / targetStrength) / 0x100;
                         if (q <= 3)
                         {
                             q = 4;

@@ -95,6 +95,23 @@
         set_motion_start(body, speed);          \
     }
 
+#define HERO_GO_HOME(body, speed)        \
+    {                                    \
+        if (ACTOR_ACTIVE(body))          \
+            HERO_WALK_HOME(body, speed); \
+    }
+
+/* The hero stops where it is and looks at the enemies */
+#define HERO_STAND(body)                                 \
+    {                                                    \
+        if (ACTOR_ACTIVE(body))                          \
+        {                                                \
+            sprite_set_action(body, 0, -1, 0);           \
+            (body)->sprite->oam.bits.flipX = 0;          \
+            (body)->sprite->flags.bits.mode = ANIM_LOOP; \
+        }                                                \
+    }
+
 /* Gives the hero its resting pose, turned the way it is going */
 #define HERO_REST_POSE(body)                                   \
     {                                                          \
@@ -116,6 +133,12 @@
         enter_finish_rebuild(body); \
     }
 
+#define HERO_END(body)             \
+    {                              \
+        if (ACTOR_ACTIVE(body))    \
+            HERO_END_ACTION(body); \
+    }
+
 /* The hero (if it is in play) takes its resting pose and ends its action */
 #define HERO_REST_AND_END(body)    \
     {                              \
@@ -126,11 +149,32 @@
     }
 
 /* The hero (if it is in play) goes back to its place and ends its action */
-#define HERO_RETURN_HOME(body, speed)    \
-    {                                    \
-        if (ACTOR_ACTIVE(body))          \
-            HERO_WALK_HOME(body, speed); \
-        HERO_REST_AND_END(body);         \
+#define HERO_RETURN_HOME(body, speed) \
+    {                                 \
+        HERO_GO_HOME(body, speed);    \
+        HERO_REST_AND_END(body);      \
+    }
+
+/* What the actor's next hit does if it inflicts a status: how likely in percent, and how strong (8.8) */
+#define SET_HIT_STATUS(actor, percent, amount)     \
+    {                                              \
+        (actor)->statusArg.bits.value = (percent); \
+        (actor)->statusExtra = (amount);           \
+    }
+
+/* Heavy or light gravity (Red and Green Peppers) changes how fast a solo attack goes, in percent */
+#define SET_SPEED_BY_WEIGHT(hero, heavy, light)               \
+    {                                                         \
+        if ((hero)->part->status & STATUS_HEAVY)              \
+        {                                                     \
+            (hero)->motionSpeed = (heavy) * 0x100 / 100;      \
+            (hero)->sprite->animSpeed = (heavy) * 0x10 / 100; \
+        }                                                     \
+        if ((hero)->part->status & STATUS_LIGHT)              \
+        {                                                     \
+            (hero)->motionSpeed = (light) * 0x100 / 100;      \
+            (hero)->sprite->animSpeed = (light) * 0x10 / 100; \
+        }                                                     \
     }
 
 #endif // GUARD_HERO_HERO_MOVES_H

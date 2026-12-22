@@ -73,4 +73,28 @@
         }                                                                   \
     }
 
+/* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows the
+ * button. */
+#define PRESS_ALONE(hero, key, start, end)                                           \
+    if (TIMING_RESULT(hero) == TIMING_PENDING)                                       \
+    {                                                                                \
+        if (step_in_window(hero, start, end) && (gSys.keys[1].pressed & (key)))      \
+            SET_TIMING_RESULT(hero, TIMING_HIT);                                     \
+        if (TIMING_RESULT(hero) == TIMING_PENDING)                                   \
+        {                                                                            \
+            if (step_reached(hero, end))                                             \
+            {                                                                        \
+                press_mark_done(key);                                                \
+                SET_TIMING_RESULT(hero, TIMING_MISSED);                              \
+            }                                                                        \
+            else if ((hero)->progress <= (end) &&                                    \
+                     ((gSys.keys[1].pressed & (key)) || (gSys.keys[1].pressed & 3))) \
+            {                                                                        \
+                press_mark_done(key);                                                \
+                if (!press_others_open(key))                                         \
+                    SET_TIMING_RESULT(hero, TIMING_MISSED);                          \
+            }                                                                        \
+        }                                                                            \
+    }
+
 #endif // GUARD_HERO_TIMED_PRESS_H

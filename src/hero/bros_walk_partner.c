@@ -130,15 +130,13 @@ void hero_a_walk_to_partner_then_pair(struct Actor *self)
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            mario->statusArg.bits.value = 0;
-            mario->statusExtra = 0x100;
+            SET_HIT_STATUS(mario, 0, 0x100);
         }
         else
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_JUMP | HIT_REACHES |
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            mario->statusArg.bits.value = 0;
-            mario->statusExtra = 0x100;
+            SET_HIT_STATUS(mario, 0, 0x100);
         }
         linkResult = resolve_contact_action(mario, target, 0, 0, hit);
         mario->count++;
@@ -411,8 +409,7 @@ void hero_a_link_to_partner_fx(struct Actor *self)
         play_sound(0x63, -1);
         HERO_PLAY_ONCE(mario, 0xC, 0x2030);
         HERO_PLAY_LOOP(luigi, HERO_STAND, SPRITE_LUIGI);
-        mario->statusArg.bits.value = 0;
-        mario->statusExtra = 0x100;
+        SET_HIT_STATUS(mario, 0, 0x100);
         result = resolve_contact_action(mario, target, 0, 0,
                                         HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
                                             HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
@@ -491,11 +488,7 @@ void hero_pair_place_finish_sprite(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         play_sound(0x53, -1);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_WALK_HOME(luigi, 0x400);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
         HERO_RETURN_HOME(mario, 0x400);
     }
 }
@@ -572,8 +565,7 @@ void hero_a_active_follow_b_aux(struct Actor *self)
 /* Reset the contact bits and scale, then start the contact action on the partner. */
 static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 hit)
 {
-    a->statusArg.bits.value = 0;
-    a->statusExtra = 0x100;
+    SET_HIT_STATUS(a, 0, 0x100);
     return resolve_contact_action(a, partner, 0, 0, hit);
 }
 
@@ -723,11 +715,7 @@ void active_targets_hero_pair_place_finish_b(struct Actor *self)
         play_sound(0x53, -1);
 
         /* hero B */
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_WALK_HOME(luigi, 0x400);
-        }
-        HERO_REST_AND_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
 
         /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
@@ -787,12 +775,7 @@ void hero_a_active_clear_anim(struct Actor *self)
     step_motion(mario);
     if (mario->flags.motion.done)
     {
-        if (ACTOR_ACTIVE(mario))
-        {
-            sprite_set_action(mario, 0, -1, 0);
-            mario->sprite->oam.bits.flipX = 0;
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        HERO_STAND(mario);
         self->state = hero_a_step_16_b_idle_alt;
     }
 }
