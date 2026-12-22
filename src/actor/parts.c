@@ -7,6 +7,7 @@
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/parts.h"
 #include "effect/particle_points.h"
@@ -108,7 +109,7 @@ void malibut_toss_throw(struct Actor *obj)
         START_ARC(shot, 0x4000, 0x100);
         shot->timer = 0;
         shot->state = malibut_ball_fly;
-        play_sound(0x128, -1);
+        play_sound(SE_ITEM_THROWN, -1);
         obj->state = malibut_toss_end;
     }
 }
@@ -371,7 +372,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
             shot->timer = 0;
             shot->work.velocity.y = 0x500;
             shot->state = boomerang_fly_straight;
-            play_sound(0x117, -1);
+            play_sound(SE_ENEMY_THROW, -1);
         }
         else
         {
@@ -382,7 +383,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
             shot->targetY = shot->baseY;
             shot->work.velocity.x = 0x480;
             shot->state = boomerang_fly_out;
-            play_sound(0x117, -1);
+            play_sound(SE_ENEMY_THROW, -1);
         }
         obj->state = boomerang_bro_throw_wait;
     }
@@ -560,12 +561,12 @@ void boomerang_bro_throw_wait(struct Actor *obj)
         {
             if (obj->work.aim.variant == 0)
             {
-                sound_stop_song(0x117);
+                sound_stop_song(SE_ENEMY_THROW);
                 sprite_set_action(obj, 7, 0, 0);
             }
             else
             {
-                sound_stop_song(0x117);
+                sound_stop_song(SE_ENEMY_THROW);
                 sprite_set_action(obj, 0xB, 0, 0);
             }
         }
@@ -812,7 +813,7 @@ void glass_spout_full(struct Actor *obj)
 
 void glass_drop_burst(struct Actor *obj)
 {
-    play_sound(0xAD, -1);
+    play_sound(SE_SHOT_BURST, -1);
     effect_spawn_at(0xEFF, BASE_PX(obj), obj);
     actor_release(obj);
 }

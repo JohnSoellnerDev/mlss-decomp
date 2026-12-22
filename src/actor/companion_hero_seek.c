@@ -6,6 +6,7 @@
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/actor.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/companion_hero_seek.h"
@@ -904,7 +905,7 @@ void bat_mario_start(struct Actor *body)
     body->showFlags.bits.shadow = 1;
     BAT_FLY_TO(body, gWorld->battleMap, 0xE0, 0x5C, 0x3C, 0x140);
     play_sound(0x88, -1);
-    play_sound(0x8D, -1);
+    play_sound(SE_ENEMY_FLAP, -1);
     body->state = bat_mario_hover;
 }
 
@@ -944,7 +945,7 @@ void bat_luigi_start(struct Actor *body)
     body->baseZ = 0x7800;
     BAT_FLY_TO(body, gWorld->battleMap, 0xD2, 0x7C, 0x3C, 0x140);
     play_sound(0x88, -1);
-    play_sound(0x8D, -1);
+    play_sound(SE_ENEMY_FLAP, -1);
     body->state = bat_luigi_hover;
 }
 
@@ -961,7 +962,7 @@ void bat_middle_start(struct Actor *body)
     body->baseZ = 0x7800;
     BAT_FLY_TO(body, gWorld->battleMap, 0xD9, 0x6C, 0x3C, 0xC0);
     play_sound(0x88, -1);
-    play_sound(0x8D, -1);
+    play_sound(SE_ENEMY_FLAP, -1);
     body->state = bat_middle_hover;
 }
 

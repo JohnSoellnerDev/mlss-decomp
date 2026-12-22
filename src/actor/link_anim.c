@@ -9,6 +9,7 @@
 #include "struct/actor_part.h"
 #include "struct/sys.h"
 #include "struct/sprite_node.h"
+#include "struct/battle_sound.h"
 #include "actor/link_anim.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -981,7 +982,7 @@ void helper_shot_land(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->state = helper_shot_burst;
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
     }
 }
 
@@ -1137,7 +1138,7 @@ void dark_ball_above_hero(struct Actor *obj)
         obj->timer = 1;
         obj->dh = 0;
         obj->state = dark_ball_sink;
-        play_sound(0x9C, -1);
+        play_sound(SE_FIRE_BALL, -1);
     }
 }
 

@@ -6,6 +6,7 @@
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "actor/slide_drop.h"
 #include "gfx/sprite_objects.h"
@@ -37,11 +38,11 @@ void gunner_guy_call_cannon(struct Actor *obj)
         child->state = cannon_roll_in;
         if (obj->work.charge.variant == 0)
         {
-            play_sound(0x81, -1);
+            play_sound(SE_ENEMY_RUN, -1);
         }
         else
         {
-            play_sound(0x81, -1);
+            play_sound(SE_ENEMY_RUN, -1);
         }
         obj->state = gunner_guy_wait_cannon;
     }
@@ -53,9 +54,9 @@ void gunner_guy_wait_cannon(struct Actor *obj)
     if (obj->child->timer != 0)
     {
         if (obj->work.charge.variant == 0)
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
         else
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
         sprite_set_action(obj, 2, 0, 0);
         obj->child->posX = 0x10000;
         obj->u.dx = obj->baseX / 0x100;
@@ -129,7 +130,7 @@ void gunner_guy_fire(struct Actor *obj)
             effect_spawn_at(0x1C73, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
             shot = cannon_shot_create(obj, 0x412C);
             shot->state = cannon_bullet_fly;
-            play_sound(0x85, -1);
+            play_sound(SE_ENEMY_SHOOT, -1);
         }
         else
         {
@@ -306,9 +307,9 @@ void chuck_guy_hop_down(struct Actor *obj)
     obj->timer = 0;
     obj->state = chuck_guy_arrive;
     if (obj->work.charge.variant == 0)
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     else
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
 }
 
 void chuck_guy_ram_run(struct Actor *obj)
@@ -360,14 +361,14 @@ void chuck_guy_arrive(struct Actor *obj)
     {
         if (obj->work.charge.variant == 0)
         {
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
             sprite_set_action(obj, 4, 0, 0);
             obj->timer = obj->work.charge.delay;
             play_sound(0x88, -1);
         }
         else
         {
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
             sprite_set_action(obj, 7, 0, 0);
             obj->timer = obj->work.charge.delay;
             play_sound(0x88, -1);
@@ -515,9 +516,9 @@ void bob_omb_hop_down(struct Actor *obj)
         obj->state = bob_omb_arrive;
 
         if (obj->u.dx == 0)
-            play_sound(0x81, -1);
+            play_sound(SE_ENEMY_RUN, -1);
         else
-            play_sound(0x81, -1);
+            play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -550,9 +551,9 @@ void bob_omb_set_off(struct Actor *obj)
             obj->handlers[CONTACT_HAMMER] = bob_omb_hit_by_hammer;
         obj->state = bob_omb_run;
         if (obj->u.dx == 0)
-            play_sound(0x81, -1);
+            play_sound(SE_ENEMY_RUN, -1);
         else
-            play_sound(0x81, -1);
+            play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -568,7 +569,7 @@ void bob_omb_run(struct Actor *obj)
         obj->work.drop.gravity = 0x66;
         obj->motionLeft = aimMode;
         sprite_set_action(obj, 7, 0, 0);
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         return;
     }
     TRAIL_EFFECT(obj, 0x1C9F, 15);
@@ -579,12 +580,12 @@ void bob_omb_run(struct Actor *obj)
         obj->state = bob_omb_explode;
         if (obj->u.dx == 0)
         {
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
             play_sound(0x40, -1);
         }
         else
         {
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
             play_sound(0xCC, -1);
         }
     }
@@ -638,9 +639,9 @@ s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     if (contact != 0)
         return contact;
     if (obj->u.dx == 0)
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
     else
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
     obj->motionLeft = 0;
     obj->state = bob_omb_run;
     return 0;
@@ -659,9 +660,9 @@ void bob_omb_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->u.dx == 0)
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
         else
-            sound_stop_song(0x81);
+            sound_stop_song(SE_ENEMY_RUN);
         sprite_set_action(obj, 4, 0, 0);
         if (obj->u.dx == 0)
             obj->timer = 4;

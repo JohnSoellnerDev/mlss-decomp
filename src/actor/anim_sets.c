@@ -6,6 +6,7 @@
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "actor/anim_sets.h"
 #include "effect/particle_points.h"
@@ -417,7 +418,7 @@ void flaret_fireball_throw(struct Actor *obj)
         SET_ARC(child, curve, duration, dx, dy);
         child->timer = 0;
         child->state = flaret_fireball_hop;
-        play_sound(0x9C, -1);
+        play_sound(SE_FIRE_BALL, -1);
         obj->state = flaret_fireball_end;
     }
 }

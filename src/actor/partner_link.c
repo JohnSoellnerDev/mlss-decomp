@@ -6,6 +6,7 @@
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/world.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_motion.h"
 #include "actor/partner_link.h"
 #include "gfx/sprite_objects.h"
@@ -148,7 +149,7 @@ void chuckolator_shoot_fire(struct Actor *obj)
         child->dh = child->baseZ / 0x100;
         child->dy = (obj->target->part->homeY + pastY) / 0x100;
         child->u.dx = (obj->target->part->homeX + pastX) / 0x100;
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
     }
 }
 
@@ -186,7 +187,7 @@ void chuckolator_charge_strike(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = chuckolator_charge_touch;
         obj->handlers[CONTACT_HAMMER] = chuckolator_hit_by_hammer;
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
     }
 }
 

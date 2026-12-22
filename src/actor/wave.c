@@ -6,6 +6,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/wave.h"
 #include "effect/particle_points.h"
@@ -239,7 +240,7 @@ void birdo_volley_turn(struct Actor *obj)
             child->targetX = pick;
             child->attack = obj->attack;
             effect_spawn_at(0x2061, BASE_PX(obj), obj);
-            play_sound(0x85, -1);
+            play_sound(SE_ENEMY_SHOOT, -1);
         }
     }
     if (obj->work.sequence.launched == 0)
@@ -274,7 +275,7 @@ void birdo_shot_fly(struct Actor *obj)
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = 0;
-        play_sound(0x9C, -1);
+        play_sound(SE_FIRE_BALL, -1);
         effect_spawn_at(0x2069, BASE_PX(obj), obj);
         obj->u.dx = 0;
         obj->sprite->rotation = 0;
@@ -571,7 +572,7 @@ void popple_throw_release(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x26, 0, 0);
-        play_sound(0x128, -1);
+        play_sound(SE_ITEM_THROWN, -1);
         roll = mt19937_next() % 100;
         if (roll < 10)
             kind = 0;
@@ -1175,7 +1176,7 @@ void birdo_inhale_spit_out(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(0x2061, BASE_PX(obj), obj);
         enemy_attack_hit(obj, obj->target, 0xFF);
         sprite_show(obj->target->sprite);

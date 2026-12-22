@@ -9,6 +9,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/companion_jump_land.h"
@@ -648,7 +649,7 @@ void koopaling_fireball_charging(struct Actor *body)
     }
     if (body->flags.motion.done)
     {
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         sprite_set_action(body, 5, 0, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         body->state = koopaling_fireball_shoot;
@@ -702,7 +703,7 @@ void wand_fireball_fly_back(struct Actor *body)
     {
         struct Actor *member = body->part->body.target;
 
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
         bro_attack_hit(member, partner, 0, 0,
                        (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                 : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);

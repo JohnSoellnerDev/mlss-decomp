@@ -19,6 +19,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/task.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 
@@ -147,7 +148,7 @@ void trail_hammer_fly(struct Actor *obj)
         return;
     }
     obj->posZ = obj->ground;
-    sound_stop_song(0x117);
+    sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
 }
 
@@ -229,7 +230,7 @@ void ghost_hammer_fly(struct Actor *obj)
         return;
     }
     obj->posZ = obj->ground;
-    sound_stop_song(0x117);
+    sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
 }
 
@@ -257,7 +258,7 @@ void ghost_hammer_deflected(struct Actor *obj)
     }
     if (screenX < -0x10 || screenY > 0x110)
     {
-        sound_stop_song(0x117);
+        sound_stop_song(SE_ENEMY_THROW);
         actor_release(obj);
     }
 }
@@ -563,7 +564,7 @@ void rookie_jump_hammer_jump(struct Actor *obj)
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         play_sound(0x69, -1);
         PLAY_ONCE(obj, 0xE);
-        play_sound(0x117, -1);
+        play_sound(SE_ENEMY_THROW, -1);
         obj->state = rookie_jump_hammer_throw;
     }
 }
@@ -573,7 +574,7 @@ void rookie_hammer_swing(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         PLAY_ONCE(obj, 0xE);
-        play_sound(0x117, -1);
+        play_sound(SE_ENEMY_THROW, -1);
         obj->work.hammer.copies = 2;
         obj->state = rookie_hammer_throw;
     }

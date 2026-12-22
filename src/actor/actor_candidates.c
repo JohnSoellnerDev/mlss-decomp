@@ -10,6 +10,7 @@
 #include "struct/world.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/slot_entry.h"
+#include "struct/battle_sound.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
@@ -563,7 +564,7 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
         angle += 0xFFFF;
     if (angle - facing > 0x8000)
         return -1;
-    play_sound(0x7D, -1);
+    play_sound(SE_HAMMER_HIT, -1);
     if (partner->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
@@ -1722,8 +1723,8 @@ void goomba_charge_run(struct Actor *obj)
     obj->timer = obj->work.args.delay;
     contact_list_add_enemy(obj);
     PLAY_LOOP(obj, 7);
-    sound_stop_song(0x81);
-    play_sound(0x83, -1);
+    sound_stop_song(SE_ENEMY_RUN);
+    play_sound(SE_ENEMY_STRIKE, -1);
     obj->state = goomba_charge_back_off;
 }
 
@@ -1780,7 +1781,7 @@ void beanie_rush_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
@@ -1804,7 +1805,7 @@ void beanie_feint_hop_back(struct Actor *obj)
         start_motion(obj);
         obj->dh = 0x300;
         sprite_set_action(obj, 5, 0, 0);
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         play_sound(0x84, -1);
         obj->state = beanie_feint_run;
     }
@@ -1833,7 +1834,7 @@ void beanie_feint_run(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
         obj->state = beanie_feint_back_off;
     }
 }
@@ -1843,7 +1844,7 @@ void beanie_feint_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
@@ -2010,7 +2011,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
             obj->dh = 0x80;
             obj->dhStep = stop_accel(0x80, 4 << 8);
             obj->state = fighter_fly_hop_in_place;
-            play_sound(0x8D, -1);
+            play_sound(SE_ENEMY_FLAP, -1);
         }
         else
         {
@@ -2024,7 +2025,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200,
                                         0x100, NULL);
-            play_sound(0x8D, -1);
+            play_sound(SE_ENEMY_FLAP, -1);
             obj->state = fighter_fly_hop_halfway_fly;
         }
     }
@@ -2066,7 +2067,7 @@ void fighter_fly_hop_at_hero(struct Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                           obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
-        play_sound(0x8D, -1);
+        play_sound(SE_ENEMY_FLAP, -1);
         obj->state = fighter_fly_hop_at_hero_fly;
     }
 }
@@ -2290,7 +2291,7 @@ void fighter_fly_hop_approach(struct Actor *obj)
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, NULL);
-    play_sound(0x8D, -1);
+    play_sound(SE_ENEMY_FLAP, -1);
     obj->state = fighter_fly_hop_approach_fly;
 }
 
@@ -2325,7 +2326,7 @@ void beanie_feint_approach(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX + 0x3800, target->part->homeY, target->part->homeZ, 0x400);
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     obj->state = beanie_feint_wind_up;
 }
 
@@ -2335,7 +2336,7 @@ void beanie_rush_approach(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX + 0x2800, target->part->homeY, target->part->homeZ, 0x400);
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     obj->state = beanie_rush_wind_up;
 }
 
@@ -2379,7 +2380,7 @@ void goomba_charge_approach(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX + 0x3000, target->part->homeY, target->part->homeZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     obj->state = goomba_charge_wind_up;
 }
 
@@ -2445,19 +2446,19 @@ void beanie_rush_wind_up(struct Actor *obj)
 
 s32 beanie_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
 s32 beanie_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
 s32 beanie_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_attack_hit(obj, partner, kind);
 }
 

@@ -7,6 +7,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -834,13 +835,13 @@ s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
         return missed;
     }
     obj->state = fawful_ball_thrown_back;
-    play_sound(0xAD, -1);
+    play_sound(SE_SHOT_BURST, -1);
     return 0;
 }
 
 s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    play_sound(0xAD, -1);
+    play_sound(SE_SHOT_BURST, -1);
     effect_spawn_at(0x226E, HOME_PX(obj->target->part), obj);
     enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = NULL;

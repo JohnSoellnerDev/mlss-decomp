@@ -9,6 +9,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/chain.h"
 #include "system/agb_main.h"
@@ -488,7 +489,7 @@ void sand_fish_emerge(struct Actor *obj)
             effect_spawn_at(0x129B, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
             sprite_set_action(obj, 8, 0, 0);
             obj->state = sharkbone_bite_open;
-            play_sound(0x38, -1);
+            play_sound(SE_ENEMY_DIG, -1);
         }
     }
 }
@@ -596,7 +597,7 @@ void sharkbone_bite_snap(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
         actor_spawn_hitbox(obj, 0x1471);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = sharkbone_bite_hold;
     }
 }

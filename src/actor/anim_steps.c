@@ -6,6 +6,7 @@
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/actor.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/anim_steps.h"
@@ -96,7 +97,7 @@ void sworm_ambush_hang(struct Actor *obj)
 void sworm_ambush_dig(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x38, -1);
+    play_sound(SE_ENEMY_DIG, -1);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = sworm_ambush_go_under;
 }
@@ -105,7 +106,7 @@ void sworm_bite_dig(struct Actor *obj)
 {
     obj->timer = 0;
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x38, -1);
+    play_sound(SE_ENEMY_DIG, -1);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = sworm_bite_go_under;
 }
@@ -166,7 +167,7 @@ void sworm_dig_home(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        play_sound(0x38, -1);
+        play_sound(SE_ENEMY_DIG, -1);
         PLAY_ONCE(obj, 2);
         obj->state = sworm_home_go_under;
     }
@@ -246,7 +247,7 @@ void sworm_bite_rise(struct Actor *obj)
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->handlers[3] = sworm_hit_by_hammer;
         sprite_set_action(obj, 5, 0, 0);
-        play_sound(0x38, -1);
+        play_sound(SE_ENEMY_DIG, -1);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = sworm_bite_risen;
     }
@@ -323,7 +324,7 @@ void sworm_bite_snap(struct Actor *obj)
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         actor_spawn_hitbox(obj, 0x1349);
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
@@ -384,7 +385,7 @@ void hammer_bro_throw_release(struct Actor *obj)
     {
         THROW_HAMMER(obj, hammer_fly);
         PLAY_ONCE(obj, 3);
-        play_sound(0x117, -1);
+        play_sound(SE_ENEMY_THROW, -1);
         obj->state = hammer_bro_throw_end;
     }
 }
@@ -412,7 +413,7 @@ void hammer_bro_jump_throw_release(struct Actor *obj)
     {
         THROW_HAMMER(obj, jump_hammer_fly);
         PLAY_ONCE(obj, 5);
-        play_sound(0x117, -1);
+        play_sound(SE_ENEMY_THROW, -1);
         obj->state = hammer_bro_jump_throw_fall;
     }
 }
@@ -551,7 +552,7 @@ void parabeanie_dash_run(struct Actor *obj)
     {
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 8, 0, 0);
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 0x18;
         obj->state = parabeanie_dash_back_off;
     }
@@ -561,7 +562,7 @@ void parabeanie_dash_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
                 0x400);
         sprite_set_action(obj, 2, 0, 0);
@@ -630,7 +631,7 @@ void parabeanie_dash_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        play_sound(0x8D, -1);
+        play_sound(SE_ENEMY_FLAP, -1);
         obj->state = parabeanie_dash_approach;
     }
 }
@@ -647,7 +648,7 @@ void parabeanie_swoop_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        play_sound(0x8D, -1);
+        play_sound(SE_ENEMY_FLAP, -1);
         obj->state = parabeanie_swoop_approach;
     }
 }
@@ -670,7 +671,7 @@ void parabeanie_dash_descend(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(0x8D, -1);
+        play_sound(SE_ENEMY_FLAP, -1);
         MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
                 0x500);
         sprite_set_action(obj, 6, 0, 0);
@@ -705,19 +706,19 @@ void parabeanie_dash_land(struct Actor *obj)
 
 s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
 s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
 s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_attack_hit(obj, partner, kind);
 }
 
@@ -727,7 +728,7 @@ void super_fly_hop_approach(struct Actor *obj)
 
     HOP_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ, 0x400,
            0x400);
-    play_sound(0x8D, -1);
+    play_sound(SE_ENEMY_FLAP, -1);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = super_fly_hop_approach_fly;
 }
@@ -766,7 +767,7 @@ void super_fly_hop_next(struct Actor *obj)
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2, 0x800,
                                         0x200, 0xFD, NULL);
-            play_sound(0x8D, -1);
+            play_sound(SE_ENEMY_FLAP, -1);
             sprite_set_action(obj, 3, 0, 0);
             obj->state = super_fly_hop_halfway_fly;
         }
@@ -793,7 +794,7 @@ void super_fly_hop_onto_hero(struct Actor *obj)
 
         HOP_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x800,
                0x200);
-        play_sound(0x8D, -1);
+        play_sound(SE_ENEMY_FLAP, -1);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = super_fly_hop_onto_hero_fly;
     }
@@ -819,7 +820,7 @@ void super_fly_hop_home(struct Actor *obj)
 
         contact_list_remove(obj);
         HOP_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x400, 0x400);
-        play_sound(0x8D, -1);
+        play_sound(SE_ENEMY_FLAP, -1);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = super_fly_hop_home_fly;
     }
@@ -849,7 +850,7 @@ void super_fly_hop_in_place(struct Actor *obj)
     s32 groundH;
 
     HOP_TO(obj, obj->baseX, obj->baseY, obj->baseZ, 0xC00, 0x200);
-    play_sound(0x8D, -1);
+    play_sound(SE_ENEMY_FLAP, -1);
     sprite_set_action(obj, 3, 0, 0);
     obj->state = super_fly_hop_in_place_fly;
 }
@@ -1238,7 +1239,7 @@ void spiny_charge_run(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = spiny_charge_touch;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 9, 0, 0);
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 2;
         obj->state = spiny_charge_back_off;
     }
@@ -1249,7 +1250,7 @@ void spiny_charge_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
         contact_list_remove(obj);
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
                 0x600);
         sprite_set_action(obj, 2, 0, 0);
@@ -1268,7 +1269,7 @@ void spiny_charge_end(struct Actor *obj)
 s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = enemy_attack_hit(obj, partner, kind);
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return result;
 }
 
@@ -1349,7 +1350,7 @@ void spiny_roll_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
             0x400);
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = spiny_roll_stop;
 }

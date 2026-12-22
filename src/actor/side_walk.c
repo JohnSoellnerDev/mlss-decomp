@@ -7,6 +7,7 @@
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "actor/side_walk.h"
@@ -420,7 +421,7 @@ void hermie_spit_open(struct Actor *obj)
                 WALK_TO(obj, oneX, 0x6C00, obj->baseZ, 0x200);                         \
             }                                                                          \
             obj->state = nextState;                                                    \
-            play_sound(0x81, -1);                                                      \
+            play_sound(SE_ENEMY_RUN, -1);                                              \
         }                                                                              \
     }
 
@@ -602,7 +603,7 @@ void oho_jee_round_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 4;
         obj->state = oho_jee_round_set_off;
@@ -640,7 +641,7 @@ void oho_jee_circle_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 4;
         obj->state = oho_jee_circle_set_off;

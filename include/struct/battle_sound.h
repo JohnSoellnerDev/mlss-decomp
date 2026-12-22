@@ -22,4 +22,17 @@ enum BattleSound
     SE_HAND_FULL = 0x158
 };
 
+/* The sounds that several enemies share, named in the same way */
+enum EnemySound
+{
+    SE_ENEMY_DIG = 0x38, /* goes into the ground or comes out of it */
+    SE_ENEMY_RUN = 0x81, /* runs or rolls at a bro, stopped when it strikes */
+    SE_ENEMY_STRIKE = 0x83, /* bites or rams */
+    SE_ENEMY_SHOOT = 0x85,
+    SE_ENEMY_FLAP = 0x8D, /* takes off with its wings */
+    SE_SHOT_BURST = 0xAD, /* lands, or is knocked back */
+    SE_ENEMY_SWIM = 0xD9,
+    SE_ENEMY_THROW = 0x117 /* hammers and boomerangs */
+};
+
 #endif // GUARD_STRUCT_BATTLE_SOUND_H

@@ -7,6 +7,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
+#include "struct/battle_sound.h"
 #include "actor/pose_steps.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"
@@ -76,7 +77,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
             shot->state = sniper_shot_fly_slow;
             shot->u.dx = 2;
         }
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = sniper_bill_fire_lean;
     }
 }
@@ -558,7 +559,7 @@ void glurp_cover_hit(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = glurp_attack_recover;
     }
 }
@@ -619,7 +620,7 @@ void glurp_strike_hit(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1428);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = glurp_attack_recover;
     }
 }

@@ -6,6 +6,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_motion.h"
 #include "actor/owner_moves.h"
 #include "battle/partner_contact.h"
@@ -67,7 +68,7 @@ void sharpea_dash_hopping(struct Actor *obj)
 
 void sharpea_dash_run(struct Actor *obj)
 {
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
     obj->targetZ = obj->target->part->homeZ;
@@ -83,7 +84,7 @@ void sharpea_dash_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
         MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = sharpea_dash_stop;
@@ -94,7 +95,7 @@ void sharpea_dash_stop(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -109,7 +110,7 @@ u32 sharpea_dash(struct Actor *obj)
 
 void sharpea_dash_approach(struct Actor *obj)
 {
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
             0x200);
     sprite_set_action(obj, 2, 0, 0);
@@ -120,7 +121,7 @@ void sharpea_dash_hop(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         play_sound(0x30, -1);
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
@@ -133,13 +134,13 @@ void sharpea_dash_hop(struct Actor *obj)
 
 s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
 s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_attack_hit(obj, partner, kind);
 }
 
@@ -320,7 +321,7 @@ void plain_egg_third_hop(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         effect_spawn_at(0xC6E, BASE_PX(obj), obj->target);
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
         actor_release(obj);
     }
 }

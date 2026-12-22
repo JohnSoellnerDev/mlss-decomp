@@ -9,6 +9,7 @@
 #include "struct/world.h"
 #include "struct/sprite_node.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/actor_travel.h"
@@ -55,7 +56,7 @@ static inline struct Actor *beam_create(struct Actor *obj)
 #define SPIT_AT(obj, action, endState, mouthX, mouthZ, effect, ofsX, ofsY, ofsZ, speed)                     \
     sprite_set_action(obj, action, 0, 0);                                                                   \
     (obj)->state = endState;                                                                                \
-    play_sound(0x85, -1);                                                                                   \
+    play_sound(SE_ENEMY_SHOOT, -1);                                                                         \
                                                                                                             \
     x = (obj)->posX / 0x100;                                                                                \
     y = (obj)->posY / 0x100;                                                                                \
@@ -126,7 +127,7 @@ void fawful_shoot_mario_fire(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = fawful_shoot_mario_end;
         FAWFUL_FIRE(obj);
     }
@@ -138,7 +139,7 @@ void fawful_shoot_luigi_fire(struct Actor *obj)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = fawful_shoot_luigi_end;
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         FAWFUL_FIRE(obj);
     }
 }
@@ -587,7 +588,7 @@ void spike_ball_second_hop(struct Actor *obj)
     {
         effect_spawn_at(0xC67, obj->posX / 256, obj->posY / 256, obj->posZ / 256, obj);
         sound_stop_song(0x11A);
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
         actor_release(obj);
     }
 }
@@ -604,7 +605,7 @@ void tolstar_throw_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        play_sound(0x128, -1);
+        play_sound(SE_ITEM_THROWN, -1);
         THROW_ACTION(obj, 4, 8);
         obj->state = tolstar_throw_release;
     }
@@ -748,7 +749,7 @@ void dragohoho_shot_land(struct Actor *shot)
 {
     if (shot->motionLeft == 0)
     {
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
         effect_spawn_at(0xC4B, POS_PX(shot), shot);
         actor_release(shot);
     }
@@ -789,7 +790,7 @@ void fawful_shot_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
         sprite_set_action(obj, 1, 0, 0);
         contact_list_remove(obj);
         obj->state = fawful_shot_burst;
@@ -916,7 +917,7 @@ void fawful_ram_approach(struct Actor *obj)
     target = obj->target;
     MOVE_TO(obj, target->baseX + 0x3000, target->baseY, target->baseZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x81, -1);
+    play_sound(SE_ENEMY_RUN, -1);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = fawful_ram_charge;
 }
@@ -1012,7 +1013,7 @@ void fawful_ram_charge(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         contact_list_add_enemy(obj);
         PLAY_THEN(obj, 3, 0x18, fawful_ram_run);
     }

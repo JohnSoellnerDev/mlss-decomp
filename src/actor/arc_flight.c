@@ -17,6 +17,7 @@
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 #include "struct/world.h"
+#include "struct/battle_sound.h"
 #include "system/mt19937.h"
 #include "globals.h"
 
@@ -91,7 +92,7 @@ void fuzzbush_throw_release(struct Actor *obj)
     child->targetZ = 8;
     child->state = burr_fly;
     obj->state = fuzzbush_throw_recover;
-    play_sound(0x128, -1);
+    play_sound(SE_ITEM_THROWN, -1);
 }
 
 /* Every bounce after the first is a small hop of 8 pixels to the left. */
@@ -400,7 +401,7 @@ void virus_infect_enter(struct Actor *obj)
         sprite_hide(obj->sprite);
         sprite_hide(obj->target->sprite);
         obj->state = virus_infect_leave;
-        play_sound(0x83, -1);
+        play_sound(SE_ENEMY_STRIKE, -1);
     }
 }
 
@@ -455,7 +456,7 @@ void virus_infect_leave(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sound_stop_song(0x83);
+        sound_stop_song(SE_ENEMY_STRIKE);
         obj->target->state = NULL;
         sprite_show(obj->sprite);
         sprite_show(obj->target->sprite);
@@ -599,7 +600,7 @@ void ice_snifit_shoot_approach(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = obj->work.burst.shots;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
         obj->state = ice_snifit_shoot_arrive;
     }
 }
@@ -629,7 +630,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         spawned->drawGroup = obj->drawGroup;
         spawned->state = ice_shot_fly;
         obj->u.dx = obj->work.burst.pause;
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = ice_snifit_shoot_next;
     }
 }

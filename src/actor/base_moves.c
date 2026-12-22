@@ -5,6 +5,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -39,7 +40,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        play_sound(0xD9, -1);
+        play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
         MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) * 2 / 3,
                 target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) * 2 / 3,
@@ -58,8 +59,8 @@ void blooper_dive_stroke_2(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sound_stop_song(0xD9);
-        play_sound(0xD9, -1);
+        sound_stop_song(SE_ENEMY_SWIM);
+        play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
         MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) / 3,
                 target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) / 3,
@@ -94,8 +95,8 @@ void blooper_dive_stroke_3(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sound_stop_song(0xD9);
-        play_sound(0xD9, -1);
+        sound_stop_song(SE_ENEMY_SWIM);
+        play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
@@ -119,8 +120,8 @@ void blooper_dive_drop(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0xD9);
-        play_sound(0xD9, -1);
+        sound_stop_song(SE_ENEMY_SWIM);
+        play_sound(SE_ENEMY_SWIM, -1);
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         if (obj->timer == 0)
@@ -292,7 +293,7 @@ void cheep_leap_swim(struct Actor *obj)
         }
         else
         {
-            play_sound(0xD9, -1);
+            play_sound(SE_ENEMY_SWIM, -1);
         }
         obj->state = cheep_leap_arrive;
     }
@@ -349,7 +350,7 @@ void cheep_leap_arrive(struct Actor *obj)
         }
         else
         {
-            sound_stop_song(0xD9);
+            sound_stop_song(SE_ENEMY_SWIM);
             play_sound(0x88, -1);
         }
         obj->state = cheep_leap_wind_up;
@@ -482,11 +483,11 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         obj->state = piranha_plant_spit_end;
         if (obj->work.aim.variant == 0)
         {
-            play_sound(0x9C, -1);
+            play_sound(SE_FIRE_BALL, -1);
         }
         else
         {
-            play_sound(0x85, -1);
+            play_sound(SE_ENEMY_SHOOT, -1);
         }
     }
 }
@@ -748,7 +749,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
         effect_spawn_at(0xED2, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = gritty_goomba_charge_dust;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -761,7 +762,7 @@ void gritty_goomba_charge_dust(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         obj->timer = 8;
         obj->state = gritty_goomba_charge_end;
     }
@@ -775,7 +776,7 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     {
         return missed;
     }
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
@@ -784,7 +785,7 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
 
 s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, 0xFF);
     obj->state = enemy_go_home_when_there;
     return 0;
@@ -834,7 +835,7 @@ void gritty_goomba_charge_approach(struct Actor *obj)
         MOVE_TO(obj, 0x6800, obj->work.place.y << 8, obj->baseZ, 0x200);
         sprite_set_action(obj, 4, 0, 0);
         obj->state = gritty_goomba_charge_show_target;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -842,7 +843,7 @@ void gritty_goomba_charge_show_target(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 5, 0, 0);

@@ -5,6 +5,7 @@
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
 #include "actor/jump.h"
@@ -80,7 +81,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = tanoomba_strike_touch;
         obj->handlers[CONTACT_JUMP] = tanoomba_strike_hit_by_jump;
         obj->state = tanoomba_strike_choose_wait;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -489,7 +490,7 @@ void tanoomba_strike_choose_wait(struct Actor *obj)
 
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         range = obj->work.strike.maxWait - obj->work.strike.minWait;
         obj->work.strike.timer = obj->work.strike.minWait + mt19937_next() % range;
         obj->state = tanoomba_strike_run;
@@ -556,7 +557,7 @@ void troopea_charge_approach(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + (obj->work.ambush.distance << 8), obj->target->part->homeY,
                 obj->baseZ, 0x200);
         obj->state = troopea_charge_arrive;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -570,7 +571,7 @@ void troopea_charge_run(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = troopea_touch;
         obj->handlers[CONTACT_JUMP] = troopea_hit_by_jump;
         obj->state = troopea_charge_missed;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -678,13 +679,13 @@ u32 paratroopea_dive(struct Actor *obj)
 
 s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
 s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0x81);
+    sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, 0xFF);
     obj->state = enemy_go_home_when_there;
     return 0;
@@ -694,7 +695,7 @@ void troopea_charge_missed(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         obj->timer = 0xFF;
         obj->state = troopea_charge_end;
     }
@@ -704,7 +705,7 @@ void troopea_charge_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = obj->work.ambush.minWait + mt19937_next() % obj->work.ambush.waitRange;
         obj->state = troopea_charge_run;

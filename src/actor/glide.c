@@ -16,6 +16,7 @@
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
 #include "struct/sprite_node.h"
+#include "struct/battle_sound.h"
 
 void eeker_lob_approach(struct Actor *obj)
 {
@@ -24,7 +25,7 @@ void eeker_lob_approach(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x200);
         obj->state = eeker_lob_arrive;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -206,7 +207,7 @@ void eeker_lunge_approach(struct Actor *obj)
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
         obj->state = eeker_lunge_arrive;
-        play_sound(0x81, -1);
+        play_sound(SE_ENEMY_RUN, -1);
     }
 }
 
@@ -217,7 +218,7 @@ void eeker_lunge_arrive(struct Actor *obj)
         sprite_set_action(obj, 0xE, 0, 0);
         obj->timer = obj->work.eeker.count;
         obj->state = eeker_lunge_threaten;
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
         play_sound(0xAF, -1);
     }
 }
@@ -260,7 +261,7 @@ void eeker_lob_arrive(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = eeker_lob_charge;
-        sound_stop_song(0x81);
+        sound_stop_song(SE_ENEMY_RUN);
     }
 }
 
@@ -358,7 +359,7 @@ void eeker_lob_throw(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x112B, BASE_PX(obj), obj);
         eeker_spawn_drop(obj);
-        play_sound(0x9C, -1);
+        play_sound(SE_FIRE_BALL, -1);
         obj->state = eeker_lob_next;
     }
 }

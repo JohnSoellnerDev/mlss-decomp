@@ -19,6 +19,7 @@
 #include "globals.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 
@@ -97,7 +98,7 @@ void piranha_bean_spit_release(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        play_sound(0x85, -1);
+        play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(0x2177, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = actor_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
                            obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
@@ -150,7 +151,7 @@ void bean_ball_fly(struct Actor *shot)
     shot->posZ = ((shot->posX - (shot->u.dx << 8)) * shot->targetZ) / shot->targetX + (shot->dh << 8);
     if (shot->posX < (shot->u.dx << 8) + shot->targetX)
     {
-        play_sound(0xAD, -1);
+        play_sound(SE_SHOT_BURST, -1);
         shot->dhStep =
             jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -0xC800,
                           -(shot->targetY * 0xC800) / shot->targetX, 0, 0x3000, 0x400, 0x100, NULL);
@@ -333,7 +334,7 @@ void chomp_bro_throw_whirl(struct Actor *obj)
         else
         {
             obj->sprite->animSpeed = 0x10;
-            sound_stop_song(0x117);
+            sound_stop_song(SE_ENEMY_THROW);
             if (obj->work.aim.hero == 0)
             {
                 sprite_set_action(obj, 5, 0, 0);
@@ -538,7 +539,7 @@ void chomp_bro_throw_take_aim(struct Actor *obj)
         }
         obj->timer = 0xA;
         obj->sprite->animSpeed = 0x10;
-        play_sound(0x117, -1);
+        play_sound(SE_ENEMY_THROW, -1);
         obj->state = chomp_bro_throw_whirl;
     }
 }

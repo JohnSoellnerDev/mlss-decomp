@@ -14,6 +14,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor.h"
+#include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 
 void spiky_snifit_throw_release(struct Actor *body)
@@ -55,7 +56,7 @@ void spiky_snifit_throw_release(struct Actor *body)
         {
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
             child->showFlags.bits.shadow = 1;
-            play_sound(0x85, -1);
+            play_sound(SE_ENEMY_SHOOT, -1);
         }
         else
         {
@@ -63,7 +64,7 @@ void spiky_snifit_throw_release(struct Actor *body)
             child->handlers[CONTACT_JUMP] = snifit_throw_touch_item;
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
             child->showFlags.bits.shadow = 1;
-            play_sound(0x85, -1);
+            play_sound(SE_ENEMY_SHOOT, -1);
         }
         snifit_throw_start_hop(child);
     }
