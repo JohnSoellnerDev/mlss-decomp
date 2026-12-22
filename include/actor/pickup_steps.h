@@ -7,7 +7,7 @@
 #include "struct/sprite.h"
 #include "struct/cart_obj.h"
 
-/* Steps shared by the pickups of both transition scenes. */
+/* Steps shared by the diamonds and the battery of the mine cart game and its older version. */
 
 /* CartObj.state of a pickup */
 enum PickupState

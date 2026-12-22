@@ -11,43 +11,67 @@ struct CartObj;
 struct CartSpawn;
 #include "struct/vec.h"
 
-/* Scene start and teardown, the iris and camera updates, scene object creation, and the hero and
- * dropping-object message handlers. */
+/* The start of the minigames, and the mine cart game: its setup, light, objects and the two brothers. */
 
-void minigame_start(s32 scene);
+/* The minigames (minigame_start, Room.minigame) */
+enum Minigame
+{
+    MINIGAME_CART,
+    MINIGAME_STACK,
+    MINIGAME_JUMP_ROPE,
+    MINIGAME_SLOT_PUZZLE,
+    MINIGAME_RINGS,
+};
+
+/* Sounds of the mine cart game */
+#define SOUND_CART_HIT 0x46
+#define SOUND_CART_BATTERY 0x49
+#define SOUND_CART_LANDING 0x38
+#define SOUND_CART_JUMP 0x69
+#define SOUND_CART_WINDOW 0x6F
+
+/* Variables of the mine cart game: game variables (game_var_read) and script variables (read_var) */
+#define CART_VAR_RESULT_LEVEL 0x1C /* the level that was played last */
+#define CART_VAR_MODE 0x1E         /* 0: the tutorial, else the game goes on at the level reached */
+#define VAR_CART_LEVEL 0x1CD9      /* the level reached, 1-6 */
+#define VAR_CART_DIAMONDS 0x1CDA
+#define VAR_CART_LEVEL_RECORD 0x1CDF
+#define VAR_CART_DIAMOND_RECORD 0x1CE0
+
+void minigame_start(s32 minigame);
 void save_set_minigame_byte(s32 index, u8 value);
 u8 game_var_read(s32 index);
 void game_var_write(s32 index, u8 value);
 void minigame_free_sprites(void);
-struct CartLight *cart_light_init(struct CartLight *iris);
-void cart_light_update(struct CartLight *iris, u32 mode);
-void cart_light_follow_mario(struct CartLight *iris, struct Vec2 *hero);
-void cart_light_build_rows(struct CartLight *iris, struct Vec2 *hero);
-void cart_light_allow_change(struct CartLight *iris, s32 on);
-void cart_light_set_radius(struct CartLight *iris, s32 radius);
-s32 cart_light_get_scale(struct CartLight *iris);
-void cart_light_grow_to(struct CartLight *iris, s32 value);
-void cart_light_build_rows_at_origin(struct CartLight *iris);
-void cart_light_turn_off(struct CartLight *iris);
-void cart_light_turn_on(struct CartLight *iris);
-void cart_light_start_wobble(struct CartLight *iris, s32 vy);
-u32 cart_light_hits(struct CartLight *iris, struct Vec2 *point, struct Vec2 *hero);
-void cart_light_set(struct CartLight *iris, struct Vec2 *centre, struct Vec2 *hero, s32 radius);
-struct Vec2 *cart_light_get_offset(struct CartLight *iris);
-void cart_light_move_by_keys(struct CartLight *iris);
-void cart_light_destroy(struct CartLight *iris, u32 freeFlags);
+struct CartLight *cart_light_init(struct CartLight *light);
+void cart_light_update(struct CartLight *light, u32 unused);
+void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario);
+void cart_light_build_rows(struct CartLight *light, struct Vec2 *mario);
+void cart_light_allow_change(struct CartLight *light, s32 on);
+void cart_light_set_radius(struct CartLight *light, s32 radius);
+s32 cart_light_get_scale(struct CartLight *light);
+void cart_light_grow_to(struct CartLight *light, s32 scale);
+void cart_light_build_rows_at_origin(struct CartLight *light);
+void cart_light_turn_off(struct CartLight *light);
+void cart_light_turn_on(struct CartLight *light);
+void cart_light_start_wobble(struct CartLight *light, s32 speedY);
+u32 cart_light_hits(struct CartLight *light, struct Vec2 *point, struct Vec2 *mario);
+void cart_light_set(struct CartLight *light, struct Vec2 *centre, struct Vec2 *mario, s32 radius);
+struct Vec2 *cart_light_get_offset(struct CartLight *light);
+void cart_light_move_by_keys(struct CartLight *light);
+void cart_light_destroy(struct CartLight *light, u32 flags);
 void cart_save_results(void);
 void cart_irq_hblank_bars(void);
 u32 cart_obj_overlap(struct CartObj *a, struct CartObj *b);
-void *cart_game_init(void *obj, u32 kind, const u8 *tag);
-void cart_game_destroy(struct CartGame *state, u32 task);
-void cart_game_load_level(struct CartGame *scene);
-void cart_game_free_level(struct CartGame *state);
+struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag);
+void cart_game_destroy(struct CartGame *game, u32 flags);
+void cart_game_load_level(struct CartGame *game);
+void cart_game_free_level(struct CartGame *game);
 s32 cart_game_update_objects(struct CartGame *game);
 void cart_game_move_light(struct CartGame *game);
 void cart_game_center_camera(struct CartGame *game);
 struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn);
-void cart_game_set_stopped(struct CartGame *game, u32 active);
+void cart_game_set_stopped(struct CartGame *game, u32 stopped);
 void cart_draw_task_update(struct Task *task);
 u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg);
 u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll);

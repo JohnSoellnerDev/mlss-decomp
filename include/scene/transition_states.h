@@ -5,7 +5,6 @@
 
 struct CartCounter;
 struct CartGame;
-struct CartTitle;
 struct Task;
 struct TileRing;
 struct CartClearStep;
@@ -21,6 +20,22 @@ struct CartTutorialStep;
 
 /* Transition state machines and their transition object classes: setup, per-frame steps, sprites and state
  * changes. */
+
+/* The title that slides in from the left at the start of a level, holds, then slides out to the right
+   (cart_title_update); cart_title_start creates its sprite. Positions and speeds are 8.8. */
+struct CartTitle
+{
+    u16 timer; /* frames it has held */
+    u8 filler02[2];
+    struct Sprite *sprite;
+    u16 state; /* 1: slide in, 2: hold, 3: slide out */
+    u8 filler0A[2];
+    s32 x;
+    s32 y;
+    s32 speed;
+    s32 unk18;
+    s32 accel;
+};
 
 u32 cart_title_update(struct CartTitle *title);
 void cart_title_start(struct CartTitle *title);

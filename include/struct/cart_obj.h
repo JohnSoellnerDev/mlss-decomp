@@ -5,14 +5,16 @@
 #include "struct/vtable.h"
 #include "struct/vec.h"
 
-/* What the scenes' HBlank interrupts and DMA read per screen line (gCartLines) */
+#define CART_LINES 228 /* the lines of the VBlank too */
+
+/* What the HBlank interrupts and the DMA read for every line of the screen (gCartLines) */
 struct CartLines
 {
     s16 surfaceY; /* the surface's world y in pixels; below it BG2 is wavy (waveScroll) */
     s16 barLines; /* lines blacked out at the top and at the bottom */
-    u16 win0h[0xE4]; /* REG_WIN0H */
-    u16 color[0xE4]; /* backdrop colour */
-    s16 waveScroll[0xE4]; /* BG2's horizontal scroll */
+    u16 win0h[CART_LINES]; /* REG_WIN0H */
+    u16 color[CART_LINES]; /* backdrop colour */
+    s16 waveScroll[CART_LINES]; /* BG2's horizontal scroll */
     u16 wavePhase;
 };
 
@@ -36,10 +38,23 @@ enum CartObjKind
     CART_OBJ_LUIGI_SIGN = 13,
     CART_OBJ_CHEEP = 14,      /* leaps out of the water */
     CART_OBJ_LAMP = 15,
-    CART_OBJ_LATE_DIAMOND = 16,     /* a coin of another class */
+    CART_OBJ_LATE_DIAMOND = 16,     /* its sprite only exists near the screen; in no level */
     CART_OBJ_BATTERY = 17,     /* makes the light full size again */
     CART_OBJ_FLAME = 18,
     CART_OBJ_GUIDE = 19,       /* the tutorial's texts appear at it */
+};
+
+/* Animations of the cart game's sprites (sprite 0x5008 and 0x500A) */
+enum CartAnim
+{
+    CART_ANIM_AIM_FAR_RIGHT = 0, /* Mario turns with his light */
+    CART_ANIM_AIM_RIGHT = 4,
+    CART_ANIM_AIM_UP = 5,
+    CART_ANIM_AIM_LEFT = 6,
+    CART_ANIM_DROPPER_SHAKE = 0x19,
+    CART_ANIM_DROPPER_FALL = 0x1A,
+    CART_ANIM_MARIO_HURT = 0x28,
+    CART_ANIM_LUIGI_HURT = 0x29,
 };
 
 /* What a class's update gets as msg. */
@@ -74,12 +89,19 @@ enum CartObjResult
 #define HERO_FLAG_JUMP_HELD 0x100 /* the jump key is down: a hero on the ground jumps */
 #define HERO_FLAG_FIXED 0x800     /* its sprite stays where it is on screen */
 
+#define HERO_NOT_HURT(bro) ((((bro)->u.hero.flags ^ HERO_FLAG_HURT) & HERO_FLAG_HURT) != 0)
+
 /* CartObj.state of the heroes */
 enum CartHeroState
 {
+    HERO_STATE_NONE = 0,
     HERO_STATE_GROUND = 2, /* on the floor: follows the slope, waits for a jump */
     HERO_STATE_AIR = 3,    /* jumping or falling until it reaches the floor */
     HERO_STATE_SLOPE = 4,  /* landed on a slope too steep to stand on: slides */
+    HERO_STATE_FELL = 5,   /* below the screen */
+    HERO_STATE_GONE = 6,
+    HERO_STATE_PAST_SIGN = 8, /* stands at the end of the level */
+    HERO_STATE_WAIT = 9,      /* before the start */
 };
 
 /* What the classes keep behind the common part of a CartObj. */
@@ -108,7 +130,7 @@ struct CartDropperData
     s16 param;
     u16 timer;
     s32 groundY;           /* ground height under the object, refreshed every frame */
-    struct Sprite *shadow; /* on the ground until it falls (first scene only) */
+    struct Sprite *shadow; /* on the ground until it falls (older version only) */
     struct Sprite *dust;   /* shown for 20 frames where it lands */
 };
 
@@ -158,7 +180,7 @@ union CartObjData
 
 struct CartObj;
 
-/* The class of a CartObj. The classes of both scenes derive from gCartObjClass. */
+/* The class of a CartObj. All derive from gCartObjClass. */
 struct CartObjClass
 {
     u32 unused0[2];
@@ -173,9 +195,8 @@ struct CartObjClass
     OBJ_METHOD(void, hideSprite, struct CartObj *self);
 };
 
-/* An object of the transition scenes (transition_scene.c, transition_states.c, minigame_start.c): a
- * sprite moving with speed and acceleration, stepped by its class. Positions are 24.8 fixed point,
- * speeds 8.8. */
+/* An object of the mine cart game: a sprite that moves with speed and acceleration, updated by its class.
+ * Positions are 24.8 fixed point, speeds 8.8. */
 struct CartObj
 {
     struct Sprite *sprite;
@@ -187,7 +208,7 @@ struct CartObj
     u8 filler1A[2];
     u16 accelX; /* some classes keep an angle here */
     u8 filler1E[2];
-    u16 accelY; /* on top of the scene's gravity */
+    u16 accelY; /* on top of the game's gravity */
     u8 filler22[2];
     u8 state;
     /* copied from the CartSpawn record */
@@ -206,7 +227,10 @@ struct CartObj
     union CartObjData u;
 };
 
-/* first scene */
+/* The size of an object whose class keeps `data` */
+#define CART_OBJ_SIZE(data) ((u32) & ((struct CartObj *)0)->u + sizeof(data))
+
+/* the older version of the game */
 extern const struct CartObjClass gOldCartFlameClass;
 extern const struct CartObjClass gOldCartBatteryClass;
 extern const struct CartObjClass gOldCartLampClass;
@@ -225,7 +249,7 @@ extern const struct CartObjClass gOldCartEmptyObjClass;
 extern const struct CartObjClass gOldCartBooClass;
 extern const struct CartObjClass gOldCartHeroClass;
 extern const struct CartObjClass gCartObjClass;
-/* second scene */
+/* the mine cart game */
 extern const struct CartObjClass gCartGuideClass;
 extern const struct CartObjClass gCartFlameClass;
 extern const struct CartObjClass gCartBatteryClass;
@@ -245,6 +269,8 @@ extern const struct CartObjClass gCartEmptyObjClass;
 extern const struct CartObjClass gCartBooClass;
 extern const struct CartObjClass gCartHeroClass;
 
+#define CART_LIGHT_FULL_SCALE 0x10000
+
 enum CartLightFlags
 {
     CART_LIGHT_ON = 1,
@@ -253,8 +279,7 @@ enum CartLightFlags
     CART_LIGHT_NO_WOBBLE = 0x20,
 };
 
-/* The circle of light around Mario in the second transition scene: a window whose edges are set per
- * scanline (cart_irq_hblank_bars). 24.8 fixed point. */
+/* Mario's light: a circle around him whose edges the HBlank interrupt sets for every line. 24.8 fixed point. */
 struct CartLight
 {
     u16 *rows;          /* REG_WIN0H for each scanline */
@@ -262,16 +287,16 @@ struct CartLight
     struct Vec2 offset; /* the centre, from the hero */
     s16 wobbleX;        /* added to the offset each frame of the wobble */
     u8 filler16[2];
-    u16 wobbleY;
+    s16 wobbleY;
     u8 filler1A[2];
-    u16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
+    s16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
     u8 filler1E[2];
-    u16 unk20;
+    s16 unk20;
     u8 filler22[2];
-    u16 unk24;
+    s16 unk24;
     u8 filler26[2];
     struct Sprite *sprite;
-    u16 flags; /* enum CartLightFlags */
+    s16 flags; /* enum CartLightFlags */
     u8 filler2E[2];
     s32 radius; /* pixels */
     s32 scale;  /* 16.16: the part of the radius that counts as lit (cart_light_hits) */
@@ -297,7 +322,7 @@ struct CartSpawn
     u8 fillerD[3];
 };
 
-/* A level of the transition scenes. */
+/* A level of the mine cart game (gCartLevels) */
 struct CartLevel
 {
     const void *mapA;     /* packed map of BG1, and its surface table (not used) */
@@ -307,8 +332,8 @@ struct CartLevel
     struct CartSpawn *spawns;
     const void *mapBack;  /* BG0 */
     u16 width;            /* 256 px units */
-    u8 diamondGoal;          /* coins the heroes need before old_cart_mario_sign_update lets them on */
-    u8 waterLine;         /* scanline, 0: none (the heat haze in the second scene) */
+    u8 diamondGoal;          /* diamonds needed at the end of the level */
+    u8 waterLine;         /* scanline, 0: none */
     u16 walkSpeed;
     u8 filler1E[0x2];
 };
@@ -320,13 +345,13 @@ struct CartStepClass
 {
     u32 unused0[2];
     OBJ_METHOD(void, destroy, struct CartStep *self, u32 flags); /* flags bit 0: free its memory too */
-    /* One frame. scene is the struct OldCartGame or CartGame; returns 0 when the scene is over. */
-    OBJ_METHOD(s32, run, struct CartStep *self, void *scene);
+    /* One frame. game is a CartGame or an OldCartGame; returns 0 when the game is over. */
+    OBJ_METHOD(s32, run, struct CartStep *self, void *game);
     OBJ_METHOD(void, unused18, struct CartStep *self);
 };
 
-/* What a transition scene does now (its member step): set the level up, close the light in on the
- * heroes, play, end the level... A step replaces itself with the next one. */
+/* What the game does now (CartGame.step): explain it, set the level up, play, end the level... A step replaces
+ * itself with the next one. */
 struct CartStep
 {
     s32 state;
@@ -359,14 +384,14 @@ struct CartNextStep
     s32 fade;               /* 8.8 */
 };
 
-/* first scene */
+/* the older version of the game */
 extern const struct CartStepClass gOldCartEndStepClass;
 extern const struct CartStepClass gOldCartNextStepClass;
 extern const struct CartStepClass gOldCartPlayStepClass;
 extern const struct CartStepClass gOldCartReadyStepClass;
 extern const struct CartStepClass gOldCartSetupStepClass;
 extern const struct CartStepClass gOldCartStepClass;
-/* second scene */
+/* the mine cart game */
 extern const struct CartStepClass gCartGameOverStepClass;
 extern const struct CartStepClass gCartClearStepClass;
 extern const struct CartStepClass gCartNextStepClass;
@@ -376,7 +401,10 @@ extern const struct CartStepClass gCartReadyStepClass;
 extern const struct CartStepClass gCartSetupStepClass;
 extern const struct CartStepClass gCartStepClass;
 
-/* One step of an object that is thrown or falls; `gravity` is the scene's, accelY comes on top. */
+/* How far apart two coordinates are */
+#define CART_DISTANCE(a, b) ((a) > (b) ? (a) - (b) : (a) < (b) ? (b) - (a) : 0)
+
+/* One step of an object that is thrown or falls; `gravity` is the game's, accelY comes on top. */
 static inline void cart_obj_fall(struct CartObj *obj, s16 gravity)
 {
     s32 fall;

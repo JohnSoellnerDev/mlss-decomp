@@ -1,5 +1,6 @@
-/* Scene start and teardown, the iris and camera updates, scene object creation, and the hero
- * and dropping-object message handlers. */
+/* Starts the minigames, and the core of the mine cart game: Mario and Luigi ride through a dark mine, each
+ * on his own track, and collect diamonds; Mario's light shows the way and shrinks until they pick up a
+ * battery. The steps of the game and the smaller objects are in transition_states.c. */
 
 #include "global.h"
 #include "struct/dialog_window.h"
@@ -39,51 +40,48 @@ extern const u8 gHeapTagMinigameRope[];
 extern const u8 gHeapTagMinigameKOr[];
 extern const u8 gHeapTagMinigameKR4[];
 
-/*
- * Starts scene `scene` (0-4) once the previous one is unloaded (room_start_minigame): resets the sprite
- * heap (sprites_init), allocates the scene's state and runs its init. Scene 0 also sets
- * gCartMode: its mode is game var 0x1E, and when that's nonzero, var 0x1CD9 (1 if that is 0).
- */
-void minigame_start(s32 scene)
+/* Starts a minigame once the room before it is unloaded. The mine cart game begins with its tutorial or at
+ * the level reached. */
+void minigame_start(s32 minigame)
 {
     void *state;
 
-    switch (scene)
+    switch (minigame)
     {
-    case 0:
+    case MINIGAME_CART:
         sprites_init(0, 0, 0, 0xBF);
-        gCartMode.level = game_var_read(0x1E);
+        gCartMode.level = game_var_read(CART_VAR_MODE);
         if (CART_LEVEL != 0)
         {
-            if (read_var(0x1CD9) == 0)
+            if (read_var(VAR_CART_LEVEL) == 0)
                 gCartMode.level = 1;
             else
-                gCartMode.level = read_var(0x1CD9);
+                gCartMode.level = read_var(VAR_CART_LEVEL);
         }
         gCartMode.bg2On = 1;
         gCartMode.lightMoves = 1;
         gCartMode.shade = 0;
         gCartMode.alpha = 8;
         gCartMode.keepBlend = 0;
-        state = heap_new(0x1F34, 1, gHeapTagCartGame, 0);
+        state = heap_new(sizeof(struct CartGame), 1, gHeapTagCartGame, 0);
         cart_game_init(state, 8, gHeapTagCartGame);
         break;
-    case 1:
+    case MINIGAME_STACK:
         sprites_init(0, 0, 0, 0);
         state = heap_new(0x70, 0, gHeapTagMinigamePach, 0);
         obj_scene_init(state, 8, gHeapTagMinigamePach);
         break;
-    case 2:
+    case MINIGAME_JUMP_ROPE:
         sprites_init(0, 0, 0, 0);
         state = heap_new(0x70, 0, gHeapTagMinigameRope, 0);
         scene_init_kind2(state, 8, gHeapTagMinigameRope);
         break;
-    case 3:
+    case MINIGAME_SLOT_PUZZLE:
         sprites_init(0, 0, 0, 0);
         state = heap_new(0x54, 0, gHeapTagMinigameKOr, 0);
         scene_build_hud(state, 8, gHeapTagMinigameKOr);
         break;
-    case 4:
+    case MINIGAME_RINGS:
         sprites_init(0, 0, 0, 0);
         state = heap_new(0x494, 0, gHeapTagMinigameKR4, 0);
         obj_init_screen(state, 8, gHeapTagMinigameKR4);
@@ -91,25 +89,24 @@ void minigame_start(s32 scene)
     }
 }
 
-/* Stores value at byte index of the 0x53C area in the save block (gGameVars). */
 void save_set_minigame_byte(s32 index, u8 value)
 {
     gGameVars->roomVars8[index] = value;
 }
 
-/* Reads the byte-sized game variable at index (variable ids start at 0x1B90, see read_var). */
+/* Reads one of the first game variables by its number. */
 u8 game_var_read(s32 index)
 {
     return read_var(index + 0x1B90);
 }
 
-/* Sets game variable number index (counted from 0x1B90, the first game variable) to value. */
+/* Sets one of the first game variables by its number. */
 void game_var_write(s32 index, u8 value)
 {
     write_var(index + 0x1B90, value);
 }
 
-/* Runs the object callbacks pending at the end of a step (sprites_free). */
+/* Frees the sprite list of a minigame that ends. */
 void minigame_free_sprites(void)
 {
     sprites_free();
@@ -117,145 +114,109 @@ void minigame_free_sprites(void)
 
 extern const u8 gHeapTagCartLightRows[];
 
-/*
- * Resets a table object to its start state: zero position and velocity, y at
- * -0x640 (0xFFFF9C00), radius 0x50, scale 1.0 (0x10000), and allocates its
- * 160-row table, every row set to 0xEF (empty). Returns the object.
- */
-struct CartLight *cart_light_init(struct CartLight *iris)
+/* Makes the light: full size, 100 pixels above Mario, still off. */
+struct CartLight *cart_light_init(struct CartLight *light)
 {
     s32 row;
-    u16 *table;
-    u16 emptyRow;
 
-    iris->scroll.x = 0;
-    iris->scroll.y = 0;
-    iris->offset.x = 0;
-    iris->offset.y = 0xFFFF9C00;
-    iris->wobbleX = 0;
-    iris->wobbleY = 0;
-    iris->wobblePhase = 0;
-    iris->unk20 = 0;
-    iris->unk24 = 0;
-    iris->sprite = NULL;
-    iris->flags = 0;
-    iris->radius = 0x50;
-    iris->scale = 0x10000;
-    iris->unk40 = 0;
-    iris->targetScale = 0x10000;
-    table = heap_new_array(0x1C8, 1, gHeapTagCartLightRows, 0);
-    iris->rows = table;
-    emptyRow = 0xEF;
-    for (row = 0x9F; row >= 0; row--)
-        table[row] = emptyRow;
-    return iris;
+    light->scroll.x = 0;
+    light->scroll.y = 0;
+    light->offset.x = 0;
+    light->offset.y = -0x6400;
+    light->wobbleX = 0;
+    light->wobbleY = 0;
+    light->wobblePhase = 0;
+    light->unk20 = 0;
+    light->unk24 = 0;
+    light->sprite = NULL;
+    light->flags = 0;
+    light->radius = 0x50;
+    light->scale = CART_LIGHT_FULL_SCALE;
+    light->unk40 = 0;
+    light->targetScale = CART_LIGHT_FULL_SCALE;
+    light->rows = heap_new_array(CART_LINES * sizeof(u16), 1, gHeapTagCartLightRows, 0);
+    for (row = 0; row < SCREEN_HEIGHT; row++)
+        light->rows[row] = SCREEN_WIDTH - 1;
+    return light;
 }
 
-/* Moves the iris's centre 4 pixels a frame with the held D-pad, and while flags 1 and 8 are set
- * grows its radius scale (base) towards value, or shrinks it by 0x20 down to 0, and sets the
- * blend's EVB from it (EVA 8). */
-void cart_light_update(struct CartLight *iris, u32 mode)
+/* Moves the light 4 pixels a frame with the held D-pad. */
+static inline void light_move_by_keys(struct CartLight *light)
+{
+    if (gSys.keys[0].held & DPAD_RIGHT)
+        light->offset.x += 0x400;
+    if (gSys.keys[0].held & DPAD_LEFT)
+        light->offset.x -= 0x400;
+    if (gSys.keys[0].held & DPAD_DOWN)
+        light->offset.y += 0x400;
+    if (gSys.keys[0].held & DPAD_UP)
+        light->offset.y -= 0x400;
+}
+
+/* Moves the light with the D-pad. While it may change, it grows to its target size or else shrinks a little
+ * every frame, and the darkness inside it follows its size. */
+void cart_light_update(struct CartLight *light, u32 unused)
 {
     s32 evb;
 
-    if (gSys.keys[0].held & DPAD_RIGHT)
-        iris->offset.x += 0x400;
-    if (gSys.keys[0].held & DPAD_LEFT)
-        iris->offset.x -= 0x400;
-    if (gSys.keys[0].held & DPAD_DOWN)
-        iris->offset.y += 0x400;
-    if (gSys.keys[0].held & DPAD_UP)
-        iris->offset.y -= 0x400;
-    if ((iris->flags & 1) && (iris->flags & 8))
+    light_move_by_keys(light);
+    if ((light->flags & CART_LIGHT_ON) && (light->flags & CART_LIGHT_CHANGING))
     {
-        if ((s16)iris->flags & CART_LIGHT_GROWING)
+        if (light->flags & CART_LIGHT_GROWING)
         {
-            iris->scale += iris->scaleStep;
-            if (iris->scale >= iris->targetScale)
+            light->scale += light->scaleStep;
+            if (light->scale >= light->targetScale)
             {
-                iris->scale = iris->targetScale;
-                iris->flags = (s16)iris->flags & ~CART_LIGHT_GROWING;
+                light->scale = light->targetScale;
+                light->flags &= ~CART_LIGHT_GROWING;
             }
         }
         else
         {
-            iris->scale -= 0x20;
-            if (iris->scale < 0)
-                iris->scale = 0;
+            light->scale -= 0x20;
+            if (light->scale < 0)
+                light->scale = 0;
         }
-        evb = iris->scale / 0x1000 + 1;
-        REG_BUF_BLDALPHA = evb << 8 | 8;
+        evb = light->scale / 0x1000 + 1;
+        REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, evb);
     }
 }
 
-/* Keeps the iris circle's centre (camera + offset, 8.8 fixed point) inside the 240x160 screen,
- * runs the wobble cart_light_start_wobble started (count steps 12 per frame through a cosine until it
- * passes 0xFF), then rebuilds the window's scanline rows and queues their copy into the HBlank
- * buffer at gCartLines. */
-void cart_light_follow_mario(struct CartLight *iris, struct Vec2 *hero)
+/* Keeps the light on the screen and around Mario, runs its wobble, and hands its edges to the HBlank
+ * interrupt. */
+void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario)
 {
-    s32 screenX;
-    s32 screenY;
-    s32 heroY;
-    s32 v;
+    s32 x = light->offset.x + mario->x;
+    s32 y = light->offset.y + mario->y;
     s32 wobble;
-    s32 frozen;
 
-    screenX = iris->offset.x + hero->x;
-    screenY = iris->offset.y + hero->y;
-    if (screenX > 240 << 8)
+    if (x > SCREEN_WIDTH << 8)
+        light->offset.x = (SCREEN_WIDTH << 8) - mario->x;
+    else if (x < 0)
+        light->offset.x = -mario->x;
+    if (y > SCREEN_HEIGHT << 8)
+        light->offset.y = (SCREEN_HEIGHT << 8) - mario->y;
+    else if (y < 0)
+        light->offset.y = -mario->y;
+    if (!(light->flags & CART_LIGHT_NO_WOBBLE) && light->wobblePhase > 0)
     {
-        iris->offset.x = (240 << 8) - hero->x;
+        light->wobblePhase += 12;
+        if (light->wobblePhase > 0xFF)
+            light->wobblePhase = 0;
+        wobble = gCosineTable[(u8)light->wobblePhase] / 64 * 3;
+        light->unk20 = wobble;
+        light->wobbleY = wobble;
+        light->offset.x += light->wobbleX;
+        light->offset.y += light->wobbleY;
     }
-    else if (screenX < 0)
-    {
-        iris->offset.x = -hero->x;
-    }
-    if (screenY > 160 << 8)
-    {
-        v = hero->y;
-        iris->offset.y = (160 << 8) - v;
-        heroY = v;
-    }
-    else
-    {
-        heroY = hero->y;
-        if (screenY < 0)
-        {
-            iris->offset.y = -heroY;
-        }
-    }
-    frozen = (s16)(iris->flags & 0x20);
-    if (frozen == 0 && (s16)iris->wobblePhase > 0)
-    {
-        iris->wobblePhase += 12;
-        if ((s16)iris->wobblePhase > 0xFF)
-        {
-            iris->wobblePhase = 0;
-        }
-        /* wobble = cos / 64 * 3, rounding towards zero */
-        v = gCosineTable[(u8)iris->wobblePhase];
-        if (v < 0)
-        {
-            v += 0x3F;
-        }
-        v >>= 6;
-        wobble = v * 3;
-        iris->unk20 = wobble;
-        iris->wobbleY = wobble;
-        iris->offset.x += iris->wobbleX;
-        iris->offset.y += (s16)iris->wobbleY;
-    }
-    iris->scroll.x = -(hero->x + iris->offset.x);
-    iris->scroll.y = -(heroY + iris->offset.y);
-    cart_light_build_rows(iris, hero);
-    dma_copy_or_queue(iris->rows, gCartLines->win0h, 228 * sizeof(u16), 0x10, 1);
+    light->scroll.x = -(mario->x + light->offset.x);
+    light->scroll.y = -(mario->y + light->offset.y);
+    cart_light_build_rows(light, mario);
+    dma_copy_or_queue(light->rows, gCartLines->win0h, sizeof(gCartLines->win0h), 0x10, 1);
 }
 
-/* Builds the window table of an iris (circle) wipe, one u16 per screen line (228 lines): the left
- * and right edge of the circle on that line, packed as (left << 8) | right and clamped to the
- * screen. Lines outside the circle, and every line when flag 1 is clear, are empty (0). */
-void cart_light_build_rows(struct CartLight *iris, struct Vec2 *hero)
+/* Computes the left and right edge of the light for every line, 0 where it does not reach. */
+void cart_light_build_rows(struct CartLight *light, struct Vec2 *mario)
 {
     s32 centerX;
     s32 centerY;
@@ -267,241 +228,176 @@ void cart_light_build_rows(struct CartLight *iris, struct Vec2 *hero)
     s32 right;
     s32 i;
 
-    centerX = (hero->x + iris->offset.x) >> 8;
-    centerY = (hero->y + iris->offset.y) >> 8;
-    if (iris->flags & 1)
+    centerX = (mario->x + light->offset.x) >> 8;
+    centerY = (mario->y + light->offset.y) >> 8;
+    if (light->flags & CART_LIGHT_ON)
     {
-        radius = iris->radius;
-        for (line = 0; line <= 0xE3; line++)
+        radius = light->radius;
+        for (line = 0; line < CART_LINES; line++)
         {
             if (line <= centerY - radius || line >= centerY + radius)
-            {
-                iris->rows[line] = 0;
-            }
+                light->rows[line] = 0;
             else
             {
                 dy = line - centerY;
                 halfWidth = SQRT(radius * radius - dy * dy);
                 left = centerX - halfWidth;
                 if (left <= 0)
-                {
                     left = 1;
-                }
-                else if (left > 0xEF)
-                {
-                    left = 0xEF;
-                }
+                else if (left > SCREEN_WIDTH - 1)
+                    left = SCREEN_WIDTH - 1;
                 right = centerX + halfWidth;
                 if (right <= 0)
-                {
                     right = 1;
-                }
-                else if (right > 0xEF)
-                {
-                    right = 0xEF;
-                }
-                iris->rows[line] = (left << 8) | right;
+                else if (right > SCREEN_WIDTH - 1)
+                    right = SCREEN_WIDTH - 1;
+                light->rows[line] = (left << 8) | right;
             }
         }
     }
     else
     {
-        for (i = 0; i < 0xE4; i++)
-        {
-            iris->rows[i] = 0;
-        }
+        for (i = 0; i < CART_LINES; i++)
+            light->rows[i] = 0;
     }
 }
 
-/* Sets (on != 0) or clears (on == 0) bit 3 (0x08) of obj->flags. */
-void cart_light_allow_change(struct CartLight *iris, s32 on)
+/* Lets the light shrink and grow, or keeps its size. */
+void cart_light_allow_change(struct CartLight *light, s32 on)
 {
     if (on == 0)
-    {
-        s32 flags = iris->flags;
-        s32 mask = -9; /* ~0x08 */
-        mask &= flags;
-        iris->flags = mask;
-    }
+        light->flags &= ~CART_LIGHT_CHANGING;
     else
-    {
-        s32 flags = iris->flags;
-        s32 mask = 8;
-        mask |= flags;
-        iris->flags = mask;
-    }
+        light->flags |= CART_LIGHT_CHANGING;
 }
 
-/* Sets the iris' radius. */
-void cart_light_set_radius(struct CartLight *iris, s32 radius)
+void cart_light_set_radius(struct CartLight *light, s32 radius)
 {
-    iris->radius = radius;
+    light->radius = radius;
 }
 
-/* Returns the object's base value, the reference that cart_light_grow_to measures its value from. */
-s32 cart_light_get_scale(struct CartLight *iris)
+s32 cart_light_get_scale(struct CartLight *light)
 {
-    return iris->scale;
+    return light->scale;
 }
 
-/* Sets the object's target value, flags it (flags bit 2), and sets its step count to the distance
- * from its base value, in tenths. */
-void cart_light_grow_to(struct CartLight *iris, s32 value)
+/* Lets the light grow to a size within ten frames. */
+void cart_light_grow_to(struct CartLight *light, s32 scale)
 {
-    iris->flags |= 4;
-    iris->targetScale = value;
-    iris->scaleStep = (value - iris->scale) / 10;
+    light->flags |= CART_LIGHT_GROWING;
+    light->targetScale = scale;
+    light->scaleStep = (scale - light->scale) / 10;
 }
 
-void cart_light_build_rows_at_origin(struct CartLight *iris)
+/* The edges for a Mario at the corner of the screen. */
+void cart_light_build_rows_at_origin(struct CartLight *light)
 {
-    // Builds the iris rows with no offset: the zeroed {x, y} pair is the shift to apply.
     struct Vec2 origin;
 
-    origin.y = 0;
-    origin.x = 0;
-    cart_light_build_rows(iris, &origin);
+    origin.x = origin.y = 0;
+    cart_light_build_rows(light, &origin);
 }
 
-/* Clears flag 0x01 in the object's flags (set again by cart_light_turn_on). */
-void cart_light_turn_off(struct CartLight *iris)
+void cart_light_turn_off(struct CartLight *light)
 {
-    s32 flags;
-    s32 masked;
-
-    flags = iris->flags;
-    masked = -2;
-    masked &= flags;
-    iris->flags = masked;
+    light->flags &= ~CART_LIGHT_ON;
 }
 
-/* Sets flag 0x01 in the object's flags (the counterpart of the clear above it). */
-void cart_light_turn_on(struct CartLight *iris)
+void cart_light_turn_on(struct CartLight *light)
 {
-    iris->flags |= 1;
+    light->flags |= CART_LIGHT_ON;
 }
 
-/* Starts the wobble that cart_light_follow_mario runs: phase 1 and vertical speed vy. Skipped when the object
- * is frozen (flag 0x20). */
-void cart_light_start_wobble(struct CartLight *iris, s32 vy)
+/* Makes the light wobble, when something heavy lands or Mario does. */
+void cart_light_start_wobble(struct CartLight *light, s32 speedY)
 {
-    if ((iris->flags & 0x20) == 0)
+    if (!(light->flags & CART_LIGHT_NO_WOBBLE))
     {
-        iris->wobblePhase = 1;
-        iris->wobbleY = vy;
+        light->wobblePhase = 1;
+        light->wobbleY = speedY;
     }
 }
 
-/* Returns 1 when the point target is inside obj's iris circle. The circle is centred on anchor plus
- * the object's position; its radius is scaled by scale / 256 and then by 3/4. */
-u32 cart_light_hits(struct CartLight *iris, struct Vec2 *point, struct Vec2 *hero)
+/* 1 when a point is in the inner three quarters of the light. */
+u32 cart_light_hits(struct CartLight *light, struct Vec2 *point, struct Vec2 *mario)
 {
-    s32 centreX;
-    s32 centreY;
-    s32 dx;
-    s32 dy;
+    s32 centreX = mario->x + light->offset.x;
+    s32 centreY = mario->y + light->offset.y;
+    s32 dx = point->x - centreX;
+    s32 dy = point->y - centreY;
     s32 radius;
     s32 dist;
 
-    centreX = hero->x + iris->offset.x;
-    centreY = hero->y + iris->offset.y;
-    dx = point->x - centreX;
-    dy = point->y - centreY;
     dist = SQRT(dx * dx + dy * dy);
-    radius = iris->scale / 0x100 * iris->radius;
-    radius = (radius * 3) / 4;
+    radius = light->scale / 0x100 * light->radius;
+    radius = radius * 3 / 4;
     if (dist < radius)
-    {
         return 1;
-    }
     return 0;
 }
 
-/* Sets up an iris object: the anchor point becomes its position, x and y
- * become the offset from the anchor to target, and its iris rows and flags
- * are rebuilt around the anchor. */
-void cart_light_set(struct CartLight *iris, struct Vec2 *centre, struct Vec2 *hero, s32 radius)
+/* Puts the light with a radius around a point of the screen, seen from Mario. */
+void cart_light_set(struct CartLight *light, struct Vec2 *centre, struct Vec2 *mario, s32 radius)
 {
-    iris->radius = radius;
-    iris->offset = *hero;
-    iris->offset.x = centre->x - iris->offset.x;
-    iris->offset.y = centre->y - iris->offset.y;
-    cart_light_build_rows(iris, hero);
-    cart_light_turn_on(iris);
-    cart_light_allow_change(iris, 1);
+    light->radius = radius;
+    light->offset = *mario;
+    light->offset.x = centre->x - light->offset.x;
+    light->offset.y = centre->y - light->offset.y;
+    cart_light_build_rows(light, mario);
+    cart_light_turn_on(light);
+    cart_light_allow_change(light, 1);
 }
 
-// Address of the object's position block (x, at offset 0xC), so a caller can reach x, y and h from one
-// pointer.
-struct Vec2 *cart_light_get_offset(struct CartLight *iris)
+struct Vec2 *cart_light_get_offset(struct CartLight *light)
 {
-    return &iris->offset;
+    return &light->offset;
 }
 
-/* Nudges the object 4 pixels (0x400 in 24.8 fixed point) a frame while the d-pad is held in the system's raw
- * key state (gSys.keys[0]): right and left move x, down and up move y. */
-void cart_light_move_by_keys(struct CartLight *iris)
+/* Only moves the light with the D-pad. */
+void cart_light_move_by_keys(struct CartLight *light)
 {
-    if (gSys.keys[0].held & 0x10)
-        iris->offset.x += 0x400;
-    if (gSys.keys[0].held & 0x20)
-        iris->offset.x -= 0x400;
-    if (gSys.keys[0].held & 0x80)
-        iris->offset.y += 0x400;
-    if (gSys.keys[0].held & 0x40)
-        iris->offset.y -= 0x400;
+    light_move_by_keys(light);
 }
 
-/* Frees an iris effect object: releases its sub-object and row table, and frees the object itself when
-   bit 0 of freeFlags is set. */
-void cart_light_destroy(struct CartLight *iris, u32 freeFlags)
+/* Destructor. flags bit 0: free its memory too (so in the others below). */
+void cart_light_destroy(struct CartLight *light, u32 flags)
 {
-    if (iris->sprite != NULL)
-    {
-        sprite_delete(iris->sprite);
-    }
-    if (iris->rows != NULL)
-    {
-        heap_delete_array(iris->rows);
-    }
-    if ((freeFlags & 1) != 0)
-    {
-        heap_delete(iris);
-    }
+    if (light->sprite != NULL)
+        sprite_delete(light->sprite);
+    if (light->rows != NULL)
+        heap_delete_array(light->rows);
+    if (flags & 1)
+        heap_delete(light);
 }
 
-/* Saves the minigame's results in script vars: the level reached in 0x1CD9 (6 in modes above 5) and the
- * counter's value in 0x1CDA. A level or score above the records becomes the new record in 0x1CDF /
- * 0x1CE0. Game var 0x1C gets the current level. */
+/* Saves the level reached and the diamonds, and the records when they are beaten. */
 void cart_save_results(void)
 {
     u16 level;
 
-    if (gCartMode.level > 5)
+    if (gCartMode.level >= CART_LEVEL_ENDLESS)
     {
-        write_var(0x1CD9, 6);
+        write_var(VAR_CART_LEVEL, CART_LEVEL_ENDLESS);
     }
     else
     {
-        write_var(0x1CD9, gCartGame->level);
+        write_var(VAR_CART_LEVEL, gCartGame->level);
     }
-    level = read_var(0x1CD9);
+    level = read_var(VAR_CART_LEVEL);
     if (level > gCartGame->levelRecord)
     {
-        write_var(0x1CDF, level);
+        write_var(VAR_CART_LEVEL_RECORD, level);
     }
-    write_var(0x1CDA, cart_counter_get(gCartGame->counter));
+    write_var(VAR_CART_DIAMONDS, cart_counter_get(gCartGame->counter));
     if (cart_counter_get(gCartGame->counter) > gCartGame->diamondRecord)
     {
-        write_var(0x1CE0, cart_counter_get(gCartGame->counter));
+        write_var(VAR_CART_DIAMOND_RECORD, cart_counter_get(gCartGame->counter));
     }
-    game_var_write(0x1C, gCartGame->level);
+    game_var_write(CART_VAR_RESULT_LEVEL, gCartGame->level);
 }
 
-// HBlank handler of the shutter effect: every line shows BG2's row 0x80. The top and bottom
-// barLines lines are darkened to black with window 0 off. The lines between them show window 0's
-// span for that line, with BG2 alpha-blended over everything. Unless game flag 4 is set, it also
-// sets the backdrop colour from the per-line gradient.
+/* HBlank interrupt while black bars close the picture: darkens the lines of the bars, and between them shows
+ * the light like cart_irq_hblank. */
 void cart_irq_hblank_bars(void)
 {
     u8 line = REG_VCOUNT;
@@ -510,16 +406,14 @@ void cart_irq_hblank_bars(void)
     REG_BG2VOFS = 0x80 - line;
     if (line <= gCartLines->barLines)
     {
-        REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_BG2 |
-                     BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG0;
+        REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG_ALL;
         REG_BLDY = 0x1F;
         REG_WIN0H = 0;
         REG_DISPCNT &= ~DISPCNT_WIN0_ON;
     }
     else if (line > SCREEN_HEIGHT - gCartLines->barLines)
     {
-        REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG3 | BLDCNT_TGT1_BG2 |
-                     BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG0;
+        REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG_ALL;
         REG_BLDY = 0x1F;
         REG_WIN0H = 0;
         REG_DISPCNT &= ~DISPCNT_WIN0_ON;
@@ -530,45 +424,32 @@ void cart_irq_hblank_bars(void)
         REG_BLDCNT = BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND | BLDCNT_TGT1_BG2;
         REG_WIN0H = gCartLines->win0h[line];
     }
-    if ((gCartGame->flags & CART_FLAG_BG0) == 0)
+    if (!(gCartGame->flags & CART_FLAG_BG0))
     {
         *(u16 *)BG_PLTT = gCartLines->color[line];
     }
 }
 
-/* Returns 1 when the hitboxes of a and b overlap, 0 when they are apart horizontally or vertically.
-   Each box is centred on the object's position; its size is width x height. */
+/* 1 when the boxes of two objects touch. Each box is centred on its object. */
 u32 cart_obj_overlap(struct CartObj *a, struct CartObj *b)
 {
-    s32 aHalfW;
-    s32 aHalfH;
-    s32 bHalfW;
-    s32 bHalfH;
-    s16 aTop;
-    s16 bTop;
+    s32 aHalfW = a->width >> 1;
+    s32 aHalfH = a->height >> 1;
+    s32 bHalfW = b->width >> 1;
+    s32 bHalfH = b->height >> 1;
     s32 dx;
     s16 dy;
+    s16 aTop;
+    s16 bTop;
 
-    aHalfW = a->width >> 1;
-    aHalfH = a->height >> 1;
-    bHalfW = b->width >> 1;
-    bHalfH = b->height >> 1;
-    dx = ((u32)((a->pos.x > b->pos.x)   ? a->pos.x - b->pos.x
-                : (a->pos.x < b->pos.x) ? b->pos.x - a->pos.x
-                                        : 0)
-          << 8) >>
-         16;
+    dx = (u16)(CART_DISTANCE(a->pos.x, b->pos.x) >> 8);
     aTop = (a->pos.y >> 8) - aHalfH;
     bTop = (b->pos.y >> 8) - bHalfH;
-    dy = (aTop > bTop) ? aTop - bTop : (aTop < bTop) ? bTop - aTop : 0;
+    dy = CART_DISTANCE(aTop, bTop);
     if ((s16)dx > aHalfW + bHalfW)
-    {
         return 0;
-    }
     if (dy > aHalfH + bHalfH)
-    {
         return 0;
-    }
     return 1;
 }
 
@@ -582,76 +463,94 @@ extern const u8 gHeapTagCartLines[];
 extern const u8 gHeapTagCartLight[];
 extern const u8 gHeapTagCartStep[];
 
-/* Sets up a scene: its state from the game mode, the scene task that runs it, the BG and
-   palette registers, the scene's tiles and tilemap, a dimmed copy of the palette, the scroll
-   buffer and the transition object. Returns the scene. */
-void *cart_game_init(void *obj, u32 kind, const u8 *tag)
+/* Makes a palette of the BG buffer brighter: num / 2 times every channel */
+#define BRIGHTEN_PALETTE(pal, num)                                    \
+    {                                                                 \
+        s32 i;                                                        \
+                                                                      \
+        for (i = 0; i < 16; i++)                                      \
+        {                                                             \
+            u16 *color = (u16 *)(i * 2 + (pal) * 0x20 + BG_PLTT_BUF); \
+            u16 old = *color;                                         \
+            u16 r, g, b;                                              \
+                                                                      \
+            b = ((old >> 10) & 0x1F) * (num) / 2;                     \
+            if (b > 0x1F)                                             \
+                b = 0x1F;                                             \
+            g = ((old >> 5) & 0x1F) * (num) / 2;                      \
+            if (g > 0x1F)                                             \
+                g = 0x1F;                                             \
+            r = (old & 0x1F) * (num) / 2;                             \
+            if (r > 0x1F)                                             \
+                r = 0x1F;                                             \
+            *color = r | (g << 5) | (b << 10);                        \
+        }                                                             \
+    }
+
+/* Constructor of the mine cart game: loads its graphics, makes the light and starts with the step that sets
+ * the level up. */
+struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
 {
-    struct CartGame *scene;
     s32 mode;
     s32 pal;
     s32 i;
-    s32 j;
-    s32 n;
     u8 *unpacked;
     const u8 *packedGfx;
-    s32 mask;
     u16 *dst;
     u16 *src;
 
-    scene = obj;
-    task_insert(&scene->task, kind, tag);
-    scene->task.vtable = gCartGameClass;
-    tile_ring_clear_buffers(&scene->tileBufs[0]);
-    tile_ring_clear_buffers(&scene->tileBufs[1]);
-    tile_ring_clear_buffers(&scene->tileBufs[2]);
+    task_insert(&game->task, kind, tag);
+    game->task.vtable = gCartGameClass;
+    tile_ring_clear_buffers(&game->tileBufs[0]);
+    tile_ring_clear_buffers(&game->tileBufs[1]);
+    tile_ring_clear_buffers(&game->tileBufs[2]);
     REG_BUF_DISPCNT = 0;
-    scene->flags = 0;
+    game->flags = 0;
 
     mode = gCartMode.level;
-    if (mode > 5)
+    if (mode >= CART_LEVEL_ENDLESS)
     {
-        scene->level = 1;
-        scene->flags |= CART_FLAG_LEVEL_6;
+        game->level = 1;
+        game->flags |= CART_FLAG_LEVEL_6;
     }
     else
     {
-        scene->level = mode;
+        game->level = mode;
     }
 
-    scene->heroSpeed = gCartLevels[scene->level].walkSpeed;
-    scene->heroSlowSpeed = gCartLevels[scene->level].walkSpeed - 0x64;
-    scene->startGravity = 0xE;
-    scene->jumpSpeed = 0x1F4;
-    scene->unk1F21 = 0;
-    scene->unk1F22 = 0;
-    scene->light = NULL;
-    scene->unk1CC6 = 0;
-    scene->mario = NULL;
-    scene->luigi = NULL;
-    scene->title = NULL;
-    scene->clearBanner = NULL;
-    scene->levelRecord = read_var(0x1CDF);
-    scene->diamondRecord = read_var(0x1CE0);
-    scene->cooldownSound = 0;
-    scene->cooldownFrames = 0;
-    scene->diamonds = 0;
+    game->heroSpeed = gCartLevels[game->level].walkSpeed;
+    game->heroSlowSpeed = gCartLevels[game->level].walkSpeed - 100;
+    game->startGravity = 0xE;
+    game->jumpSpeed = 500;
+    game->unk1F21 = 0;
+    game->unk1F22 = 0;
+    game->light = NULL;
+    game->unk1CC6 = 0;
+    game->mario = NULL;
+    game->luigi = NULL;
+    game->title = NULL;
+    game->clearBanner = NULL;
+    game->levelRecord = read_var(VAR_CART_LEVEL_RECORD);
+    game->diamondRecord = read_var(VAR_CART_DIAMOND_RECORD);
+    game->cooldownSound = 0;
+    game->cooldownFrames = 0;
+    game->diamonds = 0;
 
     {
-        struct Task **slot = &scene->drawTask;
+        struct Task **slot = &game->drawTask;
         struct Task *task = heap_new(sizeof(struct Task), 1, gHeapTagCartDrawTask, 0);
 
         task_insert(task, 8, gHeapTagCartDrawTask);
         task->vtable = gCartDrawTaskClass;
         *slot = task;
-        task->parent = &scene->task;
+        task->parent = &game->task;
     }
-    gCartGame = scene;
+    gCartGame = game;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BLDCNT = REG_BUF_BLDCNT;
     REG_BUF_BLDY = 0x1F;
     REG_BLDY = REG_BUF_BLDY;
-    *(u16 *)0x04000000 = REG_BUF_DISPCNT & 0xFBFF;
+    REG_DISPCNT = REG_BUF_DISPCNT & ~DISPCNT_BG2_ON;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(23);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(24) | BGCNT_TXT512x256;
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29);
@@ -659,7 +558,7 @@ void *cart_game_init(void *obj, u32 kind, const u8 *tag)
     packedGfx = gCartTilesPack + 0x81F4;
     unpacked = heap_new_array(read_packed_length(packedGfx), 1, gHeapTagCartUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
-    CpuFastCopy(unpacked, (void *)0x06000000, 0x8000);
+    CpuFastCopy(unpacked, (void *)VRAM, 0x8000);
     if (unpacked != NULL)
         heap_delete_array(unpacked);
 
@@ -669,131 +568,81 @@ void *cart_game_init(void *obj, u32 kind, const u8 *tag)
         CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);
     BG_PALETTE(0)[0] = 0x190;
 
-    for (pal = 0; pal <= 15; pal++)
+    for (pal = 0; pal < 16; pal++)
     {
         if (pal == 0 || pal == 2)
-        {
-            for (i = 0; i <= 15; i++)
-            {
-                u16 *p = (u16 *)(i * 2 + pal * 0x20 + BG_PLTT_BUF);
-                u16 px = *p;
-                u16 r, g, b;
-
-                b = ((px >> 10) & 0x1F) * 3 / 2;
-                if (b > 0x1F)
-                    b = 0x1F;
-                g = ((px >> 5) & 0x1F) * 3 / 2;
-                if (g > 0x1F)
-                    g = 0x1F;
-                r = (px & 0x1F) * 3 / 2;
-                if (r > 0x1F)
-                    r = 0x1F;
-                *p = r | (g << 5) | (b << 10);
-            }
-        }
+            BRIGHTEN_PALETTE(pal, 3)
         else
-        {
-            for (j = 0; j <= 15; j++)
-            {
-                u16 *p = (u16 *)(j * 2 + pal * 0x20 + BG_PLTT_BUF);
-                u16 px = *p;
-                u16 r, g, b;
-
-                b = ((px >> 10) & 0x1F) * 5 / 2;
-                if (b > 0x1F)
-                    b = 0x1F;
-                g = ((px >> 5) & 0x1F) * 5 / 2;
-                if (g > 0x1F)
-                    g = 0x1F;
-                r = (px & 0x1F) * 5 / 2;
-                if (r > 0x1F)
-                    r = 0x1F;
-                *p = r | (g << 5) | (b << 10);
-            }
-        }
+            BRIGHTEN_PALETTE(pal, 5)
     }
 
-    CpuFastCopy(gCartDarknessMap, (void *)0x0600C000, 0x1000);
+    CpuFastCopy(gCartDarknessMap, BG_MAP(24), 0x1000);
     gSys.bgPalDirty |= 0x7FFF;
 
-    mask = 0x1F;
-    dst = scene->dimPalette;
+    dst = game->dimPalette;
     src = BG_PALETTE(0);
 
-    for (n = 0x3F; n >= 0; n--)
+    for (i = 0; i < 0x40; i++)
     {
-        s32 px = *src;
+        s32 color = src[i];
         s32 r, g, b;
 
-        b = ((px >> 10) & mask) * 2;
+        b = ((color >> 10) & 0x1F) * 2;
         if (b > 0x1F)
             b = 0x1F;
-        g = (px >> 5) & mask;
+        g = (color >> 5) & 0x1F;
         if (g > 0x1F)
             g = 0x1F;
-        r = (px & mask) >> 1;
+        r = (color & 0x1F) >> 1;
         if (r > 0x1F)
             r = 0x1F;
-        *dst = r | (g << 5) | (b << 10);
-        dst++;
-        src++;
+        dst[i] = r | (g << 5) | (b << 10);
     }
 
     gCartLines = heap_alloc_block(0, sizeof(struct CartLines), gHeapTagCartLines);
-    {
-        struct CartLight **slot = &scene->light;
-
-        *slot = cart_light_init(heap_new(sizeof(struct CartLight), 0, gHeapTagCartLight, 0));
-    }
+    STORE_NEW(game->light, cart_light_init(heap_new(sizeof(struct CartLight), 0, gHeapTagCartLight, 0)));
     gSys.oamSwap = 1;
-    scene->counter = NULL;
+    game->counter = NULL;
     {
-        struct CartStep **slot = &scene->step;
+        struct CartStep **slot = &game->step;
         struct CartStep *step = heap_new(sizeof(struct CartStep), 1, gHeapTagCartStep, 0);
 
         cart_step_init(step);
         step->klass = &gCartSetupStepClass;
         *slot = step;
     }
-    return scene;
+    return game;
 }
 
-/* Ends the scene: turns off the HBlank interrupt (shadow of REG_DISPSTAT at 0x02000004, REG_IE,
-   pending REG_IF) and its callbacks, releases the scene's objects, game task and iris, stops the
-   HBlank DMA from the scanline buffer gCartLines and frees it, resets the display (shadow of
-   REG_DISPCNT at 0x02000000) to OBJ 1D mapping only, frees the tile sets and removes the task. */
-void cart_game_destroy(struct CartGame *state, u32 flags)
+/* Destructor of the game: turns its interrupts off, frees everything and lets the room go on. */
+void cart_game_destroy(struct CartGame *game, u32 flags)
 {
     s32 i;
 
-    state->task.vtable = gCartGameClass;
+    game->task.vtable = gCartGameClass;
     music_stop(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
-    REG_BUF_DISPSTAT = REG_BUF_DISPSTAT & ~DISPSTAT_HBLANK_IRQ;
-    REG_IE = REG_IE & ~IRQ_HBLANK;
-    REG_IF = REG_IF | IRQ_HBLANK;
+    REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
+    REG_IE &= ~IRQ_HBLANK;
+    REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(4, NULL);
-    cart_game_free_level(state);
-    if (state->drawTask != NULL)
-    {
-        task_remove(state->drawTask, 3);
-    }
-    dma_cancel_request((u32)(gCartLines->win0h));
-    if (state->light != NULL)
-    {
-        cart_light_destroy(state->light, 3);
-    }
+    cart_game_free_level(game);
+    if (game->drawTask != NULL)
+        task_remove(game->drawTask, 3);
+    dma_cancel_request((u32)gCartLines->win0h);
+    if (game->light != NULL)
+        cart_light_destroy(game->light, 3);
     heap_free(gCartLines);
     gSys.bgPalDirty = 0xFFFF;
     gSys.oamSwap = 0;
-    task_resume(state->task.parent);
+    task_resume(game->task.parent);
     minigame_free_sprites();
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP;
     for (i = 2; i >= 0; i--)
-        tile_ring_destroy(&state->tileBufs[i], 2);
-    task_remove(&state->task, flags);
+        tile_ring_destroy(&game->tileBufs[i], 2);
+    task_remove(&game->task, flags);
 }
 
 extern const u8 gHeapTagCartTitle[];
@@ -801,69 +650,66 @@ extern const u8 gHeapTagCartClearBanner[];
 extern const u8 gHeapTagCartCounter[];
 struct TileRing;
 
-/* Builds the scene's per-state parts: the iris colour and window tables, the BG tiles of the
-   current state, the timer, bounds and digit objects, the window or the BG2 tiles, and the
-   scene's object list (one per table entry, up to 256). */
-void cart_game_load_level(struct CartGame *scene)
+/* Loads the level: the colours of the sky, the maps, the title, banner and counter, and all its objects. */
+void cart_game_load_level(struct CartGame *game)
 {
     s32 i;
     s32 j;
-    s32 irisRed;
-    s32 irisGreen;
-    s32 irisRedStep;
-    s32 irisGreenStep;
-    struct TileRing *bg0Tiles;
+    s32 red;
+    s32 green;
+    s32 redStep;
+    s32 greenStep;
     s32 objIndex;
     const struct CartSpawn *spawn;
     struct DialogWindow **window;
     u16 soundId;
 
-    if (scene->level == 0)
-        scene->flags &= 4;
+    if (game->level == 0)
+        game->flags &= 4;
     else
-        scene->flags |= CART_FLAG_BG0;
+        game->flags |= CART_FLAG_BG0;
 
-    irisRed = 0x1F00;
-    irisGreen = 0x1800;
-    irisRedStep = 0x22;
-    irisGreenStep = 0x1A;
-    for (i = 0, bg0Tiles = &scene->tileBufs[0]; i < 228; i++)
+    red = 0x1F00;
+    green = 0x1800;
+    redStep = 0x22;
+    greenStep = 0x1A;
+    for (i = 0; i < CART_LINES; i++)
     {
-        gCartLines->color[i] = (irisRed >> 8) | ((irisGreen >> 8) << 5);
-        irisRed -= irisRedStep;
-        irisGreen -= irisGreenStep;
+        gCartLines->color[i] = (red >> 8) | ((green >> 8) << 5);
+        red -= redStep;
+        green -= greenStep;
     }
-    for (j = 0; j < 228; j++)
+    for (j = 0; j < CART_LINES; j++)
         gCartLines->win0h[j] = 0;
 
-    scene->bg1OffsetX = 0;
-    scene->bg1OffsetY = 0;
-    scene->bg3OffsetX = 0;
-    scene->bg3OffsetY = 0;
-    scene->gravity = scene->startGravity;
-    scene->scroll.x = 0;
-    scene->scroll.y = 0;
-    scene->unk1F14 = 0;
+    game->bg1OffsetX = 0;
+    game->bg1OffsetY = 0;
+    game->bg3OffsetX = 0;
+    game->bg3OffsetY = 0;
+    game->gravity = game->startGravity;
+    game->scroll.x = 0;
+    game->scroll.y = 0;
+    game->unk1F14 = 0;
 
-    scene->waterLine = gCartLevels[scene->level].waterLine;
-    tile_ring_init_packed(bg0Tiles, gCartLevels[scene->level].mapA,
-                          (gCartLevels[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600B800,
-                          gCartLevels[scene->level].surfacesA);
-    tile_ring_init_packed(&scene->tileBufs[1], gCartLevels[scene->level].mapB,
-                          (gCartLevels[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
-                          gCartLevels[scene->level].surfacesB);
+    game->waterLine = gCartLevels[game->level].waterLine;
+    tile_ring_init_packed(&game->tileBufs[0], gCartLevels[game->level].mapA,
+                          gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(23),
+                          gCartLevels[game->level].surfacesA);
+    tile_ring_init_packed(&game->tileBufs[1], gCartLevels[game->level].mapB,
+                          gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(29),
+                          gCartLevels[game->level].surfacesB);
 
-    STORE_NEW(scene->title, cart_title_init(heap_new(0x20, 1, gHeapTagCartTitle, 0)));
-    STORE_NEW(scene->clearBanner,
+    STORE_NEW(game->title, cart_title_init(heap_new(sizeof(struct CartTitle), 1, gHeapTagCartTitle, 0)));
+    STORE_NEW(game->clearBanner,
               slide_banner_init(heap_new(sizeof(struct SlideBanner), 1, gHeapTagCartClearBanner, 0)));
-    STORE_NEW(scene->counter,
+    STORE_NEW(game->counter,
               cart_counter_init(heap_new(sizeof(struct CartCounter), 1, gHeapTagCartCounter, 0)));
-    if (gCartMode.level > 5)
-        cart_counter_set(scene->counter, scene->diamonds);
+    if (gCartMode.level >= CART_LEVEL_ENDLESS)
+        cart_counter_set(game->counter, game->diamonds);
 
-    window = &scene->window;
+    window = &game->window;
     *window = NULL;
-    if ((scene->flags & CART_FLAG_BG0) == 0)
+    if ((game->flags & CART_FLAG_BG0) == 0)
     {
         *window =
             window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
@@ -874,24 +720,24 @@ void cart_game_load_level(struct CartGame *scene)
     else
     {
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
-        tile_ring_init_packed(&scene->tileBufs[2], gCartLevels[scene->level].mapBack, 0x60, 0x20, 0, 0,
-                              0x0600E000, NULL);
+        tile_ring_init_packed(&game->tileBufs[2], gCartLevels[game->level].mapBack, 96, 32, 0, 0,
+                              (u32)BG_MAP(28), NULL);
     }
 
     if (gCartMode.bg2On)
-        scene->flags |= CART_FLAG_BLEND;
+        game->flags |= CART_FLAG_BLEND;
 
-    spawn = gCartLevels[scene->level].spawns;
-    for (objIndex = 0; objIndex <= 0xFF && *(u32 *)spawn != 0; objIndex++)
+    spawn = gCartLevels[game->level].spawns;
+    for (objIndex = 0; objIndex < CART_OBJS && *(u32 *)spawn != 0; objIndex++)
     {
-        scene->objects[objIndex] = cart_obj_create(scene, spawn);
+        game->objects[objIndex] = cart_obj_create(game, spawn);
         spawn++;
     }
-    for (; objIndex <= 0xFF; objIndex++)
-        scene->objects[objIndex] = NULL;
+    for (; objIndex < CART_OBJS; objIndex++)
+        game->objects[objIndex] = NULL;
 
-    scene->mario = scene->objects[0];
-    scene->luigi = scene->objects[1];
+    game->mario = game->objects[0];
+    game->luigi = game->objects[1];
 }
 
 extern const u8 gHeapTagCartMario[];
@@ -912,57 +758,93 @@ extern const u8 gHeapTagCartBattery[];
 extern const u8 gHeapTagCartFlame[];
 extern const u8 gHeapTagCartGuide[];
 
-enum
+/* CartObj.state of a dropper */
+enum DropperState
 {
-    DROP_STATE_IDLE,    /* not armed */
-    DROP_STATE_ARMED,   /* waits for Mario to come within 0x82 px */
-    DROP_STATE_SHAKING, /* shakes for 15 frames, then falls */
-    DROP_STATE_LANDED,  /* landed: 20 frames before it settles */
+    DROP_STATE_IDLE,    /* not near the screen */
+    DROP_STATE_ARMED,   /* waits for its brother */
+    DROP_STATE_SHAKING,
+    DROP_STATE_LANDED,  /* its dust shows */
     DROP_STATE_DONE,
 };
 
-// Destroys and frees everything the scene holds: its 256 objects (through each one's virtual
-// destructor), the main object, the objects at 0x1CA0/0x1CA4, the window, and the three tile buffers.
-// Mode 3 asks each destructor to free the memory as well.
-void cart_game_free_level(struct CartGame *state)
+/* Frees everything cart_game_load_level made. */
+void cart_game_free_level(struct CartGame *game)
 {
     s32 j;
     s32 i;
     struct CartObj *obj;
 
-    for (i = 0; i < 0x100; i++)
+    for (i = 0; i < CART_OBJS; i++)
     {
-        obj = state->objects[i];
+        obj = game->objects[i];
         if (obj != NULL)
-        {
             OBJ_CALL(obj, destroy, 3);
-        }
-        state->objects[i] = NULL;
+        game->objects[i] = NULL;
     }
-    if (state->counter != NULL)
+    if (game->counter != NULL)
     {
-        cart_counter_destroy(state->counter, 3);
-        state->counter = NULL;
+        cart_counter_destroy(game->counter, 3);
+        game->counter = NULL;
     }
-    if (state->title != NULL)
+    if (game->title != NULL)
     {
-        cart_title_destroy(state->title, 3);
-        state->title = NULL;
+        cart_title_destroy(game->title, 3);
+        game->title = NULL;
     }
-    if (state->clearBanner != NULL)
+    if (game->clearBanner != NULL)
     {
-        slide_banner_destroy(state->clearBanner, 3);
-        state->clearBanner = NULL;
+        slide_banner_destroy(game->clearBanner, 3);
+        game->clearBanner = NULL;
     }
-    if (state->window != NULL)
+    if (game->window != NULL)
     {
-        window_destroy(state->window, 3);
-        state->window = NULL;
+        window_destroy(game->window, 3);
+        game->window = NULL;
     }
     for (j = 0; j < 3; j++)
-        tile_ring_free_buffers(&state->tileBufs[j]);
+        tile_ring_free_buffers(&game->tileBufs[j]);
 }
 
+/* Whether an object is on the screen or close to it */
+static inline s32 obj_in_view(struct CartGame *game, struct CartObj *obj)
+{
+    if (obj->pos.x >= game->scroll.x - (32 << 8) && obj->pos.x <= game->scroll.x + ((SCREEN_WIDTH + 32) << 8))
+        return 1;
+    return 0;
+}
+
+static inline s32 obj_is_near(struct CartObj *obj)
+{
+    return obj->flags & CART_OBJ_NEAR_SCREEN;
+}
+
+static inline void obj_set_near(struct CartObj *obj)
+{
+    obj->flags |= CART_OBJ_NEAR_SCREEN;
+}
+
+static inline void obj_clear_near(struct CartObj *obj)
+{
+    obj->flags &= ~CART_OBJ_NEAR_SCREEN;
+}
+
+/* Destroys an object of the level and frees its place */
+#define REMOVE_OBJ(i)                           \
+    {                                           \
+        struct CartObj *obj = game->objects[i]; \
+                                                \
+        if (obj != NULL)                        \
+            OBJ_CALL(obj, destroy, 3);          \
+        game->objects[i] = NULL;                \
+    }
+
+/* A frame of an object that stands on the ground of level `ground`, or the message it gets there */
+#define UPDATE_OBJ(obj, ground, msg) \
+    OBJ_CALL(obj, update, &game->tileBufs[ground], game->gravity, &game->scroll, msg)
+
+/* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move,
+ * and what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 cart_game_update_objects(struct CartGame *game)
 {
     s32 result;
@@ -970,7 +852,7 @@ s32 cart_game_update_objects(struct CartGame *game)
     s32 i;
     s32 j;
 
-    result = 0;
+    result = CART_PLAYING;
     cart_game_update_sound(game);
     cam = game->scroll;
     if (!(game->flags & CART_FLAG_STOPPED))
@@ -992,59 +874,44 @@ s32 cart_game_update_objects(struct CartGame *game)
     {
         struct CartObj **hero = &game->mario;
 
-        if (OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME))
-            result = 3;
+        if (UPDATE_OBJ(*hero, MARIO_GROUND, CART_MSG_FRAME))
+            result = CART_LOST;
         cart_game_move_light(game);
-        cart_hero_keep_above_ground(*hero, &game->tileBufs[0]);
+        cart_hero_keep_above_ground(*hero, &game->tileBufs[MARIO_GROUND]);
     }
     {
         struct CartObj **hero = &game->luigi;
 
-        if (OBJ_CALL(*hero, update, &game->tileBufs[1], game->gravity, &game->scroll, CART_MSG_FRAME))
-            result = 3;
-        cart_hero_keep_above_ground(*hero, &game->tileBufs[1]);
+        if (UPDATE_OBJ(*hero, LUIGI_GROUND, CART_MSG_FRAME))
+            result = CART_LOST;
+        cart_hero_keep_above_ground(*hero, &game->tileBufs[LUIGI_GROUND]);
     }
 
-    for (i = 2; i < 0x100; i++)
+    for (i = 2; i < CART_OBJS; i++)
     {
         struct CartObj *obj = game->objects[i];
-        s32 visible;
-        u8 *flags;
 
         if (obj == NULL)
             continue;
-        if (obj->pos.x >= game->scroll.x - 0x2000 && obj->pos.x <= game->scroll.x + 0x11000)
-            visible = 1;
-        else
-            visible = 0;
-        if (visible)
+        if (obj_in_view(game, obj))
         {
-            s32 on = obj->flags & 1;
-
-            flags = &obj->flags;
-            if (!on)
+            if (!obj_is_near(obj))
             {
-                obj->flags |= 1;
+                obj_set_near(obj);
                 OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_ENTER);
             }
         }
-        else
+        else if (obj_is_near(obj))
         {
-            s32 on = obj->flags & 1;
-
-            flags = &obj->flags;
-            if (on)
-            {
-                *flags &= 0xFE;
-                OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_LEAVE);
-            }
+            obj_clear_near(obj);
+            OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_LEAVE);
         }
 
         switch (obj->kind)
         {
         case CART_OBJ_BOO:
-            if (*flags & 1)
-                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME);
+            if (obj_is_near(obj))
+                UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             break;
         case CART_OBJ_POLE:
             if (obj->variant == 1)
@@ -1054,146 +921,117 @@ s32 cart_game_update_objects(struct CartGame *game)
             OBJ_CALL(obj, update, NULL, 0, &game->scroll, CART_MSG_FRAME);
             break;
         case CART_OBJ_MARIO_DROPPER:
-            if (*flags & 1)
+            if (obj_is_near(obj))
             {
                 struct CartObj **hero = &game->mario;
 
                 if (cart_obj_overlap(obj, *hero) && !(game->flags & CART_FLAG_STOPPED))
                 {
-                    cart_game_play_sound(game, 0x46);
-                    OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_HURT);
+                    cart_game_play_sound(game, SOUND_CART_HIT);
+                    UPDATE_OBJ(*hero, MARIO_GROUND, CART_MSG_HURT);
                 }
-                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME);
+                UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             }
             break;
         case CART_OBJ_LUIGI_DROPPER:
-            if (*flags & 1)
+            if (obj_is_near(obj))
             {
                 struct CartObj **hero = &game->luigi;
 
                 if (cart_obj_overlap(obj, *hero) && !(game->flags & CART_FLAG_STOPPED))
                 {
-                    cart_game_play_sound(game, 0x46);
-                    OBJ_CALL(*hero, update, &game->tileBufs[1], game->gravity, &game->scroll, CART_MSG_HURT);
+                    cart_game_play_sound(game, SOUND_CART_HIT);
+                    UPDATE_OBJ(*hero, LUIGI_GROUND, CART_MSG_HURT);
                 }
-                OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll, CART_MSG_FRAME);
+                UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
             }
             break;
         case CART_OBJ_GROUND_BAT:
-            if (*flags & 1)
+            if (obj_is_near(obj))
             {
                 if (cart_obj_overlap(game->objects[i], game->mario))
-                    OBJ_CALL(game->mario, update, &game->tileBufs[0], game->gravity, &game->scroll,
-                             CART_MSG_HURT);
-                if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME))
-                {
-                    struct CartObj *dead = game->objects[i];
-
-                    if (dead != NULL)
-                        OBJ_CALL(dead, destroy, 3);
-                    game->objects[i] = NULL;
-                }
+                    UPDATE_OBJ(game->mario, MARIO_GROUND, CART_MSG_HURT);
+                if (UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME))
+                    REMOVE_OBJ(i);
             }
             break;
         case CART_OBJ_HOMING_BAT:
-            if (*flags & 1)
+            if (obj_is_near(obj))
             {
                 if (cart_obj_overlap(game->objects[i], game->mario))
-                    OBJ_CALL(game->mario, update, &game->tileBufs[0], game->gravity, &game->scroll,
-                             CART_MSG_HURT);
-                if (OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME))
-                {
-                    struct CartObj *dead = game->objects[i];
-
-                    if (dead != NULL)
-                        OBJ_CALL(dead, destroy, 3);
-                    game->objects[i] = NULL;
-                }
+                    UPDATE_OBJ(game->mario, MARIO_GROUND, CART_MSG_HURT);
+                if (UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME))
+                    REMOVE_OBJ(i);
             }
             break;
         case CART_OBJ_DIAMOND:
         case CART_OBJ_LATE_DIAMOND:
-            if (*flags & 1)
+            if (obj_is_near(obj))
             {
                 if (obj->variant == 1)
                 {
-                    u32 r = OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll,
-                                     CART_MSG_FRAME);
+                    u32 r = UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
 
-                    if (r == 1)
+                    if (r == CART_OBJ_DONE)
                     {
-                        struct CartObj *dead = game->objects[i];
-
-                        if (dead != NULL)
-                            OBJ_CALL(dead, destroy, 3);
-                        game->objects[i] = NULL;
+                        REMOVE_OBJ(i);
                     }
-                    else if (r == 2)
-                    {
-                        result = 3;
-                    }
+                    else if (r == CART_OBJ_MISSED)
+                        result = CART_LOST;
                 }
                 else
                 {
-                    u32 r = OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll,
-                                     CART_MSG_FRAME);
+                    u32 r = UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
 
-                    if (r == 1)
+                    if (r == CART_OBJ_DONE)
                     {
-                        struct CartObj *dead = game->objects[i];
-
-                        if (dead != NULL)
-                            OBJ_CALL(dead, destroy, 3);
-                        game->objects[i] = NULL;
+                        REMOVE_OBJ(i);
                     }
-                    else if (r == 2)
-                    {
-                        result = 3;
-                    }
+                    else if (r == CART_OBJ_MISSED)
+                        result = CART_LOST;
                 }
             }
             break;
         case CART_OBJ_MARIO_SIGN:
-            if (*flags & 1 &&
-                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME))
+            if (obj_is_near(obj) && UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME))
             {
                 if (gCartGame->flags & CART_FLAG_LEVEL_6)
                 {
                     s16 value = cart_counter_get(gCartGame->counter);
 
                     if (value >= gCartLevels[gCartGame->level].diamondGoal)
-                        result = 1;
+                        result = CART_NEXT_LEVEL;
                     else
-                        result = 3;
+                        result = CART_LOST;
                 }
                 else
                 {
                     s16 value = cart_counter_get(gCartGame->counter);
 
                     if (value >= gCartLevels[gCartGame->level].diamondGoal)
-                        result = 2;
+                        result = CART_CLEARED;
                     else
-                        result = 3;
+                        result = CART_LOST;
                 }
                 cart_counter_stop_effect(gCartGame->counter);
             }
             break;
         case CART_OBJ_LUIGI_SIGN:
-            if (*flags & 1)
-                OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll, CART_MSG_FRAME);
+            if (obj_is_near(obj))
+                UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
             break;
         case CART_OBJ_CHEEP:
-            if (*flags & 1)
+            if (obj_is_near(obj))
             {
                 struct CartObj **hero = &game->mario;
 
                 if (cart_obj_overlap(obj, *hero))
-                    OBJ_CALL(*hero, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_HURT);
-                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME);
+                    UPDATE_OBJ(*hero, MARIO_GROUND, CART_MSG_HURT);
+                UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             }
             break;
         case CART_OBJ_LAMP:
-            OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME);
+            UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             break;
         case CART_OBJ_BATTERY:
         {
@@ -1201,31 +1039,24 @@ s32 cart_game_update_objects(struct CartGame *game)
 
             if (hit)
             {
-                struct CartObj *dead;
-
-                play_sound(0x49, -1);
-                cart_light_grow_to(game->light, 0x10000);
-                dead = game->objects[i];
-                if (dead != NULL)
-                    OBJ_CALL(dead, destroy, 3);
-                game->objects[i] = NULL;
+                play_sound(SOUND_CART_BATTERY, -1);
+                cart_light_grow_to(game->light, CART_LIGHT_FULL_SCALE);
+                REMOVE_OBJ(i);
             }
             else
-            {
-                OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, hit);
-            }
+                UPDATE_OBJ(obj, MARIO_GROUND, hit);
             break;
         }
         case CART_OBJ_FLAME:
-            OBJ_CALL(obj, update, &game->tileBufs[1], game->gravity, &game->scroll, CART_MSG_FRAME);
+            UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
             break;
         case CART_OBJ_GUIDE:
-            OBJ_CALL(obj, update, &game->tileBufs[0], game->gravity, &game->scroll, CART_MSG_FRAME);
+            UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             break;
         }
     }
 
-    for (j = 0; j < 0x100; j++)
+    for (j = 0; j < CART_OBJS; j++)
     {
         struct CartObj *o = game->objects[j];
 
@@ -1233,18 +1064,16 @@ s32 cart_game_update_objects(struct CartGame *game)
             OBJ_CALL(o, placeSprite, &game->scroll);
     }
     cart_counter_update(game->counter);
-    if (result == 1)
-        return 1;
-    if (result == 2)
-        return 2;
-    if (result == 3)
-        return 3;
-    return 0;
+    if (result == CART_NEXT_LEVEL)
+        return CART_NEXT_LEVEL;
+    if (result == CART_CLEARED)
+        return CART_CLEARED;
+    if (result == CART_LOST)
+        return CART_LOST;
+    return CART_PLAYING;
 }
 
-/* While the scene's flag allows it, lets the player move the light with the D-pad and, unless he is
- * hurt, turns Mario towards it: sprite kind 0 when it is more than 10 px to the right, 4 above 4 px, 5
- * down to -4 px, else 6. Then puts the light around Mario. */
+/* Lets the player move the light, turns Mario towards it and puts it around him. */
 void cart_game_move_light(struct CartGame *game)
 {
     struct Vec2 pos;
@@ -1253,25 +1082,17 @@ void cart_game_move_light(struct CartGame *game)
     if (game->flags & CART_FLAG_LIGHT_KEYS)
     {
         cart_light_update(game->light, 1);
-        if (((game->mario->u.hero.flags ^ HERO_FLAG_HURT) & HERO_FLAG_HURT) != 0)
+        if (HERO_NOT_HURT(game->mario))
         {
             lightX = game->light->offset.x >> 8;
             if (lightX > 10)
-            {
-                cart_obj_set_anim(game->mario, 0);
-            }
+                cart_obj_set_anim(game->mario, CART_ANIM_AIM_FAR_RIGHT);
             else if (lightX > 4)
-            {
-                cart_obj_set_anim(game->mario, 4);
-            }
+                cart_obj_set_anim(game->mario, CART_ANIM_AIM_RIGHT);
             else if (lightX > -5)
-            {
-                cart_obj_set_anim(game->mario, 5);
-            }
+                cart_obj_set_anim(game->mario, CART_ANIM_AIM_UP);
             else
-            {
-                cart_obj_set_anim(game->mario, 6);
-            }
+                cart_obj_set_anim(game->mario, CART_ANIM_AIM_LEFT);
         }
     }
 
@@ -1281,49 +1102,27 @@ void cart_game_move_light(struct CartGame *game)
     cart_light_follow_mario(game->light, &pos);
 }
 
-/* Centres the camera between the two heroes, clamped to the level's width and to 0..96 px vertically. */
+/* Centres the camera between the brothers, within the level. */
 void cart_game_center_camera(struct CartGame *game)
 {
-    s32 dx;
-    s32 cam;
-    s32 *cam_p;
-    s32 limit;
-    s32 cam_y;
+    s32 dx = game->mario->pos.x - game->luigi->pos.x;
 
-    dx = game->mario->pos.x - game->luigi->pos.x;
-    cam_p = &game->scroll.x;
-    cam = game->luigi->pos.x + dx / 2 - 0x7800;
-    *cam_p = cam;
-    if (cam < 0)
-    {
-        *cam_p = 0;
-    }
+    game->scroll.x = game->luigi->pos.x + dx / 2 - (SCREEN_WIDTH / 2 << 8);
+    if (game->scroll.x < 0)
+        game->scroll.x = 0;
     else
     {
-        s32 hi = cam >> 8;
-
-        limit = gCartLevels[game->level].width - 1;
-        if (hi >= (limit << 8))
-        {
-            *cam_p = limit << 16;
-        }
+        if (game->scroll.x >> 8 >= (gCartLevels[game->level].width - 1) << 8)
+            game->scroll.x = (gCartLevels[game->level].width - 1) << 16;
     }
 
-    cam_y = game->scroll.y;
-    if (cam_y < 0)
-    {
+    if (game->scroll.y < 0)
         game->scroll.y = 0;
-    }
-    else if ((cam_y >> 8) > 0x5F)
-    {
-        game->scroll.y = 0x6000;
-    }
+    else if (game->scroll.y >> 8 >= 96)
+        game->scroll.y = 96 << 8;
 }
 
-/* Creates the field object a placement record describes: allocates an object of the size its
-   kind needs (record->kind picks the class and the heap tag) and runs that class's constructor
-   on it. Kinds 0 and 1 share one class and also get their class's slot-0x10 message right away;
-   kind 4 sets up its sprites. Kinds 3, 10 and unknown kinds create nothing and return NULL. */
+/* Makes an object of a level. NULL for a kind that does not exist. */
 struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn)
 {
     struct CartObj *obj;
@@ -1342,36 +1141,40 @@ struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn)
         OBJ_CALL(obj, update, NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
     case CART_OBJ_BOO:
-        obj = cart_boo_init(heap_new(0x44, 1, gHeapTagCartBoo, 0), spawn, 0);
+        obj = cart_boo_init(heap_new(CART_OBJ_SIZE(struct CartBooData), 1, gHeapTagCartBoo, 0), spawn, 0);
         return obj;
     case CART_OBJ_POLE:
-        obj = cart_pole_init(heap_new(0x40, 1, gHeapTagCartPole, 0), spawn, 0);
+        obj = cart_pole_init(heap_new(CART_OBJ_SIZE(struct CartPoleData), 1, gHeapTagCartPole, 0), spawn, 0);
         cart_pole_create_sprite(obj);
         return obj;
     case CART_OBJ_MARIO_DROPPER:
-        obj = cart_mario_dropper_init(heap_new(0x44, 1, gHeapTagCartMarioDropper, 0), spawn, 0);
+        obj = cart_mario_dropper_init(
+            heap_new(CART_OBJ_SIZE(struct CartDropperData), 1, gHeapTagCartMarioDropper, 0), spawn, 0);
         return obj;
     case CART_OBJ_LUIGI_DROPPER:
-        obj = cart_luigi_dropper_init(heap_new(0x44, 1, gHeapTagCartLuigiDropper, 0), spawn, 0);
+        obj = cart_luigi_dropper_init(
+            heap_new(CART_OBJ_SIZE(struct CartDropperData), 1, gHeapTagCartLuigiDropper, 0), spawn, 0);
         return obj;
     case CART_OBJ_GROUND_BAT:
-        obj = cart_ground_bat_init(heap_new(0x3C, 1, gHeapTagCartGroundBat, 0), spawn, 0);
+        obj = cart_ground_bat_init(heap_new(CART_OBJ_SIZE(struct CartMoverData), 1, gHeapTagCartGroundBat, 0),
+                                   spawn, 0);
         return obj;
     case CART_OBJ_HOMING_BAT:
-        obj = cart_homing_bat_init(heap_new(0x3C, 1, gHeapTagCartHomingBat, 0), spawn, 0);
+        obj = cart_homing_bat_init(heap_new(CART_OBJ_SIZE(struct CartMoverData), 1, gHeapTagCartHomingBat, 0),
+                                   spawn, 0);
         return obj;
     case CART_OBJ_DIAMOND:
         obj = cart_diamond_init(heap_new(0x38, 1, gHeapTagCartDiamond, 0), spawn, 0);
         return obj;
     case CART_OBJ_LATE_DIAMOND:
-        /* shares kind 8's heap tag */
         obj = cart_late_diamond_init(heap_new(0x38, 1, gHeapTagCartDiamond, 0), spawn, 0);
         return obj;
     case CART_OBJ_DIAMOND_GOAL:
         obj = cart_diamond_goal_init(heap_new(0x38, 1, gHeapTagCartDiamondGoal, 0), spawn, 0);
         return obj;
     case CART_OBJ_MARIO_SIGN:
-        obj = cart_mario_sign_init(heap_new(0x3C, 1, gHeapTagCartMarioSign, 0), spawn, 0);
+        obj = cart_mario_sign_init(
+            heap_new(CART_OBJ_SIZE(struct CartOverlayData), 1, gHeapTagCartMarioSign, 0), spawn, 0);
         return obj;
     case CART_OBJ_LUIGI_SIGN:
         obj = cart_luigi_sign_init(heap_new(0x38, 1, gHeapTagCartLuigiSign, 0), spawn, 0);
@@ -1380,7 +1183,8 @@ struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn)
         obj = cart_cheep_init(heap_new(0x40, 1, gHeapTagCartCheep, 0), spawn, 0);
         return obj;
     case CART_OBJ_BATTERY:
-        obj = cart_battery_init(heap_new(0x40, 1, gHeapTagCartBattery, 0), spawn, 0);
+        obj = cart_battery_init(heap_new(CART_OBJ_SIZE(struct CartBatteryData), 1, gHeapTagCartBattery, 0),
+                                spawn, 0);
         return obj;
     case CART_OBJ_LAMP:
         obj = cart_lamp_init(heap_new(0x3C, 1, gHeapTagCartLamp, 0), spawn, 0);
@@ -1389,46 +1193,40 @@ struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn)
         obj = cart_flame_init(heap_new(0x38, 1, gHeapTagCartFlame, 0), spawn, 0);
         return obj;
     case CART_OBJ_GUIDE:
-        obj = cart_guide_init(heap_new(0x3C, 1, gHeapTagCartGuide, 0), spawn, 0);
+        obj =
+            cart_guide_init(heap_new(CART_OBJ_SIZE(struct CartMoverData), 1, gHeapTagCartGuide, 0), spawn, 0);
         return obj;
-    case 3:
-    case 10:
     default:
         return NULL;
     }
 }
 
-/* Stops the two heroes (active: they stand still and nothing hurts them) or lets them run again with
- * the player's jump keys and the light. */
-void cart_game_set_stopped(struct CartGame *game, u32 active)
+/* Stops both brothers, or lets them run again with the keys for jumps and light. */
+void cart_game_set_stopped(struct CartGame *game, u32 stopped)
 {
-    u16 clearMask = 0xFFEF;
-    u16 setMask = 9;
-    if (active != 0)
+    if (stopped)
     {
-        game->flags = (game->flags & 0xFFF6) | 0x10;
+        game->flags &= ~(CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS);
+        game->flags |= CART_FLAG_STOPPED;
         cart_hero_stop(game->mario);
         cart_hero_stop(game->luigi);
     }
     else
     {
-        game->flags = (game->flags | setMask) & clearMask;
+        game->flags |= CART_FLAG_JUMP_KEYS | CART_FLAG_LIGHT_KEYS;
+        game->flags &= ~CART_FLAG_STOPPED;
         cart_hero_start_run(game->mario);
         cart_hero_start_run(game->luigi);
     }
 }
 
-/* Per-frame screen update of the scene: refreshes the object lists and the OAM, scrolls the background
-   tile rings to the camera (BG1, BG3, and BG3 at quarter speed when flag 4 is set), writes the BG scroll
-   registers, and builds the wave table for the horizontal wobble when the game has a wave amplitude. */
+/* Draws a frame: the sprites, the scrolled layers and, in a level with water, the waves below its surface. */
 void cart_draw_task_update(struct Task *task)
 {
     struct CartGame *game = (struct CartGame *)task->parent;
     u16 *oam;
-    s32 x;
-    s32 y;
-    s32 wave_amp;
-    s32 scroll_x;
+    s32 waterLine;
+    s32 scrollX;
     u16 phase;
     s32 row;
 
@@ -1446,10 +1244,8 @@ void cart_draw_task_update(struct Task *task)
     {
         tile_ring_scroll(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
                          (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
-        x = (game->bg3OffsetX + game->scroll.x) / 4 >> 8;
-        REG_BUF_BG0HOFS = x;
-        y = (game->bg3OffsetY + game->scroll.y) / 4 >> 8;
-        REG_BUF_BG0VOFS = y;
+        REG_BUF_BG0HOFS = (game->bg3OffsetX + game->scroll.x) / 4 >> 8;
+        REG_BUF_BG0VOFS = (game->bg3OffsetY + game->scroll.y) / 4 >> 8;
     }
 
     REG_BUF_BG1HOFS = (game->bg1OffsetX + *(vs32 *)&game->scroll) >> 8;
@@ -1459,27 +1255,26 @@ void cart_draw_task_update(struct Task *task)
     REG_BUF_BG3HOFS = (game->bg3OffsetX + *(vs32 *)&game->scroll) >> 8;
     REG_BUF_BG3VOFS = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) >> 8;
 
-    wave_amp = game->waterLine;
-    scroll_x = game->scroll.x >> 8;
-    if (wave_amp != 0)
+    waterLine = game->waterLine;
+    scrollX = game->scroll.x >> 8;
+    if (waterLine != 0)
     {
         gCartLines->wavePhase += 4;
         phase = gCartLines->wavePhase;
-        gCartLines->surfaceY = ((gSineTable[(phase >> 1) & 0xFF] / 0x40) * 2 + (wave_amp << 8)) >> 8;
-        MEM_FILL(0, (void *)(u32)gCartLines->surfaceY, 0x1C8);
-        for (row = gCartLines->surfaceY; row < 0xA0; row++)
+        gCartLines->surfaceY = ((gSineTable[(phase >> 1) & 0xFF] / 64) * 2 + (waterLine << 8)) >> 8;
+        MEM_FILL(0, (void *)(u32)gCartLines->surfaceY, sizeof(gCartLines->waveScroll));
+        for (row = gCartLines->surfaceY; row < SCREEN_HEIGHT; row++)
         {
-            gCartLines->waveScroll[row] = scroll_x + (gCosineTable[phase & 0xFF] / 0x40 >> 7);
+            gCartLines->waveScroll[row] = scrollX + (gCosineTable[phase & 0xFF] / 64 >> 7);
             phase += 4;
         }
     }
 }
 
-/* Update of a hero: hurt, he shows the hurt sprite (kind 0x28 or 0x29), keeps his flag for 100 frames
- * and costs 3 on the counter; at the end of the level he jumps. Everything else is cart_hero_move's. */
+/* Update of a brother. When hurt he loses three diamonds and cannot be hurt again for 100 frames. */
 u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
-    int notHurt;
+    s32 notHurt;
     switch (msg)
     {
     case CART_MSG_CREATED:
@@ -1490,29 +1285,21 @@ u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity,
         break;
 
     case CART_MSG_HURT:
-    {
-        struct Sprite *sprite;
-        u16 hurtFlag;
         notHurt = hero->u.hero.flags ^ HERO_FLAG_HURT;
-        if ((((u16)notHurt) & HERO_FLAG_HURT) != 0)
+        if ((u16)notHurt & HERO_FLAG_HURT)
         {
-            hurtFlag = HERO_FLAG_HURT;
-            hero->u.hero.flags = hero->u.hero.flags | hurtFlag;
+            u16 hurt = HERO_FLAG_HURT;
+
+            hero->u.hero.flags |= hurt;
             hero->u.hero.hurtTimer = 100;
-            sprite = cart_obj_get_sprite(hero);
-            hero->u.hero.savedAnim = sprite->anim;
-            if (hero->kind == 0)
-            {
-                cart_obj_set_anim(hero, 0x28);
-            }
+            hero->u.hero.savedAnim = cart_obj_get_sprite(hero)->anim;
+            if (hero->kind == CART_OBJ_MARIO)
+                cart_obj_set_anim(hero, CART_ANIM_MARIO_HURT);
             else
-            {
-                cart_obj_set_anim(hero, 0x29);
-            }
+                cart_obj_set_anim(hero, CART_ANIM_LUIGI_HURT);
             cart_counter_add(gCartGame->counter, -3);
         }
         break;
-    }
 
     case CART_MSG_PAST_SIGN:
         hero->state = 8;
@@ -1530,9 +1317,18 @@ u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity,
     return 0;
 }
 
-// Per-frame update of a scene hero's body: it jumps when the jump key is down and it stands on the
-// floor, falls back to the floor, slides down a slope too steep to stand on, and flashes while hurt.
-// It moves the hero by its speed and ticks the child object the hero carries.
+/* A brother jumps when his own button is pressed. */
+#define CHECK_JUMP_KEY(bro, button)                      \
+    if (!((bro)->u.hero.flags & HERO_FLAG_NO_JUMP))      \
+    {                                                    \
+        if (gSys.keys[0].pressed & (button))             \
+            (bro)->u.hero.flags |= HERO_FLAG_JUMP_HELD;  \
+        else                                             \
+            (bro)->u.hero.flags &= ~HERO_FLAG_JUMP_HELD; \
+    }
+
+/* Moves a brother: he jumps with his key, follows the slope of the ground, slides off where it is too steep,
+ * and blinks while hurt. */
 u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll)
 {
     s32 angle;
@@ -1540,36 +1336,24 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
 
     switch (hero->state)
     {
-    case 0:
-    case 9:
+    case HERO_STATE_NONE:
+    case HERO_STATE_WAIT:
         break;
     case HERO_STATE_GROUND:
         if (gCartGame->flags & CART_FLAG_JUMP_KEYS)
         {
-            if (hero->kind == 0)
+            if (hero->kind == CART_OBJ_MARIO)
             {
-                if (!(hero->u.hero.flags & HERO_FLAG_NO_JUMP))
-                {
-                    if (gSys.keys[0].pressed & A_BUTTON)
-                        hero->u.hero.flags |= HERO_FLAG_JUMP_HELD;
-                    else
-                        hero->u.hero.flags &= ~HERO_FLAG_JUMP_HELD;
-                }
+                CHECK_JUMP_KEY(hero, A_BUTTON);
             }
-            else if (hero->kind == 1)
+            else if (hero->kind == CART_OBJ_LUIGI)
             {
-                if (!(hero->u.hero.flags & HERO_FLAG_NO_JUMP))
-                {
-                    if (gSys.keys[0].pressed & B_BUTTON)
-                        hero->u.hero.flags |= HERO_FLAG_JUMP_HELD;
-                    else
-                        hero->u.hero.flags &= ~HERO_FLAG_JUMP_HELD;
-                }
+                CHECK_JUMP_KEY(hero, B_BUTTON);
             }
         }
         if (hero->u.hero.flags & HERO_FLAG_JUMP_HELD)
         {
-            play_sound(0x69, -1);
+            play_sound(SOUND_CART_JUMP, -1);
             hero->speedY = -gCartGame->jumpSpeed;
             hero->state = HERO_STATE_AIR;
         }
@@ -1577,9 +1361,9 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
         {
             hero->pos.y = hero->u.hero.floorY;
             hero->speedY = 0;
-            if (hero->kind == 0)
+            if (hero->kind == CART_OBJ_MARIO)
                 angle = -tile_ring_ground_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
-            else if (hero->kind == 1)
+            else if (hero->kind == CART_OBJ_LUIGI)
                 angle = -tile_ring_ground_angle(ground, hero->pos.x - 0x400, hero->pos.x + 0x400);
             cart_obj_get_sprite(hero)->rotation = angle << 8;
         }
@@ -1590,13 +1374,11 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
             s32 slope;
 
             hero->u.hero.flags &= ~HERO_FLAG_JUMP_HELD;
-            if (hero->kind == 0)
+            if (hero->kind == CART_OBJ_MARIO)
                 cart_light_start_wobble(gCartGame->light, hero->speedY);
             slope = tile_ring_ground_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
-            {
                 hero->state = HERO_STATE_GROUND;
-            }
             else
             {
                 hero->speedX = 0;
@@ -1607,7 +1389,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
     case HERO_STATE_SLOPE:
         if ((hero->pos.y >> 8) > 0xFF)
         {
-            hero->state = 5;
+            hero->state = HERO_STATE_FELL;
             hero->speedY = 0;
         }
         hero->speedX = 0;
@@ -1615,10 +1397,10 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
         hero->accelY = 0;
         cart_obj_get_sprite(hero)->rotation = hero->sprite->rotation - 0x100;
         break;
-    case 5:
-        hero->state = 6;
+    case HERO_STATE_FELL:
+        hero->state = HERO_STATE_GONE;
         break;
-    case 8:
+    case HERO_STATE_PAST_SIGN:
     {
         s32 floorY;
 
@@ -1638,18 +1420,14 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
     {
         if (hero->u.hero.child != NULL)
         {
-            if (OBJ_CALL(hero->u.hero.child, update, ground, gravity, scroll, CART_MSG_FRAME) != 0)
+            if (OBJ_CALL(hero->u.hero.child, update, ground, gravity, scroll, CART_MSG_FRAME))
             {
                 if (hero->u.hero.child != NULL)
-                {
                     OBJ_CALL(hero->u.hero.child, destroy, 3);
-                }
                 hero->u.hero.child = NULL;
             }
             else
-            {
                 OBJ_CALL(hero->u.hero.child, placeSprite, scroll);
-            }
         }
         timer = (s16)--hero->u.hero.hurtTimer;
         if (timer < 0)
@@ -1657,11 +1435,9 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
             hero->u.hero.flags &= ~HERO_FLAG_HURT;
             cart_obj_get_sprite(hero)->flags.bits.hidden = 0;
         }
-        else if (timer <= 0x45)
+        else if (timer < 70)
         {
             cart_obj_set_anim(hero, hero->u.hero.savedAnim);
-            /* the hero blinks: its sprite's refresh flag (the old view called it "hidden") flips every 8
-             * frames */
             if (hero->u.hero.hurtTimer & 8)
                 cart_obj_get_sprite(hero)->flags.bits.hidden = 0;
             else
@@ -1671,17 +1447,11 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
     return 0;
 }
 
-/* Update of the dropper on Mario's ground: near the screen it waits until it is at most 0x81 px right
- * of Mario, shakes for 15 frames (sprite kind 0x19), then falls (kind 0x1A) to the ground under it.
- * Landing plays sound 0x38, makes the light wobble with the fall speed and shows the dust for 20
- * frames. */
+/* Update of the dropper over Mario's track. It waits until it is at most 129 pixels right of him, shakes for
+ * 15 frames and falls; where it lands the light wobbles and dust shows for 20 frames. */
 u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
                               u8 msg)
 {
-    s32 dist_x;
-    s32 groundY;
-    s32 accel;
-
     switch (msg)
     {
     case CART_MSG_CREATED:
@@ -1697,37 +1467,28 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        groundY = tile_ring_ground_y(ground, obj->pos.x);
-        obj->u.dropper.groundY = (groundY << 16) >> 8;
+        obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_ARMED:
-            dist_x = obj->pos.x - gCartGame->mario->pos.x;
-            if (dist_x <= 0x81FF)
+            if (obj->pos.x - gCartGame->mario->pos.x < 130 << 8)
             {
                 obj->u.dropper.timer = 15;
-                cart_obj_set_anim(obj, 0x19);
+                cart_obj_set_anim(obj, CART_ANIM_DROPPER_SHAKE);
                 obj->state = DROP_STATE_SHAKING;
             }
             break;
         case DROP_STATE_SHAKING:
             if ((s16)--obj->u.dropper.timer > 0)
-            {
                 break;
-            }
-            cart_obj_set_anim(obj, 0x1A);
-            obj->speedX += obj->accelX;
-            accel = (s16)gravity;
-            accel += obj->accelY;
-            obj->speedY += accel;
-            obj->pos.x += obj->speedX;
-            obj->pos.y += obj->speedY;
+            cart_obj_set_anim(obj, CART_ANIM_DROPPER_FALL);
+            cart_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.dropper.groundY)
             {
-                play_sound(0x38, -1);
+                play_sound(SOUND_CART_LANDING, -1);
                 cart_obj_get_sprite(obj)->priority.bits.prio0 = obj->priority;
                 cart_obj_get_sprite(obj)->priority.bits.prio1 = obj->priority;
                 cart_obj_get_sprite(obj)->priority.bits.prio2 = obj->priority;
@@ -1739,9 +1500,7 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             break;
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
-            {
                 break;
-            }
             obj->u.dropper.dust->flags.bits.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
@@ -1753,15 +1512,10 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
     return 0;
 }
 
-/* Update of the dropper on Luigi's ground: the same as cart_mario_dropper_update for Luigi, without the light's
- * wobble. */
+/* The same over Luigi's track, without the wobble. */
 u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
                               u8 msg)
 {
-    s32 dist_x;
-    s32 groundY;
-    s32 accel;
-
     switch (msg)
     {
     case CART_MSG_CREATED:
@@ -1777,37 +1531,28 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        groundY = tile_ring_ground_y(ground, obj->pos.x);
-        obj->u.dropper.groundY = (groundY << 16) >> 8;
+        obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_ARMED:
-            dist_x = obj->pos.x - gCartGame->luigi->pos.x;
-            if (dist_x <= 0x81FF)
+            if (obj->pos.x - gCartGame->luigi->pos.x < 130 << 8)
             {
                 obj->u.dropper.timer = 15;
-                cart_obj_set_anim(obj, 0x19);
+                cart_obj_set_anim(obj, CART_ANIM_DROPPER_SHAKE);
                 obj->state = DROP_STATE_SHAKING;
             }
             break;
         case DROP_STATE_SHAKING:
             if ((s16)--obj->u.dropper.timer > 0)
-            {
                 break;
-            }
-            cart_obj_set_anim(obj, 0x1A);
-            obj->speedX += obj->accelX;
-            accel = (s16)gravity;
-            accel += obj->accelY;
-            obj->speedY += accel;
-            obj->pos.x += obj->speedX;
-            obj->pos.y += obj->speedY;
+            cart_obj_set_anim(obj, CART_ANIM_DROPPER_FALL);
+            cart_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.dropper.groundY)
             {
-                play_sound(0x38, -1);
+                play_sound(SOUND_CART_LANDING, -1);
                 obj->u.dropper.dust->flags.bits.hidden = 0;
                 obj->u.dropper.timer = 20;
                 obj->state = DROP_STATE_LANDED;
@@ -1815,9 +1560,7 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             break;
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
-            {
                 break;
-            }
             obj->u.dropper.dust->flags.bits.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;

@@ -28,22 +28,6 @@
 #include "struct/cart_obj.h"
 #include "struct/task.h"
 
-/* The title that slides in from the left at the start of a level, holds, then slides out to the right
-   (cart_title_update); cart_title_start creates its sprite. Positions and speeds are 8.8. */
-struct CartTitle
-{
-    u16 timer; /* frames it has held */
-    u8 filler02[2];
-    struct Sprite *sprite;
-    u16 state; /* 1: slide in, 2: hold, 3: slide out */
-    u8 filler0A[2];
-    s32 x;
-    s32 y;
-    s32 speed;
-    s32 unk18;
-    s32 accel;
-};
-
 u32 cart_title_update(struct CartTitle *title)
 {
     switch ((s16)title->state)

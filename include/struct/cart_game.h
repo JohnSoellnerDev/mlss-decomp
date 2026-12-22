@@ -16,15 +16,33 @@ struct CartStep;
 enum CartGameFlags
 {
     CART_FLAG_JUMP_KEYS = 1,  /* A and B make the heroes jump */
-    CART_FLAG_BLEND = 2,      /* BG2 blended over the scene */
+    CART_FLAG_BLEND = 2,      /* BG2, the darkness, is blended over the picture */
     CART_FLAG_BG0 = 4,        /* BG0 is a third layer; without it the backdrop has a colour per line */
     CART_FLAG_LIGHT_KEYS = 8, /* the D-pad moves the light */
     CART_FLAG_STOPPED = 0x10, /* the heroes stand still and nothing hurts them */
     CART_FLAG_LEVEL_6 = 0x20,  /* game modes above 5: all levels in a row */
 };
 
-/* The second transition scene (cart_game_init builds it, cart_game_destroy tears it down). Positions
- * and scrolls are 24.8 fixed point. */
+/* CartGame.tileBufs: the ground of each brother, and the layer behind them */
+enum CartLayer
+{
+    MARIO_GROUND,
+    LUIGI_GROUND,
+    CART_BACK,
+};
+
+/* What a frame of the level came to (cart_game_update_objects) */
+enum CartResult
+{
+    CART_PLAYING,
+    CART_NEXT_LEVEL, /* only in CART_LEVEL_ENDLESS */
+    CART_CLEARED,
+    CART_LOST,
+};
+
+#define CART_OBJS 256
+
+/* The mine cart game. Positions and scrolls are 24.8 fixed point. */
 struct CartGame
 {
     struct Task task;
@@ -33,7 +51,7 @@ struct CartGame
     s32 bg1OffsetY;
     s32 bg3OffsetX;              /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
-    struct CartObj *objects[256]; /* NULL where free; the heroes are the first two */
+    struct CartObj *objects[CART_OBJS]; /* NULL where free; the heroes are the first two */
     struct CartObj *mario;
     struct CartObj *luigi;
     struct CartTitle *title;
