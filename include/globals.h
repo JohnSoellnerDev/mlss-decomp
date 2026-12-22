@@ -37,7 +37,6 @@ struct World;
    variable declares it itself. */
 
 /* EWRAM variables */
-extern u8 gDispCntHiShadow[];
 extern struct ObjListHead gObjLists;
 extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once init_obj_09a8 set it up */
 extern u16 gObjSlotTable[];

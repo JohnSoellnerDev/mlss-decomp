@@ -1580,8 +1580,7 @@ void hero_a_join_partner_next(struct Actor *joined)
         joined->part->battleFlags.bits.bit3 = 1;
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
-        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES | HIT_POPUP_ON_GROUND */
-        resolve_contact_action(body_a, joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
+        resolve_contact_action(body_a, joined, 0, 0, HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
         body_a->count++;
         if (joined->part->hp > 0 || joined->part->battleFlags.bits.staysUp)
         {

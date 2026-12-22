@@ -19,6 +19,10 @@
 #include "globals.h"
 #include "struct/map_tile.h"
 
+/* FieldObj.active and .visible in the word at 0x20C */
+#define OBJ_FLAG_ACTIVE (1 << 0)
+#define OBJ_FLAG_VISIBLE (1 << 25)
+
 /* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
 struct DirHalf
 {
@@ -632,7 +636,6 @@ static inline s32 contact_base_z(struct FieldObj *obj)
     return z;
 }
 
-extern u8 gFieldObjFlagMask[];
 
 void obj_update_cell_levels(struct FieldObj *obj)
 {
@@ -756,7 +759,7 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     s32 prio;
 
     flags = *(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C);
-    if ((flags & (u32)gDispCntHiShadow) != (u32)gDispCntHiShadow || obj->disabled)
+    if ((flags & (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE)) != (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE) || obj->disabled)
         return oam;
 
     if ((flags & 0x38000) && obj->hasShadow &&

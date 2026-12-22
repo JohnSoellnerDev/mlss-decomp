@@ -373,8 +373,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
         set_slot_value(0x55, -1);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
-        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_POPUP_ON_GROUND */
-        resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
+        resolve_contact_action(body_b, partner, 0, 0, HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
@@ -696,8 +695,7 @@ void hero_b_partner_link_fx(struct Actor *body)
         set_slot_value(0x63, -1); /* plays sound 0x63 */
         hero_b->body.statusArg.bits.value = 0;
         hero_b->body.statusExtra = 0x100;
-        /* a number the disassembler takes for an address: HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES | HIT_POPUP_ON_GROUND */
-        resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
+        resolve_contact_action(body_b, partner, 0, 0, HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
         body_b->count++;
         if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {

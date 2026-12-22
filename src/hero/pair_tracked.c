@@ -977,8 +977,7 @@ void hero_b_link_ready_objs(struct Actor *owner)
             {
                 bodyB->statusArg.bits.value = 0x1E;
                 bodyB->statusExtra = 0xCC;
-                /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND */
-                resolve_contact_action(bodyB, targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
+                resolve_contact_action(bodyB, targetBody, 0, 0, HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 bodyB->count++;
                 if (targetBody->part->hp > 0 || targetBody->part->battleFlags.bits.staysUp)
                 {
@@ -1079,8 +1078,7 @@ void hero_b_link_list_objs(struct Actor *body)
             {
                 body_b->statusArg.bits.value = 0x55;
                 body_b->statusExtra = 0xC0;
-                /* a number the disassembler takes for an address: HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND */
-                resolve_contact_action(body_b, target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
+                resolve_contact_action(body_b, target, 0, 0, HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_THUNDER | HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 body_b->count++;
                 if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
                     effect_spawn_at(0, target->baseX / 0x100 + target->ofsX,
