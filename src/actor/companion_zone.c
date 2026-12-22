@@ -975,10 +975,7 @@ void boo_start(struct Room *room, struct FieldObj *enemy)
     obj_step_tweens(enemy);
     obj_stop_scale_x_tween(enemy);
     obj_set_visible(enemy, 0);
-    enemy->ai.homeX = enemy->posX;
-    enemy->ai.homeY = enemy->posY;
-    enemy->ai.homeZ = enemy->posZ;
-    enemy->ai.homeZOffset = enemy->zOffset;
+    ENEMY_SET_HOME(enemy, &enemy->ai);
     enemy->ai.index = ENEMY_PARAMS(&enemy->ai, BooParams)->startMood;
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = boo_lurk;

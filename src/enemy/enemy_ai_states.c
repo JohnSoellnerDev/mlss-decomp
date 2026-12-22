@@ -113,10 +113,7 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         {
             enemy_start_move_xyz(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16,
                                  bro->posZ + bro->zOffset, OF_MOOD(params->leapSpeed, ai), MOVE_ABSOLUTE);
-            ai->homeX = enemy->posX;
-            ai->homeY = enemy->posY;
-            ai->homeZ = enemy->posZ;
-            ai->homeZOffset = enemy->zOffset;
+            ENEMY_SET_HOME(enemy, ai);
             ai->bit4 = 1;
         }
     }
@@ -205,8 +202,7 @@ void tanoomba_notice(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     ai->waitTimer = OF_MOOD(params->noticeTime, ai);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = OF_MOOD(params->noticeAnimSpeed, ai);
-    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, 3, -1);
     steps->now = tanoomba_notice_wait;
 }
 
@@ -219,21 +215,16 @@ void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, struct Enem
     u16 speed;
 
     enemy->ai.waitTimer = OF_MOOD(params->walkTime, &enemy->ai);
-    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, 3, -1);
     enemy->sprite->animSpeed = OF_MOOD(params->walkAnimSpeed, &enemy->ai);
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     enemy->state = OBJ_STATE_PLAY;
     bro = enemy_target_bro(room);
     enemy->state = OBJ_STATE_PLAY;
-    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, 3, -1);
     speed = OF_MOOD(params->walkSpeed, ai);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
-    ai->homeX = enemy->posX;
-    ai->homeY = enemy->posY;
-    ai->homeZ = enemy->posZ;
-    ai->homeZOffset = enemy->zOffset;
+    ENEMY_SET_HOME(enemy, ai);
     ai->ready = 0;
     ai->bit4 = 0;
     steps->now = tanoomba_chase;
@@ -296,8 +287,7 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         else
         {
             enemy->state = OBJ_STATE_PLAY;
-            sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
-            sprite_step_anim(enemy->sprite);
+            ENEMY_SHOW_ANIM(enemy, 3, -1);
             speed = OF_MOOD(params->walkSpeed, ai);
         }
         enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -718,7 +708,7 @@ void lakipea_pick_mood(struct FieldObj *enemy)
 
     enemy->ai.index = RANDOM(4);
     enemy->sprite->animSpeed = OF_MOOD(params->followAnimSpeed, &enemy->ai);
-    enemy->ai.waitTimer = OF_MOOD(((const struct LakipeaParams *)enemy->ai.rec)->wait, &enemy->ai);
+    enemy->ai.waitTimer = OF_MOOD(ENEMY_PARAMS(&enemy->ai, LakipeaParams)->wait, &enemy->ai);
     enemy->ai.steps.now = lakipea_wait_throw;
 }
 
@@ -755,8 +745,7 @@ void sharpea_thrown_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.timer = 0;
     obj_set_visible(enemy, 1);
     enemy->state = OBJ_STATE_PLAY;
-    sprite_set_anim(enemy->sprite, 3, -1, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, 3, -1);
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = sharpea_fly;
 }
@@ -785,8 +774,7 @@ void paratroopea_take_off_rise(struct Room *room, struct FieldObj *enemy, struct
 /* Sits down on the ground. */
 void paratroopea_sit(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    sprite_set_anim(enemy->sprite, enemy->sprite->anim, 2, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, enemy->sprite->anim, 2);
     enemy->zOffset = 0;
     steps->now = paratroopea_sit_wait;
 }
@@ -994,7 +982,7 @@ void troopea_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     if (!enemy_move_step_5(enemy))
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        enemy->ai.waitTimer = ((const struct TroopeaParams *)enemy->ai.rec)->homeWait[0];
+        enemy->ai.waitTimer = ENEMY_PARAMS(&enemy->ai, TroopeaParams)->homeWait[0];
         if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_wait;
@@ -1019,8 +1007,7 @@ void troopea_leave_shell(struct Room *room, struct FieldObj *enemy, struct Enemy
     enemy->sprite->animSpeed = OF_MOOD(params->shrinkAnimSpeed, &enemy->ai);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    sprite_set_anim(enemy->sprite, 5, 0, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, 5, 0);
     steps->now = troopea_leave_shell_wait;
 }
 
@@ -1030,8 +1017,7 @@ void troopea_leave_shell_wait(struct Room *room, struct FieldObj *enemy, struct 
     if (enemy->sprite->animTime > 0x18F)
     {
         enemy->boxHeight = PIXELS(18);
-        sprite_set_anim(enemy->sprite, 5, 7, NULL, 0);
-        sprite_step_anim(enemy->sprite);
+        ENEMY_SHOW_ANIM(enemy, 5, 7);
         enemy->state = OBJ_STATE_STILL;
         steps->now = steps->extra;
     }
@@ -1073,7 +1059,7 @@ void spiny_chase(struct Room *room, struct FieldObj *enemy)
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = room_entry(room, broIndex);
-        const s8 *edge = &((const struct SpinyParams *)enemy->ai.rec)->attack.left;
+        const s8 *edge = &ENEMY_PARAMS(&enemy->ai, SpinyParams)->attack.left;
 
         ENEMY_EDGES_TO_PIXELS(box, edge);
         if (TOUCHES_BOX(box, enemy, bro))
@@ -1528,7 +1514,7 @@ void chuck_guy_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyS
 /* Waits for the first frame of the throw to end. */
 void chuck_guy_wind_up(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy->sprite->frame == 0 && enemy->sprite->frameTime <= enemy->sprite->animSpeed)
+    if (enemy->sprite->frame == 0 && FRAME_ENDS(enemy->sprite))
     {
         steps->now = chuck_guy_throw;
     }
@@ -2135,8 +2121,7 @@ void virus_land(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
     enemy->sprite->oam.bits.flipX = 0; /* not mirrored */
     VIRUS_SHOW(enemy, VIRUS_ANIM_LAND);
-    sprite_set_anim(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
-    sprite_step_anim(enemy->sprite);
+    ENEMY_SHOW_ANIM(enemy, enemy->sprite->anim, -1);
     ai->waitTimer = 20; /* wait timer */
     steps->now = virus_landed_wait;
 }
@@ -2331,7 +2316,7 @@ void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, struct Enem
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
-    if (((const struct GuardSensor *)enemy->ai.sensor)->hasZone != 0)
+    if (ENEMY_SENSOR(&enemy->ai, GuardSensor)->hasZone != 0)
     {
         bro = enemy_target_bro(room);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
@@ -2389,15 +2374,11 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
 void anuboo_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
-    enemy->ai.homeX = enemy->posX;
-    enemy->ai.homeY = enemy->posY;
-    enemy->ai.homeZ = enemy->posZ;
-    enemy->ai.homeZOffset = enemy->zOffset;
+    ENEMY_SET_HOME(enemy, &enemy->ai);
     enemy->u.enemy.hidesBodyForBattle = 1;
     enemy->ai.index = RANDOM(4);
     enemy->state = OBJ_STATE_PLAY;
-    enemy->sprite->animSpeed =
-        *(((const struct AnubooParams *)enemy->ai.rec)->waitAnimSpeed + enemy->ai.index);
+    enemy->sprite->animSpeed = *(ENEMY_PARAMS(&enemy->ai, AnubooParams)->waitAnimSpeed + enemy->ai.index);
     enemy->ai.waitTimer = 0;
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = anuboo_look;
@@ -2638,16 +2619,6 @@ void anuboo_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     obj_set_dir_anim(enemy, (UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2)) + 4, 0);
     ENEMY_WAIT(ai, steps, OF_MOOD(params->aimTime, ai), anuboo_throw);
 }
-
-#define SET_BODY_BOX(body, width, height, depth) \
-    {                                            \
-        (body)->tileBoxWidth = (width);          \
-        (body)->boxWidth = (width);              \
-        (body)->tileBoxHeight = (height);        \
-        (body)->boxHeight = (height);            \
-        (body)->tileBoxDepth = (depth);          \
-        (body)->boxDepth = (depth);              \
-    }
 
 /* Throws at the bro, unless they are no longer in front of it: then it vanishes again. The picture and the box of
  * what it throws depend on the way it flies. */
@@ -2990,8 +2961,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     obj_set_active(enemy->u.enemy.body, 1);
     obj_set_visible(enemy->u.enemy.body, 1);
     enemy->u.enemy.body->state = OBJ_STATE_PLAY;
-    sprite_set_anim(enemy->u.enemy.body->sprite, 1, -1, NULL, 0);
-    sprite_step_anim(enemy->u.enemy.body->sprite);
+    ENEMY_SHOW_ANIM(enemy->u.enemy.body, 1, -1);
     enemy->u.enemy.body->ai.vecY = enemy->u.enemy.body->prevSpriteY;
     ai->timer = 0;
     steps->now = goomdiver_mark_wait;
@@ -3196,10 +3166,7 @@ void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, struct Ene
         obj_set_dir_anim(enemy, height, 0);
     }
     enemy->state = OBJ_STATE_STILL;
-    ai->homeX = enemy->posX;
-    ai->homeY = enemy->posY;
-    ai->homeZ = enemy->posZ;
-    ai->homeZOffset = enemy->zOffset;
+    ENEMY_SET_HOME(enemy, ai);
     steps->now = cheep_cheep_hop;
 }
 
@@ -3540,7 +3507,7 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
     body->posX = body->pivotX + cos * DIV(body->arcPos, 0x100);
     body->posY = body->pivotY + sin * DIV(body->arcAngle, 0x100);
-    step = *(((const struct StarkissParams *)body->ai.rec)->shrinkStep + body->ai.index);
+    step = *(ENEMY_PARAMS(&body->ai, StarkissParams)->shrinkStep + body->ai.index);
     body->zOffset += step;
     body->scaleXStep = step;
     body->scaleYStep = step + 0x80;
@@ -3711,7 +3678,7 @@ void goomdiver_start_return(struct Room *room, struct FieldObj *enemy, struct En
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
-    enemy->moveStepZ = ((const struct GoomdiverParams *)enemy->ai.rec)->returnSpeed;
+    enemy->moveStepZ = ENEMY_PARAMS(&enemy->ai, GoomdiverParams)->returnSpeed;
     steps->now = goomdiver_return;
 }
 

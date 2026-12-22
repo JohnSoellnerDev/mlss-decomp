@@ -109,7 +109,7 @@ struct FieldObjPose
     u8 touchedBro : 1;
     u8 touchedObj : 1; /* touched an object that is no bro */
     u32 tileSides : 4; /* the sides a blocking map cell was hit on */
-    u32 tileContact : 2; /* 1: blocked by a cell above it, 2: stands on the ground */
+    u32 tileContact : 2; /* enum TileContact */
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
@@ -505,7 +505,7 @@ struct FieldObj
     u8 touchedBro : 1;
     u8 touchedObj : 1; /* touched an object that is no bro */
     u32 tileSides : 4; /* the sides a blocking map cell was hit on */
-    u32 tileContact : 2; /* 1: blocked by a cell above it, 2: stands on the ground */
+    u32 tileContact : 2; /* enum TileContact */
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
@@ -780,6 +780,15 @@ static inline u32 obj_contact_word(struct FieldObj *obj)
 {
     return obj->objContact;
 }
+
+enum TileContact /* FieldObj.tileContact */
+{
+    TILE_ABOVE = 1, /* blocked by a cell above it */
+    TILE_BELOW = 2, /* stands on the ground */
+};
+
+/* A map cell stopped the object on its way up or down */
+#define HIT_TILE_Z(obj) (((obj)->tileContact & TILE_ABOVE) || ((obj)->tileContact & TILE_BELOW))
 
 /* Something is above the object: another object or a map cell */
 #define HIT_ABOVE(obj) ((obj_contact(obj) & 1) || ((obj)->tileContact & 1))

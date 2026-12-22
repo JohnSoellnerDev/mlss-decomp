@@ -277,6 +277,33 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, struct EnemyS
         (steps)->afterWait = (then);        \
     }
 
+/* Shows an animation from the frame `frame` on (-1: from its first one). */
+#define ENEMY_SHOW_ANIM(enemy, anim, frame)                         \
+    {                                                               \
+        sprite_set_anim((enemy)->sprite, (anim), (frame), NULL, 0); \
+        sprite_step_anim((enemy)->sprite);                          \
+    }
+
+/* The box for the bros and the one for the map get the same size (24.8). */
+#define SET_BODY_BOX(body, width, height, depth) \
+    {                                            \
+        (body)->tileBoxWidth = (width);          \
+        (body)->boxWidth = (width);              \
+        (body)->tileBoxHeight = (height);        \
+        (body)->boxHeight = (height);            \
+        (body)->tileBoxDepth = (depth);          \
+        (body)->boxDepth = (depth);              \
+    }
+
+/* The place the enemy returns to is where it is now. `ai` is its FieldObj.ai. */
+#define ENEMY_SET_HOME(enemy, ai)             \
+    {                                         \
+        (ai)->homeX = (enemy)->posX;          \
+        (ai)->homeY = (enemy)->posY;          \
+        (ai)->homeZ = (enemy)->posZ;          \
+        (ai)->homeZOffset = (enemy)->zOffset; \
+    }
+
 /* How far apart two places are along one axis */
 static inline s32 axis_length(s32 delta)
 {

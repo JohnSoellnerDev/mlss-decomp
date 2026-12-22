@@ -14,6 +14,8 @@
 
 /* The parameters of an enemy's behaviour in the ROM */
 #define ENEMY_PARAMS(ai, Type) ((const struct Type *)(ai)->rec)
+/* The same for the sensor */
+#define ENEMY_SENSOR(ai, Type) ((const struct Type *)(ai)->sensor)
 
 /* One of the first `count` values of an array of the parameters, by chance */
 #define RANDOM_OF(values, count) (*((values) + RANDOM(count)))
