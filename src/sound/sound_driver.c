@@ -737,7 +737,7 @@ void m4a_sound_init(struct SoundInfo *info)
         (*sndPtr)->volTable[player] = 0xFFFF;
         track = 0;
         next = player + 1;
-        off = (player * 3) << 7;
+        off = player * 0x180;
         for (; track <= 11; track++)
         {
             ((struct SndTrack *)((u8 *)*sndPtr + off))->status = 0;
@@ -862,7 +862,7 @@ void player_set_volume(u32 player, u32 vol)
     struct SndTrack *tr;
     struct SoundInfo **pp;
 
-    sound_info()->volTable[player] = (vol << 8) + vol;
+    sound_info()->volTable[player] = vol * 0x101;
     if (sound_info()->playerFlags[player] & 1)
     {
         track = 0;

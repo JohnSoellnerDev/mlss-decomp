@@ -620,11 +620,7 @@ void scroll_obj_out(struct Actor *obj)
     {
         posX = obj->posX + speed;
         obj->posX = posX;
-        if (posX < 0)
-        {
-            posX += 0xFF;
-        }
-        if ((posX >> 8) <= 0xFF)
+        if (posX / 0x100 <= 0xFF)
         {
             goto done;
         }
@@ -683,11 +679,7 @@ void scroll_obj_out_and_free(struct Actor *obj)
     {
         newX = obj->posX + speed;
         obj->posX = newX;
-        if (newX < 0)
-        {
-            newX += 0xFF;
-        }
-        if ((newX >> 8) <= 0xFF)
+        if (newX / 0x100 <= 0xFF)
         {
             goto done;
         }

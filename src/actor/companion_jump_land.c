@@ -662,58 +662,8 @@ s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 kind)
 
     if (contact == 0)
     {
-        struct ActorPart *attackerData = attacker->part;
-        s32 damageScale = attackerData->damageScale;
-        s32 pow = attackerData->pow;
-        u16 powScale = attackerData->powScale;
-        struct ActorPart *targetData = target->part;
-        s32 defense = targetData->def;
-        u16 defScale = targetData->defScale;
-        s32 product;
-        s32 damage;
-        s32 defensePart;
+        s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
-        damage = pow * 0x66;
-        product = damage * powScale;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage = product >> 8;
-        defensePart = defense * 3;
-        defensePart = defensePart + (defensePart << 4);
-        product = defScale * defensePart;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage -= product >> 8;
-        damage /= 2;
-        if (damageScale > 0x100)
-        {
-            s32 scaled = damageScale * damage;
-
-            damage = scaled;
-            if (damage < 0)
-            {
-                scaled = damage + 0xFFFF;
-            }
-            damage = scaled >> 16;
-        }
-        else
-        {
-            s32 scaled = damage;
-
-            if (damage < 0)
-            {
-                scaled += 0xFF;
-            }
-            damage = scaled >> 8;
-        }
-        if (damage <= 1)
-        {
-            damage = 1;
-        }
         apply_partner_effect(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
         reset_to_counter_state(target);
         target->timer = 8;
@@ -730,58 +680,8 @@ s32 slot_contact_effect(struct Actor *body, struct Actor *other, s32 kind)
 
     if (slot == 0)
     {
-        struct ActorPart *attacker = other->part;
-        s32 damageScale = attacker->damageScale;
-        s32 pow = attacker->pow;
-        u16 powScale = attacker->powScale;
-        struct ActorPart *defender = body->part;
-        s32 defense = defender->def;
-        u16 defScale = defender->defScale;
-        s32 product;
-        s32 damage;
-        s32 defensePart;
+        s32 damage = counter_damage(other, body, other->part->damageScale);
 
-        damage = pow * 0x66;
-        product = damage * powScale;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage = product >> 8;
-        defensePart = defense * 3;
-        defensePart = defensePart + (defensePart << 4);
-        product = defScale * defensePart;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage -= product >> 8;
-        damage /= 2;
-        if (damageScale > 0x100)
-        {
-            s32 scaled = damageScale * damage;
-
-            damage = scaled;
-            if (damage < 0)
-            {
-                scaled = damage + 0xFFFF;
-            }
-            damage = scaled >> 16;
-        }
-        else
-        {
-            s32 scaled = damage;
-
-            if (damage < 0)
-            {
-                scaled += 0xFF;
-            }
-            damage = scaled >> 8;
-        }
-        if (damage <= 1)
-        {
-            damage = 1;
-        }
         apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         reset_to_counter_state(body);
         body->timer = 8;
@@ -831,11 +731,7 @@ void fall_step_then_remove(struct Actor *body)
     s32 heightGap = body->dy - body->baseZ;
     u32 pending;
 
-    if (heightGap < 0)
-    {
-        heightGap += 7;
-    }
-    *fallSpeed = (heightGap >> 3) + *fallSpeed;
+    *fallSpeed = heightGap / 8 + *fallSpeed;
     body->posZ += (s16)*fallSpeed;
     pending = body->motionLeft;
     if (pending == 0)

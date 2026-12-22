@@ -205,19 +205,13 @@ void actor_random_partner_link(struct Actor *obj)
 void actor_linear_wave_step(struct Actor *obj)
 {
     s32 offsetY;
-    s32 sine;
     s32 *baseH;
 
     obj->posX -= obj->work.vars[0];
     offsetY = ((obj->posX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX;
     obj->posY = offsetY + (obj->dy << 8);
     baseH = &obj->targetZ;
-    sine = gSineTable[(u8)obj->work.vars[1]];
-    if (sine < 0)
-    {
-        sine += 0x3F;
-    }
-    obj->posZ = *baseH + ((sine >> 6) << 3);
+    obj->posZ = *baseH + (gSineTable[(u8)obj->work.vars[1]] / 0x40 << 3);
     obj->work.vars[1] += mt19937_next() & 7;
     if (obj->sprite->flags.bits.animDone)
     {

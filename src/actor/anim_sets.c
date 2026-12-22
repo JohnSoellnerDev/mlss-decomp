@@ -857,12 +857,7 @@ void step_rise_until_height(struct Actor *obj)
 
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
-    h = obj->posZ;
-    if (h < 0)
-    {
-        h += 0xFF;
-    }
-    h >>= 8;
+    h = obj->posZ / 0x100;
     if (h <= 0x28)
     {
         obj->posZ = 0x2800;

@@ -37,7 +37,6 @@ void hero_a_go_to_partner(struct Actor *body)
 {
     struct Actor *heroBody;
     struct Actor *partner;
-    s32 t;
     s32 x;
     s32 y;
 
@@ -57,15 +56,8 @@ void hero_a_go_to_partner(struct Actor *body)
     if (ACTOR_ACTIVE(heroBody))
     {
         /* 24.8 target to whole pixels */
-        t = partner->baseX;
-        if (t < 0)
-            t += 0xff;
-        x = (t >> 8) + partner->ofsX - 0x20;
-        y = partner->baseY;
-        if (y < 0)
-            y += 0xff;
-        y >>= 8;
-        y += partner->ofsY;
+        x = partner->baseX / 0x100 + partner->ofsX - 0x20;
+        y = partner->baseY / 0x100 + partner->ofsY;
         place_targets(heroBody, x, y, 0, -1);
         set_motion_start(heroBody, 0x300);
     }
@@ -467,8 +459,6 @@ void hero_b_go_to_partner(struct Actor *body)
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
-    s32 tx;
-    s32 ty;
     s32 x;
 
     if ((body->part->status & STATUS_HEAVY) != 0)
@@ -485,14 +475,8 @@ void hero_b_go_to_partner(struct Actor *body)
     if (ACTOR_ACTIVE(&hero_b->body))
     {
         /* 24.8 target to whole pixels */
-        tx = partner->baseX;
-        if (tx < 0)
-            tx += 0xFF;
-        x = (tx >> 8) + partner->ofsX - 0x28;
-        ty = partner->baseY;
-        if (ty < 0)
-            ty += 0xFF;
-        place_targets(body_b, x, (ty >> 8) + partner->ofsY, 0, -1);
+        x = partner->baseX / 0x100 + partner->ofsX - 0x28;
+        place_targets(body_b, x, partner->baseY / 0x100 + partner->ofsY, 0, -1);
         set_motion_start(body_b, 0x300);
     }
     if (ACTOR_ACTIVE(body_b))

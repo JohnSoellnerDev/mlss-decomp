@@ -349,7 +349,7 @@ void obj_point1_decay31_3064(struct PointModel *obj)
     }
     MODEL_END(oam, oamTaken);
     /* decay * 31 / 32, rounded toward zero */
-    offset = (decay << 5) - decay;
+    offset = decay * 31;
     if (offset < 0)
     {
         offset += 0x1F;

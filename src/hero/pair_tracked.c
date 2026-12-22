@@ -329,8 +329,6 @@ void hero_b_link_partner_step16(struct Actor *body)
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     struct ActorPart *data;
-    s32 fixedX;
-    s32 fixedY;
     s32 x;
     s32 y;
 
@@ -351,14 +349,8 @@ void hero_b_link_partner_step16(struct Actor *body)
         if (data->hp > 0 || data->battleFlags.bits.staysUp)
         {
             /* partner's target position, 8.8 fixed point, plus its offset */
-            fixedX = partner->baseX;
-            if (fixedX < 0)
-                fixedX += 0xFF;
-            x = (fixedX >> 8) + partner->ofsX;
-            fixedY = partner->baseY;
-            if (fixedY < 0)
-                fixedY += 0xFF;
-            y = (fixedY >> 8) + partner->ofsY;
+            x = partner->baseX / 0x100 + partner->ofsX;
+            y = partner->baseY / 0x100 + partner->ofsY;
             effect_spawn_at(0x6C4, x, y, 0, partner);
         }
         if (ACTOR_ACTIVE(body_b))
@@ -433,9 +425,6 @@ void hero_b_place_at_a_height(struct Actor *body)
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
-    s32 fixedX;
-    s32 fixedY;
-    s32 fixedZ;
     s32 x;
     s32 y;
     s32 z;
@@ -457,14 +446,8 @@ void hero_b_place_at_a_height(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             /* A's position in pixels (24.8 fixed point, rounded towards 0) */
-            fixedX = body_a->baseX;
-            if (fixedX < 0)
-                fixedX += 0xFF;
-            x = (fixedX >> 8) + body_a->ofsX;
-            fixedY = body_a->baseY;
-            if (fixedY < 0)
-                fixedY += 0xFF;
-            y = (fixedY >> 8) + body_a->ofsY;
+            x = body_a->baseX / 0x100 + body_a->ofsX;
+            y = body_a->baseY / 0x100 + body_a->ofsY;
             z = body_a->baseZ / 0x100;
             z += body_a->ofsZ;
             place_targets(body_b, x, y, z - 12, -1);
@@ -475,10 +458,7 @@ void hero_b_place_at_a_height(struct Actor *body)
                 find_frame_entry(body_a, 0);
                 height = body_a->boxMaxZ;
             }
-            fixedZ = body_a->baseZ;
-            if (fixedZ < 0)
-                fixedZ += 0xFF;
-            height += fixedZ >> 8;
+            height += body_a->baseZ / 0x100;
             height = height + DIV(0x400, (height * height) / 64 + 0x20);
             body_b->arcHeight = height;
             set_motion_offsets(body_b, 0x400);
@@ -933,7 +913,7 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
     }
 
     rate = b_body->motionStart;
-    lead_far = -((rate << 3) + rate) + 0x4000;
+    lead_far = -(rate * 9) + 0x4000;
     lead_near = PATH_END - rate * 6;
     near_edge = lead_near;
     end = rate * 10 + PATH_END;

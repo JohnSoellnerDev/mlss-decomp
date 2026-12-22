@@ -733,7 +733,6 @@ void place_by_heroes(struct Actor *body)
     struct Actor *heroA;
     struct Actor *heroB;
     s32 y;
-    s32 sumY;
 
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
@@ -749,12 +748,7 @@ void place_by_heroes(struct Actor *body)
     else
     {
         /* the midpoint, in pixels */
-        sumY = heroA->baseY + heroB->baseY;
-        if (sumY < 0)
-        {
-            sumY += 0x1FF;
-        }
-        y = sumY >> 9;
+        y = (heroA->baseY + heroB->baseY) / 0x200;
     }
     place_targets(body, body->owner->baseX / 0x100 + 0x38, y, 0, 0x100);
     set_motion_start(body, 0x180);

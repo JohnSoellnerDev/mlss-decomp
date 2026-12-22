@@ -159,17 +159,8 @@ void owner_step(struct MenuScript *owner)
                 {
                     struct TweenEntry *obj = &SCRIPT_SCREEN(owner)->tweens[entry->objIndex];
                     s32 v = obj->x;
-                    if (v < 0)
-                    {
-                        v += 0xFF;
-                    }
-                    entry->offsetX = v >> 8;
-                    v = obj->y;
-                    if (v < 0)
-                    {
-                        v += 0xFF;
-                    }
-                    entry->offsetY = (v >> 8) - obj->height;
+                    entry->offsetX = v / 0x100;
+                    entry->offsetY = obj->y / 0x100 - obj->height;
                 }
                 update_slot_bounds(owner->slotTable, i);
             }
@@ -350,7 +341,6 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
 {
     struct MenuScriptState *state = owner->state;
     struct ScreenTimer *timer = gCurObj;
-    s32 ownSlots;
     struct TextHolder *text;
 
     timer->tile = timerTile;
@@ -1278,13 +1268,8 @@ u32 cmd_aux_entry(struct MenuScript *owner, void *unused, u32 *data)
     {
         s32 t = SCRIPT_SCREEN(owner)->tweens[index].x;
 
-        if (t < 0)
-            t += 0xFF;
-        offX = t >> 8;
-        t = SCRIPT_SCREEN(owner)->tweens[index].y;
-        if (t < 0)
-            t += 0xFF;
-        offY = (t >> 8) - SCRIPT_SCREEN(owner)->tweens[index].height;
+        offX = t / 0x100;
+        offY = (SCRIPT_SCREEN(owner)->tweens[index].y) / 0x100 - SCRIPT_SCREEN(owner)->tweens[index].height;
     }
     if (data[5] == 0xFF)
         data[5] = gClaimKindTable[data[1]];

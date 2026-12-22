@@ -1315,11 +1315,7 @@ void state_scroll_entry_to_focus(struct TaskNode *owner)
     arrows->posX = x;
     cursor->posX = x;
     x = arrows->posX;
-    if (x < 0)
-    {
-        x += 0xFF;
-    }
-    screenX = x >> 8;
+    screenX = x / 0x100;
     screenY = 0;
     screenZ = 0;
     offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
@@ -2370,27 +2366,15 @@ void state_marker_show(struct TaskNode *owner)
         struct ActorPart *hero = gWorld->slots[gWorld->soloCount + HERO_SLOT_A];
         struct Actor *pose = &hero->body;
         struct Sprite *marker;
-        s32 x;
         s32 y;
-        s32 groundY;
 
         sprite_set_action(&hero->body, 0, gWorld->soloCount ? 0x2067 : 0x2038, 0);
         marker = spawn_obj_by_id(0x8004, 3, 2, 0);
         owner->obj = marker;
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
-        x = pose->baseX;
-        if (x < 0)
-        {
-            x += 0xFF;
-        }
-        marker->x = x >> 8;
-        groundY = pose->baseY - pose->baseZ;
-        if (groundY < 0)
-        {
-            groundY += 0xFF;
-        }
-        y = groundY >> 8;
+        marker->x = pose->baseX / 0x100;
+        y = (pose->baseY - pose->baseZ) / 0x100;
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = 1;
@@ -2438,25 +2422,14 @@ void state_marker_place_hero(struct TaskNode *owner)
         struct ActorPart *hero = gWorld->slots[gWorld->brosCount + HERO_SLOT_A];
         struct Actor *pose = &hero->body;
         struct Sprite *marker = owner->obj;
-        s32 x;
         s32 y;
 
         /* signedTimer is 0 here */
         obj_load_record(marker, 1, -1, NULL, 0);
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
-        x = pose->baseX;
-        if (x < 0)
-        {
-            x += 0xFF;
-        }
-        marker->x = x >> 8;
-        y = pose->baseY - pose->baseZ;
-        if (y < 0)
-        {
-            y += 0xFF;
-        }
-        y >>= 8;
+        marker->x = pose->baseX / 0x100;
+        y = (pose->baseY - pose->baseZ) / 0x100;
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = 1;
@@ -2484,7 +2457,6 @@ void state_marker_text_place(struct TaskNode *owner)
         struct Actor *body = &gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body;
         struct Sprite *marker = owner->obj;
         s32 keep;
-        s32 x;
         s32 y;
 
         sprite_set_action(body, 1, 0, 0);
@@ -2510,18 +2482,8 @@ void state_marker_text_place(struct TaskNode *owner)
         keep = -1;
         obj_load_record(marker, 6, keep, NULL, 0);
         sprite_entry_update(marker);
-        x = body->baseX;
-        if (x < 0)
-        {
-            x += 0xFF;
-        }
-        marker->x = x >> 8;
-        y = body->baseY - body->baseZ;
-        if (y < 0)
-        {
-            y += 0xFF;
-        }
-        y >>= 8;
+        marker->x = body->baseX / 0x100;
+        y = (body->baseY - body->baseZ) / 0x100;
         marker->y = body->ofsY + y - body->ofsZ;
         marker->flags.bits.mode = 1;
         set_slot_value(0x155, keep);
@@ -2547,7 +2509,6 @@ void state_marker_gfx_place(struct TaskNode *owner)
         struct ActorPart *hero = gWorld->slots[gWorld->brosCount + HERO_SLOT_A];
         struct Actor *pose = &hero->body;
         struct Sprite *marker = owner->obj;
-        s32 x;
         s32 y;
 
         obj_setup_load(marker, 0x8004);
@@ -2555,18 +2516,8 @@ void state_marker_gfx_place(struct TaskNode *owner)
         obj_load_record(marker, 0, -1, NULL, 0);
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
-        x = pose->baseX;
-        if (x < 0)
-        {
-            x += 0xFF;
-        }
-        marker->x = x >> 8;
-        y = pose->baseY - pose->baseZ;
-        if (y < 0)
-        {
-            y += 0xFF;
-        }
-        y >>= 8;
+        marker->x = pose->baseX / 0x100;
+        y = (pose->baseY - pose->baseZ) / 0x100;
         marker->y = hero->body.ofsY + y - hero->body.ofsZ;
         /* MsBits mode (bits 1-2) = 1 */
         marker->flags.bits.mode = 1;
@@ -2656,7 +2607,6 @@ void state_menu_build(struct TaskNode *owner)
     u16 timer = owner->timer;
     s32 signedTimer = owner->timer;
     s32 i;
-    s32 entry;
     struct Sprite *menu;
     u32 heroMask;
     u32 menuMask;
@@ -3554,12 +3504,7 @@ void state_scroll_clamp_then_finish(struct TaskNode *owner)
     pos = arrows->posX + 0x300;
     arrows->posX = pos;
     cursor->posX = pos;
-    x = arrows->posX;
-    if (x < 0)
-    {
-        x += 0xFF;
-    }
-    x >>= 8;
+    x = arrows->posX / 0x100;
     screenX = x;
     screenY = 0;
     screenZ = 0;

@@ -16,6 +16,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 #include "battle/battle_display.h"
 
 /* A battler's stache as 8.8 fixed point */
@@ -331,11 +332,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
         {
             s32 t = factor * scale;
 
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            power = t >> 8;
+            power = t / 0x100;
         }
         switch (mode)
         {
@@ -762,8 +759,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
             }
             damage = attack * 0x66;
-            damage = damage * attackScale / 0x100;
-            damage -= defenseScale * 0x33 * defense / 0x100;
+            damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -832,8 +828,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
             }
             damage = attack * 0x66;
-            damage = damage * attackScale / 0x100;
-            damage -= defenseScale * 0x33 * defense / 0x100;
+            damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -914,8 +909,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
             }
             damage = attack * 0x66;
-            damage = damage * attackScale / 0x100;
-            damage -= defenseScale * 0x33 * defense / 0x100;
+            damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -1054,8 +1048,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
             }
             damage = attack * 0x66;
-            damage = damage * attackScale / 0x100;
-            damage -= defenseScale * 0x33 * defense / 0x100;
+            damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             kind &= 0xF;
@@ -1131,8 +1124,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
             }
             damage = attack * 0x66;
-            damage = damage * attackScale / 0x100;
-            damage -= defenseScale * 0x33 * defense / 0x100;
+            damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -1259,8 +1251,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
                 break;
             }
             damage = attack * 0x66;
-            damage = damage * attackScale / 0x100;
-            damage -= defenseScale * 0x33 * defense / 0x100;
+            damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
             if (damage <= 0x1FF)
                 damage = 0x200;
             switch (kind)
@@ -1312,34 +1303,12 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 hit)
     else if (type == HIT_COUNTER)
     {
         s32 mult;
-        s32 attack;
-        u16 attackScale;
-        s32 defense;
-        u16 defenseScale;
-        s32 damage;
 
         if (part->gearEffect[0] == GEAR_EFFECT_COUNTER)
             mult = 0x1C0;
         else
             mult = 0;
-        attack = part->pow;
-        attackScale = part->powScale;
-        defense = target->part->def;
-        defenseScale = target->part->defScale;
-        damage = attack * 0x66;
-        damage = damage * attackScale / 0x100;
-        damage -= defenseScale * 0x33 * defense / 0x100;
-        damage /= 2;
-        if (mult > 0x100)
-        {
-            damage *= mult;
-            damage /= 0x10000;
-        }
-        else
-            damage /= 0x100;
-        if (damage <= 1)
-            damage = 1;
-        return damage;
+        return counter_damage(obj, target, mult);
     }
     else if (type == HIT_SOLO)
     {

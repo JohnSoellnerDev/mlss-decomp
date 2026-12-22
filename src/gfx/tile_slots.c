@@ -411,7 +411,7 @@ void fill_map_rect(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 valu
     u16 *cell;
 
     // map * TILE_WINDOW_MAP_CELLS cells, in bytes
-    dst = (u16 *)((u8 *)win->tilemap + ((map * 5) << 8));
+    dst = (u16 *)((u8 *)win->tilemap + map * 0x500);
     if (src != NULL)
     {
         MEM_COPY((u8 *)src, (u8 *)dst, rows << 6);
@@ -420,7 +420,7 @@ void fill_map_rect(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 valu
     {
         MEM_FILL((value << 16) | value, (u8 *)dst, rows << 6);
     }
-    insert_span(win, (map * 5) << 7, rows << 5);
+    insert_span(win, map * 0x280, rows << 5);
     if (value != 0 && src != NULL)
     {
         cells = rows << 5;
@@ -467,7 +467,7 @@ void fill_slot(struct TileWindow *win, u8 idx, u32 colors)
 
     alloc_tile_slot(win, idx, (colors >> 4));
     nibble = colors & 0xF;
-    pattern = (nibble << 4) + nibble;
+    pattern = nibble * 17;
     pattern += pattern << 8;
     pattern += pattern << 16;
     MEM_FILL(pattern, slot->block, slot->tiles << 5);

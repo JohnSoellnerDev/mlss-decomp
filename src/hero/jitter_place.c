@@ -609,7 +609,7 @@ void hero_a_step_window_2fec(struct Actor *body)
     stepMid = PATH_END;
     state_stack_advance_progress(heroA);
     rate = heroA->motionStart;
-    leadStep = stepEnd - (((rate << 2) + rate) << 1);
+    leadStep = stepEnd - rate * 10;
     stepLo = stepEnd - (rate << 3);
     stepEnd += rate << 1;
 
@@ -851,7 +851,7 @@ void hero_a_walk_to_partner_3cb8(struct Actor *body)
     step_start = PATH_END;
     state_stack_advance_progress(hero_a);
     rate = hero_a->motionStart;
-    lead10 = step_end - (((rate << 2) + rate) << 1);
+    lead10 = step_end - rate * 10;
     lead8 = step_end - (rate << 3);
     step_end += rate << 1;
 
@@ -1088,8 +1088,8 @@ void hero_a_step_window_c491c(struct Actor *body)
     full = PATH_END;
     step_motion(heroA);
     rate = heroA->motionStart;
-    lead10 = end - (((rate << 2) + rate) << 1);
-    lead6 = end - (((rate << 1) + rate) << 1);
+    lead10 = end - rate * 10;
+    lead6 = end - rate * 6;
     end += rate << 2;
 
     if (heroA->progress < end)
@@ -1173,8 +1173,8 @@ void hero_a_step_pose_c5054(struct Actor *body)
     stepStart = PATH_END;
     step_motion(heroA);
     rate = heroA->motionStart;
-    lead10 = stepEnd - (((rate << 2) + rate) << 1);
-    lead6 = stepEnd - (((rate << 1) + rate) << 1);
+    lead10 = stepEnd - rate * 10;
+    lead6 = stepEnd - rate * 6;
     stepEnd += rate << 2;
 
     if (heroA->progress < stepEnd)
@@ -1366,7 +1366,7 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
     stepMid = PATH_END;
     step_motion(body_a);
     rate = body_a->motionStart;
-    leadStep = stepEnd - (((rate << 2) + rate) << 1);
+    leadStep = stepEnd - rate * 10;
     stepLo = body_a->dy * rate + stepEnd;
     stepEnd += body_a->dh * rate;
 
@@ -1435,7 +1435,7 @@ void hero_pair_timer_pose_6344(struct Actor *body)
     step_end = PATH_END;
     step_motion(hero_a);
     rate = hero_a->motionStart;
-    lead10 = step_end - (((rate << 2) + rate) << 1);
+    lead10 = step_end - rate * 10;
     lo = hero_a->dy * rate + step_end;
     step_end += hero_a->dh * rate;
     step_start = PATH_END;
@@ -1500,9 +1500,6 @@ void hero_a_sprite_active_place_target(struct Actor *body)
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct ActorPart *data;
-    s32 fixedX;
-    s32 fixedY;
-    s32 fixedH;
     s32 x;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -1516,18 +1513,9 @@ void hero_a_sprite_active_place_target(struct Actor *body)
         {
             /* the target is 8.8 fixed point */
             data = body_a->part;
-            fixedX = data->homeX;
-            if (fixedX < 0)
-                fixedX += 0xFF;
-            x = (fixedX >> 8) + 9;
-            fixedY = data->homeY;
-            if (fixedY < 0)
-                fixedY += 0xFF;
-            place_targets(body_a, x, (fixedY >> 8) + 16, data->homeZ / 0x100, -1);
-            fixedH = body_a->baseZ;
-            if (fixedH < 0)
-                fixedH += 0xFF;
-            body_a->arcHeight = (fixedH >> 8) + 32;
+            x = data->homeX / 0x100 + 9;
+            place_targets(body_a, x, data->homeY / 0x100 + 16, data->homeZ / 0x100, -1);
+            body_a->arcHeight = body_a->baseZ / 0x100 + 32;
             set_motion_offsets(body_a, 0x400);
         }
         body->state = hero_a_active_step_fx_anim;
@@ -1704,9 +1692,6 @@ void hero_a_phase_place_or_next(struct Actor *body)
     struct Actor *body_a = &hero_a->body;
     struct ActorPart *data;
     s32 limit;
-    s32 fixedX;
-    s32 fixedY;
-    s32 fixedZ;
     s32 x;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -1722,18 +1707,9 @@ void hero_a_phase_place_or_next(struct Actor *body)
             if (ACTOR_ACTIVE(body_a))
             {
                 data = body_a->part;
-                fixedX = data->homeX;
-                if (fixedX < 0)
-                    fixedX += 0xFF;
-                x = (fixedX >> 8) + 9;
-                fixedY = data->homeY;
-                if (fixedY < 0)
-                    fixedY += 0xFF;
-                place_targets(body_a, x, (fixedY >> 8) + 0x10, data->homeZ / 0x100, -1);
-                fixedZ = body_a->baseZ;
-                if (fixedZ < 0)
-                    fixedZ += 0xFF;
-                body_a->arcHeight = (fixedZ >> 8) + 0x20;
+                x = data->homeX / 0x100 + 9;
+                place_targets(body_a, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+                body_a->arcHeight = body_a->baseZ / 0x100 + 0x20;
                 set_motion_offsets(body_a, 0x400);
             }
             if (ACTOR_ACTIVE(body_a))
@@ -1769,7 +1745,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     step_motion(heroA);
     oldMode = TIMING_RESULT(heroA) & 0xF;
     rate = heroA->motionStart;
-    lead20 = stepEnd - (((rate << 2) + rate) << 2);
+    lead20 = stepEnd - rate * 20;
     stepLo = heroA->dy * rate + stepEnd;
     stepEnd += heroA->dh * rate;
     stepStart = PATH_END;
@@ -2026,7 +2002,7 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
     step_full = PATH_END;
     step_motion(a_body);
     rate = a_body->motionStart;
-    lead_step = step_end - (((rate << 1) + rate) << 2);
+    lead_step = step_end - rate * 12;
     step_lo = a_body->dy * rate + step_end;
     step_end += a_body->dh * rate;
 
@@ -2091,7 +2067,7 @@ void hero_a_pair_step_83f8(struct Actor *body)
     step_full = PATH_END;
     step_motion(a_body);
     rate = a_body->motionStart;
-    lead_step = step_end - (((rate << 1) + rate) << 2);
+    lead_step = step_end - rate * 12;
     step_lo = a_body->dy * rate + step_end;
     step_end += a_body->dh * rate;
 
@@ -2146,9 +2122,6 @@ void hero_a_sprite_active_place_target_alt(struct Actor *body)
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct ActorPart *data;
-    s32 fixedX;
-    s32 fixedY;
-    s32 fixedH;
     s32 x;
 
     if (body_a->sprite->flags.bits.animDone)
@@ -2162,18 +2135,9 @@ void hero_a_sprite_active_place_target_alt(struct Actor *body)
         {
             /* home position, 24.8 fixed point to whole units */
             data = body_a->part;
-            fixedX = data->homeX;
-            if (fixedX < 0)
-                fixedX += 0xFF;
-            x = (fixedX >> 8) + 9;
-            fixedY = data->homeY;
-            if (fixedY < 0)
-                fixedY += 0xFF;
-            place_targets(body_a, x, (fixedY >> 8) + 0x10, data->homeZ / 0x100, -1);
-            fixedH = body_a->baseZ;
-            if (fixedH < 0)
-                fixedH += 0xFF;
-            body_a->arcHeight = (fixedH >> 8) + 0x20;
+            x = data->homeX / 0x100 + 9;
+            place_targets(body_a, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+            body_a->arcHeight = body_a->baseZ / 0x100 + 0x20;
             set_motion_offsets(body_a, 0x400);
         }
         body->state = hero_a_active_step_fx_anim_alt;
@@ -2349,8 +2313,6 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
-    s32 tx;
-    s32 ty;
     s32 x;
 
     gWorld->brosMove = 6;
@@ -2366,14 +2328,8 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     if (ACTOR_ACTIVE(body_a))
     {
         data = body_a->part;
-        tx = data->homeX;
-        if (tx < 0)
-            tx += 0xFF;
-        x = (tx >> 8) + 8;
-        ty = data->homeY;
-        if (ty < 0)
-            ty += 0xFF;
-        place_targets(body_a, x, (ty >> 8) + 0x10, data->homeZ / 0x100, -1);
+        x = data->homeX / 0x100 + 8;
+        place_targets(body_a, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
         set_motion_start(body_a, 0x200);
     }
     if (ACTOR_ACTIVE(body_a))
@@ -2391,14 +2347,8 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         data = body_b->part;
-        tx = data->homeX;
-        if (tx < 0)
-            tx += 0xFF;
-        x = (tx >> 8) - 10;
-        ty = data->homeY;
-        if (ty < 0)
-            ty += 0xFF;
-        place_targets(body_b, x, (ty >> 8) - 0x10, data->homeZ / 0x100, -1);
+        x = data->homeX / 0x100 - 10;
+        place_targets(body_b, x, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
         set_motion_start(body_b, 0x200);
     }
     if (ACTOR_ACTIVE(body_b))

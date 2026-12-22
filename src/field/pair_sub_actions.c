@@ -312,14 +312,11 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     struct Sprite *sprite;
     struct Sprite *ctl;
     u8 active;
-    u32 flags;
     u32 kind;
     u32 phase;
     s32 srcX;
     s32 srcY;
     s32 refY;
-    s32 xfix;
-    s32 yfix;
     s32 offX;
     s32 offY;
     u8 *ofs;
@@ -391,18 +388,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             {
                 refY = obj->subB->posZ;
             }
-            xfix = obj->subB->posX;
-            if (xfix < 0)
-            {
-                xfix += 0xFF;
-            }
-            offX = (xfix >> 8) - 0x78;
-            yfix = obj->subB->posY - refY;
-            if (yfix < 0)
-            {
-                yfix += 0xFF;
-            }
-            offY = yfix >> 8;
+            offX = obj->subB->posX / 0x100 - 0x78;
+            offY = (obj->subB->posY - refY) / 0x100;
             if (obj->subB->jumpFrame != -1)
             {
                 ofs = &obj->followBottom;

@@ -393,10 +393,7 @@ void hero_b_go_to_partner_height(struct Actor *body)
                 find_frame_entry(partner, 0);
                 height = partner->boxMaxZ;
             }
-            t = partner->baseZ;
-            if (t < 0)
-                t += 0xFF;
-            height += t >> 8;
+            height += partner->baseZ / 0x100;
             /* the arc's extra height: 3600 / (height^2 / 64 + 60) */
             t = DIV(0xE10, (height * height) / 64 + 0x3C);
             height += t;
@@ -443,9 +440,9 @@ void hero_b_partner_height_4c48(struct Actor *body)
     fullStep = 0x4000;
     step_motion(bodyB);
     rate = heroB->body.motionStart;
-    lead10 = endStep - (((rate << 2) + rate) << 1);
+    lead10 = endStep - rate * 10;
     lead7 = endStep + rate * -7;
-    endStep += (rate << 2) + rate;
+    endStep += rate * 5;
 
     if (bodyB->progress < endStep)
         bodyB->flags.bits.absTarget = 0;
@@ -659,10 +656,7 @@ void hero_b_go_to_partner_height_2(struct Actor *body)
                 height = target->boxMaxZ;
             }
             /* + targetZ / 0x100 */
-            term = target->baseZ;
-            if (term < 0)
-                term += 0xFF;
-            height += term >> 8;
+            height += target->baseZ / 0x100;
             /* the jump's peak: the target's height plus 10000 / (height^2 / 0x40 + 100) */
             term = DIV(0x2710, (height * height) / 64 + 0x64);
             height += term;
@@ -1039,7 +1033,7 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
     gWorld->brosFlags.bits.bothReturn = 1;
 
     rate = b->motionStart;
-    lead10 = -(((rate << 2) + rate) << 1) + 0x4000;
+    lead10 = -(rate * 10) + 0x4000;
     near = PATH_END - rate * 6;
     end = rate * 6 + PATH_END;
     full = PATH_END;

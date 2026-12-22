@@ -666,7 +666,7 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
     {
         obj_list_remove(shot);
         /* cut = hits * 51 */
-        cut = (shot->dh << 1) + shot->dh;
+        cut = shot->dh * 3;
         cut += cut << 4;
         if (cut <= 0x100)
         {
@@ -1104,9 +1104,9 @@ void spawn_child_4059_moving(struct Actor *obj)
     }
     stepX = -0x4CC;
     stepY = 0xB33;
-    destX = (stepX * spot) + 0x4000;
+    destX = stepX * spot + 0x4000;
     destY = spot;
-    destY = (destY * stepY) + 0x5000;
+    destY = destY * stepY + 0x5000;
     child = obj_spawn(obj->part, 0x4059, (obj->baseX / 0x100) - 16, (obj->baseY / 0x100) + 4,
                       (obj->baseZ / 0x100) + 56, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;

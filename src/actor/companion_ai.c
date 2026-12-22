@@ -412,20 +412,9 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
     s16 x;
     s16 y;
     u16 halfWidth;
-    s32 pos;
 
-    pos = obj->ai.homeX;
-    if (pos < 0)
-    {
-        pos += 0xff;
-    }
-    homeX = pos >> 8;
-    pos = obj->ai.homeY;
-    if (pos < 0)
-    {
-        pos += 0xff;
-    }
-    homeY = pos >> 8;
+    homeX = obj->ai.homeX / 0x100;
+    homeY = obj->ai.homeY / 0x100;
     x = DIV(obj->posX, 0x100);
     y = DIV(obj->posY, 0x100);
     halfWidth = DIV(obj->tileBoxWidth, 0x200);
@@ -583,9 +572,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     s32 rise;
     struct FieldObj *target;
     s32 vx;
-    s32 targetVx;
     s32 vy;
-    s32 targetVy;
 
     dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
@@ -621,19 +608,9 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     }
     vx = obj->speedX;
     target = parent->subA;
-    targetVx = *(s16 *)(((s32)target) + 0x242);
-    if (targetVx < 0)
-    {
-        targetVx += 3;
-    }
-    obj->posX += vx + (targetVx >> 2);
+    obj->posX += vx + (*(s16 *)(((s32)target) + 0x242)) / 4;
     vy = obj->speedY;
-    targetVy = *(s16 *)(((s32)target) + 0x244);
-    if (targetVy < 0)
-    {
-        targetVy += 3;
-    }
-    obj->posY += vy + (targetVy >> 2);
+    obj->posY += vy + (*(s16 *)(((s32)target) + 0x244)) / 4;
 }
 
 /* State 7, after a hop lands: plays out the landing animation. In phase 1 the solidToBros, stoppedByBros,
@@ -2331,8 +2308,6 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     u8 *params;
     s32 tileX;
     s32 tileY;
-    s32 aimX;
-    s32 aimY;
     s32 dz;
     s32 roll;
     s32 roll2;
@@ -2343,29 +2318,19 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     {
         target = *(parent->entries + idx);
         vxp = &target->speedX;
-        aimX = target->posX + (((*vxp << 1) + *vxp) << 3);
-        if (aimX < 0)
-        {
-            aimX += 0xFFF;
-        }
-        tileX = aimX >> 12;
+        tileX = (target->posX + *vxp * 24) / 0x1000;
         vyp = &target->speedY;
-        aimY = target->posY + (((*vyp << 1) + *vyp) << 3);
-        if (aimY < 0)
-        {
-            aimY += 0xFFF;
-        }
-        tileY = aimY >> 12;
+        tileY = (target->posY + *vyp * 24) / 0x1000;
         obj_probe_tile_heights(obj, tileX, tileY, &floorZ, &lowZ, &highZ);
         if (floorZ == 0x7FFFFFFF || (lowZ != 0x7FFFFFFF && highZ == 0x7FFFFFFF))
         {
-            shot->posX = target->posX - (((*vxp << 1) + *vxp) << 3);
-            shot->posY = target->posY - (((*vyp << 1) + *vyp) << 3);
+            shot->posX = target->posX - *vxp * 24;
+            shot->posY = target->posY - *vyp * 24;
         }
         else
         {
-            shot->posX = target->posX + (((target->speedX << 1) + target->speedX) << 3);
-            shot->posY = target->posY + (((target->speedY << 1) + target->speedY) << 3);
+            shot->posX = target->posX + target->speedX * 24;
+            shot->posY = target->posY + target->speedY * 24;
         }
         shot->posZ = target->posZ;
         dz = 0xF000;

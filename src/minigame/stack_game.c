@@ -1584,12 +1584,6 @@ void obj_step_stage4(struct StackGame *game)
 }
 
 // Halves a value, rounding toward zero.
-static inline s32 div2_trunc(s32 v)
-{
-    u32 sign = (u32)v >> 31;
-    return (s32)(v + sign) >> 1;
-}
-
 /* The pause panel: it slides in, START sends it away again, then the game goes on with nextStage. */
 void obj_tween_state(struct StackGame *game)
 {
@@ -1769,12 +1763,12 @@ void obj_step_bounce(struct BarEnd *end)
     if (pos <= BAR_TOP - 1)
     {
         end->y = BAR_TOP;
-        end->speed = div2_trunc(-vel);
+        end->speed = -vel / 2;
     }
     if (end->y > BAR_BOTTOM)
     {
         end->y = BAR_BOTTOM;
-        end->speed = div2_trunc(-end->speed);
+        end->speed = -end->speed / 2;
     }
 }
 

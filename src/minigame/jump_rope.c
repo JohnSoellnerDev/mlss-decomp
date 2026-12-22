@@ -4382,10 +4382,7 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
         if (value < 0)
             value += 0x3F;
         sinValue = value >> 6;
-        value = gCosineTable[(i * 8) & 0xFF];
-        if (value < 0)
-            value += 0x3F;
-        value >>= 6;
+        value = gCosineTable[(i * 8) & 0xFF] / 0x40;
         screen->scroll[i][0] = (value >> 6) + 8;
         screen->scroll[i][1] = (sinValue >> 7) + 0x30;
     }
@@ -5337,8 +5334,6 @@ void obj_init_fields_8c_load(struct Orbiter *obj, struct Vec3 *target, u16 shotK
 void child_states_obj_orbit_step(struct Orbiter *obj)
 {
     u8 zero = 0;
-    s32 sinVal;
-    s32 cosVal;
     s32 posX;
     s32 posZ;
     u32 angle;
@@ -5348,14 +5343,8 @@ void child_states_obj_orbit_step(struct Orbiter *obj)
     {
         sineTab = gSineTable;
         angle = obj->angle & 0xFF;
-        sinVal = sineTab[angle];
-        if (sinVal < 0)
-            sinVal += 0x3F;
-        posX = obj->center.x + (sinVal >> 6) * obj->radiusX;
-        cosVal = gCosineTable[angle];
-        if (cosVal < 0)
-            cosVal += 0x3F;
-        posZ = obj->center.z + (cosVal >> 6) * obj->radiusZ;
+        posX = obj->center.x + (sineTab[angle] / 0x40) * obj->radiusX;
+        posZ = obj->center.z + (gCosineTable[angle] / 0x40) * obj->radiusZ;
         obj_setup_slot(&obj->base, posX, 0, posZ, 0x16, zero);
     }
 }

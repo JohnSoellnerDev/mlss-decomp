@@ -1717,9 +1717,7 @@ void state_motion_step(struct MotionTask *task)
     struct Sprite *pic;
     s32 progress;
     s32 t;
-    s32 rounded;
     s32 frac;
-    s32 delta;
     s32 fromX;
     s32 fromY;
     s32 toX;
@@ -1747,33 +1745,13 @@ void state_motion_step(struct MotionTask *task)
         toX = obj->targetX;
         toY = obj->targetY;
         /* the part of the way done, 0x100 = all */
-        rounded = t;
-        if (rounded < 0)
-        {
-            rounded += 0x3F;
-        }
-        frac = rounded >> 6;
-        delta = frac * (toX - fromX);
-        if (delta < 0)
-        {
-            delta += 0xFF;
-        }
-        obj->posX = fromX + (delta >> 8);
-        delta = frac * (toY - fromY);
-        if (delta < 0)
-        {
-            delta += 0xFF;
-        }
-        obj->posY = fromY + (delta >> 8);
+        frac = t / 0x40;
+        obj->posX = fromX + (frac * (toX - fromX)) / 0x100;
+        obj->posY = fromY + (frac * (toY - fromY)) / 0x100;
         obj->posZ = parabola_height(t, obj->work.vars[2], obj->work.vars[3], obj->ground);
         startScale = obj->dhStep;
         pic = obj->sprite;
-        delta = frac * (0x100 - startScale);
-        if (delta < 0)
-        {
-            delta += 0xFF;
-        }
-        pic->scaleY = pic->scaleX = startScale + (delta >> 8);
+        pic->scaleY = pic->scaleX = startScale + (frac * (0x100 - startScale)) / 0x100;
     }
 }
 
@@ -1829,7 +1807,6 @@ s32 slot_marker_step(u32 slot)
     struct Actor *block;
     struct Actor *bro;
     s32 topZ;
-    s32 speed;
 
     block = gWorld->commandBlocks[slot];
     if (gWorld->affine.bits.movingBlock != 0)
@@ -1859,8 +1836,7 @@ s32 slot_marker_step(u32 slot)
         return 0;
     }
     bro->posZ = topZ;
-    speed = -bro->dh;
-    bro->dh = (s32)(speed + ((u32)speed >> 31)) >> 1;
+    bro->dh = (s32)(-bro->dh) / 2;
     if (block->work.icon.state == CMD_BLOCK_STATE_DISABLED)
     {
         return 0;
@@ -2145,62 +2121,26 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
     s32 x;
     s32 y;
     s32 z;
-    s32 v;
     s32 w;
 
     if (action > 16)
     {
-        v = fig->body.baseX;
-        if (v < 0)
-        {
-            v += 0xFF;
-        }
-        x = (v >> 8) + 0x20;
+        x = fig->body.baseX / 0x100 + 0x20;
         y = fig->body.baseY / 0x100;
         z = 4;
     }
     else if (fig->body.mode.bits.side == SIDE_OUT)
     {
-        v = fig->body.baseX;
-        if (v < 0)
-        {
-            v += 0xFF;
-        }
-        x = (v >> 8) + fig->setup->ofsX;
-        w = fig->body.baseY;
-        if (w < 0)
-        {
-            w += 0xFF;
-        }
-        y = (w >> 8) + fig->setup->ofsY;
-        v = fig->body.baseZ;
-        if (v < 0)
-        {
-            v += 0xFF;
-        }
-        z = (v >> 8) + 0x10;
+        x = fig->body.baseX / 0x100 + fig->setup->ofsX;
+        y = fig->body.baseY / 0x100 + fig->setup->ofsY;
+        z = fig->body.baseZ / 0x100 + 0x10;
     }
     else
     {
-        v = fig->body.baseX;
-        if (v < 0)
-        {
-            v += 0xFF;
-        }
-        x = (v >> 8) + fig->setup->ofsX;
-        w = fig->body.baseY;
-        if (w < 0)
-        {
-            w += 0xFF;
-        }
-        y = (w >> 8) + fig->setup->ofsY;
+        x = fig->body.baseX / 0x100 + fig->setup->ofsX;
+        y = fig->body.baseY / 0x100 + fig->setup->ofsY;
         w = signed_byte_e4(fig);
-        v = fig->body.baseZ;
-        if (v < 0)
-        {
-            v += 0xFF;
-        }
-        z = (v >> 8) + w;
+        z = fig->body.baseZ / 0x100 + w;
     }
     place_world_object(x, y, z, action, 0x7001);
 }

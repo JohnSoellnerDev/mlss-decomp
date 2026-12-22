@@ -121,8 +121,8 @@ void hero_b_step_frames_7954(struct Actor *body)
     heroA->posY = heroB->posY;
     heroA->posZ = heroB->posZ;
     rate = heroB->motionStart;
-    lead10 = end - (((rate << 2) + rate) << 1);
-    lead6 = end - (((rate << 1) + rate) << 1);
+    lead10 = end - rate * 10;
+    lead6 = end - rate * 6;
     end += rate << 3;
 
     if (heroB->progress < end)
@@ -517,7 +517,6 @@ void hero_b_place_at_target(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroB = &hero->body;
     struct ActorPart *data;
-    s32 t;
 
     if (heroB->sprite->flags.bits.animDone)
     {
@@ -530,10 +529,7 @@ void hero_b_place_at_target(struct Actor *body)
         {
             data = heroB->part;
             place_targets(heroB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
-            t = heroB->baseZ;
-            if (t < 0)
-                t += 0xFF;
-            heroB->arcHeight = (t >> 8) + 0x20;
+            heroB->arcHeight = heroB->baseZ / 0x100 + 0x20;
             set_motion_offsets(heroB, 0x700);
         }
         body->state = hero_b_step_slot_anim;
@@ -633,19 +629,10 @@ void hero_a_pick_partner(struct Actor *body)
     {
         {
             s32 tx = target->baseX;
-            if (tx < 0)
-                tx += 0xFF;
-            x = (tx >> 8) + target->ofsX;
+            x = tx / 0x100 + target->ofsX;
         }
-        t = target->baseY;
-        if (t < 0)
-            t += 0xFF;
-        y = (t >> 8) + target->ofsY;
-        z = target->baseZ;
-        if (z < 0)
-            z += 0xFF;
-        z >>= 8;
-        z += target->ofsZ;
+        y = target->baseY / 0x100 + target->ofsY;
+        z = target->baseZ / 0x100 + target->ofsZ;
         place_targets(hero_a, x, y, z, -1);
         /* the target's own height: its Z offset if it is its owner's main body, else its frame's */
         if (target == &target->part->body)
@@ -657,10 +644,7 @@ void hero_a_pick_partner(struct Actor *body)
             find_frame_entry(target, 0);
             height = target->boxMaxZ;
         }
-        t = target->baseZ;
-        if (t < 0)
-            t += 0xFF;
-        height += t >> 8;
+        height += target->baseZ / 0x100;
         t = DIV(0x6E4, (height * height) / 64 + 0x2A);
         height += t;
         hero_a->arcHeight = height;
@@ -773,7 +757,6 @@ void hero_a_place_at_target(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *hero_a = &hero->body;
     struct ActorPart *data;
-    s32 t;
 
     if (hero_a->sprite->flags.bits.animDone)
     {
@@ -787,10 +770,7 @@ void hero_a_place_at_target(struct Actor *body)
             /* home position, 8.8 -> pixels */
             data = hero_a->part;
             place_targets(hero_a, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
-            t = hero_a->baseZ;
-            if (t < 0)
-                t += 0xFF;
-            hero_a->arcHeight = (t >> 8) + 0x20;
+            hero_a->arcHeight = hero_a->baseZ / 0x100 + 0x20;
             set_motion_offsets(hero_a, 0x700);
         }
         body->state = hero_a_step_slot_anim;

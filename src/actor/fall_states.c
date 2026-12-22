@@ -249,11 +249,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     s32 scaledX = obj->u.dx * 253;
     s32 height;
 
-    if (scaledX < 0)
-    {
-        scaledX += 0xFF;
-    }
-    obj->u.dx = scaledX >> 8;
+    obj->u.dx = scaledX / 0x100;
     obj->dy = (obj->dy * 253) / 0x100;
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;

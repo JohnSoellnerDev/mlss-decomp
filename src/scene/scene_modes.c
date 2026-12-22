@@ -390,7 +390,6 @@ void object_start_sign(struct Room *obj)
  * (bit 1 and bits 2-3). */
 void obj_start_scene_mode2(struct Room *obj)
 {
-    u32 request;
     struct Sys *sys;
 
     serial_link_disable();
@@ -1255,15 +1254,9 @@ void entity_camera_offset(struct Room *obj, u32 index, s32 *screenX, s32 *screen
 {
     struct FieldObj *entity = obj->entries[index];
     s32 x = entity->posX;
-    s32 y;
 
-    if (x < 0)
-        x += 0xFF;
-    *screenX = (x >> 8) - obj->camX;
-    y = entity->posY - entity->posZ - entity->zOffset;
-    if (y < 0)
-        y += 0xFF;
-    *screenY = (y >> 8) - obj->camY;
+    *screenX = x / 0x100 - obj->camX;
+    *screenY = (entity->posY - entity->posZ - entity->zOffset) / 0x100 - obj->camY;
 }
 
 /* Clears bit 6 of obj->keyFlags (the scene object's keyFlags byte, at +0xF8). */

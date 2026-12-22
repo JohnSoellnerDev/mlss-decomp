@@ -122,7 +122,7 @@ void hero_b_step_end_d354(struct Actor *body)
     step_motion(body_b);
     rate = body_b->motionStart;
     promptStart = windowEnd + rate * -7;
-    windowStart = windowEnd - (((rate << 1) + rate) << 1);
+    windowStart = windowEnd - rate * 6;
     windowEnd += rate << 2;
 
     if (body_b->progress < windowEnd)
@@ -1045,7 +1045,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
     full_progress = PATH_END;
     step_motion(body_b);
     rate = hero_b->body.motionStart;
-    lead_step_10 = end - (((rate << 2) + rate) << 1);
+    lead_step_10 = end - rate * 10;
     lead_step_8 = end - (rate << 3);
 
     if (body_b->progress < end)
@@ -1201,7 +1201,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
     step_mid = PATH_END;
     step_motion(body_b);
     rate = hero_b->body.motionStart;
-    lead_step = step_end - (((rate << 2) + rate) << 1);
+    lead_step = step_end - rate * 10;
     window_lo = step_end - (rate << 3);
 
     if (body_b->progress < step_end)
@@ -1361,7 +1361,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
     step_motion(body_b);
     rate = heroB->body.motionStart;
     lead8 = end - (rate << 3);
-    lead6 = end - (((rate << 1) + rate) << 1);
+    lead6 = end - rate * 6;
 
     if (body_b->progress < end)
         body_b->flags.bits.absTarget = 0;

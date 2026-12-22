@@ -980,9 +980,7 @@ void obj_drift_left(struct Actor *obj)
 
     x = pixel - 0x200;
     obj->posX = x;
-    if (x < 0)
-        x += 0xFF;
-    pixel = x >> 8;
+    pixel = x / 0x100;
     if (pixel < -0x20)
     {
         obj->posX = 0x10000;

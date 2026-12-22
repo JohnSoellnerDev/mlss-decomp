@@ -191,8 +191,6 @@ void seek_hero(struct Actor *body)
     step_motion(body);
     for (i = 0; i < 2; i++)
     {
-        s32 dx;
-        s32 dy;
         s32 dx16;
         s32 dy8;
 
@@ -201,14 +199,8 @@ void seek_hero(struct Actor *body)
             continue;
         if (heroBody->baseZ < 0)
             continue;
-        dx = body->baseX - heroBody->baseX;
-        if (dx < 0)
-            dx += 0xF;
-        dx16 = dx >> 4;
-        dy = body->baseY - heroBody->baseY;
-        if (dy < 0)
-            dy += 7;
-        dy8 = dy >> 3;
+        dx16 = (body->baseX - heroBody->baseX) / 0x10;
+        dy8 = (body->baseY - heroBody->baseY) / 8;
         if ((dx16 * dx16 + dy8 * dy8) > 0x6400 || heroBody->baseZ != 0)
             continue;
         if (heroBody->state == NULL || heroBody->dh > 0)

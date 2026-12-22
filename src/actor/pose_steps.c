@@ -828,7 +828,6 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
     {
         s32 distX;
         s32 distY;
-        s32 dist;
         s32 frames;
         s32 curve;
         struct Actor *owner;
@@ -844,12 +843,7 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         obj->dh = obj->baseZ / 0x100;
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
-        dist = SQRT(distX * distX + distY * distY);
-        if (dist < 0)
-        {
-            dist += 0x1FF;
-        }
-        frames = dist >> 9;
+        frames = (SQRT(distX * distX + distY * distY)) / 0x200;
         curve = 0x1000 / ((frames / 2) * (frames / 2));
         if (curve == 1)
         {

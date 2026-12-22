@@ -375,7 +375,6 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
 {
     s32 dx;
     s32 dy;
-    s32 covered;
     s32 dist;
     s32 length;
     struct BattleMap *map;
@@ -385,12 +384,7 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
     dx = gWorld->scrollDX;
     dy = gWorld->scrollDY;
     gWorld->scrollProgress += gWorld->scrollSpeed;
-    covered = (s16)gWorld->scrollProgress;
-    if (covered < 0)
-    {
-        covered += 0xF;
-    }
-    dist = covered >> 4;
+    dist = ((s16)gWorld->scrollProgress) / 0x10;
     length = SQRT(dx * dx + dy * dy);
     if (dist < length)
     {

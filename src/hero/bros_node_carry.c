@@ -42,8 +42,6 @@ void hero_a_go_to_partner_random(struct Actor *body)
 {
     struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
-    s32 tx;
-    s32 ty;
     s32 x;
 
     if ((body->part->status & STATUS_HEAVY) != 0)
@@ -89,14 +87,8 @@ void hero_a_go_to_partner_random(struct Actor *body)
     set_slot_value(0x3F, -1);
     if (ACTOR_ACTIVE(heroA))
     {
-        tx = partner->baseX;
-        if (tx < 0)
-            tx += 0xFF;
-        x = (tx >> 8) + partner->ofsX - 0x20;
-        ty = partner->baseY;
-        if (ty < 0)
-            ty += 0xFF;
-        place_targets(heroA, x, (ty >> 8) + partner->ofsY, 0, -1);
+        x = partner->baseX / 0x100 + partner->ofsX - 0x20;
+        place_targets(heroA, x, partner->baseY / 0x100 + partner->ofsY, 0, -1);
         set_motion_start(heroA, 0x300);
     }
     if (ACTOR_ACTIVE(heroA))
@@ -544,8 +536,6 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
 {
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
-    s32 tx;
-    s32 ty;
     s32 x;
 
     if ((body->part->status & STATUS_HEAVY) != 0)
@@ -591,14 +581,8 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
     set_slot_value(0x3F, -1);
     if (ACTOR_ACTIVE(heroB))
     {
-        tx = partner->baseX;
-        if (tx < 0)
-            tx += 0xFF;
-        x = (tx >> 8) + partner->ofsX - 0x20;
-        ty = partner->baseY;
-        if (ty < 0)
-            ty += 0xFF;
-        place_targets(heroB, x, (ty >> 8) + partner->ofsY, 0, -1);
+        x = partner->baseX / 0x100 + partner->ofsX - 0x20;
+        place_targets(heroB, x, partner->baseY / 0x100 + partner->ofsY, 0, -1);
         set_motion_start(heroB, 0x300);
     }
     if (ACTOR_ACTIVE(heroB))

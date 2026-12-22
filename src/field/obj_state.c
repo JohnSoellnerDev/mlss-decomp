@@ -39,7 +39,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
             {
                 /* 3 frames a group */
                 s32 group = index / 4;
-                groupStart = (group << 1) + group;
+                groupStart = group * 3;
                 index -= group << 2;
                 index <<= 1;
             }
@@ -47,7 +47,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
             {
                 /* 5 frames a group */
                 s32 group = index / 8;
-                groupStart = (group << 2) + group;
+                groupStart = group * 5;
                 index -= group << 3;
             }
         }

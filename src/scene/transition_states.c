@@ -1781,7 +1781,7 @@ struct SlideSprite *obj_init_timer(struct SlideSprite *title)
     title->accel = frames;
     title->x = 0;
     title->y = 0x3C00;
-    timer = SQRT(((frames << 4) - frames) << 12);
+    timer = SQRT(frames * 0xF000);
     title->speed = timer;
     title->unk18 = 0;
     title->sprite = NULL;

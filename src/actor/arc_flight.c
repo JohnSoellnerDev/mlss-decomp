@@ -102,15 +102,6 @@ void obj_spawn_part_start(struct Actor *obj)
     set_slot_value(0x128, -1);
 }
 
-static inline s32 base_to_px(s32 v)
-{
-    if (v < 0)
-    {
-        v += 0xFF;
-    }
-    return v >> 8;
-}
-
 /* Flies the part along a parabolic arc (arc.frames frames, arc.dx/arc.dy the total X/Y travel,
    arc.curve the curve, targetH the apex height). On landing it plays sound 0x7C and either
    disappears once it is past the left edge or starts a small 8-pixel hop to the left. */
@@ -130,14 +121,14 @@ void part_arc_move(struct Actor *obj)
     {
         obj->posZ = 0;
         set_slot_value(0x7C, -1);
-        if (base_to_px(obj->posX) < -0x20)
+        if (obj->posX / 0x100 < -0x20)
         {
             obj_release(obj);
         }
         else
         {
-            obj->u.dx = base_to_px(obj->baseX);
-            obj->dy = base_to_px(obj->baseY);
+            obj->u.dx = obj->baseX / 0x100;
+            obj->dy = obj->baseY / 0x100;
             obj->dh = 0;
             obj->targetZ = 2;
             /* square root routine: length of the 0x800 hop, over a speed of 0x299 per frame */
@@ -163,7 +154,7 @@ s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 id = 0xD0C;
     partner_link_update(obj, other, 0xFF);
-    effect_spawn_at(id, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
+    effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release(obj);
     return 0;
 }
@@ -374,9 +365,9 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->targetZ = obj->work.vars[0];
             obj->targetX = obj->owner->part->homeX;
             obj->targetY = obj->owner->part->homeY;
-            obj->u.dx = base_to_px(obj->baseX);
-            obj->dy = base_to_px(obj->baseY);
-            obj->dh = base_to_px(obj->baseZ);
+            obj->u.dx = obj->baseX / 0x100;
+            obj->dy = obj->baseY / 0x100;
+            obj->dh = obj->baseZ / 0x100;
             toTargetX = obj->targetX - (obj->u.dx << 8);
             toTargetY = obj->targetY - (obj->dy << 8);
             dist = SQRT(toTargetX * toTargetX + toTargetY * toTargetY);
@@ -417,15 +408,15 @@ static inline struct Actor *spawn_land_child(struct Actor *obj, struct ActorPart
                                              s32 sp8)
 {
     struct ActorPart *part = obj->part;
-    return obj_spawn(part, kind, base_to_px(ownerData->homeX), base_to_px(ownerData->homeY),
-                     base_to_px(ownerData->homeZ), ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, sp8);
+    return obj_spawn(part, kind, ownerData->homeX / 0x100, ownerData->homeY / 0x100, ownerData->homeZ / 0x100,
+                     obj->sprite->oam.bits.flipX, sp8);
 }
 
 static inline void land_effect(struct Actor *obj, struct Actor *child, u32 id)
 {
-    s32 x = base_to_px(child->baseX);
-    s32 y = base_to_px(child->baseY);
-    s32 h = base_to_px(child->baseZ);
+    s32 x = child->baseX / 0x100;
+    s32 y = child->baseY / 0x100;
+    s32 h = child->baseZ / 0x100;
     effect_spawn_at(id, x, y, h, obj);
 }
 
@@ -808,12 +799,12 @@ void obj_child_arc_land(struct Actor *obj)
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = drop + peakH;
     obj->timer++;
-    if (base_to_px(obj->posZ) <= 8)
+    if (obj->posZ / 0x100 <= 8)
     {
         obj->posZ = 8;
         obj->posY = obj->owner->part->homeY + 2;
         effect = 0x10A5;
-        effect_spawn_at(effect, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
+        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 1, 0, 0);
         obj->flags.bits.noShadow = 1;
         switch (obj->targetZ)
@@ -934,7 +925,7 @@ s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         u32 effect = 0x10C6;
 
-        effect_spawn_at(effect, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
+        effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     }
     return 0;
 }
@@ -992,7 +983,7 @@ s32 obj_owner_check_place(struct Actor *obj, struct Actor *other, s32 kind)
     else
     {
         u32 id = 0x10AD;
-        effect_spawn_at(id, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
+        effect_spawn_at(id, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = obj_remove_callback;
         result = 0;
     }
@@ -1005,11 +996,7 @@ void obj_drift_by_target_x(struct Actor *obj)
 {
     s32 x = obj->posX - obj->targetX;
     obj->posX = x;
-    if (x < 0)
-    {
-        x += 0xFF;
-    }
-    if ((x >> 8) < -0x20)
+    if (x / 0x100 < -0x20)
     {
         obj_release(obj);
     }
@@ -1087,7 +1074,7 @@ void obj_place_sprite_and_remove(struct Actor *obj)
 {
     u32 effect = 0x10BE;
 
-    effect_spawn_at(effect, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
+    effect_spawn_at(effect, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release(obj);
 }
 

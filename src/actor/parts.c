@@ -79,7 +79,6 @@ void obj_spawn_part_sprite(struct Actor *obj)
 
 void obj_slide_step_then_cull(struct Actor *obj)
 {
-    s32 xPixels;
     s32 offsetX;
 
     /* Slides the object one step left, puts its Y on the line from its start to its target, and releases
@@ -98,10 +97,7 @@ void obj_slide_step_then_cull(struct Actor *obj)
         obj->posX += -0x133;
     offsetX = obj->baseX - obj->work.vars[1];
     obj->posY = obj->work.vars[2] + offsetX * obj->targetY / obj->targetX;
-    xPixels = obj->posX;
-    if (xPixels < 0)
-        xPixels += 0xFF;
-    if ((xPixels >> 8) < -0x20)
+    if (obj->posX / 0x100 < -0x20)
         obj_release(obj);
 }
 
@@ -967,10 +963,7 @@ void obj_move_place_cull(struct Actor *obj)
 
     obj->sprite->rotation += 0x200;
     obj->posX -= 0xE6;
-    dxPx = obj->posX - obj->targetX;
-    if (dxPx < 0)
-        dxPx += 0xFF;
-    dxPx >>= 8;
+    dxPx = (obj->posX - obj->targetX) / 0x100;
     drop = (dxPx * dxPx) * 17;
     height = obj->targetZ - drop;
     obj->posZ = height;

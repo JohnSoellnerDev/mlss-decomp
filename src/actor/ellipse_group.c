@@ -583,7 +583,6 @@ void move_base_toward_target(struct Actor *body)
     s32 scale;
     s32 trig;
     s32 offsetX;
-    s32 stretchedX;
     struct Sprite *sprite;
 
     body->targetY = (body->targetY * 0xF8 + body->dy * 0x80) / 0x100;
@@ -615,12 +614,7 @@ void move_base_toward_target(struct Actor *body)
     body->targetX += body->targetY;
     trig = gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
     offsetX = (body->targetZ * trig) / 0x100;
-    stretchedX = ((offsetX << 2) + offsetX) << 7;
-    if (stretchedX < 0)
-    {
-        stretchedX += 0xFF;
-    }
-    body->posX = 0x2F00 - (stretchedX >> 8);
+    body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
     trig = gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
     body->posY = 0x6C00 - ((body->targetZ * trig) / 0x100);
 
@@ -668,7 +662,6 @@ void swing_then_draw(struct Actor *body)
     s32 scale;
     s32 trig;
     s32 offsetX;
-    s32 stretchedX;
     struct Sprite *sprite;
 
     /* timer is the outward speed in this phase */
@@ -688,12 +681,7 @@ void swing_then_draw(struct Actor *body)
         body->targetX += body->targetY;
         trig = gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
         offsetX = (body->targetZ * trig) / 0x100;
-        stretchedX = ((offsetX << 2) + offsetX) << 7;
-        if (stretchedX < 0)
-        {
-            stretchedX += 0xFF;
-        }
-        body->posX = 0x2F00 - (stretchedX >> 8);
+        body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
         trig = gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
         body->posY = 0x6C00 - ((body->targetZ * trig) / 0x100);
     }
@@ -745,10 +733,8 @@ void place_members_on_orbit(struct Actor *body)
     struct SpriteNode *node;
     s32 *radius;
     const s16 *cosTab;
-    s32 a;
     s32 trig;
     s32 offsetX;
-    s32 stretchedX;
 
     leader = body->part->body.child;
     n = 0;
@@ -782,19 +768,9 @@ void place_members_on_orbit(struct Actor *body)
     /* the leader's angle plus half a turn */
     radius = &leader->targetZ;
     cosTab = gCosineTable;
-    a = leader->targetX;
-    if (a < 0)
-    {
-        a += 0xFF;
-    }
-    trig = cosTab[((a >> 8) + 0x80) & 0xFF] / 0x40;
+    trig = cosTab[(leader->targetX / 0x100 + 0x80) & 0xFF] / 0x40;
     offsetX = (*radius * trig) / 0x100;
-    stretchedX = ((offsetX << 2) + offsetX) << 7;
-    if (stretchedX < 0)
-    {
-        stretchedX += 0xFF;
-    }
-    body->posX = 0x2F00 - (stretchedX >> 8);
+    body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
     trig = gSineTable[((leader->targetX / 0x100) + 0x80) & 0xFF] / 0x40;
     body->posY = 0x6C00 - ((*radius * trig) / 0x100);
     body->posZ = leader->posZ;

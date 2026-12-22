@@ -372,17 +372,11 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
         case 4:
         {
             s32 item = *args;
-            s32 rounded;
             u32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
             flagByte = *(gParty->flagBits + ((item & 0x7F) >> 3));
-            rounded = item;
-            if (item < 0)
-            {
-                rounded = item + 7;
-            }
-            value = ((s32)flagByte >> (item - ((rounded >> 3) << 3))) & 1;
+            value = ((s32)flagByte >> (item - (item / 8 << 3))) & 1;
             break;
         }
         }
@@ -567,9 +561,7 @@ u32 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     if (neg_y)
         from_y = -from_y;
     t = atan2_angle(from_x, from_y) + 0x50;
-    if (t < 0)
-        t += 0x1F;
-    return (t >> 5) & 7;
+    return t / 0x20 & 7;
 }
 
 /* Turns a script command's direction and distance (args[0], args[1]) into an X/Y/Z offset:

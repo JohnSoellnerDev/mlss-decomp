@@ -26,15 +26,6 @@ extern u8 gWaveSeqRow;
 extern u8 gWaveSeqStep;
 extern const u8 gStepSequenceTable[];
 
-static inline s32 arc_px(s32 v)
-{
-    if (v < 0)
-    {
-        v += 0xFF;
-    }
-    return v >> 8;
-}
-
 /*
  * On the pose's event flag (8): play action 6 and effect 0x2041, spawn object 0x40E3 16 pixels left
  * of the base (with this object's bytes 0x74-0x75 and facing), and throw it in a 44-frame arc that
@@ -61,9 +52,9 @@ void obj_spawn_child_arc(struct Actor *obj)
         child->targetX = obj->work.place.x;
         child->targetY = obj->work.place.y;
         child->targetZ = 0;
-        child->u.dx = arc_px(child->posX);
-        child->dy = arc_px(child->posY);
-        child->dh = arc_px(child->posZ);
+        child->u.dx = child->posX / 0x100;
+        child->dy = child->posY / 0x100;
+        child->dh = child->posZ / 0x100;
         distX = child->targetX - (child->u.dx << 8);
         distY = child->targetY - (child->dy << 8);
         SQRT(distX * distX + distY * distY); /* result unused */
@@ -146,7 +137,7 @@ void obj_countdown_place_and_setup(struct Actor *obj)
     s32 defense;
     s32 defScale;
     s32 damage;
-    s32 defense3;
+
     s32 heal;
     s32 newHp;
     s32 popupZ;
@@ -175,20 +166,19 @@ void obj_countdown_place_and_setup(struct Actor *obj)
             ownerPart = owner->part;
             defense = ownerPart->def;
             defScale = ownerPart->defScale;
-            damage = power * 102;
-            damage = arc_px(damage * powScale);
-            defense3 = (defense << 1) + defense;
-            damage = damage - arc_px(defScale * (defense3 + (defense3 << 4)));
-            damage = arc_px(damage);
+            damage = power * 0x66;
+            damage = damage * powScale / 0x100;
+            damage -= defScale * 0x33 * defense / 0x100;
+            damage /= 0x100;
             if (damage <= 0)
             {
                 damage = 1;
             }
-            heal = (((damage << 4) - damage) << 2) / 100; /* 60% */
+            heal = (damage * 60) / 100; /* 60% */
             newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
             popupZ = signed_byte_e4(obj->part);
             gained = newHp - obj->part->hp;
-            popup_digit_spawn(gained, arc_px(obj->baseX), arc_px(obj->baseY), popupZ, 1);
+            popup_digit_spawn(gained, obj->baseX / 0x100, obj->baseY / 0x100, popupZ, 1);
             obj->part->hp = newHp;
             obj->state = obj_pose_action_5;
         }
@@ -284,9 +274,9 @@ void obj_spawn_child_seq(struct Actor *obj)
                 child->targetY = src->homeY;
                 child->targetZ = src->homeZ;
             }
-            child->u.dx = arc_px(child->posX);
-            child->dy = arc_px(child->posY);
-            child->dh = arc_px(child->posZ);
+            child->u.dx = child->posX / 0x100;
+            child->dy = child->posY / 0x100;
+            child->dh = child->posZ / 0x100;
             dx = child->targetX - (child->u.dx << 8);
             dy = child->targetY - (child->dy << 8);
             steps = SQRT(dx * dx + dy * dy) / 0x180;

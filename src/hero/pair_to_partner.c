@@ -212,7 +212,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
         lead4 = step_end - (rate << 2);
         window_lo = step_end - (rate << 1);
         window_lo2 = window_lo;
-        step_end += ((rate << 1) + rate) << 1;
+        step_end += rate * 6;
 
         if (body_b->progress < step_end)
             body_b->flags.bits.absTarget = 0;

@@ -92,7 +92,6 @@ void prepare_slide_timing(struct Actor *obj)
 {
     s32 distX;
     s32 distY;
-    s32 dist;
     s32 steps;
     s32 halfSteps;
     s32 arcFactor;
@@ -106,12 +105,7 @@ void prepare_slide_timing(struct Actor *obj)
     obj->dh = obj->baseZ / 0x100;
     distX = obj->targetX - (obj->u.dx << 8);
     distY = obj->targetY - (obj->dy << 8);
-    dist = SQRT(distX * distX + distY * distY);
-    if (dist < 0)
-    {
-        dist += 0x3FF;
-    }
-    steps = dist >> 10; /* 4 px (0x400 in 1/256 px) per step */
+    steps = (SQRT(distX * distX + distY * distY)) / 0x400; /* 4 px (0x400 in 1/256 px) per step */
     halfSteps = steps / 2;
     arcFactor = 0x3000 / (halfSteps * halfSteps);
     if (arcFactor == 1)
@@ -868,34 +862,13 @@ void orbit_step_action1(struct Actor *obj)
     s32 *angle = &obj->work.vars[2];
     s32 *centerY;
     s32 step;
-    s32 value;
     s32 nextAngle;
-    step = *angle;
-    if (step < 0)
-    {
-        step += 0xFF;
-    }
-    step >>= 8;
-    value = table[step & 0xFF];
-    if (value < 0)
-    {
-        value += 0x3F;
-    }
-    obj->posX = *centerX + (value >> 6) * radius;
+    step = *angle / 0x100;
+    obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radius;
     centerY = &obj->targetY;
     table = gSineTable;
-    step = *angle;
-    if (step < 0)
-    {
-        step += 0xFF;
-    }
-    step >>= 8;
-    value = table[step & 0xFF];
-    if (value < 0)
-    {
-        value += 0x3F;
-    }
-    obj->posY = *centerY - (value >> 6) * (radius / 3);
+    step = *angle / 0x100;
+    obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3);
     if (part->body.work.vars[1] != 0)
     {
         nextAngle = *angle + 0x100;
@@ -927,34 +900,13 @@ void orbit_step_action2(struct Actor *obj)
     s32 *angle = &obj->work.vars[2];
     s32 *centerY;
     s32 step;
-    s32 value;
     s32 nextAngle;
-    step = *angle;
-    if (step < 0)
-    {
-        step += 0xFF;
-    }
-    step >>= 8;
-    value = table[step & 0xFF];
-    if (value < 0)
-    {
-        value += 0x3F;
-    }
-    obj->posX = *centerX + (value >> 6) * radius;
+    step = *angle / 0x100;
+    obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radius;
     centerY = &obj->targetY;
     table = gSineTable;
-    step = *angle;
-    if (step < 0)
-    {
-        step += 0xFF;
-    }
-    step >>= 8;
-    value = table[step & 0xFF];
-    if (value < 0)
-    {
-        value += 0x3F;
-    }
-    obj->posY = *centerY - (value >> 6) * (radius / 3);
+    step = *angle / 0x100;
+    obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3);
     if (part->body.work.vars[1] != 0)
     {
         nextAngle = *angle + 0x100;
@@ -984,38 +936,17 @@ void orbit_step_finish(struct Actor *obj)
     s32 *angle = &obj->work.vars[2];
     s32 *centerY;
     s32 step;
-    s32 value;
     s32 radiusX;
     s32 radiusY;
     s32 nextAngle;
     radiusX = 0x90;
     radiusY = 0x30;
-    step = *angle;
-    if (step < 0)
-    {
-        step += 0xFF;
-    }
-    step >>= 8;
-    value = table[step & 0xFF];
-    if (value < 0)
-    {
-        value += 0x3F;
-    }
-    obj->posX = *centerX + (value >> 6) * radiusX;
+    step = *angle / 0x100;
+    obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radiusX;
     centerY = &obj->targetY;
     table = gSineTable;
-    step = *angle;
-    if (step < 0)
-    {
-        step += 0xFF;
-    }
-    step >>= 8;
-    value = table[step & 0xFF];
-    if (value < 0)
-    {
-        value += 0x3F;
-    }
-    obj->posY = *centerY - (value >> 6) * radiusY;
+    step = *angle / 0x100;
+    obj->posY = *centerY - (table[step & 0xFF] / 0x40) * radiusY;
     if (obj->part->body.work.vars[1] != 0)
     {
         nextAngle = *angle + 0x100;

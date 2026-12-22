@@ -51,12 +51,8 @@ void start_part_place_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         struct ActorPart *part = obj->owner->part;
-        s32 fixed;
 
-        fixed = part->homeX;
-        if (fixed < 0)
-            fixed += 0xFF;
-        place_targets(obj, (fixed >> 8) + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
+        place_targets(obj, part->homeX / 0x100 + 0x22, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
@@ -125,18 +121,9 @@ void wait_child_then_place(struct Actor *obj)
         if (kind == 0x3C)
             effectId -= 9;
         /* child base in pixels (8.8 fixed point, rounded toward zero) */
-        x = child->baseX;
-        if (x < 0)
-            x += 0xFF;
-        x >>= 8;
-        y = child->baseY;
-        if (y < 0)
-            y += 0xFF;
-        y >>= 8;
-        z = child->baseZ;
-        if (z < 0)
-            z += 0xFF;
-        z >>= 8;
+        x = child->baseX / 0x100;
+        y = child->baseY / 0x100;
+        z = child->baseZ / 0x100;
         effect_spawn_at(effectId, x, y, z, child);
         obj_release(child);
         sound_stop_song(0x10F);
@@ -187,12 +174,9 @@ void start_part_place_c(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         struct ActorPart *ownerPart = obj->owner->part;
-        s32 t;
 
-        t = ownerPart->homeX;
-        if (t < 0)
-            t += 0xFF;
-        place_targets(obj, (t >> 8) + 0x22, ownerPart->homeY / 0x100, ownerPart->homeZ / 0x100, 0x100);
+        place_targets(obj, ownerPart->homeX / 0x100 + 0x22, ownerPart->homeY / 0x100,
+                      ownerPart->homeZ / 0x100, 0x100);
         set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;

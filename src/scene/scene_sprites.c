@@ -88,7 +88,6 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
 {
     struct HitEntry *e;
     s32 i;
-    s32 t;
     u16 px;
     u16 py;
     s16 tag;
@@ -100,18 +99,9 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
     if (obj->hitCount != 0)
     {
         e = obj->hits;
-        t = entry->posX;
-        if (t < 0)
-            t += 0xFF;
-        px = t >> 8;
-        t = entry->posY;
-        if (t < 0)
-            t += 0xFF;
-        py = t >> 8;
-        t = entry->posZ;
-        if (t < 0)
-            t += 0x7FF;
-        tag = t >> 11;
+        px = entry->posX / 0x100;
+        py = entry->posY / 0x100;
+        tag = entry->posZ / 0x800;
         for (i = 0; i < obj->hitCount; e++, i++)
         {
             if (e->hit)

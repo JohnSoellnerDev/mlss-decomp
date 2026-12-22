@@ -254,7 +254,6 @@ void cam_follow_target(struct CamObj *cam, struct Vec2 *target)
     u16 phase;
     s32 step;
     s32 nextPhase;
-    s32 cosine;
 
     if (x > SCREEN_WIDTH << 8)
     {
@@ -281,12 +280,7 @@ void cam_follow_target(struct CamObj *cam, struct Vec2 *target)
         {
             cam->wobblePhase = 0;
         }
-        cosine = gCosineTable[*(u8 *)&cam->wobblePhase];
-        if (cosine < 0)
-        {
-            cosine += 0x3F;
-        }
-        step = (cosine >> 6) * 3;
+        step = (gCosineTable[*(u8 *)&cam->wobblePhase] / 0x40) * 3;
         cam->unk51C = step;
         cam->wobbleY = step;
         cam->offset.x += cam->wobbleX;
@@ -382,7 +376,6 @@ s32 cam_target_within_range(struct CamObj *cam, struct Vec2 *target, struct Vec2
     s32 dx;
     s32 dy;
     s32 radius;
-    s32 reach;
     s32 dist;
     s32 *factor;
 
@@ -393,12 +386,7 @@ s32 cam_target_within_range(struct CamObj *cam, struct Vec2 *target, struct Vec2
     dist = SQRT(dx * dx + dy * dy);
     factor = &cam->radius;
     radius = cam->scale / 0x100 * *factor;
-    reach = (radius << 1) + radius;
-    if (reach < 0)
-    {
-        reach += 3;
-    }
-    radius = reach >> 2;
+    radius = (radius * 3) / 4;
     if (dist < radius)
     {
         return 1;
@@ -2391,7 +2379,6 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, str
         s32 dy;
         s32 dist;
         s32 baseY;
-        s32 wobble;
         s32 heightOffset;
 
         heightOffset = 0x2000;
@@ -2420,10 +2407,7 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileRing *ground, u16 gravity, str
             obj->pos.x += obj->speedX;
             baseY = obj->pos.y + obj->speedY;
             obj->pos.y = baseY;
-            wobble = gSineTable[obj->u.chaser.phase & 0xFF];
-            if (wobble < 0)
-                wobble += 0x3F;
-            obj->pos.y = baseY + ((wobble >> 6) << 1);
+            obj->pos.y = baseY + (gSineTable[obj->u.chaser.phase & 0xFF] / 0x40 << 1);
             obj->u.chaser.phase = obj->u.chaser.phase + 2;
         }
         else
@@ -3083,7 +3067,7 @@ struct EndBanner *obj_create_group_e714(struct EndBanner *group)
         group->parts[index]->y = 0x3C;
         obj_load_record(group->parts[index], index + 0xA, -1, NULL, zero);
         group->shown[index] = zero;
-        group->delay[index] = (index << 2) + index; /* index * 5 */
+        group->delay[index] = index * 5; /* index * 5 */
         group->phase[index] = zero;
         index = next;
     } while (index <= 8);

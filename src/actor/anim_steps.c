@@ -1341,22 +1341,10 @@ void obj_drop_until_ground(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->ground)
     {
-        struct Sprite *pose;
-        s32 attr;
-        s32 mirror;
-        s32 rest;
-
         obj->posZ = obj->ground;
         sprite_set_action(obj, 2, 0, 0);
         /* toggle POSE_MIRROR */
-        pose = obj->sprite;
-        attr = pose->oam.bytes[1];
-        mirror = ((u32)attr << 25) >> 31;
-        mirror = mirror ^ 1;
-        mirror <<= 6;
-        rest = ~POSE_MIRROR & attr;
-        rest |= mirror;
-        pose->oam.bytes[1] = rest;
+        obj->sprite->oam.flip.x ^= 1;
         set_slot_value(0x11A, -1);
         obj->timer = 32;
         obj->state = obj_wait_then_move_to_edge;
@@ -1532,20 +1520,8 @@ void obj_wait_index_pose_toggle(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct Sprite *pose;
-        s32 flags;
-        s32 mirrorBit;
-        s32 newFlags;
-
         sound_stop_song(0x11A);
-        pose = obj->sprite;
-        flags = pose->oam.bytes[1];
-        mirrorBit = ((u32)flags << 25) >> 31;
-        mirrorBit = mirrorBit ^ 1;
-        mirrorBit <<= 6;
-        newFlags = ~POSE_MIRROR & flags;
-        newFlags |= mirrorBit;
-        pose->oam.bytes[1] = newFlags;
+        obj->sprite->oam.flip.x ^= 1;
         on_arrive(obj);
     }
 }
@@ -1606,22 +1582,11 @@ void obj_random_move_start(struct Actor *obj)
     s32 screenY;
     s32 screenH;
     s32 dist;
-    struct Sprite *pose;
-    s32 poseFlags;
-    s32 mirror;
-    s32 cleared;
 
     set_world_flag0(0);
     sprite_set_action(obj, 2, 0, 0);
     /* toggle the sprite's mirror bit (byte11 bit 6) */
-    pose = obj->sprite;
-    poseFlags = pose->oam.bytes[1];
-    mirror = ((u32)poseFlags << 25) >> 31;
-    mirror = mirror ^ 1;
-    mirror <<= 6;
-    cleared = -0x41 & poseFlags;
-    cleared |= mirror;
-    pose->oam.bytes[1] = cleared;
+    obj->sprite->oam.flip.x ^= 1;
     set_slot_value(0x82, -1);
     if ((rand_below(1, mt19937_next())) != 0)
     {

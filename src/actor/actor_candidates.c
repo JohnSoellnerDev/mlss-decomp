@@ -39,17 +39,11 @@ void obj_step_velocity(struct Actor *obj)
 {
     struct ActorPart *rec = obj->part;
     s32 distX = rec->homeX - obj->baseX;
-    s32 distH;
     s32 pullX;
     s32 pullH;
 
-    if (distX < 0)
-        distX += 0x1F;
-    pullX = distX >> 5;
-    distH = rec->homeZ - obj->baseZ;
-    if (distH < 0)
-        distH += 0x1F;
-    pullH = distH >> 5;
+    pullX = distX / 0x20;
+    pullH = (rec->homeZ - obj->baseZ) / 0x20;
     obj->u.dx += pullX;
     obj->dh += pullH;
     obj->u.dx = (obj->u.dx * 0xF2) / 0x100;
@@ -446,7 +440,7 @@ void effect_follow(struct Actor *obj)
     row = (const u8 *)gOffsetRows + (obj->motionStart << 1);
     offset = (const s16 *)(row + (pose->frame * 6 + 12));
     anchorX = obj->targetX;
-    if ((pose->oam.bytes[1] & POSE_FLIPPED) != 0)
+    if (pose->oam.bits.flipX)
         x = anchorX - (offset[0] << 8);
     else
         x = anchorX + (offset[0] << 8);
@@ -1129,9 +1123,7 @@ s32 height_from_frame_scale(struct Actor *obj)
     if (obj->sprite != NULL)
     {
         s32 scaled = height * obj->sprite->scaleY * obj->sprite->stretchY;
-        if (scaled < 0)
-            scaled += 0xFF;
-        height = scaled >> 8;
+        height = scaled / 0x100;
     }
     else
     {
@@ -1229,45 +1221,31 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
         s32 c;
         s32 d;
 
-        if (scaled < 0)
-            scaled += 0x3FFF;
-        a = (scaled >> 14) - offset;
+        a = scaled / 0x4000 - offset;
         b = span - offset;
         {
             s32 sq = offset * offset;
 
-            if (sq < 0)
-                sq += 0xFF;
-            c = baseHeight - (sq >> 8);
+            c = baseHeight - sq / 0x100;
         }
         {
             s32 e = b * b;
 
-            if (e < 0)
-                e += 0xFF;
-            d = c - (e >> 8);
+            d = c - e / 0x100;
         }
         {
             s32 e = a * a;
 
-            if (e < 0)
-                e += 0xFF;
-            return d + (e >> 8);
+            return d + e / 0x100;
         }
     }
     else
     {
         s32 scaled = span * fraction;
         s32 a;
-        s32 e;
 
-        if (scaled < 0)
-            scaled += 0x3FFF;
-        a = (scaled >> 14) - offset;
-        e = a * a;
-        if (e < 0)
-            e += 0xFF;
-        return baseHeight - (e >> 8);
+        a = scaled / 0x4000 - offset;
+        return baseHeight - (a * a) / 0x100;
     }
 }
 
@@ -1308,9 +1286,7 @@ u32 clamp_reflect_offsets(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
     {
         s32 r = v;
 
-        if (r < 0)
-            r += 0xFF;
-        return r >> 8;
+        return r / 0x100;
     }
 }
 
@@ -1782,9 +1758,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
     s32 step = obj->motionStart * obj->motionSpeed;
     s32 next;
 
-    if (step < 0)
-        step += 0xFF;
-    next = current + (step >> 8);
+    next = current + step / 0x100;
     obj->timer = obj->progress;
     obj->progress = next;
     if (next <= 0x3FFF)
@@ -2387,53 +2361,8 @@ s32 contact_step_79e4(struct Actor *body, struct Actor *other, s32 kind)
 
     if (contact == 0)
     {
-        struct ActorPart *attacker = other->part;
-        s32 damageScale = attacker->damageScale;
-        s32 pow = attacker->pow;
-        u16 powScale = attacker->powScale;
-        struct ActorPart *defender = body->part;
-        s32 defense = defender->def;
-        u16 defScale = defender->defScale;
-        s32 product;
-        s32 damage;
-        s32 defense51;
+        s32 damage = counter_damage(other, body, other->part->damageScale);
 
-        damage = pow * 0x66;
-        damage = (damage * powScale) / 0x100;
-        defense51 = defense * 3;
-        defense51 += defense51 << 4;
-        product = defScale * defense51;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage -= product >> 8;
-        damage /= 2;
-        if (damageScale > 0x100)
-        {
-            s32 scaled = damageScale * damage;
-
-            damage = scaled;
-            if (damage < 0)
-            {
-                scaled = damage + 0xFFFF;
-            }
-            damage = scaled >> 16;
-        }
-        else
-        {
-            s32 scaled = damage;
-
-            if (damage < 0)
-            {
-                scaled += 0xFF;
-            }
-            damage = scaled >> 8;
-        }
-        if (damage <= 1)
-        {
-            damage = 1;
-        }
         apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         hit_react(body);
         body->timer = 8;
@@ -2451,53 +2380,8 @@ s32 contact_step_75bc(struct Actor *obj, struct Actor *other, s32 kind)
 
     if (contact == 0)
     {
-        struct ActorPart *attacker = other->part;
-        s32 damageScale = attacker->damageScale;
-        s32 power = attacker->pow;
-        u16 powerScale = attacker->powScale;
-        struct ActorPart *target = obj->part;
-        s32 defense = target->def;
-        u16 defenseScale = target->defScale;
-        s32 product;
-        s32 damage;
-        s32 defense51;
+        s32 damage = counter_damage(other, obj, other->part->damageScale);
 
-        damage = power * 0x66; /* 0x66 / 256 = 0.4 */
-        damage = (damage * powerScale) / 0x100;
-        defense51 = defense * 3;
-        defense51 += defense51 << 4; /* 51 / 256 = 0.2 */
-        product = defenseScale * defense51;
-        if (product < 0)
-        {
-            product += 0xFF;
-        }
-        damage -= product >> 8;
-        damage /= 2;
-        if (damageScale > 0x100)
-        {
-            s32 scaled = damageScale * damage;
-
-            damage = scaled;
-            if (damage < 0)
-            {
-                scaled = damage + 0xFFFF;
-            }
-            damage = scaled >> 16;
-        }
-        else
-        {
-            s32 scaled = damage;
-
-            if (damage < 0)
-            {
-                scaled += 0xFF;
-            }
-            damage = scaled >> 8;
-        }
-        if (damage <= 1)
-        {
-            damage = 1;
-        }
         apply_partner_effect(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
         hit_react(obj);
         obj->timer = 8;
@@ -2775,14 +2659,8 @@ void height_step_finish(struct Actor *obj)
        from dy and baseH); when index is 0 it hands the record's partner to
        on_arrive and releases this object. */
     u16 *heightVel = &obj->dh;
-    s32 delta;
 
-    delta = obj->dy - obj->baseZ;
-    if (delta < 0)
-    {
-        delta += 7;
-    }
-    *heightVel += delta >> 3;
+    *heightVel += (obj->dy - obj->baseZ) / 8;
     obj->posZ += (s16)*heightVel;
     if (obj->motionLeft == 0)
     {
@@ -3086,11 +2964,7 @@ void slide_left_cull(struct Actor *obj)
     obj->u.dx -= 8;
     pos = obj->baseX + obj->u.dx;
     obj->posX = pos;
-    if (pos < 0)
-    {
-        pos += 0xFF;
-    }
-    screen[0] = pos >> 8;
+    screen[0] = pos / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);

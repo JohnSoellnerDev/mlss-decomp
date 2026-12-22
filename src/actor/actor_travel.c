@@ -637,7 +637,7 @@ void wait_then_spawn_walker(struct Actor *obj)
     if ((s16)before <= 0)
     {
         walker = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                           (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, 1);
+                           (obj->posZ / 0x100) + 0x18, obj->sprite->oam.flip.x, 1);
         obj->child = walker;
         walker->u.dx = 0;
         walker->flags.bits.noShadow = 1;

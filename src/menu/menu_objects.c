@@ -275,7 +275,7 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     obj->blendSlot = obj->routines + 0x13C;
     obj->slotCount = count;
     obj->takenRows = 0;
-    entryWords = (count << 3) - count; /* sizeof(struct PaletteSlot) / 4 per entry */
+    entryWords = count * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
     obj->slots = heap_alloc(entryWords << 2, 0, gMenuObjTableTag, 0);
     zero = 0;
     cpu_set(src, obj->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
@@ -1124,12 +1124,11 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u
         {
             if (fill)
             {
-                MEM_FILL((colour << 16) | colour, dst + (runStart * 32), (row - runStart) * 32);
+                MEM_FILL((colour << 16) | colour, dst + runStart * 32, (row - runStart) * 32);
             }
             else
             {
-                obj->blend(dst + (runStart * 32), src + (runStart * 32), colour, (row - runStart) * 16,
-                           level);
+                obj->blend(dst + runStart * 32, src + runStart * 32, colour, (row - runStart) * 16, level);
             }
             inRun = FALSE;
             runStart = row + 1;
@@ -1150,11 +1149,11 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u
     {
         if (fill)
         {
-            MEM_FILL((colour << 16) | colour, dst + (runStart * 32), (row - runStart) * 32);
+            MEM_FILL((colour << 16) | colour, dst + runStart * 32, (row - runStart) * 32);
         }
         else
         {
-            obj->blend(dst + (runStart * 32), src + (runStart * 32), colour, (row - runStart) * 16, level);
+            obj->blend(dst + runStart * 32, src + runStart * 32, colour, (row - runStart) * 16, level);
         }
     }
     if ((obj->extraSrc != NULL) && (obj->extraDst != NULL))

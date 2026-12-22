@@ -1387,7 +1387,6 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
     u32 action;
     struct ActorPart *slot;
     struct ActorPart *home;
-    u8 busy;
 
     args = cmd;
     action = *args++;
@@ -1721,7 +1720,6 @@ u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, 
     struct ActorPart *src;
     struct Actor *dstSprite;
     struct Actor *srcSprite;
-    s32 dist;
     u16 v;
     u16 t;
     s16 *field;
@@ -1744,29 +1742,14 @@ u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, 
     t = src->body.damage;
     dst->body.damage = t;
     field = &src->body.popupX;
-    dist = dstSprite->baseX - srcSprite->baseX;
-    if (dist < 0)
-    {
-        dist += 0xFF;
-    }
-    v = (dist >> 8) + *field;
+    v = (dstSprite->baseX - srcSprite->baseX) / 0x100 + *field;
     dst->body.popupX = v;
     field = &src->body.popupY;
-    dist = dstSprite->baseY - srcSprite->baseY;
-    if (dist < 0)
-    {
-        dist += 0xFF;
-    }
-    v = (dist >> 8) + *field;
+    v = (dstSprite->baseY - srcSprite->baseY) / 0x100 + *field;
     field = &dst->body.popupY;
     *field = v;
     field = &src->body.popupZ;
-    dist = dstSprite->baseZ - srcSprite->baseZ;
-    if (dist < 0)
-    {
-        dist += 0xFF;
-    }
-    v = (dist >> 8) + *field;
+    v = (dstSprite->baseZ - srcSprite->baseZ) / 0x100 + *field;
     dst->body.popupZ = v;
     dst->body.attacker = NULL;
     return 1;
@@ -1800,11 +1783,7 @@ u32 cmd_world_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
 
     sqrt512 = SQRT(0x200);
     scaled = sqrt512 * cmd[1];
-    if (scaled < 0)
-    {
-        scaled += 0x1F;
-    }
-    diagonal = scaled >> 5;
+    diagonal = scaled / 0x20;
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;
     switch (cmd[0])

@@ -125,7 +125,6 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
         s32 dy;
         s32 dist;
         s32 t;
-        s32 sn;
         s32 heightOffset;
 
         heightOffset = 0x2000;
@@ -155,10 +154,7 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
             obj->pos.x += obj->speedX;
             t = obj->pos.y + (s16)obj->speedY;
             obj->pos.y = t;
-            sn = gSineTable[obj->u.chaser.phase & 0xFF];
-            if (sn < 0)
-                sn += 0x3F;
-            obj->pos.y = t + ((sn >> 6) << 1);
+            obj->pos.y = t + (gSineTable[obj->u.chaser.phase & 0xFF] / 0x40 << 1);
             obj->u.chaser.phase += 2;
         }
         else

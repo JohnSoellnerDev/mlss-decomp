@@ -42,4 +42,28 @@ static inline void obj_child_flags(struct Actor *obj, struct Actor *child, u32 s
     pass_hit_flags(child, obj);
 }
 
+/* Damage of a counter hit: half a plain attack's, times mult (8.8) when that is above 1.0; at least 1. */
+static inline s32 counter_damage(struct Actor *attacker, struct Actor *target, s32 mult)
+{
+    s32 attack = attacker->part->pow;
+    u16 attackScale = attacker->part->powScale;
+    s32 defense = target->part->def;
+    u16 defenseScale = target->part->defScale;
+    s32 damage;
+
+    damage = attack * 0x66;
+    damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
+    damage /= 2;
+    if (mult > 0x100)
+    {
+        damage *= mult;
+        damage /= 0x10000;
+    }
+    else
+        damage /= 0x100;
+    if (damage <= 1)
+        damage = 1;
+    return damage;
+}
+
 #endif // GUARD_ACTOR_ACTOR_INLINE_H

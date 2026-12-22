@@ -245,7 +245,7 @@ void obj_place_on_screen(struct IrisObj *iris, struct Vec2 *hero)
                 v += 0x3F;
             }
             v >>= 6;
-            wobble = (v << 1) + v;
+            wobble = v * 3;
             iris->unk20 = wobble;
             iris->wobbleY = wobble;
             iris->offset.x += iris->wobbleX;
@@ -407,7 +407,6 @@ u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *her
     s32 dx;
     s32 dy;
     s32 radius;
-    s32 reach;
     s32 dist;
 
     centreX = hero->x + iris->offset.x;
@@ -416,12 +415,7 @@ u32 obj_point_in_iris(struct IrisObj *iris, struct Vec2 *point, struct Vec2 *her
     dy = point->y - centreY;
     dist = SQRT(dx * dx + dy * dy);
     radius = iris->scale / 0x100 * iris->radius;
-    reach = (radius << 1) + radius;
-    if (reach < 0)
-    {
-        reach += 3;
-    }
-    radius = reach >> 2;
+    radius = (radius * 3) / 4;
     if (dist < radius)
     {
         return 1;

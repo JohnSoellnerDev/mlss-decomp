@@ -472,7 +472,7 @@ void hero_b_step_d8164(struct Actor *body)
     child->posZ = heroB->posZ;
     rate = heroB->motionStart;
     lead = stepEnd - (rate << 2);
-    stepEnd += ((rate << 2) + rate) << 1;
+    stepEnd += rate * 10;
 
     if (heroB->progress < stepEnd)
     {

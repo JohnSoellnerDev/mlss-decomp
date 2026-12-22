@@ -279,13 +279,7 @@ void obj_flags_2b6_update(struct FieldObj *obj)
         {
             obj->moveStopsAtTiles = 0;
             obj->moveStopsAtObjs = 0;
-            height = obj->posZ + obj->zOffset;
-            if (height < 0)
-            {
-                height += 0xFF;
-            }
-            height >>= 8;
-            height -= ((u16)obj->ai.floorHeight);
+            height = (obj->posZ + obj->zOffset) / 0x100 - ((u16)obj->ai.floorHeight);
             obj->ai.hopHeight = height;
             obj->ai.zSpan = obj->ai.moveFrames * 2;
             obj->jumpStartZ = obj->ai.floorHeight << 8;
@@ -477,22 +471,11 @@ void obj_hop_landing_step(struct FieldObj *obj)
    vx/vy. */
 void obj_orbit_circle_step(struct FieldObj *obj)
 {
-    s32 offset;
     s32 *radiusX = &obj->moveDestX;
 
-    offset = *radiusX * gCosineTable[obj->arcPos & 0xFF];
-    if (offset < 0)
-    {
-        offset += 0x3F;
-    }
-    obj->posX = (offset >> 6) + (obj->moveStartX << 8);
+    obj->posX = (*radiusX * gCosineTable[obj->arcPos & 0xFF]) / 0x40 + (obj->moveStartX << 8);
 
-    offset = obj->moveDestY * gSineTable[obj->arcPos & 0xFF];
-    if (offset < 0)
-    {
-        offset += 0x3F;
-    }
-    obj->posY = (offset >> 6) + (obj->moveStartY << 8);
+    obj->posY = (obj->moveDestY * gSineTable[obj->arcPos & 0xFF]) / 0x40 + (obj->moveStartY << 8);
 
     obj->zOffset = (obj->moveStartOffset << 8) - obj->posZ;
     obj->arcPos = (obj->arcPos + obj->arcStep) & 0xFF;
@@ -513,25 +496,14 @@ u32 obj_pick_dir_toward_owner(struct Room *owner, struct FieldObj *obj)
     u8 tiles;
     u16 margin;
     s32 roll;
-    s32 pos;
 
     if ((obj->ai.params.wander.stepXChance | obj->ai.params.wander.stepYChance) == 0)
     {
         return 0xFF;
     }
     ownerEntry = owner_entry(owner, 0xFF);
-    pos = obj->posX;
-    if (pos < 0)
-    {
-        pos += 0xFF;
-    }
-    wholeX = pos >> 8;
-    pos = obj->posY;
-    if (pos < 0)
-    {
-        pos += 0xFF;
-    }
-    wholeY = pos >> 8;
+    wholeX = obj->posX / 0x100;
+    wholeY = obj->posY / 0x100;
     tiles = obj->ai.params.wander.edgeMargin & 1;
     margin = hitBox->length[0] * tiles;
     if (ownerEntry == NULL)
@@ -886,50 +858,19 @@ u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
 u32 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32 z)
 {
     struct FieldObj *partner;
-    s32 t;
     s32 partnerX, partnerY, partnerZ;
     s32 px = x, py = y, pz = z;
     s32 partnerW, partnerH, halfW, myHalfW, left;
 
     partner = owner->entries[1];
-    t = partner->posX;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    partnerX = t >> 8;
-    t = partner->posY;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    partnerY = t >> 8;
-    t = partner->posZ;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    partnerZ = t >> 8;
+    partnerX = partner->posX / 0x100;
+    partnerY = partner->posY / 0x100;
+    partnerZ = partner->posZ / 0x100;
     partnerW = partner->tileBoxWidth >> 8;
     partnerH = partner->tileBoxDepth >> 8;
-    t = px;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    px = t >> 8;
-    t = py;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    py = t >> 8;
-    t = pz;
-    if (t < 0)
-    {
-        t += 0xFF;
-    }
-    pz = t >> 8;
+    px = px / 0x100;
+    py = py / 0x100;
+    pz = pz / 0x100;
 
     if (owner->pairMove != PAIR_MOVE_UNDERGROUND)
     {
@@ -4586,7 +4527,6 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     s32 height;
     s32 outB;
     s32 outC;
-    s32 t;
     s32 qx;
     s32 qy;
     s32 dist;
@@ -4603,18 +4543,8 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     zero = 0;
     blocked16 = zero;
 
-    t = (body->ai.vecX << 8) - body->posX;
-    if (t < 0)
-    {
-        t += 3;
-    }
-    qx = t >> 2;
-    t = (body->ai.vecY << 8) - body->posY;
-    if (t < 0)
-    {
-        t += 3;
-    }
-    qy = t >> 2;
+    qx = ((body->ai.vecX << 8) - body->posX) / 4;
+    qy = ((body->ai.vecY << 8) - body->posY) / 4;
     dist = SQRT(qx * qx + qy * qy);
     body->ai.moveFrames = dist << 2;
     body->ai.waitTimer = body->ai.params.wander.wait[body->ai.index];

@@ -27,149 +27,139 @@
 extern u8 tile_shift_upload[];
 extern u8 tile_column_copy[];
 extern u8 tile_shift_column[];
+extern u8 tile_shift_merge[];
+extern u8 tile_shift_copy_wide[];
 extern const u8 gHeapTagTiles[];
+
+/* The tile drawing routines run from their copy in the heap (gTileShiftCodeRam). They draw 4bpp tiles
+ * at any pixel position into a picture `stride` tiles wide. */
+#define TILE_ROUTINE(type, name) ((type)(gTileShiftCodeRam + ((u32)name - (u32)tile_shift_copy)))
+#define DRAW_TILE(dst, tiles, x, y, stride) \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8), tile_shift_copy)(dst, tiles, x, y, stride)
+/* `count` tiles side by side */
+#define DRAW_TILES(dst, tiles, x, y, stride, count)                                                         \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_shift_upload)(dst, tiles, x, y, stride, \
+                                                                                  count)
+/* one tile `count` times, to the right or down */
+#define REPEAT_TILE_RIGHT(dst, tiles, x, y, stride, count)                                                 \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_column_copy)(dst, tiles, x, y, stride, \
+                                                                                 count)
+#define REPEAT_TILE_DOWN(dst, tiles, x, y, stride, count)                                                   \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_shift_column)(dst, tiles, x, y, stride, \
+                                                                                  count)
+/* `n` tiles side by side, `count` times */
+#define REPEAT_TILES_RIGHT(dst, tiles, x, y, stride, n, count)                        \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_shift_merge) \
+    (dst, tiles, x, y, stride, n, count)
+#define REPEAT_TILES_DOWN(dst, tiles, x, y, stride, n, count)                             \
+    TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_shift_copy_wide) \
+    (dst, tiles, x, y, stride, n, count)
+
+/* Loads a tile of the frame set as the i-th tile to draw */
+#define LOAD_TILE(i, tile) DmaCopy32(3, src + (tile) * 0x20, buf + (i) * 0x20, 0x20)
 
 void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
-    u32 wp1;
-    void (*fn)();
+    u8 stride;
 
     src = holder->obj->frameTiles;
-    wp1 = (u8)(w + 1);
+    stride = w + 1;
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
 
-    DmaCopy32(3, src + 0xC0, buf, 0x20);
-    DmaCopy32(3, src + 0xE0, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x40, buf + 0x40, 0x20);
-    fn = (void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy));
-    {
-        u32 left = ((u32)x << 16) >> 16;
+    LOAD_TILE(0, 6);
+    LOAD_TILE(1, 7);
+    LOAD_TILE(2, 2);
+    DRAW_TILES(target, buf, x, y + 4, stride, 3);
 
-        fn(target, buf, left, (u16)(((s32)(y << 16) >> 16) + 4), wp1, 3);
-    }
+    LOAD_TILE(0, 2);
+    LOAD_TILE(1, 8);
+    LOAD_TILE(2, 9);
+    DRAW_TILES(target, buf, x + (w - 3) * 8, y + 4, stride, 3);
 
-    DmaCopy32(3, src + 0x40, buf, 0x20);
-    DmaCopy32(3, src + 0x100, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x120, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
-        target, buf, (u16)((w - 3) * 8 + ((x << 16) >> 16)), (u16)(((s32)(y << 16) >> 16) + 4), wp1, 3);
+    REPEAT_TILE_RIGHT(target, buf, 0x18, y + 4, stride, w - 5);
 
-    ((void (*)())(gTileShiftCodeRam + (tile_column_copy - tile_shift_copy)))(
-        target, buf, 0x18, (u16)(((s32)(y << 16) >> 16) + 4), wp1, (u16)(w - 5));
+    LOAD_TILE(0, 10);
+    LOAD_TILE(1, 11);
+    LOAD_TILE(2, 3);
+    DRAW_TILES(target, buf, x, y + (h - 1) * 8 - 4, stride, 3);
 
-    DmaCopy32(3, src + 0x140, buf, 0x20);
-    DmaCopy32(3, src + 0x160, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x60, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
+    LOAD_TILE(0, 3);
+    LOAD_TILE(1, 12);
+    LOAD_TILE(2, 13);
+    DRAW_TILES(target, buf, x + (w - 3) * 8, y + (h - 1) * 8 - 4, stride, 3);
 
-    DmaCopy32(3, src + 0x60, buf, 0x20);
-    DmaCopy32(3, src + 0x180, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x1A0, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
-        target, buf, (u16)((w - 3) * 8 + ((x << 16) >> 16)), (u16)(((s32)(y << 16) >> 16) + (h - 1) * 8 - 4),
-        wp1, 3);
+    REPEAT_TILE_RIGHT(target, buf, 0x18, y + (h - 1) * 8 - 4, stride, w - 5);
 
-    ((void (*)())(gTileShiftCodeRam + (tile_column_copy - tile_shift_copy)))(
-        target, buf, 0x18, (u16)(((s32)(y << 16) >> 16) + (h - 1) * 8 - 4), wp1, (u16)(w - 5));
+    LOAD_TILE(0, 4);
+    REPEAT_TILE_DOWN(target, buf, x, y + 0xC, stride, h - 3);
 
-    DmaCopy32(3, src + 0x80, buf, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_column - tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
-
-    DmaCopy32(3, src + 0xA0, buf, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_column - tile_shift_copy)))(
-        target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)(y << 16) >> 16) + 0xC), wp1,
-        (u16)(h - 3));
+    LOAD_TILE(0, 5);
+    REPEAT_TILE_DOWN(target, buf, x + (w - 1) * 8, y + 0xC, stride, h - 3);
 
     heap_free(buf);
 }
-
-extern u8 tile_shift_merge[];
-extern u8 tile_shift_copy_wide[];
 
 void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
     u8 *src;
     u8 *buf;
-    u32 wp1;
-    void (*fn)();
-    s32 col;
+    u8 stride;
 
     src = holder->obj->frameTiles;
-    wp1 = (u8)(w + 1);
+    stride = w + 1;
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
 
-    DmaCopy32(3, src + 0x320, buf, 0x20);
-    DmaCopy32(3, src + 0x340, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x1C0, buf + 0x40, 0x20);
-    {
-        void (*upload)() = (void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy));
-        u32 left = ((u32)x << 16) >> 16;
+    LOAD_TILE(0, 25);
+    LOAD_TILE(1, 26);
+    LOAD_TILE(2, 14);
+    DRAW_TILES(target, buf, x, y, stride, 3);
 
-        upload(target, buf, left, ((u32)y << 16) >> 16, wp1, 3);
-    }
+    LOAD_TILE(0, 24);
+    DRAW_TILE(target, buf, x, y + 8, stride);
 
-    DmaCopy32(3, src + 0x300, buf, 0x20);
-    ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + 8), wp1);
+    LOAD_TILE(0, 31);
+    LOAD_TILE(1, 32);
+    LOAD_TILE(2, 17);
+    DRAW_TILES(target, buf, x, y + (h - 1) * 8, stride, 3);
 
-    DmaCopy32(3, src + 0x3E0, buf, 0x20);
-    DmaCopy32(3, src + 0x400, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x220, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)(y << 16) >> 16) + (h - 1) * 8), wp1, 3);
+    LOAD_TILE(0, 30);
+    DRAW_TILE(target, buf, x, y + (h - 2) * 8, stride);
 
-    DmaCopy32(3, src + 0x3C0, buf, 0x20);
-    ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + (h - 2) * 8),
-                                    wp1);
+    LOAD_TILE(0, 16);
+    LOAD_TILE(1, 27);
+    LOAD_TILE(2, 28);
+    DRAW_TILES(target, buf, x + (w - 3) * 8, y, stride, 3);
 
-    DmaCopy32(3, src + 0x200, buf, 0x20);
-    DmaCopy32(3, src + 0x360, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x380, buf + 0x40, 0x20);
-    fn = (void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy));
-    col = (w - 3) * 8;
-    fn(target, buf, (u16)(((x << 16) >> 16) + col), ((u32)y << 16) >> 16, wp1, 3);
+    LOAD_TILE(0, 29);
+    DRAW_TILE(target, buf, x + (w - 1) * 8, y + 8, stride);
 
-    DmaCopy32(3, src + 0x3A0, buf, 0x20);
-    ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8),
-                                    (u16)(((s32)(y << 16) >> 16) + 8), wp1);
+    LOAD_TILE(0, 19);
+    LOAD_TILE(1, 33);
+    LOAD_TILE(2, 34);
+    DRAW_TILES(target, buf, x + (w - 3) * 8, y + (h - 1) * 8, stride, 3);
 
-    DmaCopy32(3, src + 0x260, buf, 0x20);
-    DmaCopy32(3, src + 0x420, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x440, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
-        target, buf, (u16)(((s32)(x << 16) >> 16) + col), (u16)(((y << 16) >> 16) + (h - 1) * 8), wp1, 3);
+    LOAD_TILE(0, 35);
+    DRAW_TILE(target, buf, x + (w - 1) * 8, y + (h - 2) * 8, stride);
 
-    DmaCopy32(3, src + 0x460, buf, 0x20);
-    ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8),
-                                    (u16)(((s32)(y << 16) >> 16) + (h - 2) * 8), wp1);
+    LOAD_TILE(0, 20);
+    LOAD_TILE(1, 21);
+    REPEAT_TILES_DOWN(target, buf, x, y + 0x10, stride, 2, (u32)(h - 3) >> 1);
 
-    DmaCopy32(3, src + 0x280, buf, 0x20);
-    DmaCopy32(3, src + 0x2A0, buf + 0x20, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)(y << 16) >> 16) + 0x10), wp1, 2,
-        (u16)((u32)(h - 3) >> 1));
+    LOAD_TILE(0, 14);
+    LOAD_TILE(1, 15);
+    LOAD_TILE(2, 16);
+    REPEAT_TILES_RIGHT(target, buf, x + 0x18, y, stride, 3, (w - 4) / 3);
 
-    DmaCopy32(3, src + 0x1C0, buf, 0x20);
-    DmaCopy32(3, src + 0x1E0, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x200, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_merge - (u32)tile_shift_copy)))(
-        target, buf, (u16)(((s32)(x << 16) >> 16) + 0x18), ((u32)y << 16) >> 16, wp1, 3, (u16)((w - 4) / 3));
+    LOAD_TILE(0, 17);
+    LOAD_TILE(1, 18);
+    LOAD_TILE(2, 19);
+    REPEAT_TILES_RIGHT(target, buf, x + 0x18, y + (h - 1) * 8, stride, 3, (w - 4) / 3);
 
-    DmaCopy32(3, src + 0x220, buf, 0x20);
-    DmaCopy32(3, src + 0x240, buf + 0x20, 0x20);
-    DmaCopy32(3, src + 0x260, buf + 0x40, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_merge - tile_shift_copy)))(
-        target, buf, (u16)(((x << 16) >> 16) + 0x18), (u16)(((y << 16) >> 16) + (h - 1) * 8), wp1, 3,
-        (u16)((w - 4) / 3));
-
-    DmaCopy32(3, src + 0x2C0, buf, 0x20);
-    DmaCopy32(3, src + 0x2E0, buf + 0x20, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(
-        target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)(y << 16) >> 16) + 0x10), wp1,
-        2, (u16)((u32)(h - 3) >> 1));
+    LOAD_TILE(0, 22);
+    LOAD_TILE(1, 23);
+    REPEAT_TILES_DOWN(target, buf, x + (w - 1) * 8, y + 0x10, stride, 2, (u32)(h - 3) >> 1);
 
     heap_free(buf);
 }
@@ -178,47 +168,37 @@ void dma_tile_upload(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, 
 {
     u8 *src;
     u8 *buf;
-    u32 wp1;
+    u8 stride;
 
     src = holder->obj->frameTiles;
-    wp1 = (u8)(w + 1);
+    stride = w + 1;
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
 
-    DmaCopy32(3, src + 0x480, buf, 0x20);
-    DmaCopy32(3, src + 0x4A0, buf + 0x20, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
+    LOAD_TILE(0, 36);
+    LOAD_TILE(1, 37);
+    DRAW_TILES(target, buf, x, y, stride, 2);
 
-    DmaCopy32(3, src + 0x4A0, buf, 0x20);
-    DmaCopy32(3, src + 0x4C0, buf + 0x20, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
-        target, buf, (u16)((w - 2) * 8 + ((x << 16) >> 16)), ((u32)y << 16) >> 16, wp1, 2);
+    LOAD_TILE(0, 37);
+    LOAD_TILE(1, 38);
+    DRAW_TILES(target, buf, x + (w - 2) * 8, y, stride, 2);
 
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
-        target, buf, 0x10, ((u32)y << 16) >> 16, wp1, (u16)(w - 3));
+    REPEAT_TILE_RIGHT(target, buf, 0x10, y, stride, w - 3);
 
-    DmaCopy32(3, src + 0x540, buf, 0x20);
-    DmaCopy32(3, src + 0x560, buf + 0x20, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, (u16)((h - 1) * 8 + ((y << 16) >> 16)), wp1, 2);
+    LOAD_TILE(0, 42);
+    LOAD_TILE(1, 43);
+    DRAW_TILES(target, buf, x, y + (h - 1) * 8, stride, 2);
 
-    DmaCopy32(3, src + 0x560, buf, 0x20);
-    DmaCopy32(3, src + 0x580, buf + 0x20, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
-        target, buf, (u16)((w - 2) * 8 + ((s32)(x << 16) >> 16)), (u16)((h - 1) * 8 + ((y << 16) >> 16)), wp1,
-        2);
+    LOAD_TILE(0, 43);
+    LOAD_TILE(1, 44);
+    DRAW_TILES(target, buf, x + (w - 2) * 8, y + (h - 1) * 8, stride, 2);
 
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
-        target, buf, 0x10, (u16)((h - 1) * 8 + ((y << 16) >> 16)), wp1, (u16)(w - 3));
+    REPEAT_TILE_RIGHT(target, buf, 0x10, y + (h - 1) * 8, stride, w - 3);
 
-    DmaCopy32(3, src + 0x4E0, buf, 0x20);
-    ((void (*)())(gTileShiftCodeRam + (tile_shift_column - tile_shift_copy)))(
-        target, buf, ((u32)x << 16) >> 16, (u16)(((s32)(y << 16) >> 16) + 8), wp1, (u16)(h - 2));
+    LOAD_TILE(0, 39);
+    REPEAT_TILE_DOWN(target, buf, x, y + 8, stride, h - 2);
 
-    DmaCopy32(3, src + 0x520, buf, 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(
-        target, buf, (u16)(((x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)(y << 16) >> 16) + 8), wp1,
-        (u16)(h - 2));
+    LOAD_TILE(0, 41);
+    REPEAT_TILE_DOWN(target, buf, x + (w - 1) * 8, y + 8, stride, h - 2);
 
     heap_free(buf);
 }
