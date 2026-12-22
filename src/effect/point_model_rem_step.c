@@ -9,6 +9,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
+#include "effect/point_model.h"
 #include "effect/point_model_rem_step.h"
 #include "globals.h"
 
@@ -18,30 +19,19 @@
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct PartObj *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
     u32 *state;
-    s16 *sinTable;
-    s16 *cosp;
-    s16 *sinp;
-    s32 srcX;
-    s32 sx;
-    s32 sy;
-    s32 sz;
-    s32 rx;
-    s32 rz;
-    s32 t;
-    s32 pos;
 
     state = obj->data;
     scale = *state++;
@@ -49,79 +39,21 @@ void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
     spin = *state++;
     spriteScale = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
-    /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 4; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    /* each i: its offset (x, y, z) follows the state words */
+    for (i = 0; i < 4; i++)
     {
-        srcX = *state++;
-        pt.x = srcX;
-        pt.y = *state++;
-        pt.z = *state++;
-        sx = (srcX * scale) / 0x100;
-        pt.x = sx;
-        sy = (pt.y * scale) / 0x100;
-        pt.y = sy;
-        sz = (pt.z * scale) / 0x100;
-        pt.z = sz;
-        /* spin around the vertical axis */
-        rz = sz;
-        cosp = &gCosineTable[spin & 0xFF];
-        rz = rz * (*cosp / 0x40);
-        sinTable = gSineTable;
-        sinp = sinTable + (spin & 0xFF);
-        rz = (rz - (*sinp / 0x40) * sx) / 0x100;
-        pt.z = rz;
-        rx = (sx * (*cosp / 0x40) + (*sinp / 0x40) * sz) / 0x100;
-        pt.x = rx;
-        /* tip over a quarter turn around the x axis */
-        t = sy;
-        t = t * (gCosineTable[64] / 0x40);
-        pt.y = (t - (sinTable[64] / 0x40) * rz) / 0x100;
-        pt.z = ((rz * (gCosineTable[64] / 0x40)) + ((sinTable[64] / 0x40) * sy)) / 0x100;
-
-        /* bit 7: mirrored */
-        if (obj->flags & 0x80)
-        {
-            t = obj->posX;
-            pos = rx;
-            if (pos < 0)
-            {
-                pos += 0xFF;
-            }
-            pos >>= 8;
-            pt.x = t - pos;
-        }
-        else
-        {
-            t = obj->posX;
-            pos = rx;
-            if (pos < 0)
-            {
-                pos += 0xFF;
-            }
-            pos >>= 8;
-            pt.x = t + pos;
-        }
-        pt.y = obj->posY + pt.y / 0x100;
-        pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_SCALE(x, y, z, scale);
+        MODEL_ROTATE(z, x, spin);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 6) / 7;
     spin -= 4;
@@ -144,30 +76,19 @@ void obj_zoom_model4_turn_rem6_0f3c(struct Point1Obj *obj)
  */
 void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
     s32 size;
     struct PartObj *rec;
     u32 rowCount;
-    u32 modelSaved;
+    u32 oamTaken;
     s32 i;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
     u32 *state;
-    s16 *sineTable;
-    s16 *cosYaw;
-    s16 *sinYaw;
-    s32 offX;
-    s32 scaledX;
-    s32 scaledY;
-    s32 scaledZ;
-    s32 yawX;
-    s32 yawZ;
-    s32 tmp;
-    s32 ofs;
 
     state = obj->data;
     zoom = *state++;
@@ -175,81 +96,20 @@ void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
     yaw = *state++;
     size = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
+    oam = rec->model;
     rowCount = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, rowCount);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
     for (i = 0; i < 4; i++)
     {
-        offX = *state++;
-        pt.x = offX;
-        pt.y = *state++;
-        pt.z = *state++;
-
-        /* scale the offset by zoom / 256 */
-        scaledX = (offX * zoom) / 0x100;
-        pt.x = scaledX;
-        scaledY = (pt.y * zoom) / 0x100;
-        pt.y = scaledY;
-        scaledZ = (pt.z * zoom) / 0x100;
-        pt.z = scaledZ;
-
-        /* yaw: rotate in the X/Z plane */
-        yawZ = scaledZ;
-        cosYaw = &gCosineTable[yaw & 0xFF];
-        yawZ = yawZ * (*cosYaw / 0x40);
-        sineTable = gSineTable;
-        sinYaw = sineTable + (yaw & 0xFF);
-        yawZ = (yawZ - (*sinYaw / 0x40) * scaledX) / 0x100;
-        pt.z = yawZ;
-        yawX = (scaledX * (*cosYaw / 0x40) + (*sinYaw / 0x40) * scaledZ) / 0x100;
-        pt.x = yawX;
-
-        /* pitch: rotate in the Y/Z plane */
-        tmp = scaledY;
-        tmp = tmp * (gCosineTable[64] / 0x40);
-        pt.y = (tmp - (sineTable[64] / 0x40) * yawZ) / 0x100;
-        pt.z = ((yawZ * (gCosineTable[64] / 0x40)) + ((sineTable[64] / 0x40) * scaledY)) / 0x100;
-
-        if (obj->flags & 0x80)
-        {
-            tmp = obj->posX;
-            ofs = yawX;
-            if (ofs < 0)
-            {
-                ofs += 0xFF;
-            }
-            ofs >>= 8;
-            pt.x = tmp - ofs;
-        }
-        else
-        {
-            tmp = obj->posX;
-            ofs = yawX;
-            if (ofs < 0)
-            {
-                ofs += 0xFF;
-            }
-            ofs >>= 8;
-            pt.x = tmp + ofs;
-        }
-        pt.y = obj->posY + pt.y / 0x100;
-        pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_SCALE(x, y, z, zoom);
+        MODEL_ROTATE(z, x, yaw);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     zoom += zoomVel;
     zoomVel = (zoomVel * 6) / 7;
     yaw -= 4;
@@ -271,112 +131,36 @@ void obj_zoom_model4_turn_rem6_1190(struct Point1Obj *obj)
  */
 void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
 {
-    s16 *yawCos;
-    s16 *yawSin;
-    s16 *pitchCos;
-    s16 *pitchSin;
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     struct PartObj *rec;
     s32 zoom;
     s32 zoomStep;
     u32 *state;
     u32 rowCount;
-    u32 modelSaved;
+    u32 oamTaken;
     s32 i;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
-    s32 offX;
-    s32 scaledX;
-    s32 scaledZ;
-    s32 yawX;
-    s32 pitchY;
-    s32 yawZ;
-    s32 tmp;
-    s32 ofs;
-    s32 scaledY;
 
     state = obj->data;
     zoom = *state++;
     zoomStep = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
+    oam = rec->model;
     rowCount = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, rowCount);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
     for (i = 0; i < 6; i++)
     {
-        offX = *state++;
-        pt.x = offX;
-        pt.y = *state++;
-        pt.z = *state++;
-
-        /* scale the offset by zoom / 256 */
-        scaledX = (offX * zoom) / 0x100;
-        pt.x = scaledX;
-        scaledY = (pt.y * zoom) / 0x100;
-        pt.y = scaledY;
-        scaledZ = (pt.z * zoom) / 0x100;
-        pt.z = scaledZ;
-
-        /* yaw: rotate in the X/Z plane */
-        tmp = scaledZ;
-        yawCos = &gCosineTable[0];
-        tmp = tmp * (*yawCos / 0x40);
-        yawSin = &gSineTable[0];
-        yawZ = (tmp - (*yawSin / 0x40) * scaledX) / 0x100;
-        pt.z = yawZ;
-        yawX = (scaledX * (*yawCos / 0x40) + (*yawSin / 0x40) * scaledZ) / 0x100;
-        pt.x = yawX;
-
-        /* pitch: rotate in the Y/Z plane */
-        tmp = scaledY;
-        pitchCos = &gCosineTable[64];
-        tmp = tmp * (*pitchCos / 0x40);
-        pitchSin = &gSineTable[64];
-        pitchY = (tmp - (*pitchSin / 0x40) * yawZ) / 0x100;
-        pt.y = pitchY;
-        pt.z = (yawZ * (*pitchCos / 0x40) + ((*pitchSin / 0x40) * scaledY)) / 0x100;
-
-        if (obj->flags & 0x80)
-        {
-            tmp = obj->posX;
-            ofs = yawX;
-            if (ofs < 0)
-            {
-                ofs += 0xFF;
-            }
-            ofs >>= 8;
-            pt.x = tmp - ofs;
-        }
-        else
-        {
-            tmp = obj->posX;
-            ofs = yawX;
-            if (ofs < 0)
-            {
-                ofs += 0xFF;
-            }
-            ofs >>= 8;
-            pt.x = tmp + ofs;
-        }
-        pt.y = obj->posY + pt.y / 0x100;
-        pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_SCALE(x, y, z, zoom);
+        MODEL_ROTATE(z, x, 0);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     zoom += zoomStep;
     zoomStep = (zoomStep * 2) / 3;
     state = obj->data;
@@ -390,18 +174,15 @@ void obj_zoom_model6_flat_13e4(struct Point1Obj *obj)
    the sprite's offset (x, y, z). */
 void obj_point1_rem_step31_1618(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     u32 *state;
     struct PartObj *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
-    s32 srcX;
-    s32 pos;
-    s32 t;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
     s32 spriteScale;
     s32 shrinkSpeed;
 
@@ -409,70 +190,17 @@ void obj_point1_rem_step31_1618(struct Point1Obj *obj)
     spriteScale = *state++;
     shrinkSpeed = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
-    for (piece = 0; piece < 1; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    for (i = 0; i < 1; i++)
     {
-        srcX = *state++;
-        pt.x = srcX;
-        pt.y = *state++;
-        pt.z = *state++;
-        /* bit 7: mirrored */
-        if (obj->flags & 0x80)
-        {
-            pos = obj->posX;
-            t = srcX;
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            t >>= 8;
-            pt.x = pos - t;
-        }
-        else
-        {
-            pos = obj->posX;
-            t = srcX;
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            t >>= 8;
-            pt.x = pos + t;
-        }
-        pos = obj->posY;
-        t = pt.y;
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        t >>= 8;
-        pt.y = pos + t;
-        pos = obj->posZ;
-        t = pt.z;
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        t >>= 8;
-        pt.z = pos + t;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 31) / 32;
     rec->unk4 = spriteScale;
@@ -487,18 +215,15 @@ void obj_point1_rem_step31_1618(struct Point1Obj *obj)
 // State in obj->data: scale, step, then the piece's x, y, z.
 void obj_point1_rem_step15_1738(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     u32 *state;
     struct PartObj *rec;
-    u32 partCount;
-    u32 cursorSaved;
-    s32 piece;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pcursor;
-    s32 offsetX;
-    s32 base;
-    s32 offset;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
     s32 scale;
     s32 step;
 
@@ -506,69 +231,17 @@ void obj_point1_rem_step15_1738(struct Point1Obj *obj)
     scale = *state++;
     step = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    partCount = block_flag_byte(rec);
-    cursorSaved = 0;
-    oam_list_rows_b(pt.oam, partCount);
-    py = &pt.y;
-    pz = &pt.z;
-    pcursor = &pt.oam;
-    for (piece = 0; piece < 1; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    for (i = 0; i < 1; i++)
     {
-        offsetX = *state++;
-        pt.x = offsetX;
-        pt.y = *state++;
-        pt.z = *state++;
-        if (obj->flags & 0x80)
-        {
-            base = obj->posX;
-            offset = offsetX;
-            if (offset < 0)
-            {
-                offset += 0xFF;
-            }
-            offset >>= 8;
-            pt.x = base - offset;
-        }
-        else
-        {
-            base = obj->posX;
-            offset = offsetX;
-            if (offset < 0)
-            {
-                offset += 0xFF;
-            }
-            offset >>= 8;
-            pt.x = base + offset;
-        }
-        base = obj->posY;
-        offset = pt.y;
-        if (offset < 0)
-        {
-            offset += 0xFF;
-        }
-        offset >>= 8;
-        pt.y = base + offset;
-        base = obj->posZ;
-        offset = pt.z;
-        if (offset < 0)
-        {
-            offset += 0xFF;
-        }
-        offset >>= 8;
-        pt.z = base + offset;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pcursor, partCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!cursorSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            cursorSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (cursorSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     scale -= step;
     step = (step * 15) / 16;
     rec->unk4 = scale;
@@ -584,30 +257,19 @@ void obj_point1_rem_step15_1738(struct Point1Obj *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct PartObj *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
     u32 *state;
-    s16 *sines;
-    s16 *cosp;
-    s16 *sinp;
-    s32 srcX;
-    s32 sx;
-    s32 sy;
-    s32 sz;
-    s32 rx;
-    s32 rz;
-    s32 t;
-    s32 pos;
 
     state = obj->data;
     scale = *state++;
@@ -615,79 +277,21 @@ void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
     spin = *state++;
     spriteScale = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
-    /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 4; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    /* each i: its offset (x, y, z) follows the state words */
+    for (i = 0; i < 4; i++)
     {
-        srcX = *state++;
-        pt.x = srcX;
-        pt.y = *state++;
-        pt.z = *state++;
-        sx = (srcX * scale) / 0x100;
-        pt.x = sx;
-        sy = (pt.y * scale) / 0x100;
-        pt.y = sy;
-        sz = (pt.z * scale) / 0x100;
-        pt.z = sz;
-        /* spin around the vertical axis */
-        rz = sz;
-        cosp = &gCosineTable[spin & 0xFF];
-        rz = rz * (*cosp / 0x40);
-        sines = gSineTable;
-        sinp = sines + (spin & 0xFF);
-        rz = (rz - (*sinp / 0x40) * sx) / 0x100;
-        pt.z = rz;
-        rx = (sx * (*cosp / 0x40) + (*sinp / 0x40) * sz) / 0x100;
-        pt.x = rx;
-        /* tip over a quarter turn around the x axis */
-        t = sy;
-        t = t * (gCosineTable[64] / 0x40);
-        pt.y = (t - (sines[64] / 0x40) * rz) / 0x100;
-        pt.z = ((rz * (gCosineTable[64] / 0x40)) + ((sines[64] / 0x40) * sy)) / 0x100;
-
-        /* bit 7: mirrored */
-        if (obj->flags & 0x80)
-        {
-            t = obj->posX;
-            pos = rx;
-            if (pos < 0)
-            {
-                pos += 0xFF;
-            }
-            pos >>= 8;
-            pt.x = t - pos;
-        }
-        else
-        {
-            t = obj->posX;
-            pos = rx;
-            if (pos < 0)
-            {
-                pos += 0xFF;
-            }
-            pos >>= 8;
-            pt.x = t + pos;
-        }
-        pt.y = obj->posY + pt.y / 0x100;
-        pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_SCALE(x, y, z, scale);
+        MODEL_ROTATE(z, x, spin);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 6) / 7;
     spin -= 4;
@@ -707,30 +311,19 @@ void obj_zoom_model4_turn_rem6_1858(struct Point1Obj *obj)
    obj->data (scale, scale speed, spin, sprite scale). */
 void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 spin;
     s32 spriteScale;
     struct PartObj *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
     u32 *state;
-    s16 *sinTable;
-    s16 *cosp;
-    s16 *sinp;
-    s32 srcX;
-    s32 sx;
-    s32 sy;
-    s32 sz;
-    s32 rx;
-    s32 rz;
-    s32 t;
-    s32 pos;
 
     state = obj->data;
     scale = *state++;
@@ -738,79 +331,21 @@ void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
     spin = *state++;
     spriteScale = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
-    /* each piece: its offset (x, y, z) follows the state words */
-    for (piece = 0; piece < 4; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    /* each i: its offset (x, y, z) follows the state words */
+    for (i = 0; i < 4; i++)
     {
-        srcX = *state++;
-        pt.x = srcX;
-        pt.y = *state++;
-        pt.z = *state++;
-        sx = (srcX * scale) / 0x100;
-        pt.x = sx;
-        sy = (pt.y * scale) / 0x100;
-        pt.y = sy;
-        sz = (pt.z * scale) / 0x100;
-        pt.z = sz;
-        /* spin around the vertical axis */
-        rz = sz;
-        cosp = &gCosineTable[spin & 0xFF];
-        rz = rz * (*cosp / 0x40);
-        sinTable = gSineTable;
-        sinp = sinTable + (spin & 0xFF);
-        rz = (rz - (*sinp / 0x40) * sx) / 0x100;
-        pt.z = rz;
-        rx = (sx * (*cosp / 0x40) + (*sinp / 0x40) * sz) / 0x100;
-        pt.x = rx;
-        /* tip over a quarter turn around the x axis */
-        t = sy;
-        t = t * (gCosineTable[64] / 0x40);
-        pt.y = (t - (sinTable[64] / 0x40) * rz) / 0x100;
-        pt.z = ((rz * (gCosineTable[64] / 0x40)) + ((sinTable[64] / 0x40) * sy)) / 0x100;
-
-        /* bit 7: mirrored */
-        if (obj->flags & 0x80)
-        {
-            t = obj->posX;
-            pos = rx;
-            if (pos < 0)
-            {
-                pos += 0xFF;
-            }
-            pos >>= 8;
-            pt.x = t - pos;
-        }
-        else
-        {
-            t = obj->posX;
-            pos = rx;
-            if (pos < 0)
-            {
-                pos += 0xFF;
-            }
-            pos >>= 8;
-            pt.x = t + pos;
-        }
-        pt.y = obj->posY + pt.y / 0x100;
-        pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_SCALE(x, y, z, scale);
+        MODEL_ROTATE(z, x, spin);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 6) / 7;
     spin -= 4;
@@ -832,110 +367,36 @@ void obj_zoom_model4_turn_rem6_1aac(struct Point1Obj *obj)
  */
 void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
 {
-    s16 *cosYaw;
-    s16 *sinYaw;
-    s16 *cosPitch;
-    s16 *sinPitch;
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     struct PartObj *rec;
     s32 zoom;
     s32 zoomVel;
     u32 *state;
     u32 rowCount;
-    u32 modelSaved;
+    u32 oamTaken;
     s32 i;
-    s32 *py;
-    s32 *pz;
-    struct OamNode **pmodel;
-    s32 offX;
-    s32 scaledX;
-    s32 scaledZ;
-    s32 yawX;
-    s32 yawZ;
-    s32 tmp;
-    s32 ofs;
-    s32 scaledY;
 
     state = obj->data;
     zoom = *state++;
     zoomVel = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
+    oam = rec->model;
     rowCount = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, rowCount);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
     for (i = 0; i < 8; i++)
     {
-        offX = *state++;
-        pt.x = offX;
-        pt.y = *state++;
-        pt.z = *state++;
-
-        /* scale the offset by zoom / 256 */
-        scaledX = (offX * zoom) / 0x100;
-        pt.x = scaledX;
-        scaledY = (pt.y * zoom) / 0x100;
-        pt.y = scaledY;
-        scaledZ = (pt.z * zoom) / 0x100;
-        pt.z = scaledZ;
-
-        /* yaw (angle 0): rotate in the X/Z plane */
-        tmp = scaledZ;
-        cosYaw = &gCosineTable[0];
-        tmp = tmp * (*cosYaw / 0x40);
-        sinYaw = &gSineTable[0];
-        yawZ = (tmp - (*sinYaw / 0x40) * scaledX) / 0x100;
-        pt.z = yawZ;
-        yawX = (scaledX * (*cosYaw / 0x40) + (*sinYaw / 0x40) * scaledZ) / 0x100;
-        pt.x = yawX;
-
-        /* pitch (angle 64): rotate in the Y/Z plane */
-        tmp = scaledY;
-        cosPitch = &gCosineTable[64];
-        tmp = tmp * (*cosPitch / 0x40);
-        sinPitch = &gSineTable[64];
-        pt.y = (tmp - (*sinPitch / 0x40) * yawZ) / 0x100;
-        pt.z = (yawZ * (*cosPitch / 0x40) + ((*sinPitch / 0x40) * scaledY)) / 0x100;
-
-        if (obj->flags & 0x80)
-        {
-            tmp = obj->posX;
-            ofs = yawX;
-            if (ofs < 0)
-            {
-                ofs += 0xFF;
-            }
-            ofs >>= 8;
-            pt.x = tmp - ofs;
-        }
-        else
-        {
-            tmp = obj->posX;
-            ofs = yawX;
-            if (ofs < 0)
-            {
-                ofs += 0xFF;
-            }
-            ofs >>= 8;
-            pt.x = tmp + ofs;
-        }
-        pt.y = obj->posY + pt.y / 0x100;
-        pt.z = obj->posZ + pt.z / 0x100;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, rowCount, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        MODEL_READ_POINT(x, y, z, state);
+        MODEL_SCALE(x, y, z, zoom);
+        MODEL_ROTATE(z, x, 0);
+        MODEL_ROTATE(y, z, 64);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     zoom += zoomVel;
     zoomVel = (zoomVel * 2) / 3;
     state = obj->data;
@@ -948,18 +409,16 @@ void obj_zoom_model8_flat_1d00(struct Point1Obj *obj)
    obj->data (sprite scale, shrink speed), followed by the piece's offset (x, y, z). */
 void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     u32 *state;
     struct PartObj *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 *pz;
-    struct OamNode **pmodel;
-    s32 *py;
-    s32 srcX;
-    s32 pos;
-    s32 t;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
+    s32 *pointY;
     s32 spriteScale;
     s32 shrinkSpeed;
 
@@ -967,70 +426,18 @@ void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
     spriteScale = *state++;
     shrinkSpeed = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
-    for (piece = 0; piece < 1; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    for (i = 0; i < 1; i++)
     {
-        srcX = *state++;
-        pt.x = srcX;
-        pt.y = *state++;
-        pt.z = *state++;
-        /* bit 7: mirrored */
-        if (obj->flags & 0x80)
-        {
-            pos = obj->posX;
-            t = srcX;
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            t >>= 8;
-            pt.x = pos - t;
-        }
-        else
-        {
-            pos = obj->posX;
-            t = srcX;
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            t >>= 8;
-            pt.x = pos + t;
-        }
-        pos = obj->posY;
-        t = pt.y;
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        t >>= 8;
-        pt.y = pos + t;
-        pos = obj->posZ;
-        t = pt.z;
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        t >>= 8;
-        pt.z = pos + t;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        pointY = &y;
+        MODEL_READ_POINT(x, *pointY, z, state);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 27) / 28;
     rec->unk4 = spriteScale;
@@ -1045,18 +452,16 @@ void obj_point1_rem_step27_1f34(struct Point1Obj *obj)
    obj->data (sprite scale, shrink speed), followed by the piece's offset (x, y, z). */
 void obj_point1_rem_step21_2058(struct Point1Obj *obj)
 {
-    struct ModelPoint pt;
+    s32 x;
+    s32 y;
+    s32 z;
+    struct OamNode *oam;
     u32 *state;
     struct PartObj *rec;
-    u32 attr;
-    u32 modelSaved;
-    s32 piece;
-    s32 *pz;
-    struct OamNode **pmodel;
-    s32 *py;
-    s32 srcX;
-    s32 pos;
-    s32 t;
+    u32 rowCount;
+    u32 oamTaken;
+    s32 i;
+    s32 *pointY;
     s32 spriteScale;
     s32 shrinkSpeed;
 
@@ -1064,70 +469,18 @@ void obj_point1_rem_step21_2058(struct Point1Obj *obj)
     spriteScale = *state++;
     shrinkSpeed = *state++;
     rec = obj->rec;
-    pt.oam = rec->model;
-    attr = block_flag_byte(rec);
-    modelSaved = 0;
-    oam_list_rows_b(pt.oam, attr);
-    py = &pt.y;
-    pz = &pt.z;
-    pmodel = &pt.oam;
-    for (piece = 0; piece < 1; piece++)
+    oam = rec->model;
+    rowCount = block_flag_byte(rec);
+    oamTaken = 0;
+    oam_list_rows_b(oam, rowCount);
+    for (i = 0; i < 1; i++)
     {
-        srcX = *state++;
-        pt.x = srcX;
-        pt.y = *state++;
-        pt.z = *state++;
-        /* bit 7: mirrored */
-        if (obj->flags & 0x80)
-        {
-            pos = obj->posX;
-            t = srcX;
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            t >>= 8;
-            pt.x = pos - t;
-        }
-        else
-        {
-            pos = obj->posX;
-            t = srcX;
-            if (t < 0)
-            {
-                t += 0xFF;
-            }
-            t >>= 8;
-            pt.x = pos + t;
-        }
-        pos = obj->posY;
-        t = pt.y;
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        t >>= 8;
-        pt.y = pos + t;
-        pos = obj->posZ;
-        t = pt.z;
-        if (t < 0)
-        {
-            t += 0xFF;
-        }
-        t >>= 8;
-        pt.z = pos + t;
-        offset_words_camera(&pt.x, py, pz, 0);
-        oam_place_points(pmodel, attr, pt.x, pt.y, pt.z << 14, 0, 0);
-        if (!modelSaved)
-        {
-            pt.oam = gModelCtx->oamCur;
-            modelSaved = 1;
-        }
+        pointY = &y;
+        MODEL_READ_POINT(x, *pointY, z, state);
+        MODEL_PLACE(x, y, z, obj);
+        MODEL_DRAW_POINT(oam, rowCount, oamTaken, x, y, z);
     }
-    if (modelSaved)
-    {
-        gModelCtx->oamCur = pt.oam;
-    }
+    MODEL_END(oam, oamTaken);
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 21) / 22;
     rec->unk4 = spriteScale;
