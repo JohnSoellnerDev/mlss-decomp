@@ -23,6 +23,7 @@
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 struct Mid5FA
 {
@@ -164,18 +165,6 @@ u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc)
     return -1;
 }
 
-struct DescRecord
-{
-    u8 filler0[0xE];
-    u16 unkE;
-    u8 filler10[0x12 - 0x10];
-    u8 flags12;
-    u8 filler13[0x1F - 0x13];
-    u8 flags1F;
-    u8 filler20[0x23 - 0x20];
-    u8 order23;
-};
-
 struct DescFlags12
 {
     u8 bit0 : 1;
@@ -191,7 +180,7 @@ struct DescFlags1F
 
 struct DescSlot
 {
-    struct DescRecord *rec;
+    struct Sprite *rec;
     s16 x;
     s16 y;
 };
@@ -223,7 +212,7 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     recordId = count - 1;
     for (i = 0; i < 4; i++)
     {
-        if (((struct DescHolder *)obj->table)->slots[i].rec->flags12 & 0x20)
+        if (((struct DescHolder *)obj->table)->slots[i].rec->flags.bits.refresh)
         {
             slot = &((struct DescHolder *)obj->table)->slots[i];
             break;
@@ -234,20 +223,20 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
         bestOrder = -1;
         for (i = 0; i < 4; i++)
         {
-            if (((struct DescHolder *)obj->table)->slots[i].rec->order23 > bestOrder)
+            if (((struct DescHolder *)obj->table)->slots[i].rec->frame > bestOrder)
             {
                 slot = &((struct DescHolder *)obj->table)->slots[i];
-                bestOrder = ((struct DescHolder *)obj->table)->slots[i].rec->order23;
+                bestOrder = ((struct DescHolder *)obj->table)->slots[i].rec->frame;
             }
         }
     }
     x /= 256;
     y = (y - z - h) / 256;
-    obj_load_record((struct Sprite *)slot->rec, recordId, 0, NULL, 0);
-    obj_queue_update((struct Sprite *)slot->rec);
-    ((struct DescFlags12 *)&slot->rec->flags12)->mode = 2;
-    slot->rec->unkE = 0x800 - y;
-    ((struct DescFlags1F *)&slot->rec->flags1F)->mode = 1;
+    obj_load_record(slot->rec, recordId, 0, NULL, 0);
+    obj_queue_update(slot->rec);
+    ((struct DescFlags12 *)&slot->rec->flags.byte)->mode = 2;
+    slot->rec->depth = 0x800 - y;
+    ((struct DescFlags1F *)&slot->rec->priority.byte)->mode = 1;
     slot->x = x;
     slot->y = y;
     if (playSound)

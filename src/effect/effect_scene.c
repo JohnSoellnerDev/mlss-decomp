@@ -22,6 +22,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/base_obj.h"
 #include "globals.h"
+#include "struct/sprite.h"
 
 // TileRing.cursor: where the next tile goes in the 32x32 ring
 struct RingCursor
@@ -299,17 +300,10 @@ extern u32 gClassE9e8[];
 
 struct EffectC
 {
-    struct SpriteXY6 *sprite;
+    struct Sprite *sprite;
     s32 angle;
     s32 state;
     s32 timer;
-};
-
-struct SpriteXY6
-{
-    u8 filler0[4];
-    s16 x;
-    s16 y;
 };
 
 extern u32 gEffectStateClass[];
@@ -1570,25 +1564,25 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
     switch (gSys.lang) // language
     {
     case 0:
-        obj_load_record((struct Sprite *)banner->sprite, 0x22, -1, NULL, 0);
+        obj_load_record(banner->sprite, 0x22, -1, NULL, 0);
         break;
     case 1:
-        obj_load_record((struct Sprite *)banner->sprite, 0x23, -1, NULL, 0);
+        obj_load_record(banner->sprite, 0x23, -1, NULL, 0);
         break;
     case 2:
-        obj_load_record((struct Sprite *)banner->sprite, 0x24, -1, NULL, 0);
+        obj_load_record(banner->sprite, 0x24, -1, NULL, 0);
         break;
     case 3:
-        obj_load_record((struct Sprite *)banner->sprite, 0x25, -1, NULL, 0);
+        obj_load_record(banner->sprite, 0x25, -1, NULL, 0);
         break;
     case 4:
-        obj_load_record((struct Sprite *)banner->sprite, 0x26, -1, NULL, 0);
+        obj_load_record(banner->sprite, 0x26, -1, NULL, 0);
         break;
     default:
         obj_load_record(sprite, 0x21, -1, NULL, 0);
         break;
     }
-    sprite_update_cd0((struct Sprite *)banner->sprite);
+    sprite_update_cd0(banner->sprite);
     ((struct SpritePos *)banner->sprite)->x = 0x78;
     ((struct SpritePos *)banner->sprite)->y = y = 0x50;
     banner->timer = 0;
@@ -1599,8 +1593,8 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
 
 static inline void effect_c_wave(struct EffectC *obj, s32 phase)
 {
-    obj->sprite->x = (gSineTable[phase & 0xFF] / 64) * 2;
-    obj->sprite->y = (gSineTable[phase & 0xFF] / 64) * 2;
+    obj->sprite->scaleX = (gSineTable[phase & 0xFF] / 64) * 2;
+    obj->sprite->scaleY = (gSineTable[phase & 0xFF] / 64) * 2;
 }
 
 /* Steps the zoom-in banner set up by effect_create_sprites, once a frame. Its size (sprite +4/+6)

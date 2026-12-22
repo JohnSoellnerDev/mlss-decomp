@@ -9,7 +9,6 @@
 #include "globals.h"
 #include "struct/sprite.h"
 #include "struct/block_rec.h"
-#include "struct/record_source.h"
 
 /* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
@@ -148,16 +147,15 @@ void init_node_list(struct NodeRec *node, u32 count)
 #define SPRITE_CMD_HANDLER_COUNT 6
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */
 
-/* Writes the four-word record at src->rec: a type word of 1, the two source values (unk50, then unk4C) and
- * a zero word. */
-void fill_record_08f4(struct RecordSource *src)
+/* Sets the unpacking of the sprite's packed tiles to pending. */
+void fill_record_08f4(struct Sprite *src)
 {
-    u32 *rec = src->rec;
+    struct UnpackJob *job = src->tileJob;
 
-    rec[0] = 1;
-    rec[1] = src->unk50;
-    rec[2] = src->unk4C;
-    rec[3] = 0;
+    job->state = UNPACK_PENDING;
+    job->src = src->packedTiles;
+    job->dst = src->tiles;
+    job->unkC = 0;
 }
 
 /* Frees the routines copied into RAM for drawing objects: the object-list routine block
@@ -295,7 +293,7 @@ void obj_list_pass_0a8c(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (*earlier->tileJob == 0 && !earlier->flags.bits.refresh &&
+                            if (earlier->tileJob->state == UNPACK_DONE && !earlier->flags.bits.refresh &&
                                 earlier->banks.bits.bank == obj->banks.bits.bank &&
                                 earlier->tilesId == obj->tilesId && earlier->animSetId == obj->animSetId &&
                                 earlier->cell == obj->cell)

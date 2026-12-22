@@ -15,8 +15,6 @@
 #include "struct/sprite.h"
 #include "struct/pickup.h"
 #include "struct/homing_obj.h"
-#include "struct/homing_sprite.h"
-#include "struct/spr_bits11.h"
 #include "struct/part.h"
 #include "struct/trans_char.h"
 #include "struct/obj_class.h"
@@ -1840,17 +1838,11 @@ struct MotionClass
 extern const u8 gClassE8a0[];
 extern const u8 gClassE620[];
 
-struct SprChild
-{
-    u16 unk0;
-    u16 unk2;
-};
-
 /* A 3-digit counter on screen (the game's score display, heap tag "Scor"). */
 struct SpriteGroup
 {
-    struct SprChild *digit[3]; /* hundreds, tens and ones digit sprites, at x 0xD8 + 8 * i, y 0x10 */
-    struct SprChild *childC; /* marker sprite (record 0x26), parked at SPRITE_OFFSCREEN when unused */
+    struct Sprite *digit[3]; /* hundreds, tens and ones digit sprites, at x 0xD8 + 8 * i, y 0x10 */
+    struct Sprite *childC; /* marker sprite (record 0x26), parked at SPRITE_OFFSCREEN when unused */
     s32 unk10;               /* marker's base x, 8.8 fixed point */
     s32 unk14;               /* marker's y, 8.8 fixed point */
     u16 unk18;               /* the value shown */
@@ -2996,17 +2988,17 @@ struct SpriteGroup *sprite_group4_init(struct SpriteGroup *g)
     g->unk14 = 0x1400;
     for (i = 0; i < 3; i++)
     {
-        g->digit[i] = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)g->digit[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
-        sprite_update_cd0((struct Sprite *)g->digit[i]);
-        g->digit[i]->unk0 = 0xD8 + i * 8;
-        g->digit[i]->unk2 = 0x10;
+        g->digit[i] = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+        obj_load_record(g->digit[i], SCORE_DIGIT_RECORD, -1, NULL, 0);
+        sprite_update_cd0(g->digit[i]);
+        g->digit[i]->x = 0xD8 + i * 8;
+        g->digit[i]->y = 0x10;
     }
-    g->childC = (struct SprChild *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)g->childC, 0x26, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)g->childC);
-    g->childC->unk0 = SPRITE_OFFSCREEN;
-    g->childC->unk2 = SPRITE_OFFSCREEN;
+    g->childC = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
+    obj_load_record(g->childC, 0x26, -1, NULL, 0);
+    sprite_update_cd0(g->childC);
+    g->childC->x = SPRITE_OFFSCREEN;
+    g->childC->y = SPRITE_OFFSCREEN;
     return g;
 }
 
@@ -3029,21 +3021,21 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
 
     value = (s16)obj->unk18;
     digit = (s16)(value / 100);
-    hundreds = (struct Sprite *)obj->digit[0];
+    hundreds = obj->digit[0];
     if (digit != hundreds->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(hundreds, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value / 10);
-    tens = (struct Sprite *)obj->digit[1];
+    tens = obj->digit[1];
     if (digit != tens->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
     value = (s16)obj->unk18;
     digit = (s16)(value % 10);
-    ones = (struct Sprite *)obj->digit[2];
+    ones = obj->digit[2];
     if (digit != ones->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(ones, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
@@ -3062,13 +3054,13 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
         }
         else
         {
-            obj->childC->unk0 = SPRITE_OFFSCREEN;
-            obj->childC->unk2 = SPRITE_OFFSCREEN;
+            obj->childC->x = SPRITE_OFFSCREEN;
+            obj->childC->y = SPRITE_OFFSCREEN;
             obj->unk1C = 4 - obj->unk1C;
             minusTwo = 0xFFFE; /* -2 in the u16 x */
-            obj->digit[0]->unk0 = obj->unk1C + minusTwo + obj->digit[0]->unk0;
-            obj->digit[1]->unk0 = obj->unk1C + minusTwo + obj->digit[1]->unk0;
-            obj->digit[2]->unk0 = obj->unk1C + minusTwo + obj->digit[2]->unk0;
+            obj->digit[0]->x = obj->unk1C + minusTwo + obj->digit[0]->x;
+            obj->digit[1]->x = obj->unk1C + minusTwo + obj->digit[1]->x;
+            obj->digit[2]->x = obj->unk1C + minusTwo + obj->digit[2]->x;
         }
         break;
     case SCORE_EFFECT_SWING:
@@ -3076,8 +3068,8 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
         obj->unk1B = timer;
         if ((u8)timer == 0)
         {
-            obj->childC->unk0 = SPRITE_OFFSCREEN;
-            obj->childC->unk2 = SPRITE_OFFSCREEN;
+            obj->childC->x = SPRITE_OFFSCREEN;
+            obj->childC->y = SPRITE_OFFSCREEN;
             obj->unk1A = SCORE_EFFECT_NONE;
         }
         else
@@ -3086,8 +3078,8 @@ void obj_update_sprites_e130(struct SpriteGroup *obj)
             x = obj->unk10;
             cos = gCosineTable[obj->unk1D];
             x = x + (cos / 0x40) * 8;
-            obj->childC->unk0 = x >> 8;
-            obj->childC->unk2 = obj->unk14 >> 8;
+            obj->childC->x = x >> 8;
+            obj->childC->y = obj->unk14 >> 8;
         }
         break;
     }
@@ -3208,9 +3200,9 @@ struct TransIrisStep
 static inline void trans_char_start(struct TransObj *obj)
 {
     if (obj->kind == 0)
-        obj->speedX = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C;
+        obj->speedX = gSceneLayerSetupTable[*(gHblankFxState + 0x1EA2)].unk1C;
     else
-        obj->speedX = gSceneLayerSetupTable[*((u8 *)gHblankFxState + 0x1EA2)].unk1C - 0x64;
+        obj->speedX = gSceneLayerSetupTable[*(gHblankFxState + 0x1EA2)].unk1C - 0x64;
     obj->state = 2;
 }
 

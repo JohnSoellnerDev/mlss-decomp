@@ -641,7 +641,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX, 1); /* bit 6: flipped */
             obj->child = item;
-            item->flags78.byte = item->flags78.byte & 0x1F;
+            item->flags78.bits.kind = 0;
             copy_flags77_bits(obj, item);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
@@ -1382,7 +1382,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             goto start;
         case 11:
             if (owner != NULL)
-                upload_strip_from_rec((struct StripObj *)owner->sprite, (struct StripRec *)cursor);
+                upload_strip_from_rec(owner->sprite, (struct StripRec *)cursor);
             return NULL;
         default:
             for (;;)
@@ -1545,7 +1545,7 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         case FX_OP_STRIP_UPLOAD_OWNER:
             if (fx->owner != NULL)
-                upload_strip_from_rec((struct StripObj *)fx->owner->sprite, (struct StripRec *)args);
+                upload_strip_from_rec(fx->owner->sprite, (struct StripRec *)args);
             args += 3;
             break;
         case FX_OP_SOUND:
@@ -2179,12 +2179,6 @@ void effect_obj_frame(struct NodeFxObj *obj)
     }
     obj->callback = 0;
 }
-
-struct StripObj
-{
-    u8 filler0[0x4C];
-    u8 *dst;
-};
 
 struct ObjStripRec
 {
@@ -2869,7 +2863,7 @@ void build_corner_affine_inverse(void)
 /* Moves a strip of tiles into obj's buffer (obj->dst) as described by rec: rec->count, rec->first and
    rec->second are in 32-byte units. Copies count units from dst + first to dst + second, or clears
    them there (iwram_fill) when first is negative. Does nothing if obj or its buffer is null. */
-void upload_strip_from_rec(struct StripObj *obj, struct StripRec *rec)
+void upload_strip_from_rec(struct Sprite *obj, struct StripRec *rec)
 {
     u8 *dst;
     s32 size;
@@ -2880,7 +2874,7 @@ void upload_strip_from_rec(struct StripObj *obj, struct StripRec *rec)
     {
         return;
     }
-    dst = obj->dst;
+    dst = obj->tiles;
     if (dst == NULL)
     {
         return;
@@ -3275,7 +3269,7 @@ void flush_pending_count(struct StreamObj *obj, struct ActorPart *rec)
     rec->body.unk72 = 0;
     obj->unk5C = 0;
     obj->unk60 = 0;
-    if (image != 0 && (rec->body.mode.byte & 0x38) != 0)
+    if (image != 0 && rec->body.mode.bits.hold != 0)
     {
         sprite_set_action(&rec->body, action, image, 0);
         rec->body.mode.bits.hold = 0;

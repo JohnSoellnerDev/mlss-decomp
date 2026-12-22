@@ -687,7 +687,7 @@ static inline u8 touching_partner(struct Room *owner, struct FieldObj *ent, stru
     }
     partner = *(owner->entries + idx);
     load_box_oriented(box, ent, 0x11, 0x1C);
-    if (!(u8)boxes_overlap_oriented(box, (struct FieldObj *)ent, (struct FieldObj *)partner, box[4], box[5]))
+    if (!(u8)boxes_overlap_oriented(box, ent, partner, box[4], box[5]))
     {
         return 0;
     }

@@ -490,7 +490,7 @@ s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
     {
         return 1;
     }
-    obj->turns.word = (obj->turns.word & 0xFFFC7FFF) | 0x20000;
+    obj->turns.bits.status10 = 4;
     return 1;
 }
 
@@ -529,7 +529,7 @@ s32 anim_chance_start(struct ActorPart *obj, s32 chance)
     {
         return 1;
     }
-    obj->turns.word = (obj->turns.word & 0xFFFC7FFF) | 0x20000;
+    obj->turns.bits.status10 = 4;
     return 1;
 }
 
@@ -805,7 +805,7 @@ void anim_end_mode(struct ActorPart *obj)
             obj->unk12A = 1;
             obj->turns.bits.poseCached = 1;
         }
-        obj->turns.word &= ~ANIM_STATUS_400_800_TURNS;
+        obj->turns.bits.status10 = 0;
     }
 }
 
@@ -816,7 +816,7 @@ void state_hero_marker_end(struct AnimTask *owner)
     struct ActorPart *obj = owner->obj;
     struct Actor *body = &obj->body;
 
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.bits.animDone)
     {
         u32 song;
         s32 index;
@@ -882,7 +882,7 @@ void state_hero_marker_end_quiet(struct AnimTask *owner)
     struct ActorPart *obj = owner->obj;
     struct Actor *body = &obj->body;
 
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, -1, -1, 0);
         obj->turns.bits.bit21 = 0;
@@ -1212,7 +1212,7 @@ void state_figure_begin(struct AnimTask *owner)
     obj->dh = ((s32)isqrt(0xB37D29) - FIGURE_JUMP_GRAVITY) / 2;
     if (obj == &gWorld->active->body)
     {
-        sprite_set_action(obj, (gWorld->active->body.flags77.byte & 8) ? 5 : 0xA, 0, 0);
+        sprite_set_action(obj, (gWorld->active->body.flags77.bits.unk77_3) ? 5 : 0xA, 0, 0);
     }
     else
     {
@@ -1307,7 +1307,7 @@ void state_figure_end(struct AnimTask *owner)
     }
     else
     {
-        if ((obj->sprite->flags.byte & 8) == 0)
+        if (!obj->sprite->flags.bits.animDone)
         {
             return;
         }
@@ -1616,7 +1616,7 @@ void status_slots_update(struct StatusTask *owner)
             break;
         case 1:
             fig = gWorld->fig[0];
-            if (fig->body.mode.bits.side != SIDE_HERO || (gWorld->fig[1]->body.mode.byte & 6) != 2 ||
+            if (fig->body.mode.bits.side != SIDE_HERO || gWorld->fig[1]->body.mode.bits.side != 1 ||
                 gWorld->hero340 == 0 || (fig->status & 0x300) != 0 || (gWorld->fig[1]->status & 0x300) != 0)
             {
                 state = 1;
@@ -1630,8 +1630,8 @@ void status_slots_update(struct StatusTask *owner)
             break;
         case 3:
             if ((*gWorld->unk1C & 0x80) != 0 ||
-                ((gWorld->fig[0]->body.mode.byte & 6) == 2 && (gWorld->fig[0]->status & 0x300) != 0) ||
-                ((gWorld->fig[1]->body.mode.byte & 6) == 2 && (gWorld->fig[1]->status & 0x300) != 0))
+                (gWorld->fig[0]->body.mode.bits.side == 1 && (gWorld->fig[0]->status & 0x300) != 0) ||
+                (gWorld->fig[1]->body.mode.bits.side == 1 && (gWorld->fig[1]->status & 0x300) != 0))
             {
                 state = 1;
             }
@@ -2244,16 +2244,6 @@ void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     gSys.oamCur = oam;
 }
 
-/* Pic byte 0x1F: four 2-bit fields */
-struct PicBits1F
-{
-    u8 filler0[0x1F];
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 b4 : 2;
-    u8 hi2 : 2;
-};
-
 /* Places the world's one object (kept at world + 0x278) at tile position (x, y, z), spawning it on first
    use. Its action is set from mode (+1 while the world is active at its limit); if the position changed,
    its motion restarts and its state-release task is queued. */
@@ -2261,7 +2251,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
     struct World *world;
     struct Actor *obj;
-    struct PicBits1F *picBits;
+    struct Sprite *picBits;
     s32 action;
     s32 handle;
     s32 slotOfs;
@@ -2281,22 +2271,22 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     if (obj == NULL)
     {
         obj = obj_spawn(NULL, (u16)kind, x, y, z, 0, 1);
-        *((u8 *)obj + 0x79) |= 1;
+        obj->flags.bits.bit0 = 1;
         sprite_set_action(obj, action, 0, 0);
         obj->drawGroup = 0x80;
         *(struct Actor **)((u8 *)gWorld + slotOfs) = obj;
     }
     else
     {
-        if ((obj->sprite->flags.byte & 0x20) != 0)
+        if (obj->sprite->flags.bits.refresh)
         {
             sprite_entry_update(obj->sprite);
         }
-        picBits = (struct PicBits1F *)obj->sprite;
-        picBits->hi2 = 2;
-        picBits->b4 = 2;
-        picBits->mid2 = 2;
-        picBits->lo2 = 2;
+        picBits = obj->sprite;
+        picBits->priority.bits.prio3 = 2;
+        picBits->priority.bits.prio2 = 2;
+        picBits->priority.bits.prio1 = 2;
+        picBits->priority.bits.prio0 = 2;
         if (obj->sprite->anim != action)
         {
             sprite_set_action(obj, action, 0, 0);
@@ -2314,7 +2304,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         *posX = x;
         *posY = y;
         *posH = z;
-        *((u8 *)obj + 0x79) |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x1000;
         handle = obj->motionLeft;
         start_motion(obj);
@@ -3847,12 +3837,12 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
         {
             if (gWorld->fig[1] != NULL && target == fig_handle(gWorld->fig[0]))
             {
-                if ((gWorld->fig[1]->body.mode.byte & 6) == 2)
+                if (gWorld->fig[1]->body.mode.bits.side == 1)
                 {
                     target = fig_handle(gWorld->fig[1]);
                 }
             }
-            else if ((gWorld->fig[0]->body.mode.byte & 6) == 2)
+            else if (gWorld->fig[0]->body.mode.bits.side == 1)
             {
                 target = fig_handle(gWorld->fig[0]);
             }
@@ -3898,7 +3888,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 }
                 along = targetY - cand->body.baseY / 0x100 - cand->setup->ofsY;
                 across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
-                if ((cand->flags110.byte & 0x20) == 0 && state == 4)
+                if (!cand->flags110.bits.bit5 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3934,7 +3924,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 }
                 along = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
                 across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
-                if ((cand->flags110.byte & 0x20) == 0 && state == 4)
+                if (!cand->flags110.bits.bit5 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3976,7 +3966,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     }
                     along = targetX - cand->body.baseX / 0x100 - cand->setup->ofsX;
                     across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
-                    if ((cand->flags110.byte & 0x20) == 0 && state == 4)
+                    if (!cand->flags110.bits.bit5 && state == 4)
                     {
                         distSq = along * along + across * across;
                         if (along > 0)
@@ -4013,7 +4003,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 }
                 along = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
                 across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
-                if ((cand->flags110.byte & 0x20) == 0 && state == 4)
+                if (!cand->flags110.bits.bit5 && state == 4)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -4126,7 +4116,7 @@ struct TaskNode *world_get_slot_object(u32 index)
    is no fig2. */
 void update_slot_markers(void)
 {
-    if ((gWorld->fig[0]->body.mode.byte & 6) == 2)
+    if (gWorld->fig[0]->body.mode.bits.side == 1)
     {
         update_slot_display(0);
     }
@@ -4136,7 +4126,7 @@ void update_slot_markers(void)
     }
     if (gWorld->fig[1] != NULL)
     {
-        if ((gWorld->fig[1]->body.mode.byte & 6) == 2)
+        if (gWorld->fig[1]->body.mode.bits.side == 1)
         {
             update_slot_display(1);
         }

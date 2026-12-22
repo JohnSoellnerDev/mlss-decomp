@@ -51,8 +51,6 @@
 #include "globals.h"
 #include "struct/pair_anim_src.h"
 #include "struct/ct_mid.h"
-#include "struct/ct_sprite.h"
-#include "struct/ct_aux.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
 #include "struct/ct_vtable.h"
@@ -2192,7 +2190,7 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
     {
         id = 0x1052;
     }
-    obj_set_id((struct FieldObj *)sub, id);
+    obj_set_id(sub, id);
 }
 
 /*

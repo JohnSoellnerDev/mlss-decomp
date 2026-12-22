@@ -21,7 +21,6 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
-#include "struct/pair_aux.h"
 #include "struct/cell_attr.h"
 #include "scene/scene_obj_state.h"
 #include "struct/party.h"
@@ -83,13 +82,13 @@ void pair_ab_jump_start(struct Room *obj)
     }
     if (obj->state246.bits.mode == 2)
     {
-        struct PairAux *aux;
+        struct Sprite *aux;
 
         other->action = 0x5C;
         mover->action = 0x5C;
-        aux = (struct PairAux *)other->u.bro.attached;
-        if (!(aux->flags12 & 0x20) && aux->kind16 == 0x54)
-            unlink_d54((struct Sprite *)aux);
+        aux = other->u.bro.attached;
+        if (!(aux->flags.bits.refresh) && aux->spriteId == 0x54)
+            unlink_d54(aux);
         obj->timer272 = !(obj->flagsFB & PAIR_SLOW_JUMP) ? 0x1E : 0x14;
     }
     else

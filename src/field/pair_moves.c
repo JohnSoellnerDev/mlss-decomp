@@ -78,7 +78,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     }
     sub->u.bro.unk352_6 = 0;
     sub->state = 4;
-    obj_set_id((struct FieldObj *)sub, 0x1044);
+    obj_set_id(sub, 0x1044);
     sub->sprite->flags.bits.mode = 1;
     sub->sprite->animSpeed = (obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31);
     ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;
@@ -237,7 +237,7 @@ void pair_state_step(struct Room *obj)
             obj->subA->sprite->scaleY = gTableKindHalf[(*slotB)->sprite->frame];
         }
         slot = &obj->subB;
-        if (!((*slot)->sprite->flags.bits.animDone))
+        if (!(*slot)->sprite->flags.bits.animDone)
             break;
         obj->timer26E = 20;
         obj_load_record((*slot)->sprite, (*slot)->sprite->anim + 5, 0, NULL, 0);
@@ -1028,7 +1028,7 @@ void pair_b_state_step(struct Room *obj)
 
         slotB = &obj->subB;
         subB = *slotB;
-        if (!(subB->sprite->flags.bits.animDone))
+        if (!subB->sprite->flags.bits.animDone)
             break;
         if (find_obj_contact((struct TileObj *)subB, 1, (struct TileObj **)obj->entries, obj->entryCount) !=
                 0 ||
@@ -1049,7 +1049,7 @@ void pair_b_state_step(struct Room *obj)
         s8 *count;
 
         sprite = obj->subB->u.bro.attached;
-        if (sprite->anim == 5 && (sprite->flags.bits.animDone))
+        if (sprite->anim == 5 && sprite->flags.bits.animDone)
             obj_load_record(sprite, 6, 0, NULL, 0);
         slotB = &obj->subB;
         count = &(*slotB)->u.bro.counter;

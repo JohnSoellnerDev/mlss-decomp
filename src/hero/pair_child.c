@@ -987,12 +987,6 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     HERO_RETURN_HOME(body_a, 0x400);
 }
 
-struct HeroStepBits
-{
-    u8 low : 5;
-    u8 step : 3;
-};
-
 /*
  * State of an object hero A threw: it glides towards hero A in x/y (by 26/256 every frame) and
  * sinks towards z 0x5000. Once it is down to 0x80 above its target z it plays sound 0x120 and

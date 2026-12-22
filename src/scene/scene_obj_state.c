@@ -21,7 +21,6 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/sub_sprite.h"
 #include "struct/field_obj.h"
 #include "struct/key_flag_bits.h"
 #include "scene/scene_sprites.h"

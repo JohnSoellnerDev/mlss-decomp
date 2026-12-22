@@ -9,7 +9,7 @@ struct BranchState;
 struct CmpMatchRecord;
 struct CmpRecord;
 struct CounterRec;
-struct FlagRec;
+struct Sprite;
 struct FreeListState;
 struct KeyGroupRecord;
 struct KeyMatchRecord;
@@ -97,7 +97,7 @@ void clear_obj_fields(void *ctx, struct ScriptObj *obj, struct ScriptObj *linked
 void reset_obj_params_a(void *ctx, struct ScriptObj *obj, u32 first, u32 second, u16 halfA2Value,
                         u8 byteA5Value);
 void reset_obj_params_b(void *ctx, struct ScriptObj *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4);
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip);
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct Sprite *sub, u8 wait, u8 flip);
 u32 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y);
 void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
 void tick_obj_timer(void *ctx, struct ScriptObj *obj);

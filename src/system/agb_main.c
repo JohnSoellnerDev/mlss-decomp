@@ -20,6 +20,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/anim_task.h"
+#include "struct/unpack_job.h"
 
 extern u32 gIrqHandlerTable[];
 extern u8 gSoundInfo[];
@@ -142,7 +143,7 @@ void agb_main(void)
             0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
-    (SYS_INIT)->linkMode = RESET_INFO->unk7_7;
+    SYS_INIT->linkMode = RESET_INFO->unk7_7;
     gSys.unk88A_5 = 0;
     REG_IME = 0;
     REG_IE = 0x2000;
@@ -1321,19 +1322,6 @@ struct SerialHandshake
     u16 unk8;
     u16 reply;  /* the partner's answer once the count is reached */
 };
-
-/* A decompression job, as handed to table_register (embedded in e.g. struct DispEntry). */
-struct UnpackJob
-{
-    u32 state;      /* UNPACK_* */
-    const void *src; /* packed data */
-    void *dst;      /* where it unpacks to; also the job's key in the queue */
-};
-
-/* UnpackJob.state */
-#define UNPACK_DONE 0 /* unpacked */
-#define UNPACK_PENDING 1 /* to submit */
-#define UNPACK_QUEUED 2 /* waiting in gUnpackQueue */
 
 /* Size of the decompression queue gUnpackQueue (a ring) */
 #define UNPACK_QUEUE_SIZE 32

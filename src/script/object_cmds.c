@@ -133,7 +133,7 @@ u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args)
         fo->flags |= 0x200;
     }
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)target + 0x58),
-                                    (struct FlagRec *)target->sprite, args[3], args[2]);
+                                    target->sprite, args[3], args[2]);
 }
 
 /* Sets an object's state from its setup block: block[0] is its cell coordinate, block[2]
@@ -157,8 +157,8 @@ u32 obj_state_direct(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, s32 
 
         fo->flags |= 0x200;
     }
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst,
-                                    (struct FlagRec *)obj->sprite, block[2], block[1]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, obj->sprite, block[2],
+                                    block[1]);
 }
 
 /* Command: resets the object in slot args[0] of the owner's list to state 0 at cell args[1] (load flags
@@ -197,8 +197,8 @@ u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block)
         obj->prevIdOverridden = 0;
     else
         obj->idOverridden = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
-                                    (struct FlagRec *)obj->sprite, block[3], block[2]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), obj->sprite,
+                                    block[3], block[2]);
 }
 
 /* Script command: entry args[0] of the owner's object list is set to state 0 and synced; its placement
@@ -249,7 +249,7 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
     }
     obj_set_cell_coord(entity, args->unk8, 0);
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)entity + 0x58),
-                                    (struct FlagRec *)entity->sprite, args->unk10, args->unkC);
+                                    entity->sprite, args->unk10, args->unkC);
 }
 
 /* Command handler: reads an entry index (u32) from the command block, then sets that entry's object state
@@ -346,8 +346,8 @@ u32 cmd_set_obj_state(struct OwnerObj *owner, struct FieldObj *obj, u8 *dst, u32
         obj->prevIdOverridden = 0;
     else
         obj->idOverridden = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst,
-                                    (struct FlagRec *)obj->sprite, args[2], args[1]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, obj->sprite, args[2],
+                                    args[1]);
 }
 
 /* Script command place-object-toggle: sets the object to state 0 and saves its animation in sub-slot 0,

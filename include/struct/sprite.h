@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_SPRITE_H
 
 #include "global.h"
+#include "struct/unpack_job.h"
 
 /* Sprite.flags: the animation has reached its end (SpriteFlagsBits.animDone) */
 #define SPRITE_ANIM_DONE 0x08
@@ -153,7 +154,7 @@ struct Sprite
     u8 *animData; /* the current animation: frame count, then cell and duration of each frame */
     u8 *cellData; /* the parts of the current cell */
     u8 *tileMap; /* where each cell's tiles went (decode_e400): 1 once it is filled */
-    u32 *tileJob; /* unpacking of the tiles: 1 while pending, source, destination */
+    struct UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
     u8 *tiles;
     u8 *packedTiles; /* NULL once they are unpacked */
     u16 *palettes;

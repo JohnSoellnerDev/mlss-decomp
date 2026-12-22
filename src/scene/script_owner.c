@@ -21,6 +21,7 @@
 #include "text/text_box.h"
 #include "globals.h"
 #include "struct/cur_flags28.h"
+#include "struct/sprite.h"
 
 struct ScriptObj;
 
@@ -926,7 +927,7 @@ struct CmdRec
 struct ScreenView;
 
 struct StatsCtx;
-struct FlagRec;
+struct Sprite;
 
 /*
  * Script command: starts script slot args[1] + 1 of the owner at address args[2]
@@ -1150,8 +1151,7 @@ u32 cmd_place_object(struct Owner *owner, u32 a2, u32 *args)
     sprite = owner->list->slots[args[0]].obj;
     sprite->flags.bits.hold = 0;
     sprite_set_flip(sprite, args[3]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)a2, (struct FlagRec *)sprite,
-                                    args[4], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)a2, sprite, args[4], 0);
 }
 
 /* Script command: moves the current slot's object (cur9A0 - 1) to (data[2], data[3]) pixels, in units
@@ -1567,7 +1567,7 @@ u32 cmd_obj_op_ae49(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
     spr = owner->list->slots[cmd[0]].obj;
     sprite_set_flip(spr, cmd[2]);
     spr->flags.bits.hold = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, cmd[3], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, spr, cmd[3], 0);
 }
 
 /* Script command: loads slot cmd[0] into the owner's working object, makes sure it has a tween sprite,
@@ -1607,7 +1607,7 @@ u32 cmd_object_op_cur(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
     spr = owner->list->slots[slot].obj;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[1]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, cmd[2], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, spr, cmd[2], 0);
 }
 
 /* Places the current slot's object at the position and animation given by cmd[0..3]: loads it, sets up
@@ -1639,7 +1639,7 @@ u32 cmd_place_obj_flags3(struct Owner *owner, struct ScriptObj *rec, u32 *cmd)
     spr = owner->list->slots[slot].obj;
     spr->flags.bits.hold = 0;
     sprite_set_flip(spr, cmd[2]);
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, (struct FlagRec *)spr, cmd[3], 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, rec, spr, cmd[3], 0);
 }
 
 /* Script command: resets the global effect slot at gEffectState + 0x1F8 with the object word cmd[1] (flags

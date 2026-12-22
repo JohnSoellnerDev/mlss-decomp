@@ -6,7 +6,6 @@
 #include "struct/bit1.h"
 #include "struct/bit0.h"
 #include "struct/bit3.h"
-#include "struct/bit2.h"
 #include "struct/bit4.h"
 #include "struct/pair_vtbl.h"
 #include "structs.h"
@@ -24,7 +23,6 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_6c_76.h"
-#include "struct/pair_aux.h"
 #include "struct/cell_attr.h"
 #include "globals.h"
 #include "struct/field_obj.h"
@@ -341,7 +339,7 @@ void pair_state_6c_76_step(struct Room *obj)
         struct FieldObj **slotB = &obj->subB;
         struct FieldObj *b = *slotB;
 
-        if (!(b->sprite->flags.bits.animDone))
+        if (!b->sprite->flags.bits.animDone)
             break;
         b->state = 0;
         {
@@ -359,13 +357,13 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
         struct FieldObj *b = *slotB;
-        struct PairAux *att = (struct PairAux *)b->u.bro.attached;
+        struct Sprite *att = b->u.bro.attached;
         struct FieldObj **slotA;
         struct FieldObj *a;
 
-        if (att->unk21 != 5)
+        if (att->anim != 5)
             break;
-        if (!(att->flags12 & 8))
+        if (!(att->flags.bits.animDone))
             break;
         slotA = &obj->subA;
         a = *slotA;

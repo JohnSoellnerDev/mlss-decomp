@@ -31,6 +31,7 @@
 #include "globals.h"
 #include "scene/scene_modes.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 struct AttrBits
 {
@@ -50,23 +51,6 @@ struct PackObj
     u8 *attrPtr;
     u8 filler24[0x208 - 0x24];
     struct AttrBits attrs;
-};
-
-/* a sprite of a scene part (ScenePart.sprite294 / sprite368 / sprite36C) */
-struct ScenePartSprite
-{
-    u8 filler0[0x4];
-    u16 half4;
-    u16 half6;
-    u8 filler8[0xE - 0x8];
-    u16 depthE;
-    u8 frame10;
-    u8 filler11[0x14 - 0x11];
-    s8 frame14;
-    u8 filler15[0x1F - 0x15];
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 hi4 : 4;
 };
 
 struct PartClass
@@ -655,57 +639,47 @@ void scene_obj_update(struct Room *obj)
         if ((obj->flags208 & 0x10) && obj->subA->posY == obj->subB->posY)
         {
             if (SCENE_LEAD_BITS(obj) == 0x8000)
-                ((struct ScenePartSprite *)obj->subA->sprite)->depthE--;
+                obj->subA->sprite->depth--;
             else if (SCENE_LEAD_BITS(obj) == 0x10000)
-                ((struct ScenePartSprite *)obj->subB->sprite)->depthE--;
+                obj->subB->sprite->depth--;
         }
         if (obj->subA->standingOn != -1)
         {
             linked = obj->entries[obj->subA->standingOn];
-            lvl = (u8)(((struct ScenePartSprite *)linked->sprite)->mid2 >
-                               ((struct ScenePartSprite *)linked->sprite)->lo2
-                           ? ((struct ScenePartSprite *)linked->sprite)->lo2
-                           : ((struct ScenePartSprite *)linked->sprite)->mid2);
-            if (lvl < ((struct ScenePartSprite *)obj->subA->sprite)->lo2)
-                ((struct ScenePartSprite *)obj->subA->sprite)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)obj->subA->sprite)->mid2)
-                ((struct ScenePartSprite *)obj->subA->sprite)->mid2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)obj->subA->u.bro.attached)->lo2)
-                ((struct ScenePartSprite *)obj->subA->u.bro.attached)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)obj->subA->u.bro.attached)->mid2)
-                ((struct ScenePartSprite *)obj->subA->u.bro.attached)->mid2 = lvl;
-            if (((struct ScenePartSprite *)obj->subA->sprite)->depthE >=
-                ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)obj->subA->sprite)->depthE =
-                    ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
-            if (((struct ScenePartSprite *)obj->subA->u.bro.attached)->depthE >=
-                ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)obj->subA->u.bro.attached)->depthE =
-                    ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
+            lvl = (u8)(linked->sprite->priority.bits.prio1 > linked->sprite->priority.bits.prio0
+                           ? linked->sprite->priority.bits.prio0
+                           : linked->sprite->priority.bits.prio1);
+            if (lvl < obj->subA->sprite->priority.bits.prio0)
+                obj->subA->sprite->priority.bits.prio0 = lvl;
+            if (lvl < obj->subA->sprite->priority.bits.prio1)
+                obj->subA->sprite->priority.bits.prio1 = lvl;
+            if (lvl < obj->subA->u.bro.attached->priority.bits.prio0)
+                obj->subA->u.bro.attached->priority.bits.prio0 = lvl;
+            if (lvl < obj->subA->u.bro.attached->priority.bits.prio1)
+                obj->subA->u.bro.attached->priority.bits.prio1 = lvl;
+            if (obj->subA->sprite->depth >= linked->sprite->depth)
+                obj->subA->sprite->depth = linked->sprite->depth - 1;
+            if (obj->subA->u.bro.attached->depth >= linked->sprite->depth)
+                obj->subA->u.bro.attached->depth = linked->sprite->depth - 1;
         }
         if (obj->subB->standingOn != -1)
         {
             linked = obj->entries[obj->subB->standingOn];
-            lvl = (u8)(((struct ScenePartSprite *)linked->sprite)->mid2 >
-                               ((struct ScenePartSprite *)linked->sprite)->lo2
-                           ? ((struct ScenePartSprite *)linked->sprite)->lo2
-                           : ((struct ScenePartSprite *)linked->sprite)->mid2);
-            if (lvl < ((struct ScenePartSprite *)obj->subB->sprite)->lo2)
-                ((struct ScenePartSprite *)obj->subB->sprite)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)obj->subB->sprite)->mid2)
-                ((struct ScenePartSprite *)obj->subB->sprite)->mid2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)obj->subB->u.bro.attached)->lo2)
-                ((struct ScenePartSprite *)obj->subB->u.bro.attached)->lo2 = lvl;
-            if (lvl < ((struct ScenePartSprite *)obj->subB->u.bro.attached)->mid2)
-                ((struct ScenePartSprite *)obj->subB->u.bro.attached)->mid2 = lvl;
-            if (((struct ScenePartSprite *)obj->subB->sprite)->depthE >=
-                ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)obj->subB->sprite)->depthE =
-                    ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
-            if (((struct ScenePartSprite *)obj->subB->u.bro.attached)->depthE >=
-                ((struct ScenePartSprite *)linked->sprite)->depthE)
-                ((struct ScenePartSprite *)obj->subB->u.bro.attached)->depthE =
-                    ((struct ScenePartSprite *)linked->sprite)->depthE - 1;
+            lvl = (u8)(linked->sprite->priority.bits.prio1 > linked->sprite->priority.bits.prio0
+                           ? linked->sprite->priority.bits.prio0
+                           : linked->sprite->priority.bits.prio1);
+            if (lvl < obj->subB->sprite->priority.bits.prio0)
+                obj->subB->sprite->priority.bits.prio0 = lvl;
+            if (lvl < obj->subB->sprite->priority.bits.prio1)
+                obj->subB->sprite->priority.bits.prio1 = lvl;
+            if (lvl < obj->subB->u.bro.attached->priority.bits.prio0)
+                obj->subB->u.bro.attached->priority.bits.prio0 = lvl;
+            if (lvl < obj->subB->u.bro.attached->priority.bits.prio1)
+                obj->subB->u.bro.attached->priority.bits.prio1 = lvl;
+            if (obj->subB->sprite->depth >= linked->sprite->depth)
+                obj->subB->sprite->depth = linked->sprite->depth - 1;
+            if (obj->subB->u.bro.attached->depth >= linked->sprite->depth)
+                obj->subB->u.bro.attached->depth = linked->sprite->depth - 1;
         }
         if ((a = obj->subA->posY) / 256 < (b = obj->subB->posY) / 256 ||
             (a / 256 == b / 256 && SCENE_LEAD_BITS(obj) == 0x10000))

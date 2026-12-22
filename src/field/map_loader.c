@@ -13,6 +13,7 @@
 #include "struct/sys.h"
 #include "struct/map_anim_slot.h"
 #include "struct/bg_slot_entry.h"
+#include "struct/unpack_job.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"
@@ -424,7 +425,7 @@ u8 clamp_camera_to_map(struct TrackObj *obj, s16 target_x, s16 target_y)
 
 extern const u8 gTbase[];
 extern const u8 gLoadList[];
-extern u32 gTileUnpackJob[];
+extern struct UnpackJob gTileUnpackJob;
 
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the
  * current tileset (one per DMA slot at 0x06004000, 0x06006000, 0x06008000), phase 4 sets up the
@@ -448,7 +449,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
         ((u8 *)obj)[0x579] = 1;
         copy_rom_block_fixed_dst(obj);
         zero = 0;
-        gTileUnpackJob[0] = zero;
+        gTileUnpackJob.state = zero;
         {
             register const u8 *list asm("r1") = gLoadList;
             do
@@ -459,23 +460,23 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(tileGfx + tileOffsets[entry]);
-            gTileUnpackJob[2] = (u32)obj->tileBuf;
-            gTileUnpackJob[3] = zero;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = tileGfx + tileOffsets[entry];
+            gTileUnpackJob.dst = obj->tileBuf;
+            gTileUnpackJob.unkC = zero;
+            table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
 
     case 1:
     {
-        u32 state = gTileUnpackJob[0];
+        u32 state = gTileUnpackJob.state;
         if (state != 0)
         {
             break;
         }
         cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
-        gTileUnpackJob[0] = state;
+        gTileUnpackJob.state = state;
         {
             const u8 *list = gLoadList;
             list += (tileset * 4) + 1;
@@ -483,10 +484,10 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(tileGfx + tileOffsets[entry]);
-            gTileUnpackJob[2] = (u32)obj->tileBuf;
-            gTileUnpackJob[3] = state;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = tileGfx + tileOffsets[entry];
+            gTileUnpackJob.dst = obj->tileBuf;
+            gTileUnpackJob.unkC = state;
+            table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
@@ -494,13 +495,13 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
 
     case 2:
     {
-        u32 state = gTileUnpackJob[0];
+        u32 state = gTileUnpackJob.state;
         if (state != 0)
         {
             break;
         }
         cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
-        gTileUnpackJob[0] = state;
+        gTileUnpackJob.state = state;
         {
             register const u8 *list asm("r1") = gLoadList;
             i = (tileset * 4) + 2;
@@ -508,10 +509,10 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(tileGfx + tileOffsets[entry]);
-            gTileUnpackJob[2] = (u32)obj->tileBuf;
-            gTileUnpackJob[3] = state;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = tileGfx + tileOffsets[entry];
+            gTileUnpackJob.dst = obj->tileBuf;
+            gTileUnpackJob.unkC = state;
+            table_register(&gTileUnpackJob);
             obj->phase++;
         }
         else
@@ -522,7 +523,7 @@ void map_obj_slots_obj_state_step(struct MapLoaderObj *obj)
     }
 
     case 3:
-        if (gTileUnpackJob[0] != 0)
+        if (gTileUnpackJob.state != 0)
         {
             break;
         }
@@ -1536,25 +1537,25 @@ void obj_load_step(u8 *obj)
     case 0:
         obj_copy_rom_block(obj);
         zero = 0;
-        gTileUnpackJob[0] = zero;
+        gTileUnpackJob.state = zero;
         {
             register const u8 *list asm("r0") = gLoadList;
             entry = list[tileset * 4];
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
-            gTileUnpackJob[2] = *(u32 *)(obj + 0x70);
-            gTileUnpackJob[3] = zero;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.dst = *(void **)(obj + 0x70);
+            gTileUnpackJob.unkC = zero;
+            table_register(&gTileUnpackJob);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
     case 1:
     {
-        u32 *req = gTileUnpackJob;
+        struct UnpackJob *req = &gTileUnpackJob;
 
-        state = req[0];
+        state = req->state;
         if (state != 0)
             break;
         {
@@ -1564,19 +1565,19 @@ void obj_load_step(u8 *obj)
         }
         if (entry != 0xFF)
         {
-            req[1] = (u32)(gfx + offsets[entry]);
-            req[2] = *(u32 *)(obj + 0x70) + 0x2000;
-            req[3] = state;
-            table_register((struct UnpackJob *)req);
+            req->src = gfx + offsets[entry];
+            req->dst = *(u8 **)(obj + 0x70) + 0x2000;
+            req->unkC = state;
+            table_register(req);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
     }
     case 2:
     {
-        u32 *req = gTileUnpackJob;
+        struct UnpackJob *req = &gTileUnpackJob;
 
-        state = req[0];
+        state = req->state;
         if (state != 0)
             break;
         {
@@ -1586,16 +1587,16 @@ void obj_load_step(u8 *obj)
         }
         if (entry != 0xFF)
         {
-            req[1] = (u32)(gfx + offsets[entry]);
-            req[2] = *(u32 *)(obj + 0x70) + 0x4000;
-            req[3] = state;
-            table_register((struct UnpackJob *)req);
+            req->src = gfx + offsets[entry];
+            req->dst = *(u8 **)(obj + 0x70) + 0x4000;
+            req->unkC = state;
+            table_register(req);
         }
         (*(u16 *)(obj + 0x1C))++;
         break;
     }
     case 3:
-        if (gTileUnpackJob[0] != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         (*(u16 *)(obj + 0x1C))++;
         break;
@@ -2179,7 +2180,7 @@ struct AnimGfxParts
 extern const struct AnimGfxParts gTblAnim[];
 
 /* Map loader object, one step per frame. The first phases DMA the object's graphics into VRAM
- * through the request block gTileUnpackJob (part0 of the animation's graphics, then part1), wait
+ * through gTileUnpackJob (part0 of the animation's graphics, then part1), wait
  * for each transfer to finish, and set up its sprites and animation (phase -1). After that it
  * moves: the impulse is added to the acceleration, and the position follows either the wave
  * table (waveFlags bit 7) or acceleration times scale. Then the animation and the scroll are
@@ -2198,31 +2199,31 @@ void map_obj_update(struct MapLoaderObj *obj)
     switch (obj->phase)
     {
     case -4:
-        gTileUnpackJob[0] = 0;
+        gTileUnpackJob.state = 0;
         part = gTblAnim[animIndex].part0;
         part = offsets[part];
-        gTileUnpackJob[1] = (u32)(animGfx + part);
-        gTileUnpackJob[2] = (u32)obj->gfx;
-        gTileUnpackJob[3] = 0;
-        table_register((struct UnpackJob *)gTileUnpackJob);
+        gTileUnpackJob.src = animGfx + part;
+        gTileUnpackJob.dst = obj->gfx;
+        gTileUnpackJob.unkC = 0;
+        table_register(&gTileUnpackJob);
         obj->phase++;
         break;
     case -3:
-        status = gTileUnpackJob[0];
+        status = gTileUnpackJob.state;
         if (status != 0)
             break;
         cpu_fast_set(obj->gfx, (void *)0x06000000, 0x800);
         obj->phase++;
-        gTileUnpackJob[0] = status;
+        gTileUnpackJob.state = status;
         part = gTblAnim[animIndex].part1;
         part = offsets[part];
-        gTileUnpackJob[1] = (u32)(animGfx + part);
-        gTileUnpackJob[2] = (u32)obj->gfx;
-        gTileUnpackJob[3] = status;
-        table_register((struct UnpackJob *)gTileUnpackJob);
+        gTileUnpackJob.src = animGfx + part;
+        gTileUnpackJob.dst = obj->gfx;
+        gTileUnpackJob.unkC = status;
+        table_register(&gTileUnpackJob);
         break;
     case -2:
-        if (gTileUnpackJob[0] != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         cpu_fast_set(obj->gfx, (void *)0x06002000, 0x800);
         obj->phase++;
@@ -4167,7 +4168,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         ((u8 *)obj)[0xA39] = 1;
         upload_map_palettes((u8 *)obj);
         zero = 0;
-        gTileUnpackJob[0] = zero;
+        gTileUnpackJob.state = zero;
         {
             register const u8 *list asm("r1") = gLoadList;
 
@@ -4179,16 +4180,16 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
-            gTileUnpackJob[2] = *(u32 *)((u8 *)obj + 0xA4);
-            gTileUnpackJob[3] = zero;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.dst = *(void **)((u8 *)obj + 0xA4);
+            gTileUnpackJob.unkC = zero;
+            table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
     case 1:
     {
-        u32 state = gTileUnpackJob[0];
+        u32 state = gTileUnpackJob.state;
 
         if (state != 0)
             break;
@@ -4198,7 +4199,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             if (list[tileset * 4] != 0xFF)
                 cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
         }
-        gTileUnpackJob[0] = state;
+        gTileUnpackJob.state = state;
         i = tileset * 4 + 1;
         {
             register const u8 *p asm("r1") = &gLoadList[i];
@@ -4207,17 +4208,17 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
-            gTileUnpackJob[2] = *(u32 *)((u8 *)obj + 0xA4);
-            gTileUnpackJob[3] = state;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.dst = *(void **)((u8 *)obj + 0xA4);
+            gTileUnpackJob.unkC = state;
+            table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
     }
     case 2:
     {
-        u32 state = gTileUnpackJob[0];
+        u32 state = gTileUnpackJob.state;
 
         if (state != 0)
             break;
@@ -4227,7 +4228,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
             if (list[tileset * 4 + 1] != 0xFF)
                 cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
         }
-        gTileUnpackJob[0] = state;
+        gTileUnpackJob.state = state;
         i = tileset * 4 + 2;
         {
             register const u8 *p asm("r1") = &gLoadList[i];
@@ -4236,10 +4237,10 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         }
         if (entry != 0xFF)
         {
-            gTileUnpackJob[1] = (u32)(gfx + offsets[entry]);
-            gTileUnpackJob[2] = *(u32 *)((u8 *)obj + 0xA4);
-            gTileUnpackJob[3] = state;
-            table_register((struct UnpackJob *)gTileUnpackJob);
+            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.dst = *(void **)((u8 *)obj + 0xA4);
+            gTileUnpackJob.unkC = state;
+            table_register(&gTileUnpackJob);
             obj->phase++;
         }
         else
@@ -4249,7 +4250,7 @@ void map_obj_loader_step(struct MapLoaderObj *obj)
         break;
     }
     case 3:
-        if (gTileUnpackJob[0] != 0)
+        if (gTileUnpackJob.state != 0)
             break;
         {
             const u8 *list = gLoadList;

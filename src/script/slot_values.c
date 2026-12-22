@@ -9,7 +9,6 @@
 #include "struct/bit0_bits.h"
 #include "struct/obj_flags.h"
 #include "struct/cam_target.h"
-#include "struct/spr_bits11.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
@@ -38,6 +37,7 @@
 #include "script/slot_cmds.h"
 #include "gfx/sprite_objects.h"
 #include "menu/menu_objects.h"
+#include "struct/sprite.h"
 
 struct RingEntry
 {
@@ -51,24 +51,6 @@ struct RingEntry
 struct RingBlock
 {
     struct RingEntry *entries;
-};
-
-// Slot.flags7E bits 1-2: the lock bits
-struct SlotFlags7E
-{
-    u8 filler0[0x7E];
-    u8 bit0 : 1;
-    u8 lock : 2;
-    u8 rest : 5;
-};
-
-// Slot.status111 bit 1: busy this frame
-struct SlotStatus111
-{
-    u8 filler0[0x111];
-    u8 bit0 : 1;
-    u8 busy : 1;
-    u8 rest : 6;
 };
 
 /* An enemy's record in gWorkBuf (0x2C bytes each, from gWorkBuf + WORK_ENEMY_RECS). */
@@ -885,7 +867,7 @@ u8 flag;
 
     s32 i = idx;
     struct Actor *obj;
-    struct SprBits11 *sprite;
+    struct Sprite *sprite;
     if (i <= 7)
     {
         struct World *world = gWorld;
@@ -902,13 +884,13 @@ u8 flag;
         offset += (u32)*work;
         obj = (struct Actor *)(offset + 0x300);
     }
-    sprite = (struct SprBits11 *)obj->sprite;
+    sprite = obj->sprite;
     if (idx <= 7)
         ((struct SlotBits110 *)gWorld->slots[idx])->bit6 = flag;
     if (sprite != NULL)
     {
         s32 value = (s8)flag;
-        sprite->bit6 = value;
+        sprite->oam.flip.x = value;
     }
 }
 /* Sets the bias byte (biasC5) of slot idx's object. Slots 0-7 are gWorld->slots' objects, higher

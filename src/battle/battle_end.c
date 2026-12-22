@@ -94,7 +94,7 @@ u32 process_object_chain(void)
             {
                 if (!(obj->flags78.byte & 0x10))
                 {
-                    if (obj->part != NULL && !(obj->flags.byte & 0x10) && obj->motionLeft != 0)
+                    if (obj->part != NULL && !(obj->flags.bits.b4) && obj->motionLeft != 0)
                     {
                         motion_step(obj);
                     }
@@ -122,7 +122,7 @@ u32 process_object_chain(void)
                     }
                 }
             }
-            else if (obj->part != NULL && !(obj->flags.byte & 0x10) && obj->motionLeft != 0)
+            else if (obj->part != NULL && !(obj->flags.bits.b4) && obj->motionLeft != 0)
             {
                 motion_step(obj);
             }
@@ -215,7 +215,7 @@ void state_update_hero_markers(struct StateOwner *owner)
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & A_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
-        else if (hero->body.state == 0 && !(hero->body.mode.byte & 0x38) && !(hero->status & 0x300) &&
+        else if (hero->body.state == 0 && !(hero->body.mode.bits.hold) && !(hero->status & 0x300) &&
                  (gSys.keys[1].pressed & A_BUTTON))
         {
             switch (gWorld->stateByte)
@@ -247,7 +247,7 @@ void state_update_hero_markers(struct StateOwner *owner)
             if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & B_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
-        else if (hero->body.state == 0 && !(hero->body.mode.byte & 0x38) && !(hero->status & 0x300) &&
+        else if (hero->body.state == 0 && !(hero->body.mode.bits.hold) && !(hero->status & 0x300) &&
                  (gSys.keys[1].pressed & B_BUTTON))
         {
             switch (gWorld->stateByte)
@@ -441,7 +441,7 @@ void state_check_slots(struct StateOwner *owner)
     {
         obj = world->slots[i];
         mode = 6 & obj->body.mode.byte;
-        if (mode != 6 && mode != 0 && !(obj->flags110.byte & 0x80))
+        if (mode != 6 && mode != 0 && !(obj->flags110.bits.hadTurn))
         {
             break;
         }

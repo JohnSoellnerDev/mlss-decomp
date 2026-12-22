@@ -28,6 +28,7 @@
 #include "script/entity_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 struct FieldObj;
 void flags_obj_set_mode(struct FieldObj *obj, s32 mode);
@@ -802,8 +803,8 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record 
     method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec,
-                                    (struct FlagRec *)obj->sprite, args->wait, args->flip);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, obj->sprite, args->wait,
+                                    args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -840,8 +841,8 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
-                                    (struct FlagRec *)obj->sprite, args->wait, args->flip);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), obj->sprite,
+                                    args->wait, args->flip);
 }
 
 /* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */

@@ -388,13 +388,6 @@ void hero_b_step_reach_13a4(struct Actor *body)
 #define HERO_ACTION_ARG_POSE 0x204D
 #define HERO_ACTION_ARG_NO_POSE 0x2000
 
-/* Actor.flags78 bits 5-7. */
-struct Hero78Bits
-{
-    u8 lo : 5;
-    u8 hi : 3;
-};
-
 /* Window frame values (0x99) for the three body chains, layer 9 for every listed sprite. */
 static inline void frames_win(struct Actor *a, struct Actor *b, struct Actor *partner)
 {

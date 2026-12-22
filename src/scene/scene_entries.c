@@ -213,7 +213,7 @@ void build_object_table(struct Room *room)
         case 0x40:
             item = (struct FieldObj *)obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId,
                                                           -1, -1);
-            if ((type & 0x10) && (item->u.block.flags & 1))
+            if ((type & 0x10) && (item->u.enemy.unk33C_0))
                 item->visible = 0;
             item->index = room->entryCount;
             room->entries[room->entryCount] = item;

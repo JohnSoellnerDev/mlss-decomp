@@ -526,8 +526,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 u8 item;
                 u8 *owned;
 
-                obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
-                sprite_update_cd0((struct Sprite *)obj->hand30);
+                obj_load_record(obj->hand30, 6, -1, NULL, 0);
+                sprite_update_cd0(obj->hand30);
                 obj->hand30->flags.bits.mode = 2;
                 obj->flagB8 = 1;
                 obj->modeBB = 2;
@@ -547,10 +547,10 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->modeBB == 2)
         {
-            if (obj->hand30->flags.byte & 8)
+            if (obj->hand30->flags.bits.animDone)
             {
                 obj->modeBB = 0;
-                sprite_update_cd0((struct Sprite *)obj->cursor2C);
+                sprite_update_cd0(obj->cursor2C);
                 obj->cursor2C->x = 0x24;
                 obj->cursor2C->y = obj->rowC5 * 11 + 0x1C;
             }
@@ -584,8 +584,8 @@ void menu_screen_state_step(struct MenuObj *obj)
                 owned[1] = gParty->gearCCount;
                 slots[0] = gParty->gearOrder;
                 slots[1] = gParty->gearCOrder;
-                obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
-                sprite_update_cd0((struct Sprite *)obj->hand30);
+                obj_load_record(obj->hand30, 6, -1, NULL, 0);
+                sprite_update_cd0(obj->hand30);
                 if (obj->broBC != 0xFF)
                 {
                     obj->hand30->x = 0x14;
@@ -628,13 +628,13 @@ void menu_screen_state_step(struct MenuObj *obj)
         }
         else if (obj->modeBB == 2)
         {
-            if (obj->hand30->flags.byte & 8)
+            if (obj->hand30->flags.bits.animDone)
             {
                 obj->unkC6 = 0;
                 obj->cursorC4 &= 0x7F;
                 gBg1CntShadow = (obj->vram7C[obj->unkC1 + 4] >> 11) << 8 | 2;
                 obj->modeBB = 0;
-                sprite_update_cd0((struct Sprite *)obj->cursor2C);
+                sprite_update_cd0(obj->cursor2C);
                 obj->cursor2C->x = 0x24;
                 obj->cursor2C->y = obj->rowC5 * 11 + 0xC;
                 obj->flagB8 = 1;
@@ -766,7 +766,7 @@ u8 menu_list_input(struct MenuObj *obj)
             }
             if (obj->countA8 == 0)
             {
-                obj_release_slots((struct Sprite *)obj->cursor2C);
+                obj_release_slots(obj->cursor2C);
                 return 2;
             }
             if (total == 7 && obj->countA8 == 6)
@@ -926,7 +926,7 @@ u8 menu_amount_input(struct MenuObj *obj)
             obj->path68 = 0x1C00;
             obj->path6C = (obj->rowC5 * 11 + 0x18) << 8;
             set_slot_value(0x60, -1);
-            obj_release_slots((struct Sprite *)obj->cursor2C);
+            obj_release_slots(obj->cursor2C);
         }
         input = obj->keys3C;
         if (input->newKeys2 & B_BUTTON)
@@ -1122,7 +1122,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
                 obj->path68 = 0x1C00;
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
-                obj_release_slots((struct Sprite *)obj->cursor2C);
+                obj_release_slots(obj->cursor2C);
             }
             else if (obj->keys3C->newKeys2 & B_BUTTON)
             {
@@ -1137,7 +1137,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
                 obj->path68 = 0x1C00;
                 obj->path6C = (obj->rowC5 * 11 + 8) << 8;
-                obj_release_slots((struct Sprite *)obj->cursor2C);
+                obj_release_slots(obj->cursor2C);
                 set_slot_value(0x61, -1);
             }
             else if (obj->keys3C->newKeys2 & DPAD_LEFT)
@@ -1238,7 +1238,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                         init_anim_record(obj->anim28, obj->points70, 3, 0xA00);
                         obj->path68 = 0x1C00;
                         obj->path6C = (obj->rowC5 * 11 + 8) << 8;
-                        obj_release_slots((struct Sprite *)obj->cursor2C);
+                        obj_release_slots(obj->cursor2C);
                     }
                     else
                     {
@@ -1440,9 +1440,9 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
  * 0xC0, 0x2C. Then runs the object list passes once. */
 void menu_sprites_init(struct MenuObj *obj)
 {
-    obj->cursor2C = (struct Sprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->cursor2C, 0, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)obj->cursor2C);
+    obj->cursor2C = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_load_record(obj->cursor2C, 0, -1, NULL, 0);
+    sprite_update_cd0(obj->cursor2C);
     if (obj->flagsBD == 0 || !(obj->flagsBE & 1))
     {
         obj->cursor2C->x = 0x24;
@@ -1462,8 +1462,8 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->cursor2C->gfx.bits.callAlways = 0;
     obj->cursor2C->gfx.bits.unpackNow = 0;
 
-    obj->hand30 = (struct Sprite *)create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)obj->hand30, 6, -1, NULL, 0);
+    obj->hand30 = create_obj_de4(5, 0x6000, 1, -1, -1, -1, -1);
+    obj_load_record(obj->hand30, 6, -1, NULL, 0);
     obj->hand30->x = 0xC0;
     obj->hand30->y = 0x2C;
     obj->hand30->depth = 0xEFFF;

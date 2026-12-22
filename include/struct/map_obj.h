@@ -7,7 +7,7 @@ struct MapObj
 {
     u8 filler0[0x4 - 0x0];
     struct DrawNode *node4;
-    struct MapPose *pose;
+    struct Sprite *pose;
     struct SpriteNode *chain0C;
     s32 posX;
     s32 posY;

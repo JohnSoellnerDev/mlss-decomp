@@ -34,6 +34,7 @@
 #include "text/text_box.h"
 #include "struct/bro_stats.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 struct ScriptObj
 {
@@ -100,13 +101,6 @@ struct VarCmd
     s16 index;
     u8 filler2[2];
     u32 word4;
-};
-
-struct FlagRec
-{
-    u8 filler0[0x11];
-    u8 unk11;
-    u8 unk12;
 };
 
 struct TextItemRec
@@ -574,7 +568,7 @@ struct FlagRecBits
 /* Sets the script record's wait state for one object. Toggles the record's flip bit (b6) with flip, then:
    a nonzero wait makes the script wait on the object (its word9C holds wait, halfA0 gets the animation-wait
    bit 0x20, mode 1); zero clears the wait (mode 0). Returns 1 when nothing is left to wait for. */
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct FlagRec *sub, u8 wait, u8 flip)
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptObj *obj, struct Sprite *sub, u8 wait, u8 flip)
 {
     struct FlagRecBits *rec = (struct FlagRecBits *)sub;
     u8 prevFlip = rec->b6;
@@ -1628,9 +1622,9 @@ void update_owner_objects(u8 *owner)
  * the sprite is held in mode 0. */
 void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *other)
 {
-    if ((((struct FlagRec *)obj->sprite)->unk12 & 6) != 2)
-        ((struct SpriteModeBits *)&((struct FlagRec *)obj->sprite)->unk12)->mode = 1;
-    if (((struct FlagRec *)obj->sprite)->unk12 & 8)
+    if (obj->sprite->flags.bits.mode != 1)
+        ((struct SpriteModeBits *)&obj->sprite->flags.byte)->mode = 1;
+    if (obj->sprite->flags.bits.animDone)
     {
         if (--other->word9C == 0)
         {
@@ -1643,7 +1637,7 @@ void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptObj *oth
             obj_apply_state_b(obj);
             other->halfA0 ^= 0x20;
         }
-        ((struct SpriteModeBits *)&((struct FlagRec *)obj->sprite)->unk12)->mode = 0;
+        ((struct SpriteModeBits *)&obj->sprite->flags.byte)->mode = 0;
     }
 }
 

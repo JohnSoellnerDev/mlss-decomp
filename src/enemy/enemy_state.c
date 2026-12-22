@@ -458,10 +458,9 @@ static inline u32 obj_try_link_anchor(struct FieldObj *anchor, struct FieldObj *
     {
         return 0;
     }
-    obj_set_sprite_link((struct FieldObj *)anchor, 1);
-    obj_set_active((struct FieldObj *)anchor, 1);
-    obj_set_or_add_pos((struct FieldObj *)anchor, obj->posX, obj->posY + 0x100,
-                       obj->posZ + obj->zOffset + 0x1000, 1, lock);
+    obj_set_sprite_link(anchor, 1);
+    obj_set_active(anchor, 1);
+    obj_set_or_add_pos(anchor, obj->posX, obj->posY + 0x100, obj->posZ + obj->zOffset + 0x1000, 1, lock);
     return 1;
 }
 

@@ -867,8 +867,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
             {
-                animA = *((struct BroSlot *)((struct FieldObj *)obj->entries[0])->u.bro.slot);
-                animB = *((struct BroSlot *)((struct FieldObj *)obj->entries[1])->u.bro.slot);
+                animA = *((struct FieldObj *)obj->entries[0])->u.bro.slot;
+                animB = *((struct FieldObj *)obj->entries[1])->u.bro.slot;
             }
             switch (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3)
             {
@@ -919,8 +919,8 @@ void scene_obj_state_dispatch(struct Room *obj)
             }
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
             {
-                *((struct BroSlot *)((struct FieldObj *)obj->entries[0])->u.bro.slot) = animA;
-                *((struct BroSlot *)((struct FieldObj *)obj->entries[1])->u.bro.slot) = animB;
+                *((struct FieldObj *)obj->entries[0])->u.bro.slot = animA;
+                *((struct FieldObj *)obj->entries[1])->u.bro.slot = animB;
             }
         }
         else if (SCENE_MEMBER(obj, 0x246, SceneBits246).b0)

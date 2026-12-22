@@ -1541,22 +1541,6 @@ void pair_state_2e_3a(struct Room *obj)
     }
 }
 
-/* bits 0-1 and 2-3 of the sprite byte +0x1F */
-struct SprLayerBits
-{
-    u8 lo2 : 2;
-    u8 b23 : 2;
-    u8 rest : 4;
-};
-
-/* the same fields, read as a byte */
-struct SprLayerP
-{
-    u8 lo2 : 2;
-    u8 b23 : 2;
-    u8 rest : 4;
-} __attribute__((packed));
-
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct Room *obj, u32 which)
 {

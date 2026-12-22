@@ -386,7 +386,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         obj_load_record(sub, record, frame, NULL, 0);
     if (sub->tileJob != NULL)
     {
-        s32 width = read_varlen_plus1(*(void **)(sub->tileJob + 1)) >> 5;
+        s32 width = read_varlen_plus1(sub->tileJob->src) >> 5;
 
         if (width > sub->gfx.bits.tileCount)
             sub->gfx.bits.tileCount = width;
@@ -475,7 +475,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     obj_load_record(obj->sprite, record, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sprite->tileJob != NULL)
     {
-        s32 width = read_varlen_plus1(*(void **)(obj->sprite->tileJob + 1)) / 32;
+        s32 width = read_varlen_plus1(obj->sprite->tileJob->src) / 32;
 
         if (width > obj->sprite->gfx.bits.tileCount)
             obj->sprite->gfx.bits.tileCount = width;
@@ -723,20 +723,6 @@ offscreen:
     }
 }
 
-struct PartShapeSrc
-{
-    u8 filler0[0x16];
-    u16 row16;
-    u8 filler18[0x1E - 0x18];
-    u8 table1E : 4;
-    u8 unk1E_4 : 4;
-    u8 prio1F_0 : 2; /* the two OAM priority limits of a group's shape */
-    u8 prio1F_2 : 2;
-    u8 unk1F_4 : 4;
-    u8 filler20[0x34 - 0x20];
-    u32 *affine34; /* [2]: affine slot + 1 */
-};
-
 /* An overhead icon: offset from the object's screen position and its OAM attributes. */
 struct OamTemplate
 {
@@ -883,7 +869,7 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     s16 rise;
     s16 x;
     s16 y;
-    struct PartShapeSrc *shape;
+    struct Sprite *shape;
     s32 prio;
 
     flags = *(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C);
@@ -928,17 +914,17 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
         if (x >= -16 && x <= 256 && y >= -16 && y <= 0xB0)
         {
             if (obj->linkIndex >= 0)
-                shape = (struct PartShapeSrc *)list[obj->linkIndex]->sprite;
+                shape = list[obj->linkIndex]->sprite;
             else
                 shape = NULL;
             prio = obj->iconPriority;
             if (shape != NULL)
             {
-                if (prio > shape->prio1F_0)
-                    prio = shape->prio1F_0;
-                if (prio > shape->prio1F_2)
-                    prio = shape->prio1F_2;
-                oam->key = shape->affine34[2] - 1;
+                if (prio > shape->priority.bits.prio0)
+                    prio = shape->priority.bits.prio0;
+                if (prio > shape->priority.bits.prio1)
+                    prio = shape->priority.bits.prio1;
+                oam->key = shape->oamNodes->key - 1;
             }
             else
             {

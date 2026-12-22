@@ -23,16 +23,14 @@
 #include "struct/sys.h"
 #include "globals.h"
 #include "struct/ct_mid.h"
-#include "struct/ct_sprite.h"
-#include "struct/ct_aux.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
 #include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
-#include "struct/sub_sprite.h"
 #include "struct/party.h"
 #include "struct/bro_slot.h"
 #include "struct/field_obj.h"
+#include "struct/sprite.h"
 
 /* A flag byte bit by bit (packed, so it is read and written with ldrb/strb). */
 struct PairBits8
@@ -62,10 +60,10 @@ static inline void unit_set_speed(struct FieldObj *sub, s32 speed)
 }
 
 /* Puts the unit's sprite back to its normal size. */
-static inline void unit_reset_scale(struct SubSprite *sprite)
+static inline void unit_reset_scale(struct Sprite *sprite)
 {
-    sprite->scale6 = 0x100;
-    sprite->scale4 = 0x100;
+    sprite->scaleY = 0x100;
+    sprite->scaleX = 0x100;
 }
 
 void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
@@ -121,7 +119,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subA->airborne = 0;
         obj->subA->unk20D_6 = 1;
         obj_set_id(obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale((struct SubSprite *)obj->subA->sprite);
+        unit_reset_scale(obj->subA->sprite);
         obj->subA->unk212_6 = 0;
         obj->subA->spriteOfsY = 0;
         obj->subA->u.bro.unk35B_3 = 0;
@@ -144,7 +142,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subB->airborne = 0;
         obj->subB->unk20D_6 = 1;
         obj_set_id(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale((struct SubSprite *)obj->subB->sprite);
+        unit_reset_scale(obj->subB->sprite);
         obj->subB->unk212_6 = 0;
         obj->subB->spriteOfsY = 0;
         obj->subB->u.bro.onTileCorners = 0;
@@ -555,7 +553,7 @@ void pair_frame_update(struct CtPair *room)
             child_forward_obj_step_motion(room->subs[0], room->entries);
             if (((s16)room->subs[0]->action) == 4 && !(room->subs[0]->moveMode || room->subs[0]->moveHeld))
             {
-                if (room->subs[0]->state == 4 && (((struct CtSprite *)room->subs[0]->sprite)->flags12 & 8) &&
+                if (room->subs[0]->state == 4 && (room->subs[0]->sprite->flags.bits.animDone) &&
                     --room->subs[0]->u.bro.counter == 0)
                     room->subs[0]->state = 5;
                 if (room->subs[0]->posZ + room->subs[0]->zOffset > room->subs[0]->u.bro.maxZ)
@@ -570,30 +568,30 @@ void pair_frame_update(struct CtPair *room)
             hit = obj_find_hit_entry((struct Room *)room, (struct Desc *)room->subs[0]);
             if (hit != -1)
             {
-                if ((((struct CtAux *)room->subs[0]->u.bro.attached)->flags12 & 0x20) ||
-                    ((struct CtAux *)room->subs[0]->u.bro.attached)->kind16 != 0x54)
+                if ((room->subs[0]->u.bro.attached->flags.bits.refresh) ||
+                    room->subs[0]->u.bro.attached->spriteId != 0x54)
                 {
                     obj_setup_aux_1054(room->subs[0]);
                     serial_schedule(0, 0x1E, 0);
                 }
                 if (hit & 0x80)
                 {
-                    ((struct CtAux *)room->subs[0]->u.bro.attached)->unk4 = 0xB3;
-                    ((struct CtAux *)room->subs[0]->u.bro.attached)->unk6 = 0xB3;
+                    room->subs[0]->u.bro.attached->scaleX = 0xB3;
+                    room->subs[0]->u.bro.attached->scaleY = 0xB3;
                 }
                 else
                 {
-                    ((struct CtAux *)room->subs[0]->u.bro.attached)->unk4 = 0x100;
-                    ((struct CtAux *)room->subs[0]->u.bro.attached)->unk6 = 0x100;
+                    room->subs[0]->u.bro.attached->scaleX = 0x100;
+                    room->subs[0]->u.bro.attached->scaleY = 0x100;
                 }
             }
             else
             {
-                struct CtAux *aux = (struct CtAux *)room->subs[0]->u.bro.attached;
+                struct Sprite *aux = room->subs[0]->u.bro.attached;
 
-                if (!(aux->flags12 & 0x20) && aux->kind16 == 0x54)
+                if (!(aux->flags.bits.refresh) && aux->spriteId == 0x54)
                 {
-                    unlink_d54((struct Sprite *)aux);
+                    unlink_d54(aux);
                     serial_enter_phase_1();
                 }
             }
@@ -613,9 +611,9 @@ void pair_frame_update(struct CtPair *room)
 
             if (!(s->idOverridden || s->prevIdOverridden))
             {
-                struct CtSprite *spr = (struct CtSprite *)s->sprite;
+                struct Sprite *spr = s->sprite;
 
-                s->animSpeed = spr->frame20 =
+                s->animSpeed = spr->animSpeed =
                     (((s16)s->action) == 1) ? (s->moveSpeed / 32) : (room->flagsFB >> 3);
             }
         }
@@ -653,7 +651,7 @@ void pair_frame_update(struct CtPair *room)
             child_forward_obj_step_motion(room->subs[1], room->entries);
             if (((s16)room->subs[1]->action) == 4 && !(room->subs[1]->moveMode || room->subs[1]->moveHeld))
             {
-                if (room->subs[1]->state == 4 && (((struct CtSprite *)room->subs[1]->sprite)->flags12 & 8) &&
+                if (room->subs[1]->state == 4 && (room->subs[1]->sprite->flags.bits.animDone) &&
                     --room->subs[1]->u.bro.counter == 0)
                     room->subs[1]->state = 5;
                 if (room->subs[1]->posZ + room->subs[1]->zOffset > room->subs[1]->u.bro.maxZ)

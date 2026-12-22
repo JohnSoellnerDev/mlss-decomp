@@ -365,7 +365,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
     obj = slotEntry->obj8;
     obj->animSpeed = prevShade;
     obj->flags.bits.hold = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, cmd->state, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, obj, cmd->state, 0);
 }
 
 /* Script command on the running script's own slot: sets the slot's sprite action, reloads its
@@ -429,7 +429,7 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
         entry = WORK_SLOT_ENTRY(idx);
     obj = entry->obj8;
     obj->flags.bits.hold = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, script, (struct FlagRec *)obj, cmd->wait, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, script, obj, cmd->wait, 0);
 }
 
 /* Script command on the running script's own slot: refreshes its view, sets its sprite action
@@ -505,8 +505,7 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
     obj = entry->obj8;
     obj->animSpeed = savedShade;
     obj->flags.bits.hold = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj,
-                                    cmd->unk10, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, obj, cmd->unk10, 0);
 }
 
 /* Script command, like cmd_slot_set_flags but on slot cmd->unk0: sets the slot's sprite action
@@ -573,8 +572,7 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
         entry = WORK_SLOT_ENTRY((s32)cmd->slot);
     obj = entry->obj8;
     obj->flags.bits.hold = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, (struct FlagRec *)obj,
-                                    cmd->state, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, obj, cmd->state, 0);
 }
 
 /* Script command on slot cmd->slot: sets the slot's sprite action, reloads its record and sets
@@ -2207,23 +2205,6 @@ u32 cmd_spawn_item(u8 *owner, u32 unused, s32 *args)
 #define WORLD_SLOT_COUNT 8
 #define WORK_SLOT_OBJS 0x300
 #define WORK_SLOT_OBJ_SIZE 0xD0
-
-// SlotObj.state76 bit 0: the slot's flip flag, saved by refresh_slot_view
-struct SlotState76
-{
-    u8 filler0[0x76];
-    u8 savedFlip : 1;
-    u8 rest : 7;
-};
-
-// Slot.flag110 bit 6: the slot faces the other way (mirrored)
-struct SlotFlag110
-{
-    u8 filler0[0x110];
-    u8 lo6 : 6;
-    u8 flip : 1;
-    u8 bit7 : 1;
-};
 
 /* Saves slot idx's current animation set and action (and, for a gWorld slot, its flip flag) in its
    object, so that slot_apply_anim can put them back later. Slots 0-7 are gWorld->slots' objects,

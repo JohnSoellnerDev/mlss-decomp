@@ -467,7 +467,7 @@ u8 lifetime;
         if (entry->inUse == 0)
         {
             obj = entry->obj;
-            obj_load_record((struct Sprite *)obj, record, -1, NULL, 0);
+            obj_load_record(obj, record, -1, NULL, 0);
             entry->objIndex = objIndex;
             entry->follow = follow;
             entry->baseX = x;
@@ -481,7 +481,7 @@ u8 lifetime;
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b23 = 1;
             ((struct FlagPairs *)((u8 *)obj + 0x1F))->b01 = 1;
             obj->depth = 0;
-            sprite_update_cd0((struct Sprite *)obj);
+            sprite_update_cd0(obj);
             return i;
         }
     }
@@ -903,7 +903,7 @@ u32 slot_countdown(u8 **table, u32 idx)
         return 1;
     }
     slot = (struct SlotEntry *)(*table + off);
-    obj_release_slots((struct Sprite *)slot->obj);
+    obj_release_slots(slot->obj);
     slot->inUse = framesLeft;
     return 0;
 }
@@ -915,7 +915,7 @@ void slot_obj_clear(u8 **table, u8 idx)
     u32 offset = idx << 4;
     struct SlotEntry *entry = (struct SlotEntry *)(*table + offset);
 
-    obj_release_slots((struct Sprite *)entry->obj);
+    obj_release_slots(entry->obj);
     entry->inUse = 0;
 }
 

@@ -5014,7 +5014,7 @@ void obj_run_phases(struct PhaseScreen *s)
             if (++s->phaseTimer <= 0x46)
                 break;
             s->phaseTimer = 0;
-            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C748), x, y, textFlag);
+            win_draw_text(s->window, LANG_TEXT(0x11C748), x, y, textFlag);
             s->phase = 1;
         }
         else
@@ -5041,7 +5041,7 @@ void obj_run_phases(struct PhaseScreen *s)
         if (++s->phaseTimer <= 0x3C)
             break;
         s->flags |= 4;
-        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C75C), x, y, textFlag);
+        win_draw_text(s->window, LANG_TEXT(0x11C75C), x, y, textFlag);
         s->phase = 3;
         break;
     case 3:
@@ -5055,7 +5055,7 @@ void obj_run_phases(struct PhaseScreen *s)
         if (++s->phaseTimer <= 0x78)
             break;
         s->flags |= 4;
-        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C770), x, y, textFlag);
+        win_draw_text(s->window, LANG_TEXT(0x11C770), x, y, textFlag);
         s->phase = 5;
         break;
     case 5:

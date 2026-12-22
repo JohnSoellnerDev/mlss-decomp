@@ -6,7 +6,6 @@
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
 #include "struct/flags216_bits.h"
-#include "struct/bit2_byte.h"
 #include "struct/sprite.h"
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"

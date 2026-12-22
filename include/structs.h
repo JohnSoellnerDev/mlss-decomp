@@ -280,16 +280,6 @@ struct HeroSysKeys
     u16 keys;
 };
 
-/* PairPart.input24 read as a word: two-bit fields at bits 7 and 15 */
-struct Input24Bits
-{
-    u32 lo : 7;
-    u32 b7 : 2;
-    u32 mid : 6;
-    u32 b15 : 2;
-    u32 hi : 15;
-};
-
 /* PairSub.dir24 and the byte after it read as a halfword: a two-bit field at bit 7 */
 struct Input24Half
 {
@@ -366,16 +356,6 @@ struct MapLayerPair
     u16 layer2;
 };
 
-struct MapPose
-{
-    u8 filler0[0x4];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x8];
-    u8 flip;
-    u8 flags;
-};
-
 /* one entry of the motion table: three signed 10-bit values and a flag */
 struct MotionEntry
 {
@@ -422,18 +402,6 @@ struct ObjParams
     u16 unk14;
     u16 unk16;
     u16 unk18;
-};
-
-struct PairCtl
-{
-    u16 half0;
-    u16 half2;
-    u8 filler4[0xE];
-    u8 byte12;
-    u8 filler13[0xD];
-    u8 frame20;
-    u8 byte21;
-    u8 filler22[0x2];
 };
 
 struct PairEntry

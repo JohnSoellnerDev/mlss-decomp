@@ -402,7 +402,7 @@ l_e9ea:
         }
     }
 
-    if ((tPart->flags111.byte & 2) == 0 && tPart->hp == 0)
+    if (!tPart->flags111.bits.bit1 && tPart->hp == 0)
     {
         obj_stop(own);
         tPart->status = 0;
@@ -470,7 +470,7 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
         partner->dh = effect;
     }
     apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
-    if ((partner->part->flags111.byte & 2) == 0)
+    if (!partner->part->flags111.bits.bit1)
     {
         remaining = partner->part->hp;
         if (remaining == 0)
@@ -512,7 +512,7 @@ u32 hero_random_offset(struct Actor *obj)
         state->hp = 0;
     else
         state->hp -= amount;
-    if ((state->flags111.byte & 2) == 0)
+    if (!state->flags111.bits.bit1)
     {
         remaining = state->hp;
         if (remaining == 0)
@@ -735,11 +735,11 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
    2.0 for mult above 0x99, 4.0 for mult above 0x1FF and always 1.0; returned in whole points. */
 static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult)
 {
-    s32 attack = ((struct ActorPart *)obj->part)->pow;
+    s32 attack = obj->part->pow;
     s32 m = mult;
-    u16 attackScale = ((struct ActorPart *)obj->part)->powScale;
+    u16 attackScale = obj->part->powScale;
     s32 defense = target->part->def;
-    u16 defenseScale = ((struct ActorPart *)target->part)->defScale;
+    u16 defenseScale = target->part->defScale;
     s32 damage;
 
     damage = attack * 0x66;

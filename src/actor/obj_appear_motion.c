@@ -23,6 +23,7 @@
 #include "struct/obj_list_head.h"
 #include "globals.h"
 #include "struct/actor.h"
+#include "struct/sprite.h"
 
 extern const u8 gVtDe08[];
 extern const u8 gAppearSubClass[];
@@ -55,20 +56,12 @@ struct ObjCallback8
     const void *vtable;
 };
 
-struct ItemObj
-{
-    u16 unk00;
-    u16 unk02;
-    u8 filler04[0x21 - 0x04];
-    u8 unk21;
-};
-
 struct AnimSub
 {
     u32 unk00;
     u32 unk04;
     struct PartObj *unk08;
-    struct ItemObj *unk0C;
+    struct Sprite *unk0C;
     u32 unk10;
     u32 unk14;
     void *unk18;
@@ -487,8 +480,8 @@ void anim_place_record(struct AnimSub *sub, s32 off_x, s32 off_y)
     sub->unk08->unk2 = y / 256 - off_y;
     if (sub->unk0C != NULL)
     {
-        sub->unk0C->unk00 = sub->unk08->unk0;
-        sub->unk0C->unk02 = sub->unk08->unk2;
+        sub->unk0C->x = sub->unk08->unk0;
+        sub->unk0C->y = sub->unk08->unk2;
     }
     sub->unk08->unk2 += sub->unk34 / 256;
     sub->unk08->unk0E = sub->unk24 - (sub->unk30 / 256 - 0x400);
@@ -686,9 +679,9 @@ u32 obj_is_idle_08135604(struct AnimSub *sub)
     return 0;
 }
 
-static inline void item_load_record(struct ItemObj *item, s32 record, s32 b, u32 c, u32 d)
+static inline void item_load_record(struct Sprite *item, s32 record, s32 b, u32 c, u32 d)
 {
-    obj_load_record((struct Sprite *)item, record, b, (void (*)(void *, s32))c, d);
+    obj_load_record(item, record, b, (void (*)(void *, s32))c, d);
 }
 
 // Picks the animation record for the zone the sub's position is in. Zones 0-2 load
@@ -696,7 +689,7 @@ static inline void item_load_record(struct ItemObj *item, s32 record, s32 b, u32
 // sprite updated; zone 3 (past the last threshold) releases the item's slots.
 void obj_zone_update(struct AnimSub *sub)
 {
-    struct ItemObj *item = sub->unk0C;
+    struct Sprite *item = sub->unk0C;
     if (item != NULL)
     {
         s32 zone = 0;
@@ -705,26 +698,26 @@ void obj_zone_update(struct AnimSub *sub)
         register s32 cbArg asm("r5") = 0;
         if (pos < zoneTable[0])
         {
-            if (item->unk21 != zoneTable[1])
+            if (item->anim != zoneTable[1])
                 item_load_record(item, zoneTable[1], -1, 0, 0);
-            sprite_update_cd0((struct Sprite *)sub->unk0C);
+            sprite_update_cd0(sub->unk0C);
         }
         else if ((zone = 1), pos < zoneTable[2])
         {
-            if (item->unk21 != zoneTable[3])
+            if (item->anim != zoneTable[3])
                 item_load_record(item, zoneTable[3], -1, 0, cbArg);
-            sprite_update_cd0((struct Sprite *)sub->unk0C);
+            sprite_update_cd0(sub->unk0C);
         }
         else if ((zone = 2), pos < zoneTable[4])
         {
-            if (item->unk21 != zoneTable[5])
+            if (item->anim != zoneTable[5])
                 item_load_record(item, zoneTable[5], -1, 0, cbArg);
-            sprite_update_cd0((struct Sprite *)sub->unk0C);
+            sprite_update_cd0(sub->unk0C);
         }
         else
             zone = 3;
         if (zone > 2)
-            obj_release_slots((struct Sprite *)sub->unk0C);
+            obj_release_slots(sub->unk0C);
     }
 }
 
@@ -847,7 +840,7 @@ void release_item_c(struct AnimSub *sub)
 {
     if (sub->unk0C != NULL)
     {
-        release_obj_131c((struct Sprite *)sub->unk0C);
+        release_obj_131c(sub->unk0C);
         sub->unk0C = NULL;
     }
 }
@@ -867,9 +860,9 @@ void release_item_8(struct AnimSub *sub)
 void item_attach_sprite_c(struct AnimSub *sub, u32 bank, u32 index, u32 withSize, u32 recordId, u32 flags)
 {
     release_item_c(sub);
-    sub->unk0C = (struct ItemObj *)create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record((struct Sprite *)sub->unk0C, recordId, -1, NULL, 0);
-    sprite_update_cd0((struct Sprite *)sub->unk0C);
+    sub->unk0C = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
+    obj_load_record(sub->unk0C, recordId, -1, NULL, 0);
+    sprite_update_cd0(sub->unk0C);
     ((struct FxBits1FLow *)sub->unk0C)->a = flags & 3;
     ((struct FxRecE *)sub->unk0C)->unkE = 0xFFFF;
 }

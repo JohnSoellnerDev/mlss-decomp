@@ -377,7 +377,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     struct FieldObj *src;
     struct FieldObj *e;
     struct Sprite *sprite;
-    struct PairCtl *ctl;
+    struct Sprite *ctl;
     u8 active;
     u32 flags;
     u32 kind;
@@ -423,8 +423,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case 5:
                 motion_obj_set_move_target(unit, 0x10, -1, -1);
                 attach_sprite_mode(unit, 0, 0);
-                ctl = (struct PairCtl *)unit->u.bro.attached;
-                ((struct CtlBits12 *)&ctl->byte12)->mode = 2;
+                ctl = unit->u.bro.attached;
+                ((struct CtlBits12 *)&ctl->flags.byte)->mode = 2;
                 if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
                     sprite = unit->sprite;
@@ -810,7 +810,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         sub->sprite->flags.bits.mode = 1;
         break;
     case 11:
-        if (!(sub->sprite->flags.bits.animDone))
+        if (!sub->sprite->flags.bits.animDone)
             break;
         if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->entries, obj->entryCount) ||
             probe_obj_cells((struct TileObj *)sub, 1))
@@ -823,7 +823,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.attached->flags.bits.mode = 1;
         break;
     case 12:
-        if (sub->u.bro.attached->anim == 5 && (sub->u.bro.attached->flags.bits.animDone))
+        if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
             obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
@@ -841,7 +841,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         }
         break;
     case 0x3E:
-        if (!(sub->sprite->flags.bits.animDone))
+        if (!sub->sprite->flags.bits.animDone)
             break;
         sub->state = 2;
         sub->dir = 5;

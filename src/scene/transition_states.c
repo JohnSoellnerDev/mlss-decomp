@@ -1373,14 +1373,6 @@ struct TransGame
     u16 unk1F2C;
 };
 
-struct SpriteBit12
-{
-    u8 filler0[0x12];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 #define BLDCNT_DARKEN_ALL 0xDF // darken BG0-3 and sprites
 #define BLDY_BLACK 0x1F // as dark as it goes
 #define IRQ_SLOT_HBLANK 4    // set_irq_callback
@@ -1390,7 +1382,7 @@ extern const u8 gHeapTagTransitionObjDf60[];
 static inline void trans_reset_char(struct TransChar *o)
 {
     o->sprite->rotation = 0;
-    ((struct SpriteBit12 *)o->sprite)->bit5 = 0;
+    o->sprite->flags.bits.refresh = 0;
     o->flags36 &= 0xFFFE;
     o->speedX = 0;
 }

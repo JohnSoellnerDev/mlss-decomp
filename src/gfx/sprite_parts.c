@@ -115,7 +115,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
             decode_e400(src, tab);
         if (obj->packedTiles != NULL)
         {
-            if (*obj->tileJob == 1 &&
+            if (obj->tileJob->state == UNPACK_PENDING &&
                 (obj->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
             {
                 s32 size;
@@ -130,8 +130,8 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
                     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->tiles + n, d);
                     obj->gfx.bits.tileCount = n / 0x20;
                 }
-                gRamDecompressRoutine((const void *)obj->tileJob[1], (void *)obj->tileJob[2]);
-                *obj->tileJob = 0;
+                gRamDecompressRoutine(obj->tileJob->src, obj->tileJob->dst);
+                obj->tileJob->state = UNPACK_DONE;
                 obj->packedTiles = NULL;
                 obj->flags.bits.tilesReady = gSys.oamSwap + 1;
             }
@@ -295,7 +295,7 @@ void sprite_step_e6a0(void *spr)
     void (*hook)(void *, s32);
     void (*cb)(void *, s32);
 
-    if (s->tileJob != NULL && *s->tileJob != 0)
+    if (s->tileJob != NULL && s->tileJob->state != UNPACK_DONE)
     {
         goto tail;
     }
@@ -462,7 +462,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
 
     if (obj->packedTiles != NULL)
     {
-        if (*obj->tileJob == 1)
+        if (obj->tileJob->state == UNPACK_PENDING)
         {
             s32 size = obj->gfx.bits.tileCount * 32;
             s32 used = read_varlen_plus1(obj->packedTiles);
@@ -475,16 +475,16 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
                 cpu_fast_set((void *)&zero, obj->tiles + used, (((u32)rest << 9) >> 11) | 0x01000000);
                 obj->gfx.bits.tileCount = used / 32;
             }
-            table_register((struct UnpackJob *)obj->tileJob);
+            table_register(obj->tileJob);
         }
-        else if (*obj->tileJob == 0)
+        else if (obj->tileJob->state == UNPACK_DONE)
         {
             obj->packedTiles = NULL;
             obj->flags.bits.tilesReady = gSys.oamSwap + 1;
         }
     }
 
-    if (obj->tileJob == NULL || *obj->tileJob == 0)
+    if (obj->tileJob == NULL || obj->tileJob->state == UNPACK_DONE)
     {
         if (obj->tileMap != NULL)
         {
@@ -1723,7 +1723,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                 }
                 node->attr3 = 0;
                 oam = node;
-                oam->attr0 = ((((obj->oam.half) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
+                oam->attr0 = (((obj->oam.half & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
                 if (mode != 0)
                 {
                     node->attr1 = ((b1 & 0xC0) << 8) | (slotTable[slotKey] << 9) | (x & 0x1FF);
@@ -1911,7 +1911,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                 }
                 nodeIn->attr3 = 0;
                 oam = nodeIn;
-                oam->attr0 = ((((obj->oam.half) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
+                oam->attr0 = (((obj->oam.half & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
                 if (mode != 0)
                 {
                     nodeIn->attr1 = ((b1 & 0xC0) << 8) | (slotTable[slotKey] << 9) | (x & 0x1FF);

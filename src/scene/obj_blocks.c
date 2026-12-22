@@ -13,7 +13,6 @@
 #include "globals.h"
 #include "struct/sprite.h"
 #include "struct/block_rec.h"
-#include "struct/record_source.h"
 
 /* ObjListHead.palSlots: 16 slot words, OBJ_SLOT_FREE when unused, otherwise the owner's kind
    (bits 10-13) and id (bits 0-9). */
@@ -715,15 +714,15 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList,
         if (sharedBlk == NULL)
         {
             newBlk = alloc_list_entry(2, tileBytes + 0x10, obj->banks.bits.bank, obj->tilesId);
-            obj->tileJob = (u32 *)newBlk;
+            obj->tileJob = (struct UnpackJob *)newBlk;
             obj->packedTiles = (u8 *)dataSrc;
             obj->tiles = newBlk + 0x10;
-            fill_record_08f4((struct RecordSource *)obj);
+            fill_record_08f4(obj);
             obj->flags13.bits.ownsTiles = 1;
         }
         else
         {
-            obj->tileJob = (u32 *)sharedBlk;
+            obj->tileJob = (struct UnpackJob *)sharedBlk;
             obj->packedTiles = *(u8 **)(sharedBlk + 4);
             obj->tiles = sharedBlk + 0x10;
             obj->flags13.bits.ownsTiles = 0;

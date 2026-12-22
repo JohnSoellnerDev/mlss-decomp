@@ -17,7 +17,6 @@
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
 #include "struct/bit3.h"
-#include "struct/bit2.h"
 #include "struct/bit4.h"
 #include "struct/bits3.h"
 #include "system/ram_routines.h"
@@ -3118,12 +3117,6 @@ u8 step_pos_xy_plain(struct FieldObj *obj)
     return obj->moveTime != 0;
 }
 
-struct ActorChild
-{
-    u8 filler0[0x11];
-    u8 unk11;
-};
-
 // The tables at Actor + 0x100.
 struct ActorParams
 {
@@ -3723,8 +3716,8 @@ void step_toward(struct FieldObj *obj, void *target, u8 snap, s32 *step)
 /* Sets bit 6 of the actor's child byte 0x11 and switches the actor to mode 4. */
 void entity_mode_50(s32 unused, struct FieldObj *obj)
 {
-    struct ActorChild *child = (struct ActorChild *)obj->sprite;
-    u8 *flags = &child->unk11;
+    struct Sprite *child = obj->sprite;
+    u8 *flags = &child->oam.bytes[1];
 
     *flags = *flags | 0x40;
     obj->state = 4;

@@ -1408,7 +1408,7 @@ void map_scene_update(struct MapScene *obj)
                     if (obj->y > 0x8BFF)
                     {
                         obj->y = 0x8C00;
-                        obj_load_record((struct Sprite *)obj->sprites[5], 1, 0, NULL, 0);
+                        obj_load_record(obj->sprites[5], 1, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
                         obj->parts[0] = 1;
                     }
@@ -1416,7 +1416,7 @@ void map_scene_update(struct MapScene *obj)
                 case 1:
                     if (obj->sprites[5]->flags.bits.animDone)
                     {
-                        obj_load_record((struct Sprite *)obj->sprites[5], 2, 0, NULL, 0);
+                        obj_load_record(obj->sprites[5], 2, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
                         obj->parts[0] = 2;
                     }
@@ -1424,7 +1424,7 @@ void map_scene_update(struct MapScene *obj)
                 case 2:
                     if (obj->sprites[5]->flags.bits.animDone)
                     {
-                        obj_load_record((struct Sprite *)obj->sprites[5], 3, 0, NULL, 0);
+                        obj_load_record(obj->sprites[5], 3, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
                         obj->parts[0] = 3;
                     }

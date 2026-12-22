@@ -21,6 +21,7 @@
 #include "struct/sub_obj.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
+#include "struct/sprite.h"
 
 extern const u16 gInputSequenceKeys[];
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
@@ -28,14 +29,6 @@ extern const u16 gInputSequenceKeys[];
 // Writes the mask of the slots used to *slotMask.
 
 typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
-
-struct EntRecord
-{
-    u8 filler0[0x12];
-    u8 flags12;
-    u8 filler13[0x21 - 0x13];
-    u8 kind21;
-};
 
 struct EntObj
 {
@@ -188,14 +181,13 @@ void obj_update_entities(struct EntObj *obj)
         while (remaining != 0)
         {
             struct FieldObj *e = *slot;
-            if ((((struct EntRecord *)e->sprite)->kind21 == 1) &&
-                ((((struct EntRecord *)e->sprite)->flags12 & 8) != 0))
+            if ((e->sprite->anim == 1) && (e->sprite->flags.bits.animDone))
             {
                 obj_set_sprite_link(e, 0);
                 (*slot)->state = 0;
                 obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
-                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sprite)->flags12))->b12 = 0;
-                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sprite)->flags12))->b3 = 0;
+                ((struct RecBits12 *)(&(*slot)->sprite->flags.byte))->b12 = 0;
+                ((struct RecBits12 *)(&(*slot)->sprite->flags.byte))->b3 = 0;
             }
             remaining--;
             slot++;

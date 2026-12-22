@@ -36,7 +36,7 @@ struct Sub20CBits
 
 static inline struct Sub20CBits *sub_bits20c(struct FieldObj *sub)
 {
-    return (struct Sub20CBits *)&((u8 *)&sub->defaultRecord)[0x20C - 0x55];
+    return (struct Sub20CBits *)&(&sub->defaultRecord)[0x20C - 0x55];
 }
 
 enum MoveKind
@@ -205,7 +205,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *sub = obj->subB;
 
-            if (((((u32) * (u16 *)&FIELD_OBJ_BYTE(sub, 0x24)) << 23) >> 30) & 1 || (sub->tileContact) & 1)
+            if (((((u32) * (u16 *)&FIELD_OBJ_BYTE(sub, 0x24)) << 23) >> 30) & 1 || sub->tileContact & 1)
             {
                 u16 frames;
 
