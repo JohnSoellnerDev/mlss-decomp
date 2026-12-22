@@ -56,7 +56,7 @@ void bros_start_sync(struct Room *obj)
     obj->back->followsFloor = 0;
     obj->back->u.bro.insideObj = 1;
     obj->back->u.bro.onTileCorners = 1;
-    bro_attach_glow(obj->back, 2);
+    bro_attach_glow(obj->back, GLOW_BEHIND);
 
     obj->unk26A_6 = 0;
     obj->timer = 0;

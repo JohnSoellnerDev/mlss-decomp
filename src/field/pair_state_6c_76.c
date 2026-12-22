@@ -38,7 +38,7 @@ void bros_start_dash(struct Room *obj)
     obj->back->action = obj->front->action = BRO_DASH_CHARGE;
     BROS_ENGAGE(obj);
     obj->back->u.bro.onTileCorners = 1;
-    bro_attach_glow(obj->back, 2);
+    bro_attach_glow(obj->back, GLOW_BEHIND);
     obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;

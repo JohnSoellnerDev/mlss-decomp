@@ -35,7 +35,7 @@ void bros_start_hand_no_effect(struct Room *obj)
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
-    bro_attach_glow(obj->back, 2);
+    bro_attach_glow(obj->back, GLOW_BEHIND);
     obj->timer = 0;
     obj->inAction = 1;
     obj->flying = 1;

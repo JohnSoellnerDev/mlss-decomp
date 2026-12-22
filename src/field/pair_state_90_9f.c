@@ -30,7 +30,7 @@ void bros_start_burn(struct Room *obj)
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
-    bro_attach_glow(obj->back, 2);
+    bro_attach_glow(obj->back, GLOW_BEHIND);
 
     obj->timer = 0;
     obj->maySwitch = 0;
@@ -54,7 +54,7 @@ void bros_start_zap(struct Room *obj)
     BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
-    bro_attach_glow(obj->back, 2);
+    bro_attach_glow(obj->back, GLOW_BEHIND);
 
     obj->timer = 0;
     obj->maySwitch = 0;

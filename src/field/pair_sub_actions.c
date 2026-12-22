@@ -291,7 +291,7 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
             case BATTLE_START_STOMP:
             case BATTLE_START_SPIKE_GEAR:
                 obj_jump_to_height(unit, 0x10, -1, -1);
-                bro_show_battle_hit(unit, 0, 0);
+                bro_show_battle_hit(unit, BATTLE_HIT_STAR, 0);
                 unit->u.bro.attached->flags.bits.mode = ANIM_VANISH;
                 if (unit->spriteKind == BRO_SPRITE_MARIO || unit->spriteKind == BRO_SPRITE_MINI_MARIO ||
                     unit->spriteKind == BRO_SPRITE_LUIGI)
@@ -302,17 +302,17 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
                 break;
             case BATTLE_START_HAMMER:
-                bro_show_battle_hit(unit, 0, 1);
+                bro_show_battle_hit(unit, BATTLE_HIT_STAR, 1);
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y = srcY - src->spriteHeight + 2;
                 break;
             case BATTLE_START_CAUGHT:
-                bro_show_battle_hit(unit, 1, 0);
+                bro_show_battle_hit(unit, BATTLE_HIT_HURTS, 0);
                 break;
             case BATTLE_START_SPIKED:
                 obj_end_jump(unit);
                 obj_jump_to_height(unit, 0x10, -1, -1);
-                bro_show_battle_hit(unit, 1, 0);
+                bro_show_battle_hit(unit, BATTLE_HIT_HURTS, 0);
                 break;
             }
         }
