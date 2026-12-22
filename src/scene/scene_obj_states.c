@@ -1,5 +1,7 @@
-/* Scene object state handlers: node chains, waves and orbits, placement on owners, and thrown-
- * object flights. */
+/* Attacks of enemies: Yo Bro's yo-yo (yo_bro_yoyo_*, yoyo_*), the Koopalings Larry and Ludwig whirling round
+ * the bros (koopaling_whirl_*), Larry's tennis (larry_tennis_*, tennis_ball_*), Wendy's rings
+ * (wendy_rings_*, wendy_ring_*), and Queen Bean's punches and the beans she throws (queen_bean_punch_*,
+ * queen_bean_throw_*, beanie_bean_*). The functions of one attack do not stand together. */
 
 #include "global.h"
 #include "struct/actor_part.h"
@@ -12,6 +14,7 @@
 #include "gfx/sprite_list.h"
 #include "effect/particle_points.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
@@ -21,60 +24,153 @@
 #include "struct/actor.h"
 #include "struct/task.h"
 
-struct AngleStep
+/* The action (or the sprite) for the bro it attacks. */
+#define FOR_BRO(obj, mario, luigi) (-(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
+
+#define GO_HOME(obj, speed)                             \
+    {                                                   \
+        path_set_end(obj, HOME_PX((obj)->part), 0x100); \
+        path_set_speed(obj, speed);                     \
+    }
+
+/* It is done and stands as before. */
+#define ATTACK_OVER(obj)                   \
+    {                                      \
+        sprite_set_action(obj, -1, -1, 0); \
+        (obj)->state = NULL;               \
+    }
+
+/* Moves an object from where it appeared, in pixels. */
+#define MOVE_BY(obj, dx, dy, dz)                 \
+    {                                            \
+        (obj)->posX = (obj)->baseX += (dx) << 8; \
+        (obj)->posY = (obj)->baseY += (dy) << 8; \
+        (obj)->posZ = (obj)->baseZ += (dz) << 8; \
+    }
+
+#define SOUND_WALK 0x11B
+
+/* The ball gets smaller or bigger with every stroke; an entry is 1 + the shadow, or 0 for none. */
+#define BALL_SHADOW(ball, stroke)                                           \
+    {                                                                       \
+        if (gTennisBallShadows[stroke] != 0)                                \
+            (ball)->showFlags.bits.shadow = gTennisBallShadows[stroke] - 1; \
+        else                                                                \
+            (ball)->flags.bits.noShadow = 1;                                \
+    }
+
+/* The way along an axis from one end of the path to the other */
+#define PATH_SPAN(span, target)     \
+    {                               \
+        s32 ends = target;          \
+        s32 to = PATH_TO(ends);     \
+        s16 from = PATH_FROM(ends); \
+                                    \
+        span = to - from;           \
+    }
+
+/* Sets a bean off to (targetX, targetY), `step` (8.8) pixels per frame on the ground: dh frames. */
+#define BEAN_FLY(bean, step)                           \
+    {                                                  \
+        s32 dx = (bean)->targetX - (bean)->baseX;      \
+        s32 dy = (bean)->targetY - (bean)->baseY;      \
+        s32 frames = SQRT(dx * dx + dy * dy) / (step); \
+        s32 fall = (bean)->baseZ / (frames * frames);  \
+        s32 *beanFall = &(bean)->work.bean.fall;       \
+                                                       \
+        if (fall <= 1)                                 \
+        {                                              \
+            if (fall < -1)                             \
+                *beanFall = -fall;                     \
+            else                                       \
+                *beanFall = 2;                         \
+        }                                              \
+        else                                           \
+            *beanFall = fall;                          \
+        (bean)->u.dx = dx / 0x100;                     \
+        (bean)->dy = dy / 0x100;                       \
+        (bean)->dh = frames;                           \
+        (bean)->timer = 0;                             \
+    }
+
+#define YOYO_STRING_NODES 5
+
+/* The dust of somebody who runs to the left and to the right */
+#define EFFECT_DUST_LEFT 0x2677
+#define EFFECT_DUST_RIGHT 0x2680
+#define EFFECT_BEAN_DUST_LEFT 0x2971
+#define EFFECT_BEAN_DUST_RIGHT 0x297A
+
+/* Ellipse around the bros on which the Koopaling circles */
+#define WHIRL_LEFT 25
+#define WHIRL_RIGHT 48
+#define WHIRL_Y 108
+#define WHIRL_RADIUS_X 48
+#define WHIRL_RADIUS_Y 36
+#define WHIRL_LAPS 6
+#define WHIRL_LAPS_WITH_BROS 2
+
+/* ActorWork.whirl.flags */
+#define WHIRL_BROS_REACTED 1
+#define WHIRL_STANDS_UP 2
+
+/* The Koopaling circles faster and faster, in 8.8 of 1/256 of a lap per frame. */
+struct WhirlSpeeds
 {
-    u16 step[4]; /* per orbit slot (obj->dirY) */
+    u16 step[4];
 };
 
-/* Once the current animation ends: plays animation 5 or 8 (by the owner's part kind), spawns the
- * companion object 0x40A7/0x40A8 next to obj, and object 0x40A9 with a chain of 5 layout nodes
- * that obj_layout_node_chain spreads out each frame. */
-void obj_spawn_part_chain(struct Actor *obj)
+extern const struct WhirlSpeeds gKoopalingWhirlSpeeds[];
+extern const u16 gKoopalingWhirlSpeedChanges[][4]; /* laps in 1/256 after which the next speed begins */
+extern const u16 gKoopalingWhirlSounds[]; /* one for each speed, 0: none */
+/* by the number of strokes so far */
+extern const u16 gLarryTennisChances[]; /* of hitting back, percent */
+extern u32 gTennisBallFrames[]; /* of the flight */
+extern u16 gTennisBallSizes[]; /* 8.8 */
+extern u32 gTennisBallDamage[]; /* ActorPart.onceScale */
+extern u16 gTennisBallShadows[];
+
+/* The yo-yo, and the string between it and his hand, which is drawn at several places. */
+void yo_bro_yoyo_throw(struct Actor *obj)
 {
-    struct Actor *companion;
-    struct Actor *chainObj;
-    struct DrawNode *take;
+    struct Actor *yoyo;
+    struct Actor *string;
     struct SpriteNode *tail;
     struct SpriteNode *node;
     s32 i;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, (-obj->target->part->id != 1) ? 8 : 5, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        companion = actor_spawn_child(obj, (-obj->target->part->id != 1) ? 0x40A8 : 0x40A7, NULL);
-        companion->posX = companion->baseX = obj->baseX - 0x1B00;
-        companion->posY = companion->baseY = obj->baseY + 0x200;
-        companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
-        companion->drawDepth = obj->drawDepth - 1;
-        companion->state = obj_place_at_owner_target;
-        companion->showFlags.bits.shadow = 1;
-        chainObj = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
-                               obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
-        companion->child = chainObj;
-        sprite_set_action(chainObj, 0, 0, 0);
-        chainObj->state = obj_layout_node_chain;
-        chainObj->showFlags.bits.shadow = 0;
-        /* obj->nodes is the list head: treat its address as a node whose next is the head */
-        tail = ACTOR_NODE(chainObj);
-        take = draw_node_take();
-        chainObj->node = take;
-        take->sprite = chainObj->sprite;
-        take->chain = tail;
-        for (i = 0; i < 5; i++)
+        PLAY_ONCE(obj, FOR_BRO(obj, 5, 8));
+        yoyo = actor_spawn_child(obj, FOR_BRO(obj, 0x40A7, 0x40A8), NULL);
+        yoyo->posX = yoyo->baseX = obj->baseX - (27 << 8);
+        yoyo->posY = yoyo->baseY = obj->baseY + (2 << 8);
+        yoyo->posZ = yoyo->baseZ = obj->baseZ + (15 << 8);
+        yoyo->drawDepth = obj->drawDepth - 1;
+        yoyo->state = yoyo_start;
+        yoyo->showFlags.bits.shadow = 1;
+        string = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
+                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+        yoyo->child = string;
+        sprite_set_action(string, 0, 0, 0);
+        string->state = yoyo_string_update;
+        string->showFlags.bits.shadow = 0;
+        /* the string itself counts as the node before the first */
+        tail = ACTOR_NODE(string);
+        DRAW_AT_NODES(string);
+        for (i = 0; i < YOYO_STRING_NODES; i++)
         {
-            node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
+            node = sprite_node_alloc(string->posX, string->posY, string->posZ);
             tail->next = node;
             tail = node;
         }
         tail->next = NULL;
-        obj->state = obj_anim_6_or_9_unless_held;
+        obj->state = yo_bro_yoyo_catch;
     }
 }
 
-/* Places the nodes of the object's chain evenly on the line from the part's start point (shifted by a
- * fixed offset) to its anchor: node k sits (k + 1) sixths of the way there. */
-void obj_layout_node_chain(struct Actor *obj)
+/* Spreads the pieces of the string evenly between the hand and the yo-yo. */
+void yoyo_string_update(struct Actor *obj)
 {
     struct ActorPart *part;
     struct SpriteNode *anchor;
@@ -86,9 +182,7 @@ void obj_layout_node_chain(struct Actor *obj)
     s32 stepY;
     s32 stepZ;
     struct SpriteNode *node;
-    s32 accX;
-    s32 accY;
-    s32 accZ;
+    s32 i;
 
     part = obj->part;
     node = ACTOR_NODE(&part->body);
@@ -101,31 +195,15 @@ void obj_layout_node_chain(struct Actor *obj)
     targetY += 0x100;
     stepY = anchor->y - targetY;
     stepZ = anchor->z - baseZ;
-    node = ACTOR_NODE(obj);
-    if (node != NULL)
+    for (node = ACTOR_NODE(obj), i = 1; node != NULL; node = node->next, i++)
     {
-        accZ = stepZ;
-        accY = stepY;
-        accX = stepX;
-        do
-        {
-            node->x = accX / 6 + baseX;
-            node->y = accY / 6 + baseY;
-            node->z = accZ / 6 + baseZ;
-            node = node->next;
-            accZ += stepZ;
-            accY += stepY;
-            accX += stepX;
-        } while (node != NULL);
+        node->x = (stepX * i) / 6 + baseX;
+        node->y = (stepY * i) / 6 + baseY;
+        node->z = (stepZ * i) / 6 + baseZ;
     }
 }
 
-extern const struct AngleStep gAngleStepTable[];
-extern const u16 gWaveSlotTable[];
-
-/* Places the object on its owner's part target (whole pixels, lifted 4 units), starts a motion at speed 0x300,
- * draws it one behind the part, and moves on to the state that plays the part once it has arrived. */
-void obj_place_at_owner_target(struct Actor *obj)
+void yoyo_start(struct Actor *obj)
 {
     struct ActorPart *part = obj->target->part;
 
@@ -133,127 +211,70 @@ void obj_place_at_owner_target(struct Actor *obj)
     path_set_speed(obj, 0x300);
     obj->drawDepth = part->body.drawDepth - 1;
     contact_list_add_enemy(obj);
-    obj->handlers[1] = callback_return_1;
-    obj->state = obj_motion_then_place_part;
+    obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
+    obj->state = yoyo_fly;
     play_sound(0x89, -1);
 }
 
-/* While the object has no child, plays animation 6 (or 9 when the owner part's kind is not 1), holds the
- * last frame and hands over to obj_stop_anim_if_active. Does nothing while a child is attached. */
-void obj_anim_6_or_9_unless_held(struct Actor *obj)
+/* Waits until the yo-yo is back. */
+void yo_bro_yoyo_catch(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        s32 kind = -obj->target->part->id;
-        s32 anim = 6;
-
-        if (kind != 1)
-        {
-            anim = 9;
-        }
-        sprite_set_action(obj, anim, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_stop_anim_if_active;
+        PLAY_ONCE(obj, FOR_BRO(obj, 6, 9));
+        obj->state = yo_bro_yoyo_end;
     }
 }
 
-/* Picks the object's next state from its variant: obj_anim_11_or_12 when variant is nonzero, otherwise
- * obj_anim_15_or_16. Stores it in obj->state and returns 1. */
-u32 obj_choose_state_by_stored_x(struct Actor *obj)
+/* Yo Bro throws his yo-yo at the bro, who has to jump over it. With an argument he only pretends to. */
+u32 yo_bro_yoyo_start(struct Actor *obj)
 {
-    s32 variant = obj->work.pick.variant;
-    void (*next)(struct Actor *) = obj_anim_15_or_16;
-
-    if (variant != 0)
-    {
-        next = obj_anim_11_or_12;
-    }
-    obj->state = next;
+    obj->state = obj->work.pick.variant != 0 ? yo_bro_yoyo_feint : yo_bro_yoyo_wind_up;
     return 1;
 }
 
-/* Callback that always answers 1 (done). Used as the object's callback5C when nothing else needs doing. */
-s32 callback_return_1(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A jump does not stop it. */
+s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return 1;
 }
 
-/*
- * Once the object's motion has finished: sets action 1, moves it to the
- * place-at-scene-offset state, and spawns its landing effect (0x20CD, plus 8
- * unless the part kind is 1). Stops song 0x89 and plays sound 0x41.
- */
-void obj_motion_then_place_part(struct Actor *obj)
+void yoyo_fly(struct Actor *obj)
 {
-    u32 effectId;
-    s32 partKind;
-
     if (path_step(obj) == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         path_set_frames(obj, 4);
-        partKind = -obj->target->part->id;
-        effectId = 0x20CD;
-        if (partKind != 1)
-        {
-            effectId += 8;
-        }
-        effect_spawn_at(effectId, BASE_PX(obj), obj);
-        obj->state = obj_place_at_scene_offset;
+        effect_spawn_at(FOR_BRO(obj, 0x20CD, 0x20D5), BASE_PX(obj), obj);
+        obj->state = yoyo_turn;
         sound_stop_song(0x89);
         play_sound(0x41, -1);
     }
 }
 
-/* Plays action 0x11, or 0x12 when the owner part's kind is not 1 (kind is negated, as the original does),
- * marks the record's animation as running and moves on to obj_anim_10_or_11_if_active. */
-void obj_anim_11_or_12(struct Actor *obj)
+void yo_bro_yoyo_feint(struct Actor *obj)
 {
-    s32 negKind = -obj->target->part->id;
-    s32 anim = 0x11;
-
-    if (negKind != 1)
-    {
-        anim = 0x12;
-    }
-    sprite_set_action(obj, anim, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->state = obj_anim_10_or_11_if_active;
+    PLAY_ONCE(obj, FOR_BRO(obj, 0x11, 0x12));
+    obj->state = yo_bro_yoyo_feint_end;
 }
 
-/* Once the record's animation has played out, hands the object back to its default action and clears its
- * state. */
-void obj_stop_anim_if_active(struct Actor *obj)
+void yo_bro_yoyo_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
+        ATTACK_OVER(obj);
     }
 }
 
-/* Starts the object's action 0xF, or 0x10 when the owner part's kind is not 1 (kind is
- * negated, as the original does), marks the record's animation as running, switches to
- * obj_anim_4_or_7_if_active and sets slot 0x89 to -1. */
-void obj_anim_15_or_16(struct Actor *obj)
+void yo_bro_yoyo_wind_up(struct Actor *obj)
 {
-    s32 kind = -obj->target->part->id;
-    s32 anim = 0xF;
-
-    if (kind != 1)
-    {
-        anim = 0x10;
-    }
-    sprite_set_action(obj, anim, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->state = obj_anim_4_or_7_if_active;
+    PLAY_ONCE(obj, FOR_BRO(obj, 0xF, 0x10));
+    obj->state = yo_bro_yoyo_swing;
     play_sound(0x89, -1);
 }
 
-/* Once path_advance is done, places obj at its part's base position in pixels (offset
- * -0x1B, +2 and +0xF), sets the motion speed to 0x600, sets action 0, hands over to
- * node_chain_obj_release_when_idle and stops song 0x41. */
-void obj_place_at_scene_offset(struct Actor *obj)
+/* At the bro it stays for a moment before it goes back. */
+void yoyo_turn(struct Actor *obj)
 {
     struct Actor *src;
 
@@ -263,53 +284,31 @@ void obj_place_at_scene_offset(struct Actor *obj)
         path_set_end(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
         path_set_speed(obj, 0x600);
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = node_chain_obj_release_when_idle;
+        obj->state = yoyo_return;
         sound_stop_song(0x41);
     }
 }
 
-/* Once the record's flag bit 3 is set, plays action 0xA when the owner's part kind is -1, else 0xB,
-   sets the record's mode to 1 and moves on to obj_stop_anim_if_active. */
-void obj_anim_10_or_11_if_active(struct Actor *obj)
+void yo_bro_yoyo_feint_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 negKind = -obj->target->part->id;
-        s32 anim = 0xA;
-
-        if (negKind != 1)
-        {
-            anim = 0xB;
-        }
-        sprite_set_action(obj, anim, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_stop_anim_if_active;
+        PLAY_ONCE(obj, FOR_BRO(obj, 0xA, 0xB));
+        obj->state = yo_bro_yoyo_end;
     }
 }
 
-/* Once the object's animation has ended, plays action 4 when the owner's part kind is -1, else action 7,
- * marks the record's mode as 1, moves on to obj_spawn_part_chain and stops song 0x89. */
-void obj_anim_4_or_7_if_active(struct Actor *obj)
+void yo_bro_yoyo_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 kind = -obj->target->part->id;
-        s32 anim = 4;
-
-        if (kind != 1)
-        {
-            anim = 7;
-        }
-        sprite_set_action(obj, anim, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_spawn_part_chain;
+        PLAY_ONCE(obj, FOR_BRO(obj, 4, 7));
+        obj->state = yo_bro_yoyo_throw;
         sound_stop_song(0x89);
     }
 }
 
-/* State handler: steps obj's motion. Once the motion has stopped (path_step returns 0), releases the
- * child, then obj. */
-void node_chain_obj_release_when_idle(struct Actor *obj)
+void yoyo_return(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -318,172 +317,120 @@ void node_chain_obj_release_when_idle(struct Actor *obj)
     }
 }
 
-/* When the object's record has flag 8 set, places it on the targets at column 0x60 - dirX/2
- * and row 0x6C (dirX is 23), starts its motion, plays action 10, spawns effect 0x2669 at
- * its base position and waits for the motion to finish (obj_wait_motion_then_flags). */
-void obj_place_at_slot_offset(struct Actor *obj)
+void koopaling_whirl_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->u.dx = 0x17;
+        obj->u.dx = WHIRL_RIGHT - WHIRL_LEFT;
         obj->dy = 0;
-        path_set_end(obj, 0x60 - obj->u.dx / 2, 0x6C, 0, 0x100);
+        path_set_end(obj, 96 - obj->u.dx / 2, WHIRL_Y, 0, 0x100);
         path_set_speed(obj, 0x300);
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x2669, BASE_PX(obj), obj);
-        obj->state = obj_wait_motion_then_flags;
+        obj->state = koopaling_whirl_arrive;
     }
 }
 
-/* Waits for the object's motion to finish, then starts its wave: puts it on the active list, sets its
- * callbacks and handler, zeroes the wave counters, sets the accumulator from the variant's angle step and
- * starts the first wave's song. */
-void obj_wait_motion_then_flags(struct Actor *obj)
+void koopaling_whirl_arrive(struct Actor *obj)
 {
-    s32 *accum;
-
     if (path_step(obj) == 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = callback_return_0;
-        obj->handlers[2] = obj_link_or_cancel;
+        obj->handlers[CONTACT_BODY] = koopaling_whirl_on_touch;
+        obj->handlers[CONTACT_HAMMER] = koopaling_whirl_on_hammer;
         obj->ground = 0;
-        accum = &obj->dhStep;
-        *accum = gAngleStepTable[obj->work.scene.index].step[0] * (obj->work.scene.up * 2 - 1);
+        obj->dhStep =
+            gKoopalingWhirlSpeeds[obj->work.whirl.level].step[0] * (obj->work.whirl.clockwise * 2 - 1);
         obj->dy = 0;
         obj->motionSpeed = 0;
         obj->timer = 0;
-        obj->state = obj_wave_step_a;
-        if (gWaveSlotTable[0] != 0)
-        {
-            play_sound(gWaveSlotTable[0], -1);
-        }
+        obj->state = koopaling_whirl_circle;
+        if (gKoopalingWhirlSounds[0] != 0)
+            play_sound(gKoopalingWhirlSounds[0], -1);
     }
 }
 
-extern const u16 gLevelLimitTable[][4];
-
-/* Once the orbit progress passes the current slot's limit, stops that slot's song, moves on to the
-   next slot (starting its song) and takes the next slot's angle step, signed by the direction. */
-static inline void wave_next_slot(struct Actor *obj, s32 progress)
+/* Goes on to the next speed after `way`, the laps so far in 1/0x10000. */
+static inline void koopaling_whirl_change_speed(struct Actor *obj, s32 way)
 {
-    if (progress > (gLevelLimitTable[obj->work.scene.index][obj->dy] << 8))
+    if (way > (gKoopalingWhirlSpeedChanges[obj->work.whirl.level][obj->dy] << 8))
     {
-        if (gWaveSlotTable[obj->dy] != 0)
+        if (gKoopalingWhirlSounds[obj->dy] != 0)
         {
-            sound_stop_song(gWaveSlotTable[obj->dy]);
+            sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
         }
         obj->dy++;
-        if (gWaveSlotTable[obj->dy] != 0)
+        if (gKoopalingWhirlSounds[obj->dy] != 0)
         {
-            play_sound(gWaveSlotTable[obj->dy], -1);
+            play_sound(gKoopalingWhirlSounds[obj->dy], -1);
         }
-        obj->dhStep = gAngleStepTable[obj->work.scene.index].step[obj->dy] * (obj->work.scene.up * 2 - 1);
+        obj->dhStep =
+            gKoopalingWhirlSpeeds[obj->work.whirl.level].step[obj->dy] * (obj->work.whirl.clockwise * 2 - 1);
     }
 }
 
-/* One frame of the wave's first phase: moves the wave along its orbit, places the next wave slot (the
- * direction depends on the scale sign), and when the 16.16 timer wraps counts a wave cycle; after six
- * cycles the wave is removed and hands over to obj_wave_step_b. Spawns the wave's ring effect every few
- * frames. */
-void obj_wave_step_a(struct Actor *obj)
+/* After the last lap it is too late for the hammer. */
+void koopaling_whirl_circle(struct Actor *obj)
 {
-    u32 effect;
-    s32 angle;
-
-    obj_update_orbit_pos(obj);
-    if (obj->work.scene.up != 0)
+    koopaling_whirl_move(obj);
+    if (obj->work.whirl.clockwise != 0)
     {
         if (obj->dy <= 2)
-        {
-            wave_next_slot(obj, (obj->timer << 16) + obj->ground);
-        }
+            koopaling_whirl_change_speed(obj, (obj->timer << 16) + obj->ground);
     }
     else if (obj->dy <= 2)
+        koopaling_whirl_change_speed(obj, (obj->timer << 16) - obj->ground);
+    if ((obj->ground >= 0x10000 || obj->ground <= -0x10000))
     {
-        wave_next_slot(obj, (obj->timer << 16) - obj->ground);
-    }
-    if ((u32)(obj->ground + 0xFFFF) > 0x1FFFE)
-    {
-        obj->ground -= obj->ground / 0x10000 * 0x10000;
-        if (++obj->timer > 5)
+        obj->ground %= 0x10000;
+        if (++obj->timer >= WHIRL_LAPS)
         {
             effect_spawn_at(0x2697, obj->u.dx / 2 + 0x19, 0x6C, 0, NULL);
             contact_list_remove(obj);
-            obj->work.scene.phase = 0;
+            obj->work.whirl.flags = 0;
             obj->timer = 0;
-            obj->dhStep = (obj->work.scene.up * 2 - 1) * 0x300;
+            obj->dhStep = (obj->work.whirl.clockwise * 2 - 1) * 0x300;
             gWorld->turnFlags.bits.canDodge = 0;
-            obj->state = obj_wave_step_b;
+            obj->state = koopaling_whirl_carry_bros;
             play_sound(0x116, -1);
         }
     }
     if (obj->motionSpeed == 0)
     {
-        angle = (obj->ground / 0x100) & 0xFF;
-        effect = 0x2680;
-        if (angle <= 0x7F)
-        {
-            effect -= 9;
-        }
-        effect_spawn_at(effect, BASE_PX(obj), obj);
+        effect_spawn_at(((obj->ground / 0x100) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
+                        BASE_PX(obj), obj);
         obj->motionSpeed = 4;
     }
     obj->motionSpeed--;
 }
 
-extern u32 gNodeChainStepTable[];
-extern u32 gNodeChainSceneScale[];
-extern u16 gNodeChainSpriteScale[];
-extern u16 gPhaseLevelTable[];
-extern const u16 gPhaseChanceTable[];
-
-/* Orbit step: moves obj along its orbit (obj_update_orbit_pos). Each full lap (ground past
-   +-0x10000) wraps the angle, counts the lap in timer (after two it moves on to
-   obj_start_scene_move) and stops the song gWaveSlotTable gives for dy. On the first frame it
-   sets the world's link callback to obj_anim1_for_slot. Every 6 frames it spawns effect 0x2677 on
-   the first half of the circle (angle 0-0x7F) or 0x2680 on the second. */
-void obj_wave_step_b(struct Actor *obj)
+void koopaling_whirl_carry_bros(struct Actor *obj)
 {
-    u32 effect;
-    s32 angle;
-
-    obj_update_orbit_pos(obj);
-    if ((u32)(obj->ground + 0xFFFF) > 0x1FFFE)
+    koopaling_whirl_move(obj);
+    if ((obj->ground >= 0x10000 || obj->ground <= -0x10000))
     {
-        obj->ground -= obj->ground / 0x10000 * 0x10000;
-        if (++obj->timer > 1)
-        {
-            obj->state = obj_start_scene_move;
-        }
-        if (gWaveSlotTable[obj->dy] != 0)
-        {
-            sound_stop_song(gWaveSlotTable[obj->dy]);
-        }
+        obj->ground %= 0x10000;
+        if (++obj->timer >= WHIRL_LAPS_WITH_BROS)
+            obj->state = koopaling_whirl_go_home;
+        if (gKoopalingWhirlSounds[obj->dy] != 0)
+            sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
     }
-    if (obj->work.scene.phase == 0)
+    if (obj->work.whirl.flags == 0)
     {
-        world_set_link_callback(obj_anim1_for_slot);
-        obj->work.scene.phase = 1;
+        koopaling_whirl_set_bros_state(koopaling_whirl_bro_is_carried);
+        obj->work.whirl.flags = WHIRL_BROS_REACTED;
     }
     if (obj->motionSpeed == 0)
     {
-        angle = (obj->ground / 0x100) & 0xFF;
-        effect = 0x2680;
-        if (angle <= 0x7F)
-        {
-            effect -= 9;
-        }
-        effect_spawn_at(effect, BASE_PX(obj), obj);
+        effect_spawn_at(((obj->ground / 0x100) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
+                        BASE_PX(obj), obj);
         obj->motionSpeed = 6; /* effect countdown */
     }
     obj->motionSpeed--;
 }
 
-/* Places obj on its orbit for this frame and advances ground by dhStep: an ellipse 0x30 px wide
-   and 0x24 px high around (centerX, 0x6C), its center X swinging by dx px between 0x19 and 0x30
-   as the angle goes round. */
-void obj_update_orbit_pos(struct Actor *obj)
+/* The middle of the ellipse goes to and fro between the bros as well. */
+void koopaling_whirl_move(struct Actor *obj)
 {
     s32 angle;
     s32 centerX;
@@ -491,529 +438,351 @@ void obj_update_orbit_pos(struct Actor *obj)
     angle = (obj->ground / 0x100) & 0xFF;
     centerX = (angle - 0x40) & 0xFF;
     if (centerX <= 0x7F)
-    {
-        centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + 0x19;
-    }
+        centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + WHIRL_LEFT;
     else
-    {
-        centerX = 0x30 - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
-    }
-    obj->posX = (gCosineTable[angle] / 0x40) * 0x30 + (centerX << 8);
-    obj->posY = (gSineTable[angle] / 0x40) * 0x24 + 0x6C00;
+        centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
+    obj->posX = (gCosineTable[angle] / 0x40) * WHIRL_RADIUS_X + (centerX << 8);
+    obj->posY = (gSineTable[angle] / 0x40) * WHIRL_RADIUS_Y + (WHIRL_Y << 8);
     obj->ground += obj->dhStep;
 }
 
-/* Once the object's sprite has finished its animation, counts its phase down. While
- * phases are left, spawns effect 0x2700 at the object's position every 1000 frames (timer 0x3E7);
- * when the phase runs out, switches it to action 5 in sprite mode 1 and hands over to
- * obj_anim6_spawn_child. */
-void obj_countdown_then_place(struct Actor *obj)
+/* He bounces the ball on the ground before he serves. */
+void larry_tennis_bounce_ball(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (--obj->work.scene.phase != 0)
+        if (--obj->work.tennis.count != 0)
         {
             if (obj->timer == 0)
             {
                 effect_spawn_at(0x2700, BASE_PX(obj), obj);
-                obj->timer = 0x3E7;
+                obj->timer = 999;
             }
             obj->timer--;
         }
         else
         {
-            sprite_set_action(obj, 5, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj->state = obj_anim6_spawn_child;
+            PLAY_ONCE(obj, 5);
+            obj->state = larry_tennis_serve;
         }
     }
 }
 
-/*
- * Once the sprite's current animation has ended: plays action 6 (mode 1), spawns effect 0x270E on
- * the object and a linked child 0x4040 4 px left, 1 px down and 20 px up from where it appears. The
- * child's level comes from gPhaseLevelTable[phase] (bits 5-7 of showFlags = level - 1; level 0 sets bit
- * 0 of flags instead); it then goes to its spot by the owner (obj_place_by_owner_kind). Plays
- * sound 0x85; the object waits in obj_anim_d_if_active.
- */
-void obj_anim6_spawn_child(struct Actor *obj)
+void larry_tennis_serve(struct Actor *obj)
 {
-    struct Actor *child;
-    s32 x;
-    s32 y;
-    s32 z;
+    struct Actor *ball;
 
-    if (obj->sprite->flags.bits.animDone != 0)
+    if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 6);
         effect_spawn_at(0x270E, BASE_PX(obj), obj);
-        child = actor_spawn_child(obj, 0x4040, NULL);
-        /* positions are in 1/256 pixels */
-        x = child->baseX - 0x400;
-        child->baseX = x;
-        child->posX = x;
-        y = child->baseY + 0x100;
-        child->baseY = y;
-        child->posY = y;
-        z = child->baseZ + 0x1400;
-        child->baseZ = z;
-        child->posZ = z;
-        if (gPhaseLevelTable[obj->work.scene.phase] != 0)
-        {
-            child->showFlags.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
-        }
-        else
-        {
-            child->flags.bits.noShadow = 1;
-        }
-        contact_list_add_enemy(child);
-        child->handlers[2] = obj_lookup_slot_or_place;
-        child->state = obj_place_by_owner_kind;
-        obj->state = obj_anim_d_if_active;
+        ball = actor_spawn_child(obj, 0x4040, NULL);
+        MOVE_BY(ball, -4, 1, 20);
+        BALL_SHADOW(ball, obj->work.tennis.count);
+        contact_list_add_enemy(ball);
+        ball->handlers[CONTACT_HAMMER] = tennis_ball_on_hammer;
+        ball->state = tennis_ball_start;
+        obj->state = larry_tennis_follow_through;
         play_sound(0x85, -1);
     }
 }
 
-/*
- * Waits for the part obj holds to land: once the part has reached its X target and its motion
- * progress (0 to 0x4000) is within four steps of the end, rolls 0-99 against
- * gPhaseChanceTable[phase]. Below it, obj throws again (action 0xF, mode 1, next phase,
- * obj_spawn_and_place_part); otherwise it misses (obj_link_owner_part). Holding nothing, obj goes
- * back to obj_place_scene_target.
- */
-void obj_random_chance_or_wait(struct Actor *obj)
+/* Decides shortly before the ball arrives if he gets it (gLarryTennisChances). Without a ball he is done. */
+void larry_tennis_wait_for_ball(struct Actor *obj)
 {
-    struct Actor *part;
+    struct Actor *ball = obj->child;
 
-    part = obj->child;
-    if (part == NULL)
+    if (ball == NULL)
     {
-        obj->state = obj_place_scene_target;
+        obj->state = larry_tennis_go_home;
         return;
     }
-    if (part->baseX > part->posX)
-    {
+    if (ball->baseX > ball->posX)
         return;
-    }
-    /* still more than four steps of motion to go */
-    if ((0x4000 - part->progress) > ((part->motionStart * part->motionSpeed / 0x100) << 2))
-    {
+    /* still more than four frames to go */
+    if (0x4000 - ball->progress > ball->motionStart * ball->motionSpeed / 0x100 * 4)
         return;
-    }
-    if ((u32)rand_below(100, mt19937_next()) < gPhaseChanceTable[obj->work.scene.phase])
+    if ((u32)rand_below(100, mt19937_next()) < gLarryTennisChances[obj->work.tennis.count])
     {
-        sprite_set_action(obj, 0xF, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_spawn_and_place_part;
-        obj->work.scene.phase++;
+        PLAY_ONCE(obj, 0xF);
+        obj->state = larry_tennis_hit_back;
+        obj->work.tennis.count++;
     }
     else
-    {
-        obj->state = obj_link_owner_part;
-    }
+        obj->state = larry_tennis_miss;
 }
 
-/*
- * Throws a part (chosen by obj_random_chance_or_wait): plays action 0x10 (mode 1) and takes the part
- * the object holds, or spawns a linked 0x4040 part 4 px right, 1 px down and 40 px up from where it
- * appears, its level from gPhaseLevelTable[phase] (bits 5-7 of showFlags = level - 1; level 0 sets bit 0
- * of flags instead). The part is listed and goes to its spot by the owner (obj_place_by_owner_kind);
- * spawns effect 0x2716 on the object, plays sound 0x6A, and the object waits in obj_anim_d_if_active.
- */
-void obj_spawn_and_place_part(struct Actor *obj)
+void larry_tennis_hit_back(struct Actor *obj)
 {
-    struct Actor *part;
-    s32 x;
-    s32 y;
-    s32 z;
+    struct Actor *ball;
 
-    sprite_set_action(obj, 0x10, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    part = obj->child;
-    if (part == NULL)
+    PLAY_ONCE(obj, 0x10);
+    ball = obj->child;
+    if (ball == NULL)
     {
-        part = actor_spawn_child(obj, 0x4040, NULL);
-        /* positions are in 1/256 pixels */
-        x = part->baseX + 0x400;
-        part->baseX = x;
-        part->posX = x;
-        y = part->baseY + 0x100;
-        part->baseY = y;
-        part->posY = y;
-        z = part->baseZ + 0x2800;
-        part->baseZ = z;
-        part->posZ = z;
-        if (gPhaseLevelTable[obj->work.scene.phase] != 0)
-        {
-            part->showFlags.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
-        }
-        else
-        {
-            part->flags.bits.noShadow = 1;
-        }
+        ball = actor_spawn_child(obj, 0x4040, NULL);
+        MOVE_BY(ball, 4, 1, 40);
+        BALL_SHADOW(ball, obj->work.tennis.count);
     }
-    contact_list_add_enemy(part);
-    part->handlers[2] = obj_lookup_slot_or_place;
+    contact_list_add_enemy(ball);
+    ball->handlers[CONTACT_HAMMER] = tennis_ball_on_hammer;
     effect_spawn_at(0x2716, BASE_PX(obj), obj);
-    part->state = obj_place_by_owner_kind;
-    obj->state = obj_anim_d_if_active;
+    ball->state = tennis_ball_start;
+    obj->state = larry_tennis_follow_through;
     play_sound(0x6A, -1);
 }
 
-/* A thrown part's first step: it flies to its owner's data target, 8 px left of it and 16 px
-   up, at the chain speed for its kind (data->body.scene.phase) with an arc of 0x50. The kind's tables also
-   give data->onceScale and both sprite scales. Flips the sprite in x, then the
-   part counts down in obj_phase_countdown. */
-void obj_place_by_owner_kind(struct Actor *part)
+void tennis_ball_start(struct Actor *ball)
 {
-    struct ActorPart *ownerData;
-    struct Sprite *sprite;
-    u32 kind;
+    struct ActorPart *bro = ball->target->part;
+    u32 stroke = ball->part->body.work.tennis.count;
 
-    ownerData = part->target->part;
-    kind = part->part->body.work.scene.phase;
-    /* positions are in 1/256 pixels */
-    path_set_end(part, ownerData->homeX / 0x100 - 8, ownerData->homeY / 0x100,
-                 ownerData->homeZ / 0x100 + 0x10, -1);
-    path_set_jump(part, gNodeChainStepTable[kind], 0x50);
-    part->part->onceScale = gNodeChainSceneScale[kind];
-    sprite = part->sprite;
-    sprite->scaleY = gNodeChainSpriteScale[kind];
-    sprite->scaleX = gNodeChainSpriteScale[kind];
-    part->sprite->oam.bits.flipX = 1;
-    part->work.scene.phase = 0;
-    part->state = obj_phase_countdown;
+    path_set_end(ball, bro->homeX / 0x100 - 8, bro->homeY / 0x100, bro->homeZ / 0x100 + 16, -1);
+    path_set_jump(ball, gTennisBallFrames[stroke], 80);
+    ball->part->onceScale = gTennisBallDamage[stroke];
+    ball->sprite->scaleX = ball->sprite->scaleY = gTennisBallSizes[stroke];
+    ball->sprite->oam.bits.flipX = 1;
+    ball->work.tennis.count = 0;
+    ball->state = tennis_ball_fly;
 }
 
-/* Hit callback (handler60) of a thrown part: when `hitter` strikes it from the front (hammer_contact_check
-   returns 0), the part flies back to its thrower's spot (4 px right, 1 px down and 40 px up from the
-   object embedded at data + 8) at the chain speed for its kind, effect 0x2661 appears on the hitter,
-   the sprite is no longer flipped and the part counts down in obj_phase_countdown. Returns
-   hammer_contact_check's result. */
-s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
+/* It flies back to Larry. */
+s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 kind)
 {
     u32 result;
 
-    result = hammer_contact_check(part, hitter, kind);
+    result = hammer_contact_check(ball, bro, kind);
     if (result == 0)
     {
-        struct ActorPart *data = part->part;
-        struct Actor *thrower = &data->body;
+        struct ActorPart *larry = ball->part;
+        struct Actor *thrower = &larry->body;
 
-        /* positions are in 1/256 pixels */
-        path_set_end(part, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
-                     thrower->baseZ / 0x100 + 0x28, -1);
-        path_set_jump(part, gNodeChainStepTable[data->body.work.scene.phase], 0x50);
-        effect_spawn_at(0x2661, BASE_PX(hitter), hitter);
-        part->sprite->oam.bits.flipX = 0;
-        part->work.scene.phase = 0;
-        part->state = obj_phase_countdown;
+        path_set_end(ball, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
+                     thrower->baseZ / 0x100 + 40, -1);
+        path_set_jump(ball, gTennisBallFrames[larry->body.work.tennis.count], 80);
+        effect_spawn_at(0x2661, BASE_PX(bro), bro);
+        ball->sprite->oam.bits.flipX = 0;
+        ball->work.tennis.count = 0;
+        ball->state = tennis_ball_fly;
     }
     return result;
 }
 
-/* Once obj's animation has finished, starts its action 0xC and throws a linked pair (obj_spawn_two_linked) at
- * each of the two heroes (gWorld->heroes) that is still in the battle: with both active, one pair goes at the
- * first (offset -8,-2, motion b) and one at the second (8,2, motion a); with only one active, one pair goes
- * at it. Then resets the timer, moves on to obj_anim_d_if_timer and plays sound 0x10E (play_sound). */
-void obj_anim_c_link_pair(struct Actor *obj)
+/* When there are two rings, one flies in front of the bros and one behind them. */
+void wendy_rings_throw(struct Actor *obj)
 {
-    struct ActorPart *first;
-    struct ActorPart *second;
-    u32 firstMode;
+    struct ActorPart *mario;
+    struct ActorPart *luigi;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        first = gWorld->heroes[0];
-        second = gWorld->heroes[1];
-        firstMode = first->body.mode.byte & MODE_SIDE;
-        if (firstMode == 2)
+        PLAY_ONCE(obj, 0xC);
+        mario = gWorld->heroes[PARTY_MARIO];
+        luigi = gWorld->heroes[PARTY_LUIGI];
+        if (mario->body.mode.bits.side == SIDE_HERO)
         {
-            if (second->body.mode.bits.side == SIDE_HERO)
+            if (luigi->body.mode.bits.side == SIDE_HERO)
             {
-                obj_spawn_two_linked(obj, &first->body, -8, -2, 10, firstMode, obj_place_owner_target_b);
-                obj_spawn_two_linked(obj, &second->body, 8, 2, 10, firstMode, obj_place_owner_target_a);
+                wendy_ring_spawn(obj, &mario->body, -8, -2, 10, 2, wendy_ring_start_behind);
+                wendy_ring_spawn(obj, &luigi->body, 8, 2, 10, 2, wendy_ring_start_front);
             }
             else
-            {
-                obj_spawn_two_linked(obj, &first->body, 8, 2, 10, firstMode, obj_place_owner_target_a);
-            }
+                wendy_ring_spawn(obj, &mario->body, 8, 2, 10, 2, wendy_ring_start_front);
         }
         else
-        {
-            obj_spawn_two_linked(obj, &second->body, -8, -2, 10, 2, obj_place_owner_target_b);
-        }
+            wendy_ring_spawn(obj, &luigi->body, -8, -2, 10, 2, wendy_ring_start_behind);
         obj->timer = 0;
-        obj->state = obj_anim_d_if_timer;
+        obj->state = wendy_rings_give_signal;
         play_sound(0x10E, -1);
     }
 }
 
-/* Waiting state: eases the object's blend level toward its owner's count (two steps away, on the side
- * given by phase). When the blend reaches zero, the object is removed from the list and the owner's
- * mode counter drops by one. */
-void obj_wait_blend_then_detach(struct Actor *obj)
+void wendy_ring_fly(struct Actor *obj)
 {
-    s32 count;
-    s32 level;
+    s32 broDepth;
+    s32 depth;
 
     if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST && obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[1] = enemy_attack_hit;
+        obj->handlers[CONTACT_JUMP] = enemy_attack_hit;
     }
-    count = (s8)obj->target->drawDepth;
-    if (obj->work.scene.phase != 0)
-        level = count - 2;
+    broDepth = (s8)obj->target->drawDepth;
+    if (obj->work.wendyRing.behind != 0)
+        depth = broDepth - 2;
     else
-        level = count + 2;
-    obj->drawDepth = level;
-    if (obj_blend_position(obj) == 0)
+        depth = broDepth + 2;
+    obj->drawDepth = depth;
+    if (wendy_ring_step_curve(obj) == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         contact_list_remove(obj);
         obj->part->enemyState--;
-        obj->state = obj_wait_scene_mode;
+        obj->state = wendy_ring_wait_for_others;
     }
 }
 
-/* Scene wait: while the scene's attacker flag is 0, counts the object's timer down and sets the flag to 1 when it
- * runs out. Once the flag is 1 nothing happens. Any other value starts action 3, sets the sprite's mode to 1,
- * plays sound 0x88 and moves to obj_start_anim4_if_active. */
-void obj_wait_scene_b4_then_anim4(struct Actor *obj)
+/* Wendy's timer is 0 while the rings are not ready, 1 when they are, 2 after her signal. */
+void wendy_ring_wait_for_wendy(struct Actor *obj)
 {
     if (obj->part->body.timer == 1)
-    {
         return;
-    }
     if (obj->part->body.timer == 0)
     {
         obj->timer--;
         if (obj->timer == 0)
-        {
             obj->part->body.timer = 1;
-        }
     }
     else
     {
-        sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_start_anim4_if_active;
+        PLAY_ONCE(obj, 3);
+        obj->state = wendy_ring_threaten;
         play_sound(0x88, -1);
     }
 }
 
-/* Spawns the two halves (0x4041 and 0x4042) of a linked pair at the first one's spawn point moved
-   by (dx, dy, dz) px, both owned by `owner` and running `state`. Half B draws one layer above
-   obj and half A one below (phase 0 and 1); obj's data counts both as alive. A nonzero level
-   is stored (minus 1) in half B's level bits. */
-void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz, s32 level, void *state)
+/* A ring has a half behind the bro and one in front of him. ActorPart.enemyState counts the halves that are
+ * still flying. */
+void wendy_ring_spawn(struct Actor *obj, struct Actor *bro, s16 dx, s16 dy, s16 dz, u16 shadow,
+                      void (*state)(struct Actor *))
 {
-    struct Actor *childA;
-    struct Actor *childB;
+    struct Actor *back;
+    struct Actor *front;
     struct Sprite *spriteB;
-    u16 ofsX;
-    u16 ofsY;
-    u16 ofsZ;
-    u16 stage;
-    s32 x;
-    s32 y;
-    s32 z;
 
-    ofsX = dx;
-    ofsY = dy;
-    ofsZ = dz;
-    stage = level;
-    childA = actor_spawn_child(obj, 0x4041, NULL);
-    childB = actor_spawn_child(obj, 0x4042, NULL);
-    /* (s16)ofs << 8: whole pixels to 8.8 */
-    x = childA->baseX + ((ofsX << 16) >> 8);
-    childA->baseX = x;
-    childB->baseX = x;
-    childA->posX = x;
-    childB->posX = x;
-    y = childA->baseY + ((ofsY << 16) >> 8);
-    childA->baseY = y;
-    childB->baseY = y;
-    childA->posY = y;
-    childB->posY = y;
-    z = childA->baseZ + ((ofsZ << 16) >> 8);
-    childA->baseZ = z;
-    childB->baseZ = z;
-    childA->posZ = z;
-    childB->posZ = z;
-    childA->target = owner;
-    childB->target = owner;
-    spriteB = childB->sprite;
-    childA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    back = actor_spawn_child(obj, 0x4041, NULL);
+    front = actor_spawn_child(obj, 0x4042, NULL);
+    front->posX = back->posX = front->baseX = back->baseX = back->baseX + (dx << 8);
+    front->posY = back->posY = front->baseY = back->baseY = back->baseY + (dy << 8);
+    front->posZ = back->posZ = front->baseZ = back->baseZ = back->baseZ + (dz << 8);
+    back->target = bro;
+    front->target = bro;
+    spriteB = front->sprite;
+    back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     spriteB->flags.bits.mode = ANIM_HOLD_LAST;
-    childA->state = state;
-    childB->state = state;
-    /* draw layer */
-    childB->drawDepth = obj->drawDepth + 1;
-    childA->drawDepth = obj->drawDepth - 1;
-    childB->work.scene.phase = 0;
-    childA->work.scene.phase = 1;
+    back->state = state;
+    front->state = state;
+    front->drawDepth = obj->drawDepth + 1;
+    back->drawDepth = obj->drawDepth - 1;
+    front->work.wendyRing.behind = 0;
+    back->work.wendyRing.behind = 1;
     obj->part->enemyState += 2;
-    if (stage != 0)
-    {
-        childB->showFlags.bits.shadow = stage - 1;
-    }
+    if (shadow != 0)
+        front->showFlags.bits.shadow = shadow - 1;
     else
-    {
-        childB->flags.bits.noShadow = 1;
-    }
-    childB->flags.bits.noShadow = 1;
+        front->flags.bits.noShadow = 1;
+    front->flags.bits.noShadow = 1;
 }
 
-/* Clamps the Y key pair (obj + 0x88, low / high s16 halves) with arc_through_peak (the result
-   goes to arcHeight, the two offsets to dhStep / ground) and sets the step speed from the length of the
-   X / clamped Y / Z vector: (speed << 6) / length, rounded, or 0x4000 for length 0. Clears bit 5 of
-   flags. */
-void obj_set_motion_from_keys(struct Actor *obj, u32 speed, u32 b)
+/* path_set_jump on the ground: y goes up to `peak` on its way, not the height. */
+void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
 {
-    s32 out1;
-    s32 out2;
+    s32 toPeak;
+    s32 fromPeak;
     s32 x;
     s32 y;
-    u32 clamped;
+    u32 height;
     s32 spanX;
     s32 spanZ;
-    s32 first;
-    s32 lenSq;
+    s32 spanY;
     s32 len;
 
     x = (s16)obj->targetY << 8;
     y = (s16)(obj->targetY >> 16) << 8;
-    clamped = arc_through_peak(&out1, &out2, x, y, b << 8);
-    obj->arcHeight = clamped;
-    b = (s16)clamped;
-    {
-        s32 key = obj->targetX;
-        s32 hi = key >> 16;
-        s16 lo = key;
-        spanX = hi - lo;
-    }
-    {
-        s32 key = obj->targetZ;
-        s32 hi = key >> 16;
-        s16 lo = key;
-        spanZ = hi - lo;
-    }
-    first = DIV(((out1 * ((s32)b - (s16)obj->targetY)) / 0x40) * out1, out2 * (out2 / 0x40));
-    lenSq = spanX * spanX + first * first + spanZ * spanZ;
-    len = SQRT(lenSq);
+    height = arc_through_peak(&toPeak, &fromPeak, x, y, peak << 8);
+    obj->arcHeight = height;
+    peak = (s16)height;
+    PATH_SPAN(spanX, obj->targetX);
+    PATH_SPAN(spanZ, obj->targetZ);
+    spanY = DIV(((toPeak * ((s32)peak - (s16)obj->targetY)) / 0x40) * toPeak, fromPeak * (fromPeak / 0x40));
+    len = SQRT(spanX * spanX + spanY * spanY + spanZ * spanZ);
     obj->motionStart = len != 0 ? DIV((speed << 6) + len / 2, len) : 0x4000;
     obj->flags.bits.absTarget = 0;
-    obj->dhStep = out1;
-    obj->ground = out2;
+    obj->dhStep = toPeak;
+    obj->ground = fromPeak;
 }
 
-/* One step of obj's motion: progress (0 to 0x4000) grows by motionStart * motionSpeed / 0x100 and the
-   position moves from the start point (low halves of targetX/88/8C, pixels) to the end point (high
-   halves), y on a parabola (parabola_height) when ground is set. Past 0x3FFF obj snaps to the
-   end point, gets flag 0x79 bit 5 (motion done) and 0 is returned; 1 while it is still moving. */
-u8 obj_blend_position(struct Actor *obj)
+/* path_step for such a curve. */
+u8 wendy_ring_step_curve(struct Actor *obj)
 {
-    s32 progress;
+    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
 
-    progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
     obj->progress = progress;
-    if (progress <= 0x3FFF)
+    if (progress < PATH_END)
     {
-        /* end * t + start * (1 - t), to 1/0x100 pixels */
-        obj->posX = ((obj->targetX >> 16) * progress + (s16)obj->targetX * (0x4000 - progress)) / 0x40;
-        obj->posZ = ((obj->targetZ >> 16) * progress + (s16)obj->targetZ * (0x4000 - progress)) / 0x40;
+        obj->posX =
+            (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
+        obj->posZ =
+            (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 0x40;
         if (obj->ground == 0)
-        {
-            obj->posY = ((obj->targetY >> 16) * progress + (s16)obj->targetY * (0x4000 - progress)) / 0x40;
-        }
+            obj->posY =
+                (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
         else
-        {
             obj->posY = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
-        }
         return 1;
     }
-    obj->posX = (obj->targetX >> 16) << 8;
-    obj->posY = (obj->targetY >> 16) << 8;
-    obj->posZ = (obj->targetZ >> 16) << 8;
+    obj->posX = PATH_TO(obj->targetX) << 8;
+    obj->posY = PATH_TO(obj->targetY) << 8;
+    obj->posZ = PATH_TO(obj->targetZ) << 8;
     obj->flags.bits.absTarget = 1;
     return 0;
 }
 
-/* Once the object's animation is done, play action 4 and arm a
- * 32-frame timer; obj_timer_anim5 then plays action 5 when it runs out. */
-void obj_start_anim4_if_active(struct Actor *obj)
+void wendy_ring_threaten(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 0x20;
-        obj->state = obj_timer_anim5;
+        obj->state = wendy_ring_rise;
     }
 }
 
-/* Waits while the scene's mode byte is nonzero; once it is 0, waits 16 frames and then runs
- * obj_wait_scene_b4_then_anim4. */
-void obj_wait_scene_mode(struct Actor *obj)
+void wendy_ring_wait_for_others(struct Actor *obj)
 {
     if (obj->part->enemyState == 0)
     {
         obj->timer = 0x10;
-        obj->state = obj_wait_scene_b4_then_anim4;
+        obj->state = wendy_ring_wait_for_wendy;
     }
 }
 
-/* Places obj at its owner's target point (x and y in whole pixels, z from obj's own position), starts
-   the motion from keys 0x380 / 0xA4 and waits in obj_wait_blend_then_detach. The _b variant uses
-   motion keys 0x280 / 0x3C. */
-void obj_place_owner_target_a(struct Actor *obj)
+void wendy_ring_start_front(struct Actor *obj)
 {
     path_set_end(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
                  0x100);
-    obj_set_motion_from_keys(obj, 0x380, 0xA4);
-    obj->state = obj_wait_blend_then_detach;
+    wendy_ring_set_curve(obj, 0x380, 0xA4);
+    obj->state = wendy_ring_fly;
 }
 
-/* Places the object at its owner's target point (targets are 8.8 fixed point, so /0x100 gives
- * pixels; the object keeps its own Z), starts a 0x280-speed move of 0x3C frames, and then waits
- * for the blend to finish and detaches. The _a variant moves at 0x380 for 0xA4 frames. */
-void obj_place_owner_target_b(struct Actor *obj)
+void wendy_ring_start_behind(struct Actor *obj)
 {
     path_set_end(obj, obj->target->part->homeX / 0x100, obj->target->part->homeY / 0x100, obj->baseZ / 0x100,
                  0x100);
-    obj_set_motion_from_keys(obj, 0x280, 0x3C);
-    obj->state = obj_wait_blend_then_detach;
+    wendy_ring_set_curve(obj, 0x280, 0x3C);
+    obj->state = wendy_ring_fly;
 }
 
-/* While the object's timer is running, switches it to action 0xD, holds the sprite's last frame
- * (mode 1) and moves on to obj_anim_stop_timer_up. Does nothing when the timer is zero. */
-void obj_anim_d_if_timer(struct Actor *obj)
+void wendy_rings_give_signal(struct Actor *obj)
 {
     if (obj->timer != 0)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_anim_stop_timer_up;
+        PLAY_ONCE(obj, 0xD);
+        obj->state = wendy_rings_signal_end;
     }
 }
 
-/* Counts the scene object's phase down each frame. Phase 0 spawns effect 0x264C at the object's position (in
- * 0x100 units, one unit less in y and z) and restarts the count at 4. Once the object's motion is done, it is
- * released and its state cleared. */
-void obj_phase_countdown(struct Actor *obj)
+/* Leaves sparks behind. */
+void tennis_ball_fly(struct Actor *obj)
 {
-    if (obj->work.scene.phase == 0)
+    if (obj->work.tennis.count == 0)
     {
         effect_spawn_at(0x264C, obj->baseX / 0x100, obj->baseY / 0x100 - 1, obj->baseZ / 0x100 - 1, obj);
-        obj->work.scene.phase = 4;
+        obj->work.tennis.count = 4;
     }
-    obj->work.scene.phase--;
+    obj->work.tennis.count--;
     path_step(obj);
     if (obj->flags.motion.done)
     {
@@ -1022,366 +791,287 @@ void obj_phase_countdown(struct Actor *obj)
     }
 }
 
-/* Once the world's blockingTasks is empty, places the object on the scene's target point (the data's
- * target in pixels), starts its motion and action 2, and hands it on to obj_release_when_idle_a.
- * It also clears slot 0x11B. */
-void obj_place_scene_target(struct Actor *obj)
+void larry_tennis_go_home(struct Actor *obj)
 {
     if (gWorld->blockingTasks == NULL)
     {
-        path_set_end(obj, HOME_PX(obj->part), 0x100);
-        path_set_speed(obj, 0x400);
+        GO_HOME(obj, 0x400);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_release_when_idle_a;
-        play_sound(0x11B, -1);
+        obj->state = larry_tennis_end;
+        play_sound(SOUND_WALK, -1);
     }
 }
 
-/* Once the object is no longer held, resolves its contact with its owner (code 0x13 when the
- * owner's slot is set, else 0x12), sets its jumpInit timer to 0x1B45 and moves it on to
- * obj_place_scene_target. Plays song 0xAD at its last volume. */
-void obj_link_owner_part(struct Actor *obj)
+/* The ball hits him. */
+void larry_tennis_miss(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         bro_attack_hit(obj->target, obj, obj->posX / 0x100, obj->posZ / 0x100,
                        HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER);
         obj->jumpInit = 0x1B45;
-        obj->state = obj_place_scene_target;
+        obj->state = larry_tennis_go_home;
         play_sound(0xAD, -1);
     }
 }
 
-/* Once the object's animation is done, plays action 0xD, sets the sprite's mode to 1 and moves
-   on to obj_anim_e_if_active. */
-void obj_anim_d_if_active(struct Actor *obj)
+void larry_tennis_follow_through(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_anim_e_if_active;
+        PLAY_ONCE(obj, 0xD);
+        obj->state = larry_tennis_get_ready;
     }
 }
 
-/* Plays action 1 on the scene object with the image that matches its slot (0x2057 unless the slot
- * is -1, which uses 0x2028), then makes the state a no-op. */
-void obj_anim1_for_slot(struct Actor *obj)
+/* State of a bro: he turns round and round. */
+void koopaling_whirl_bro_is_carried(struct Actor *bro)
 {
-    if (-obj->part->id != 1)
-    {
-        sprite_set_action(obj, 1, 0x2057, 0);
-    }
+    if (-bro->part->id != -PART_ID_MARIO)
+        sprite_set_action(bro, 1, 0x2057, 0);
     else
-    {
-        sprite_set_action(obj, 1, 0x2028, 0);
-    }
-    obj->state = callback_noop;
+        sprite_set_action(bro, 1, 0x2028, 0);
+    bro->state = koopaling_whirl_bro_waits;
 }
 
-/* Sets the link callback of the world's two figures (gWorld->heroes[0] and heroes[1], if any) that are in motion state 2
- * (bits 1-2 of ctrl); the others keep their callback. */
-void world_set_link_callback(void (*callback)(struct Actor *obj))
+/* Gives the bros that are still in the battle a state. */
+void koopaling_whirl_set_bros_state(void (*state)(struct Actor *obj))
 {
-    struct ActorPart *linked = gWorld->heroes[0];
-    if (linked->body.mode.bits.side == SIDE_HERO)
-    {
-        linked->body.state = callback;
-    }
-    linked = gWorld->heroes[1];
-    if (linked != NULL && linked->body.mode.bits.side == SIDE_HERO)
-    {
-        linked->body.state = callback;
-    }
+    struct ActorPart *bro = gWorld->heroes[PARTY_MARIO];
+
+    if (bro->body.mode.bits.side == SIDE_HERO)
+        bro->body.state = state;
+    bro = gWorld->heroes[PARTY_LUIGI];
+    if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
+        bro->body.state = state;
 }
 
-/* Returns the link slot that obj can use. When there is none, obj's state becomes obj_place_scene_anim_c
- * (it is placed in the scene instead) and 0 is returned. */
-s32 obj_link_or_cancel(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 koopaling_whirl_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
-    if (slot != 0)
-    {
-        return slot;
-    }
-    obj->state = obj_place_scene_anim_c;
+    s32 hit = enemy_hit_by_hammer(obj, partner, kind);
+
+    if (hit != 0)
+        return hit;
+    obj->state = koopaling_whirl_break_off;
     return 0;
 }
 
-/* Empty callback for a scene object's handler slot: does nothing and returns 0. */
-s32 callback_return_0(struct Actor *obj, struct Actor *partner, s32 kind)
+/* It does not hurt anybody yet. */
+s32 koopaling_whirl_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return 0;
 }
 
-/* Starts the scene move: sets the target to the data's target position (16.16 fixed point, so
- * divided by 0x100 to whole pixels), starts the motion at rate 0x300, resets the phase and hands
- * over to obj_idle_anim_b_part. */
-void obj_start_scene_move(struct Actor *obj)
+void koopaling_whirl_go_home(struct Actor *obj)
 {
-    path_set_end(obj, HOME_PX(obj->part), 0x100);
-    path_set_speed(obj, 0x300);
-    obj->work.scene.phase = 0;
-    obj->state = obj_idle_anim_b_part;
+    GO_HOME(obj, 0x300);
+    obj->work.whirl.flags = 0;
+    obj->state = koopaling_whirl_come_out;
 }
 
-/* State entry: switches the object to obj_place_fixed_a and clears the scene's mode byte
- * (data->enemyState), then returns 1 to go on. */
-u32 sprite_state_pair_c(struct Actor *obj)
+/* Wendy throws a ring around each bro. When she gives the signal they close, and the bros have to jump out
+ * of them. */
+u32 wendy_rings_start(struct Actor *obj)
 {
-    obj->state = obj_place_fixed_a;
+    obj->state = wendy_rings_approach;
     obj->part->enemyState = 0;
     return 1;
 }
 
-u32 obj_start_stored_xy(struct Actor *obj)
+/* Larry plays tennis with the bro, who has to hit the ball back with the hammer. The ball gets faster and
+ * stronger with every stroke, until one of them misses it. */
+u32 larry_tennis_start(struct Actor *obj)
 {
-    /* Step handler: hands the object over to obj_place_stored_xy at normal speed (0x100). */
-    obj->state = obj_place_stored_xy;
+    /* Step handler: hands the object over to larry_tennis_approach at normal speed (0x100). */
+    obj->state = larry_tennis_approach;
     obj->motionSpeed = 0x100;
     return 1;
 }
 
-/* Entry step: moves the actor into obj_anim9_slot_value, which plays sprite action 9 and clears slot 0x86. */
-u32 obj_start_anim9(struct Actor *obj)
+/* The Koopaling goes into the shell and circles the bros faster and faster until they are carried along; the
+ * hammer stops it. */
+u32 koopaling_whirl_start(struct Actor *obj)
 {
-    obj->state = obj_anim9_slot_value;
+    obj->state = koopaling_whirl_hide;
     return 1;
 }
 
-/* Counts the object's timer down. When it reaches zero, starts animation 5, sets the sprite's mode
- * bits to 1, moves on to obj_anim6_owner_flag and sets slot 0xA3 to -1. */
-void obj_timer_anim5(struct Actor *obj)
+void wendy_ring_rise(struct Actor *obj)
 {
     obj->timer--;
     if (obj->timer == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_anim6_owner_flag;
+        PLAY_ONCE(obj, 5);
+        obj->state = wendy_ring_close;
         play_sound(0xA3, -1);
     }
 }
 
-/* Once the sprite's animation has ended, counts the timer up, stops the sprite's action (-1) and moves the
- * object to obj_place_scene_hold. */
-void obj_anim_stop_timer_up(struct Actor *obj)
+void wendy_rings_signal_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->timer++;
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = obj_place_scene_hold;
+        obj->state = wendy_rings_go_home;
     }
 }
 
-/* Sends obj to the fixed spot (138, 108) at height 0, starts its motion at speed 0x380 and plays
-   action 0xA. Then it waits in obj_idle_anim_b and clears slot 0x11B. */
-void obj_place_fixed_a(struct Actor *obj)
+void wendy_rings_approach(struct Actor *obj)
 {
     path_set_end(obj, 0x8A, 0x6C, 0, 0x100);
     path_set_speed(obj, 0x380);
     sprite_set_action(obj, 0xA, 0, 0);
-    obj->state = obj_idle_anim_b;
-    play_sound(0x11B, -1);
+    obj->state = wendy_rings_wind_up;
+    play_sound(SOUND_WALK, -1);
 }
 
-/* Steps the object's motion (path_step returns 1 while it is still moving). Once the motion is done,
-   clears the sprite action, drops the state handler and stops song 0x11B. */
-void obj_release_when_idle_a(struct Actor *obj)
+void larry_tennis_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
-        sound_stop_song(0x11B);
+        ATTACK_OVER(obj);
+        sound_stop_song(SOUND_WALK);
     }
 }
 
-/* Once the object's animation is done, plays action 0xE with its default image and moves
- * on to obj_random_chance_or_wait. */
-void obj_anim_e_if_active(struct Actor *obj)
+void larry_tennis_get_ready(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
-        obj->state = obj_random_chance_or_wait;
+        obj->state = larry_tennis_wait_for_ball;
     }
 }
 
-/* Scene state: places the object at the position stored in its place.x/place.y words, starts its motion
- * at 0x300, plays action 2, sets slot 0x11B to -1, and moves on to obj_idle_anim_3. */
-void obj_place_stored_xy(struct Actor *obj)
+void larry_tennis_approach(struct Actor *obj)
 {
-    path_set_end(obj, obj->work.place.x, obj->work.place.y, 0, 0x100);
+    path_set_end(obj, obj->work.tennis.x, obj->work.tennis.y, 0, 0x100);
     path_set_speed(obj, 0x300);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_idle_anim_3;
-    play_sound(0x11B, -1);
+    obj->state = larry_tennis_arrive;
+    play_sound(SOUND_WALK, -1);
 }
 
-/* Idle state: does nothing each frame. obj_anim1_for_slot parks the object here after it starts its
- * animation. */
-void callback_noop(struct Actor *obj)
+void koopaling_whirl_bro_waits(struct Actor *obj)
 {
 }
 
-/* Scene state: places the object at its data's target point (each coordinate divided by 0x100),
-   sets its motion start to 0x300, plays action 0xC, and moves on to obj_release_when_idle_c. */
-void obj_place_scene_anim_c(struct Actor *obj)
+void koopaling_whirl_break_off(struct Actor *obj)
 {
-    path_set_end(obj, HOME_PX(obj->part), 0x100);
-    path_set_speed(obj, 0x300);
+    GO_HOME(obj, 0x300);
     sprite_set_action(obj, 0xC, 0, 0);
-    obj->state = obj_release_when_idle_c;
+    obj->state = koopaling_whirl_break_off_end;
 }
 
-/* Once the object's step motion has finished, it switches to action 0xB and spawns effect 0x2689 at its
- * position. The first time it gets here (while the world is not busy) it registers obj_detach_from_scene as
- * the world's link callback, then waits in obj_wait_world_then_flags. */
-void obj_idle_anim_b_part(struct Actor *obj)
+void koopaling_whirl_come_out(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        if (gWorld->blockingTasks == NULL && obj->work.scene.phase == 0)
+        PLAY_ONCE(obj, 0xB);
+        if (gWorld->blockingTasks == NULL && obj->work.whirl.flags == 0)
         {
-            world_set_link_callback(obj_detach_from_scene);
-            obj->work.scene.phase = 1;
+            koopaling_whirl_set_bros_state(koopaling_whirl_bro_is_hurt);
+            obj->work.whirl.flags = WHIRL_BROS_REACTED;
         }
         effect_spawn_at(0x2689, BASE_PX(obj), obj);
-        obj->state = obj_wait_world_then_flags;
+        obj->state = koopaling_whirl_end;
     }
 }
 
-/* Plays sprite animation 9 on obj, switches it to obj_place_at_slot_offset, and plays sound 0x86. */
-void obj_anim9_slot_value(struct Actor *obj)
+void koopaling_whirl_hide(struct Actor *obj)
 {
     sprite_set_action(obj, 9, 0, 0);
-    obj->state = obj_place_at_slot_offset;
+    obj->state = koopaling_whirl_approach;
     play_sound(0x86, -1);
 }
 
-/* Once the animation is done, starts action 6 and sets the sprite's mode to 1. Then sets
- * bit 7 of the owner's mode to whether the owner has no HP left, and moves the object on
- * to obj_move_toward_owner. */
-void obj_anim6_owner_flag(struct Actor *obj)
+/* A bro who is down is not hit. */
+void wendy_ring_close(struct Actor *obj)
 {
-    struct Actor *target;
-    u8 *ownerFlags;
-    s32 flag;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        target = obj->target;
-        flag = 0;
-        if (target->part->hp == 0)
-        {
-            flag = 1;
-        }
-        ownerFlags = &target->mode.byte;
-        flag <<= 7;
-        *ownerFlags = (*ownerFlags & 0x7F) | flag;
-        obj->state = obj_move_toward_owner;
+        struct Actor *bro;
+
+        PLAY_ONCE(obj, 6);
+        bro = obj->target;
+        bro->mode.bits.hurt = bro->part->hp == 0;
+        obj->state = wendy_ring_hurt;
     }
 }
 
-/* If nothing holds this object, place it at its target (the data's targets are 8.8 fixed point,
- * so divide by 0x100 for pixels), start its move, play its action 0xA, and hand it over to
- * obj_release_when_idle_b. */
-void obj_place_scene_hold(struct Actor *obj)
+/* Waits until all rings are gone. */
+void wendy_rings_go_home(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        path_set_end(obj, HOME_PX(obj->part), 0x100);
-        path_set_speed(obj, 0x400);
+        GO_HOME(obj, 0x400);
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->state = obj_release_when_idle_b;
-        play_sound(0x11B, -1);
+        obj->state = wendy_rings_end;
+        play_sound(SOUND_WALK, -1);
     }
 }
 
-/* Waits for the object's step motion to finish. Then it plays action 0xB, sets the sprite's mode
- * to 1, hands over to obj_anim_c_link_pair and stops song 0x11B (the one obj_place_fixed_a started). */
-void obj_idle_anim_b(struct Actor *obj)
+void wendy_rings_wind_up(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_anim_c_link_pair;
-        sound_stop_song(0x11B);
+        PLAY_ONCE(obj, 0xB);
+        obj->state = wendy_rings_throw;
+        sound_stop_song(SOUND_WALK);
     }
 }
 
-/* Idle step 3 of a scene object: while its motion runs it does nothing; once path_step is done it plays
-   sprite action 3, sets the sprite's mode to 1, hands over to obj_place_part_timer and stops song 0x11B. */
-void obj_idle_anim_3(struct Actor *obj)
+void larry_tennis_arrive(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_place_part_timer;
-        sound_stop_song(0x11B);
+        PLAY_ONCE(obj, 3);
+        obj->state = larry_tennis_take_ball;
+        sound_stop_song(SOUND_WALK);
     }
 }
 
-/* Detaches the object from the scene: stops its sprite action, clears its state and unlinks it from
- * the world's link list (enemy_attack_hit with 0xFF). Also the world's link callback once the
- * world is free (see obj_wait_world_then_flags). */
-void obj_detach_from_scene(struct Actor *obj)
+/* State of a bro when the Koopaling is back in its place. */
+void koopaling_whirl_bro_is_hurt(struct Actor *obj)
 {
-    sprite_set_action(obj, -1, -1, 0);
-    obj->state = NULL;
+    ATTACK_OVER(obj);
     enemy_attack_hit(&gWorld->slots[0]->body, obj, 0xFF);
 }
 
-/* Steps the object's motion; once the motion has finished, drops its sprite action and state. */
-void obj_release_when_idle_c(struct Actor *obj)
+void koopaling_whirl_break_off_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
+        ATTACK_OVER(obj);
     }
 }
 
-/* Waits in the idle-after-motion state. obj->phase bit 0 means obj_detach_from_scene is registered as the
-   world's link callback (done once the world is free); bit 1 means the sprite's finished flag (8) was
-   seen and action -1 was set. With both set (phase 3), the object clears its state. */
-void obj_wait_world_then_flags(struct Actor *obj)
+/* Waits for the bros to be free, to hurt them, and for its own animation. */
+void koopaling_whirl_end(struct Actor *obj)
 {
-    if (gWorld->blockingTasks == NULL && ((u8)(obj->work.scene.phase ^ 1) & 1) != 0)
+    if (gWorld->blockingTasks == NULL &&
+        ((u8)obj->work.whirl.flags ^ WHIRL_BROS_REACTED) & WHIRL_BROS_REACTED)
     {
-        world_set_link_callback(obj_detach_from_scene);
-        obj->work.scene.phase |= 1;
+        koopaling_whirl_set_bros_state(koopaling_whirl_bro_is_hurt);
+        obj->work.whirl.flags |= WHIRL_BROS_REACTED;
     }
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->work.scene.phase |= 2;
+        obj->work.whirl.flags |= WHIRL_STANDS_UP;
     }
-    if (obj->work.scene.phase > 2)
-    {
+    if (obj->work.whirl.flags >= (WHIRL_BROS_REACTED | WHIRL_STANDS_UP))
         obj->state = NULL;
-    }
 }
 
-/* Follows the owner: while the owner is not flagged 0x80 and is at or above this object, links it to the owner
-   (enemy_attack_hit, value 0xFF). When this object's sprite has finished, spawns effect 0x2764 where it is,
-   releases it and plays sounds 0x88 and 0xA3. */
-void obj_move_toward_owner(struct Actor *obj)
+/* Hits the bro unless he is above it. */
+void wendy_ring_hurt(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
     if (!target->mode.bits.hurt && target->baseZ <= obj->baseZ)
-    {
         enemy_attack_hit(obj, target, 0xFF);
-    }
     if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0x2764, BASE_PX(obj), obj);
@@ -1391,502 +1081,331 @@ void obj_move_toward_owner(struct Actor *obj)
     }
 }
 
-/* Steps the object's motion (path_step returns 1 while it is still moving). Once the motion is done,
-   clears the sprite action, drops the state handler and stops song 0x11B. */
-void obj_release_when_idle_b(struct Actor *obj)
+void wendy_rings_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
-        sound_stop_song(0x11B);
+        ATTACK_OVER(obj);
+        sound_stop_song(SOUND_WALK);
     }
 }
 
-/* Once the part's animation has ended, the part plays action 4 and spawns effect 0x2700 at its own tile
- * position (positions are 8.8 fixed point, so they divide by 0x100). Then it starts counting down in
- * obj_countdown_then_place and sets slot 0x116 to -1. */
-void obj_place_part_timer(struct Actor *obj)
+void larry_tennis_take_ball(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2700, BASE_PX(obj), obj);
         obj->timer = 0;
-        obj->work.scene.phase = 4;
-        obj->state = obj_countdown_then_place;
+        obj->work.tennis.count = 4;
+        obj->state = larry_tennis_bounce_ball;
         play_sound(0x116, -1);
     }
 }
 
-/* Starts obj's move (speed 0x100, action 0x19) to a spot beside its owner's target position:
- * 0x2E pixels right and 2 up when obj's data modeByte is set, 0x40 pixels right otherwise.
- * The spot's x is kept in dx, and obj_track_scene_part runs the move. */
-void obj_set_scene_state(struct Actor *obj)
+void queen_bean_punch_approach(struct Actor *obj)
 {
-    struct ActorPart *ownerData;
+    struct ActorPart *bro = obj->target->part;
 
-    ownerData = obj->target->part;
     if (obj->part->enemyState != 0)
     {
-        obj->u.dx = ownerData->homeX / 0x100 + 0x2E;
-        path_set_end(obj, ownerData->homeX / 0x100 + 0x2E, ownerData->homeY / 0x100 - 2,
-                     ownerData->homeZ / 0x100, 0x100);
+        obj->u.dx = bro->homeX / 0x100 + 46;
+        path_set_end(obj, bro->homeX / 0x100 + 46, bro->homeY / 0x100 - 2, bro->homeZ / 0x100, 0x100);
     }
     else
     {
-        obj->u.dx = ownerData->homeX / 0x100 + 0x40;
-        path_set_end(obj, ownerData->homeX / 0x100 + 0x40, ownerData->homeY / 0x100, ownerData->homeZ / 0x100,
-                     0x100);
+        obj->u.dx = bro->homeX / 0x100 + 64;
+        path_set_end(obj, bro->homeX / 0x100 + 64, bro->homeY / 0x100, bro->homeZ / 0x100, 0x100);
     }
     path_set_speed(obj, 0x100);
     sprite_set_action(obj, 0x19, 0, 0);
-    obj->work.scene.phase = 0;
-    obj->state = obj_track_scene_part;
+    obj->work.punch.dustTimer = 0;
+    obj->state = queen_bean_punch_walk;
 }
 
-/* Runs the move obj_set_scene_state started: while obj's x still differs from its move's packed x
- * (targetX, compared above the low byte), it leaves a trail effect every 10 frames, 0x297A left of
- * the destination x (dx) and 0x2971 from there on. When path_step finishes the move, obj
- * starts action modeByte + 4 and waits in obj_anim_mode5_timer3. */
-void obj_track_scene_part(struct Actor *obj)
+void queen_bean_punch_walk(struct Actor *obj)
 {
-    s32 trailEffect;
-
     if ((obj->targetX & 0xFFFFFF00) != (obj->baseX & 0xFFFFFF00))
     {
-        if (obj->work.scene.phase == 0)
+        if (obj->work.punch.dustTimer == 0)
         {
-            if (obj->baseX / 0x100 < obj->u.dx)
-            {
-                trailEffect = 0x297A;
-            }
-            else
-            {
-                trailEffect = 0x2971;
-            }
-            effect_spawn_at(trailEffect, BASE_PX(obj), obj);
-            obj->work.scene.phase = 10;
+            effect_spawn_at(obj->baseX / 0x100 < obj->u.dx ? EFFECT_BEAN_DUST_RIGHT : EFFECT_BEAN_DUST_LEFT,
+                            BASE_PX(obj), obj);
+            obj->work.punch.dustTimer = 10;
         }
-        obj->work.scene.phase--;
+        obj->work.punch.dustTimer--;
     }
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, obj->part->enemyState + 4, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_anim_mode5_timer3;
+        PLAY_ONCE(obj, obj->part->enemyState + 4);
+        obj->state = queen_bean_punch_wind_up;
     }
 }
 
-/* Once the sprite's animation has finished, counts the timer down. At zero it starts animation 6 for the
- * object's mode, spawns the matching effect (0x18A6, or 0x18BA when mode is not 0), stops song 0x8A, sets
- * slot 0x119 and moves on to obj_place_part_mode_anim7. */
-void obj_timer_anim_6(struct Actor *obj)
+void queen_bean_punch_strike(struct Actor *obj)
 {
-    s32 modeByte;
-    s32 effectId;
-
     if (obj->sprite->flags.bits.animDone)
     {
         obj->timer--;
         if (obj->timer == 0)
         {
-            sprite_set_action(obj, obj->part->enemyState + 6, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            PLAY_ONCE(obj, obj->part->enemyState + 6);
             obj->sprite->animSpeed = 6;
-            modeByte = obj->part->enemyState;
-            effectId = 0x18A6;
-            if (modeByte != 0)
-            {
-                effectId += 0x14;
-            }
-            actor_spawn_hitbox(obj, effectId);
-            obj->handlers[2] = obj_link_flag_set;
-            obj->state = obj_place_part_mode_anim7;
+            actor_spawn_hitbox(obj, obj->part->enemyState != 0 ? 0x18BA : 0x18A6);
+            obj->handlers[CONTACT_HAMMER] = queen_bean_punch_on_hammer;
+            obj->state = queen_bean_punch_land;
             sound_stop_song(0x8A);
             play_sound(0x119, -1);
         }
     }
 }
 
-/* Scene object after obj_timer_anim_6, once its animation is done: plays action
- * enemyState + 7, spawns effect 0x27F5 at its position (0x2803 when enemyState is set), clears slot 0x55
- * and goes on to obj_scene_move_or_stop. */
-void obj_place_part_mode_anim7(struct Actor *obj)
+void queen_bean_punch_land(struct Actor *obj)
 {
-    s32 mode;
-    s32 effect;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, obj->part->enemyState + 7, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, obj->part->enemyState + 7);
         obj->sprite->animSpeed = 0x10;
-        mode = obj->part->enemyState;
-        effect = 0x27F5;
-        if (mode != 0)
-        {
-            effect += 0xE;
-        }
-        effect_spawn_at(effect, BASE_PX(obj), obj);
-        obj->state = obj_scene_move_or_stop;
+        effect_spawn_at(obj->part->enemyState != 0 ? 0x2803 : 0x27F5, BASE_PX(obj), obj);
+        obj->state = queen_bean_punch_go_home;
         play_sound(0x55, -1);
     }
 }
 
-/*
- * When the animation is done: if vars[0] is set, the object moves to its data's
- * target (rounded to whole pixels, scale 0x100) at speed 0x200 with action 0x19 and waits in
- * obj_phase_wait_idle. Otherwise it stops (action -1) and clears its state.
- */
-void obj_scene_move_or_stop(struct Actor *obj)
+/* Or stays, when she attacks once more. */
+void queen_bean_punch_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->work.vars[0] != 0)
+        if (obj->work.punch.goesHome != 0)
         {
-            path_set_end(obj, HOME_PX(obj->part), 0x100);
-            path_set_speed(obj, 0x200);
+            GO_HOME(obj, 0x200);
             sprite_set_action(obj, 0x19, 0, 0);
-            obj->work.scene.phase = 0;
-            obj->state = obj_phase_wait_idle;
+            obj->work.punch.dustTimer = 0;
+            obj->state = queen_bean_punch_end;
         }
         else
         {
-            sprite_set_action(obj, -1, -1, 0);
-            obj->state = NULL;
+            ATTACK_OVER(obj);
         }
     }
 }
 
-#define EFFECT_MOTION_TRAIL 0x297A /* effect_spawn_at type left behind every 10 frames of a motion */
-
-/* Throw: once the windup animation ends (sprite event flag 8), plays action 0x18 and spawns
- * the thrown object 0x403E 12 px back, 2 px down and 48 px up from the thrower (positions are
- * 24.8 fixed point). It flies to the scene target (obj_setup_motion_from_scene) and checks
- * contact through obj_query_contact_step. Also spawns effect 0x28F8 and plays sound 0xA0. */
-void obj_spawn_child(struct Actor *obj)
+void queen_bean_throw_bean(struct Actor *obj)
 {
-    struct Actor *thrown;
+    struct Actor *bean;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x18, 0, 0);
-        thrown = actor_spawn_child(obj, 0x403E, NULL);
-        thrown->baseX -= 0xC00;
-        thrown->posX = thrown->baseX;
-        thrown->baseY += 0x200;
-        thrown->posY = thrown->baseY;
-        thrown->baseZ += 0x3000;
-        thrown->posZ = thrown->baseZ;
-        thrown->motionSpeed = 0x100;
-        thrown->state = obj_setup_motion_from_scene;
-        thrown->showFlags.bits.shadow = 2;
-        contact_list_add_enemy(thrown);
-        thrown->handlers[1] = obj_query_contact_step;
+        bean = actor_spawn_child(obj, 0x403E, NULL);
+        MOVE_BY(bean, -12, 2, 48);
+        bean->motionSpeed = 0x100;
+        bean->state = beanie_bean_start;
+        bean->showFlags.bits.shadow = 2;
+        contact_list_add_enemy(bean);
+        bean->handlers[CONTACT_JUMP] = beanie_bean_on_jump;
         effect_spawn_at(0x28F8, BASE_PX(obj), obj);
-        obj->state = obj_stop_anim_clear_cb;
+        obj->state = queen_bean_throw_end;
         play_sound(0xA0, -1);
     }
 }
 
-/* Starts a thrown object's flight (spawned by obj_spawn_child) to the target of its scene's
- * owner: lands at the target's x/y at height 8, starting from the object's current spot. The flight
- * takes one frame per 1.8 px of ground distance (frames in dh, the whole-pixel dx/dy
- * in slot/dy, the start in rate/Y/Z), with a vertical speed of 4 px in arcHeight; phase gets
- * baseZ / frames^2, at least 2 in magnitude. Then obj_motion_step_a flies it frame by frame. */
-void obj_setup_motion_from_scene(struct Actor *obj)
+void beanie_bean_start(struct Actor *bean)
 {
-    struct ActorPart *target;
-    s32 dx;
-    s32 dy;
-    s32 frames;
-    s32 fall;
-    s32 *phase;
+    struct ActorPart *bro = bean->part->body.target->part;
 
-    target = obj->part->body.target->part;
-    obj->targetX = target->homeX;
-    obj->targetY = target->homeY;
-    obj->targetZ = 0x800;
-    obj->vx = obj->baseX / 0x100;
-    obj->vy = obj->baseY / 0x100;
-    obj->vz = obj->baseZ / 0x100;
-    dx = obj->targetX - obj->baseX;
-    dy = obj->targetY - obj->baseY;
-    frames = SQRT(dx * dx + dy * dy) / 0x1CC;
-    fall = obj->baseZ / (frames * frames);
-    phase = &obj->work.scene.phase;
-    if (fall <= 1)
-    {
-        if (fall < -1)
-            *phase = -fall;
-        else
-            *phase = 2;
-    }
-    else
-    {
-        *phase = fall;
-    }
-    obj->u.dx = dx / 0x100;
-    obj->dy = dy / 0x100;
-    obj->dh = frames;
-    obj->timer = 0;
-    obj->arcHeight = 0x400;
-    obj->drawDepth = target->body.drawDepth - 10;
-    obj->state = obj_motion_step_a;
+    bean->targetX = bro->homeX;
+    bean->targetY = bro->homeY;
+    bean->targetZ = 8 << 8;
+    bean->vx = bean->baseX / 0x100;
+    bean->vy = bean->baseY / 0x100;
+    bean->vz = bean->baseZ / 0x100;
+    BEAN_FLY(bean, 0x1CC);
+    bean->arcHeight = 0x400;
+    bean->drawDepth = bro->body.drawDepth - 10;
+    bean->state = beanie_bean_bounce;
 }
 
-/* One frame of a thrown object's flight (set up by obj_setup_motion_from_scene): x/y move in a
- * straight line from rate/vy by slot/dy over dh frames, the height rises by
- * arcHeight under gravity 0xCC a frame, and the sprite spins (unkC += 0xB4C). On reaching height 8 px it
- * bounces back up at 2/3 of its speed with sound 0x2F; once it is 32 px past the screen's left edge
- * it is released. */
-void obj_motion_step_a(struct Actor *obj)
+/* It is gone when it has left the screen on the left. */
+void beanie_bean_bounce(struct Actor *bean)
 {
-    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->vx << 8);
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + (obj->vy << 8);
-    obj->posZ += obj->arcHeight;
-    obj->arcHeight -= 0xCC;
-    obj->sprite->rotation += 0xB4C;
-    obj->timer += 1;
-    if (obj->posZ <= 0x800)
+    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + (bean->vx << 8);
+    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + (bean->vy << 8);
+    bean->posZ += bean->arcHeight;
+    bean->arcHeight -= 0xCC;
+    bean->sprite->rotation += 0xB4C;
+    bean->timer++;
+    if (bean->posZ <= 8 << 8)
     {
-        obj->posZ = 0x800;
-        obj->arcHeight = (-(obj->arcHeight << 8)) / 0x180;
+        bean->posZ = 8 << 8;
+        bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
         play_sound(0x2F, -1);
     }
-    if (obj->posX / 0x100 <= -0x20)
+    if (bean->posX / 0x100 <= -32)
+        actor_release(bean);
+}
+
+void beanie_bean_fly_back(struct Actor *bean)
+{
+    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + (bean->vx << 8);
+    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + (bean->vy << 8);
+    bean->sprite->rotation -= 0xB4C;
+    bean->timer++;
+    if (bean->dh <= bean->timer)
     {
-        actor_release(obj);
+        bean->posX = bean->targetX;
+        bean->posY = bean->targetY;
+        bean->state = beanie_bean_hatch;
     }
 }
 
-/* One frame of a thrown object's flight back:
- * x/y move in a straight line from rate/vy by slot/dy over dh frames, the sprite
- * spins back (unkC -= 0xB4C) and the timer counts up. On the last frame it lands on targetX/targetY and
- * hands over to obj_place_sprite_part. */
-void obj_motion_step_b(struct Actor *obj)
+void beanie_bean_hatch(struct Actor *bean)
 {
-    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->vx << 8);
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + (obj->vy << 8);
-    obj->sprite->rotation -= 0xB4C;
-    obj->timer++;
-    if (obj->dh <= obj->timer)
-    {
-        obj->posX = obj->targetX;
-        obj->posY = obj->targetY;
-        obj->state = obj_place_sprite_part;
-    }
-}
+    struct ActorPart *beanie;
+    struct Actor *body;
 
-/* Last step of a thrown object's flight back (obj_motion_step_b): the world slot scene.index names gets
- * its part back. The part's object (embedded at +8 of the slot's item) takes the item's mirror bit
- * and its target spot, stops its animation (action -1) and refreshes its sprite. Then effect 0x2900
- * appears on the thrown object, it is released, and sound 0xAD plays. */
-void obj_place_sprite_part(struct Actor *obj)
-{
-    struct ActorPart *item;
-    struct Actor *part;
-
-    item = gWorld->slots[obj->work.scene.index];
-    part = &item->body;
-    item->sprite->oam.bits.flipX = item->attackFlags.bits.flip;
-    part->posX = item->homeX;
-    part->posY = item->homeY;
-    part->posZ = item->homeZ;
-    sprite_set_action(part, -1, -1, 0);
-    sprite_show(part->sprite);
-    effect_spawn_at(0x2900, BASE_PX(obj), obj);
-    actor_release(obj);
-    obj->state = NULL;
+    beanie = gWorld->slots[bean->work.bean.slot];
+    body = &beanie->body;
+    beanie->sprite->oam.bits.flipX = beanie->attackFlags.bits.flip;
+    body->posX = beanie->homeX;
+    body->posY = beanie->homeY;
+    body->posZ = beanie->homeZ;
+    sprite_set_action(body, -1, -1, 0);
+    sprite_show(body->sprite);
+    effect_spawn_at(0x2900, BASE_PX(bean), bean);
+    actor_release(bean);
+    bean->state = NULL;
     play_sound(0xAD, -1);
 }
 
-/* Contact callback of a thrown child object: returns jump_contact_check's result while it has one.
-   Otherwise the object is put on the ground (height 0x800, no vertical speed) and, for slots
-   above 2, a part is placed into its slot from the world's motion table; the object then flies
-   from its position to that part's target in a straight line (one step per 0x280 of distance,
-   in 24.8 fixed point) through obj_motion_step_b. */
-s32 obj_query_contact_step(struct Actor *obj, struct Actor *other, s32 kind)
+s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
 {
     struct ActorPart *part;
     const struct BattleEntry *battle;
-    const struct MotionEntry *motion;
+    const struct MotionEntry *place;
     s32 slot;
-    s32 dx;
-    s32 dy;
-    s32 steps;
-    s32 q;
-    s32 *phase;
-    u32 contact;
+    s32 hit = jump_contact_check(bean, bro, kind);
 
-    contact = jump_contact_check(obj, other, kind);
-    if (contact != 0)
-    {
-        return contact;
-    }
-    obj->posZ = 0x800;
-    obj->arcHeight = contact;
-    slot = obj->work.scene.index;
+    if (hit != 0)
+        return hit;
+    bean->posZ = 8 << 8;
+    bean->arcHeight = 0;
+    slot = bean->work.bean.slot;
     if (slot > 2)
     {
         battle = gWorld->pickedBattle;
-        motion = &gBattleLayouts[battle->layout][slot];
-        part = place_part_in_slot(slot, battle->enemies[slot].id, motion->x, motion->y, motion->z,
-                                  motion->flag, contact);
+        place = &gBattleLayouts[battle->layout][slot];
+        part =
+            place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flag, 0);
         part->body.mode.bits.side = SIDE_OUT;
-        gWorld->enemiesLeft -= 1;
-        obj->targetX = part->homeX;
-        obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ;
-        obj->vx = obj->baseX / 0x100;
-        obj->vy = obj->baseY / 0x100;
-        dx = obj->targetX - obj->baseX;
-        dy = obj->targetY - obj->baseY;
-        steps = SQRT(dx * dx + dy * dy) / 0x280;
-        q = obj->baseZ / (steps * steps);
-        phase = &obj->work.scene.phase;
-        if (q <= 1)
-        {
-            if (q < -1)
-                *phase = -q;
-            else
-                *phase = 2;
-        }
-        else
-        {
-            *phase = q;
-        }
-        obj->u.dx = dx / 0x100;
-        obj->dy = dy / 0x100;
-        obj->dh = steps;
-        obj->timer = 0;
-        obj->part->enemyState = 1;
-        obj->state = obj_motion_step_b;
+        gWorld->enemiesLeft--;
+        bean->targetX = part->homeX;
+        bean->targetY = part->homeY;
+        bean->targetZ = part->homeZ;
+        bean->vx = bean->baseX / 0x100;
+        bean->vy = bean->baseY / 0x100;
+        BEAN_FLY(bean, 0x280);
+        bean->part->enemyState = 1;
+        bean->state = beanie_bean_fly_back;
     }
     return 0;
 }
 
-/* Callback: when the sprite's mode has bit 3 (0x8) set, stops the object's animation and clears its
- * callback. */
-void obj_stop_anim_clear_cb(struct Actor *obj)
+void queen_bean_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
+        ATTACK_OVER(obj);
     }
 }
 
-/* Looks for a link slot between obj and other. If there is none, marks other's part as busy (bit 7 of its
-   body's mode and skipHurt), sends obj to obj_scene_move_or_stop to wait, and returns 0; otherwise
-   returns the slot it found. */
-s32 obj_link_flag_set(struct Actor *obj, struct Actor *other, s32 kind)
+/* She does not hurt him any more. */
+s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
 {
-    u32 slot;
-    struct ActorPart *part;
+    s32 hit = enemy_hit_by_hammer(obj, bro, kind);
 
-    slot = enemy_hit_by_hammer(obj, other, kind);
-    if (slot == 0)
+    if (hit == 0)
     {
-        part = other->part;
+        struct ActorPart *part = bro->part;
+
         part->body.mode.bits.hurt = 1;
         part->body.touchFlags.bits.skipHurt = 1;
-        obj->state = obj_scene_move_or_stop;
+        obj->state = queen_bean_punch_go_home;
         obj->sprite->animSpeed = 0x10;
         return 0;
     }
-    return slot;
+    return hit;
 }
 
-/* Waits out a motion. While it runs, the object leaves a trail effect every 10 frames; when the
-   motion ends it goes back to its default sprite action and drops its callback. */
-void obj_phase_wait_idle(struct Actor *obj)
+void queen_bean_punch_end(struct Actor *obj)
 {
-    if (obj->work.scene.phase == 0)
+    if (obj->work.punch.dustTimer == 0)
     {
-        effect_spawn_at(EFFECT_MOTION_TRAIL, BASE_PX(obj), obj);
-        obj->work.scene.phase = 10;
+        effect_spawn_at(EFFECT_BEAN_DUST_RIGHT, BASE_PX(obj), obj);
+        obj->work.punch.dustTimer = 10;
     }
-    obj->work.scene.phase -= 1;
+    obj->work.punch.dustTimer -= 1;
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
+        ATTACK_OVER(obj);
     }
 }
 
-/* Once the sprite's mode bit 3 is set: starts the action for the scene's mode (+ 5), sets the
- * timer to 3, moves on to obj_timer_anim_6 and sets slot 0x8A to -1. */
-void obj_anim_mode5_timer3(struct Actor *obj)
+void queen_bean_punch_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, obj->part->enemyState + 5, 0, 0);
         obj->timer = 3;
-        obj->state = obj_timer_anim_6;
+        obj->state = queen_bean_punch_strike;
         play_sound(0x8A, -1);
     }
 }
 
-/* Sprite state step: switches the object's callback to obj_anim_slot_15_16, clears the scene's mode
- * to 0, and returns 1 for the caller's state machine. */
-u32 sprite_state_chain_f(struct Actor *obj)
+/* Queen Bean spits a bean that bounces towards the bro. When he jumps on it, it flies behind her and a
+ * Beanie hatches from it. */
+u32 queen_bean_throw_start(struct Actor *obj)
 {
-    obj->state = obj_anim_slot_15_16;
+    obj->state = queen_bean_throw_aim;
     obj->part->enemyState = 0;
     return 1;
 }
 
-/* Sprite state: hands the object over to obj_set_scene_state and puts its scene into mode 4. Returns 1. */
-u32 sprite_state_scene_mode4(struct Actor *obj)
+/* The same with the other arm. */
+u32 queen_bean_punch_start_near(struct Actor *obj)
 {
-    obj->state = obj_set_scene_state;
+    obj->state = queen_bean_punch_approach;
     obj->part->enemyState = 4;
     return 1;
 }
 
-/* Scene state 0: hands the object to obj_set_scene_state each frame and sets its scene's mode to 0.
- * Returns 1. */
-u32 sprite_state_scene_mode0(struct Actor *obj)
+/* Queen Bean walks up to the bro and punches with one arm; he can hit the fist with the hammer.
+ * ActorPart.enemyState is added to the actions: 0 or 4 for the other arm. */
+u32 queen_bean_punch_start_far(struct Actor *obj)
 {
-    obj->state = obj_set_scene_state;
+    obj->state = queen_bean_punch_approach;
     obj->part->enemyState = 0;
     return 1;
 }
 
-/* Plays animation 0x16 when the owner's target has its slot bit set (the inverted slot is non-zero),
- * otherwise 0x15, holds it for 2 frames and then runs obj_timer_countdown_anim17. */
-void obj_anim_slot_15_16(struct Actor *obj)
+void queen_bean_throw_aim(struct Actor *obj)
 {
-    u32 slot = (u16)~obj->target->part->id;
-    u32 anim;
-
-    anim = 0x15;
-    if (slot != 0)
-    {
-        anim = 0x16;
-    }
-    sprite_set_action(obj, anim, 0, 0);
+    sprite_set_action(obj, (u16)~obj->target->part->id != 0 ? 0x16 : 0x15, 0, 0);
     obj->timer = 2;
-    obj->state = obj_timer_countdown_anim17;
+    obj->state = queen_bean_throw_wind_up;
 }
 
-/* Once the sprite's mode bit 3 is set (its animation is playing), counts obj->timer down to zero,
-   then starts animation 0x17, sets the sprite mode to 1 and hands the object over to obj_spawn_child. */
-void obj_timer_countdown_anim17(struct Actor *obj)
+void queen_bean_throw_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->timer != 0)
-        {
-            obj->timer = obj->timer - 1;
-        }
+            obj->timer--;
         else
         {
-            sprite_set_action(obj, 0x17, 0, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            obj->state = obj_spawn_child;
+            PLAY_ONCE(obj, 0x17);
+            obj->state = queen_bean_throw_bean;
         }
     }
 }

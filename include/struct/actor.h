@@ -326,13 +326,46 @@ union ActorWork
         s32 state;
     } icon;
 
+    /* a Koopaling circles the bros in the shell */
     struct
     {
-        s32 index; /* of gAngleStepTable */
-        s32 up;
+        s32 level; /* row of gKoopalingWhirlSpeeds */
+        s32 clockwise;
         s32 unused;
-        s32 phase;
-    } scene;
+        s32 flags; /* KOOPALING_WHIRL_* */
+    } whirl;
+
+    /* Larry, or the ball he plays */
+    struct
+    {
+        s32 x; /* where he plays */
+        s32 y;
+        s32 unused;
+        s32 count; /* bounces of the ball at first, then strokes; of the ball: frames to the next spark */
+    } tennis;
+
+    /* half of one of Wendy's rings */
+    struct
+    {
+        s32 unused[3];
+        s32 behind; /* the half behind the bro */
+    } wendyRing;
+
+    /* Queen Bean */
+    struct
+    {
+        s32 goesHome; /* after the punch */
+        s32 unused[2];
+        s32 dustTimer;
+    } punch;
+
+    /* the bean she throws */
+    struct
+    {
+        s32 slot; /* of the Beanie that hatches from it */
+        s32 unused[2];
+        s32 fall; /* never read */
+    } bean;
 
     /* bros attacks: the hero who swings the hammer; button is the one that has to stay held */
     struct

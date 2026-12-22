@@ -4662,94 +4662,94 @@
 081118F4 boo_ambush_dash thumb
 08111968 boo_ambush_come_back thumb
 081119F8 boo_ambush_end thumb
-08111A20 obj_spawn_part_chain thumb
-08111BA0 obj_layout_node_chain thumb
-08111C48 obj_place_at_owner_target thumb
-08111CCC obj_anim_6_or_9_unless_held thumb
-08111D14 obj_choose_state_by_stored_x thumb
-08111D34 callback_return_1 thumb
-08111D38 obj_motion_then_place_part thumb
-08111DBC obj_anim_11_or_12 thumb
-08111DFC obj_stop_anim_if_active thumb
-08111E24 obj_anim_15_or_16 thumb
-08111E70 obj_place_at_scene_offset thumb
-08111EE4 obj_anim_10_or_11_if_active thumb
-08111F30 obj_anim_4_or_7_if_active thumb
-08111F84 node_chain_obj_release_when_idle thumb
-08111FA4 obj_place_at_slot_offset thumb
-08112034 obj_wait_motion_then_flags thumb
-081120B4 obj_wave_step_a thumb
-0811229C obj_wave_step_b thumb
-0811237C obj_update_orbit_pos thumb
-08112430 obj_countdown_then_place thumb
-081124C4 obj_anim6_spawn_child thumb
-081125B8 obj_random_chance_or_wait thumb
-08112660 obj_spawn_and_place_part thumb
-0811274C obj_place_by_owner_kind thumb
-081127F8 obj_lookup_slot_or_place thumb
-081128A8 obj_anim_c_link_pair thumb
-08112994 obj_wait_blend_then_detach thumb
-08112A18 obj_wait_scene_b4_then_anim4 thumb
-08112A7C obj_spawn_two_linked thumb
-08112BA0 obj_set_motion_from_keys thumb
-08112CAC obj_blend_position thumb
-08112DA0 obj_start_anim4_if_active thumb
-08112DD4 obj_wait_scene_mode thumb
-08112DFC obj_place_owner_target_a thumb
-08112E54 obj_place_owner_target_b thumb
-08112EAC obj_anim_d_if_timer thumb
-08112EE4 obj_phase_countdown thumb
-08112F58 obj_place_scene_target thumb
-08112FD8 obj_link_owner_part thumb
-08113040 obj_anim_d_if_active thumb
-0811307C obj_anim1_for_slot thumb
-081130C0 world_set_link_callback thumb
-08113104 obj_link_or_cancel thumb
-08113120 callback_return_0 thumb
-08113124 obj_start_scene_move thumb
-08113184 sprite_state_pair_c thumb
-081131A0 obj_start_stored_xy thumb
-081131B4 obj_start_anim9 thumb
-081131C0 obj_timer_anim5 thumb
-08113208 obj_anim_stop_timer_up thumb
-08113240 obj_place_fixed_a thumb
-0811328C obj_release_when_idle_a thumb
-081132BC obj_anim_e_if_active thumb
-081132E8 obj_place_stored_xy thumb
-08113338 callback_noop thumb
-0811333C obj_place_scene_anim_c thumb
-081133A0 obj_idle_anim_b_part thumb
-0811342C obj_anim9_slot_value thumb
-08113454 obj_anim6_owner_flag thumb
-081134B0 obj_place_scene_hold thumb
-08113528 obj_idle_anim_b thumb
-0811356C obj_idle_anim_3 thumb
-081135B0 obj_detach_from_scene thumb
-081135E0 obj_release_when_idle_c thumb
-08113608 obj_wait_world_then_flags thumb
-08113674 obj_move_toward_owner thumb
-081136F4 obj_release_when_idle_b thumb
-08113724 obj_place_part_timer thumb
-08113794 obj_set_scene_state thumb
-0811387C obj_track_scene_part thumb
-0811392C obj_timer_anim_6 thumb
-081139C0 obj_place_part_mode_anim7 thumb
-08113A54 obj_scene_move_or_stop thumb
-08113AE8 obj_spawn_child thumb
-08113BB0 obj_setup_motion_from_scene thumb
-08113CB0 obj_motion_step_a thumb
-08113D6C obj_motion_step_b thumb
-08113DFC obj_place_sprite_part thumb
-08113EAC obj_query_contact_step thumb
-0811401C obj_stop_anim_clear_cb thumb
-08114044 obj_link_flag_set thumb
-08114084 obj_phase_wait_idle thumb
-081140F4 obj_anim_mode5_timer3 thumb
-0811413C sprite_state_chain_f thumb
-08114158 sprite_state_scene_mode4 thumb
-08114174 sprite_state_scene_mode0 thumb
-08114190 obj_anim_slot_15_16 thumb
-081141C8 obj_timer_countdown_anim17 thumb
+08111A20 yo_bro_yoyo_throw thumb
+08111BA0 yoyo_string_update thumb
+08111C48 yoyo_start thumb
+08111CCC yo_bro_yoyo_catch thumb
+08111D14 yo_bro_yoyo_start thumb
+08111D34 yoyo_on_jump thumb
+08111D38 yoyo_fly thumb
+08111DBC yo_bro_yoyo_feint thumb
+08111DFC yo_bro_yoyo_end thumb
+08111E24 yo_bro_yoyo_wind_up thumb
+08111E70 yoyo_turn thumb
+08111EE4 yo_bro_yoyo_feint_end thumb
+08111F30 yo_bro_yoyo_swing thumb
+08111F84 yoyo_return thumb
+08111FA4 koopaling_whirl_approach thumb
+08112034 koopaling_whirl_arrive thumb
+081120B4 koopaling_whirl_circle thumb
+0811229C koopaling_whirl_carry_bros thumb
+0811237C koopaling_whirl_move thumb
+08112430 larry_tennis_bounce_ball thumb
+081124C4 larry_tennis_serve thumb
+081125B8 larry_tennis_wait_for_ball thumb
+08112660 larry_tennis_hit_back thumb
+0811274C tennis_ball_start thumb
+081127F8 tennis_ball_on_hammer thumb
+081128A8 wendy_rings_throw thumb
+08112994 wendy_ring_fly thumb
+08112A18 wendy_ring_wait_for_wendy thumb
+08112A7C wendy_ring_spawn thumb
+08112BA0 wendy_ring_set_curve thumb
+08112CAC wendy_ring_step_curve thumb
+08112DA0 wendy_ring_threaten thumb
+08112DD4 wendy_ring_wait_for_others thumb
+08112DFC wendy_ring_start_front thumb
+08112E54 wendy_ring_start_behind thumb
+08112EAC wendy_rings_give_signal thumb
+08112EE4 tennis_ball_fly thumb
+08112F58 larry_tennis_go_home thumb
+08112FD8 larry_tennis_miss thumb
+08113040 larry_tennis_follow_through thumb
+0811307C koopaling_whirl_bro_is_carried thumb
+081130C0 koopaling_whirl_set_bros_state thumb
+08113104 koopaling_whirl_on_hammer thumb
+08113120 koopaling_whirl_on_touch thumb
+08113124 koopaling_whirl_go_home thumb
+08113184 wendy_rings_start thumb
+081131A0 larry_tennis_start thumb
+081131B4 koopaling_whirl_start thumb
+081131C0 wendy_ring_rise thumb
+08113208 wendy_rings_signal_end thumb
+08113240 wendy_rings_approach thumb
+0811328C larry_tennis_end thumb
+081132BC larry_tennis_get_ready thumb
+081132E8 larry_tennis_approach thumb
+08113338 koopaling_whirl_bro_waits thumb
+0811333C koopaling_whirl_break_off thumb
+081133A0 koopaling_whirl_come_out thumb
+0811342C koopaling_whirl_hide thumb
+08113454 wendy_ring_close thumb
+081134B0 wendy_rings_go_home thumb
+08113528 wendy_rings_wind_up thumb
+0811356C larry_tennis_arrive thumb
+081135B0 koopaling_whirl_bro_is_hurt thumb
+081135E0 koopaling_whirl_break_off_end thumb
+08113608 koopaling_whirl_end thumb
+08113674 wendy_ring_hurt thumb
+081136F4 wendy_rings_end thumb
+08113724 larry_tennis_take_ball thumb
+08113794 queen_bean_punch_approach thumb
+0811387C queen_bean_punch_walk thumb
+0811392C queen_bean_punch_strike thumb
+081139C0 queen_bean_punch_land thumb
+08113A54 queen_bean_punch_go_home thumb
+08113AE8 queen_bean_throw_bean thumb
+08113BB0 beanie_bean_start thumb
+08113CB0 beanie_bean_bounce thumb
+08113D6C beanie_bean_fly_back thumb
+08113DFC beanie_bean_hatch thumb
+08113EAC beanie_bean_on_jump thumb
+0811401C queen_bean_throw_end thumb
+08114044 queen_bean_punch_on_hammer thumb
+08114084 queen_bean_punch_end thumb
+081140F4 queen_bean_punch_wind_up thumb
+0811413C queen_bean_throw_start thumb
+08114158 queen_bean_punch_start_near thumb
+08114174 queen_bean_punch_start_far thumb
+08114190 queen_bean_throw_aim thumb
+081141C8 queen_bean_throw_wind_up thumb
 08114218 obj_setup_world_links thumb
 08114330 obj_timer_release_hold thumb
 081143E4 obj_spread_chain_to_hold thumb
@@ -11448,14 +11448,14 @@
 083BC2CC gUnk_083BC2CC data size=10
 083BC2DC gHintTexts data size=18
 083BC2F4 gDownChancePct data size=4
-083BC2F8 gAngleStepTable data size=18
-083BC310 gLevelLimitTable data size=18
-083BC328 gWaveSlotTable data size=8
-083BC330 gPhaseChanceTable data size=C
-083BC33C gNodeChainStepTable data size=18
-083BC354 gNodeChainSpriteScale data size=C
-083BC360 gNodeChainSceneScale data size=18
-083BC378 gPhaseLevelTable data size=C
+083BC2F8 gKoopalingWhirlSpeeds data size=18
+083BC310 gKoopalingWhirlSpeedChanges data size=18
+083BC328 gKoopalingWhirlSounds data size=8
+083BC330 gLarryTennisChances data size=C
+083BC33C gTennisBallFrames data size=18
+083BC354 gTennisBallSizes data size=C
+083BC360 gTennisBallDamage data size=18
+083BC378 gTennisBallShadows data size=C
 083BC384 gPauseMenuScripts data size=3A8
 083BC72C gPauseMenuTexts data size=14
 083BC740 gFileSelectTexts data size=14
